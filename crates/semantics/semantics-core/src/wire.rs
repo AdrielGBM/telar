@@ -376,6 +376,7 @@ wire_struct!(Semantics {
     invalid,
     required,
     readonly,
+    busy,
     click_through,
     focusable,
     lang,

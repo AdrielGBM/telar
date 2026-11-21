@@ -165,6 +165,9 @@ pub fn tree_update(
         if node.readonly {
             ak.set_read_only();
         }
+        if node.busy {
+            ak.set_busy();
+        }
         if let Some(orientation) = node.orientation {
             ak.set_orientation(match orientation {
                 Orientation::Horizontal => AkOrientation::Horizontal,

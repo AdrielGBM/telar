@@ -16,6 +16,7 @@ fn node(role: Role, name: &str) -> AccessNode {
         invalid: false,
         required: false,
         readonly: false,
+        busy: false,
         lang: None,
         orientation: None,
         expanded: None,

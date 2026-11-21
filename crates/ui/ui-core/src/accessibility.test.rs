@@ -1113,6 +1113,7 @@ fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
         invalid: false,
         required: false,
         readonly: false,
+        busy: false,
         orientation: None,
         expanded: None,
         position: None,

@@ -199,14 +199,17 @@ and that it can be read but not changed. A control declares them with `focus::se
 `set_invalid`, `set_required` and `set_readonly` (or `StyledContainer::described`, `invalid`, `required` and
 `readonly`), each read again whenever what it reads changes, and every target reads them from there. A
 `text_field` sets them from its `error`, `required` and `hint`, and a `tooltip` describes the controls in its
-trigger by what it says, showing for the keyboard as it does for the pointer and put away with Escape.
+trigger by what it says, showing for the keyboard as it does for the pointer and put away with Escape. `busy`
+says a control is at work on what it was last asked and takes no other press until it is done; it keeps focus,
+unlike a disabled one. It is declared with `focus::set_busy` (`StyledContainer::busy`, `busy:` in a view), and a
+`button` sets it from its `loading`.
 
 | Target | Value | Description and validity |
 | --- | --- | --- |
-| Browser, document (`web-dom`) | `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, and `aria-valuetext` for its words on a slider, spin button, progress bar or splitter. A text value writes no attribute: the text the element holds is its value. | `aria-description`, `aria-invalid`, `aria-required`, `aria-readonly`. |
-| Desktop | AccessKit's numeric value and bounds, and its `value` for the words or the text; a field's text is also a text run a line under it, and the caret and the selection of the field holding the keyboard are its text selection in those runs. | AccessKit's `description`, `invalid`, `required` and `read_only`. |
-| Terminal | After the role: the words where it has them, the number otherwise (`Volume, slider, 40`). | `, required`, `, invalid`, `, read only`, then the description. |
-| Android | The node's range where the value is a number with no words, its text otherwise: the words, or what a field holds, whose caret and selection are the field's text selection, which a reader moves by character, word, line and paragraph. | A read-only field is not editable; description, invalid and required are not carried. |
+| Browser, document (`web-dom`) | `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, and `aria-valuetext` for its words on a slider, spin button, progress bar or splitter. A text value writes no attribute: the text the element holds is its value. | `aria-description`, `aria-invalid`, `aria-required`, `aria-readonly`, `aria-busy`. |
+| Desktop | AccessKit's numeric value and bounds, and its `value` for the words or the text; a field's text is also a text run a line under it, and the caret and the selection of the field holding the keyboard are its text selection in those runs. | AccessKit's `description`, `invalid`, `required`, `read_only` and `busy`. |
+| Terminal | After the role: the words where it has them, the number otherwise (`Volume, slider, 40`). | `, required`, `, invalid`, `, read only`, `, busy`, then the description. |
+| Android | The node's range where the value is a number with no words, its text otherwise: the words, or what a field holds, whose caret and selection are the field's text selection, which a reader moves by character, word, line and paragraph. | A read-only field is not editable; description, invalid, required and busy are not carried. |
 
 ## Lists that open from a control
 
@@ -619,7 +622,7 @@ range, checked and selected, enabled, focusable and focused, editable, the text 
 its live region, whose changes are announced, and click, focus and text navigation. A control that steps is
 adjustable: the reader's scroll forward and backward, the gesture it adjusts with, reach it as `Increment` and
 `Decrement`, and one whose value is a number with no words, and that takes a value whole, is also set to a value
-directly (set progress), as `SetValue`. Expanded, description, validity, required, a heading and its level, the
+directly (set progress), as `SetValue`. Expanded, description, validity, required, busy, a heading and its level, the
 language, `controls`, the active descendant, a node's place in its set and a grid's counts are in the tree and not
 carried on.
 
@@ -638,7 +641,7 @@ The mirror is transparent and takes no pointer; the canvas under it gets every c
 Each element says what its node is in the document renderer's words, through the same mapping (`Described` in
 `renderer-dom`): the same tag or `role`, `aria-label` for the name, the same state attributes, `aria-valuenow`,
 `-valuemin`, `-valuemax` and `-valuetext` on a range, `aria-invalid`, `aria-required`, `aria-readonly`,
-`aria-disabled`, `aria-description`, `lang`, `aria-level`/`-posinset`/`-setsize`, a grid's `aria-rowcount` and the
+`aria-busy`, `aria-disabled`, `aria-description`, `lang`, `aria-level`/`-posinset`/`-setsize`, a grid's `aria-rowcount` and the
 `id`s `aria-activedescendant` and `aria-controls` point at. Static text is the element's own text, and a field or a
 select holds the text it shows as its value, as a document's would. A control keeps its element between frames,
 so a reader resting on it stays there.

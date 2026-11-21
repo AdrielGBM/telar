@@ -34,6 +34,7 @@ fn node(role: Role, name: &str) -> AccessNode {
         invalid: false,
         required: false,
         readonly: false,
+        busy: false,
         lang: None,
         orientation: None,
         expanded: None,
@@ -376,4 +377,12 @@ fn a_field_is_read_with_its_validity_and_its_description() {
         transcript(&[email, id]),
         "Email, textbox, required, invalid, Enter an address with an @\nAccount id, textbox, read only"
     );
+}
+
+/// A control at work on its last press says so after its role, so a person who pressed it knows why another press does nothing.
+#[test]
+fn a_busy_control_is_read_as_busy() {
+    let mut export = node(Role::Button, "Export");
+    export.busy = true;
+    assert_eq!(transcript(&[export]), "Export, button, busy");
 }

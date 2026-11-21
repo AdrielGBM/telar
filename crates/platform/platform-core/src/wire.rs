@@ -381,6 +381,7 @@ wire_struct!(AccessNode {
     invalid,
     required,
     readonly,
+    busy,
     lang,
     orientation,
     expanded,

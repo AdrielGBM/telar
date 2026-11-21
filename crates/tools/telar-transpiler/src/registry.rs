@@ -408,6 +408,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("toggled").doc(
         "The on/off state of a control, re-read when what it reads changes: `toggled:$on`, a `bool` or a `Toggle` (`Off`, `On`, `Mixed`). Checked on `role:switch`/`checkbox`/`radio`, pressed on `role:button` (a toggle button), selected on `role:tab`.",
     ),
+    AttrSpec::free("busy").doc(
+        "Says a control is at work on what it was last asked while it reads true, re-read when what it reads changes: `busy:$saving` on a `role:button` showing a spinner. A reader hears it busy (`aria-busy` in a document), and it still holds focus; what it ignores meanwhile is its handler's to decide.",
+    ),
     AttrSpec::free("valued").doc(
         "The value the box carries for a reader, re-read when what it reads changes: an expression yielding an `Option` of a `NumericValue` or a `Value`, `None` while there is nothing to say. `valued:(NumericValue::new(0.0..=100.0, $done).ok())` on a `role:progressbar` says how far the bar has filled. Any box may carry one, a control or not.",
     ),

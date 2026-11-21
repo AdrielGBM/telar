@@ -401,6 +401,7 @@ fn a_fields_description_validity_and_value_words_reach_the_document() {
                 invalid: true,
                 required: true,
                 readonly: true,
+                busy: true,
                 ..Semantics::of(Role::TextInput).with_label("Password")
             },
         ),

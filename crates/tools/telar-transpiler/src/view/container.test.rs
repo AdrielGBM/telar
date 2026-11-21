@@ -229,6 +229,31 @@ fn a_state_on_a_role_without_one_is_a_build_error() {
 }
 
 #[test]
+fn a_busy_control_says_so_once_it_is_a_control() {
+    let code = transpiled("box role:button busy:$saving on_press:(|| ())\n    text \"Save\"\n");
+    let control = code
+        .find(".control(::telar::Role::Button)")
+        .unwrap_or_else(|| panic!("a control: {code}"));
+    let busy = code
+        .find(".busy(")
+        .unwrap_or_else(|| panic!("a busy state: {code}"));
+    assert!(control < busy, "{code}");
+    assert!(code.contains("saving.get()"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn busy_on_a_box_no_one_operates_is_a_build_error() {
+    for view in [
+        "box busy:$saving\n    text \"x\"\n",
+        "col role:navigation busy:$saving\n    text \"x\"\n",
+    ] {
+        let code = transpiled(view);
+        assert!(code.contains("`busy:` says a control"), "{view}: {code}");
+    }
+}
+
+#[test]
 fn a_control_role_with_a_destination_is_a_build_error() {
     let code = transpiled("box role:button to:anchor(\"a\")\n    text \"x\"\n");
     assert!(code.contains("compile_error!"), "{code}");

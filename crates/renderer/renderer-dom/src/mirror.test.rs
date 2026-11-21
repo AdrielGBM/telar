@@ -59,6 +59,7 @@ fn node(role: Role, name: &str, parent: Option<usize>) -> AccessNode {
         invalid: false,
         required: false,
         readonly: false,
+        busy: false,
         lang: None,
         orientation: None,
         expanded: None,

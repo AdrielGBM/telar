@@ -559,6 +559,8 @@ pub struct Semantics {
     pub required: bool,
     /// Whether a field shows a value the person can read, select and copy but not change. Unlike [`disabled`](Self::disabled), it still takes focus.
     pub readonly: bool,
+    /// Whether the control is at work on what it was last asked and does not take another press until it is done, as a button showing a spinner.
+    pub busy: bool,
     /// Whether the box refuses pointer events, so what is drawn under it takes them instead.
     pub click_through: bool,
     /// How the keyboard reaches the box. `None` for a box that cannot hold focus.

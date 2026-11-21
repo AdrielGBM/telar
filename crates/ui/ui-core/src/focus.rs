@@ -1460,6 +1460,7 @@ struct Help {
     invalid: Option<Rc<dyn Fn() -> bool>>,
     required: Option<Rc<dyn Fn() -> bool>>,
     readonly: Option<Rc<dyn Fn() -> bool>>,
+    busy: Option<Rc<dyn Fn() -> bool>>,
 }
 
 /// [`Help`] read now.
@@ -1469,6 +1470,7 @@ struct HelpNow {
     invalid: bool,
     required: bool,
     readonly: bool,
+    busy: bool,
 }
 
 impl Help {
@@ -1479,6 +1481,7 @@ impl Help {
             invalid: flag(&self.invalid),
             required: flag(&self.required),
             readonly: flag(&self.readonly),
+            busy: flag(&self.busy),
         }
     }
 }
@@ -1513,6 +1516,12 @@ pub fn set_required(id: FocusId, read: impl Fn() -> bool + 'static) {
 pub fn set_readonly(id: FocusId, read: impl Fn() -> bool + 'static) {
     let read: Rc<dyn Fn() -> bool> = Rc::new(read);
     set_help(id, |help| help.readonly = Some(read));
+}
+
+/// Declares how to read whether the control `id` is at work on what it was last asked now, so a reader says so and knows another press will not be taken until it is done.
+pub fn set_busy(id: FocusId, read: impl Fn() -> bool + 'static) {
+    let read: Rc<dyn Fn() -> bool> = Rc::new(read);
+    set_help(id, |help| help.busy = Some(read));
 }
 
 /// The controls registered at or inside `node` now, in the order they registered: what a box wrapped around a control it did not build, such as a tooltip around its trigger, says things about.
@@ -1681,6 +1690,8 @@ pub struct Exposed {
     pub required: bool,
     /// Whether its value can be read but not changed. See [`set_readonly`].
     pub readonly: bool,
+    /// Whether it is at work on what it was last asked. See [`set_busy`].
+    pub busy: bool,
     pub orientation: Option<Orientation>,
     /// Whether a tree row with rows under it shows them; `None` for a leaf and for every other control.
     pub expanded: Option<bool>,
@@ -1757,6 +1768,7 @@ pub fn exposed() -> Vec<Exposed> {
                     invalid: help.invalid,
                     required: help.required,
                     readonly: help.readonly,
+                    busy: help.busy,
                     orientation,
                     expanded: outline.expanded.as_ref().map(|read| read()),
                     has_popup: outline.has_popup,
@@ -1923,6 +1935,7 @@ pub(crate) fn describe(
     semantics.invalid = help.invalid;
     semantics.required = help.required;
     semantics.readonly = help.readonly;
+    semantics.busy = help.busy;
     semantics.orientation = orientation_state(id);
     semantics.expanded = expanded_state(id);
     semantics.has_popup = has_popup_state(id);

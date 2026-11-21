@@ -134,6 +134,7 @@ fn semantics() -> Semantics {
         invalid: true,
         required: true,
         readonly: true,
+        busy: true,
         click_through: true,
         focusable: Some(Focusable {
             tab_stop: true,

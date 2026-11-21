@@ -574,6 +574,7 @@ fn a_field_says_its_description_and_validity_apart_from_its_name() {
         invalid: true,
         required: true,
         readonly: false,
+        busy: false,
         ..Semantics::of(Role::TextInput).with_label("Password")
     };
     assert_eq!(field.label.as_deref(), Some("Password"));

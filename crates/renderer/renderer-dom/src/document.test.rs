@@ -251,11 +251,22 @@ fn every_attribute_is_named_in_the_order_it_is_written() {
             "aria-invalid",
             "aria-required",
             "aria-readonly",
+            "aria-busy",
             "tabindex",
             CONSUMED_KEYS_ATTRIBUTE,
             FOCUS_BOX_ATTRIBUTE,
         ]
     );
+}
+
+#[test]
+fn a_busy_control_says_so_in_the_document() {
+    let described = Described {
+        busy: true,
+        ..Described::default()
+    };
+    let attributes = described.attributes(BoxKey::from(5));
+    assert!(attributes.contains(&("aria-busy", Some("true".to_string()))));
 }
 
 #[test]
@@ -1179,6 +1190,7 @@ fn a_field_writes_its_description_and_its_validity() {
         invalid: true,
         required: true,
         readonly: true,
+        busy: true,
         ..Semantics::of(Role::TextInput)
     });
     assert_eq!(

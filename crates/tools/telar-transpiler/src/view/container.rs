@@ -91,6 +91,12 @@ fn role_contradictions(
                 .to_string(),
         );
     }
+    if has("busy") && !role.as_ref().is_some_and(|role| role.is_control()) {
+        errors.push(
+            "`busy:` says a control is at work on what it was last asked: it needs a role a person operates, such as `role:button`"
+                .to_string(),
+        );
+    }
     errors
 }
 
@@ -246,6 +252,7 @@ impl ViewGen<'_> {
             },
         };
         let toggled = self.predicate_call(el, "toggled");
+        let busy = self.predicate_call(el, "busy");
         let valued = self.value_call(el, &mut errors);
         let hit_outset = self.hit_outset_call(el, &mut errors);
         let holds_stroke = el
@@ -338,7 +345,7 @@ impl ViewGen<'_> {
             Some((closure, layer_calls)) => {
                 let _ = writeln!(
                     code,
-                    "{inner_pad}{bind}StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{disabled}{on_press}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{role_call}{toggled}{valued}{to}{current}{styled_by}{declaring}{terminator}"
+                    "{inner_pad}{bind}StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{disabled}{on_press}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{role_call}{toggled}{busy}{valued}{to}{current}{styled_by}{declaring}{terminator}"
                 );
             }
             None => {

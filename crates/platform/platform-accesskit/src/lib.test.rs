@@ -66,6 +66,7 @@ fn node(id: Option<u64>, role: Role, name: &str) -> AccessNode {
         invalid: false,
         required: false,
         readonly: false,
+        busy: false,
         lang: None,
         orientation: None,
         expanded: None,
@@ -1157,6 +1158,7 @@ fn a_field_publishes_its_description_and_its_validity() {
         invalid: true,
         required: true,
         readonly: true,
+        busy: true,
         ..node(Some(1), Role::TextInput, "Password")
     });
     assert_eq!(field.description(), Some("At least 8 characters"));

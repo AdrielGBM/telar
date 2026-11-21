@@ -18,6 +18,7 @@ fn field_node(focused: bool) -> AccessNode {
         invalid: false,
         required: false,
         readonly: false,
+        busy: false,
         orientation: None,
         expanded: None,
         position: None,

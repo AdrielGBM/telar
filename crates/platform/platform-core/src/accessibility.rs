@@ -86,6 +86,8 @@ pub struct AccessNode {
     pub required: bool,
     /// Whether a field shows a value that can be read and copied but not changed.
     pub readonly: bool,
+    /// Whether the control is at work on what it was last asked and does not take another press until it is done.
+    pub busy: bool,
     /// The language the node is in, where the application said. `None` is the surface's own.
     pub lang: Option<LocaleTag>,
     /// The axis a control that has one runs along: the bar of a splitter, the track of a slider. `None` for every role without an axis.
@@ -237,6 +239,9 @@ pub fn transcript(nodes: &[AccessNode]) -> String {
         }
         if node.readonly {
             out.push_str(", read only");
+        }
+        if node.busy {
+            out.push_str(", busy");
         }
         if let Some(popup) = node.has_popup {
             out.push_str(", has ");
