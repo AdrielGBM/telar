@@ -1,5 +1,5 @@
 use super::*;
-use crate::{BorderRadius, RectStyle};
+use crate::{Border, BorderRadius, RectStyle};
 use geometry_core::Rect;
 
 fn rect_cmd(style: &Arc<RectStyle>, x: f32) -> DrawCommand {
@@ -66,4 +66,37 @@ fn scale_into_reuses_buffer_across_frames() {
     let _ = scratch.scale_into(&cmds, 2.0);
     // Buffer capacity persists between frames: no per-frame Vec reallocation for the same command count.
     assert_eq!(scratch.storage.capacity(), cap);
+}
+
+/// A translucent rounded fill becomes a layer at its alpha holding the fill alone, and its border is drawn after the layer, so the fill's alpha never fades it.
+#[test]
+fn a_translucent_fill_is_a_layer_and_its_border_is_drawn_over_it() {
+    let wash = Color::rgba(0.2, 0.4, 0.9, 0.25);
+    let frame = Border::uniform(Color::rgba(0.2, 0.4, 0.9, 1.0), 2.0);
+    let style = Arc::new(RectStyle {
+        fill: Some(Paint::Solid(wash)),
+        border: Some(frame),
+        radius: BorderRadius::all(6.0),
+        ..RectStyle::default()
+    });
+    let rect = Rect::new(0.0, 0.0, 40.0, 20.0);
+    let expanded = expand_fill_layers(&[DrawCommand::Rect {
+        rect,
+        style: style.clone(),
+    }])
+    .expect("a translucent rounded fill expands");
+    let opaque = RectStyle {
+        fill: Some(Paint::Solid(Color { a: 1.0, ..wash })),
+        border: None,
+        ..*style
+    };
+    let border_only = RectStyle {
+        fill: None,
+        ..*style
+    };
+    assert!(matches!(&expanded[0], DrawCommand::PushLayer { opacity, .. } if *opacity == 0.25));
+    assert!(matches!(&expanded[1], DrawCommand::Rect { style, .. } if **style == opaque));
+    assert!(matches!(&expanded[2], DrawCommand::PopLayer));
+    assert!(matches!(&expanded[3], DrawCommand::Rect { style, .. } if **style == border_only));
+    assert_eq!(expanded.len(), 4);
 }

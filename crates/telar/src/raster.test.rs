@@ -333,3 +333,26 @@ fn differing_pixels_are_boxed_where_they_differ() {
     );
     assert_eq!(differing_box(&a, &a, width as u32), None);
 }
+
+/// A border on a translucent rounded fill is drawn at its own alpha: the fill's wash does not fade a focus ring or a frame drawn round it.
+#[test]
+fn a_border_keeps_its_alpha_over_a_translucent_rounded_fill() {
+    use renderer_core::{Border, BorderRadius, Paint};
+    let ring = Color::rgba(0.26, 0.38, 0.93, 1.0);
+    let style = RectStyle {
+        fill: Some(Paint::Solid(ring.with_alpha(0.08))),
+        border: Some(Border::uniform(ring, 2.0).as_focus_ring()),
+        radius: BorderRadius::all(10.0),
+        ..RectStyle::default()
+    };
+    let commands = vec![DrawCommand::Rect {
+        rect: Rect::new(4.0, 4.0, 60.0, 30.0),
+        style: Arc::new(style),
+    }];
+    let pixels = rasterize(&commands, 70, 40, 1.0, Some(Color::WHITE)).expect("pixels");
+    let on_the_left_edge = (20 * 70 + 5) * 4;
+    assert_eq!(
+        &pixels[on_the_left_edge..on_the_left_edge + 4],
+        ring.to_rgba8().as_slice()
+    );
+}

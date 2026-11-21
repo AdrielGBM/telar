@@ -26,7 +26,7 @@ fn would_expand_fill_layers(commands: &[DrawCommand]) -> bool {
     })
 }
 
-/// Rewrites a translucent rounded fill as an opacity layer, so its corners and border composite as one. `None` when nothing needed expanding.
+/// Rewrites a translucent rounded fill as an opacity layer, so its anti-aliased corners composite once, and draws the box's border over that layer at the border's own alpha: the fill's alpha is the fill's alone, and a focus ring or frame on a soft wash stays as strong as on any other box. `None` when nothing needed expanding.
 pub fn expand_fill_layers(commands: &[DrawCommand]) -> Option<Vec<DrawCommand>> {
     if !would_expand_fill_layers(commands) {
         return None;
@@ -36,7 +36,10 @@ pub fn expand_fill_layers(commands: &[DrawCommand]) -> Option<Vec<DrawCommand>> 
         if let DrawCommand::Rect { rect, style } = cmd
             && let Some(alpha) = fill_layer_alpha(style)
         {
-            let mut opaque = **style;
+            let mut opaque = RectStyle {
+                border: None,
+                ..**style
+            };
             if let Some(Paint::Solid(c)) = opaque.fill {
                 opaque.fill = Some(Paint::Solid(Color { a: 1.0, ..c }));
             }
@@ -51,6 +54,15 @@ pub fn expand_fill_layers(commands: &[DrawCommand]) -> Option<Vec<DrawCommand>> 
                 style: Arc::new(opaque),
             });
             result.push(DrawCommand::PopLayer);
+            if style.painted_border().is_some() {
+                result.push(DrawCommand::Rect {
+                    rect: *rect,
+                    style: Arc::new(RectStyle {
+                        fill: None,
+                        ..**style
+                    }),
+                });
+            }
             continue;
         }
         result.push(cmd.clone());
