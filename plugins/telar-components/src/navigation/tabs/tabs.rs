@@ -5,7 +5,7 @@ use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, BorderRadius, Children, Color, Container, IconName, IntoReading,
     JustifyContent, KeySequence, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, NodeId,
-    Props, Reactive, Rect, RectStyle, RovingAxis, RovingGroup, RwSignal, ShapeStyle,
+    Props, Reactive, RectStyle, RovingAxis, RovingGroup, RwSignal, ShapeStyle,
     StyledContainer, SurfaceAmendment, Text, TextStyle, amend_surface, box_item, effect,
     focus::Role, signal, track_layout,
 };
@@ -267,22 +267,19 @@ where
     )?
     .wheel_sideways();
     let viewport = held.expect("a scroll area builds its content before it returns");
+    let view = viewport.rect();
     let centering = stepping.clone();
     // Follows where the chosen tab stands and how wide the view is, never the offset, so scrolling the strip by hand is left alone until another tab is chosen.
     effect(move || {
         let Some(tab) = centering.chosen_node().and_then(track_layout) else {
             return;
         };
-        let (tab, view) = (tab.get(), viewport.rect().get());
+        let (tab, view) = (tab.get(), view.get());
         let furthest = (list_rect.peek().width - view.width).max(0.0);
         let middle = tab.x + tab.width / 2.0 - view.width / 2.0;
         viewport.scroll_to(middle.clamp(0.0, furthest), 0.0);
     });
-    let laid = signal(None::<RwSignal<Rect>>);
-    let overflows = move || {
-        laid.get()
-            .is_some_and(|strip| overflows(list_rect.get().width, strip.get().width))
-    };
+    let overflows = move || overflows(list_rect.get().width, view.get().width);
     let strip_box = || {
         LayoutStyle::row()
             .align_items(AlignItems::CENTER)
@@ -303,15 +300,12 @@ where
         ],
     )?
     .styled_by(strip_box);
-    laid.set(track_layout(strip.layout_node()));
     Ok(box_item(strip))
 }
 
-/// Whether a list `list` wide overflows a strip `strip` wide: by more than the pixel snapping can open between the two, since the strip's edges are snapped to whole pixels and the list's width is not.
-///
-/// Against the whole strip rather than the part the arrows leave. A strip with room to spare is as wide as it asks, arrows and all, so were a list a fraction wider than its snapped strip read as overflowing, the arrows would widen the strip, take themselves away, and come back the next frame.
-fn overflows(list: f32, strip: f32) -> bool {
-    list > strip + 1.0
+/// Whether a list `list` wide overflows the view `view` wide it scrolls in: by more than the pixel snapping can open between the two, since the view's edges are snapped to whole pixels and the list's width is not. Against the view the arrows leave rather than the whole strip. Showing the arrows can only narrow the view, so a list found overflowing stays so; the whole strip widens with its arrows instead wherever it shares a short row with another box that gives way, and would find the list fitting, drop them, and be too narrow again the next frame.
+fn overflows(list: f32, view: f32) -> bool {
+    list > view + 1.0
 }
 
 /// What the arrows move: the selection, along the tabs in their order.

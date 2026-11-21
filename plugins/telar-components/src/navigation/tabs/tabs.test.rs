@@ -522,6 +522,15 @@ const MANY: [&str; 6] = [
 
 /// Six tabs in a row `width` wide, the second chosen, laid out and drawn.
 fn strip_of(width: f32, selected: RwSignal<usize>) -> (ComponentList, NodeId) {
+    strip_after(None, width, selected)
+}
+
+/// [`strip_of`] after a box `label` wide, if one is given, that gives way when the row is short as the strip does: a form's label column.
+fn strip_after(
+    label: Option<f32>,
+    width: f32,
+    selected: RwSignal<usize>,
+) -> (ComponentList, NodeId) {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     let item = tab_list(
@@ -537,9 +546,14 @@ fn strip_of(width: f32, selected: RwSignal<usize>) -> (ComponentList, NodeId) {
     )
     .unwrap();
     let node = item.layout_node();
+    let mut row = Vec::new();
+    if let Some(label) = label {
+        row.push(new_container(LayoutStyle::new().width(label).height(20.0), &[]).unwrap());
+    }
+    row.push(node);
     let root = new_container(
         LayoutStyle::new().flex_row().width(width).height(100.0),
-        &[node],
+        &row,
     )
     .unwrap();
     compute_layout(
@@ -641,9 +655,41 @@ fn the_wheel_moves_the_tabs_along_without_choosing_one() {
     assert_eq!(selected.get(), 0);
 }
 
-/// A list a fraction wider than the whole-pixel strip snapping gave it fits: read as overflowing, the arrows would come and go every frame.
+/// A strip a little short of room beside a box that gives way too keeps its arrows from one frame to the next, and keeps the tabs where the wheel moved them.
 #[test]
-fn a_list_overflows_its_strip_only_by_more_than_snapping_opens_between_them() {
+fn a_strip_squeezed_beside_a_box_that_gives_way_holds_still() {
+    let (_, alone) = strip_of(2000.0, signal(0));
+    let list = telar::track_layout(alone).unwrap().get().width;
+    let label = 120.0;
+    let (mut tree, strip) = strip_after(Some(label), list + label - 4.0, signal(0));
+    let strip = telar::track_layout(strip).unwrap().get();
+    let drawn = tab_rects();
+    assert!(
+        drawn[0].x > strip.x,
+        "an arrow stands before the tabs: {drawn:?}"
+    );
+    settle(&mut tree);
+    assert_eq!(tab_rects(), drawn, "the next frame draws the tabs where they were");
+
+    let first = drawn[0];
+    route(
+        &mut tree,
+        &telar::Event::Scrolled {
+            delta: telar::ScrollDelta::Pixels { x: 0.0, y: -40.0 },
+            x: (first.x + first.width / 2.0) as f64,
+            y: (first.y + first.height / 2.0) as f64,
+        },
+    );
+    settle(&mut tree);
+    let moved = tab_rects();
+    assert_ne!(moved, drawn, "the wheel moved the tabs");
+    settle(&mut tree);
+    assert_eq!(tab_rects(), moved, "and they stay where it left them");
+}
+
+/// A list a fraction wider than the whole-pixel view snapping gave it fits: read as overflowing, the arrows would come and go every frame.
+#[test]
+fn a_list_overflows_its_view_only_by_more_than_snapping_opens_between_them() {
     assert!(!overflows(480.62, 480.0));
     assert!(!overflows(480.0, 480.0));
     assert!(overflows(500.0, 480.0));
