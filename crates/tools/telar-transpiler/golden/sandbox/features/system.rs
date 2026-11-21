@@ -85,45 +85,40 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __text_0 = {
-                                    let system_scheme = system_scheme.clone();
                                     Text::declaring(
-                                        move || format!("color scheme · {}", system_scheme.get()),
+                                        { let system_scheme = system_scheme.clone(); move || format!("color scheme · {}", system_scheme.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
                                 __children.push(box_item(__text_0));
                                 let __text_1 = {
-                                    let reduced = reduced.clone();
                                     Text::declaring(
-                                        move || format!("reduced motion · {}", reduced.get()),
+                                        { let reduced = reduced.clone(); move || format!("reduced motion · {}", reduced.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
                                 __children.push(box_item(__text_1));
                                 let __text_2 = {
-                                    let contrast = contrast.clone();
                                     Text::declaring(
-                                        move || format!("high contrast · {}", contrast.get()),
+                                        { let contrast = contrast.clone(); move || format!("high contrast · {}", contrast.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
                                 __children.push(box_item(__text_2));
                                 let __text_3 = {
-                                    let locales = locales.clone();
                                     Text::declaring(
-                                        move || format!("languages · {}", locales.get()),
+                                        { let locales = locales.clone(); move || format!("languages · {}", locales.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
                                 __children.push(box_item(__text_3));
                                 let __text_4 = {
-                                    let negotiated = negotiated.clone();
                                     Text::declaring(
-                                        move || format!("negotiated against es, en · {}", negotiated.get()),
+                                        { let negotiated = negotiated.clone(); move || format!("negotiated against es, en · {}", negotiated.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().primary) },
                                     )?
@@ -159,9 +154,8 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __text_5 = {
-                                    let safe_area = safe_area.clone();
                                     Text::declaring(
-                                        move || format!("{}", safe_area.get()),
+                                        { let safe_area = safe_area.clone(); move || format!("{}", safe_area.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                     )?
@@ -207,10 +201,8 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __text_7 = {
-                                    let chosen = chosen.clone();
-                                    let scheme = scheme.clone();
                                     Text::declaring(
-                                        move || format!("Chosen: {} · in use: {}", chosen.get(), scheme_name(scheme.get())),
+                                        { let chosen = chosen.clone(); let scheme = scheme.clone(); move || format!("Chosen: {} · in use: {}", chosen.get(), scheme_name(scheme.get())) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                     )?

@@ -51,9 +51,8 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
                                             for letter in letters.clone() {
                                                 let letter = letter.to_owned();
                                                 let __text_0 = {
-                                                    let letter = letter.clone();
                                                     Text::declaring(
-                                                        move || format!("{}", letter),
+                                                        { let letter = letter.clone(); move || format!("{}", letter) },
                                                         LayoutStyle::new(),
                                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(32.0).with_color(theme.get().primary).with_font_weight(700) },
                                                     )?

@@ -46,9 +46,8 @@ pub fn indicators(props: IndicatorsProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                 __children.push(box_item(__node_3));
                                 let __row_0 = {
                                     let __text_0 = {
-                                        let pct = pct.clone();
                                         Text::declaring(
-                                            move || format!("Loading · {}%", pct.get()),
+                                            { let pct = pct.clone(); move || format!("Loading · {}%", pct.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                         )?

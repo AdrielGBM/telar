@@ -115,9 +115,8 @@ pub fn background(props: BackgroundProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                 let __row_0 = {
                                     let mut __slots: Vec<ChildSlot> = Vec::new();
                                     let __text_0 = {
-                                        let total = total.clone();
                                         Text::declaring(
-                                            move || format!("sum(1..2M) · {}", total.get()),
+                                            { let total = total.clone(); move || format!("sum(1..2M) · {}", total.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(16.0).with_color(theme.get().ink) },
                                         )?
@@ -247,9 +246,8 @@ move || vec![scanning.get()]
                                 };
                                 __children.push(box_item(__row_3));
                                 let __text_2 = {
-                                    let found = found.clone();
                                     Text::declaring(
-                                        move || format!("{} crates", found.get().len()),
+                                        { let found = found.clone(); move || format!("{} crates", found.get().len()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
@@ -266,9 +264,8 @@ move || vec![scanning.get()]
                                                 StyledContainer::new(LayoutStyle::new().flex_column().width(6.0).height(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(4.0)) }, children![])?
                                             };
                                             let __text_3 = {
-                                                let name = name.clone();
                                                 Text::declaring(
-                                                    move || format!("{}", name),
+                                                    { let name = name.clone(); move || format!("{}", name) },
                                                     LayoutStyle::new(),
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                                 )?

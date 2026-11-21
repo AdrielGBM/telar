@@ -91,16 +91,15 @@
 90	19
 91	19
 92	19
-93	19
+93	15
 94	15
-95	15
+95	13
 96	13
-97	13
+97	7
 98	7
-99	7
+99	.
 100	.
-101	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 647..706	3228	`crate::core::theme::SandboxTheme::by_mode(mode.name()).name`
-773..783	4644	`theme_name`
+773..783	4626	`theme_name`

@@ -409,45 +409,44 @@
 408	93
 409	93
 410	93
-411	93
-412	92
+411	92
+412	94
 413	94
 414	94
 415	94
 416	94
 417	94
 418	94
-419	94
+419	92
 420	92
 421	92
 422	92
 423	92
 424	92
 425	92
-426	92
+426	91
 427	91
 428	91
 429	91
 430	91
 431	91
 432	91
-433	91
-434	90
-435	95
+433	90
+434	95
+435	90
 436	90
 437	90
 438	90
 439	90
 440	90
 441	90
-442	90
+442	23
 443	23
-444	23
+444	.
 445	.
-446	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 4157..4162	27543	`ghost`
 4173..4190	27593	`|| night.toggle()`
-4470..4475	29709	`theme`
-4568..4647	30388	`use_context::<ThemedPanelContext>().map(|panel| panel.mode).unwrap_or_default()`
+4470..4475	29663	`theme`
+4568..4647	30344	`use_context::<ThemedPanelContext>().map(|panel| panel.mode).unwrap_or_default()`

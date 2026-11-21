@@ -90,9 +90,8 @@ pub fn current_place(props: CurrentPlaceProps) -> Result<Box<dyn LayoutItem>, La
                                 StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(10.0).padding_vertical(4.0), { let on_limits = on_limits.clone(); let theme = theme.clone(); move |_| RectStyle::default().with_radius(BorderRadius::all(6.0)).declaring_if((&::telar::Handed(if on_limits.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_2])?.to(move || anchor("place-limits")).current({ let on_limits = on_limits.clone(); move || on_limits.get() })
                             };
                             let __text_3 = {
-                                let shown = shown.clone();
                                 Text::declaring(
-                                    move || format!("under the bar: {}", shown.get()),
+                                    { let shown = shown.clone(); move || format!("under the bar: {}", shown.get()) },
                                     LayoutStyle::new(),
                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                 )?
@@ -181,9 +180,8 @@ pub fn current_place(props: CurrentPlaceProps) -> Result<Box<dyn LayoutItem>, La
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __text_10 = {
-                                    let on_page = on_page.clone();
                                     Text::declaring(
-                                        move || format!("Under a 48px line of the primary scroll: {}", on_page.get()),
+                                        { let on_page = on_page.clone(); move || format!("Under a 48px line of the primary scroll: {}", on_page.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                     )?

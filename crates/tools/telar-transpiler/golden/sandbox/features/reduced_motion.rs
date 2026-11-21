@@ -58,27 +58,24 @@ pub fn reduced_motion(props: ReducedMotionProps) -> Result<Box<dyn LayoutItem>, 
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __text_0 = {
-                                    let system = system.clone();
                                     Text::declaring(
-                                        move || format!("system · {}", system.get()),
+                                        { let system = system.clone(); move || format!("system · {}", system.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
                                 __children.push(box_item(__text_0));
                                 let __text_1 = {
-                                    let chosen = chosen.clone();
                                     Text::declaring(
-                                        move || format!("the app's choice · {}", chosen.get()),
+                                        { let chosen = chosen.clone(); move || format!("the app's choice · {}", chosen.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
                                 __children.push(box_item(__text_1));
                                 let __text_2 = {
-                                    let effective = effective.clone();
                                     Text::declaring(
-                                        move || format!("in effect · {}", effective.get()),
+                                        { let effective = effective.clone(); move || format!("in effect · {}", effective.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().primary) },
                                     )?

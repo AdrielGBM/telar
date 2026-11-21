@@ -101,9 +101,8 @@ pub fn pills(props: PillsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 };
                                 __children.push(box_item(__row_1));
                                 let __text_1 = {
-                                    let tags = tags.clone();
                                     Text::declaring(
-                                        move || format!("tags · {}", tags.get()),
+                                        { let tags = tags.clone(); move || format!("tags · {}", tags.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?

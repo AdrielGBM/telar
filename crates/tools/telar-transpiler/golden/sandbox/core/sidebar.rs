@@ -84,9 +84,8 @@ pub fn sidebar(props: SidebarProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                     Container::from_slots(LayoutStyle::new().flex_row().gap(6.0).flex_wrap(), __slots)?
                 };
                 let __text_3 = {
-                    let theme_name = theme_name.clone();
                     Text::declaring(
-                        move || format!("Active · {}", theme_name.get()),
+                        { let theme_name = theme_name.clone(); move || format!("Active · {}", theme_name.get()) },
                         LayoutStyle::new(),
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                     )?

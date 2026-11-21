@@ -72,9 +72,8 @@ pub fn scroll_timeline(props: ScrollTimelineProps) -> Result<Box<dyn LayoutItem>
                                             let __sbox_0 = {
                                                 let __sbox_1 = {
                                                     let __text_1 = {
-                                                        let scene = scene.clone();
                                                         Text::declaring(
-                                                            move || format!("p = {}", (scene.get() * 100.0).round() / 100.0),
+                                                            { let scene = scene.clone(); move || format!("p = {}", (scene.get() * 100.0).round() / 100.0) },
                                                             LayoutStyle::new(),
                                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(16.0).with_color(theme.get().on_primary) },
                                                         )?

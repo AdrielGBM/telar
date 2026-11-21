@@ -402,9 +402,8 @@ pub fn color(props: ColorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         move || {
                                             let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                             let __text_17 = {
-                                                let theme = theme.clone();
                                                 Text::declaring(
-                                                    move || format!("Nested at the call site, drawn in {}", theme.get().name),
+                                                    { let theme = theme.clone(); move || format!("Nested at the call site, drawn in {}", theme.get().name) },
                                                     LayoutStyle::new(),
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                                 )?

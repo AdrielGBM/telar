@@ -47,9 +47,8 @@ pub fn layer_list(props: LayerListProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                 for layer in listed(layers) {
                     let layer = layer.to_owned();
                     let __text_1 = {
-                        let layer = layer.clone();
                         Text::declaring(
-                            move || format!("{}", layer),
+                            { let layer = layer.clone(); move || format!("{}", layer) },
                             LayoutStyle::new(),
                             move |__inherited: TextStyle| __inherited,
                         )?
@@ -93,9 +92,8 @@ pub fn layer_list(props: LayerListProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     }
                     count => {
                         let __text_3 = {
-                            let count = count.clone();
                             Text::declaring(
-                                move || format!("{} layers", count),
+                                { let count = count.clone(); move || format!("{} layers", count) },
                                 LayoutStyle::new(),
                                 move |__inherited: TextStyle| __inherited,
                             )?

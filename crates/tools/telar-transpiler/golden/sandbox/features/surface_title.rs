@@ -47,9 +47,8 @@ pub fn surface_title(props: SurfaceTitleProps) -> Result<Box<dyn LayoutItem>, La
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __text_0 = {
-                                    let shown = shown.clone();
                                     Text::declaring(
-                                        move || format!("{}", shown.get()),
+                                        { let shown = shown.clone(); move || format!("{}", shown.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?

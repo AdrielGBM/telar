@@ -67,9 +67,8 @@ pub fn controls(props: ControlsProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                     };
                                     let __sbox_0 = __sbox_0.a11y_label(|| "Add one");
                                     let __text_1 = {
-                                        let presses = presses.clone();
                                         Text::declaring(
-                                            move || format!("pressed {} times: Tab to it, then Enter or Space", presses.get()),
+                                            { let presses = presses.clone(); move || format!("pressed {} times: Tab to it, then Enter or Space", presses.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                         )?
@@ -111,10 +110,9 @@ pub fn controls(props: ControlsProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                 let __row_1 = {
                                     let __sbox_1 = {
                                         let __text_2 = {
-                                            let calm_reading = calm_reading.clone();
                                             let calm = calm.clone();
                                             Text::declaring(
-                                                move || format!("≈ {}", calm_reading.get()),
+                                                { let calm_reading = calm_reading.clone(); move || format!("≈ {}", calm_reading.get()) },
                                                 LayoutStyle::new(),
                                                 { let calm = calm.clone(); let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).declaring_if((&::telar::Handed(if calm.get() { theme.get().on_primary } else { theme.get().ink })).declared(), |__s, __v| __s.with_color(__v)) },
                                             )?
@@ -123,9 +121,8 @@ pub fn controls(props: ControlsProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                     };
                                     let __sbox_1 = __sbox_1.a11y_label(|| "Reduce motion");
                                     let __text_3 = {
-                                        let calm_reading = calm_reading.clone();
                                         Text::declaring(
-                                            move || format!("a reader hears “Reduce motion, switch, {}”", calm_reading.get()),
+                                            { let calm_reading = calm_reading.clone(); move || format!("a reader hears “Reduce motion, switch, {}”", calm_reading.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                         )?
@@ -192,9 +189,8 @@ pub fn controls(props: ControlsProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                     };
                                     let __sbox_3 = __sbox_3.a11y_label(|| "Italic");
                                     let __text_6 = {
-                                        let styles = styles.clone();
                                         Text::declaring(
-                                            move || format!("the selection is {}", styles.get()),
+                                            { let styles = styles.clone(); move || format!("the selection is {}", styles.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                         )?

@@ -255,9 +255,8 @@ move || vec![tab.get() == 2]
                                 };
                                 __children.push(box_item(__node_11));
                                 let __text_4 = {
-                                    let open = open.clone();
                                     Text::declaring(
-                                        move || format!("open · {}", open.get()),
+                                        { let open = open.clone(); move || format!("open · {}", open.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
@@ -305,19 +304,16 @@ move || vec![tab.get() == 2]
                                 };
                                 __children.push(box_item(__row_0));
                                 let __text_5 = {
-                                    let address = address.clone();
-                                    let depth = depth.clone();
                                     Text::declaring(
-                                        move || format!("{} · {} deep", address.get(), depth.get()),
+                                        { let address = address.clone(); let depth = depth.clone(); move || format!("{} · {} deep", address.get(), depth.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                     )?
                                 };
                                 __children.push(box_item(__text_5));
                                 let __text_6 = {
-                                    let address = address.clone();
                                     Text::declaring(
-                                        move || format!("Open it again with --location {} on desktop or in a terminal, or reload the page on the web.", address.get()),
+                                        { let address = address.clone(); move || format!("Open it again with --location {} on desktop or in a terminal, or reload the page on the web.", address.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?

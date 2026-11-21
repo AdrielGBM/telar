@@ -47,17 +47,12 @@ impl ViewGen<'_> {
 
         let layout_style = text_layout_style(attrs, self.theme_access);
 
-        // Each `move` closure consumes its captures, so clone into block locals.
-        let mut clones: String = content_clones
-            .iter()
-            .map(|clone| format!("{pad}    {clone}\n"))
-            .collect();
-        for line in self.clone_bindings(&[style.as_str()], &pad, "    ").lines() {
-            if !clones.lines().any(|existing| existing == line) {
-                clones.push_str(line);
-                clones.push('\n');
-            }
-        }
+        // The content closure takes copies of its own: block locals it moved would be gone before the style closure, built after it, clones them.
+        let content_fn = match content_clones.is_empty() {
+            true => content_fn,
+            false => format!("{{ {} {content_fn} }}", content_clones.join(" ")),
+        };
+        let clones = self.clone_bindings(&[style.as_str()], &pad, "    ");
         let inner_pad = format!("{pad}    ");
         let prelude = {
             let mut p = String::new();

@@ -44,9 +44,8 @@ pub fn steppers(props: SteppersProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                     let __node_3 = stepper(StepperProps::props().__forward_value(::core::clone::Clone::clone(&qty)).__follow_range(move || 0.0..=10.0).step(::telar::Int(1)).build())?;
                                     let __node_3 = __node_3.a11y_label(|| "Quantity");
                                     let __text_0 = {
-                                        let qty = qty.clone();
                                         Text::declaring(
-                                            move || format!("qty · {}", qty.get()),
+                                            { let qty = qty.clone(); move || format!("qty · {}", qty.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                         )?
@@ -88,9 +87,8 @@ pub fn steppers(props: SteppersProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                     let __node_7 = stepper(StepperProps::props().__forward_value(::core::clone::Clone::clone(&seats)).__follow_range(move || 1.0..=8.0).step(::telar::Int(1)).on_change({ let last_change = last_change.clone(); move |v| last_change.set(format!("stepped to {v:.0}")) }).build())?;
                                     let __node_7 = __node_7.a11y_label(|| "Seats");
                                     let __text_1 = {
-                                        let last_change = last_change.clone();
                                         Text::declaring(
-                                            move || format!("{}", last_change.get()),
+                                            { let last_change = last_change.clone(); move || format!("{}", last_change.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                         )?

@@ -50,9 +50,8 @@ pub fn fixed_layer(props: FixedLayerProps) -> Result<Box<dyn LayoutItem>, Layout
                                 let __node_3 = toggle(ToggleProps::props().__forward_checked(::core::clone::Clone::clone(&shown)).label("show the bar").build())?;
                                 __children.push(box_item(__node_3));
                                 let __text_0 = {
-                                    let taps = taps.clone();
                                     Text::declaring(
-                                        move || format!("Taps on the bar: {}", taps.get()),
+                                        { let taps = taps.clone(); move || format!("Taps on the bar: {}", taps.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
@@ -140,9 +139,8 @@ move || vec![shown.get()]
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __text_3 = {
-                                    let primary = primary.clone();
                                     Text::declaring(
-                                        move || format!("Primary scroll: {}", primary.get()),
+                                        { let primary = primary.clone(); move || format!("Primary scroll: {}", primary.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                     )?
@@ -229,9 +227,8 @@ move || vec![shown.get()]
                                                     for i in 0..6 {
                                                         let i = i.to_owned();
                                                         let __text_8 = {
-                                                            let i = i.clone();
                                                             Text::declaring(
-                                                                move || format!("Row {} of section one", i),
+                                                                { let i = i.clone(); move || format!("Row {} of section one", i) },
                                                                 LayoutStyle::new(),
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                                             )?
@@ -275,9 +272,8 @@ move || vec![shown.get()]
                                                     for i in 0..6 {
                                                         let i = i.to_owned();
                                                         let __text_10 = {
-                                                            let i = i.clone();
                                                             Text::declaring(
-                                                                move || format!("Row {} of section two", i),
+                                                                { let i = i.clone(); move || format!("Row {} of section two", i) },
                                                                 LayoutStyle::new(),
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                                             )?
@@ -321,9 +317,8 @@ move || vec![shown.get()]
                                                     for i in 0..6 {
                                                         let i = i.to_owned();
                                                         let __text_12 = {
-                                                            let i = i.clone();
                                                             Text::declaring(
-                                                                move || format!("Row {} of section three", i),
+                                                                { let i = i.clone(); move || format!("Row {} of section three", i) },
                                                                 LayoutStyle::new(),
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                                             )?

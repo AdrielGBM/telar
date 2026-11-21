@@ -44,9 +44,8 @@ pub fn text_fields(props: TextFieldsProps) -> Result<Box<dyn LayoutItem>, Layout
                                 let __node_4 = text_field(TextFieldProps::props().__forward_value(::core::clone::Clone::clone(&query)).placeholder("Search…").build())?;
                                 __children.push(box_item(__node_4));
                                 let __text_0 = {
-                                    let name = name.clone();
                                     Text::declaring(
-                                        move || format!("Hello, {}", name.get()),
+                                        { let name = name.clone(); move || format!("Hello, {}", name.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?

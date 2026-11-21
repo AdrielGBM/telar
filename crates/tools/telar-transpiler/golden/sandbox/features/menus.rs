@@ -68,9 +68,8 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 };
                                 __children.push(box_item(__node_3));
                                 let __text_0 = {
-                                    let picked = picked.clone();
                                     Text::declaring(
-                                        move || format!("Size · {}", picked.get().map_or(String::new(), |i| i.to_string())),
+                                        { let picked = picked.clone(); move || format!("Size · {}", picked.get().map_or(String::new(), |i| i.to_string())) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
@@ -120,9 +119,8 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 };
                                 __children.push(box_item(__node_10));
                                 let __text_1 = {
-                                    let action = action.clone();
                                     Text::declaring(
-                                        move || format!("Last action index · {}", action.get()),
+                                        { let action = action.clone(); move || format!("Last action index · {}", action.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
@@ -268,9 +266,8 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 };
                                 __children.push(box_item(__node_28));
                                 let __text_2 = {
-                                    let shade_name = shade_name.clone();
                                     Text::declaring(
-                                        move || format!("Theme · {}", shade_name.get()),
+                                        { let shade_name = shade_name.clone(); move || format!("Theme · {}", shade_name.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?

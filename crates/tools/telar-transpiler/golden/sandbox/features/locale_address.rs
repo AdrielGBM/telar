@@ -56,10 +56,8 @@ pub fn locale_address(props: LocaleAddressProps) -> Result<Box<dyn LayoutItem>, 
                                 };
                                 __children.push(box_item(__text_0));
                                 let __text_1 = {
-                                    let active = active.clone();
-                                    let address = address.clone();
                                     Text::declaring(
-                                        move || format!("locale · {}   ·   address · {}", active.get(), address.get()),
+                                        { let active = active.clone(); let address = address.clone(); move || format!("locale · {}   ·   address · {}", active.get(), address.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().primary) },
                                     )?

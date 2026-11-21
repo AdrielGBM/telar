@@ -69,17 +69,15 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                         move |__index: usize, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
                                             let __col_1 = {
                                                 let __text_0 = {
-                                                    let note = note.clone();
                                                     Text::declaring(
-                                                        move || format!("{}", note.title),
+                                                        { let note = note.clone(); move || format!("{}", note.title) },
                                                         LayoutStyle::new(),
                                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink).with_font_weight(600) },
                                                     )?
                                                 };
                                                 let __text_1 = {
-                                                    let note = note.clone();
                                                     Text::declaring(
-                                                        move || format!("{}", note.body),
+                                                        { let note = note.clone(); move || format!("{}", note.body) },
                                                         LayoutStyle::new(),
                                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                                     )?
@@ -150,17 +148,15 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                         move |__index: usize, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
                                             let __col_2 = {
                                                 let __text_2 = {
-                                                    let note = note.clone();
                                                     Text::declaring(
-                                                        move || format!("{}", note.title),
+                                                        { let note = note.clone(); move || format!("{}", note.title) },
                                                         LayoutStyle::new(),
                                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink).with_font_weight(600) },
                                                     )?
                                                 };
                                                 let __text_3 = {
-                                                    let note = note.clone();
                                                     Text::declaring(
-                                                        move || format!("{}", note.body),
+                                                        { let note = note.clone(); move || format!("{}", note.body) },
                                                         LayoutStyle::new(),
                                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                                     )?
@@ -222,9 +218,8 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                         move |__index: usize, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
                                             let __row_1 = {
                                                 let __text_4 = {
-                                                    let note = note.clone();
                                                     Text::declaring(
-                                                        move || format!("{}", note.get().title),
+                                                        { let note = note.clone(); move || format!("{}", note.get().title) },
                                                         LayoutStyle::new(),
                                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                                     )?

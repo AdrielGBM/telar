@@ -346,9 +346,8 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                                     let i = i.to_owned();
                                                     let __sbox_19 = {
                                                         let __text_3 = {
-                                                            let i = i.clone();
                                                             Text::declaring(
-                                                                move || format!("Scrollable item {}", i),
+                                                                { let i = i.clone(); move || format!("Scrollable item {}", i) },
                                                                 LayoutStyle::new(),
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                                             )?

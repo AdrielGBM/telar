@@ -62,9 +62,8 @@ pub fn themed_panel_preview_0(__preview: &::telar::preview::PreviewCtx) -> Resul
             move || {
                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                 let __text_0 = {
-                    let theme = theme.clone();
                     Text::declaring(
-                        move || format!("Nested at the call site, drawn in {}", theme.get().name),
+                        { let theme = theme.clone(); move || format!("Nested at the call site, drawn in {}", theme.get().name) },
                         LayoutStyle::new(),
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                     )?

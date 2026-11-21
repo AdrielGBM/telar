@@ -43,9 +43,8 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 let __node_3 = checkbox(CheckboxProps::props().__forward_checked(::core::clone::Clone::clone(&agree)).label("I agree to the terms").build())?;
                                 __children.push(box_item(__node_3));
                                 let __text_0 = {
-                                    let agree = agree.clone();
                                     Text::declaring(
-                                        move || format!("agree · {}", agree.get()),
+                                        { let agree = agree.clone(); move || format!("agree · {}", agree.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
@@ -83,9 +82,8 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 let __node_7 = toggle(ToggleProps::props().__forward_checked(::core::clone::Clone::clone(&notify)).label("Email notifications").build())?;
                                 __children.push(box_item(__node_7));
                                 let __text_1 = {
-                                    let notify = notify.clone();
                                     Text::declaring(
-                                        move || format!("notify · {}", notify.get()),
+                                        { let notify = notify.clone(); move || format!("notify · {}", notify.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
@@ -123,9 +121,8 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 let __node_11 = radio_group(RadioGroupProps::props().__forward_selected(::core::clone::Clone::clone(&choice)).__follow_items(move || vec!["Small","Medium","Large"]).label("Size").build())?;
                                 __children.push(box_item(__node_11));
                                 let __text_2 = {
-                                    let choice = choice.clone();
                                     Text::declaring(
-                                        move || format!("choice · {}", choice.get().map_or(String::new(), |i| i.to_string())),
+                                        { let choice = choice.clone(); move || format!("choice · {}", choice.get().map_or(String::new(), |i| i.to_string())) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?

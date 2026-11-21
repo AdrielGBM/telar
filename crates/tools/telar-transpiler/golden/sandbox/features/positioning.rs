@@ -156,9 +156,8 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                                         let mut __slots: Vec<ChildSlot> = Vec::new();
                                                         let __sbox_5 = {
                                                             let __text_2 = {
-                                                                let section = section.clone();
                                                                 Text::declaring(
-                                                                    move || format!("Section {}", section),
+                                                                    { let section = section.clone(); move || format!("Section {}", section) },
                                                                     LayoutStyle::new(),
                                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().on_primary) },
                                                                 )?
@@ -176,10 +175,8 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                                                     let i = i.to_owned();
                                                                     let __sbox_6 = {
                                                                         let __text_3 = {
-                                                                            let section = section.clone();
-                                                                            let i = i.clone();
                                                                             Text::declaring(
-                                                                                move || format!("Row {} of section {}", i, section),
+                                                                                { let section = section.clone(); let i = i.clone(); move || format!("Row {} of section {}", i, section) },
                                                                                 LayoutStyle::new(),
                                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().ink) },
                                                                             )?
@@ -383,9 +380,8 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                                     let i = i.to_owned();
                                                     let __sbox_13 = {
                                                         let __text_10 = {
-                                                            let i = i.clone();
                                                             Text::declaring(
-                                                                move || format!("{}", i),
+                                                                { let i = i.clone(); move || format!("{}", i) },
                                                                 LayoutStyle::new(),
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().on_primary) },
                                                             )?
@@ -647,9 +643,8 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                         match caption {
                                             Some(note) => {
                                                 let __text_16 = {
-                                                    let note = note.clone();
                                                     Text::declaring(
-                                                        move || format!("{}", note),
+                                                        { let note = note.clone(); move || format!("{}", note) },
                                                         LayoutStyle::new(),
                                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                                     )?

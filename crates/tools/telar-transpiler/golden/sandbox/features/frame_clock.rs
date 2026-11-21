@@ -60,9 +60,8 @@ pub fn frame_clock(props: FrameClockProps) -> Result<Box<dyn LayoutItem>, Layout
                                     let __node_3 = button(ButtonProps::props().label("Start").on_press({ let running = running.clone(); move || running.set(true) }).build())?;
                                     let __node_4 = button(ButtonProps::props().label("Stop").variant(::telar::kw::ghost).on_press({ let running = running.clone(); move || running.set(false) }).build())?;
                                     let __text_0 = {
-                                        let seconds = seconds.clone();
                                         Text::declaring(
-                                            move || format!("{}", seconds.get()),
+                                            { let seconds = seconds.clone(); move || format!("{}", seconds.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                         )?
@@ -78,9 +77,8 @@ pub fn frame_clock(props: FrameClockProps) -> Result<Box<dyn LayoutItem>, Layout
                                 };
                                 __children.push(box_item(__sbox_0));
                                 let __text_1 = {
-                                    let state = state.clone();
                                     Text::declaring(
-                                        move || format!("{}", state.get()),
+                                        { let state = state.clone(); move || format!("{}", state.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?

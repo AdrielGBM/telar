@@ -2716,3 +2716,16 @@ fn a_signal_an_if_let_binds_is_read_inside_the_branch_not_captured_from_outside(
         "`selected` is the pattern's, not a binding outside the branch:\n{code}"
     );
 }
+
+/// A loop variable a text both shows and styles itself by is copied into each closure, so the content's closure does not take the copy the style's still has to clone.
+#[test]
+fn a_loop_variable_read_by_a_text_and_its_style_reaches_both() {
+    let code = transpile_view(
+        "[logic]\nlet notes: Vec<(String, bool)> = Vec::new();\nfn tone(bad: bool) -> telar::Color { if bad { telar::Color::BLACK } else { telar::Color::WHITE } }\n[view]\ncol\n    for note in notes.clone()\n        text \"{note.0.clone()}\" color:tone(note.1)\n",
+    );
+    let block = text_block(&code, "tone(note.1)");
+    assert!(
+        block.contains("{ let note = note.clone(); move || format!(\"{}\", note.0.clone()) }"),
+        "{block}"
+    );
+}

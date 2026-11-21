@@ -99,27 +99,24 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __text_0 = {
-                                    let count = count.clone();
                                     Text::declaring(
-                                        move || format!("count · {}", count.get()),
+                                        { let count = count.clone(); move || format!("count · {}", count.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(22.0).with_color(theme.get().ink) },
                                     )?
                                 };
                                 __children.push(box_item(__text_0));
                                 let __text_1 = {
-                                    let doubled = doubled.clone();
                                     Text::declaring(
-                                        move || format!("doubled memo · {}", doubled.get()),
+                                        { let doubled = doubled.clone(); move || format!("doubled memo · {}", doubled.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
                                 };
                                 __children.push(box_item(__text_1));
                                 let __text_2 = {
-                                    let remaining = remaining.clone();
                                     Text::declaring(
-                                        move || format!("{} left before 10", remaining.get()),
+                                        { let remaining = remaining.clone(); move || format!("{} left before 10", remaining.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().primary) },
                                     )?
@@ -227,9 +224,8 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                                 StyledContainer::new(LayoutStyle::new().flex_column().width(8.0).height(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(4.0)) }, children![])?
                                             };
                                             let __text_5 = {
-                                                let todo = todo.clone();
                                                 Text::declaring(
-                                                    move || format!("{}", todo.label),
+                                                    { let todo = todo.clone(); move || format!("{}", todo.label) },
                                                     LayoutStyle::new(),
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                                 )?
@@ -277,9 +273,8 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         let theme = theme.clone();
                                     move |todo| -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         let __text_6 = {
-                                            let todo = todo.clone();
                                             Text::declaring(
-                                                move || format!("{}", todo.get().label),
+                                                { let todo = todo.clone(); move || format!("{}", todo.get().label) },
                                                 LayoutStyle::new(),
                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                             )?
@@ -336,9 +331,8 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                                     StyledContainer::new(LayoutStyle::new().flex_column().width(8.0).height(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(4.0)) }, children![])?
                                                 };
                                                 let __text_7 = {
-                                                    let count = count.clone();
                                                     Text::declaring(
-                                                        move || format!("Now you see me — and the count above is {}", count.get()),
+                                                        { let count = count.clone(); move || format!("Now you see me — and the count above is {}", count.get()) },
                                                         LayoutStyle::new(),
                                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                                     )?
@@ -430,9 +424,8 @@ move || vec![show.get()]
                                         let _ = panel_builds.update(|n| *n += 1);
                                         let __col_1 = {
                                             let __text_10 = {
-                                                let panel_builds = panel_builds.clone();
                                                 Text::declaring(
-                                                    move || format!("this subtree has been built {} time(s) — reopening never adds one", panel_builds.get()),
+                                                    { let panel_builds = panel_builds.clone(); move || format!("this subtree has been built {} time(s) — reopening never adds one", panel_builds.get()) },
                                                     LayoutStyle::new(),
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().primary) },
                                                 )?
@@ -495,10 +488,8 @@ move || vec![show.get()]
                                 };
                                 __children.push(box_item(__sbox_5));
                                 let __text_11 = {
-                                    let name = name.clone();
-                                    let email = email.clone();
                                     Text::declaring(
-                                        move || format!("Hello, {}! ({})", name.get(), email.get()),
+                                        { let name = name.clone(); let email = email.clone(); move || format!("Hello, {}! ({})", name.get(), email.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
@@ -535,9 +526,8 @@ move || vec![show.get()]
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __sbox_6 = {
                                     let __text_12 = {
-                                        let box_focused = box_focused.clone();
                                         Text::declaring(
-                                            move || format!("Tab to me — focused: {}", box_focused.get()),
+                                            { let box_focused = box_focused.clone(); move || format!("Tab to me — focused: {}", box_focused.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                         )?
@@ -585,9 +575,8 @@ move || vec![show.get()]
                                 };
                                 __children.push(box_item(__sbox_7));
                                 let __text_13 = {
-                                    let pct = pct.clone();
                                     Text::declaring(
-                                        move || format!("value · {}%", pct.get()),
+                                        { let pct = pct.clone(); move || format!("value · {}%", pct.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?

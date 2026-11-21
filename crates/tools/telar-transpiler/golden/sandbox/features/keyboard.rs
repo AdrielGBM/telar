@@ -48,9 +48,8 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                     let __node_3 = button(ButtonProps::props().label("Before").on_press({ let pressed = pressed.clone(); move || pressed.update(|__v| *__v += 1) }).build())?;
                                     let __sbox_0 = {
                                         let __text_0 = {
-                                            let level = level.clone();
                                             Text::declaring(
-                                                move || format!("level {} / 10", level.get()),
+                                                { let level = level.clone(); move || format!("level {} / 10", level.get()) },
                                                 LayoutStyle::new(),
                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                             )?
@@ -62,9 +61,8 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                 };
                                 __children.push(box_item(__row_0));
                                 let __text_1 = {
-                                    let pressed = pressed.clone();
                                     Text::declaring(
-                                        move || format!("Tab moves between all three. With the level focused, the arrows change it and the page does not scroll; on a button, the arrows scroll the page. Buttons pressed · {}", pressed.get()),
+                                        { let pressed = pressed.clone(); move || format!("Tab moves between all three. With the level focused, the arrows change it and the page does not scroll; on a button, the arrows scroll the page. Buttons pressed · {}", pressed.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?

@@ -77,9 +77,8 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __text_0 = {
-                                    let clicks = clicks.clone();
                                     Text::declaring(
-                                        move || format!("Clicks · {}", clicks.get()),
+                                        { let clicks = clicks.clone(); move || format!("Clicks · {}", clicks.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(18.0).with_color(theme.get().ink) },
                                     )?
@@ -123,9 +122,8 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __sbox_0 = {
                                     let __text_1 = {
-                                        let clicks = clicks.clone();
                                         Text::declaring(
-                                            move || format!("Tap anywhere in this card · {}", clicks.get()),
+                                            { let clicks = clicks.clone(); move || format!("Tap anywhere in this card · {}", clicks.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                         )?
@@ -233,9 +231,8 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __sbox_3 = {
                                     let __text_6 = {
-                                        let hovering = hovering.clone();
                                         Text::declaring(
-                                            move || format!("hover me — hovering: {}", hovering.get()),
+                                            { let hovering = hovering.clone(); move || format!("hover me — hovering: {}", hovering.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                         )?
@@ -245,9 +242,8 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 __children.push(box_item(__sbox_3));
                                 let __col_1 = {
                                     let __text_7 = {
-                                        let keys = keys.clone();
                                         Text::declaring(
-                                            move || format!("keys pressed anywhere: {}", keys.get()),
+                                            { let keys = keys.clone(); move || format!("keys pressed anywhere: {}", keys.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                         )?

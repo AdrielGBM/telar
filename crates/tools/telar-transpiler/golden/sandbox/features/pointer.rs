@@ -226,10 +226,8 @@ pub fn pointer(props: PointerProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 };
                                 __children.push(box_item(__sbox_9));
                                 let __text_8 = {
-                                    let at_x = at_x.clone();
-                                    let at_y = at_y.clone();
                                     Text::declaring(
-                                        move || format!("x {} · y {}", at_x.get().round(), at_y.get().round()),
+                                        { let at_x = at_x.clone(); let at_y = at_y.clone(); move || format!("x {} · y {}", at_x.get().round(), at_y.get().round()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().primary) },
                                     )?
@@ -271,9 +269,8 @@ pub fn pointer(props: PointerProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 };
                                 __children.push(box_item(__sbox_10));
                                 let __text_9 = {
-                                    let settled = settled.clone();
                                     Text::declaring(
-                                        move || format!("settled at {}", settled.get()),
+                                        { let settled = settled.clone(); move || format!("settled at {}", settled.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
@@ -363,17 +360,15 @@ pub fn pointer(props: PointerProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 __children.push(box_item(__sbox_12));
                                 let __row_2 = {
                                     let __text_12 = {
-                                        let wheel = wheel.clone();
                                         Text::declaring(
-                                            move || format!("wheel {}", wheel.get().round()),
+                                            { let wheel = wheel.clone(); move || format!("wheel {}", wheel.get().round()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().primary) },
                                         )?
                                     };
                                     let __text_13 = {
-                                        let alt = alt.clone();
                                         Text::declaring(
-                                            move || format!("{}", alt.get()),
+                                            { let alt = alt.clone(); move || format!("{}", alt.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                         )?

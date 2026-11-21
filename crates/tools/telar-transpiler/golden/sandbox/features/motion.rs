@@ -194,9 +194,8 @@ pub fn motion(props: MotionProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 let __row_1 = {
                                     let __canvas_1 = Canvas::new(LayoutStyle::new().width(240.0).height(14.0), ::core::clone::Clone::clone(&progress_bar))?;
                                     let __text_0 = {
-                                        let progress = progress.clone();
                                         Text::declaring(
-                                            move || format!("{}%", progress.get().round()),
+                                            { let progress = progress.clone(); move || format!("{}%", progress.get().round()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                         )?
@@ -246,9 +245,8 @@ pub fn motion(props: MotionProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         place_item(__node_14.layout_node(), move |__style: LayoutStyle| __style.width(220.0));
                                         let __node_14 = __node_14.a11y_label(|| "Timeline progress");
                                         let __text_1 = {
-                                            let scrub = scrub.clone();
                                             Text::declaring(
-                                                move || format!("p = {}", scrub.get() / 100.0),
+                                                { let scrub = scrub.clone(); move || format!("p = {}", scrub.get() / 100.0) },
                                                 LayoutStyle::new(),
                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                             )?

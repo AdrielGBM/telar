@@ -95,9 +95,8 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             Container::new(LayoutStyle::new().flex_row().gap(12.0).flex_wrap(), children![__node_2, __node_3])?
                         };
                         let __text_6 = {
-                            let spots_left = spots_left.clone();
                             Text::declaring(
-                                move || format!("{} of 200 early-access seats left", spots_left.get()),
+                                { let spots_left = spots_left.clone(); move || format!("{} of 200 early-access seats left", spots_left.get()) },
                                 LayoutStyle::new(),
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().accent) },
                             )?
@@ -435,9 +434,8 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     )?
                 };
                 let __text_27 = {
-                    let spots_left = spots_left.clone();
                     Text::declaring(
-                        move || format!("{} of 200 seats remaining", spots_left.get()),
+                        { let spots_left = spots_left.clone(); move || format!("{} of 200 seats remaining", spots_left.get()) },
                         LayoutStyle::new(),
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(16.0).with_color(theme.get().on_primary) },
                     )?
@@ -445,9 +443,8 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 let __row_10 = {
                     let __node_13 = button(ButtonProps::props().label("Reserve a seat").__follow_tone({ let theme = theme.clone(); move || theme.get().accent }).on_press({ let signups = signups.clone(); move || signups.update(|n| *n += 1) }).build())?;
                     let __text_28 = {
-                        let signups = signups.clone();
                         Text::declaring(
-                            move || format!("{} developers reserved", signups.get()),
+                            { let signups = signups.clone(); move || format!("{} developers reserved", signups.get()) },
                             LayoutStyle::new(),
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().on_primary) },
                         )?

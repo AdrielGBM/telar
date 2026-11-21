@@ -40,9 +40,8 @@ pub fn links(props: LinksProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 let __row_0 = {
                                     let __sbox_0 = {
                                         let __text_0 = {
-                                            let page = page.clone();
                                             Text::declaring(
-                                                move || format!("Open /links/{}", page.get()),
+                                                { let page = page.clone(); move || format!("Open /links/{}", page.get()) },
                                                 LayoutStyle::new(),
                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().primary) },
                                             )?

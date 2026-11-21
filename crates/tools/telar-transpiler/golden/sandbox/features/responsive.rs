@@ -54,19 +54,16 @@ pub fn responsive(props: ResponsiveProps) -> Result<Box<dyn LayoutItem>, LayoutE
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __text_0 = {
-                                    let width = width.clone();
-                                    let height = height.clone();
                                     Text::declaring(
-                                        move || format!("{} × {}", width.get(), height.get()),
+                                        { let width = width.clone(); let height = height.clone(); move || format!("{} × {}", width.get(), height.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(22.0).with_color(theme.get().ink) },
                                     )?
                                 };
                                 __children.push(box_item(__text_0));
                                 let __text_1 = {
-                                    let range = range.clone();
                                     Text::declaring(
-                                        move || format!("range · {}", range.get()),
+                                        { let range = range.clone(); move || format!("range · {}", range.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().primary) },
                                     )?

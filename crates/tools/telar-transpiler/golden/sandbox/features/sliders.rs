@@ -44,9 +44,8 @@ pub fn sliders(props: SlidersProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 let __node_3 = __node_3.a11y_label(|| "Volume");
                                 __children.push(box_item(__node_3));
                                 let __text_0 = {
-                                    let volume = volume.clone();
                                     Text::declaring(
-                                        move || format!("Volume · {}%", volume.get()),
+                                        { let volume = volume.clone(); move || format!("Volume · {}%", volume.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
@@ -86,9 +85,8 @@ pub fn sliders(props: SlidersProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 place_item(__node_7.layout_node(), move |__style: LayoutStyle| __style.width(260.0));
                                 __children.push(box_item(__node_7));
                                 let __text_1 = {
-                                    let temp = temp.clone();
                                     Text::declaring(
-                                        move || format!("{}°F", temp.get()),
+                                        { let temp = temp.clone(); move || format!("{}°F", temp.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
