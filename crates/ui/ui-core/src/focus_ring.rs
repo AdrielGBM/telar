@@ -1,18 +1,18 @@
 //! [`FocusRing`]: the ring that shows where the keyboard is, drawn the same way by every box that wears it.
 
-use geometry_core::{Color, Rect};
+use geometry_core::{Color, NON_TEXT_CONTRAST, Rect};
 use renderer_core::{Border, BorderRadius, Paint, RectStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::RenderNode;
 
 /// The ring a control wears while the keyboard is on it, and the cursor a list, a tree or a toolbar draws on the item the arrows reached: an outer band and, just inside it, a hairline half as wide in a second colour.
 ///
-/// Two colours because no one colour stands out from everything a ring lands on. A band in the accent is invisible on a control filled with the accent, and a band in the surface colour is invisible on the surface around it; with both, the hairline separates the band from the fill and the band separates the hairline from the surface, so one of the two always shows.
+/// Two colours because no one colour stands out from everything a ring lands on. A band in the accent is invisible on a control filled with the accent, and a band in the surface colour is invisible on the surface around it; with both, the hairline separates the band from the fill and the band separates the hairline from the surface, so one of the two always shows. An opaque fill near both, as a custom colour can be, gets a black or white hairline instead of the theme's.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FocusRing {
     /// The outer band, on the box's edge or [`focus_ring_offset`](theme_core::ThemeTokens::focus_ring_offset) inside it.
     pub band: Color,
-    /// The hairline just inside the band, between it and the box's fill.
+    /// The hairline just inside the band, between it and the box's fill, unless that fill hides it: see [`FocusRing::place`].
     pub hairline: Color,
     /// Width of the band; the hairline is half of it.
     pub width: f32,
@@ -47,7 +47,7 @@ impl FocusRing {
             return vec![
                 (Border::uniform(self.band, self.width).as_focus_ring(), 0.0),
                 (
-                    Border::uniform(self.hairline, self.hairline_width()).as_focus_ring(),
+                    Border::uniform(self.hairline_on(fill), self.hairline_width()).as_focus_ring(),
                     self.width,
                 ),
             ];
@@ -63,6 +63,20 @@ impl FocusRing {
             _ => self.band,
         };
         vec![(Border::uniform(colour, self.width).as_focus_ring(), 0.0)]
+    }
+
+    /// The hairline drawn against `fill`: the theme's while the band or it stands out from that fill, else black or white, whichever stands out more, so an opaque fill near both, as a custom colour can be, still shows where the keyboard is. A translucent fill keeps the theme's, since what it lies over is not known here.
+    fn hairline_on(self, fill: Option<&Paint>) -> Color {
+        let Some(Paint::Solid(fill)) =
+            fill.filter(|fill| matches!(fill, Paint::Solid(colour) if colour.a >= 1.0))
+        else {
+            return self.hairline;
+        };
+        let shows = |colour: Color| colour.contrast_ratio(*fill) >= NON_TEXT_CONTRAST;
+        if shows(self.band) || shows(self.hairline) {
+            return self.hairline;
+        }
+        fill.most_readable(&[Color::BLACK, Color::WHITE])
     }
 
     /// What the ring adds on a surface drawn in whole cells under a box that has no fill of its own.

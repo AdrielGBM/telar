@@ -62,3 +62,53 @@ fn the_ring_drawn_over_content_is_the_band_and_the_hairline_inside_it() {
         ]
     );
 }
+
+fn hairline_placed_on(ring: FocusRing, fill: Color) -> Color {
+    let (_, inside) = ring.place(
+        Rect::new(0.0, 0.0, 80.0, 30.0),
+        BorderRadius::zero(),
+        0.0,
+        Some(&Paint::Solid(fill)),
+    );
+    inside
+        .into_iter()
+        .find_map(|node| match node {
+            RenderNode::Primitive(renderer_core::DrawCommand::Rect { style, .. }) => {
+                style.border.and_then(|border| match border.paint {
+                    Paint::Solid(colour) => Some(colour),
+                    _ => None,
+                })
+            }
+            _ => None,
+        })
+        .expect("the hairline is drawn inside the band")
+}
+
+/// An opaque fill close to both the band and the theme's hairline, as a custom colour can be, still has a ring that shows: the hairline turns black or white against it, while a fill the theme's ring already shows on keeps the theme's hairline.
+#[test]
+fn the_ring_shows_on_any_opaque_fill() {
+    set_theme(Defaults);
+    for scheme in [ColorScheme::Light, ColorScheme::Dark] {
+        in_mode(scheme);
+        let tokens = use_theme_tokens();
+        let ring = focus_ring();
+        for fill in [
+            Color::rgb(0.49, 0.23, 0.93),
+            Color::rgb(0.3, 0.3, 0.5),
+            tokens.surface(),
+            tokens.primary(),
+        ] {
+            let hairline = hairline_placed_on(ring, fill);
+            let ratio = ring
+                .band
+                .contrast_ratio(fill)
+                .max(hairline.contrast_ratio(fill));
+            assert!(
+                ratio >= NON_TEXT_CONTRAST,
+                "{scheme:?}: the ring is {ratio:.2}:1 at best against {fill:?}"
+            );
+        }
+        assert_eq!(hairline_placed_on(ring, tokens.primary()), ring.hairline);
+        assert_eq!(hairline_placed_on(ring, tokens.surface()), ring.hairline);
+    }
+}
