@@ -80,12 +80,14 @@ pub trait ThemeTokens: 'static {
         1.5
     }
     /// Colour of the outer band of the ring a control wears while the keyboard is on it, and of the cursor a list or a toolbar draws on the item the arrows reached.
+    ///
+    /// The text colour rather than the accent: it stands out from every surface text sits on, and it has no hue to clash with a control filled in the accent, a status colour or a colour of the app's own.
     fn focus_ring(&self) -> Color {
-        self.primary()
+        self.ink()
     }
     /// Colour of the hairline the ring draws just inside its outer band, between the band and the box's fill.
     ///
-    /// Two bands because no one colour stands out from every accent fill and every surface: a band in [`primary`](Self::primary) vanishes on a solid button, a hairline in [`surface`](Self::surface) does not, and on the surface around the control the band is what shows. A theme that moves either colour keeps the pair apart.
+    /// Two bands because no one colour stands out from every fill and every surface: a band in [`ink`](Self::ink) fades into a dark fill, a hairline in [`surface`](Self::surface) does not, and on the surface around the control the band is what shows. A theme that moves either colour keeps the pair apart.
     fn focus_ring_inner(&self) -> Color {
         self.surface()
     }

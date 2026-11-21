@@ -5,7 +5,7 @@ element group
     element group
       element group
         element spinbutton
-          rect 357,284 86x32 border=2 border-color=#7394ffff radius=10
+          rect 357,284 86x32 border=2 border-color=#ebedf5ff radius=10
           rect 359,286 82x28 border=1 border-color=#1c1f29ff radius=8
           element button
             rect 357,284 32x32 fill=#7394ffff radius=10

@@ -21,7 +21,7 @@ fn better_band(ring: FocusRing, against: Color) -> f32 {
         .max(ring.hairline.contrast_ratio(against))
 }
 
-/// The accent is both the ring's colour and a filled control's, so the default ring has to show on the accent and on the surface around it alike.
+/// A filled control is most often filled with the accent, so the default ring has to show on the accent and on the surface around it alike.
 #[test]
 fn the_default_ring_stands_out_from_the_accent_fill_and_the_surface_in_either_mode() {
     set_theme(Defaults);

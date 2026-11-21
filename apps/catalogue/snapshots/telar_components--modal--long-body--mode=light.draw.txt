@@ -21,7 +21,7 @@ element group
         end
       end
       element button
-        rect 365,37 35x15 border=2 border-color=#4261edff
+        rect 365,37 35x15 border=2 border-color=#171a2eff
         rect 367,39 31x11 border=1 border-color=#ffffffff
         element group
           matrix 1,0,0,1,365,37

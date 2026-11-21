@@ -79,7 +79,7 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 | `radius_item` | rows, options and items inside a surface; key caps and tags | `radius_sm` |
 | `border_width`, `border_width_strong` | a hairline; a frame that is the control's shape | `1`, `1.5` |
 | `control_border` | the boundary that tells a control from the page: a field's frame, an unchecked checkbox, an unselected radio, an off switch's track, a select's trigger, an unchosen swatch or filter | the first step from `surface` toward `muted` that stands 3:1 from `surface` and from `surface_alt` over it |
-| `focus_ring`, `focus_ring_inner`, `focus_ring_width`, `focus_ring_offset` | the keyboard's ring and a list's cursor: its outer band, the hairline inside it, the band's width (the hairline is half), how far inside the edge it stands | `primary`, `surface`, `2`, `0` |
+| `focus_ring`, `focus_ring_inner`, `focus_ring_width`, `focus_ring_offset` | the keyboard's ring and a list's cursor: its outer band, the hairline inside it, the band's width (the hairline is half), how far inside the edge it stands | `ink`, `surface`, `2`, `0` |
 | `scrollbar_width`, `scrollbar_inset`, `scrollbar_radius` | the lane a scroll area's bar runs in; how much narrower the thumb is than its lane; the corner of its thumb | `8`, `2`, fully rounded (`(width - inset) / 2`) |
 | `highlight_low/med/high` | the wash of hover, of selected or held open, of pressed | neutral washes |
 | `inverse_surface`, `inverse_ink` | a tooltip's bubble and its text | `ink`, `surface` |
@@ -91,7 +91,7 @@ A pill (a radio, a toggle's track, a progress bar) is fully rounded at whatever 
 number can say, so it is not a role: a component rounds it with `metrics::pill(rect)`. The focus ring's offset
 is measured inward: `0` draws the ring on the box's edge in place of its border, more keeps the border and leaves
 a gap. The ring is two bands because no one colour stands out from every fill and every surface: the band in
-`focus_ring` vanishes on a control filled with the accent, where the `focus_ring_inner` hairline between it and the
+`focus_ring` fades into a dark fill, where the `focus_ring_inner` hairline between it and the
 fill shows, and on the surface around a control the band shows. A theme that moves either colour keeps the two
 apart. A `[telar] library`'s `$theme` reads every role like any other token.
 

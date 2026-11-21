@@ -6,7 +6,7 @@ element group
       element group
         element group
           element spinbutton
-            rect 359,284 82x32 fill=#12141cff border=2 border-color=#7394ffff radius=10
+            rect 359,284 82x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
             rect 361,286 78x28 border=1 border-color=#1c1f29ff radius=8
             element group
               matrix 1,0,0,1,371,284

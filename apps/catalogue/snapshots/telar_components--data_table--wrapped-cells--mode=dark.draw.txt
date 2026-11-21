@@ -108,7 +108,7 @@ element group
                         element row
                           rect 0,166 420x59 fill=#ffffff1a radius=6
                           element gridcell
-                            rect 0,166 253x59 border=2 border-color=#7394ffff radius=6
+                            rect 0,166 253x59 border=2 border-color=#ebedf5ff radius=6
                             rect 2,168 249x55 border=1 border-color=#1c1f29ff radius=4
                             element group
                               matrix 1,0,0,1,8,170

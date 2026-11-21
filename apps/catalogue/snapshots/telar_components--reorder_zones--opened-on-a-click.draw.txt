@@ -19,7 +19,7 @@ element group
                 end
               end
               element listitem
-                rect 329,265 142x29 border=2 border-color=#4261edff
+                rect 329,265 142x29 border=2 border-color=#171a2eff
                 rect 331,267 138x25 border=1 border-color=#ffffffff
                 element group
                   rect 329,265 142x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10

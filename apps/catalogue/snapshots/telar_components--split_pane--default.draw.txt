@@ -14,7 +14,7 @@ element group
           end
         end
         element separator
-          rect 120,0 4x600 border=2 border-color=#4261edff
+          rect 120,0 4x600 border=2 border-color=#171a2eff
           element group
             rect 121,0 2x600 fill=#dbdeedff radius=1
           end

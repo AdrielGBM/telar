@@ -57,7 +57,7 @@ element group
                       end
                     end
                     element treeitem
-                      rect 4,72 252x36 fill=#00000014 border=2 border-color=#4261edff radius=6
+                      rect 4,72 252x36 fill=#00000014 border=2 border-color=#171a2eff radius=6
                       rect 6,74 248x32 border=1 border-color=#ffffffff radius=4
                       element group
                         element group
