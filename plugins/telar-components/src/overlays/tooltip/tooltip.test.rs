@@ -175,6 +175,27 @@ fn the_keyboard_on_the_trigger_shows_the_hint_and_escape_hides_it_in_place() {
     assert!(!shows(&tree, "Writes the file"), "leaving it hides it");
 }
 
+/// A hint is never what Enter is about: the keyboard on a control in a dialog raises the control's hint over the dialog, and Enter still confirms the dialog.
+#[test]
+fn enter_confirms_the_dialog_under_a_hint_the_keyboard_raised() {
+    let tree = mounted_with(
+        TooltipProps::props()
+            .text("Writes the file")
+            .children(save_button())
+            .build(),
+    );
+    let confirmed = std::rc::Rc::new(std::cell::Cell::new(false));
+    let _dialog = {
+        let confirmed = confirmed.clone();
+        telar::DismissRegistration::confirmable(|| {}, move || confirmed.set(true))
+    };
+    telar::focus::request(the_save_button().id);
+    assert!(shows(&tree, "Writes the file"), "focus raised the hint");
+
+    assert!(telar::confirm_top(), "Enter reaches the dialog");
+    assert!(confirmed.get());
+}
+
 /// A press focuses the button without a ring, and the hint follows the ring rather than focus, so a clicked button does not keep its hint after the pointer has gone.
 #[test]
 fn a_press_that_focuses_the_trigger_does_not_hold_the_hint_open() {

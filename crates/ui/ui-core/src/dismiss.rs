@@ -20,7 +20,17 @@ struct Entry {
     /// The box the overlay is declared in; while it or an ancestor is out of layout flow the entry is skipped.
     within: Option<NodeId>,
     dismiss: Handler,
-    confirm: Option<Handler>,
+    enter: OnEnter,
+}
+
+/// What Enter does with an entry while it is the topmost one shown.
+enum OnEnter {
+    /// Closes it through this handler.
+    Confirms(Handler),
+    /// Goes on to the tree: the overlay is what Enter is about, and it takes no confirmation.
+    Stops,
+    /// Looks past it to the entry under it: a hint, which Enter is never about.
+    PassesOver,
 }
 
 struct Stack {
@@ -50,7 +60,7 @@ fn publish_depth() {
     }
 }
 
-fn push(within: Option<NodeId>, dismiss: Handler, confirm: Option<Handler>) -> DismissId {
+fn push(within: Option<NodeId>, dismiss: Handler, enter: OnEnter) -> DismissId {
     let id = NEXT_ID.with(|n| {
         n.set(n.get() + 1);
         DismissId(n.get())
@@ -60,7 +70,7 @@ fn push(within: Option<NodeId>, dismiss: Handler, confirm: Option<Handler>) -> D
             id,
             within,
             dismiss,
-            confirm,
+            enter,
         })
     });
     publish_depth();
@@ -82,17 +92,26 @@ pub struct DismissRegistration {
 impl DismissRegistration {
     /// Registers an open overlay as the new top of the active surface's dismiss stack.
     pub fn new(dismiss: impl Into<Handler>) -> Self {
-        Self::registered(push(None, dismiss.into(), None))
+        Self::registered(push(None, dismiss.into(), OnEnter::Stops))
     }
 
     /// A registration for an overlay declared in the box `within`: Escape and Back skip it while that box or any ancestor is out of layout flow, as inside a parked [`Movable`](crate::Movable), and reach it again once it is shown.
     pub fn within(within: NodeId, dismiss: impl Into<Handler>) -> Self {
-        Self::registered(push(Some(within), dismiss.into(), None))
+        Self::registered(push(Some(within), dismiss.into(), OnEnter::Stops))
+    }
+
+    /// A registration for a hint shown on the box `within`, such as a tooltip: Escape and Back put it away as they do any overlay, and skip it while the box is hidden as [`within`](Self::within) says, but Enter looks past it to the overlay under it, since a hint is never what Enter is about.
+    pub fn hint_within(within: NodeId, dismiss: impl Into<Handler>) -> Self {
+        Self::registered(push(Some(within), dismiss.into(), OnEnter::PassesOver))
     }
 
     /// A registration Enter can close too, through `confirm`, while it is the top. See [`confirm_top`].
     pub fn confirmable(dismiss: impl Into<Handler>, confirm: impl Into<Handler>) -> Self {
-        Self::registered(push(None, dismiss.into(), Some(confirm.into())))
+        Self::registered(push(
+            None,
+            dismiss.into(),
+            OnEnter::Confirms(confirm.into()),
+        ))
     }
 
     /// [`confirmable`](Self::confirmable) for an overlay declared in the box `within`; see [`within`](Self::within).
@@ -101,11 +120,15 @@ impl DismissRegistration {
         dismiss: impl Into<Handler>,
         confirm: impl Into<Handler>,
     ) -> Self {
-        Self::registered(push(Some(within), dismiss.into(), Some(confirm.into())))
+        Self::registered(push(
+            Some(within),
+            dismiss.into(),
+            OnEnter::Confirms(confirm.into()),
+        ))
     }
 
     fn from_parts(within: Option<NodeId>, dismiss: Handler, confirm: Handler) -> Self {
-        Self::registered(push(within, dismiss, Some(confirm)))
+        Self::registered(push(within, dismiss, OnEnter::Confirms(confirm)))
     }
 
     fn registered(id: DismissId) -> Self {
@@ -124,10 +147,15 @@ impl Drop for DismissRegistration {
     }
 }
 
-/// The topmost entry that is not inside a hidden box.
-fn effective_top() -> Option<DismissId> {
-    let placed: Vec<(DismissId, Option<NodeId>)> =
-        with_stack_ref(|s| s.entries.iter().map(|e| (e.id, e.within)).collect());
+/// The topmost entry `reaches` stops at that is not inside a hidden box.
+fn effective_top(reaches: impl Fn(&Entry) -> bool) -> Option<DismissId> {
+    let placed: Vec<(DismissId, Option<NodeId>)> = with_stack_ref(|s| {
+        s.entries
+            .iter()
+            .filter(|e| reaches(e))
+            .map(|e| (e.id, e.within))
+            .collect()
+    });
     placed
         .into_iter()
         .rev()
@@ -147,7 +175,7 @@ fn take(id: DismissId) -> Option<Entry> {
 /// The entry is removed before its handler runs: the handler sets the overlay's `open` signal false, which re-runs the registering effect and would otherwise withdraw an entry this call already consumed.
 pub fn dismiss_top() -> bool {
     // Release the borrow before calling out: the handler writes signals whose flush re-enters this stack.
-    let Some(entry) = effective_top().and_then(take) else {
+    let Some(entry) = effective_top(|_| true).and_then(take) else {
         return false;
     };
     publish_depth();
@@ -155,16 +183,20 @@ pub fn dismiss_top() -> bool {
     true
 }
 
-/// Confirms the topmost shown overlay when it takes a confirmation, reporting whether it did; a top with none answers `false` and the key goes on to the tree.
+/// Confirms the topmost shown overlay, past any hint over it, when it takes a confirmation, reporting whether it did; a top with none answers `false` and the key goes on to the tree.
 pub fn confirm_top() -> bool {
-    let top = effective_top();
+    let top = effective_top(|e| !matches!(e.enter, OnEnter::PassesOver));
     let takes_confirm = top.is_some_and(|id| {
-        with_stack_ref(|s| s.entries.iter().any(|e| e.id == id && e.confirm.is_some()))
+        with_stack_ref(|s| {
+            s.entries
+                .iter()
+                .any(|e| e.id == id && matches!(e.enter, OnEnter::Confirms(_)))
+        })
     });
-    let Some(confirm) = top
-        .filter(|_| takes_confirm)
-        .and_then(take)
-        .and_then(|e| e.confirm)
+    let Some(Entry {
+        enter: OnEnter::Confirms(confirm),
+        ..
+    }) = top.filter(|_| takes_confirm).and_then(take)
     else {
         return false;
     };

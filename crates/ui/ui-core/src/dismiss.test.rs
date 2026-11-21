@@ -448,3 +448,35 @@ fn an_entry_inside_a_hidden_box_is_skipped_by_dismissal_and_confirmation() {
     );
     drop(above);
 }
+
+/// A hint raised over a dialog, as a tooltip is by the keyboard reaching a control in it, is put away by Escape like any overlay, but Enter is about the dialog under it.
+#[test]
+fn enter_looks_past_a_hint_to_the_overlay_under_it() {
+    use layout_core::LayoutStyle;
+
+    use crate::context::{new_container, reset_layout_runtime};
+
+    reset_layout_runtime();
+    reset();
+    let trigger = new_container(LayoutStyle::new(), &[]).unwrap();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let _dialog = {
+        let (dismissed, confirmed) = (log.clone(), log.clone());
+        DismissRegistration::confirmable(
+            move || dismissed.borrow_mut().push("dialog closed"),
+            move || confirmed.borrow_mut().push("dialog confirmed"),
+        )
+    };
+    let _hint = {
+        let log = log.clone();
+        DismissRegistration::hint_within(trigger, move || log.borrow_mut().push("hint hidden"))
+    };
+
+    assert!(confirm_top(), "Enter reaches the dialog under the hint");
+    assert_eq!(*log.borrow(), vec!["dialog confirmed"]);
+    assert!(dismiss_top(), "Escape still puts the hint away");
+    assert_eq!(*log.borrow(), vec!["dialog confirmed", "hint hidden"]);
+
+    let _alone = DismissRegistration::hint_within(trigger, || {});
+    assert!(!confirm_top(), "a hint alone takes no confirmation");
+}

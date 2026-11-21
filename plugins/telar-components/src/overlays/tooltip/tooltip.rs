@@ -53,7 +53,7 @@ const BUBBLE_RATIO: f32 = 0.85;
 const SHORTCUT_RATIO: f32 = BUBBLE_RATIO * 0.9;
 const DESCRIPTION_RATIO: f32 = BUBBLE_RATIO * 0.92;
 
-/// A hint: wraps its `children` (the trigger) and shows a small `text` bubble anchored beside it while the pointer is over the trigger or the bubble, and while the keyboard is on a control inside the trigger. Escape hides it without moving focus, and the keyboard moving to another control hides one the pointer raised, so the hint of the control just reached is not drawn over by it; either way it comes back once the pointer and the keyboard have left and return. What it says is the description a reader hears on the controls inside the trigger. Built on the `overlay` primitive's anchored variant (the bubble is portalled to the top layer and translated to the trigger's rect, so it escapes clipping and only itself blocks). High-level sugar; lives in `telar-components`, not the kernel.
+/// A hint: wraps its `children` (the trigger) and shows a small `text` bubble anchored beside it while the pointer is over the trigger or the bubble, and while the keyboard is on a control inside the trigger. Escape hides it without moving focus, Enter goes past it to the dialog it is raised over, and the keyboard moving to another control hides one the pointer raised, so the hint of the control just reached is not drawn over by it; either way it comes back once the pointer and the keyboard have left and return. What it says is the description a reader hears on the controls inside the trigger. Built on the `overlay` primitive's anchored variant (the bubble is portalled to the top layer and translated to the trigger's rect, so it escapes clipping and only itself blocks). High-level sugar; lives in `telar-components`, not the kernel.
 #[derive(Props)]
 pub struct TooltipProps {
     #[props(into, default)]
@@ -165,7 +165,8 @@ pub fn tooltip(props: TooltipProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                     vec![],
                 )?));
             }
-            let dismissal = DismissRegistration::within(trigger_node, move || dismissed.set(true));
+            let dismissal =
+                DismissRegistration::hint_within(trigger_node, move || dismissed.set(true));
             let left = pointer.clone();
             on_cleanup(move || {
                 drop(dismissal);
