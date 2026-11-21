@@ -1,0 +1,19 @@
+frame 140x56 lang=en
+element group
+  rect 0,0 140x56 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element button
+          rect 36,12 68x32 fill=#7394ff1a border=2 border-color=#7394ffff radius=10
+          rect 38,14 64x28 border=1 border-color=#1c1f29ff radius=8
+          element group
+            matrix 1,0,0,1,48,12
+              text 0,8 44x16.8 "Button" size=14 family=sans-serif weight=400 color=#8aa7ffff wrap=none lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

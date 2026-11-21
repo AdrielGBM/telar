@@ -14,7 +14,7 @@ col gap:20
             progress value:p a11y_label:"Loading"
             row gap:12 align:center
                 text "Loading · {$pct}%" font_size:14 color:$theme.muted
-                button label:"Advance" color:$theme.primary on_press:(|| { p.set((p.get() + 0.15).min(1.0)) })
+                button label:"Advance" on_press:(|| { p.set((p.get() + 0.15).min(1.0)) })
                 button label:"Reset" variant:ghost on_press:(|| { p.set(0.0) })
         code_line code:"progress value:p a11y_label:\"Loading\""
     example title:"spinner — an indeterminate icon; it drives its own rotation"

@@ -13,13 +13,13 @@ col gap:20
     example title:"Modal — an opaque dialog centred over a dimming scrim; the scrim or Close dismisses"
         card gap:10
             text "Naming the dialog is what removes the signal(bool) per overlay: anything can open it by name — a menu item, a shortcut, a deep link — without the state being threaded down to it." font_size:13 color:$theme.muted
-            button label:"Open modal" color:$theme.primary on_press:(|| open_overlay(CONFIRM))
+            button label:"Open modal" on_press:(|| open_overlay(CONFIRM))
             modal control:CONFIRM title:"Confirm"
                 text "Body content here" font_size:14 color:$theme.ink
         code_line code:"modal control:CONFIRM  >  …      open_overlay(CONFIRM)  from anywhere on this surface"
     example title:"Drawer — a full-height side panel pinned to an edge, over the same scrim"
         card gap:10
-            button label:"Open drawer" color:$theme.primary on_press:(|| open_overlay(NAV))
+            button label:"Open drawer" on_press:(|| open_overlay(NAV))
             drawer control:NAV side:end
                 text "Drawer content" color:$theme.ink
         code_line code:"drawer control:NAV side:end  >  text \"Drawer content\""

@@ -29,11 +29,15 @@ use telar::ControlSize;
 fn base_ink() -> Color {
     telar::Inherited::initial().text.color.solid_color()
 }
-/// Readable ink for a label sitting on `fill`: whichever of the document's own ink and the theme's `on_primary` has the higher WCAG contrast ratio against it. A mid-tone fill neither of them reads on at 4.5:1 takes black or white instead, whichever reads better.
+/// Readable ink for a label sitting on `fill`: the theme's `on_primary` wherever it reads on `fill` at 4.5:1, since that is the ink the theme chose for its filled controls, else the document's own ink where that reads better. A mid-tone fill neither of them reads on at 4.5:1 takes black or white instead, whichever reads better.
 ///
 /// A hard-coded white was right only while a filled control was assumed to carry a saturated accent. A neutral palette — a theme built on greys, say — makes `primary` a near-white in dark mode, and the label disappeared into its own button. Reading both ends of the theme and picking by contrast ratio keeps a caller free to pass any colour at all.
 pub fn ink_on(fill: Color) -> Color {
-    let ink = fill.most_readable(&[use_theme_tokens().on_primary(), base_ink()]);
+    let on_primary = use_theme_tokens().on_primary();
+    if fill.contrast_ratio(on_primary) >= BODY_TEXT_CONTRAST {
+        return on_primary;
+    }
+    let ink = fill.most_readable(&[on_primary, base_ink()]);
     if fill.contrast_ratio(ink) >= BODY_TEXT_CONTRAST {
         ink
     } else {

@@ -15,7 +15,7 @@ use telar::{
     ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, box_item, effect, memo,
     signal, track_layout,
 };
-use telar::{ControlSize, Variant};
+use telar::{ControlSize, Tone, Variant};
 use telar_components::{
     ButtonProps, IconButtonProps, ItemProps, Tab, TabPanelLink, TabPanelProps, button, icon_button,
     item, metrics, tab_list, tab_panel,
@@ -357,6 +357,7 @@ fn reset_all(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> 
                 ButtonProps::props()
                     .label(Reactive::of(|| strings::text(RESET_ALL)))
                     .variant(Variant::Ghost)
+                    .tone(Tone::Ink)
                     .on_press(on_press)
                     .build(),
             )

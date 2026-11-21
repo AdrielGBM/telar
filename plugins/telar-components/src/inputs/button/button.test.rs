@@ -2,20 +2,23 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::{
-    AvailableSpace, Component, ComponentList, DrawCommand, Event, PointerButton, PointerSource,
-    compute_layout, new_container, track_layout,
+    AlignItems, AvailableSpace, Border, BorderRadius, Color, Component, ComponentList, ControlSize,
+    DrawCommand, Event, LayoutItem, LayoutStyle, PointerButton, PointerSource, Reactive, RectStyle,
+    SurfaceAmendment, Tone, Variant, compute_layout, focus::Role, new_container, track_layout,
 };
 
-use super::*;
+use crate::shared;
+use crate::{ButtonProps, ButtonTokens, button};
 
-/// A ghost button paints no surface, so its label is a word on the page like any other and takes the ink the page is written in. It is the variant a toolbar is made of, which is exactly where a region that declared its own colour would have had one word come out in the theme's instead.
+/// A ghost button in `ink` paints no surface, so its label is a word on the page like any other and takes the ink the page is written in, as a toolbar's buttons do in a region that declared its own colour.
 #[test]
-fn a_ghost_label_keeps_the_ink_of_the_region_around_it() {
+fn an_ink_ghost_label_keeps_the_ink_of_the_region_around_it() {
     crate::test_support::fresh_layout_runtime();
     let btn = button(
         ButtonProps::props()
             .label("Undo")
             .variant(Variant::Ghost)
+            .tone(Tone::Ink)
             .build(),
     )
     .unwrap();
@@ -55,7 +58,7 @@ fn tap_fires_on_press() {
     let mut btn = button(
         ButtonProps::props()
             .label("OK")
-            .color(Reactive::of(|| Color::rgba(0.2, 0.4, 0.9, 1.0)))
+            .tone(Tone::from(Color::rgba(0.2, 0.4, 0.9, 1.0)))
             .on_press(move || sink.set(true))
             .build(),
     )
@@ -179,15 +182,11 @@ fn a_button_under_a_provider_paints_with_that_theme() {
     #[derive(Clone)]
     struct Palette {
         primary: Color,
-        on_primary: Color,
         spacing: f32,
     }
     impl ThemeTokens for Palette {
         fn primary(&self) -> Color {
             self.primary
-        }
-        fn on_primary(&self) -> Color {
-            self.on_primary
         }
         fn ink(&self) -> Color {
             Color::BLACK
@@ -198,19 +197,15 @@ fn a_button_under_a_provider_paints_with_that_theme() {
     }
     let red = Color::rgba(1.0, 0.0, 0.0, 1.0);
     let blue = Color::rgba(0.0, 0.0, 1.0, 1.0);
-    let white = Color::rgba(1.0, 1.0, 1.0, 1.0);
-    let yellow = Color::rgba(1.0, 1.0, 0.0, 1.0);
 
     crate::test_support::fresh_layout_runtime();
     set_theme(Palette {
         primary: blue,
-        on_primary: yellow,
         spacing: 8.0,
     });
     let themed = telar::provide_theme(
         Palette {
             primary: red,
-            on_primary: white,
             spacing: 16.0,
         },
         || button(ButtonProps::props().label("A").build()),
@@ -236,19 +231,15 @@ fn a_button_under_a_provider_paints_with_that_theme() {
     let fills: Vec<Color> = commands
         .iter()
         .filter_map(|c| match c {
-            DrawCommand::Rect { style, .. } => style.fill.as_ref().map(|p| p.solid_color()),
-            _ => None,
-        })
-        .collect();
-    let inks: Vec<Color> = commands
-        .iter()
-        .filter_map(|c| match c {
-            DrawCommand::Text { style, .. } => Some(style.color.solid_color()),
+            DrawCommand::Rect { style, .. } => style
+                .fill
+                .as_ref()
+                .map(|p| p.solid_color())
+                .filter(|fill| fill.a > 0.0),
             _ => None,
         })
         .collect();
     assert_eq!(fills, vec![red, blue]);
-    assert_eq!(inks, vec![white, yellow]);
     assert!(
         themed_rect.get().width > plain_rect.get().width,
         "the provider's spacing pads the button it covers"
@@ -283,7 +274,7 @@ fn a_ghost_button_is_washed_while_the_pointer_rests_on_it() {
     let filled = |tree: &ComponentList| {
         tree.commands()
             .iter()
-            .filter(|c| matches!(c, DrawCommand::Rect { style, .. } if style.fill.is_some()))
+            .filter(|c| matches!(c, DrawCommand::Rect { style, .. } if style.fill.as_ref().is_some_and(|fill| fill.solid_color().a > 0.0)))
             .count()
     };
     assert_eq!(filled(&tree), 0);
@@ -378,12 +369,15 @@ fn an_outline_is_framed_at_the_theme_s_strong_border_width() {
         ButtonProps::props()
             .label("Cancel")
             .variant(Variant::Outline)
-            .color(red)
+            .tone(Tone::from(red))
             .build(),
     );
     let style = box_style(&tree);
     assert_eq!(style.border, Some(Border::uniform(red, 3.0)));
-    assert_eq!(style.fill, None, "an outline at rest is not filled");
+    assert!(
+        style.fill.is_none_or(|fill| fill.solid_color().a == 0.0),
+        "an outline at rest is not filled"
+    );
 }
 
 #[test]
@@ -397,7 +391,7 @@ fn a_soft_button_is_a_wash_of_its_colour_at_the_theme_s_strength() {
         ButtonProps::props()
             .label("Archive")
             .variant(Variant::Soft)
-            .color(red)
+            .tone(Tone::from(red))
             .build(),
     );
     let wash = telar::use_theme_tokens().highlight_med();
@@ -492,7 +486,10 @@ fn a_hugging_button_pads_its_label_evenly_on_both_sides() {
 }
 
 fn press_and_release(tree: &mut ComponentList, rect: telar::Rect) {
-    let (x, y) = ((rect.x + rect.width / 2.0) as f64, (rect.y + rect.height / 2.0) as f64);
+    let (x, y) = (
+        (rect.x + rect.width / 2.0) as f64,
+        (rect.y + rect.height / 2.0) as f64,
+    );
     for event in [
         Event::PointerPressed {
             x,
@@ -579,4 +576,96 @@ fn a_disabled_button_draws_its_label_muted() {
     };
     assert_ne!(ink_of(true), ink_of(false));
     assert_eq!(ink_of(true), shared::muted());
+}
+
+/// A loading button is announced busy, keeps its place in the tab order and its focus, takes no press from a tap or Enter, and its spinner says nothing of its own; once done it fires again.
+#[test]
+fn a_loading_button_is_announced_busy_and_does_not_fire() {
+    let fired = Rc::new(Cell::new(0));
+    let loading = telar::signal(true);
+    telar::focus::clear();
+    let sink = fired.clone();
+    let mut tree = laid_out(
+        ButtonProps::props()
+            .label("Export")
+            .loading(Reactive::of(move || loading.get()))
+            .on_press(move || sink.set(sink.get() + 1))
+            .build(),
+    );
+    telar::relayout_if_dirty();
+    let rect = crate::test_support::drawn(Role::Button)[0];
+
+    let exposed = exposed_button();
+    assert!(exposed.busy);
+    assert!(exposed.enabled);
+    let read = telar::inspect::snapshot(&tree.commands());
+    assert!(
+        read.iter()
+            .any(|node| node.role == Role::Button && node.name == "Export" && node.busy),
+        "{read:?}"
+    );
+    assert!(
+        read.iter().all(|node| node.role != Role::ProgressBar),
+        "the spinner is the button's, not something a reader hears on its own: {read:?}"
+    );
+    press_and_release(&mut tree, rect);
+    telar::focus::focus_next();
+    assert!(telar::focus::is_focused(exposed.id));
+    tree.on_event(&enter());
+    assert_eq!(fired.get(), 0);
+
+    loading.set(false);
+    let _ = tree.commands();
+    assert!(!exposed_button().busy);
+    tree.on_event(&enter());
+    assert_eq!(fired.get(), 1);
+}
+
+fn label_ink(tree: &ComponentList) -> Color {
+    tree.commands()
+        .iter()
+        .find_map(|c| match c {
+            DrawCommand::Text { style, .. } => Some(style.color.solid_color()),
+            _ => None,
+        })
+        .expect("the button drew its label")
+}
+
+/// A solid button's label is the theme's `on_primary` wherever that reads on its fill at 4.5:1, even where the theme's ink would read a little better: the theme chose it for its filled controls.
+#[test]
+fn a_solid_label_is_the_theme_s_on_primary_wherever_it_reads() {
+    #[derive(Clone)]
+    struct Pale;
+    impl telar::ThemeTokens for Pale {
+        fn primary(&self) -> Color {
+            Color::rgba(1.0, 1.0, 0.6, 1.0)
+        }
+        fn on_primary(&self) -> Color {
+            Color::rgba(0.1, 0.1, 0.3, 1.0)
+        }
+        fn ink(&self) -> Color {
+            Color::BLACK
+        }
+    }
+    telar::set_theme(Pale);
+    let tree = laid_out(ButtonProps::props().label("Export").build());
+    assert_eq!(label_ink(&tree), telar::ThemeTokens::on_primary(&Pale));
+}
+
+/// What the call authors about the label's text lands over the colour the button works out for it, as a class on the call does: `button @quiet`.
+#[test]
+fn a_colour_the_call_authors_is_the_label_s() {
+    use telar::{AuthoredText, Declared};
+    let authored = Color::rgba(0.9, 0.2, 0.1, 1.0);
+    crate::test_support::fresh_layout_runtime();
+    let btn = button(ButtonProps::props().label("Export").build())
+        .unwrap()
+        .authored_text(move || Declared::default().with_color(authored));
+    compute_layout(
+        btn.layout_node(),
+        AvailableSpace::MaxContent,
+        AvailableSpace::MaxContent,
+    )
+    .unwrap();
+    assert_eq!(label_ink(&ComponentList::new(btn)), authored);
 }

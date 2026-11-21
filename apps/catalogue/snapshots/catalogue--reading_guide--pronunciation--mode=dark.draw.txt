@@ -17,7 +17,7 @@ element group
             end
           end
           element button
-            rect 40,147 130x32 fill=#627ed9ff radius=10
+            rect 40,147 130x32 fill=#86a5ffff border=1.5 border-color=#00000000 radius=10
             element group
               matrix 1,0,0,1,52,147
                 text 0,8 106.42x16.8 "Toggle readings" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en

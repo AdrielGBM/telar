@@ -15,5 +15,5 @@ col gap:22
         col gap:6
             row gap:6 wrap
                 for mode in modes.clone()
-                    button label:(crate::core::theme::SandboxTheme::by_mode(mode.name()).name) color:$theme.primary on_press:(move || set_mode(&mode))
+                    button label:(crate::core::theme::SandboxTheme::by_mode(mode.name()).name) on_press:(move || set_mode(&mode))
             text "Active · {$theme_name}" font_size:12 color:$theme.muted

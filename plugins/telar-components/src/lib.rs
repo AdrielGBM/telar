@@ -24,6 +24,9 @@ telar::rsx_modules!();
 telar::library_previews!();
 
 #[cfg(test)]
+#[path = "inputs/button/button.test.rs"]
+mod button_test;
+#[cfg(test)]
 #[path = "consistency.test.rs"]
 mod consistency_test;
 #[cfg(test)]

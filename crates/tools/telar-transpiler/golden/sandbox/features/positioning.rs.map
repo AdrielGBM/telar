@@ -791,6 +791,6 @@
 8167..8178	51308	`Slot::Empty`
 8390..8405	52671	`Slot::Filled(n)`
 8543..8544	52988	`n`
-8674..8702	54426	`|| slot.set(Slot::Filled(7))`
-8749..8754	54585	`ghost`
-8765..8789	54633	`|| slot.set(Slot::Empty)`
+8653..8681	54351	`|| slot.set(Slot::Filled(7))`
+8728..8733	54510	`ghost`
+8744..8768	54558	`|| slot.set(Slot::Empty)`

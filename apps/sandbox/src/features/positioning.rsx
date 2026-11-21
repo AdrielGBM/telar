@@ -127,7 +127,7 @@ col gap:20
                     box fill:$theme.success radius:8 width:150 height:44 align:center justify:center
                         text "tile {n}" font_size:12 color:$theme.on_primary
             row gap:10
-                button label:"Fill" color:$theme.primary on_press:(|| slot.set(Slot::Filled(7)))
+                button label:"Fill" on_press:(|| slot.set(Slot::Filled(7)))
                 button label:"Clear" variant:ghost on_press:(|| slot.set(Slot::Empty))
         code_line code:"match caption > Some(note) > text …            (no $ — the arm is chosen once)"
         code_line code:"match $slot as s key *s > Slot::Empty > box …  (reactive; the key decides when an arm rebuilds)"

@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use telar::preview::host::Args;
 use telar::preview::{PreviewCtx, PreviewEntry};
 use telar::testing::scoped;
-use telar::{AvailableSpace, Event, PointerButton, PointerSource, compute_layout, track_layout};
+use telar::{AvailableSpace, Event, PointerButton, PointerSource, compute_layout};
 
 use super::previews;
 
@@ -52,26 +52,26 @@ fn every_preview_describes_its_component_by_its_props() {
     }
 }
 
-fn button_preview(name: &str) -> PreviewEntry {
+fn icon_button_preview(name: &str) -> PreviewEntry {
     previews()
         .into_iter()
-        .find(|entry| entry.component == "button" && entry.name == name)
-        .unwrap_or_else(|| panic!("no button preview named {name}"))
+        .find(|entry| entry.component == "icon_button" && entry.name == name)
+        .unwrap_or_else(|| panic!("no icon button preview named {name}"))
 }
 
-/// Builds `entry` against a fresh canvas context and taps the middle of its root, as a pointer would.
+/// Builds `entry` against a fresh canvas context and taps the middle of the button it draws, as a pointer would.
 fn tap(entry: &PreviewEntry) -> PreviewCtx {
     crate::test_support::fresh_layout_runtime();
     let ctx = PreviewCtx::from(Args::for_entry(entry));
     let mut root = entry.build_root(&ctx).expect("the preview builds");
-    let rect = track_layout(root.layout_node()).expect("the root has a layout node");
     compute_layout(
         root.layout_node(),
         AvailableSpace::Definite(480.0),
         AvailableSpace::Definite(360.0),
     )
     .expect("the preview lays out");
-    let rect = rect.get();
+    telar::relayout_if_dirty();
+    let rect = crate::test_support::drawn(telar::focus::Role::Button)[0];
     let (x, y) = (
         f64::from(rect.x + rect.width / 2.0),
         f64::from(rect.y + rect.height / 2.0),
@@ -97,7 +97,7 @@ fn tap(entry: &PreviewEntry) -> PreviewCtx {
 
 #[test]
 fn pressing_a_previewed_button_logs_on_press() {
-    let ctx = tap(&button_preview("Default"));
+    let ctx = tap(&icon_button_preview("Default"));
     let calls = ctx.actions().calls();
     let names: Vec<&str> = calls.iter().map(|call| call.name).collect();
     assert_eq!(names, ["on_press"]);
@@ -106,7 +106,7 @@ fn pressing_a_previewed_button_logs_on_press() {
 
 #[test]
 fn a_button_preview_that_handles_its_press_still_logs_it() {
-    let ctx = tap(&button_preview("Counting presses"));
-    assert_eq!(ctx.signal("presses", 0u32).get(), 1);
+    let ctx = tap(&icon_button_preview("Toggle"));
+    assert!(ctx.signal("pressed", false).get());
     assert_eq!(ctx.actions().count_of("on_press"), 1);
 }

@@ -64,8 +64,8 @@ col gap:20
             text "doubled memo · {$doubled}" font_size:14 color:$theme.muted
             text "{$remaining} left before 10" font_size:14 color:$theme.primary
             row gap:10
-                button label:"−" variant:outline color:$theme.primary on_press:(|| count.update(|n| *n = (*n - 1).max(0)))
-                button label:"+" color:$theme.primary on_press:(|| count.update(|n| *n = (*n + 1).min(10)))
+                button label:"−" variant:outline on_press:(|| count.update(|n| *n = (*n - 1).max(0)))
+                button label:"+" on_press:(|| count.update(|n| *n = (*n + 1).min(10)))
                 button label:"Reset" variant:ghost on_press:(|| count.set(0))
         code_line code:"let count = signal(0);   let doubled = memo(move || count.get() * 2);"
     example title:"A reactive property — the bar's opacity tracks the same signal"
@@ -77,8 +77,8 @@ col gap:20
     example title:"Reactive list — for over a signal, keyed and reconciled (not rebuilt)"
         card gap:10
             row gap:8
-                button label:"Add" color:$theme.primary on_press:(|| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); }))
-                button label:"Reverse" variant:outline color:$theme.primary on_press:(|| todos.update(|v| v.reverse()))
+                button label:"Add" on_press:(|| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); }))
+                button label:"Reverse" variant:outline on_press:(|| todos.update(|v| v.reverse()))
                 button label:"Remove first" variant:ghost on_press:(|| todos.update(|v| { if !v.is_empty() { v.remove(0); } }))
             for todo in $todos key todo.id
                 row gap:8 align:center pad_y:4
@@ -92,7 +92,7 @@ col gap:20
         code_line code:"for todo in $todos   >   text …$todo.label…   (todo is the row's item signal)"
     example title:"Reactive if/else — the shown branch swaps on a signal"
         card gap:10
-            button label:"Toggle" color:$theme.primary on_press:(|| show.toggle())
+            button label:"Toggle" on_press:(|| show.toggle())
             if $show
                 row gap:8 align:center pad_y:4
                     box fill:$theme.primary radius:4 width:8 height:8
@@ -103,7 +103,7 @@ col gap:20
     example title:"lazy — a subtree built on its first display, then only shown and hidden"
         card gap:10
             text "This panel costs nothing until you open it the first time. Type into it, close it, open it again: the text is still there. An if would have disposed the whole branch and rebuilt it empty." font_size:13 color:$theme.muted
-            button label:"Toggle panel" color:$theme.primary on_press:(|| show_panel.toggle())
+            button label:"Toggle panel" on_press:(|| show_panel.toggle())
             lazy when:$show_panel
                 let _ = panel_builds.update(|n| *n += 1)
                 col gap:8
@@ -132,14 +132,14 @@ col gap:20
         code_line code:"box on_drag(|px, _| slider.set(px / 280))      (keeps tracking even off the track)"
     example title:"overlay — a top-layer portal (modal/dropdown/toast): draws above everything, escapes clipping"
         card gap:10
-            button label:"Open modal" color:$theme.primary on_press:(|| show_modal.set(true))
+            button label:"Open modal" on_press:(|| show_modal.set(true))
         if $show_modal
             overlay
                 box fill:#00000080 grow:1 align:center justify:center on_press:(|| show_modal.set(false))
                     box fill:$theme.surface stroke:$theme.border radius:12 pad:24 gap:12 on_press:(|| ())
                         text "I'm rendered in an overlay" font_size:18 color:$theme.ink
                         text "Above the page and outside any clip. Click the dim area to dismiss." font_size:13 color:$theme.muted
-                        button label:"Close" variant:outline color:$theme.primary on_press:(|| show_modal.set(false))
+                        button label:"Close" variant:outline on_press:(|| show_modal.set(false))
         code_line code:"if $open  >  overlay  >  box (scrim, on_press dismiss)  >  box (dialog)"
     example title:"Primitives"
         col gap:6

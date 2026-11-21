@@ -39,7 +39,7 @@ element group
                 end
               end
               element button
-                rect 678,14 98x32 fill=#4361eeff radius=4
+                rect 678,14 98x32 fill=#4361eeff border=1.5 border-color=#00000000 radius=4
                 element group
                   matrix 1,0,0,1,690,14
                     text 0,8 74x16.8 "Get started" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
@@ -66,7 +66,7 @@ element group
                 end
                 element group
                   element button
-                    rect 24,303 98x32 fill=#4361eeff radius=4
+                    rect 24,303 98x32 fill=#4361eeff border=1.5 border-color=#00000000 radius=4
                     element group
                       matrix 1,0,0,1,36,303
                         text 0,8 74x16.8 "Get started" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
@@ -74,10 +74,10 @@ element group
                     end
                   end
                   element button
-                    rect 134,303 119x32 border=1.5 border-color=#4361eeff radius=4
+                    rect 134,303 119x32 fill=#00000000 border=1.5 border-color=#4361eeff radius=4
                     element group
                       matrix 1,0,0,1,146,303
-                        text 0,8 95x16.8 "Read the docs" size=14 family=sans-serif weight=400 color=#4361eeff wrap=none lang=en
+                        text 0,8 95x16.8 "Read the docs" size=14 family=sans-serif weight=400 color=#4454c5ff wrap=none lang=en
                       end
                     end
                   end
@@ -381,7 +381,7 @@ element group
             end
             element group
               element button
-                rect 259,3034 121x32 fill=#bd2461ff radius=4
+                rect 259,3034 121x32 fill=#bd2461ff border=1.5 border-color=#00000000 radius=4
                 element group
                   matrix 1,0,0,1,271,3034
                     text 0,8 97.64x16.8 "Reserve a seat" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en

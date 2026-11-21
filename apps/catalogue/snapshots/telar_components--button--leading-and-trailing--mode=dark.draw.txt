@@ -1,0 +1,68 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 183,284 110x32 fill=#7394ff1a border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,195,295
+                path M7,3.5 C7,5.43 5.43,7 3.5,7 C1.57,7 0,5.43 0,3.5 C0,1.57 1.57,0 3.5,0 C5.43,0 7,1.57 7,3.5 Z M5.97,5.97 L10,10 stroke=1.5 stroke-color=#8aa7ffff
+              end
+            end
+            element group
+              matrix 1,0,0,1,209,284
+                text 0,8 72x16.8 "Find layers" size=14 family=sans-serif weight=400 color=#8aa7ffff wrap=none lang=en
+              end
+            end
+          end
+          element button
+            rect 301,284 184x32 fill=#00000000 border=1.5 border-color=#99a1b8ff radius=10
+            element group
+              matrix 1,0,0,1,313,284
+                text 0,8 105x16.8 "Group selection" size=14 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+              end
+            end
+            element keyboardinput
+              element group
+                element group
+                  element group
+                    rect 421,291 28x18 fill=#99a1b81a border=1 border-color=#00000000 radius=6
+                    element group
+                      matrix 1,0,0,1,425,293
+                        text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 451,291 21x18 fill=#99a1b81a border=1 border-color=#00000000 radius=6
+                    element group
+                      matrix 1,0,0,1,457,293
+                        text 0,0 9x14.28 "G" size=11.9 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element button
+            rect 492,284 124x32 fill=#00000000 border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,504,284
+                text 0,8 86.11x16.8 "Copy as CSS" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+              end
+            end
+            element group
+              matrix 1,0,0,1,594,295
+                path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

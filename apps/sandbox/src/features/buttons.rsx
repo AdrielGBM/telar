@@ -22,15 +22,15 @@ col gap:20
                 button label:"Outline" variant:outline
                 button label:"Soft" variant:soft
                 button label:"Ghost" variant:ghost
-                button label:"Danger" color:$theme.danger
-                button label:"Success" color:$theme.success
-        code_line code:"button label:'Save' variant:outline color:$theme.danger"
+                button label:"Danger" tone:$theme.danger
+                button label:"Success" tone:$theme.success
+        code_line code:"button label:'Save' variant:outline tone:danger"
     example title:"on_press — every click runs a closure that mutates a signal"
         card gap:12
             text "Clicks · {$clicks}" font_size:18 color:$theme.ink
             row gap:10
-                button label:"+1" color:$theme.primary on_press:(|| $clicks += 1)
-                button label:"+10" color:$theme.primary on_press:(|| $clicks += 10)
+                button label:"+1" on_press:(|| $clicks += 1)
+                button label:"+10" on_press:(|| $clicks += 10)
                 button label:"Reset" variant:ghost on_press:(|| clicks.set(0))
         code_line code:"button label:'+1' on_press:|| $clicks += 1      ($x += n desugars to .update)"
     example title:"A whole box is clickable — on_press works on any container, not just buttons"

@@ -39,8 +39,8 @@ pub fn frame_clock(props: FrameClockProps) -> Result<Box<dyn LayoutItem>, Layout
         let __node_1 = {
             let __recipe_children = Children::new(
                 {
-                    let theme = theme.clone();
                     let seconds = seconds.clone();
+                    let theme = theme.clone();
                     let swing = swing.clone();
                     let state = state.clone();
                     let running = running.clone();
@@ -49,15 +49,15 @@ pub fn frame_clock(props: FrameClockProps) -> Result<Box<dyn LayoutItem>, Layout
                     let __node_2 = {
                         let __recipe_children = Children::new(
                             {
-                                let theme = theme.clone();
                                 let seconds = seconds.clone();
+                                let theme = theme.clone();
                                 let swing = swing.clone();
                                 let state = state.clone();
                                 let running = running.clone();
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __row_0 = {
-                                    let __node_3 = button(ButtonProps::props().label("Start").__follow_color({ let theme = theme.clone(); move || theme.get().primary }).on_press({ let running = running.clone(); move || running.set(true) }).build())?;
+                                    let __node_3 = button(ButtonProps::props().label("Start").on_press({ let running = running.clone(); move || running.set(true) }).build())?;
                                     let __node_4 = button(ButtonProps::props().label("Stop").variant(::telar::kw::ghost).on_press({ let running = running.clone(); move || running.set(false) }).build())?;
                                     let __text_0 = {
                                         let seconds = seconds.clone();

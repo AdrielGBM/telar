@@ -54,13 +54,12 @@ pub fn sidebar(props: SidebarProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     let __node_1_build =
                         {
-                            let theme = theme.clone();
                             let modes = modes.clone();
-                        move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); let modes = ::core::clone::Clone::clone(&modes); 
+                        move || -> Result<Vec<ChildSlot>, LayoutError> { let modes = ::core::clone::Clone::clone(&modes); 
                             let mut __slots: Vec<ChildSlot> = Vec::new();
                             for mode in modes.clone() {
                                 let mode = mode.to_owned();
-                                let __node_2 = button(ButtonProps::props().__follow_label({ let mode = mode.clone(); move || crate::core::theme::SandboxTheme::by_mode(mode.name()).name }).__follow_color({ let theme = theme.clone(); move || theme.get().primary }).on_press({ let mode = mode.clone(); move || set_mode(&mode) }).build())?;
+                                let __node_2 = button(ButtonProps::props().__follow_label({ let mode = mode.clone(); move || crate::core::theme::SandboxTheme::by_mode(mode.name()).name }).on_press({ let mode = mode.clone(); move || set_mode(&mode) }).build())?;
                                 __slots.push(ChildSlot::stat(box_item(__node_2)));
                             }
                             Ok(__slots)

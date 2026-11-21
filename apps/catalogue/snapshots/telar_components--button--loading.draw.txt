@@ -1,0 +1,30 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element button
+          rect 356,284 88x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+          element progressbar
+            element group
+              matrix 1,0,0,1,0,0
+                rect 368,292 16x16
+                element group
+                  matrix 1,0,0,1,369,293
+                    path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#ffffffff
+                  end
+                end
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,388,284
+              text 0,8 44x16.8 "Export" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

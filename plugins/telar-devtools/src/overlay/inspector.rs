@@ -4,7 +4,7 @@ use telar::{
     Accessible, AlignItems, Border, Children, Container, LayoutError, LayoutItem, LayoutStyle,
     Reactive, ReactiveList, RectStyle, Role, ShapeStyle, StyledContainer, Text, box_item,
 };
-use telar::{ControlSize, Variant};
+use telar::{ControlSize, Tone, Variant};
 use telar_components::{
     ButtonProps, PaneLimit, SplitPaneProps, Tab, TabPanelLink, TabPanelProps, button, split_pane,
     tab_list, tab_panel,
@@ -90,6 +90,7 @@ fn header(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
         ButtonProps::props()
             .label(Reactive::of(|| strings::text(CLOSE)))
             .variant(Variant::Ghost)
+            .tone(Tone::Ink)
             .on_press(move || model.inspector_open.set(false))
             .build(),
     )?;

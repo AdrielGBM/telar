@@ -1,0 +1,44 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 263,284 63x32 fill=#7d3bedff border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,275,284
+                text 0,8 39x16.8 "Share" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+              end
+            end
+          end
+          element button
+            rect 333,284 62x32 fill=#7d3bed14 border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,345,284
+                text 0,8 38.33x16.8 "Share" size=14 family=sans-serif weight=400 color=#6f3ad9ff wrap=none lang=en
+              end
+            end
+          end
+          element button
+            rect 404,284 62x32 fill=#00000000 border=1.5 border-color=#7d3bedff radius=10
+            element group
+              matrix 1,0,0,1,416,284
+                text 0,8 38.33x16.8 "Share" size=14 family=sans-serif weight=400 color=#7d3bedff wrap=none lang=en
+              end
+            end
+          end
+          element button
+            rect 474,284 63x32 fill=#00000000 border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,486,284
+                text 0,8 39x16.8 "Share" size=14 family=sans-serif weight=400 color=#6f3ad9ff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

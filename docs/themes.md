@@ -281,12 +281,12 @@ included, after the component's own paint. What every instance should agree on b
 component's tokens instead. See [plugins](plugins.md#class-and-surfacestyle) for how a component accepts it.
 
 `button` is the reference for all three: it reads the roles through `metrics`, its `ButtonTokens`, and `style`;
-its `variant` (`solid`, `outline`, `soft`, `ghost`) says how its `color` (the theme's primary by default) is carried:
+its `variant` (`solid`, `outline`, `soft`, `ghost`) says how its `tone` (`accent`, the theme's primary, by default) is carried:
 
 ```rsx
 button label:"Save"
-button label:"Cancel" variant:outline color:$theme.error
-button label:"Undo" variant:ghost
+button label:"Cancel" variant:outline tone:danger
+button label:"Undo" variant:ghost tone:ink
 ```
 
 ## The words a component call writes bare

@@ -1,0 +1,92 @@
+[logic]
+use crate::shared::{self, GlyphProps, Mark, glyph};
+use telar::preview::by_role;
+use telar::{Color, ControlSize, Key, NamedKey, Role};
+
+[previews "Inputs/Button" layout:centered]
+A button acts here: it saves, duplicates, opens a dialog. Use a `link` for what goes somewhere else instead.
+
+[preview "Default" matrix:themes]
+button label:"Button" tone:accent variant:solid size:regular
+
+[play]
+canvas.click(by_role(Role::Button).named("Button"))?;
+canvas.expect_action("on_press", 1)?;
+canvas.click_outside(by_role(Role::Button))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Button"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_action("on_press", 3)?;
+canvas.click_outside(by_role(Role::Button))?;
+
+[preview "Tones and variants" viewport:140x56 matrix:(mode variant tone)]
+button label:"Button" tone:accent variant:solid
+
+[preview "Focused" viewport:140x56 matrix:(mode variant)]
+button label:"Button" variant:solid
+
+[play]
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Button"))?;
+
+[preview "Sizes" matrix:themes]
+row align:center gap:(shared::gap_md(ControlSize::Regular))
+    button label:"Export" size:small
+    button label:"Export" size:regular
+    button label:"Export" size:large
+
+[preview "Custom colour" values(brand:Tone::Color(Color::rgb(0.49, 0.23, 0.93))) matrix:themes]
+row gap:(shared::gap_md(ControlSize::Regular))
+    button label:"Share" tone:brand variant:solid
+    button label:"Share" tone:brand variant:soft
+    button label:"Share" tone:brand variant:outline
+    button label:"Share" tone:brand variant:ghost
+
+[preview "Leading and trailing" matrix:themes]
+row align:center gap:(shared::gap_md(ControlSize::Regular))
+    button label:"Find layers" variant:soft
+        glyph slot:"leading" shape:Mark::Search
+    button label:"Group selection" tone:neutral variant:outline
+        kbd slot:"trailing" chord:"Mod+G"
+    button label:"Copy as CSS" tone:ink variant:ghost
+        glyph slot:"trailing" shape:Mark::External
+
+[preview "Loading" args(exporting:true) tags:[stateful] matrix:themes]
+button label:"Export" loading:exporting
+
+[play]
+canvas.click(by_role(Role::Button).named("Export"))?;
+canvas.click_outside(by_role(Role::Button))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Export"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_action("on_press", 0)?;
+canvas.click_outside(by_role(Role::Button))?;
+
+[preview "Disabled" matrix:themes]
+row gap:(shared::gap_md(ControlSize::Regular))
+    button label:"Export" variant:solid disabled
+    button label:"Export" variant:soft disabled
+    button label:"Export" variant:outline disabled
+    button label:"Export" variant:ghost disabled
+
+[play]
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_action("on_press", 0)?;
+canvas.expect_accessible()?;
+
+[preview "Duplicating layers" args(copies:0) tags:[stateful]]
+col align:center gap:(shared::gap_md(ControlSize::Regular))
+    button label:"Duplicate" variant:soft on_press:(move || copies.set(copies.get() + 1))
+    text "Copies of Frame 1: {$copies}"
+
+[play]
+canvas.click(by_role(Role::Button).named("Duplicate"))?;
+canvas.expect_text("Copies of Frame 1: 1")?;
+canvas.click_outside(by_role(Role::Button))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Duplicate"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_text("Copies of Frame 1: 2")?;
+canvas.click_outside(by_role(Role::Button))?;

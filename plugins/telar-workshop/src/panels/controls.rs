@@ -2,7 +2,6 @@
 
 use std::num::NonZeroU16;
 
-use telar::Variant;
 use telar::preview::host::{ArgState, Args};
 use telar::preview::{ControlKind, PreviewEntry, PropDefault};
 use telar::{
@@ -10,6 +9,7 @@ use telar::{
     LayoutScrollArea, LayoutStyle, Reactive, ReactiveList, RectStyle, StyledContainer,
     TemplateTrack, Text, box_item, children, fragment_keyed, place_item,
 };
+use telar::{Tone, Variant};
 use telar_components::{ButtonProps, TagProps, TooltipProps, button, tag, tooltip};
 use telar_devtools::{
     WORKBENCH_GRID, use_workbench_tokens, workbench_fill, workbench_mono, workbench_muted,
@@ -343,6 +343,7 @@ fn reset_button(binding: &Binding) -> Result<Box<dyn LayoutItem>, LayoutError> {
         ButtonProps::props()
             .label(Reactive::of(|| strings::text(RESET)))
             .variant(Variant::Ghost)
+            .tone(Tone::Ink)
             .on_press(on_press)
             .build(),
     )?

@@ -2,8 +2,6 @@
 
 #[path = "../layout/accordion/accordion.preview.rs"]
 mod accordion;
-#[path = "../inputs/button/button.preview.rs"]
-mod button;
 #[path = "../inputs/checkbox/checkbox.preview.rs"]
 mod checkbox;
 #[path = "../workbench/code_view/code_view.preview.rs"]
@@ -86,7 +84,6 @@ use telar::preview::PreviewEntry;
 
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
-    entries.extend(button::previews());
     entries.extend(text_field::previews());
     entries.extend(search_field::previews());
     entries.extend(select::previews());

@@ -66,6 +66,15 @@ fn workshop(entries: Vec<PreviewEntry>) -> (WorkshopState, Scoped<ComponentList>
     (state, tree)
 }
 
+/// Where the button a reader hears as `name` is drawn.
+fn button_named(tree: &ComponentList, name: &str) -> Rect {
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == telar::Role::Button && node.name == name)
+        .unwrap_or_else(|| panic!("no button named {name}"))
+        .rect
+}
+
 fn find(tree: &ComponentList, needle: &str) -> Drawn {
     drawn(tree)
         .into_iter()
@@ -467,7 +476,7 @@ fn button_previews() -> Vec<PreviewEntry> {
 fn pressing_a_previewed_button_logs_on_press_in_the_workshop() {
     let (state, mut tree) = mounted(button_previews());
     assert_eq!(state.selected().map(|entry| entry.name), Some("Default"));
-    let target = find(&tree, "Save").rect;
+    let target = button_named(&tree, "Button");
     click(&mut tree, target);
     let names: Vec<&str> = state
         .actions()
@@ -481,7 +490,7 @@ fn pressing_a_previewed_button_logs_on_press_in_the_workshop() {
 #[test]
 fn each_canvas_starts_with_an_empty_log() {
     let (state, mut tree) = mounted(button_previews());
-    let target = find(&tree, "Save").rect;
+    let target = button_named(&tree, "Button");
     click(&mut tree, target);
     assert_eq!(state.actions().count(), 1);
     state.remount();
@@ -586,7 +595,7 @@ fn nested_controls(tree: &ComponentList) -> Vec<(Role, Role)> {
 #[test]
 fn no_control_on_the_stage_sits_inside_another() {
     let (_state, tree) = mounted(button_previews());
-    find(&tree, "Save");
+    button_named(&tree, "Button");
     assert_eq!(nested_controls(&tree), []);
 }
 
