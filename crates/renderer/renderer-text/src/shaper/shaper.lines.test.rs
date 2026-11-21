@@ -101,7 +101,7 @@ fn a_hebrew_word_inside_a_latin_line_is_reversed_in_place() {
 #[test]
 fn a_line_that_does_not_wrap_is_still_aligned_in_its_box() {
     let start = one_line("ab", &style().with_text_wrap(TextWrap::NoWrap));
-    let centred = one_line(
+    let centered = one_line(
         "ab",
         &style()
             .with_text_wrap(TextWrap::NoWrap)
@@ -113,7 +113,7 @@ fn a_line_that_does_not_wrap_is_still_aligned_in_its_box() {
             .with_text_wrap(TextWrap::NoWrap)
             .with_text_align(TextAlign::End),
     );
-    assert!(start.start_x < centred.start_x && centred.start_x < end.start_x);
+    assert!(start.start_x < centered.start_x && centered.start_x < end.start_x);
     let right = end.clusters.last().expect("two clusters");
     assert!((right.x + right.width - 400.0).abs() < 1.0);
 }

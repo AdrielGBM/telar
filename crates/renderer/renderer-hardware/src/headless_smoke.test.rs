@@ -625,7 +625,7 @@ fn dashboard_scene() -> Vec<DrawCommand> {
 fn the_dashboard_scene_paints_its_solid_fills_where_it_puts_them() {
     const WIDTH: u32 = 1280;
     const HEIGHT: u32 = 800;
-    // A pixel hash would break on every Mesa update of the runner image, and drivers may round a blended channel differently, so a fill is allowed a few levels off its colour and no more.
+    // A pixel hash would break on every Mesa update of the runner image, and drivers may round a blended channel differently, so a fill is allowed a few levels off its color and no more.
     const CHANNEL_TOLERANCE: u8 = 3;
 
     let mut renderer = match pollster::block_on(HardwareRenderer::<HeadlessWindow>::new_headless(
@@ -785,7 +785,7 @@ fn a_bottom_border_paints_only_the_bottom_edge_on_the_gpu() {
     }
 }
 
-/// Sides keep their own thicknesses on the GPU too — the shader's inner rect is off-centre when they differ, which is the part an offset of the outer SDF could not have expressed.
+/// Sides keep their own thicknesses on the GPU too — the shader's inner rect is off-center when they differ, which is the part an offset of the outer SDF could not have expressed.
 #[test]
 fn sides_keep_their_own_thicknesses_on_the_gpu() {
     let (w, h) = (40u32, 40u32);
@@ -916,7 +916,7 @@ fn the_clip_stack_intersects_nests_and_unwinds() {
 
 /// A rounded clip has to cut a composite's corners, not merely scissor it to the clip's box.
 ///
-/// A layer composites in a pass of its own, where the viewport uniform carrying the clip's SDF to every ordinary draw is no longer bound — so until the clip travelled with the composite itself, the layer filled the square corners of the scissor that the rounded clip should have cut away.
+/// A layer composites in a pass of its own, where the viewport uniform carrying the clip's SDF to every ordinary draw is no longer bound — so until the clip traveled with the composite itself, the layer filled the square corners of the scissor that the rounded clip should have cut away.
 #[test]
 fn a_rounded_clip_cuts_the_corners_of_a_layer_composited_inside_it() {
     const W: u32 = 64;
@@ -960,7 +960,7 @@ fn a_rounded_clip_cuts_the_corners_of_a_layer_composited_inside_it() {
         "the layer covers the middle of the clip, got {}",
         red_at(32, 32)
     );
-    // 20 logical pixels out from the corner arc's centre, whose radius is 16: outside the rounded corner, inside the scissor box.
+    // 20 logical pixels out from the corner arc's center, whose radius is 16: outside the rounded corner, inside the scissor box.
     assert!(
         red_at(10, 10) < 80,
         "the clip's rounded corner cut the composite, got {}",
@@ -1126,9 +1126,9 @@ fn a_scroll_prime_moves_only_the_pixels_inside_the_clip() {
     );
 }
 
-/// A new clear colour is under every pixel the previous frame left, so a small change beside it cannot confine the repaint.
+/// A new clear color is under every pixel the previous frame left, so a small change beside it cannot confine the repaint.
 #[test]
-fn a_clear_colour_change_repaints_the_whole_surface() {
+fn a_clear_color_change_repaints_the_whole_surface() {
     let card = |x: f32| {
         vec![filled(
             x,
@@ -1141,14 +1141,14 @@ fn a_clear_colour_change_repaints_the_whole_surface() {
     let Some((incremental, fresh)) = after_and_from_scratch(
         (&card(360.0), Some(Color::from_rgb_u8(20, 20, 28))),
         (&card(364.0), Some(Color::from_rgb_u8(40, 90, 160))),
-        "clear-colour test",
+        "clear-color test",
     ) else {
         return;
     };
     let frac = diverging_fraction(&incremental, &fresh);
     assert!(
         frac < 0.003,
-        "the frame with a new clear colour diverged from a full repaint over {:.3}% of the surface",
+        "the frame with a new clear color diverged from a full repaint over {:.3}% of the surface",
         frac * 100.0
     );
 }
@@ -1236,7 +1236,7 @@ fn a_layer_in_a_clip_beside_the_damage_composites_nothing() {
     );
 }
 
-/// A radial gradient twice as wide as it is tall, filling the 80×40 box it is centred in.
+/// A radial gradient twice as wide as it is tall, filling the 80×40 box it is centered in.
 fn wide_radial() -> Paint {
     Paint::Gradient(Gradient::elliptical(
         Transform {
@@ -1280,7 +1280,7 @@ fn wide_radial_scenes() -> [(&'static str, DrawCommand); 2] {
     ]
 }
 
-// A circle would paint the two samples 15px from the centre alike; the ellipse paints 30px across like 15px down.
+// A circle would paint the two samples 15px from the center alike; the ellipse paints 30px across like 15px down.
 #[test]
 fn an_elliptical_radial_gradient_ramps_half_as_fast_across_as_down_on_the_gpu() {
     for (what, command) in wide_radial_scenes() {

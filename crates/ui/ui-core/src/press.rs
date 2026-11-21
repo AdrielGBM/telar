@@ -14,7 +14,7 @@ use crate::Handler;
 /// How long a press must be held (without moving past `TAP_SLOP`) to count as a long press rather than a tap.
 const LONG_PRESS_THRESHOLD: Duration = Duration::from_millis(500);
 
-/// A press ("tap") gesture that any container can opt into. Mirrors `Button`'s touch/scroll disambiguation without the button's hover/label concerns: the callback fires on release, not press, and is cancelled once the pointer travels past `TAP_SLOP` — so a scroll gesture that begins on the widget never triggers it. Hit-testing is the caller's job (it owns its layout rect).
+/// A press ("tap") gesture that any container can opt into. Mirrors `Button`'s touch/scroll disambiguation without the button's hover/label concerns: the callback fires on release, not press, and is canceled once the pointer travels past `TAP_SLOP` — so a scroll gesture that begins on the widget never triggers it. Hit-testing is the caller's job (it owns its layout rect).
 #[derive(Default)]
 pub(crate) struct PressGesture {
     // Shared with the focus order, so a control activated without a pointer runs exactly what a tap runs.
@@ -132,7 +132,7 @@ impl PressGesture {
         EventResult::Ignored
     }
 
-    /// Complete the tap: a release by the same button that armed it, still inside `rect` (a drag past the slop already cleared the origin) and not over something drawn in front of it ([`crate::pointer::pointer_occluded`]: a sibling on top, or the part of it a viewport has scrolled out of view, where the box already showed the press cancelled), fires the matching callback — unless the hold already crossed the long-press threshold, in which case the release fires nothing (the long press consumed the gesture).
+    /// Complete the tap: a release by the same button that armed it, still inside `rect` (a drag past the slop already cleared the origin) and not over something drawn in front of it ([`crate::pointer::pointer_occluded`]: a sibling on top, or the part of it a viewport has scrolled out of view, where the box already showed the press canceled), fires the matching callback — unless the hold already crossed the long-press threshold, in which case the release fires nothing (the long press consumed the gesture).
     pub(crate) fn release(&mut self, event: &Event, rect: Rect) -> EventResult {
         if let Event::PointerReleased { x, y, button, .. } = event {
             if self.armed_button.as_ref() != Some(button) {

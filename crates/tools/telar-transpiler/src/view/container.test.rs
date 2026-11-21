@@ -19,7 +19,7 @@ fn named_keys_become_the_constants_they_spell() {
 }
 
 #[test]
-fn a_parenthesised_list_may_be_spaced() {
+fn a_parenthesized_list_may_be_spaced() {
     let code = transpiled("box on_focus:(|_f| ()) consumes_keys:(up down home)\n    text \"x\"\n");
     assert!(
         code.contains(
@@ -39,7 +39,7 @@ fn none_keeps_nothing() {
 }
 
 #[test]
-fn a_misspelt_key_is_a_compile_error_not_a_key_handed_back() {
+fn a_misspelled_key_is_a_compile_error_not_a_key_handed_back() {
     let code = transpiled("box on_focus:(|_f| ()) consumes_keys:arows\n    text \"x\"\n");
     assert!(code.contains("compile_error!"), "{code}");
     assert!(code.contains("`arows`"), "{code}");
@@ -85,14 +85,14 @@ fn an_anchor_and_an_external_uri_are_written_as_they_read() {
 }
 
 #[test]
-fn a_parenthesised_destination_is_read_without_its_parentheses() {
+fn a_parenthesized_destination_is_read_without_its_parentheses() {
     let code = transpiled("box to:(Page::Section($open))\n    text \"x\"\n");
     assert!(code.contains("move || Page::Section(open.get())"), "{code}");
     assert!(!code.contains("move || (Page::Section"), "{code}");
 }
 
 #[test]
-fn a_parenthesised_external_uri_is_checked_as_one_written_bare() {
+fn a_parenthesized_external_uri_is_checked_as_one_written_bare() {
     let code = transpiled("box to:(external(\"example.com\"))\n    text \"x\"\n");
     assert!(code.contains("names no scheme"), "{code}");
 }
@@ -207,9 +207,9 @@ fn a_toggle_button_is_a_button_with_a_state() {
     assert!(!code.contains("compile_error!"), "{code}");
 }
 
-/// A parenthesised state is the expression inside, so the closure reading it raises no `unused_parens` in the crate it lands in.
+/// A parenthesized state is the expression inside, so the closure reading it raises no `unused_parens` in the crate it lands in.
 #[test]
-fn a_parenthesised_state_is_read_without_its_parentheses() {
+fn a_parenthesized_state_is_read_without_its_parentheses() {
     let code = transpiled("box role:button toggled:(!$open) on_press:(|| ())\n    text \"B\"\n");
     assert!(code.contains("move || !open.get()"), "{code}");
     assert!(!code.contains("move || (!open.get())"), "{code}");

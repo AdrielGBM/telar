@@ -1,4 +1,4 @@
-//! A `[telar] library` that bakes icons ships the record of them, and an application built with it lists them in its own notice, judged against its own licence policy, without the library's bake ever running again.
+//! A `[telar] library` that bakes icons ships the record of them, and an application built with it lists them in its own notice, judged against its own license policy, without the library's bake ever running again.
 
 use std::path::{Path, PathBuf};
 

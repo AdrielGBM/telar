@@ -242,12 +242,12 @@ fn a_press_chooses_a_row_and_a_disabled_one_cannot_be_chosen() {
             .rect
     };
     let cherry = rect("Cherry", &mounted);
-    let (x, y) = telar::testing::centre(cherry);
+    let (x, y) = telar::testing::center(cherry);
     mounted.send(press(x, y));
     mounted.send(release(x, y));
     assert_eq!(mounted.selected().as_deref(), Some("cherry"));
     let banana = rect("Banana", &mounted);
-    let (x, y) = telar::testing::centre(banana);
+    let (x, y) = telar::testing::center(banana);
     mounted.send(press(x, y));
     mounted.send(release(x, y));
     assert_eq!(mounted.selected().as_deref(), Some("cherry"));
@@ -384,7 +384,7 @@ impl Several {
             .find(|node| node.role == Role::Option && node.name == name)
             .unwrap_or_else(|| panic!("{name}"))
             .rect;
-        let (x, y) = telar::testing::centre(rect);
+        let (x, y) = telar::testing::center(rect);
         self.send(press(x, y));
         self.send(release(x, y));
     }
@@ -519,11 +519,11 @@ fn a_list_of_one_choice_is_not_multiselectable_and_ignores_the_modifiers() {
             .unwrap_or_else(|| panic!("{name}"))
             .rect
     };
-    let (x, y) = telar::testing::centre(rect("Apple 3", &mounted));
+    let (x, y) = telar::testing::center(rect("Apple 3", &mounted));
     mounted.send(press(x, y));
     mounted.send(release(x, y));
     mounted.send(Event::ModifiersChanged { modifiers: ctrl() });
-    let (x, y) = telar::testing::centre(rect("Cherry", &mounted));
+    let (x, y) = telar::testing::center(rect("Cherry", &mounted));
     mounted.send(press(x, y));
     mounted.send(release(x, y));
     mounted.send(Event::ModifiersChanged { modifiers: plain() });
@@ -544,7 +544,7 @@ fn statuses(tree: &ComponentList) -> Vec<String> {
         .collect()
 }
 
-/// A list with no rows says so as a status, in the words it was given or the catalogue's own, and stops saying it once rows arrive.
+/// A list with no rows says so as a status, in the words it was given or the catalog's own, and stops saying it once rows arrive.
 #[test]
 fn an_empty_list_says_so_until_its_rows_arrive() {
     crate::test_support::fresh_layout_runtime();

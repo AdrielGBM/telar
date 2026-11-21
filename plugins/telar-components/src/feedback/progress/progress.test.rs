@@ -39,7 +39,7 @@ fn setting_value_after_build_does_not_panic() {
     assert_eq!(value.get(), 1.5);
 }
 
-/// The reason this prop is a closure. A reading derived from two services has no signal behind it, and a bar that insisted on one is a bar an application reimplements next to the catalogue.
+/// The reason this prop is a closure. A reading derived from two services has no signal behind it, and a bar that insisted on one is a bar an application reimplements next to the catalog.
 #[test]
 fn a_derived_reading_can_drive_the_bar() {
     telar::reset_runtime();
@@ -247,7 +247,7 @@ fn a_bar_placed_at_the_full_width_is_as_wide_as_what_holds_it() {
 }
 
 #[test]
-fn a_tone_colours_the_fill_whole_and_the_track_with_a_wash_of_it() {
+fn a_tone_colors_the_fill_whole_and_the_track_with_a_wash_of_it() {
     let fills = |tone: Tone| {
         bar(ProgressProps::props().tone(tone).build())
             .commands()
@@ -267,7 +267,7 @@ fn a_tone_colours_the_fill_whole_and_the_track_with_a_wash_of_it() {
             panic!("the track and its fill are drawn");
         };
         assert_eq!(fill, hue);
-        assert_eq!(track.with_alpha(hue.a), hue, "the same colour");
+        assert_eq!(track.with_alpha(hue.a), hue, "the same color");
         assert!(track.a < hue.a, "let through: {track:?}");
     }
 }

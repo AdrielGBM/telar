@@ -220,7 +220,7 @@ fn a_point_anchor_opens_below_it_and_flips_above_it() {
     );
 }
 
-/// A submenu opens beside its row and level with it, rather than centred on it.
+/// A submenu opens beside its row and level with it, rather than centered on it.
 #[test]
 fn a_panel_beside_its_anchor_can_line_up_with_its_start() {
     let row = Rect::new(100.0, 250.0, 120.0, 30.0);
@@ -270,9 +270,9 @@ fn an_unbounded_viewport_never_constrains() {
     assert_eq!(spot, Rect::new(10.0, 36.0, 180.0, 800.0));
 }
 
-/// Beside the trigger, the panel centres on it and flips across it when its own side runs out — the same two rules the vertical placements follow, on the other axis. A control in a vertical rail has no room below it and all the room in the world beside it, which is why the sideways pair exists at all.
+/// Beside the trigger, the panel centers on it and flips across it when its own side runs out — the same two rules the vertical placements follow, on the other axis. A control in a vertical rail has no room below it and all the room in the world beside it, which is why the sideways pair exists at all.
 #[test]
-fn a_panel_placed_beside_its_trigger_centres_on_it_and_flips_when_it_has_to() {
+fn a_panel_placed_beside_its_trigger_centers_on_it_and_flips_when_it_has_to() {
     let viewport = Rect::new(0.0, 0.0, 400.0, 300.0);
     let panel = Rect::new(0.0, 0.0, 120.0, 60.0);
     let trigger = Rect::new(200.0, 100.0, 40.0, 20.0);
@@ -283,7 +283,7 @@ fn a_panel_placed_beside_its_trigger_centres_on_it_and_flips_when_it_has_to() {
         240.0 + ANCHOR_GAP,
         "starts a gap past where the trigger ends"
     );
-    assert_eq!(dy, 100.0 + (20.0 - 60.0) / 2.0, "centred on the trigger");
+    assert_eq!(dy, 100.0 + (20.0 - 60.0) / 2.0, "centered on the trigger");
 
     let (dx, _) = anchor_translate(trigger, panel, Side::Start, viewport, Direction::Ltr);
     assert_eq!(

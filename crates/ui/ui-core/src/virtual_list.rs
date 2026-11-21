@@ -51,7 +51,7 @@ pub fn visible_window(
 /// How far, as a fraction of the current estimate, the mean of the measured rows has to move before the unbuilt rows are re-estimated.
 const ESTIMATE_TOLERANCE: f32 = 0.01;
 
-/// One row of a virtualised list, or the space standing in for the rows that were not built.
+/// One row of a virtualized list, or the space standing in for the rows that were not built.
 enum Slot<Item> {
     /// The run of skipped rows above or below the window, as a single box of their combined height. Keeping the scrollable content the full height is what makes the scrollbar and the wheel behave as if every row were there — which, as far as the user is concerned, they are.
     Gap { before: bool, height: f32 },
@@ -76,7 +76,7 @@ pub struct VirtualList;
 impl VirtualList {
     /// A list whose every row is `row_height` tall, building the rows on screen and `overscan` more on each side: until the viewport is laid out, the rows a surface's height of it would show, and every row only where the surface's size is not known either.
     ///
-    /// `viewport` is the enclosing scroll area's live window (see [`crate::LayoutScrollArea::new_with`]). `build` constructs one row and receives its index alongside the item, since a virtualised row often wants to know where it sits.
+    /// `viewport` is the enclosing scroll area's live window (see [`crate::LayoutScrollArea::new_with`]). `build` constructs one row and receives its index alongside the item, since a virtualized row often wants to know where it sits.
     // `VirtualList` is only a name for this constructor, which builds a `ReactiveList`; `VirtualList::new` is public API and what the transpiler emits for a `virtual` loop.
     #[allow(clippy::new_ret_no_self)]
     pub fn new<Item, Key, S, K, B>(
@@ -387,7 +387,7 @@ fn stored_items<Item: 'static>(
     items
 }
 
-/// The height of a viewport laid out at `height`, or the surface's until it is: nothing taller than the surface can be on screen at once, and building a hundred thousand rows on the first frame to learn which of them are would cost what virtualising saves.
+/// The height of a viewport laid out at `height`, or the surface's until it is: nothing taller than the surface can be on screen at once, and building a hundred thousand rows on the first frame to learn which of them are would cost what virtualizing saves.
 fn laid_out_or_surface(height: f32) -> f32 {
     match height {
         laid_out if laid_out > 0.0 => laid_out,

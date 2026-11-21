@@ -50,7 +50,7 @@ fn every_default_token_reaches_its_minimum_in_either_mode_at_either_contrast() {
     assert!(shortfalls.is_empty(), "{shortfalls:#?}");
 }
 
-/// Status colours a designer might pick for their hue alone, too light to read as text on white, and a translucent surface tint.
+/// Status colors a designer might pick for their hue alone, too light to read as text on white, and a translucent surface tint.
 #[derive(Clone)]
 struct Pastel;
 impl ThemeTokens for Pastel {
@@ -129,7 +129,7 @@ fn the_tokens_in_force_follow_the_high_contrast_preference() {
 }
 
 #[test]
-fn a_colour_that_already_reads_at_high_contrast_stays_the_themes_own() {
+fn a_color_that_already_reads_at_high_contrast_stays_the_themes_own() {
     in_scheme(ColorScheme::Light);
     set_high_contrast_override(Some(true));
     assert_eq!(use_theme_tokens().ink(), Defaults.ink());

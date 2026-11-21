@@ -24,7 +24,7 @@ use crate::layout_item::LayoutItem;
 pub enum Scrim {
     /// The theme's `overlay`, read each time the scaffold paints, so a theme or mode switch reaches a surface that is already open.
     Theme,
-    /// A colour of the caller's own.
+    /// A color of the caller's own.
     Color(Color),
 }
 
@@ -39,7 +39,7 @@ impl Scrim {
 
 /// Which side of the viewport a [`SurfaceScaffold`] pins its panel to, and the direction it slides in from.
 ///
-/// [`Center`](Edge::Center) is not an edge: it means the panel is centred on both axes and arrives by fading rather than sliding, which is what a launcher or a command palette wants.
+/// [`Center`](Edge::Center) is not an edge: it means the panel is centered on both axes and arrives by fading rather than sliding, which is what a launcher or a command palette wants.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Edge {
     Top,
@@ -127,7 +127,7 @@ impl SurfaceTransition {
     }
 }
 
-/// A full-viewport scaffold that positions a panel against a screen edge, optionally dims the area behind it, and dismisses on a press outside the panel. It is the reusable body of a drawer/modal: a shell mounts it as the root of a full-screen layer-shell surface, and a windowed app can mount it in-tree as an in-window portal — both get the same positioning and dismiss behaviour.
+/// A full-viewport scaffold that positions a panel against a screen edge, optionally dims the area behind it, and dismisses on a press outside the panel. It is the reusable body of a drawer/modal: a shell mounts it as the root of a full-screen layer-shell surface, and a windowed app can mount it in-tree as an in-window portal — both get the same positioning and dismiss behavior.
 ///
 /// Like other full-surface roots it (re)computes its own layout on `WindowResized`; the runner synthesizes an initial one on resume, so the scaffold is laid out before its first frame.
 pub struct SurfaceScaffold {

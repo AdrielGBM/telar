@@ -1,11 +1,11 @@
-//! `[telar.icons]`: where the ids an application gives the `icon` tag of `telar-icons` resolve, whether the CLI bakes them, and which icon licences it accepts.
+//! `[telar.icons]`: where the ids an application gives the `icon` tag of `telar-icons` resolve, whether the CLI bakes them, and which icon licenses it accepts.
 
 use std::path::{Path, PathBuf};
 
 use icons_core::{IconId, IconIdError};
 use serde::Deserialize;
 
-/// File name of the icon licence notice the bake writes, joined onto a package's `.telar/`.
+/// File name of the icon license notice the bake writes, joined onto a package's `.telar/`.
 pub const ICONS_NOTICE_FILENAME: &str = "ICONS-LICENSES.txt";
 
 /// `error` as a sentence for the `.rsx` line whose id [`IconsSection::icon_id`] refused: a bare name is pointed at the `[telar.icons]` key that reads it in a set.
@@ -18,7 +18,7 @@ pub fn icon_id_message(error: &IconIdError) -> String {
     }
 }
 
-/// The icon licence notice `cargo telar bake` wrote for the package at `package_dir`, or `None` when it baked no icons, its own or its dependencies'.
+/// The icon license notice `cargo telar bake` wrote for the package at `package_dir`, or `None` when it baked no icons, its own or its dependencies'.
 pub fn icon_notice_file(package_dir: &Path) -> Option<PathBuf> {
     let path = package_dir.join(".telar").join(ICONS_NOTICE_FILENAME);
     path.is_file().then_some(path)
@@ -37,7 +37,7 @@ pub enum IconMode {
     Both,
 }
 
-/// What a set that needs a licence decision and is not on the allowlist does to a bake.
+/// What a set that needs a license decision and is not on the allowlist does to a bake.
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum UnlistedLicense {
@@ -50,10 +50,10 @@ pub enum UnlistedLicense {
 #[derive(Deserialize, Debug, Clone, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct IconLicensesSection {
-    /// SPDX ids accepted for every set under them, and set prefixes accepted whatever their licence.
+    /// SPDX ids accepted for every set under them, and set prefixes accepted whatever their license.
     #[serde(default)]
     pub allow: Vec<String>,
-    /// What an attribution, copyleft, restricted or unknown licence that `allow` does not name does: `"warn"` (the default) or `"fail"`.
+    /// What an attribution, copyleft, restricted or unknown license that `allow` does not name does: `"warn"` (the default) or `"fail"`.
     pub unlisted: Option<UnlistedLicense>,
 }
 
@@ -124,10 +124,10 @@ impl IconsSection {
         let names_a_source =
             self.iconify.is_some() || self.svg.is_some() || self.provider.is_some();
         // A section holding only `[telar.icons.licenses]` is how a package that draws no icon of its own accepts the sets of the libraries it is built with.
-        let only_a_licence_policy = self.mode.is_none()
+        let only_a_license_policy = self.mode.is_none()
             && self.default_set.is_none()
             && self.licenses != IconLicensesSection::default();
-        if self.mode() != IconMode::Runtime && !names_a_source && !only_a_licence_policy {
+        if self.mode() != IconMode::Runtime && !names_a_source && !only_a_license_policy {
             problems.push(
                 "`[telar.icons]` bakes icons but names nowhere to read them from: set `svg` (a folder of your own SVGs), `iconify` (a directory of Iconify JSON sets) or `provider` (an Iconify-compatible API), or `mode = \"runtime\"` to resolve them as the application runs".to_string(),
             );

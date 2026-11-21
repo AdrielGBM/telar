@@ -512,7 +512,7 @@ fn mounted(props: SelectProps, open: bool) -> ComponentList {
     let _ = tree.commands();
     if open {
         let (x, y) =
-            telar::testing::centre(crate::test_support::drawn(telar::focus::Role::ComboBox)[0]);
+            telar::testing::center(crate::test_support::drawn(telar::focus::Role::ComboBox)[0]);
         route(&mut tree, &press(x, y));
         route(&mut tree, &release(x, y));
         relayout_if_dirty();

@@ -18,7 +18,7 @@ use crate::declared::{DeclaredEntry, EntryProblem, PackageDependencies, declarat
 pub struct PreludeEntry(String);
 
 impl PreludeEntry {
-    /// Reads one entry as written in `telar.toml`. The first segment may be spelled as the package is named in `Cargo.toml` (`telar-components`), and is normalised to the crate name Rust sees (`telar_components`); every segment after it is an identifier as written (`telar_components::prelude`).
+    /// Reads one entry as written in `telar.toml`. The first segment may be spelled as the package is named in `Cargo.toml` (`telar-components`), and is normalized to the crate name Rust sees (`telar_components`); every segment after it is an identifier as written (`telar_components::prelude`).
     pub fn parse(declared: &str) -> Result<Self, String> {
         let trimmed = declared.trim();
         if trimmed.is_empty() {

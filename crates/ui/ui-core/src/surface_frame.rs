@@ -283,7 +283,7 @@ fn keep_up(canvas: &SurfaceCanvas, rect: Rect, sizing: Sizing, laid_out: &Cell<O
     forward_pointer_shape(canvas);
 }
 
-/// The pointer shape is the one thing a surface asks of the window that the window around it should honour; a title bar's drag or close inside a frame is the frame's content, not the window's.
+/// The pointer shape is the one thing a surface asks of the window that the window around it should honor; a title bar's drag or close inside a frame is the frame's content, not the window's.
 fn forward_pointer_shape(canvas: &SurfaceCanvas) {
     for command in canvas.take_window_commands() {
         if let WindowCommand::SetCursor(_) = command {

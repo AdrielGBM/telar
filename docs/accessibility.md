@@ -89,7 +89,7 @@ From Rust, a component that draws artwork only to decorate unless its caller nam
 
 ## Split letters
 
-A word drawn one box per letter — for a stagger, a per-letter colour — would otherwise be read as five
+A word drawn one box per letter — for a stagger, a per-letter color — would otherwise be read as five
 letters. The parent names the word and each letter is hidden:
 
 ```text
@@ -153,7 +153,7 @@ takes is the handler's, and one it leaves presses the box. A box with `consumes_
 Enter or Space it declares.
 
 From Rust, the same box is `StyledContainer::control(role)` followed by `.toggled(|| …)`; the disclosure in
-the catalogue's accordion uses the same flag for expanded.
+the catalog's accordion uses the same flag for expanded.
 
 A control inside a box that is disabled (`StyledContainer::disabled`) is disabled with it, the way a form's
 fields are inside a disabled fieldset: it is no Tab stop, a reader cannot activate it, and every target says it
@@ -175,7 +175,7 @@ reader's `Click`) runs the control's activation, the code a tap on it runs, whic
 was built (`focus::set_activation`), so a control whose key handler answers Enter its own way is still
 pressed, and one that is disabled, by itself or by a box around it, or out of reach is not; `ScrollIntoView` brings it into view in every scroll
 it sits in. A value control steps by `Increment` and `Decrement` through the same code as its arrow keys
-(`focus::set_stepping`, `StyledContainer::stepped`), as the catalogue's `slider`, `handle` and `scrub_field` do,
+(`focus::set_stepping`, `StyledContainer::stepped`), as the catalog's `slider`, `handle` and `scrub_field` do,
 and one that takes a value whole registers `SetValue` (`focus::set_assignment`, `StyledContainer::assigned`),
 as the `slider` does for a number. A field takes `SetValue` for its text and `SetSelection` for its caret or
 selection, counted in the characters it shows. A row that a list, tree, table, menu, toolbar or palette walks
@@ -190,7 +190,7 @@ desktop and `, current` in the terminal's reading; see [docs/links.md](links.md#
 A control can also say what it shows and how it stands. Its value is a `Value`: `Number` for a slider, a spin
 button or a splitter, with the words a reader says for it where the bare number would not ("Medium" for 2 of 3),
 or `Text` for what a field holds and the choice a select has made. A box the keyboard never stops at carries
-one the same way (`valued:` in a view, `StyledContainer::valued` from Rust): the catalogue's `progress` is a progress bar standing at its
+one the same way (`valued:` in a view, `StyledContainer::valued` from Rust): the catalog's `progress` is a progress bar standing at its
 reading out of 100, and its `spinner` a progress bar with no value, which says the work is under way and not
 how far along it is; each is called what its call's `a11y_label:` names it, and `cargo telar test` reports one left unnamed. A `description` is what a reader says after
 the name, role and state, as help rather than identity: a field's hint, why it is invalid, a tooltip's text.
@@ -213,7 +213,7 @@ unlike a disabled one. It is declared with `focus::set_busy` (`StyledContainer::
 
 ## Lists that open from a control
 
-A list that drops from a control is one of two things, and the catalogue says which. A `menu` and a
+A list that drops from a control is one of two things, and the catalog says which. A `menu` and a
 `context_menu` open one panel, a `menu` of `menuitem`s: actions, run when chosen, and the list takes the keyboard
 as it opens. A row with a tick is a `menuitemcheckbox`, one of a set of choices (`radio`) a `menuitemradio`, each
 `checked` while it is on. A row for a setting that is on or off is given a `switch` instead of a tick: the same `menuitemcheckbox` with the same state, the switch drawn at its end hidden from readers, and no tick column reserved for the other rows. Committing it leaves the menu open. A `submenu` row is a `menuitem` that has a menu and is `expanded` while it shows it, and
@@ -277,7 +277,7 @@ keyboard there too.
 ## What a modal layer shuts out
 
 A layer that holds the keyboard inside itself shuts the rest of its surface out for a reader as it does for Tab:
-the catalogue's `modal`, `drawer` and command palette, and also a `menu`, a `context_menu`, a submenu and the list a
+the catalog's `modal`, `drawer` and command palette, and also a `menu`, a `context_menu`, a submenu and the list a
 `select` opens. From Rust it is an `Overlay::new` or `Overlay::toggleable`, and its rule is the one `focus`
 already walks Tab by: only the topmost layer that is up is reachable, and a layer opened from a field inside a
 dialog shuts the dialog out too.
@@ -307,7 +307,7 @@ already has them.
 A `toaster`'s stack is a `status`, named by the localized `Notifications`, there before any notice arrives so a
 reader hears each one as it comes. A notice's `ToastTone` is a closed set: `Info` and `Success` are heard when the
 reader is next quiet, as part of the stack; `Warning` and `Error` make the notice an `alert`, heard at once over
-what the reader is saying (`Role::live` reads assertive). The tone is part of what is heard, not only the colour of
+what the reader is saying (`Role::live` reads assertive). The tone is part of what is heard, not only the color of
 the stripe: the notice is read as its name, the tone's localized word then its title and message, as in
 `Error: Save failed. The file could not be written.`
 
@@ -369,7 +369,7 @@ A menu, a select's list and the command palette mark the row their cursor is on 
 the pointer's wash while the keyboard shows focus there; a menu a press opened shows no ring, as a press that hands
 focus on shows none, and the list a select opens is called what the select is called.
 
-A `data_table` column that is `resizable` holds a splitter on its header's inline-end edge, the catalogue's
+A `data_table` column that is `resizable` holds a splitter on its header's inline-end edge, the catalog's
 `resize_handle`, named for the column ("Resize Name column") and reading its width and its narrowest: a Tab stop
 after the table's own, stepped with the arrow keys and taken to its narrowest with Home. The header is named by its
 column alone, so a document does not read the splitter's name into it.
@@ -391,7 +391,7 @@ only presented (`LayoutScrollArea::presented`, the list a select opens) never is
 
 A reader landing on it has to hear what it scrolls. `a11y_label:` on `scroll` (`LayoutScrollArea::stop_label(|| …)`
 from Rust) names it while it is a stop and leaves it nameless otherwise, so a region that fits is not announced
-a second time inside the box that already names it. The catalogue's `modal` names its body after its title and
+a second time inside the box that already names it. The catalog's `modal` names its body after its title and
 `drawer` after its label. A scroll area that is a control is named the way any box is, with `.a11y_label`; markup
 has no way to make a `scroll` one, so there `a11y_label:` always means the stop's name.
 
@@ -413,7 +413,7 @@ it was declared, its parse error reported there. The reader is told
 key spelled as UI Events names it, so `Mod+Shift+Z` is `Control+Shift+Z` on a PC and `Shift+Meta+Z` on a
 Mac, and `Ctrl++` is `Control+Plus`. It is `aria-keyshortcuts` in a document, AccessKit `keyboard_shortcut`
 on the desktop, and `, shortcut Control+Z` in the terminal's reading; `None` says nothing.
-The catalogue sets it on a menu row with `shortcut`, on an `icon_button` and a tab with `shortcut`, and on a
+The catalog sets it on a menu row with `shortcut`, on an `icon_button` and a tab with `shortcut`, and on a
 command palette row. Those props are a `KeySequence`, which may be a sequence (`"Mod+K S"`) to show; a reader
 is told the keys only of a sequence of one chord, since `aria-keyshortcuts` has no form for a sequence.
 
@@ -468,7 +468,7 @@ An item that says where it sits says it after its role, in the numbers its role 
 see [Where an item sits](#where-an-item-sits)), a heading says its level after its role (`Settings, heading, level 1`),
 and a node with no name reads as its role alone (`row, 1 of 501`).
 
-## Names the catalogue gives
+## Names the catalog gives
 
 A `text_field` is named by its `label`, or by its `placeholder` when it has no label: the caption drawn above
 the box is not inside the line a reader lands on, so without the name a field is announced as an edit box
@@ -496,9 +496,9 @@ which the field takes as it takes a reader's `SetSelection`.
 
 ## Contrast of the defaults
 
-The tokens a theme leaves to `ThemeTokens` meet WCAG AA (4.5:1) for the text the catalogue draws with them, and
+The tokens a theme leaves to `ThemeTokens` meet WCAG AA (4.5:1) for the text the catalog draws with them, and
 3:1 (WCAG 1.4.11) for what tells a control from the page. `primary` and `on_primary` follow the light/dark mode,
-since one blue cannot carry white text and also read as text on a dark surface; `muted` and the status colours
+since one blue cannot carry white text and also read as text on a dark surface; `muted` and the status colors
 (`success`, `warning`, `info`, `error`) are opaque and mode-following, so a caption, a hint, a code token or a
 counter over its limit reads on `surface` and on `surface_alt` over it; and a field's placeholder keeps 70% of the
 field's ink rather than half.
@@ -508,17 +508,17 @@ rest — a field's frame, an unchecked checkbox, an unselected radio or filter, 
 trigger, an unchosen swatch — is drawn in `control_border`, which by default is the first step from `surface`
 toward `muted` that stands 3:1 from `surface` and from `surface_alt` over it, so a theme that sets its own surfaces
 and `muted` gets control boundaries that follow them. A theme that overrides a token owns its contrast: theme-core
-holds the defaults to every pair the catalogue draws, and `contrast_shortfalls(theme)` checks a theme of one's own
+holds the defaults to every pair the catalog draws, and `contrast_shortfalls(theme)` checks a theme of one's own
 against the same table, at the regular contrast and at the high contrast derived from it (see
 [themes](themes.md#high-contrast)); the audit below checks what a screen actually draws.
 
 ## Forced colors
 
-A browser in `forced-colors: active` replaces the colours a page sets with the user's palette, and it drops what it
-cannot recolour: a `box-shadow`, and a background that says a control is on. The document renderer therefore draws
+A browser in `forced-colors: active` replaces the colors a page sets with the user's palette, and it drops what it
+cannot recolor: a `box-shadow`, and a background that says a control is on. The document renderer therefore draws
 every frame as a real CSS line. An even frame is an `outline` pulled inward by its own width, so it follows the
 radius and takes no room from the box; an uneven one, such as a rule on one side, is a `border` of those widths. A
-frame the theme wants invisible is still declared, in a transparent colour, so forced colors has a line to paint,
+frame the theme wants invisible is still declared, in a transparent color, so forced colors has a line to paint,
 and a gradient frame stays a background layer with a transparent line beside it. Only the drop shadow remains a
 `box-shadow`.
 
@@ -529,21 +529,21 @@ The document's stylesheet then says what each part becomes under `forced-colors:
 | A frame | `CanvasText` |
 | A box that is pressed, checked (or mixed) or selected | a `Highlight` fill with `HighlightText` for the text in it |
 | The focus ring, both bands | `Highlight`: the focused element's own outline, and the paint inside it |
-| A picture (`img`, `svg`) | its own colours: the one place `forced-color-adjust: none` is set |
+| A picture (`img`, `svg`) | its own colors: the one place `forced-color-adjust: none` is set |
 
-Nothing else opts out of forced colors, so no part of the page keeps a colour the user did not choose.
+Nothing else opts out of forced colors, so no part of the page keeps a color the user did not choose.
 
 ## Audits
 
 Two tests hold every target to the same fixture: a heading, a button, a link to an external address and one
-to a route, a labelled field, a checkbox, a switch and a toggle button built the way `role:` boxes are, a
+to a route, a labeled field, a checkbox, a switch and a toggle button built the way `role:` boxes are, a
 paragraph with a link run, a word named with `a11y_label:` over hidden letters, a quotation in another `lang:` and
 a box under `a11y:hidden`.
 
 | Test | What it checks |
 | --- | --- |
 | `plugins/telar-components/src/audit.test.rs` | The document those widgets render to, audited by [axe-core](https://github.com/dequelabs/axe-core) with its WCAG 2.2 A/AA and best-practice rules (`region` off: the fixture is a fragment of a page). Run with nothing focused, with the field focused and with the button focused, and any violation fails the test with the rule, the element and the reason. It also checks that the keyboard's box wears Telar's ring in the document, and that a dialog whose body scrolls makes the body a named Tab stop that Page Down scrolls. The page holds a list and a table with more rows than they show, which say where each built row sits, and an open menu leaves them and the rest of the page inert until it closes. |
-| `crates/platform/platform-accesskit/src/lib.test.rs` (`from_a_screen`) | The AccessKit tree a desktop or Android window publishes for the same screen, built from `ui-core` primitives in place of the catalogue's button, field and checkbox: each control's role and name, that it takes `Focus` and `Click`, the URL of each link and link run, the state of the checkbox, the switch and the toggle button, that Space and Enter press the last two, that a link to the section under a bar is the current location as the page scrolls, the language and the hidden boxes, that the heading is a heading named by its text at its level, that a role said from outside a widget is published over a plain box and never over a control, and that the tree's focus follows the Tab order. |
+| `crates/platform/platform-accesskit/src/lib.test.rs` (`from_a_screen`) | The AccessKit tree a desktop or Android window publishes for the same screen, built from `ui-core` primitives in place of the catalog's button, field and checkbox: each control's role and name, that it takes `Focus` and `Click`, the URL of each link and link run, the state of the checkbox, the switch and the toggle button, that Space and Enter press the last two, that a link to the section under a bar is the current location as the page scrolls, the language and the hidden boxes, that the heading is a heading named by its text at its level, that a role said from outside a widget is published over a plain box and never over a control, and that the tree's focus follows the Tab order. |
 | `crates/renderer/renderer-dom/src/controls.test.rs` | A switch and a toggle button in the document: their role, `aria-checked` and `aria-pressed`, that each is a Tab stop, and that Space or Enter sent to the element is kept from the page, reaches the box through the platform and flips the state the next frame writes. `semantics.test.rs` checks that a box whose role changes drops the state attribute of the old one. |
 | `crates/renderer/renderer-dom/src/mirror.test.rs` | The canvas tree: that a snapshot's roles, names, values and states are said on the elements standing for its nodes, nested as the snapshot nests them and none a Tab stop; that a click on a control's element activates the control through the platform; and that focus follows between the elements and the app both ways. |
 | `crates/tools/cargo-telar/src/workshop_audit.test.rs` | The exported `apps/catalogue` workshop in headless Chrome: axe-core over the canvas of every preview and matrix page, with the same rules (`crates/renderer/renderer-dom/axe.json`), and over the workshop's chrome once with `region` on. See [previews.md](previews.md#auditing-the-exported-workshop). |

@@ -27,7 +27,7 @@ pub struct BakeReport {
 
 /// Bakes every asset `package_dir`'s `.rsx` files reference, writing `<package_dir>/.telar/assets.{json,rs}`. `None` when the package holds no `.rsx`, names no id from its Rust, has no artifact to empty and ships no icon of the crates it is built with, so a crate with nothing to bake never grows a `.telar/`.
 ///
-/// That is every `src:"…"` file, and every literal id where the package bakes its kind: given to the kind's prop in `.rsx`, or named by the macro of the kind's component, `icon!("mdi:home")`, in any of the package's `.rs` files or in the Rust its `.rsx` writes. For icons, that is what `[telar.icons]` resolves, judged against its licence policy and recorded beside the artifact.
+/// That is every `src:"…"` file, and every literal id where the package bakes its kind: given to the kind's prop in `.rsx`, or named by the macro of the kind's component, `icon!("mdi:home")`, in any of the package's `.rs` files or in the Rust its `.rsx` writes. For icons, that is what `[telar.icons]` resolves, judged against its license policy and recorded beside the artifact.
 ///
 /// `telar_version` is the version of `telar` the *project* resolves — see [`telar_project::resolve_telar_version`]. Writing this binary's own version here would hand the macro a mismatch it cannot act on.
 ///
@@ -231,7 +231,7 @@ pub fn bake_package_with(
     Some(report)
 }
 
-/// The `[telar.icons]` the bake resolves the package's own ids through, which names no source unless the package bakes icons. Its licence policy holds either way, since it also judges the icons of the crates the package is built with.
+/// The `[telar.icons]` the bake resolves the package's own ids through, which names no source unless the package bakes icons. Its license policy holds either way, since it also judges the icons of the crates the package is built with.
 fn icons_section(manifest: &TelarManifest, bakes_icons: bool) -> IconsSection {
     match manifest.telar.icons.clone() {
         Some(section) if bakes_icons => section,

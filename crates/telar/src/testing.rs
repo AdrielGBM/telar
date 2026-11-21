@@ -235,8 +235,8 @@ fn lay_out_in(root_style: LayoutStyle, node: NodeId, width: f32, height: f32) ->
     rect.get()
 }
 
-/// The centre of `rect`, as the coordinates a pointer event takes.
-pub fn centre(rect: Rect) -> (f64, f64) {
+/// The center of `rect`, as the coordinates a pointer event takes.
+pub fn center(rect: Rect) -> (f64, f64) {
     (
         (rect.x + rect.width / 2.0) as f64,
         (rect.y + rect.height / 2.0) as f64,

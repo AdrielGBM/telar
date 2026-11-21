@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use telar::testing::{centre, named, press, release};
+use telar::testing::{center, named, press, release};
 use telar::{
     AccessNode, BorderRadius, ComponentList, ConsumedKeys, LayoutItem, NamedKey, Toggle, signal,
 };
@@ -72,7 +72,7 @@ fn a_tap_chooses_the_radio_and_reports_it() {
     let selected = signal(None);
     let seen = Rc::default();
     let mut tree = group(selected, &seen);
-    let (x, y) = centre(radio_named(&read(&tree), "Large").rect);
+    let (x, y) = center(radio_named(&read(&tree), "Large").rect);
     tree.on_event(&press(x, y));
     tree.on_event(&release(x, y));
     assert_eq!(selected.get(), Some(2));

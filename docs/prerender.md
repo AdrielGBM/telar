@@ -216,7 +216,7 @@ Prerendering means something only to a browser, and a page is written once whate
 ## Limits
 
 - The first tree is built under the page's assumed preferences and size, so a reader whose browser differs
-  sees the difference arrive with the first frame (the colours of another scheme, the layout of another
+  sees the difference arrive with the first frame (the colors of another scheme, the layout of another
   width) rather than in the served page.
 - A page served at an address other than the one it was written for (`404.html` at any path, a host that
   rewrites unknown paths to a page) is built for the address it is at, and whatever differs is patched or

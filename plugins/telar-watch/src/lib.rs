@@ -28,7 +28,7 @@ use telar::{Emitter, Task, spawn_stream};
 /// One editor save is several filesystem events — a truncate, a write, a rename into place — and a directory copy is thousands. Events are collected until this long has passed with none, so a caller reloads once.
 const COALESCE: Duration = Duration::from_millis(50);
 
-/// How long the worker waits before checking whether it has been cancelled. It is parked the rest of the time; this only bounds how long a retired watcher's thread outlives the [`Task`] that owned it.
+/// How long the worker waits before checking whether it has been canceled. It is parked the rest of the time; this only bounds how long a retired watcher's thread outlives the [`Task`] that owned it.
 const CANCEL_POLL: Duration = Duration::from_millis(500);
 
 /// Calls `on_change` on **this** thread whenever `path` changes — a file, or a directory and everything under it. Coalesced, so one save is one call however many events the platform reported.
@@ -54,7 +54,7 @@ fn worth_checking(event: &Event) -> bool {
     !matches!(event.kind, EventKind::Access(_))
 }
 
-/// What a change moves and a look does not: every path under `path`, with its length and its modification time. Reading a file leaves all three alone, so two equal fingerprints mean nothing happened however the platform labelled its event.
+/// What a change moves and a look does not: every path under `path`, with its length and its modification time. Reading a file leaves all three alone, so two equal fingerprints mean nothing happened however the platform labeled its event.
 ///
 /// Cheap because it stats rather than reads, and only reached after a burst of events — which is already the moment the caller re-reads the tree anyway.
 fn fingerprint(path: &Path) -> Vec<(PathBuf, u64, Option<SystemTime>)> {
@@ -171,7 +171,7 @@ fn run(path: &Path, out: Emitter<()>) {
         let mut lost = match rx.recv_timeout(CANCEL_POLL) {
             Ok(signal) => matches!(signal, Signal::Lost),
             Err(mpsc::RecvTimeoutError::Timeout) => {
-                if out.is_cancelled() {
+                if out.is_canceled() {
                     return;
                 }
                 continue;
@@ -183,7 +183,7 @@ fn run(path: &Path, out: Emitter<()>) {
         while let Ok(signal) = rx.recv_timeout(COALESCE) {
             lost |= matches!(signal, Signal::Lost);
         }
-        if out.is_cancelled() {
+        if out.is_canceled() {
             return;
         }
         let now = fingerprint(path);

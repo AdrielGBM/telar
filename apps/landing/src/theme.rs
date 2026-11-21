@@ -2,7 +2,7 @@
 
 use telar::{Color, ThemeTokens, use_theme};
 
-// A one-page site with no controls to speak of, so the metrics and status hues stay the catalogue's. The hand-written impl never forwarded `surface`/`surface_alt`/`border`/`success` despite the fields existing.
+// A one-page site with no controls to speak of, so the metrics and status hues stay the catalog's. The hand-written impl never forwarded `surface`/`surface_alt`/`border`/`success` despite the fields existing.
 #[derive(Clone, ThemeTokens)]
 #[theme(default(
     radius,

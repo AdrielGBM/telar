@@ -28,7 +28,7 @@ impl Value {
         Self::List(items.into_iter().collect())
     }
 
-    /// The empty value of `ty`: zero, empty text, false, a transparent colour, an empty list. What a host shows in place of a reading it must not reveal. [`Type::Never`] has none.
+    /// The empty value of `ty`: zero, empty text, false, a transparent color, an empty list. What a host shows in place of a reading it must not reveal. [`Type::Never`] has none.
     pub fn empty(ty: &Type) -> Option<Self> {
         Some(match ty {
             Type::Number => Self::Number(0.0),
@@ -101,7 +101,7 @@ impl Value {
     }
 }
 
-/// How a value reads when it becomes text, in `fmt`, `join` or a text property: numbers through [`format_number`], colours as `#rrggbb` (`#rrggbbaa` when not opaque), lists as their items separated by `, `.
+/// How a value reads when it becomes text, in `fmt`, `join` or a text property: numbers through [`format_number`], colors as `#rrggbb` (`#rrggbbaa` when not opaque), lists as their items separated by `, `.
 impl fmt::Display for Value {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

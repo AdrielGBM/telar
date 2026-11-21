@@ -84,7 +84,7 @@ pub fn dialogs(props: DialogsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                 }
                 }
             );
-            example(ExampleProps::props().title("Modal — an opaque dialog centred over a dimming scrim; the scrim or Close dismisses").children(__recipe_children).build())?
+            example(ExampleProps::props().title("Modal — an opaque dialog centered over a dimming scrim; the scrim or Close dismisses").children(__recipe_children).build())?
         };
         let __node_6 = {
             let __recipe_children = Children::new(

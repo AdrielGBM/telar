@@ -1,4 +1,4 @@
-//! What a terminal can say about the user's preferences without a round trip: the locale its environment declares, and a background colour hint.
+//! What a terminal can say about the user's preferences without a round trip: the locale its environment declares, and a background color hint.
 //!
 //! Motion and contrast are the terminal emulator's business and reach no program running inside it, so they stay unknown; its cells are its own size, so text stays unscaled.
 
@@ -17,7 +17,7 @@ pub fn read() -> SystemPreferences {
     }
 }
 
-/// `COLORFGBG`'s last field is the background's palette index: the dark half of the 16 colours, plus 8 (grey), is a dark background.
+/// `COLORFGBG`'s last field is the background's palette index: the dark half of the 16 colors, plus 8 (gray), is a dark background.
 pub fn colorfgbg_scheme(value: &str) -> Option<ColorScheme> {
     let index: u8 = value.rsplit(';').next()?.trim().parse().ok()?;
     Some(if matches!(index, 0..=6 | 8) {

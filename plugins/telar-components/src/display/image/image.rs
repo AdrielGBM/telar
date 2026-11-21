@@ -84,7 +84,7 @@ pub struct ImageProps {
     /// Corner of the picture. `None` (the default) is [`ImageTokens::radius`].
     #[props(some, default)]
     pub radius: Option<f32>,
-    /// Draws the picture on its pixel grid, nearest-neighbour, for pixel art. Smoothed by default.
+    /// Draws the picture on its pixel grid, nearest-neighbor, for pixel art. Smoothed by default.
     #[props(default)]
     pub pixelated: bool,
     /// Amends the paint of the placeholder — the box shown while the picture loads or when it failed, this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`ImageTokens`] is the right instrument instead.

@@ -8,7 +8,7 @@ use platform_core::{
     Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource, ScrollDelta,
 };
 
-/// Where a cell sits in the logical pixel space layout works in — its centre, so a click lands unambiguously inside the cell the user aimed at rather than on its boundary.
+/// Where a cell sits in the logical pixel space layout works in — its center, so a click lands unambiguously inside the cell the user aimed at rather than on its boundary.
 pub fn cell_to_logical(col: u16, row: u16, cell_width: f32, cell_height: f32) -> (f64, f64) {
     (
         ((col as f32 + 0.5) * cell_width) as f64,
@@ -102,8 +102,8 @@ pub struct Mapper {
     cell_height: f32,
     /// Where the pointer was last seen, so a scroll can carry a position the way every other backend's does.
     pointer: (f64, f64),
-    /// Whether the terminal reports key releases. When it does not, a press is synthesised into a matching release immediately, so nothing upstream is left holding a key that will never come up.
-    synthesises_releases: bool,
+    /// Whether the terminal reports key releases. When it does not, a press is synthesized into a matching release immediately, so nothing upstream is left holding a key that will never come up.
+    synthesizes_releases: bool,
 }
 
 impl Mapper {
@@ -113,7 +113,7 @@ impl Mapper {
             cell_width,
             cell_height,
             pointer: (0.0, 0.0),
-            synthesises_releases: !reports_key_releases,
+            synthesizes_releases: !reports_key_releases,
         }
     }
 
@@ -147,7 +147,7 @@ impl Mapper {
                     modifiers,
                     unmodified: None,
                 });
-                if self.synthesises_releases {
+                if self.synthesizes_releases {
                     out.push(Event::KeyReleased {
                         key: mapped,
                         modifiers,

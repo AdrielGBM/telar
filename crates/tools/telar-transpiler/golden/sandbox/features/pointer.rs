@@ -152,7 +152,7 @@ pub fn pointer(props: PointerProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                             let handle = handle.clone();
                                             effect(move || {
                                                 let __now = __rect.get();
-                                                // Guarded, and not as an optimisation: a signal notifies on every write, and the layout
+                                                // Guarded, and not as an optimization: a signal notifies on every write, and the layout
                                                 // runs every frame something moves — so an unguarded copy would wake every reader of
                                                 // this rect sixty times a second for a rectangle that did not change.
                                                 if handle.peek() != __now {

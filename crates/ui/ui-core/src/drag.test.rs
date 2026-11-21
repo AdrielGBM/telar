@@ -55,7 +55,7 @@ fn without_a_threshold_the_press_itself_reports() {
     assert_eq!(log.borrow()[0].0, (30.0, 40.0));
 }
 
-/// And the reading a viewport needs: a stroke that never travelled was a click on whatever sits under it, not a drag of nothing. `end` answering `false` is what leaves the release to the tap gesture.
+/// And the reading a viewport needs: a stroke that never traveled was a click on whatever sits under it, not a drag of nothing. `end` answering `false` is what leaves the release to the tap gesture.
 #[test]
 fn a_press_that_never_travels_is_not_a_drag() {
     let (mut drag, log) = logging(4.0);
@@ -112,14 +112,14 @@ fn a_drag_reports_what_armed_it_and_not_what_is_held_now() {
 
 /// Escape or another button on one surface says nothing about a stroke on another: that stroke stays live, and the event goes on to the surface it was meant for.
 #[test]
-fn a_live_drag_is_cancelled_only_from_its_own_surface() {
-    let cancelled = Rc::new(std::cell::Cell::new(false));
+fn a_live_drag_is_canceled_only_from_its_own_surface() {
+    let canceled = Rc::new(std::cell::Cell::new(false));
     let here = crate::Surface::new();
     let there = crate::Surface::new();
     let mut drag = there.with_entered(|| {
         let (mut drag, _log) = logging(0.0);
         drag.transact(Rc::new(Transaction::new(reactive_core::signal(0.0_f32))));
-        let seen = cancelled.clone();
+        let seen = canceled.clone();
         drag.set_cancel(Handler::from(move || seen.set(true)));
         drag.press(&press_at(10.0, 10.0), RECT, RECT);
         drag
@@ -129,14 +129,14 @@ fn a_live_drag_is_cancelled_only_from_its_own_surface() {
         assert!(!cancel_live(), "Escape here has no stroke to cancel");
         assert!(!cancel_live_by(&PointerButton::Secondary));
     });
-    assert!(!cancelled.get());
+    assert!(!canceled.get());
 
     there.with_entered(|| {
         assert!(
             cancel_live_by(&PointerButton::Secondary),
             "a second button there does"
         );
-        assert!(cancelled.get());
+        assert!(canceled.get());
         assert!(drag.settle());
     })
 }
@@ -207,12 +207,12 @@ fn escape_or_the_window_losing_focus_cancels_a_held_stroke() {
     let (_held, heard) = holding();
     assert!(cancel_live(), "Escape finds the stroke");
     follow_held(&move_to(10.0, 20.0));
-    assert_eq!(*heard.borrow(), [Held::Cancelled]);
+    assert_eq!(*heard.borrow(), [Held::Canceled]);
 
     let (_held, heard) = holding();
     follow_held(&Event::FocusChanged { is_focused: false });
     follow_held(&release_at(10.0, 20.0));
-    assert_eq!(*heard.borrow(), [Held::Cancelled]);
+    assert_eq!(*heard.borrow(), [Held::Canceled]);
 }
 
 #[test]

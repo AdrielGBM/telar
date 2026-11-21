@@ -150,7 +150,7 @@ impl Drop for Surface {
         // Entered while disposing: an owner's teardown reaches into the surface-local worlds about to be dropped, and a withdrawal against whichever surface happened to be active would land on another's layout tree.
         self.with_entered(|| {
             dispose_surface(self.handle);
-            // After disposal, so work a cleanup started while the surface came down is cancelled with the rest.
+            // After disposal, so work a cleanup started while the surface came down is canceled with the rest.
             cancel_tasks_for(self.handle);
             cancel_timers_for(self.handle);
         });

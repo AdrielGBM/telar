@@ -1,6 +1,6 @@
 //! The host for the two renderers Telar ships, and the only place that names them.
 //!
-//! Everything wgpu-specific about the lifecycle is here: the build kept off the UI thread because creating a device takes long enough to see, the device kept warm across a suspend so a resume rebinds a surface instead of rebuilding a pipeline cache, and `Auto` degrading to the rasteriser when there is no adapter — or when wgpu was not compiled in at all.
+//! Everything wgpu-specific about the lifecycle is here: the build kept off the UI thread because creating a device takes long enough to see, the device kept warm across a suspend so a resume rebinds a surface instead of rebuilding a pipeline cache, and `Auto` degrading to the rasterizer when there is no adapter — or when wgpu was not compiled in at all.
 
 use renderer_core::RenderBackend;
 use telar_project::protocol::RendererBackend;
@@ -18,7 +18,7 @@ const NO_HARDWARE: &str = "telar was built without its `hardware` feature, so th
                            build: enable the feature, ask for the software backend, or install a renderer of \
                            your own with `run_with_platform_and_renderer`";
 #[cfg(not(feature = "software"))]
-const NO_SOFTWARE: &str = "telar was built without its `software` feature, so there is no rasteriser to \
+const NO_SOFTWARE: &str = "telar was built without its `software` feature, so there is no rasterizer to \
                            build: enable the feature, ask for the hardware backend, or install a renderer of \
                            your own with `run_with_platform_and_renderer`";
 
@@ -116,7 +116,7 @@ impl<W: SurfaceWindow> BuiltinHost<W> {
         RendererStart::Building
     }
 
-    // `Auto` means "the best available", which without wgpu is the rasteriser. Asking for hardware outright gets told.
+    // `Auto` means "the best available", which without wgpu is the rasterizer. Asking for hardware outright gets told.
     #[cfg(not(feature = "hardware"))]
     fn start_hardware(&mut self, window: &W, req: &RendererRequest<'_>) -> RendererStart {
         if matches!(req.backend, RendererBackend::Auto) {
@@ -189,7 +189,7 @@ impl<W: SurfaceWindow> BuiltinHost<W> {
         None
     }
 
-    /// Builds the rasteriser and puts it on its own thread, as hardware gets. The surface is created *here*, on the UI thread, because macOS/iOS refuse to hand out Core Graphics handles anywhere else; only the renderer moves.
+    /// Builds the rasterizer and puts it on its own thread, as hardware gets. The surface is created *here*, on the UI thread, because macOS/iOS refuse to hand out Core Graphics handles anywhere else; only the renderer moves.
     #[cfg(feature = "software")]
     fn start_software(&mut self, window: &W, req: &RendererRequest<'_>) -> RendererStart {
         let config = crate::runner::font_config::build_software_renderer_config(
@@ -297,7 +297,7 @@ impl<W: SurfaceWindow> RendererHost<W> for BuiltinHost<W> {
         self.join_thread(false);
     }
 
-    /// Offscreen windows have no surface for a windowed renderer to create, so this rasterises into a CPU pixmap whatever backend was configured — the headless path then needs no GPU adapter.
+    /// Offscreen windows have no surface for a windowed renderer to create, so this rasterizes into a CPU pixmap whatever backend was configured — the headless path then needs no GPU adapter.
     fn build_offscreen(
         &mut self,
         window: &W,

@@ -56,7 +56,7 @@ fn text_value(node: &AccessNode) -> Option<&str> {
 
 /// A field says what it holds as its value, under the name it was given; the drawn text never becomes part of that name.
 #[test]
-fn a_labelled_text_field_carries_its_text_as_its_value() {
+fn a_labeled_text_field_carries_its_text_as_its_value() {
     reset_layout_runtime();
     focus::clear();
     let tree = mounted(vec![box_item(
@@ -114,7 +114,7 @@ fn a_secret_field_is_read_as_its_mask() {
 fn the_focused_field_says_where_its_caret_is() {
     reset_layout_runtime();
     focus::clear();
-    let input = field(signal("añil".to_string())).a11y_label(|| "Colour");
+    let input = field(signal("añil".to_string())).a11y_label(|| "Color");
     let id = input.focus_id();
     let tree = mounted(vec![box_item(input)]);
     focus::request(id);

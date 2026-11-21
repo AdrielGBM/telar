@@ -8,13 +8,13 @@ use telar::{ControlSize, Tone};
 /// One full rotation's duration — fast enough to read as "busy", slow enough not to strobe.
 const ROTATION: Duration = Duration::from_millis(900);
 
-/// An icon that turns on its centre for as long as it is shown, for work with no bound value to show. It stands in a box an icon's size, so it takes an icon's place beside a label without moving it.
+/// An icon that turns on its center for as long as it is shown, for work with no bound value to show. It stands in a box an icon's size, so it takes an icon's place beside a label without moving it.
 ///
-/// What turns is an open arc, drawn like every other mark of the catalogue, or whatever the call nests instead: an `icon`, an `svg`, which sizes the spinner when it is larger than an icon.
+/// What turns is an open arc, drawn like every other mark of the catalog, or whatever the call nests instead: an `icon`, an `svg`, which sizes the spinner when it is larger than an icon.
 ///
 /// A reader hears it as a progress bar with no reading, which says the work is under way and not how far along it is, called what the call's `a11y_label` names it.
 pub struct Props {
-    /// What the spinner's colour says. `ink`, the default, is the ink of the text around it, as an icon's is; a named tone or a colour of the caller's marks the work it stands for.
+    /// What the spinner's color says. `ink`, the default, is the ink of the text around it, as an icon's is; a named tone or a color of the caller's marks the work it stands for.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
     /// How large the spinner is drawn: the theme's icon size, as [`ControlSize`] scales it.

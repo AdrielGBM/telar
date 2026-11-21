@@ -280,7 +280,7 @@ impl LayoutItem for Label {
     }
 }
 
-// The glyph grid end to end: shaped, packed into the GPU atlas, sampled and composed. Every pixel is either the background or the text colour, which no stage between here and the shaper may reintroduce.
+// The glyph grid end to end: shaped, packed into the GPU atlas, sampled and composed. Every pixel is either the background or the text color, which no stage between here and the shaper may reintroduce.
 #[test]
 fn pixel_raster_reaches_the_application_texture_without_a_blended_edge() {
     let gpu = match telar::gpu::open() {
@@ -336,7 +336,7 @@ fn pixel_raster_reaches_the_application_texture_without_a_blended_edge() {
     let pixel = render_with(telar::Raster::Pixel);
     assert!(
         inked(&pixel) > 0,
-        "the pixel raster must draw the text in its colour"
+        "the pixel raster must draw the text in its color"
     );
     assert!(
         blended(&pixel) == 0,

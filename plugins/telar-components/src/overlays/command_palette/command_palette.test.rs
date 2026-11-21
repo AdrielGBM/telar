@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use telar::testing::{centre, key_with, named, press, release, route, texts};
+use telar::testing::{center, key_with, named, press, release, route, texts};
 use telar::{
     AvailableSpace, ComponentList, Event, compute_layout, focus, new_container, relayout_if_dirty,
 };
@@ -8,7 +8,7 @@ use telar::{
 use super::*;
 use crate::shared::row_height;
 
-fn catalogue() -> Vec<Command> {
+fn catalog() -> Vec<Command> {
     vec![
         Command::new("open", "Open file")
             .in_group("File")
@@ -39,7 +39,7 @@ fn labels(entries: &[Entry]) -> Vec<String> {
 #[test]
 fn with_nothing_typed_every_command_shows_in_its_group_in_order() {
     assert_eq!(
-        labels(&rank(&catalogue(), "")),
+        labels(&rank(&catalog(), "")),
         [
             "# File",
             "Open file",
@@ -55,12 +55,12 @@ fn with_nothing_typed_every_command_shows_in_its_group_in_order() {
 #[test]
 fn typing_keeps_the_matches_best_first_and_leads_with_the_best_group() {
     assert_eq!(
-        labels(&rank(&catalogue(), "save")),
+        labels(&rank(&catalog(), "save")),
         ["# File", "Save"],
         "only what matches is listed"
     );
     assert_eq!(
-        labels(&rank(&catalogue(), "o")),
+        labels(&rank(&catalog(), "o")),
         [
             "# File",
             "Open file",
@@ -71,21 +71,21 @@ fn typing_keeps_the_matches_best_first_and_leads_with_the_best_group() {
         ],
         "a group is led by its best match, and the groups by theirs"
     );
-    assert_eq!(labels(&rank(&catalogue(), "zin"))[1], "Zoom in");
+    assert_eq!(labels(&rank(&catalog(), "zin"))[1], "Zoom in");
 }
 
 #[test]
 fn a_keyword_or_the_group_finds_a_command_its_name_does_not_spell() {
     assert_eq!(
-        labels(&rank(&catalogue(), "appearance")),
+        labels(&rank(&catalog(), "appearance")),
         ["# View", "Toggle dark mode"]
     );
-    assert_eq!(labels(&rank(&catalogue(), "file save")), ["# File", "Save"]);
+    assert_eq!(labels(&rank(&catalog(), "file save")), ["# File", "Save"]);
 }
 
 #[test]
 fn the_matched_characters_of_the_name_are_marked() {
-    let ranked = rank(&catalogue(), "opf");
+    let ranked = rank(&catalog(), "opf");
     let Entry::Item { command, marks } = &ranked[1] else {
         panic!("a command follows its heading");
     };
@@ -102,7 +102,7 @@ struct Mounted {
 
 impl Mounted {
     fn new() -> Self {
-        Self::with(catalogue())
+        Self::with(catalog())
     }
 
     fn with(commands: Vec<Command>) -> Self {
@@ -313,7 +313,7 @@ fn clicking_a_row_runs_its_command_and_clicking_the_scrim_runs_nothing() {
         .find(|node| node.role == Role::Option && node.name.starts_with("Save"))
         .expect("the row is on screen")
         .rect;
-    let (x, y) = centre(save);
+    let (x, y) = center(save);
     mounted.send(press(x, y));
     mounted.send(release(x, y));
     assert_eq!(*mounted.ran.borrow(), ["save"]);
@@ -552,7 +552,7 @@ fn dialog(style: Option<telar::SurfaceAmendment>) -> (telar::Rect, RectStyle) {
     let open = signal(false);
     let props = CommandPaletteProps::props()
         .control(open)
-        .commands(catalogue());
+        .commands(catalog());
     let props = match style {
         Some(style) => props.style(style),
         None => props,

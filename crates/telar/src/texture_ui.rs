@@ -124,9 +124,9 @@ impl TextureUi {
         Ok(ui)
     }
 
-    /// The colour Telar's own frame starts from before the tree draws, blended into the application's texture afterwards. Transparent by default, which is what composing *into* a picture means; an opaque colour makes the UI own every pixel of the target instead.
+    /// The color Telar's own frame starts from before the tree draws, blended into the application's texture afterwards. Transparent by default, which is what composing *into* a picture means; an opaque color makes the UI own every pixel of the target instead.
     ///
-    /// A colour and not an `Option`: "keep what was there" is what the blend already does, and asking the frame's own target to load instead would read a multisample surface the previous resolve discarded.
+    /// A color and not an `Option`: "keep what was there" is what the blend already does, and asking the frame's own target to load instead would read a multisample surface the previous resolve discarded.
     pub fn set_clear_color(&mut self, clear_color: Color) {
         self.clear_color = clear_color;
     }

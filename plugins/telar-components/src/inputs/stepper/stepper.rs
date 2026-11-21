@@ -192,7 +192,7 @@ impl Paint {
     }
 }
 
-/// A square pressable box one control tall with a centred glyph, filled like a solid `button`. Hidden from readers and out of the Tab order: the spin button around it steps the same value.
+/// A square pressable box one control tall with a centered glyph, filled like a solid `button`. Hidden from readers and out of the Tab order: the spin button around it steps the same value.
 fn stepper_button(
     size: ControlSize,
     glyph: &'static str,

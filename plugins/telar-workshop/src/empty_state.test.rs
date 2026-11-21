@@ -76,7 +76,7 @@ fn it_says_what_is_missing_what_the_panel_is_for_and_how_to_fill_it() {
 #[test]
 fn it_stands_in_the_middle_of_a_panel_with_room_and_at_the_top_of_one_without() {
     let roomy = drawn_at(800.0, "This preview has no args");
-    assert!(roomy.y > 200.0, "centred in a tall panel: {roomy:?}");
+    assert!(roomy.y > 200.0, "centered in a tall panel: {roomy:?}");
     let cramped = drawn_at(60.0, "This preview has no args");
     assert!(
         cramped.y >= 0.0 && cramped.y < WORKBENCH_GRID * 3.0,
@@ -86,7 +86,7 @@ fn it_stands_in_the_middle_of_a_panel_with_room_and_at_the_top_of_one_without() 
 
 /// Its lines are kept to a readable measure, and that measure sits in the middle of the panel rather than against its start.
 #[test]
-fn the_about_text_is_centred_under_the_title() {
+fn the_about_text_is_centered_under_the_title() {
     let about = drawn_at(800.0, "An arg is a value");
     assert!(about.width <= ABOUT_MAX_WIDTH);
     let middle = about.x + about.width / 2.0;

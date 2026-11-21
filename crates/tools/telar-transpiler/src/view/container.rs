@@ -156,7 +156,7 @@ impl ViewGen<'_> {
             ),
             false => styled_by,
         };
-        // `cursor:pointer` names a variant; anything else is the expression it is, and a reactive value becomes a reading so the shape follows it the way a colour does.
+        // `cursor:pointer` names a variant; anything else is the expression it is, and a reactive value becomes a reading so the shape follows it the way a color does.
         let cursor = el
             .attributes
             .iter()
@@ -399,7 +399,7 @@ impl ViewGen<'_> {
         ChildEmit::Simple { name: var, code }
     }
 
-    /// Builds one trailing `.on_X_style(...)` from an `X_style(...)` attribute — the paint swap for a state, written as a mini list of paint props (`hover_style(fill:x stroke:y)`). Reuses `rect_style_pieces`, so a `$signal` colour is cloned into the closure just like the base style. Transitions are deliberately not applied to a state variant.
+    /// Builds one trailing `.on_X_style(...)` from an `X_style(...)` attribute — the paint swap for a state, written as a mini list of paint props (`hover_style(fill:x stroke:y)`). Reuses `rect_style_pieces`, so a `$signal` color is cloned into the closure just like the base style. Transitions are deliberately not applied to a state variant.
     ///
     /// `base` is prepended to the overrides so `rect_style_pieces`. first-match `find` picks the state value over the base one. The focus ring passes an empty `base`: what the ring does not name comes from whichever state won underneath it at paint time, not from the base style at build time.
     fn state_style_call(
@@ -421,7 +421,7 @@ impl ViewGen<'_> {
     }
 
     ///
-    /// A closure rather than a value, so a `$signal` is re-read instead of frozen at construction — the same treatment a reactive colour or string prop gets, and deliberately *not* the layout path: `width:$sig` re-runs the whole `LayoutStyle`, and whether a box is usable is not a layout property.
+    /// A closure rather than a value, so a `$signal` is re-read instead of frozen at construction — the same treatment a reactive color or string prop gets, and deliberately *not* the layout path: `width:$sig` re-runs the whole `LayoutStyle`, and whether a box is usable is not a layout property.
     /// `hit_outset:` as `.hit_outset(…)`: one length past every edge, re-read on every event and query so it follows the theme or the size it is worked out from.
     fn hit_outset_call(&self, el: &Element, errors: &mut Vec<String>) -> String {
         let Some(attr) = el.attributes.iter().find(|a| a.key == "hit_outset") else {
@@ -562,7 +562,7 @@ impl ViewGen<'_> {
              {pad}let {target} = {target}.clone();\n\
              {pad}effect(move || {{\n\
              {pad}    let __now = __rect.get();\n\
-             {pad}    // Guarded, and not as an optimisation: a signal notifies on every write, and the layout\n\
+             {pad}    // Guarded, and not as an optimization: a signal notifies on every write, and the layout\n\
              {pad}    // runs every frame something moves — so an unguarded copy would wake every reader of\n\
              {pad}    // this rect sixty times a second for a rectangle that did not change.\n\
              {pad}    if {target}.peek() != __now {{\n\
@@ -640,7 +640,7 @@ impl ViewGen<'_> {
         format!(".with_transform({call})")
     }
 
-    /// The `Paint::Gradient(…)` a `fill:linear(…)` or `fill:radial(…)` builds, or `None` for a fill that is a plain colour. Uses the paint closure's `r` for the absolute points a gradient needs; see [`crate::gradient`] for the value's own shape.
+    /// The `Paint::Gradient(…)` a `fill:linear(…)` or `fill:radial(…)` builds, or `None` for a fill that is a plain color. Uses the paint closure's `r` for the absolute points a gradient needs; see [`crate::gradient`] for the value's own shape.
     pub(super) fn box_gradient_paint(&self, attrs: &[Attr]) -> Option<String> {
         let value = attrs.iter().find(|a| a.key == "fill")?.value.text().trim();
         let (kind, args) = crate::gradient::split_call(value)?;
@@ -709,7 +709,7 @@ fn split_outside_delimiters(value: &str) -> Vec<(usize, &str)> {
     tokens
 }
 
-/// `.consumes_keys(..)` for a box that names the keys it keeps: a list of names checked here, so a misspelt key is a compile error rather than a key silently handed back to the page, or a `$`-reading expression re-read every render.
+/// `.consumes_keys(..)` for a box that names the keys it keeps: a list of names checked here, so a misspelled key is a compile error rather than a key silently handed back to the page, or a `$`-reading expression re-read every render.
 fn consumes_keys_call(generator: &ViewGen, el: &Element, errors: &mut Vec<String>) -> String {
     let theme = generator.theme_access;
     let Some(attr) = el.attributes.iter().find(|a| a.key == "consumes_keys") else {
@@ -766,7 +766,7 @@ fn origin_operands(value: &str) -> Vec<String> {
     crate::transition::split_top_level_ws(inner)
 }
 
-/// `transform_origin:start`, `transform_origin:(start end)` or `transform_origin:( 0.25)` as the `TransformOrigin` it builds. A lone keyword places the pivot on the inline axis and keeps it vertically centred; a pair is horizontal then vertical, each a keyword or a fraction of the box that may read state. Anything else is a build error.
+/// `transform_origin:start`, `transform_origin:(start end)` or `transform_origin:( 0.25)` as the `TransformOrigin` it builds. A lone keyword places the pivot on the inline axis and keeps it vertically centered; a pair is horizontal then vertical, each a keyword or a fraction of the box that may read state. Anything else is a build error.
 fn origin_expr(value: &str, theme: ThemeAccess) -> String {
     let operands = origin_operands(value);
     let keyword = |operand: &str| {

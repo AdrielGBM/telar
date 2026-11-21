@@ -176,8 +176,8 @@
 175	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1119..1143	2992	`|| open_overlay(CONFIRM)`
-1171..1178	4390	`CONFIRM`
-1543..1563	6058	`|| open_overlay(NAV)`
-1592..1595	7430	`NAV`
-1601..1604	7453	`end`
+1120..1144	2992	`|| open_overlay(CONFIRM)`
+1172..1179	4390	`CONFIRM`
+1544..1564	6059	`|| open_overlay(NAV)`
+1593..1596	7431	`NAV`
+1602..1605	7454	`end`

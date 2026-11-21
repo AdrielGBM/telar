@@ -36,7 +36,7 @@ row align:center gap:(shared::gap_md(ControlSize::Regular))
     button label:"Export" size:regular
     button label:"Export" size:large
 
-[preview "Custom colour" values(brand:Tone::Color(Color::rgb(0.49, 0.23, 0.93))) matrix:themes]
+[preview "Custom color" values(brand:Tone::Color(Color::rgb(0.49, 0.23, 0.93))) matrix:themes]
 row gap:(shared::gap_md(ControlSize::Regular))
     button label:"Share" tone:brand variant:solid
     button label:"Share" tone:brand variant:soft

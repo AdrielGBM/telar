@@ -104,7 +104,7 @@ fn group(chips: Vec<Box<dyn LayoutItem>>) -> Box<dyn LayoutItem> {
     )
 }
 
-/// A shell bar: left, centre and right groups of chips split by flexible spacers, one chip per label.
+/// A shell bar: left, center and right groups of chips split by flexible spacers, one chip per label.
 fn bar(labels: &[RwSignal<String>]) -> Box<dyn LayoutItem> {
     let third = labels.len() / 3;
     let chips = |range: &[RwSignal<String>]| range.iter().map(|&l| chip(l)).collect();

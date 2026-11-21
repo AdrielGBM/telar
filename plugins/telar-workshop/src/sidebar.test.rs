@@ -1,6 +1,6 @@
 use telar::preview::PreviewCtx;
 use telar::testing::{
-    Scoped, centre, find_text, key_with, mount, named, press, release, route, texts,
+    Scoped, center, find_text, key_with, mount, named, press, release, route, texts,
 };
 use telar::{
     AccessNode, App, AppRuntime, ComponentList, Container, Event, LayoutStyle, LocalApp,
@@ -129,7 +129,7 @@ impl Mounted {
     }
 
     fn click(&mut self, rect: Rect) {
-        let (x, y) = centre(rect);
+        let (x, y) = center(rect);
         self.send(press(x, y));
         self.send(release(x, y));
     }
@@ -354,7 +354,7 @@ fn an_empty_workshop_lists_nothing() {
     assert!(!sidebar.drawn("Clear search"));
 }
 
-/// Whether `node` is the row labelled `label`: a row is announced by its label, then its badge.
+/// Whether `node` is the row labeled `label`: a row is announced by its label, then its badge.
 fn names(node: &AccessNode, label: &str) -> bool {
     node.name
         .strip_prefix(label)
@@ -476,7 +476,7 @@ fn a_search_finds_previews_by_their_package_and_keeps_the_package_level() {
 
 impl Mounted {
     fn secondary_click(&mut self, rect: Rect) {
-        let (x, y) = centre(rect);
+        let (x, y) = center(rect);
         let button = PointerButton::Secondary;
         self.send(Event::PointerPressed {
             x,

@@ -200,7 +200,7 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> TabStacks<T, R> {
 
     /// Selects `tab`, or — when it is already the active one — pops its stack back to its root.
     ///
-    /// That second behaviour is the platform convention (tapping the tab you are already on returns you to the top of it), and it is what makes a tab bar item never inert: pressing it from three screens deep inside that tab takes you home rather than doing nothing.
+    /// That second behavior is the platform convention (tapping the tab you are already on returns you to the top of it), and it is what makes a tab bar item never inert: pressing it from three screens deep inside that tab takes you home rather than doing nothing.
     pub fn select(&self, tab: T) {
         let leaving = self.active.peek();
         if leaving == tab {
@@ -339,7 +339,7 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T
         self
     }
 
-    /// Sets the animation played on the incoming tab when a different one is selected. Defaults to [`NavTransition::None`], which is what a real tab bar does — selecting a tab swaps context rather than travelling somewhere, and animating it makes a fast switcher feel sluggish. Worth turning on for a rail that reads more like a table of contents than a tab bar.
+    /// Sets the animation played on the incoming tab when a different one is selected. Defaults to [`NavTransition::None`], which is what a real tab bar does — selecting a tab swaps context rather than traveling somewhere, and animating it makes a fast switcher feel sluggish. Worth turning on for a rail that reads more like a table of contents than a tab bar.
     pub fn with_tab_transition(mut self, transition: NavTransition) -> Self {
         self.tab_transition = transition;
         self

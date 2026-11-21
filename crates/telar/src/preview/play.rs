@@ -379,7 +379,7 @@ impl Play {
     /// Moves the pointer onto the node `query` matches.
     pub fn hover(&mut self, query: Query) -> PlayResult {
         let outcome = self.find(&query).map(|node| {
-            let (x, y) = testing::centre(node.rect);
+            let (x, y) = testing::center(node.rect);
             self.dispatch(&testing::moved(x, y));
             self.settle_now();
         });
@@ -395,7 +395,7 @@ impl Play {
     /// Presses on the node `query` matches, moves the pointer `dx`, `dy` logical px away in even steps, and releases it there, as a person drags a thumb, a divider or a row.
     pub fn drag(&mut self, query: Query, dx: f32, dy: f32) -> PlayResult {
         let outcome = self.enabled_target(&query).map(|node| {
-            let (x, y) = testing::centre(node.rect);
+            let (x, y) = testing::center(node.rect);
             let (dx, dy) = (f64::from(dx), f64::from(dy));
             self.dispatch(&testing::moved(x, y));
             self.dispatch(&testing::press(x, y));
@@ -432,7 +432,7 @@ impl Play {
     ///
     /// Fails where it steps past the canvas's last focusable: what Tab reaches then is the host's, the workshop's chrome or nothing at all, so a play that went on from there would pass in one host and fail in another.
     pub fn tab(&mut self) -> PlayResult {
-        let outcome = match self.tab_towards(false) {
+        let outcome = match self.tab_toward(false) {
             true => Err(left_the_canvas("tab", "last", "`tab_back`")),
             false => Ok(()),
         };
@@ -443,7 +443,7 @@ impl Play {
     ///
     /// Fails where it steps back past the canvas's first focusable, as [`tab`](Self::tab) does past the last.
     pub fn tab_back(&mut self) -> PlayResult {
-        let outcome = match self.tab_towards(true) {
+        let outcome = match self.tab_toward(true) {
             true => Err(left_the_canvas("shift+tab", "first", "`tab`")),
             false => Ok(()),
         };
@@ -663,9 +663,9 @@ impl Play {
         self.canvas().dispatch_own(event)
     }
 
-    /// A primary press and release at the centre of `rect`, with the pointer moved there first.
+    /// A primary press and release at the center of `rect`, with the pointer moved there first.
     fn press_at(&self, rect: crate::Rect) {
-        let (x, y) = testing::centre(rect);
+        let (x, y) = testing::center(rect);
         self.dispatch(&testing::moved(x, y));
         self.dispatch(&testing::press(x, y));
         self.dispatch(&testing::release(x, y));
@@ -677,7 +677,7 @@ impl Play {
     }
 
     /// Tab as a canvas frame answers it: the focused control first, then the canvas's own order. Answers whether it stepped past the last focusable, or the first, which leaves the canvas.
-    fn tab_towards(&self, backwards: bool) -> bool {
+    fn tab_toward(&self, backwards: bool) -> bool {
         let modifiers = ModifiersState {
             is_shift: backwards,
             ..ModifiersState::default()

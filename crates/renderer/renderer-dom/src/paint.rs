@@ -8,7 +8,7 @@ use renderer_core::{
     ResolvedGradient, Shadow, TextStyle,
 };
 
-/// The custom property a forced-colors document reads a frame's colour from: set on the frames that mark where the keyboard is, so the sheet can give them the highlight instead of the text colour.
+/// The custom property a forced-colors document reads a frame's color from: set on the frames that mark where the keyboard is, so the sheet can give them the highlight instead of the text color.
 pub(crate) const RING_PROPERTY: &str = "--telar-ring";
 
 /// Appends `property: value;`.
@@ -19,7 +19,7 @@ pub fn declare(out: &mut String, property: &str, value: &str) {
     out.push(';');
 }
 
-/// A colour as the CSS `rgba(...)` a declaration takes.
+/// A color as the CSS `rgba(...)` a declaration takes.
 pub fn color(c: Color) -> String {
     let [r, g, b, a] = c.to_rgba8();
     if a == 255 {
@@ -29,9 +29,9 @@ pub fn color(c: Color) -> String {
     }
 }
 
-/// Which of the two schemes a surface of this colour belongs to, as CSS `color-scheme` spells it.
+/// Which of the two schemes a surface of this color belongs to, as CSS `color-scheme` spells it.
 ///
-/// Weighted by what each channel contributes to how bright a colour looks rather than averaged: a saturated blue and a saturated yellow average the same and are nothing alike to look at, and a theme built on either would have been handed the wrong one.
+/// Weighted by what each channel contributes to how bright a color looks rather than averaged: a saturated blue and a saturated yellow average the same and are nothing alike to look at, and a theme built on either would have been handed the wrong one.
 pub fn scheme_of(c: Color) -> &'static str {
     if 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b < 0.5 {
         "dark"
@@ -126,17 +126,17 @@ fn radius(r: BorderRadius) -> Option<String> {
     )
 }
 
-/// A box's frame, as the real `outline` or `border` that draws it, so a document in forced colours paints it too: a shadow is dropped there, a frame is recoloured.
+/// A box's frame, as the real `outline` or `border` that draws it, so a document in forced colors paints it too: a shadow is dropped there, a frame is recolored.
 ///
 /// An even frame is an `outline` pulled that far inward, which follows the radius and costs the layout nothing: a CSS border eats into the content box, and a 1px frame left every child two pixels narrower than the rect hit-testing reads. A frame uneven on its sides has no outline to be, so it is a `border` of those widths, which takes the room they come to out of the box it is on: the box's own element never wears one (see [`own_box_style`]).
 ///
-/// A gradient is not a colour a frame can take, so it is drawn as a background layer (see [`frame_image`]) and the frame itself is left transparent, which forced colours still has something to repaint.
+/// A gradient is not a color a frame can take, so it is drawn as a background layer (see [`frame_image`]) and the frame itself is left transparent, which forced colors still has something to repaint.
 fn border(b: &Border, out: &mut String) {
     if !b.is_visible() {
         return;
     }
-    let colour = match b.paint {
-        Paint::Solid(colour) => color(colour),
+    let color = match b.paint {
+        Paint::Solid(solid) => color(solid),
         Paint::Gradient(_) => color(Color::TRANSPARENT),
     };
     if b.kind == BorderKind::FocusRing {
@@ -144,12 +144,12 @@ fn border(b: &Border, out: &mut String) {
     }
     let [top, right, bottom, left] = b.widths;
     if is_even(b) {
-        declare(out, "outline", &format!("{} solid {colour}", px(top)));
+        declare(out, "outline", &format!("{} solid {color}", px(top)));
         declare(out, "outline-offset", &px(-top));
         return;
     }
     declare(out, "border-style", "solid");
-    declare(out, "border-color", &colour);
+    declare(out, "border-color", &color);
     declare(
         out,
         "border-width",
@@ -229,7 +229,7 @@ pub fn own_box_style(style: &RectStyle, rect: Rect, out: &mut String) -> Option<
 }
 
 fn declarations(style: &RectStyle, rect: Rect, out: &mut String, framed: bool) {
-    // One property, because a background is one property: the frame is a layer over the fill, and a fill that is a colour may only be the last of them.
+    // One property, because a background is one property: the frame is a layer over the fill, and a fill that is a color may only be the last of them.
     match (style.fill.as_ref().map(paint), frame_image(style, rect)) {
         (Some(fill), Some(frame)) => declare(out, "background", &format!("{frame},{fill}")),
         (Some(fill), None) => declare(out, "background", &fill),
@@ -296,7 +296,7 @@ pub fn text_style(style: &TextStyle, root_font_size: f32, out: &mut String) {
     declare(out, "font-size", &rem(style.font_size, root_font_size));
     match &style.color {
         Paint::Solid(ink) => declare(out, "color", &color(*ink)),
-        // `color` takes a colour, so a gradient written there was dropped and the text came out in whatever it had inherited. Painted behind the element and clipped to the glyphs instead, the only way a document fills text with anything but a colour. It costs the element its own background, which is why a text asking for one is never folded into the box it is in.
+        // `color` takes a color, so a gradient written there was dropped and the text came out in whatever it had inherited. Painted behind the element and clipped to the glyphs instead, the only way a document fills text with anything but a color. It costs the element its own background, which is why a text asking for one is never folded into the box it is in.
         Paint::Gradient(g) => {
             declare(out, "background-image", &gradient(g));
             declare(out, "-webkit-background-clip", "text");
@@ -472,7 +472,7 @@ pub fn backdrop_filter(radius: f32) -> String {
     format!("blur({})", px(renderer_core::blur_sigma(radius)))
 }
 
-/// The line a text draws along its glyphs, as the `text-decoration` longhands. Skipping ink is off because no other target lifts the line around a descender, and a gradient comes down to its first stop because CSS paints a decoration in a colour only; text filled with one is `transparent`, so its line is never left to `currentColor`.
+/// The line a text draws along its glyphs, as the `text-decoration` longhands. Skipping ink is off because no other target lifts the line around a descender, and a gradient comes down to its first stop because CSS paints a decoration in a color only; text filled with one is `transparent`, so its line is never left to `currentColor`.
 fn decoration_style(decoration: &renderer_core::TextDecoration, ink: &Paint, out: &mut String) {
     if !decoration.is_drawn() {
         return;
@@ -501,9 +501,9 @@ mod text_tests;
 
 /// An absolute-space matrix as the CSS transform of a box whose own top-left is at `(x, y)`.
 ///
-/// Telar's matrices move points in the surface's coordinates: a rotation about a box's centre carries that centre, measured from the corner of the page. A CSS transform moves an element within its own coordinates instead, so the same six numbers written out unchanged displace it by its whole distance from that corner — which is a spinner orbiting the window rather than turning, and a slider's fill stretched across it.
+/// Telar's matrices move points in the surface's coordinates: a rotation about a box's center carries that center, measured from the corner of the page. A CSS transform moves an element within its own coordinates instead, so the same six numbers written out unchanged displace it by its whole distance from that corner — which is a spinner orbiting the window rather than turning, and a slider's fill stretched across it.
 ///
-/// Rebasing puts the fixed point back where the widget meant it. Paired with `transform-origin: 0 0`, since the arithmetic assumes the element's own origin is what stays put, and CSS otherwise assumes its centre.
+/// Rebasing puts the fixed point back where the widget meant it. Paired with `transform-origin: 0 0`, since the arithmetic assumes the element's own origin is what stays put, and CSS otherwise assumes its center.
 pub fn matrix(m: Transform, x: f32, y: f32) -> String {
     spelled(rebased(m, x, y))
 }

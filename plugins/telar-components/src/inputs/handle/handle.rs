@@ -71,7 +71,7 @@ pub struct HandleProps {
     /// `None` (the default) falls back to the theme accent.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
-    /// `None` (the default) falls back to the theme's warning colour.
+    /// `None` (the default) falls back to the theme's warning color.
     #[props(some, into, default)]
     pub clamped_color: Option<Reactive<Color>>,
     /// What a reader calls the handle: the value it sets, such as "Hue" or "Start time".
@@ -80,7 +80,7 @@ pub struct HandleProps {
     /// Runs as a drag takes hold of the handle, before its first value is asked for. Arrow-key steps are not drags and do not run it.
     #[props(some, default)]
     pub on_start: Option<Handler>,
-    /// Runs once for every drag [`on_start`](Self::on_start) ran for, with whether it was kept: `true` when it was let go, `false` when it was cancelled — Escape, another pointer button, the window losing focus — or the handle went away mid-drag. An undone drag has reverted its transaction by the time this runs; a kept one has written the value it was let go at, and its transaction commits as this returns. A drag that joined a transaction already open elsewhere leaves that decision to whoever opened it, and ends kept whenever its gesture ends.
+    /// Runs once for every drag [`on_start`](Self::on_start) ran for, with whether it was kept: `true` when it was let go, `false` when it was canceled — Escape, another pointer button, the window losing focus — or the handle went away mid-drag. An undone drag has reverted its transaction by the time this runs; a kept one has written the value it was let go at, and its transaction commits as this returns. A drag that joined a transaction already open elsewhere leaves that decision to whoever opened it, and ends kept whenever its gesture ends.
     #[props(some, default)]
     pub on_end: Option<Handler<fn(bool)>>,
     /// Amends the paint of the dot — the handle's **principal surface** — clamped or not. See [`telar::SurfaceStyle`] for when a theme token or [`HandleTokens`] is the right instrument instead.
@@ -215,10 +215,10 @@ pub fn handle(props: HandleProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 stroke.start();
                 let at = value.peek();
                 let lift = placed(at);
-                let centre = to_point(at);
+                let center = to_point(at);
                 let latched = Grab {
                     lift,
-                    offset: (local_x + lift.0 - centre.0, local_y + lift.1 - centre.1),
+                    offset: (local_x + lift.0 - center.0, local_y + lift.1 - center.1),
                 };
                 grab.set(Some(latched));
                 latched

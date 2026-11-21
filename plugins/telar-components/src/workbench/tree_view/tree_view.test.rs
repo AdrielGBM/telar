@@ -4,9 +4,7 @@ use std::num::NonZeroU32;
 use std::time::Duration;
 
 use telar::testing::{advance_time, key_with, lay_out, moved, named, press, release, route};
-use telar::{
-    ComponentList, DragItem, DragSession, DrawCommand, Event, Rect, relayout_if_dirty,
-};
+use telar::{ComponentList, DragItem, DragSession, DrawCommand, Event, Rect, relayout_if_dirty};
 
 use super::super::tree_drag::{TreeDrag, TreeTarget};
 
@@ -35,7 +33,7 @@ fn node(id: impl Into<Arc<str>>, label: impl Into<Arc<str>>) -> Node {
     TreeNode::new(id.into(), label)
 }
 
-fn catalogue() -> Vec<Node> {
+fn catalog() -> Vec<Node> {
     vec![
         node("inputs", "Inputs").with_children([
             node("button", "Button").with_children([
@@ -73,7 +71,9 @@ impl Mounted {
     }
 
     fn mount(items: Vec<Node>, height: f32, select_branches: bool, wrap: bool) -> Self {
-        Self::shaped(items, height, |props| props.select_branches(select_branches).wrap(wrap))
+        Self::shaped(items, height, |props| {
+            props.select_branches(select_branches).wrap(wrap)
+        })
     }
 
     fn shaped(items: Vec<Node>, height: f32, shape: impl FnOnce(Builder) -> Builder) -> Self {
@@ -86,15 +86,18 @@ impl Mounted {
         let sink = picked.clone();
         let asked = Rc::new(RefCell::new(Vec::new()));
         let asking = asked.clone();
-        let item = tree_view(shape(
-            TreeViewProps::props()
-                .items(items)
-                .selected(selected)
-                .expanded(expanded)
-                .on_select(move |node| sink.borrow_mut().push(node.id.to_string()))
-                .on_context(move |context| asking.borrow_mut().push(context))
-                .label("Components"),
-        ).build())
+        let item = tree_view(
+            shape(
+                TreeViewProps::props()
+                    .items(items)
+                    .selected(selected)
+                    .expanded(expanded)
+                    .on_select(move |node| sink.borrow_mut().push(node.id.to_string()))
+                    .on_context(move |context| asking.borrow_mut().push(context))
+                    .label("Components"),
+            )
+            .build(),
+        )
         .unwrap();
         lay_out(item.layout_node(), 240.0, height);
         let tree = ComponentList::new(item);
@@ -179,11 +182,11 @@ fn ids(flat: &Flat<Arc<str>>) -> Vec<&str> {
 
 #[test]
 fn the_open_branches_decide_which_rows_show_and_where_each_sits() {
-    let shut = Flat::of(&catalogue(), &HashSet::new());
+    let shut = Flat::of(&catalog(), &HashSet::new());
     assert_eq!(ids(&shut), ["inputs", "layout", "about"]);
 
     let open: HashSet<Arc<str>> = ["inputs".into(), "button".into()].into_iter().collect();
-    let flat = Flat::of(&catalogue(), &open);
+    let flat = Flat::of(&catalog(), &open);
     assert_eq!(
         ids(&flat),
         [
@@ -232,7 +235,7 @@ fn the_open_branches_decide_which_rows_show_and_where_each_sits() {
 
 #[test]
 fn the_arrows_walk_the_rows_and_enter_or_space_selects() {
-    let mut tree = Mounted::focused(catalogue());
+    let mut tree = Mounted::focused(catalog());
     tree.keys(&[NamedKey::ArrowDown, NamedKey::ArrowDown, NamedKey::Enter]);
     assert_eq!(tree.selected().as_deref(), Some("about"));
 
@@ -260,7 +263,7 @@ fn the_arrows_walk_the_rows_and_enter_or_space_selects() {
 
 #[test]
 fn walking_the_rows_commits_nothing() {
-    let mut tree = Mounted::focused(catalogue());
+    let mut tree = Mounted::focused(catalog());
     tree.keys(&[NamedKey::ArrowDown, NamedKey::ArrowDown, NamedKey::Home]);
     assert_eq!(tree.selected(), None);
     assert!(tree.picked.borrow().is_empty());
@@ -268,7 +271,7 @@ fn walking_the_rows_commits_nothing() {
 
 #[test]
 fn an_unfocused_tree_hears_no_keys() {
-    let mut tree = Mounted::new(catalogue(), 400.0);
+    let mut tree = Mounted::new(catalog(), 400.0);
     tree.keys(&[NamedKey::ArrowRight, NamedKey::Enter]);
     assert_eq!(tree.selected(), None);
     assert!(tree.open().is_empty());
@@ -276,7 +279,7 @@ fn an_unfocused_tree_hears_no_keys() {
 
 #[test]
 fn right_opens_then_enters_and_left_climbs_then_shuts() {
-    let mut tree = Mounted::focused(catalogue());
+    let mut tree = Mounted::focused(catalog());
 
     tree.key(NamedKey::ArrowRight);
     assert_eq!(tree.open(), ["inputs"], "right on a shut branch opens it");
@@ -324,7 +327,7 @@ fn right_opens_then_enters_and_left_climbs_then_shuts() {
 #[test]
 fn typing_moves_to_the_visible_row_whose_name_it_starts() {
     let chosen_after = |c: char| {
-        let mut tree = Mounted::focused(catalogue());
+        let mut tree = Mounted::focused(catalog());
         tree.type_char(c);
         tree.key(NamedKey::Enter);
         tree.selected()
@@ -362,7 +365,7 @@ fn a_space_inside_a_query_is_a_character_not_a_selection() {
 
 #[test]
 fn a_bound_selection_and_open_set_are_read_and_written_both_ways() {
-    let mut tree = Mounted::new(catalogue(), 400.0);
+    let mut tree = Mounted::new(catalog(), 400.0);
     tree.expanded.set(["inputs".into()].into_iter().collect());
     tree.selected.set(Some("checkbox".into()));
     relayout_if_dirty();
@@ -382,7 +385,7 @@ fn a_bound_selection_and_open_set_are_read_and_written_both_ways() {
 
 #[test]
 fn clicking_a_row_selects_it_and_clicking_its_caret_opens_it() {
-    let mut tree = Mounted::new(catalogue(), 400.0);
+    let mut tree = Mounted::new(catalog(), 400.0);
     let row = row_height() as f64;
     let caret_x = (inset() + pad_x() + caret_width() / 2.0) as f64;
 
@@ -420,7 +423,7 @@ fn the_caret_is_pressed_across_the_smallest_target_at_every_size() {
         let expanded = signal(HashSet::new());
         let item = tree_view(
             TreeViewProps::props()
-                .items(catalogue())
+                .items(catalog())
                 .expanded(expanded)
                 .label("Components")
                 .size(size)
@@ -485,7 +488,7 @@ fn the_caret_is_pressed_across_the_smallest_target_at_every_size() {
 
 #[test]
 fn shutting_a_branch_shuts_the_branches_beneath_it() {
-    let mut tree = Mounted::focused(catalogue());
+    let mut tree = Mounted::focused(catalog());
     tree.keys(&[
         NamedKey::ArrowRight,
         NamedKey::ArrowRight,
@@ -515,7 +518,7 @@ fn shutting_a_branch_shuts_the_branches_beneath_it() {
 
 #[test]
 fn shutting_a_branch_around_the_cursor_brings_the_cursor_out() {
-    let mut tree = Mounted::focused(catalogue());
+    let mut tree = Mounted::focused(catalog());
     tree.keys(&[
         NamedKey::ArrowRight,
         NamedKey::ArrowRight,
@@ -529,7 +532,7 @@ fn shutting_a_branch_around_the_cursor_brings_the_cursor_out() {
 
 #[test]
 fn every_row_says_it_is_a_tree_item_selected_open_and_where_it_sits() {
-    let tree = Mounted::focused(catalogue());
+    let tree = Mounted::focused(catalog());
     tree.expanded.set(["inputs".into()].into_iter().collect());
     tree.selected.set(Some("button".into()));
     relayout_if_dirty();
@@ -630,7 +633,7 @@ fn focus_newest_tree() {
 
 #[test]
 fn right_to_left_swaps_which_arrow_opens_and_which_shuts() {
-    let mut tree = Mounted::focused(catalogue());
+    let mut tree = Mounted::focused(catalog());
     telar::set_direction(Direction::Rtl);
     tree.key(NamedKey::ArrowLeft);
     assert_eq!(
@@ -658,7 +661,7 @@ fn pointed(tree: &Mounted) -> Option<String> {
 
 #[test]
 fn a_reader_is_pointed_at_the_row_the_cursor_is_on() {
-    let mut tree = Mounted::focused(catalogue());
+    let mut tree = Mounted::focused(catalog());
     assert_eq!(pointed(&tree).as_deref(), Some("Inputs"));
     tree.key(NamedKey::ArrowDown);
     assert_eq!(pointed(&tree).as_deref(), Some("Layout"));
@@ -696,7 +699,7 @@ fn a_row_scrolled_away_and_back_is_pointed_at_again() {
 
 #[test]
 fn a_tree_that_selects_only_leaves_opens_a_branch_it_is_asked_to_choose() {
-    let mut tree = Mounted::build(catalogue(), 400.0, false);
+    let mut tree = Mounted::build(catalog(), 400.0, false);
     focus_newest_tree();
     tree.key(NamedKey::Enter);
     assert_eq!(tree.open(), ["inputs"]);
@@ -714,7 +717,7 @@ fn a_tree_that_selects_only_leaves_opens_a_branch_it_is_asked_to_choose() {
 
 #[test]
 fn the_tree_is_a_tab_stop_and_its_rows_are_not() {
-    let _tree = Mounted::new(catalogue(), 400.0);
+    let _tree = Mounted::new(catalog(), 400.0);
     focus::clear();
     focus::focus_next();
     let held = focus::current().expect("tab reaches the tree");
@@ -726,7 +729,7 @@ fn the_tree_is_a_tab_stop_and_its_rows_are_not() {
 
 #[test]
 fn pressing_the_empty_space_below_the_rows_focuses_the_tree() {
-    let mut tree = Mounted::new(catalogue(), 400.0);
+    let mut tree = Mounted::new(catalog(), 400.0);
     focus::clear();
     assert_eq!(focus::current(), None);
     tree.click(120.0, 380.0);
@@ -736,7 +739,7 @@ fn pressing_the_empty_space_below_the_rows_focuses_the_tree() {
 /// A tree's rows stand at the height every other list's rows do, rather than at a proportion of their own.
 #[test]
 fn a_tree_s_rows_are_as_tall_as_every_other_list_s() {
-    let tree = Mounted::new(catalogue(), 400.0);
+    let tree = Mounted::new(catalog(), 400.0);
     let rows = crate::test_support::drawn(Role::TreeItem);
     assert!(!rows.is_empty());
     assert!(
@@ -925,7 +928,7 @@ fn a_wrapping_tree_s_rows_say_where_they_sit() {
 /// A reader steps into the tree to find its rows, every one shown held by the tree itself, in the order they show, each saying its level.
 #[test]
 fn the_tree_holds_every_row_it_shows() {
-    let tree = Mounted::new(catalogue(), 400.0);
+    let tree = Mounted::new(catalog(), 400.0);
     tree.expanded.set(["inputs".into()].into_iter().collect());
     relayout_if_dirty();
     let nodes = telar::inspect::snapshot(&tree.tree.commands());
@@ -976,7 +979,7 @@ fn secondary(pressed: bool, x: f64, y: f64) -> Event {
 
 #[test]
 fn a_secondary_press_on_a_row_asks_for_its_menu_at_the_pointer_and_moves_the_cursor_there() {
-    let mut tree = Mounted::new(catalogue(), 400.0);
+    let mut tree = Mounted::new(catalog(), 400.0);
     let (x, y) = (120.0, row_height() as f64 * 1.5);
     tree.send(secondary(true, x, y));
     tree.send(secondary(false, x, y));
@@ -991,7 +994,7 @@ fn a_secondary_press_on_a_row_asks_for_its_menu_at_the_pointer_and_moves_the_cur
 
 #[test]
 fn the_context_menu_key_asks_for_the_cursor_row_s_menu_under_it() {
-    let mut tree = Mounted::focused(catalogue());
+    let mut tree = Mounted::focused(catalog());
     tree.key(NamedKey::ArrowDown);
     tree.key(NamedKey::ContextMenu);
     let asked = tree.asked.borrow().clone();
@@ -1006,7 +1009,7 @@ fn the_context_menu_key_asks_for_the_cursor_row_s_menu_under_it() {
 /// A row's wash and corners stand clear of the tree's sides, as a menu's rows do of its panel's.
 #[test]
 fn the_rows_stand_in_from_the_tree_s_sides() {
-    let tree = Mounted::new(catalogue(), 400.0);
+    let tree = Mounted::new(catalog(), 400.0);
     let (view, rows) = laid_rows(&tree);
     assert!(inset() > 0.0);
     for (name, row) in rows {
@@ -1022,7 +1025,7 @@ fn the_rows_stand_at_the_tree_s_size() {
         crate::test_support::fresh_layout_runtime();
         let item = tree_view(
             TreeViewProps::props()
-                .items(catalogue())
+                .items(catalog())
                 .label("Components")
                 .size(size)
                 .build(),
@@ -1073,7 +1076,7 @@ fn an_empty_tree_wears_the_ring_itself_while_the_keyboard_is_on_it() {
 
 #[test]
 fn a_tree_with_rows_rings_the_cursor_s_row_and_not_itself() {
-    let tree = Mounted::focused(catalogue());
+    let tree = Mounted::focused(catalog());
     assert_eq!(ringed(&tree), [pointed(&tree).expect("a cursor row")]);
 }
 
@@ -1092,7 +1095,10 @@ fn a_branch_with_nothing_under_it_is_still_a_branch() {
     assert!(empty(&tree).expanded == Some(false), "it says it is shut");
     tree.key(NamedKey::ArrowRight);
     assert_eq!(tree.open(), ["empty"]);
-    assert!(empty(&tree).expanded == Some(true), "and opens, showing nothing");
+    assert!(
+        empty(&tree).expanded == Some(true),
+        "and opens, showing nothing"
+    );
     tree.key(NamedKey::ArrowRight);
     tree.key(NamedKey::Enter);
     assert_eq!(
@@ -1104,7 +1110,7 @@ fn a_branch_with_nothing_under_it_is_still_a_branch() {
 
 #[test]
 fn what_leading_builds_stands_before_each_row_s_label() {
-    let tree = Mounted::shaped(catalogue(), 400.0, |props| {
+    let tree = Mounted::shaped(catalog(), 400.0, |props| {
         props.leading(Rc::new(|node: &Node| {
             let mark = match node.is_branch() {
                 true => "▸",
@@ -1130,7 +1136,7 @@ type Heard = Rc<RefCell<Vec<(Key, Option<String>)>>>;
 fn commanded() -> (Mounted, Heard) {
     let heard = Heard::default();
     let hearing = heard.clone();
-    let tree = Mounted::shaped(catalogue(), 400.0, move |props| {
+    let tree = Mounted::shaped(catalog(), 400.0, move |props| {
         props.on_key(Rc::new(move |key: &Key, node: Option<&Node>| {
             hearing
                 .borrow_mut()
@@ -1301,7 +1307,7 @@ fn key(id: &str) -> Option<Arc<str>> {
 
 #[test]
 fn a_row_dropped_between_two_others_lands_among_their_siblings() {
-    let mut tree = dragged(catalogue(), 400.0, anything);
+    let mut tree = dragged(catalog(), 400.0, anything);
     tree.drag(on_row(2, 0.5), on_row(1, 0.1));
     assert_eq!(
         tree.drops(),
@@ -1316,7 +1322,7 @@ fn a_row_dropped_between_two_others_lands_among_their_siblings() {
     );
 }
 
-/// Rows go into the catalogue's branches and never onto a leaf: what an app whose rows are folders and files says.
+/// Rows go into the catalog's branches and never onto a leaf: what an app whose rows are folders and files says.
 fn into_branches(_: &Carried, target: &TreeTarget<Arc<str>>) -> bool {
     match target {
         TreeTarget::Inside(node) => ["inputs", "button", "layout"].contains(&&**node),
@@ -1326,7 +1332,7 @@ fn into_branches(_: &Carried, target: &TreeTarget<Arc<str>>) -> bool {
 
 #[test]
 fn a_row_dropped_onto_a_node_the_app_takes_it_into_lands_inside_it() {
-    let mut tree = dragged(catalogue(), 400.0, into_branches);
+    let mut tree = dragged(catalog(), 400.0, into_branches);
     tree.drag(on_row(2, 0.5), on_row(1, 0.5));
     tree.drag(on_row(1, 0.5), on_row(2, 0.6));
     assert_eq!(
@@ -1352,7 +1358,10 @@ fn a_row_dropped_onto_a_node_the_app_takes_it_into_lands_inside_it() {
 #[test]
 fn an_empty_branch_takes_a_row_dropped_into_it() {
     let mut tree = dragged(
-        vec![node("empty", "Empty").with_children([]), node("note", "Note")],
+        vec![
+            node("empty", "Empty").with_children([]),
+            node("note", "Note"),
+        ],
         400.0,
         anything,
     );
@@ -1368,8 +1377,9 @@ fn an_empty_branch_takes_a_row_dropped_into_it() {
 
 #[test]
 fn a_branch_is_never_dropped_into_itself_nor_put_back_where_it_was() {
-    let mut tree = dragged(catalogue(), 400.0, anything);
-    tree.expanded.set([Arc::from("inputs")].into_iter().collect());
+    let mut tree = dragged(catalog(), 400.0, anything);
+    tree.expanded
+        .set([Arc::from("inputs")].into_iter().collect());
     tree.settle();
     tree.drag(on_row(0, 0.5), on_row(1, 0.5));
     tree.drag(on_row(0, 0.5), on_row(2, 0.1));
@@ -1383,7 +1393,7 @@ fn a_branch_is_never_dropped_into_itself_nor_put_back_where_it_was() {
 
 #[test]
 fn held_over_a_shut_branch_the_pointer_opens_it() {
-    let mut tree = dragged(catalogue(), 400.0, anything);
+    let mut tree = dragged(catalog(), 400.0, anything);
     tree.carry(on_row(2, 0.5), on_row(1, 0.5));
     advance_time(Duration::from_millis(300));
     assert!(tree.expanded.get().is_empty(), "not before the hold delay");
@@ -1406,7 +1416,7 @@ fn held_over_a_shut_branch_the_pointer_opens_it() {
 /// Before `inputs` opens, the lower half of its row is the gap before `layout`, at the top level; once it opens under a pointer that does not move, the same gap is the first among what `inputs` holds, which this app refuses.
 #[test]
 fn a_branch_opened_under_a_still_pointer_is_measured_again() {
-    let mut tree = dragged(catalogue(), 400.0, |_, target| match target {
+    let mut tree = dragged(catalog(), 400.0, |_, target| match target {
         TreeTarget::Inside(_) => false,
         TreeTarget::Between { parent, .. } => parent.as_deref() != Some("inputs"),
     });
@@ -1427,7 +1437,7 @@ fn a_branch_opened_under_a_still_pointer_is_measured_again() {
 /// A sentence from a list beside the tree lands on `about`, a leaf, as a sentence lands on a section of a text, and nowhere else.
 #[test]
 fn a_payload_from_another_widget_lands_on_the_node_the_app_accepts_it_on() {
-    let mut tree = dragged(catalogue(), 400.0, |payload, target| {
+    let mut tree = dragged(catalog(), 400.0, |payload, target| {
         matches!(
             (payload, target),
             (Carried::Sentence(_), TreeTarget::Inside(node)) if &**node == "about"
@@ -1446,7 +1456,7 @@ fn a_payload_from_another_widget_lands_on_the_node_the_app_accepts_it_on() {
 
 #[test]
 fn escape_mid_drag_drops_nothing() {
-    let mut tree = dragged(catalogue(), 400.0, anything);
+    let mut tree = dragged(catalog(), 400.0, anything);
     tree.carry(on_row(2, 0.5), on_row(1, 0.5));
     tree.send(named(NamedKey::Escape));
     assert_eq!(tree.session.carried(), None);
@@ -1482,7 +1492,10 @@ fn a_row_carried_past_the_rows_built_is_still_dropped() {
         !names_built(&tree.tree).contains(&"Row 0".to_string()),
         "the row picked up is no longer built"
     );
-    assert_eq!(tree.session.carried(), Some(Carried::Node(Arc::from("row 0"))));
+    assert_eq!(
+        tree.session.carried(),
+        Some(Carried::Node(Arc::from("row 0")))
+    );
     tree.send(release(X, (height - 2.0) as f64));
     let drops = tree.drops();
     assert_eq!(drops.len(), 1, "{drops:?}");
@@ -1495,5 +1508,8 @@ fn a_row_carried_past_the_rows_built_is_still_dropped() {
         .and_then(|after| after.strip_prefix("row "))
         .and_then(|n| n.parse().ok())
         .expect("after a row");
-    assert!(after > 20, "landed past what was in view at the press: row {after}");
+    assert!(
+        after > 20,
+        "landed past what was in view at the press: row {after}"
+    );
 }

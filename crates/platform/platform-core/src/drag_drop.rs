@@ -229,7 +229,7 @@ pub struct DroppedData {
 pub enum DragOutcome {
     /// The platform never began it: no drag support here, or the press it needed was already over.
     NotStarted,
-    Cancelled,
+    Canceled,
     Dropped(DropAction),
 }
 

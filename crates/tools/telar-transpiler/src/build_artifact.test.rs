@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use crate::{PackageOptions, build_index, transpile_package, write_package};
 use telar_project::{
-    BUILD_ARTIFACT_FORMAT, BuildFlavour, generated_dir, read_build_index, write_build_index,
+    BUILD_ARTIFACT_FORMAT, BuildFlavor, generated_dir, read_build_index, write_build_index,
 };
 
 fn package(name: &str) -> PathBuf {
@@ -20,7 +20,7 @@ fn transpile(root: &std::path::Path) -> super::BuildIndex {
         assets: None,
         prelude: &[],
         library: false,
-        flavour: BuildFlavour::Plain,
+        flavor: BuildFlavor::Plain,
     })
     .unwrap();
     write_package(&files, &generated(root)).unwrap();
@@ -28,7 +28,7 @@ fn transpile(root: &std::path::Path) -> super::BuildIndex {
 }
 
 fn generated(root: &std::path::Path) -> PathBuf {
-    generated_dir(root, BuildFlavour::Plain)
+    generated_dir(root, BuildFlavor::Plain)
 }
 
 /// The whole point: an artifact that still describes the sources is one the macro may wire instead of producing again.
@@ -149,16 +149,16 @@ fn a_foreign_format_or_version_is_not_answered_for() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// Each flavour keeps its own index beside its own directory, or the two would answer for each other's output.
+/// Each flavor keeps its own index beside its own directory, or the two would answer for each other's output.
 #[test]
-fn the_two_flavours_do_not_read_each_others_index() {
-    let root = package("flavours");
+fn the_two_flavors_do_not_read_each_others_index() {
+    let root = package("flavors");
     std::fs::write(root.join("src/home.rsx"), "[view]\ntext \"a\"\n").unwrap();
     let index = transpile(&root);
-    write_build_index(&root, BuildFlavour::Plain, &index).unwrap();
+    write_build_index(&root, BuildFlavor::Plain, &index).unwrap();
 
-    assert!(read_build_index(&root, BuildFlavour::Plain).is_some());
-    assert!(read_build_index(&root, BuildFlavour::Hot).is_none());
+    assert!(read_build_index(&root, BuildFlavor::Plain).is_some());
+    assert!(read_build_index(&root, BuildFlavor::Hot).is_none());
 
     let _ = std::fs::remove_dir_all(&root);
 }
@@ -170,7 +170,7 @@ fn a_corrupt_index_reads_as_absent() {
     std::fs::create_dir_all(root.join(".telar")).unwrap();
     std::fs::write(root.join(".telar/build.json"), "{ not json").unwrap();
 
-    assert!(read_build_index(&root, BuildFlavour::Plain).is_none());
+    assert!(read_build_index(&root, BuildFlavor::Plain).is_none());
 
     let _ = std::fs::remove_dir_all(&root);
 }
@@ -234,7 +234,7 @@ fn another_prelude_is_not_answered_for() {
         assets: None,
         prelude: &prelude,
         library: false,
-        flavour: BuildFlavour::Plain,
+        flavor: BuildFlavor::Plain,
     })
     .unwrap();
     write_package(&files, &generated(&root)).unwrap();
@@ -263,7 +263,7 @@ fn an_index_from_before_the_prelude_reads_as_the_empty_one() {
     std::fs::create_dir_all(root.join(".telar")).unwrap();
     std::fs::write(root.join(".telar/build.json"), json.to_string()).unwrap();
 
-    let read = read_build_index(&root, BuildFlavour::Plain).expect("an older index still reads");
+    let read = read_build_index(&root, BuildFlavor::Plain).expect("an older index still reads");
     assert!(read.prelude.is_empty());
     assert!(read.answers_for(
         &root.join("src"),

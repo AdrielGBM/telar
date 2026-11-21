@@ -1,4 +1,4 @@
-//! The guardrails that hold the catalogue to one set of proportions at every size: every single-line control is [`metrics::control_height`] tall and rounds by `radius_control`; every selection control stands a control height tall round a box scaled to the size; every list, menu, select, tree and context menu stands its rows at [`metrics::row_height`]; and every floating panel rounds by its role, `radius_surface` for a popup, a tooltip, a toast, a context menu or a code block and `radius_dialog` for a modal, a drawer or the command palette.
+//! The guardrails that hold the catalog to one set of proportions at every size: every single-line control is [`metrics::control_height`] tall and rounds by `radius_control`; every selection control stands a control height tall round a box scaled to the size; every list, menu, select, tree and context menu stands its rows at [`metrics::row_height`]; and every floating panel rounds by its role, `radius_surface` for a popup, a tooltip, a toast, a context menu or a code block and `radius_dialog` for a modal, a drawer or the command palette.
 
 use telar::testing::{Scoped, scoped};
 use telar::{
@@ -316,7 +316,7 @@ fn selections() -> Vec<Selection> {
     ]
 }
 
-/// Whether a laid-out length is `want` once layout has snapped it to the pixel grid, which moves a fractional length or a centre by up to half a pixel.
+/// Whether a laid-out length is `want` once layout has snapped it to the pixel grid, which moves a fractional length or a center by up to half a pixel.
 fn snapped(laid: f32, want: f32) -> bool {
     (laid - want).abs() <= 0.5
 }
@@ -328,7 +328,7 @@ fn expected_box(selection: &Selection, size: ControlSize) -> (f32, f32) {
     (selection.drawn)(size)
 }
 
-/// A selection control's row stands a control height tall at every size, like a button beside it, and the box drawn in it scales with the size, is centred in the row and takes its corner from the theme's roles.
+/// A selection control's row stands a control height tall at every size, like a button beside it, and the box drawn in it scales with the size, is centered in the row and takes its corner from the theme's roles.
 #[test]
 fn every_selection_control_stands_a_control_height_tall_with_a_box_scaled_to_the_size() {
     let mut failures = Vec::new();
@@ -365,11 +365,11 @@ fn every_selection_control_stands_a_control_height_tall_with_a_box_scaled_to_the
                     selection.name
                 )),
                 Some((rect, radius)) => {
-                    let centre = rect.y + rect.height / 2.0;
-                    let row_centre = target.y + target.height / 2.0;
-                    if !snapped(centre, row_centre) {
+                    let center = rect.y + rect.height / 2.0;
+                    let row_center = target.y + target.height / 2.0;
+                    if !snapped(center, row_center) {
                         failures.push(format!(
-                            "`{}` at {size:?} draws its box off the row's centre",
+                            "`{}` at {size:?} draws its box off the row's center",
                             selection.name
                         ));
                     }

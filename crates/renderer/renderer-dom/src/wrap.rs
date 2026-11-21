@@ -49,7 +49,7 @@ pub fn each_line<'a>(
             if offset > line_start && opportunities.contains(&offset) {
                 last_break = Some(offset);
             }
-            // Trailing space does not count towards the fit. A space at a break hangs past the edge rather than pushing the word after it onto the next line, which is what every text engine does and what a document does with `pre-wrap` — measuring it broke one word early, and a paragraph came out a line taller than the page it was drawn on.
+            // Trailing space does not count toward the fit. A space at a break hangs past the edge rather than pushing the word after it onto the next line, which is what every text engine does and what a document does with `pre-wrap` — measuring it broke one word early, and a paragraph came out a line taller than the page it was drawn on.
             let candidate = &hard[line_start..offset + cluster.len()];
             if width_of(candidate.trim_end()) <= max_width {
                 continue;

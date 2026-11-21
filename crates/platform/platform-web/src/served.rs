@@ -19,7 +19,7 @@ pub struct ServedState {
     pub signals: Vec<(String, String)>,
 }
 
-/// The state in the page's element with `id`, or `None` for a page without one or with one that cannot be read, such as one naming a colour scheme no [`ColorScheme`] spells.
+/// The state in the page's element with `id`, or `None` for a page without one or with one that cannot be read, such as one naming a color scheme no [`ColorScheme`] spells.
 pub fn served_state(id: &str) -> Option<ServedState> {
     parse_served_state(&crate::dom::element_text(id)?)
 }

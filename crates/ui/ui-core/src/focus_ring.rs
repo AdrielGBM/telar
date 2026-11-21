@@ -5,9 +5,9 @@ use renderer_core::{Border, BorderRadius, Paint, RectStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::RenderNode;
 
-/// The ring a control wears while the keyboard is on it, and the cursor a list, a tree or a toolbar draws on the item the arrows reached: an outer band and, just inside it, a hairline half as wide in a second colour.
+/// The ring a control wears while the keyboard is on it, and the cursor a list, a tree or a toolbar draws on the item the arrows reached: an outer band and, just inside it, a hairline half as wide in a second color.
 ///
-/// Two colours because no one colour stands out from everything a ring lands on. A band in the accent is invisible on a control filled with the accent, and a band in the surface colour is invisible on the surface around it; with both, the hairline separates the band from the fill and the band separates the hairline from the surface, so one of the two always shows. An opaque fill near both, as a custom colour can be, gets a black or white hairline instead of the theme's.
+/// Two colors because no one color stands out from everything a ring lands on. A band in the accent is invisible on a control filled with the accent, and a band in the surface color is invisible on the surface around it; with both, the hairline separates the band from the fill and the band separates the hairline from the surface, so one of the two always shows. An opaque fill near both, as a custom color can be, gets a black or white hairline instead of the theme's.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FocusRing {
     /// The outer band, on the box's edge or [`focus_ring_offset`](theme_core::ThemeTokens::focus_ring_offset) inside it.
@@ -29,7 +29,7 @@ pub fn focus_ring() -> FocusRing {
 }
 
 impl FocusRing {
-    /// The same ring with its outer band in `band`: a list drawing its cursor in a colour of its own keeps the theme's hairline.
+    /// The same ring with its outer band in `band`: a list drawing its cursor in a color of its own keeps the theme's hairline.
     pub fn with_band(self, band: Color) -> Self {
         Self { band, ..self }
     }
@@ -41,7 +41,7 @@ impl FocusRing {
 
     /// Each band as the frame it is drawn with and how far inside the ring's outer edge it starts, outermost first.
     ///
-    /// A surface drawn in whole cells has one colour per cell behind one glyph, so it cannot put a hairline beside a band: it draws one band, in whichever colour stands out more from the fill under it.
+    /// A surface drawn in whole cells has one color per cell behind one glyph, so it cannot put a hairline beside a band: it draws one band, in whichever color stands out more from the fill under it.
     fn bands(self, fill: Option<&Paint>) -> Vec<(Border, f32)> {
         if crate::layout_grid().is_unit() {
             return vec![
@@ -52,7 +52,7 @@ impl FocusRing {
                 ),
             ];
         }
-        let colour = match fill {
+        let color = match fill {
             Some(Paint::Solid(fill)) if fill.a >= 1.0 => {
                 if self.hairline.contrast_ratio(*fill) > self.band.contrast_ratio(*fill) {
                     self.hairline
@@ -62,17 +62,17 @@ impl FocusRing {
             }
             _ => self.band,
         };
-        vec![(Border::uniform(colour, self.width).as_focus_ring(), 0.0)]
+        vec![(Border::uniform(color, self.width).as_focus_ring(), 0.0)]
     }
 
-    /// The hairline drawn against `fill`: the theme's while the band or it stands out from that fill, else black or white, whichever stands out more, so an opaque fill near both, as a custom colour can be, still shows where the keyboard is. A translucent fill keeps the theme's, since what it lies over is not known here.
+    /// The hairline drawn against `fill`: the theme's while the band or it stands out from that fill, else black or white, whichever stands out more, so an opaque fill near both, as a custom color can be, still shows where the keyboard is. A translucent fill keeps the theme's, since what it lies over is not known here.
     fn hairline_on(self, fill: Option<&Paint>) -> Color {
         let Some(Paint::Solid(fill)) =
-            fill.filter(|fill| matches!(fill, Paint::Solid(colour) if colour.a >= 1.0))
+            fill.filter(|fill| matches!(fill, Paint::Solid(color) if color.a >= 1.0))
         else {
             return self.hairline;
         };
-        let shows = |colour: Color| colour.contrast_ratio(*fill) >= NON_TEXT_CONTRAST;
+        let shows = |color: Color| color.contrast_ratio(*fill) >= NON_TEXT_CONTRAST;
         if shows(self.band) || shows(self.hairline) {
             return self.hairline;
         }

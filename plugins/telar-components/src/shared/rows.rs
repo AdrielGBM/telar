@@ -312,7 +312,7 @@ mod empty {
 
     /// What a list or a table of `size` that has no rows is wrapped in to say so: `scroll`, the list itself, and under it a status that holds, while `no_rows` answers `true`, what `empty` builds where it builds anything, else `label`, else the localized `telar_components.nothing_to_show`.
     ///
-    /// While empty, the list keeps only `kept` px, its header row or for a list without one a row's height, so it still has a box to hold focus in, and the message takes the rest, centred. Beside the list rather than over it, since a list box or a grid holds nothing but its rows, and a reader hears the message as its own; and a status that is there all along, so a reader hears it when the last row goes.
+    /// While empty, the list keeps only `kept` px, its header row or for a list without one a row's height, so it still has a box to hold focus in, and the message takes the rest, centered. Beside the list rather than over it, since a list box or a grid holds nothing but its rows, and a reader hears the message as its own; and a status that is there all along, so a reader hears it when the last row goes.
     pub(crate) fn with_empty_state(
         size: ControlSize,
         scroll: Box<dyn LayoutItem>,

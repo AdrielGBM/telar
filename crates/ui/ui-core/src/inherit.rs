@@ -343,7 +343,7 @@ pub fn context(node: NodeId) -> Rc<Inherited> {
     Rc::new(resolved)
 }
 
-/// `resolved` as a row shared with every other node that resolved the same one. Resolved on read, like the rest of the cascade, so a theme or mode switch repaints exactly the text that took a colour from it.
+/// `resolved` as a row shared with every other node that resolved the same one. Resolved on read, like the rest of the cascade, so a theme or mode switch repaints exactly the text that took a color from it.
 fn root(resolved: Inherited) -> Rc<Inherited> {
     with_cascade(|c| {
         if let Some(row) = c.roots.iter().find(|row| ***row == resolved) {

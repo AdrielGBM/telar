@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use telar::testing::{advance_time, centre, moved, press, release, route, texts};
+use telar::testing::{advance_time, center, moved, press, release, route, texts};
 use telar::{ComponentList, Event, Size, relayout_if_dirty, set_surface_size};
 
 use super::*;
@@ -122,7 +122,7 @@ impl Mounted {
     }
 
     fn button(&self, name: &str) -> (f64, f64) {
-        centre(self.node(name).rect)
+        center(self.node(name).rect)
     }
 
     fn button_id(&self, name: &str) -> telar::focus::FocusId {

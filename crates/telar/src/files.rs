@@ -26,22 +26,22 @@ where
     )
 }
 
-/// Asks for one existing file. `None` means the user cancelled.
+/// Asks for one existing file. `None` means the user canceled.
 pub fn open_file(request: FileDialog, on_done: impl FnOnce(Option<PathBuf>) + 'static) -> Task {
     ask(move |d| d.open_file(request), on_done)
 }
 
-/// Asks for any number of existing files. An empty vec means the user cancelled.
+/// Asks for any number of existing files. An empty vec means the user canceled.
 pub fn open_files(request: FileDialog, on_done: impl FnOnce(Vec<PathBuf>) + 'static) -> Task {
     ask(move |d| d.open_files(request), on_done)
 }
 
-/// Asks where to write a file, confirming an overwrite if the platform does. `None` means cancelled.
+/// Asks where to write a file, confirming an overwrite if the platform does. `None` means canceled.
 pub fn save_file(request: FileDialog, on_done: impl FnOnce(Option<PathBuf>) + 'static) -> Task {
     ask(move |d| d.save_file(request), on_done)
 }
 
-/// Asks for a directory. `None` means the user cancelled.
+/// Asks for a directory. `None` means the user canceled.
 pub fn pick_folder(request: FileDialog, on_done: impl FnOnce(Option<PathBuf>) + 'static) -> Task {
     ask(move |d| d.pick_folder(request), on_done)
 }

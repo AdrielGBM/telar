@@ -54,7 +54,7 @@ own line, which lists the keys it takes.
 
 | Option | Value | Sets |
 | --- | --- | --- |
-| `layout` | `padded`, `centered`, `fullscreen` | How the canvas places the preview: top-start with padding (the default), centred at its own size, or edge to edge with no frame |
+| `layout` | `padded`, `centered`, `fullscreen` | How the canvas places the preview: top-start with padding (the default), centered at its own size, or edge to edge with no frame |
 | `viewport` | `390x844` | The canvas size, in logical px |
 | `bg` | `#202020` | The canvas background |
 | `mode` | a registered mode's name | The theme mode the preview opens in; a name no mode is registered under fails the preview, saying so |
@@ -146,7 +146,7 @@ A crate with `.rsx` previews only needs nothing: `telar::app!` and `telar::rsx_m
 An arg is a value of a preview the workshop can change while the preview is on screen. There are two kinds:
 
 - **Plain args** are read when the preview is built: `p.arg("label", "Save")` in Rust, and in `.rsx` every literal
-  attribute of the root component call (a string, a number, a bool or flag, a hex colour, a `Path::Variant`). They
+  attribute of the root component call (a string, a number, a bool or flag, a hex color, a `Path::Variant`). They
   are declared with no extra syntax, and changing one builds the preview again. A value containing `$` or a closure
   stays fixed, and `args:none` in the header fixes all of them. A plain arg the body hands anywhere else, to a component
   nested in a column for instance, is declared in `values(tone:Tone::Ink)` and read bare, as `tone`: the value itself,
@@ -172,7 +172,7 @@ The type of an arg decides its control, and the prop of the same name refines it
 | `bool` | A toggle |
 | Numbers | A number field, or a slider with `#[props(control = range(0, 1))]` |
 | `&'static str` (leaked when overridden, in preview builds only), `String`, `Reactive<String>` | A text field; `control = multiline` grows it |
-| `Color`, `Reactive<Color>` | A colour picker |
+| `Color`, `Reactive<Color>` | A color picker |
 | An enum with `#[derive(PreviewArg)]` | A menu, or segments for four variants or fewer |
 | `Option<T>` | `T`'s control, with a way to leave it unset |
 | `RwSignal<T>` | `T`'s control, two-way |
@@ -279,7 +279,7 @@ drawn on, by its own fill or edge or by the frame drawn round it. For the focus 
 in turn, which brings it into view in every scroll it sits in as Tab does, and the canvas around it compared with the
 same view with nothing focused, so a control far down a long page is judged as it is drawn on screen: the ring has to
 stand 3:1 from the control's fill and from what is around it, in one of its two bands; a list or menu is judged by the
-cursor on its current item. Each stop reads only its own neighbourhood of the two frames, and what a reader is told
+cursor on its current item. Each stop reads only its own neighborhood of the two frames, and what a reader is told
 about the canvas is read once for the walk rather than once a stop, so the check of a long page grows with the number
 of its stops times the frame it draws, not with the square of the page: a page that builds only the rows its scroll
 shows ([virtual zones](drag-session.md#a-long-list), `for … virtual`) is checked in what a screenful costs. Focus goes
@@ -428,7 +428,7 @@ line that adds it, `cargo add -p <package> telar-workshop --optional`; `--list` 
   each of mode, locale, direction and background that names the value it holds and opens a submenu of
   its choices, then high contrast and reduced motion, ticked while on (the mode is System until Light, Dark or another registered
   mode is picked: a preview's own mode where it asks for one, else the application's light or dark mode as the
-  system's scheme is, following it live); a search field centred on the window, showing the project's
+  system's scheme is, following it live); a search field centered on the window, showing the project's
   name, that opens the command palette (`/` or Mod+K), which folds into a search button before the views when the window is too narrow for it; and the Canvas, Matrix and Docs views as icon tabs. On the
   desktop it is the window's title bar: the window opens without the system's decorations, the bar moves it and a
   double-click maximizes it, minimize, maximize and close sit at its end, and the window's borders resize it.

@@ -9,8 +9,8 @@
 //! Neither file lives under `.telar/build/` (or `.telar/build-hot/`): that directory is swept clean by
 //! [`crate::prune_stale_generated`] on every `cargo telar transpile`, and the artifact is meant to survive a run
 //! that produces no `.rsx` output at all (e.g. `cargo check` on an unrelated file). It is also independent
-//! of the `build`/`build-hot` flavour split, since it decodes no reactive-vs-hot-reload distinction of its
-//! own — both flavours reference the same `.telar/assets.rs`.
+//! of the `build`/`build-hot` flavor split, since it decodes no reactive-vs-hot-reload distinction of its
+//! own — both flavors reference the same `.telar/assets.rs`.
 //!
 //! [`check_artifact`] decides *whether* a `format`/`telar_version` mismatch exists and which of the two it
 //! is; it does not decide what a caller should do about it or how to phrase that for a human — that is
@@ -107,7 +107,7 @@ pub struct BakedAsset {
     /// Rust source for the baked value's initializer, e.g. `SvgData::from_baked_vector(&[..])` — the
     /// baker's output. Wrapped here in `Arc::new(..)` behind a `released_static!`.
     pub init_expr: String,
-    /// Whether the artwork takes the colour it is drawn in rather than keeping its own: an icon of a monochrome set, or one drawn in `currentColor`. The transpiler hands it to a component-named kind's prop with the data; a path asset leaves it `false`, since its tag is told its tint where it is written.
+    /// Whether the artwork takes the color it is drawn in rather than keeping its own: an icon of a monochrome set, or one drawn in `currentColor`. The transpiler hands it to a component-named kind's prop with the data; a path asset leaves it `false`, since its tag is told its tint where it is written.
     pub monochrome: bool,
 }
 

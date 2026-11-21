@@ -1,6 +1,6 @@
 //! One shape for every render pass this renderer opens.
 
-/// Begins a render pass with a single colour attachment and nothing else.
+/// Begins a render pass with a single color attachment and nothing else.
 ///
 /// Every pass here is that: no depth-stencil, no occlusion query, no timestamps, no multiview. Only the label, the target view, an optional resolve target and the load/store ops ever differ, so those are all a caller states, and the passes cannot drift apart on the rest.
 pub(crate) fn color_pass<'encoder>(

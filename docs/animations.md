@@ -25,10 +25,10 @@ loop for this reason.
 `transition(…)` compile or not depending on a feature the author never mentions. It is kernel functionality, not
 an opt-in module.
 
-### D3. Colours interpolate in Oklch
+### D3. Colors interpolate in Oklch
 
-A fade between two colours goes through Oklch, not sRGB, so a blue-to-yellow transition does not pass through
-grey. `Lerp` is implemented per type; anything that can name a midpoint can be animated.
+A fade between two colors goes through Oklch, not sRGB, so a blue-to-yellow transition does not pass through
+gray. `Lerp` is implemented per type; anything that can name a midpoint can be animated.
 
 ### D4. `Timeline<T>` is progress-driven; `Keyframes<T>` is time-driven on top of it
 
@@ -128,7 +128,7 @@ col height:800 view_progress:p view_range:contain
 
 On web-dom the page's offset reaches the app with the document's `scroll` event, so the progress trails the
 compositor by at most one frame. Handing a declarative timeline to the compositor (`animation-timeline`) is a
-separate optimisation, kept for when a measurement asks for it.
+separate optimization, kept for when a measurement asks for it.
 
 ### D7. A frame clock is time that runs only while it is read
 
@@ -200,7 +200,7 @@ the property, because a silently-ignored animation looks exactly like a broken o
 
 **Out of a transition is not fixed forever.** A layout style *can* be re-resolved from reactive state:
 `ui_core::style_follows` / `StyledContainer::styled_by` rebuild one under an effect, which is how the
-catalogue's spacing follows a live theme switch. The line is *per frame* against *per change* — a theme switch
+catalog's spacing follows a live theme switch. The line is *per frame* against *per change* — a theme switch
 is a handful of relayouts when the user does something, a transition is one on every frame for its whole
 duration. Same machinery, two orders of cost, and only one of them belongs behind `transition(…)`. A
 [breakpoint](surface-size.md#breakpoints) is the same machinery again: a `pad:$gutter` read from a followed

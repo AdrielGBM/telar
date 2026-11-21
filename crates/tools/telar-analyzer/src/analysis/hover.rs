@@ -1,4 +1,4 @@
-//! Hover: what a tag, a colour, a class or a preview header's option says about itself.
+//! Hover: what a tag, a color, a class or a preview header's option says about itself.
 
 use crate::analysis::color::{hex_string, parse_hex, rgba};
 use crate::analysis::preview_header::{self, TokenKind};
@@ -8,7 +8,7 @@ use crate::text::utf16_to_byte;
 use lsp_types::{Hover, HoverContents, MarkupContent, MarkupKind};
 use telar_transpiler::{PreviewOption, ValueKind, keyword_color_rgba};
 
-/// What the token under the cursor says about itself, for tags, colours, classes and preview header options.
+/// What the token under the cursor says about itself, for tags, colors, classes and preview header options.
 pub fn hover_info(
     source: &str,
     line: u32,
@@ -93,7 +93,7 @@ fn value_kind_label(kind: Option<ValueKind>) -> Option<String> {
         ValueKind::Number => "a number".to_string(),
         ValueKind::Boolean => "true | false".to_string(),
         ValueKind::Edges => "one number, or one per edge".to_string(),
-        ValueKind::Color => "a colour".to_string(),
+        ValueKind::Color => "a color".to_string(),
     })
 }
 

@@ -7,7 +7,7 @@ use xxhash_rust::xxh3::xxh3_64_with_seed;
 ///
 /// Deliberately opaque here: this crate is the vocabulary the CPU rasterizer shares with the GPU one, and naming a `wgpu` type would drag the whole GPU stack into builds that never touch one. The backend that can use the handle downcasts it; the one that cannot ignores the command.
 ///
-/// Which means the trait is public for the backends, not for applications: a handle only draws through the backend that made it, so an implementation written outside one is recognised by nobody and its image comes out empty (with a warning). Applications build these with `telar::gpu::image`.
+/// Which means the trait is public for the backends, not for applications: a handle only draws through the backend that made it, so an implementation written outside one is recognized by nobody and its image comes out empty (with a warning). Applications build these with `telar::gpu::image`.
 pub trait ExternalTexture: std::fmt::Debug + Send + Sync {
     fn as_any(&self) -> &dyn std::any::Any;
 }

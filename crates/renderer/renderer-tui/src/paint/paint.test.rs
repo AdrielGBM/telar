@@ -42,7 +42,7 @@ fn text_cmd(text: &str, rect: Rect) -> DrawCommand {
 }
 
 #[test]
-fn a_fill_colours_every_cell_it_covers() {
+fn a_fill_colors_every_cell_it_covers() {
     let mut buf = grid(10, 3);
     paint(
         &mut buf,
@@ -142,7 +142,7 @@ fn text_starts_where_its_box_does() {
 }
 
 #[test]
-fn centred_text_is_centred_in_its_box() {
+fn centered_text_is_centered_in_its_box() {
     let mut buf = grid(12, 1);
     let mut style = TextStyle::new(14.0, Paint::Solid(Color::WHITE));
     style.text_align = renderer_core::TextAlign::Center;

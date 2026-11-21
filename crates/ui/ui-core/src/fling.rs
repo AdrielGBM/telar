@@ -47,7 +47,7 @@ impl Velocity {
             return;
         }
         let sample = delta / seconds;
-        // Weighted towards what just happened, because that is what the hand last did.
+        // Weighted toward what just happened, because that is what the hand last did.
         self.estimate = self.estimate * 0.3 + sample * 0.7;
     }
 
@@ -174,7 +174,7 @@ const GLIDE_REMAINING_PER_SECOND: f32 = 1e-9;
 /// Under half a pixel from the target is arrived.
 const GLIDE_EPSILON: f32 = 0.5;
 
-/// One scroll offset easing towards where a wheel asked it to be.
+/// One scroll offset easing toward where a wheel asked it to be.
 ///
 /// The opposite problem to a [`Fling`], and the reason they are different types rather than one: a notch says exactly how far to go and nothing about how fast, so this knows its destination from the start and a fling never does. What it borrows is the frame clock — a wheel that jumps its whole notch in one frame gives no sense of which way the content went, which is why every desktop platform animates the gap.
 pub(crate) struct Glide {

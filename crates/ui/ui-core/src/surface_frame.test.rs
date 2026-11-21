@@ -1211,7 +1211,7 @@ fn a_frame_marks_the_surface_it_draws_in_the_window_stream() {
     );
 }
 
-/// The window and the canvas number their boxes from the same start, so the window's labelled box and the canvas's button share a node id; each is still read in its own world.
+/// The window and the canvas number their boxes from the same start, so the window's labeled box and the canvas's button share a node id; each is still read in its own world.
 #[test]
 fn a_reader_hears_a_frames_controls_by_their_own_names_where_the_frame_shows_them() {
     reset_layout_runtime();
@@ -1248,7 +1248,7 @@ fn a_reader_hears_a_frames_controls_by_their_own_names_where_the_frame_shows_the
         .unwrap(),
     );
     let outside = Rc::new(Cell::new(None));
-    let labelled = StyledContainer::new(
+    let labeled = StyledContainer::new(
         LayoutStyle::new().width(60.0).height(24.0),
         |_| RectStyle::default(),
         vec![boxed(word(
@@ -1258,8 +1258,8 @@ fn a_reader_hears_a_frames_controls_by_their_own_names_where_the_frame_shows_the
     )
     .unwrap()
     .a11y_label(|| "Window label");
-    outside.set(Some(labelled.layout_node()));
-    let window = framed_window(&canvas, boxed(labelled));
+    outside.set(Some(labeled.layout_node()));
+    let window = framed_window(&canvas, boxed(labeled));
     assert_eq!(
         inside.get(),
         outside.get(),

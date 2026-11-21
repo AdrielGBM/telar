@@ -29,7 +29,7 @@ pub trait AppPathsProvider: Send + Sync {
 
 /// A provider that reports no directories at all, so nothing it is handed to touches a real XDG path.
 ///
-/// Public rather than test-only: a preview window, a headless rasterise and every integration test want the same answer, and each had written its own copy of these three `None`s.
+/// Public rather than test-only: a preview window, a headless rasterize and every integration test want the same answer, and each had written its own copy of these three `None`s.
 pub struct NoPaths;
 
 impl AppPathsProvider for NoPaths {

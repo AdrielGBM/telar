@@ -9,7 +9,7 @@ use super::*;
 use crate::context::{compute_layout, new_container};
 use crate::layout_item::LayoutItem;
 
-// `draw` must be re-invoked on every `view()`: a `$signal` colour read inside it would otherwise freeze at whatever was current when the closure was built.
+// `draw` must be re-invoked on every `view()`: a `$signal` color read inside it would otherwise freeze at whatever was current when the closure was built.
 #[test]
 fn draw_closure_is_re_read_each_view_and_recolors() {
     let color = Rc::new(Cell::new(Color::RED));

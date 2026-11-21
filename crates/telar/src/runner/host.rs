@@ -103,7 +103,7 @@ pub(super) struct RendererRequest<'a> {
 /// What came of asking a host to bring a renderer up.
 pub(super) enum RendererStart {
     Started {
-        /// Whether to keep submitting frames while the screen is idle. Hardware does, to hold the GPU in an active power state; re-rasterising an unchanged frame on the CPU buys nothing.
+        /// Whether to keep submitting frames while the screen is idle. Hardware does, to hold the GPU in an active power state; re-rasterizing an unchanged frame on the CPU buys nothing.
         keepalive: bool,
         label: &'static str,
     },

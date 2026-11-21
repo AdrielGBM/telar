@@ -1,4 +1,4 @@
-//! Diffing two frames into the regions that actually changed, and recognising a scroll as a blit.
+//! Diffing two frames into the regions that actually changed, and recognizing a scroll as a blit.
 
 use std::ops::ControlFlow;
 
@@ -146,7 +146,7 @@ impl Invariance {
 
 /// What a command leaves unchanged under a shift, for the paints where that is provable.
 ///
-/// Deliberately narrow: only a box, only a fill that is a solid colour or a linear gradient along one axis, and only the part of the box that fill covers evenly — a corner radius and a border each put an edge inside the bounds. Text, pictures, paths, shadows and a gradient with two directions are all left out, because a paint admitted here that does vary leaves stale pixels inside the clip that nothing will ever repaint.
+/// Deliberately narrow: only a box, only a fill that is a solid color or a linear gradient along one axis, and only the part of the box that fill covers evenly — a corner radius and a border each put an edge inside the bounds. Text, pictures, paths, shadows and a gradient with two directions are all left out, because a paint admitted here that does vary leaves stale pixels inside the clip that nothing will ever repaint.
 fn invariance(cmd: &DrawCommand, matrix: Transform) -> Option<Invariance> {
     let DrawCommand::Rect { rect, style } = cmd else {
         return None;
@@ -658,7 +658,7 @@ pub struct FrameChange {
     pub scroll: Option<ScrollBlit>,
 }
 
-/// Commands are paired by the element that drew them rather than by position, so a box that appears or disappears damages only itself and whatever moved to make room; a clear-colour change or a resize isn't in the command lists, so each backend compares those itself.
+/// Commands are paired by the element that drew them rather than by position, so a box that appears or disappears damages only itself and whatever moved to make room; a clear-color change or a resize isn't in the command lists, so each backend compares those itself.
 #[derive(Default)]
 pub struct FrameDiff {
     aligner: Aligner,

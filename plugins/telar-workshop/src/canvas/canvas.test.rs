@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use telar::preview::host::PAGE_PADDING;
 use telar::preview::{ArgValue, Layout, PreviewCtx, PreviewEntry};
-use telar::testing::{Scoped, centre, damage, find_text, mount, moved, press, release, route};
+use telar::testing::{Scoped, center, damage, find_text, mount, moved, press, release, route};
 use telar::{
     Color, ComponentList, DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle, Rect,
     RectStyle, Role, ShapeStyle, Size, SizeDimension, StyledContainer, Text, TextStyle, Uri,
@@ -122,7 +122,7 @@ fn send(tree: &mut ComponentList, event: Event) {
 }
 
 fn click(tree: &mut ComponentList, rect: Rect) {
-    let (x, y) = centre(rect);
+    let (x, y) = center(rect);
     send(tree, press(x, y));
     send(tree, release(x, y));
 }
@@ -278,16 +278,16 @@ fn a_padded_preview_sits_at_the_top_start_of_a_canvas_its_viewport_sizes() {
 }
 
 #[test]
-fn a_centred_preview_sits_in_the_middle_of_its_canvas() {
+fn a_centered_preview_sits_in_the_middle_of_its_canvas() {
     let (_state, tree) = mounted(vec![
-        PreviewEntry::new("fake--box--centred", "box", "Centred", body)
+        PreviewEntry::new("fake--box--centered", "box", "Centered", body)
             .layout(Layout::Centered)
             .viewport(300.0, 200.0),
     ]);
     let frame = canvas_rect(&tree, "preview body");
     let body = find(&tree, "preview body").rect;
-    let centre = |rect: Rect| (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
-    let (body, frame) = (centre(body), centre(frame));
+    let center = |rect: Rect| (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    let (body, frame) = (center(body), center(frame));
     assert!((body.0 - frame.0).abs() < 1.0 && (body.1 - frame.1).abs() < 1.0);
 }
 
@@ -340,9 +340,9 @@ fn a_fullscreen_preview_that_fills_its_parent_fills_the_whole_canvas() {
 }
 
 #[test]
-fn a_centred_preview_that_fills_its_parent_stays_centred_at_its_own_size() {
+fn a_centered_preview_that_fills_its_parent_stays_centered_at_its_own_size() {
     let (_state, tree) = mounted(vec![
-        PreviewEntry::new("fake--shell--centred", "shell", "Centred", shell)
+        PreviewEntry::new("fake--shell--centered", "shell", "Centered", shell)
             .layout(Layout::Centered)
             .viewport(300.0, 200.0),
     ]);

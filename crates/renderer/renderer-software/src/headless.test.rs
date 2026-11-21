@@ -288,7 +288,7 @@ fn fold_bytes(bytes: &[u8]) -> u64 {
     h
 }
 
-// Renders the fixed scene headless and folds the RGBA into a stable hash, which must survive any behaviour-preserving refactor. Not a cross-platform gate: the scene's text has no bundled font, so cosmic-text falls back to the host's system fonts, and tiny-skia's SIMD float rounding differs between x86 and ARM. So the exact hash is enforced only under `TELAR_SOFTWARE_GOLDEN`; elsewhere the always-on checks below are the portable smoke test and a mismatch is reported rather than fatal.
+// Renders the fixed scene headless and folds the RGBA into a stable hash, which must survive any behavior-preserving refactor. Not a cross-platform gate: the scene's text has no bundled font, so cosmic-text falls back to the host's system fonts, and tiny-skia's SIMD float rounding differs between x86 and ARM. So the exact hash is enforced only under `TELAR_SOFTWARE_GOLDEN`; elsewhere the always-on checks below are the portable smoke test and a mismatch is reported rather than fatal.
 #[test]
 fn render_frame_pixel_golden() {
     const EXPECTED: u64 = 0x165a_2776_436b_d755;
@@ -452,7 +452,7 @@ fn axis_aligned_scene_is_pixel_exact_on_every_platform() {
     assert_eq!(
         px(24, 24),
         (0, 0, 0),
-        "outside the clip, so still the clear colour"
+        "outside the clip, so still the clear color"
     );
     assert_eq!(
         px(40, 40),
@@ -468,7 +468,7 @@ fn axis_aligned_scene_is_pixel_exact_on_every_platform() {
 
 /// Text inside a matrix that scales comes out at the scaled size — once, not twice.
 ///
-/// This backend hands the matrix to the rasteriser, so the glyphs are transformed with everything else and nothing extra is needed. The hardware one only moves the box and lays the glyphs out itself, so there it has to be told. The bound below is what says the two agree: ink grows with the *area*, so twice the scale is about four times the ink. Scaling both the layout and the raster would be about sixteen.
+/// This backend hands the matrix to the rasterizer, so the glyphs are transformed with everything else and nothing extra is needed. The hardware one only moves the box and lays the glyphs out itself, so there it has to be told. The bound below is what says the two agree: ink grows with the *area*, so twice the scale is about four times the ink. Scaling both the layout and the raster would be about sixteen.
 #[test]
 fn text_under_a_scaled_matrix_is_drawn_at_the_scaled_size_once() {
     let inked = |matrix: Option<Transform>| {
@@ -586,7 +586,7 @@ fn a_cased_text_rasterizes_as_the_string_it_shows() {
     );
 }
 
-/// A radial gradient twice as wide as it is tall, filling the 80×40 box it is centred in.
+/// A radial gradient twice as wide as it is tall, filling the 80×40 box it is centered in.
 fn wide_radial() -> Paint {
     Paint::Gradient(Gradient::elliptical(
         Transform {
@@ -604,7 +604,7 @@ fn wide_radial() -> Paint {
     ))
 }
 
-// A circle would paint the two samples 15px from the centre alike; the ellipse paints 30px across like 15px down.
+// A circle would paint the two samples 15px from the center alike; the ellipse paints 30px across like 15px down.
 #[test]
 fn an_elliptical_radial_gradient_ramps_half_as_fast_across_as_down() {
     let outline = PathData::new()

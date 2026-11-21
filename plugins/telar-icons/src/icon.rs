@@ -1,4 +1,4 @@
-//! [`icon`]: one icon, sized like text, coloured like the text around it when it is monochrome, and silent to a screen reader unless it is given a name.
+//! [`icon`]: one icon, sized like text, colored like the text around it when it is monochrome, and silent to a screen reader unless it is given a name.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -21,14 +21,14 @@ pub struct IconProps {
     /// The side of the box in px. Unset (`0`), the theme's `icon_size`.
     #[props(into, default)]
     pub size: Reactive<f32>,
-    /// The colour the icon is drawn in, as a silhouette. `None` (the default): a monochrome icon takes the colour of the text around it, and one of a palette set keeps its own colours.
+    /// The color the icon is drawn in, as a silhouette. `None` (the default): a monochrome icon takes the color of the text around it, and one of a palette set keeps its own colors.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
 }
 
-/// Artwork ready to draw, and whether it takes the colour around it.
+/// Artwork ready to draw, and whether it takes the color around it.
 ///
-/// `monochrome` is decided where the icon was resolved: from the set's `palette` when it declares one, else from whether the SVG paints in `currentColor`. The renderer tints flat — every paint of the artwork becomes the one colour — so only a monochrome icon is tinted unasked.
+/// `monochrome` is decided where the icon was resolved: from the set's `palette` when it declares one, else from whether the SVG paints in `currentColor`. The renderer tints flat — every paint of the artwork becomes the one color — so only a monochrome icon is tinted unasked.
 #[derive(Clone)]
 pub(crate) struct Glyph {
     pub svg: Arc<SvgData>,

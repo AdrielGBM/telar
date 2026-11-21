@@ -41,7 +41,7 @@ fn a_state_that_cannot_be_read_is_none() {
 }
 
 #[wasm_bindgen_test]
-fn a_state_naming_a_colour_scheme_no_reader_has_cannot_be_read() {
+fn a_state_naming_a_color_scheme_no_reader_has_cannot_be_read() {
     let drak = FIXTURE.replace("\"color_scheme\": \"dark\"", "\"color_scheme\": \"drak\"");
     assert_ne!(drak, FIXTURE);
     assert_eq!(parse_served_state(&drak), None);

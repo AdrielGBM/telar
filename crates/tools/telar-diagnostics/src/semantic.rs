@@ -26,7 +26,7 @@ struct Ctx<'a> {
 
 /// Runs the `.rsx` semantic checks (undefined style classes, unquoted captures, unknown i18n keys) over a parsed document, returning neutral diagnostics. `catalog` is `None` when the project has no translations; `imported` names the classes the document's `[style]` imports resolved to, which a view may name as its own.
 ///
-/// A *value* is not checked here at all: it is a Rust expression, and rustc judges it against the `.rsx` line the source map points at. The checks that remain are the ones about the markup's own vocabulary — a class nobody declared, an i18n key the catalogue does not hold.
+/// A *value* is not checked here at all: it is a Rust expression, and rustc judges it against the `.rsx` line the source map points at. The checks that remain are the ones about the markup's own vocabulary — a class nobody declared, an i18n key the catalog does not hold.
 pub fn semantic_diagnostics<'a>(
     doc: &'a RsxDocument,
     catalog: Option<&'a CatalogView<'a>>,
@@ -112,7 +112,7 @@ fn check_i18n_keys(el: &Element, ctx: &Ctx, span: &Span, diagnostics: &mut Vec<D
     {
         check(content, "t\"…\"");
     }
-    // An attribute's catalogue lookup is `t!("…")` now, and the macro validates its own key.
+    // An attribute's catalog lookup is `t!("…")` now, and the macro validates its own key.
 }
 
 /// Bindings a `[logic]` zone constructs from something that is certainly not `Copy`, with the line each was bound on.
@@ -222,7 +222,7 @@ fn mentions(body: &str, binding: &str) -> bool {
     })
 }
 
-/// The byte ranges the double-quoted string literals in `body` occupy. Escapes are honoured; a raw string's `r#"…"#` hashes are not, which can only end a span early and cost a warning nobody was owed.
+/// The byte ranges the double-quoted string literals in `body` occupy. Escapes are honored; a raw string's `r#"…"#` hashes are not, which can only end a span early and cost a warning nobody was owed.
 fn string_spans(body: &str) -> Vec<std::ops::Range<usize>> {
     let mut spans = Vec::new();
     let mut chars = body.char_indices();

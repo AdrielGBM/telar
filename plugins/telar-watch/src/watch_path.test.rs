@@ -48,9 +48,9 @@ fn a_write_under_the_watched_directory_reaches_the_ui_thread() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A cancelled watch stops calling back. Without this the `Task` would be decoration: the callback usually writes a signal belonging to state the caller is in the middle of tearing down.
+/// A canceled watch stops calling back. Without this the `Task` would be decoration: the callback usually writes a signal belonging to state the caller is in the middle of tearing down.
 #[test]
-fn a_cancelled_watch_stops_reporting() {
+fn a_canceled_watch_stops_reporting() {
     let dir = scratch("cancel");
     let hits = Rc::new(Cell::new(0usize));
 
@@ -66,7 +66,7 @@ fn a_cancelled_watch_stops_reporting() {
     std::thread::sleep(Duration::from_millis(300));
     drain_tasks();
 
-    assert_eq!(hits.get(), before, "a cancelled watch kept reporting");
+    assert_eq!(hits.get(), before, "a canceled watch kept reporting");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

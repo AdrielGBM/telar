@@ -109,14 +109,14 @@ pub(crate) fn build_desktop_dir(cargo_args: Vec<String>, config: TelarSection) -
     std::process::exit(0);
 }
 
-/// The executable, with the icon licence notice beside it. Assets are embedded in the binary, so nothing else ships.
+/// The executable, with the icon license notice beside it. Assets are embedded in the binary, so nothing else ships.
 fn stage_desktop_dir(dist_dir: &Path, bin_path: &Path, package_dir: &Path, package_name: &str) {
     create_dir_or_exit(dist_dir);
     stage_binary(bin_path, &dist_dir.join(package_name));
     stage_icon_notice(package_dir, dist_dir);
 }
 
-/// The licence notice of the icons baked into the package at `package_dir` and into the crates it is built with, when they baked any.
+/// The license notice of the icons baked into the package at `package_dir` and into the crates it is built with, when they baked any.
 pub(crate) fn icon_notice(package_dir: &Path) -> Option<PathBuf> {
     let notice = package_dir
         .join(".telar")
@@ -146,7 +146,7 @@ pub(crate) fn copy_icon_notice(package_dir: &Path, to: &Path) -> Option<PathBuf>
     Some(to.to_path_buf())
 }
 
-/// Where the icon licence notice of an APK lands: beside it, since cargo-apk packs only the `assets` directory the package's own manifest names and nothing can be added to a signed APK without signing it again.
+/// Where the icon license notice of an APK lands: beside it, since cargo-apk packs only the `assets` directory the package's own manifest names and nothing can be added to a signed APK without signing it again.
 pub(crate) fn apk_notice_path(dist_dir: &Path, package_name: &str) -> PathBuf {
     dist_dir.join(format!(
         "{package_name}-{}",
@@ -154,7 +154,7 @@ pub(crate) fn apk_notice_path(dist_dir: &Path, package_name: &str) -> PathBuf {
     ))
 }
 
-/// Where a Linux package keeps a package's documentation, licences among it: `/usr/share/doc/<name>/` under the root it installs from.
+/// Where a Linux package keeps a package's documentation, licenses among it: `/usr/share/doc/<name>/` under the root it installs from.
 fn doc_dir(root: &Path, package_name: &str) -> PathBuf {
     root.join("usr")
         .join("share")

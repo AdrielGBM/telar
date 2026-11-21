@@ -1,8 +1,8 @@
-//! Colour on a terminal: 24-bit values composited in sRGB, then quantised to whatever the terminal admits.
+//! Color on a terminal: 24-bit values composited in sRGB, then quantized to whatever the terminal admits.
 
 use renderer_core::Color;
 
-/// An opaque cell colour. The buffer never stores alpha: every paint composites against what is already there, exactly as the raster backends do, so what reaches the terminal is a finished colour.
+/// An opaque cell color. The buffer never stores alpha: every paint composites against what is already there, exactly as the raster backends do, so what reaches the terminal is a finished color.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Rgb {
     pub r: u8,
@@ -23,7 +23,7 @@ impl Rgb {
         Self { r, g, b }
     }
 
-    /// `src` over `self`, in sRGB with straight alpha — the same space and the same formula the raster backends blend in, so a colour that looks a certain way on the desktop looks that way here.
+    /// `src` over `self`, in sRGB with straight alpha — the same space and the same formula the raster backends blend in, so a color that looks a certain way on the desktop looks that way here.
     pub fn under(self, src: Color) -> Self {
         let a = src.a.clamp(0.0, 1.0);
         if a >= 1.0 {
@@ -48,22 +48,22 @@ impl Rgb {
     }
 }
 
-/// How many colours the terminal can be told about.
+/// How many colors the terminal can be told about.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum ColorDepth {
     /// 24-bit `SGR 38;2;r;g;b`. What every terminal worth targeting has had for a decade.
     #[default]
     TrueColor,
-    /// The xterm 256-colour palette: a 6×6×6 cube plus a 24-step grey ramp.
+    /// The xterm 256-color palette: a 6×6×6 cube plus a 24-step gray ramp.
     Ansi256,
-    /// The 16 base colours. The floor, for a TTY or a terminal that admits nothing else.
+    /// The 16 base colors. The floor, for a TTY or a terminal that admits nothing else.
     Ansi16,
 }
 
 impl ColorDepth {
     /// The alpha this palette can actually show.
     ///
-    /// The blend itself is exact and stays exact; what fails is where its result lands. Below roughly a tenth of a channel every value quantises to the nearest palette entry, which on a dark ground *is* the ground — so a box at 15% opacity came out byte-identical to what was behind it, and the section demonstrating opacity read as broken rather than as faint.
+    /// The blend itself is exact and stays exact; what fails is where its result lands. Below roughly a tenth of a channel every value quantizes to the nearest palette entry, which on a dark ground *is* the ground — so a box at 15% opacity came out byte-identical to what was behind it, and the section demonstrating opacity read as broken rather than as faint.
     ///
     /// This raises the floor without moving the top: nothing stays nothing, full stays full, and the range between is squeezed into what the palette can still tell apart. Truecolor has 24 bits and needs none of it, so the exact case pays nothing for the inexact one.
     pub fn compress_alpha(self, alpha: f32) -> f32 {
@@ -80,7 +80,7 @@ impl ColorDepth {
 }
 
 impl ColorDepth {
-    /// What the environment says the terminal can do. Reads `COLORTERM` first because it is the only variable that answers the question directly; `TERM` is a database key, not a capability list, and terminals that support 24-bit colour routinely still report `xterm-256color`.
+    /// What the environment says the terminal can do. Reads `COLORTERM` first because it is the only variable that answers the question directly; `TERM` is a database key, not a capability list, and terminals that support 24-bit color routinely still report `xterm-256color`.
     pub fn detect() -> Self {
         let var = |k: &str| std::env::var(k).unwrap_or_default().to_ascii_lowercase();
         let colorterm = var("COLORTERM");
@@ -122,7 +122,7 @@ fn dist2(a: Rgb, b: Rgb) -> u32 {
     d(a.r, b.r) + d(a.g, b.g) + d(a.b, b.b)
 }
 
-/// The nearest xterm-256 index, choosing between the colour cube and the grey ramp by actual distance rather than by guessing which one a colour "is" — a near-grey blue lands in the cube, a true grey in the ramp, and neither needs a special case.
+/// The nearest xterm-256 index, choosing between the color cube and the gray ramp by actual distance rather than by guessing which one a color "is" — a near-gray blue lands in the cube, a true gray in the ramp, and neither needs a special case.
 pub fn to_ansi256(c: Rgb) -> u8 {
     let cube_idx = (
         nearest_cube_axis(c.r),
@@ -136,22 +136,22 @@ pub fn to_ansi256(c: Rgb) -> u8 {
     };
     let cube_code = 16 + 36 * cube_idx.0 as u8 + 6 * cube_idx.1 as u8 + cube_idx.2 as u8;
 
-    let grey_level = ((c.luma() - 8.0) / 10.0).round().clamp(0.0, 23.0) as u8;
-    let grey_value = 8 + 10 * grey_level;
-    let grey = Rgb {
-        r: grey_value,
-        g: grey_value,
-        b: grey_value,
+    let gray_level = ((c.luma() - 8.0) / 10.0).round().clamp(0.0, 23.0) as u8;
+    let gray_value = 8 + 10 * gray_level;
+    let gray = Rgb {
+        r: gray_value,
+        g: gray_value,
+        b: gray_value,
     };
 
-    if dist2(c, grey) < dist2(c, cube) {
-        232 + grey_level
+    if dist2(c, gray) < dist2(c, cube) {
+        232 + gray_level
     } else {
         cube_code
     }
 }
 
-/// The 16 base colours as most terminals actually render them (the xterm defaults). Used only to pick the nearest index — the terminal draws with its own palette, which is the point.
+/// The 16 base colors as most terminals actually render them (the xterm defaults). Used only to pick the nearest index — the terminal draws with its own palette, which is the point.
 const ANSI16: [Rgb; 16] = [
     Rgb { r: 0, g: 0, b: 0 },
     Rgb { r: 205, g: 0, b: 0 },
@@ -211,7 +211,7 @@ const ANSI16: [Rgb; 16] = [
     },
 ];
 
-/// The nearest of the sixteen ANSI colours.
+/// The nearest of the sixteen ANSI colors.
 pub fn to_ansi16(c: Rgb) -> u8 {
     let mut best = 0u8;
     let mut best_d = u32::MAX;

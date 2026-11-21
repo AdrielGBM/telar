@@ -99,9 +99,9 @@ fn played(build: fn(&PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError>) ->
     fresh_layout_runtime();
     telar::focus::clear();
     let entry = PreviewEntry::new(
-        "test--reorderable--behaviour",
+        "test--reorderable--behavior",
         "reorderable",
-        "behaviour",
+        "behavior",
         build,
     )
     .locale(const { &telar::locale_tag!("en") });
@@ -283,9 +283,9 @@ fn with_a_line_nothing_moves_until_the_drop() {
     );
 }
 
-/// Dragging the first pill past the centre of the third must land it there, and must report the slot in the frame of reference `apply_move` reads — which is what makes the two halves agree.
+/// Dragging the first pill past the center of the third must land it there, and must report the slot in the frame of reference `apply_move` reads — which is what makes the two halves agree.
 #[test]
-fn a_pill_dragged_past_two_centres_lands_after_them() {
+fn a_pill_dragged_past_two_centers_lands_after_them() {
     fresh_layout_runtime();
     let (widget, items, moves) = strip();
     let node = widget.layout_node();
@@ -409,7 +409,7 @@ fn a_pill_dragged_leftwards_follows_the_pointer_and_not_the_gap() {
     );
 }
 
-/// **And it stands still where the pointer does.** The bounds were read off the live rects, which the gap moves — so at the edge, where the clamp is what decides the point, the strip fed its own gap back into the slot it was computing and swapped the pill with its neighbour for ever.
+/// **And it stands still where the pointer does.** The bounds were read off the live rects, which the gap moves — so at the edge, where the clamp is what decides the point, the strip fed its own gap back into the slot it was computing and swapped the pill with its neighbor for ever.
 #[test]
 fn a_pill_held_against_the_edge_stays_where_it_is_put() {
     fresh_layout_runtime();
@@ -477,8 +477,8 @@ fn a_pill_is_not_carried_past_the_strip() {
     route(&mut tree, &moved(4000.0, 20.0));
 
     let carried = drawn_at(&tree);
-    let travelled = carried[0] - resting[0];
-    assert!(travelled <= 400.0, "the pill left the strip: {travelled}");
+    let traveled = carried[0] - resting[0];
+    assert!(traveled <= 400.0, "the pill left the strip: {traveled}");
 }
 
 /// A press that never left the pill is a click on it, not a reorder — the case that makes a strip of buttons still usable as buttons.

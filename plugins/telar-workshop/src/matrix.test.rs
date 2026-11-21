@@ -4,7 +4,7 @@ use telar::preview::{
     ArgSpec, ArgValue, Axis, ControlKind, Globals, Matrices, Matrix, Play, PreviewCtx,
     PreviewEntry, PreviewEnv, ViewportPreset,
 };
-use telar::testing::{Scoped, centre, mount, named as named_key, press, release, route, texts};
+use telar::testing::{Scoped, center, mount, named as named_key, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, Color, ColorScheme, ComponentList, Direction, DrawCommand, Event,
     LayoutError, LayoutItem, LayoutStyle, LocalApp, ModeId, NamedKey, Rect, Role, Size,
@@ -251,7 +251,7 @@ impl Workshop {
     }
 
     fn click(&mut self, role: Role, name: &str) {
-        let (x, y) = centre(self.node(role, name).rect);
+        let (x, y) = center(self.node(role, name).rect);
         self.send(press(x, y));
         self.send(release(x, y));
     }
@@ -259,7 +259,7 @@ impl Workshop {
     /// Turns `axis` on or off from the header's menu of axes, which stays open for it, and shuts the menu after.
     fn pick(&mut self, axis: &str) {
         self.click(Role::Button, AXES_MENU);
-        let (x, y) = centre(self.axis_row(axis).rect);
+        let (x, y) = center(self.axis_row(axis).rect);
         self.send(press(x, y));
         self.send(release(x, y));
         self.send(named_key(NamedKey::Escape));
@@ -296,7 +296,7 @@ impl Workshop {
     }
 
     fn secondary_click(&mut self, role: Role, name: &str) {
-        let (x, y) = centre(self.node(role, name).rect);
+        let (x, y) = center(self.node(role, name).rect);
         let button = telar::PointerButton::Secondary;
         self.send(Event::PointerPressed {
             x,
@@ -557,7 +557,7 @@ fn a_named_overlay_opened_in_one_cell_stays_in_that_cell() {
         .filter(|node| node.role == Role::Button && node.name == "Ask")
         .collect();
     assert_eq!(asks.len(), 2, "one per cell");
-    let (x, y) = centre(asks[0].rect);
+    let (x, y) = center(asks[0].rect);
     workshop.send(press(x, y));
     workshop.send(release(x, y));
     assert_eq!(
@@ -1002,7 +1002,7 @@ fn the_reset_row_comes_and_goes_while_the_menu_is_open() {
             .any(|node| node.role == Role::MenuItem && node.name == "Reset the axes")
     };
     assert!(!reset(&workshop));
-    let (x, y) = centre(workshop.axis_row("ghost").rect);
+    let (x, y) = center(workshop.axis_row("ghost").rect);
     workshop.send(press(x, y));
     workshop.send(release(x, y));
     assert!(reset(&workshop), "there without opening the menu again");

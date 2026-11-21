@@ -1024,7 +1024,7 @@ fn view_no_hbar_when_content_fits_x() {
     }
 }
 
-/// A press near the viewport's edge let go just past it, still within the tap slop, lands on the part of the same box the viewport has scrolled out of view: the box showed the press cancelled there, as it reads the release as covered, so it fires nothing. Let go inside the viewport, it fires.
+/// A press near the viewport's edge let go just past it, still within the tap slop, lands on the part of the same box the viewport has scrolled out of view: the box showed the press canceled there, as it reads the release as covered, so it fires nothing. Let go inside the viewport, it fires.
 #[test]
 fn a_release_over_content_scrolled_out_of_view_fires_no_tap() {
     use crate::styled_container::StyledContainer;
@@ -1195,7 +1195,7 @@ fn a_scroll_area_in_a_bounded_row_shrinks_and_scrolls_without_a_zero_minimum() {
     }
 }
 
-/// The border colours a control scroll area draws while the keyboard is on it, once its rule answers `ring`.
+/// The border colors a control scroll area draws while the keyboard is on it, once its rule answers `ring`.
 fn ring_bands(ring: Option<crate::FocusRing>) -> Vec<renderer_core::Paint> {
     reset_layout_runtime();
     let content = Canvas::new(LayoutStyle::new().width(100.0).height(40.0), |_| {

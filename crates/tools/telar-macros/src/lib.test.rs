@@ -83,19 +83,19 @@ fn wire_as(
 ) -> Result<Vec<super::WiredFile>, proc_macro2::TokenStream> {
     let telar = telar_project::TelarManifest::load(root).unwrap().telar;
     let assets = telar_project::AssetContext::load(root, &telar, "0.0.0");
-    let flavour = telar_project::BuildFlavour::Plain;
+    let flavor = telar_project::BuildFlavor::Plain;
     let package = super::Package {
         dir: root.to_path_buf(),
         name: "kit".to_string(),
         wiring: super::Wiring {
-            flavour,
+            flavor,
             library_dependency,
         },
     };
     super::wire_sources(
         &package,
         &root.join("src"),
-        &telar_project::generated_dir(root, flavour),
+        &telar_project::generated_dir(root, flavor),
         None,
         prelude,
         &assets,
@@ -118,8 +118,7 @@ fn a_recorded_transpile_error_is_what_the_build_reports() {
         source: Some(oops_source()),
         message: "src/home.rsx:2: unterminated string literal".to_string(),
     };
-    telar_project::write_build_failure(&root, telar_project::BuildFlavour::Plain, &failure)
-        .unwrap();
+    telar_project::write_build_failure(&root, telar_project::BuildFlavor::Plain, &failure).unwrap();
 
     let message = wire(&root).err().unwrap().to_string();
     assert!(
@@ -140,8 +139,7 @@ fn a_record_for_an_edited_source_is_not_reported() {
         source: Some(oops_source()),
         message: "src/home.rsx:2: unterminated string literal".to_string(),
     };
-    telar_project::write_build_failure(&root, telar_project::BuildFlavour::Plain, &failure)
-        .unwrap();
+    telar_project::write_build_failure(&root, telar_project::BuildFlavor::Plain, &failure).unwrap();
 
     let message = wire(&root).err().unwrap().to_string();
     assert!(!message.contains("unterminated"), "{message}");
@@ -159,8 +157,8 @@ fn transpiled(name: &str, prelude: &[&str], previews: bool) -> std::path::PathBu
     let source = "[view]\ntext \"a\"\n";
     let output = "// generated\n";
     std::fs::write(root.join("src/home.rsx"), source).unwrap();
-    let flavour = telar_project::BuildFlavour::Plain;
-    let generated = telar_project::generated_dir(&root, flavour);
+    let flavor = telar_project::BuildFlavor::Plain;
+    let generated = telar_project::generated_dir(&root, flavor);
     std::fs::create_dir_all(&generated).unwrap();
     std::fs::write(generated.join("home.rs"), output).unwrap();
     let index = telar_project::BuildIndex {
@@ -177,7 +175,7 @@ fn transpiled(name: &str, prelude: &[&str], previews: bool) -> std::path::PathBu
             previews,
         }],
     };
-    telar_project::write_build_index(&root, flavour, &index).unwrap();
+    telar_project::write_build_index(&root, flavor, &index).unwrap();
     root
 }
 
@@ -237,25 +235,25 @@ fn a_source_edited_under_the_same_prelude_gets_the_generic_message() {
     assert!(!message.contains("prelude"), "{message}");
 }
 
-use telar_project::BuildFlavour;
+use telar_project::BuildFlavor;
 
 #[test]
 fn a_library_compiled_for_another_package_is_plain_whatever_was_asked() {
-    for requested in BuildFlavour::ALL {
+    for requested in BuildFlavor::ALL {
         let wiring = super::Wiring::decide(true, false, requested);
-        assert_eq!(wiring.flavour, BuildFlavour::Plain, "{requested:?}");
+        assert_eq!(wiring.flavor, BuildFlavor::Plain, "{requested:?}");
         assert!(wiring.library_dependency);
     }
 }
 
 /// Selected on the command line, a library is being developed — its signals hot — so it gets what the build asked for, like an application.
 #[test]
-fn a_selected_library_and_any_application_get_the_flavour_asked_for() {
-    for requested in BuildFlavour::ALL {
+fn a_selected_library_and_any_application_get_the_flavor_asked_for() {
+    for requested in BuildFlavor::ALL {
         for (library, primary) in [(true, true), (false, true), (false, false)] {
             let wiring = super::Wiring::decide(library, primary, requested);
             assert_eq!(
-                wiring.flavour, requested,
+                wiring.flavor, requested,
                 "library {library}, primary {primary}"
             );
             assert!(!wiring.library_dependency);
@@ -267,9 +265,9 @@ fn a_selected_library_and_any_application_get_the_flavour_asked_for() {
 #[test]
 fn a_library_artifact_for_another_telar_names_both_versions() {
     let root = transpiled_under("library_version", &[]);
-    let mut index = telar_project::read_build_index(&root, BuildFlavour::Plain).unwrap();
+    let mut index = telar_project::read_build_index(&root, BuildFlavor::Plain).unwrap();
     index.telar_version = "0.0.1-other".to_string();
-    telar_project::write_build_index(&root, BuildFlavour::Plain, &index).unwrap();
+    telar_project::write_build_index(&root, BuildFlavor::Plain, &index).unwrap();
 
     let as_dependency = wire_as(&root, &[], true).err().unwrap().to_string();
     let as_package = wire_as(&root, &[], false).err().unwrap().to_string();
@@ -393,8 +391,8 @@ fn a_library_dependency_is_wired_from_a_read_only_package_without_writing() {
     .unwrap();
     telar_project::ModuleTree::discover(
         &root.join("src"),
-        &telar_project::generated_dir(&root, BuildFlavour::Plain),
-        BuildFlavour::Plain.site_file_name(),
+        &telar_project::generated_dir(&root, BuildFlavor::Plain),
+        BuildFlavor::Plain.site_file_name(),
         telar_project::TelarManifest::load(&root)
             .unwrap()
             .telar
@@ -409,7 +407,7 @@ fn a_library_dependency_is_wired_from_a_read_only_package_without_writing() {
         root.clone(),
         "kit".into(),
         false,
-        BuildFlavour::Hot,
+        BuildFlavor::Hot,
         super::Invocation::Modules,
         None,
     );
@@ -417,7 +415,7 @@ fn a_library_dependency_is_wired_from_a_read_only_package_without_writing() {
         root.clone(),
         "kit".into(),
         true,
-        BuildFlavour::Hot,
+        BuildFlavor::Hot,
         super::Invocation::Modules,
         None,
     );
@@ -427,7 +425,7 @@ fn a_library_dependency_is_wired_from_a_read_only_package_without_writing() {
     let _ = std::fs::remove_dir_all(&root);
 
     let output = as_dependency.unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(output.flavour, BuildFlavour::Plain);
+    assert_eq!(output.flavor, BuildFlavor::Plain);
     assert!(
         output
             .include_stmts
@@ -449,12 +447,12 @@ fn a_library_dependency_is_wired_from_a_read_only_package_without_writing() {
 fn a_module_tree_older_than_the_sources_is_refused() {
     let root = transpiled_under("stale_tree", &[]);
     std::fs::write(root.join("src/lib.rs"), "telar::rsx_modules!();\n").unwrap();
-    let generated = telar_project::generated_dir(&root, BuildFlavour::Plain);
+    let generated = telar_project::generated_dir(&root, BuildFlavor::Plain);
     let discover = || {
         telar_project::ModuleTree::discover(
             &root.join("src"),
             &generated,
-            BuildFlavour::Plain.site_file_name(),
+            BuildFlavor::Plain.site_file_name(),
             telar_project::TelarManifest::load(&root)
                 .unwrap()
                 .telar
@@ -464,7 +462,7 @@ fn a_module_tree_older_than_the_sources_is_refused() {
     let package = super::Package {
         dir: root.clone(),
         name: "kit".into(),
-        wiring: super::Wiring::decide(false, true, BuildFlavour::Plain),
+        wiring: super::Wiring::decide(false, true, BuildFlavor::Plain),
     };
     let missing = super::check_module_tree(&package, &discover())
         .err()
@@ -485,11 +483,11 @@ fn a_module_tree_older_than_the_sources_is_refused() {
     assert!(stale.contains("cargo telar transpile"), "{stale}");
 }
 
-/// A package with no `.rsx` whose catalog the CLI baked with `keys`, wired for `flavour`: what `rsx_modules!` sees in a crate that only translates.
+/// A package with no `.rsx` whose catalog the CLI baked with `keys`, wired for `flavor`: what `rsx_modules!` sees in a crate that only translates.
 fn with_baked_catalog(
     name: &str,
     telar_toml: &str,
-    flavour: telar_project::BuildFlavour,
+    flavor: telar_project::BuildFlavor,
     keys: &[&str],
 ) -> std::path::PathBuf {
     let root = package(name);
@@ -522,8 +520,8 @@ fn with_baked_catalog(
     .unwrap();
     telar_project::ModuleTree::discover(
         &root.join("src"),
-        &telar_project::generated_dir(&root, flavour),
-        flavour.site_file_name(),
+        &telar_project::generated_dir(&root, flavor),
+        flavor.site_file_name(),
         telar_project::TelarManifest::load(&root)
             .unwrap()
             .telar
@@ -537,14 +535,14 @@ fn with_baked_catalog(
 /// The function the expansion's load-time constructor installs its catalog with, or `None` when it emits no constructor.
 fn catalog_installer(
     root: &std::path::Path,
-    flavour: telar_project::BuildFlavour,
+    flavor: telar_project::BuildFlavor,
     invocation: super::Invocation,
 ) -> Option<&'static str> {
     let output = super::wire_package(
         root.to_path_buf(),
         "kit".into(),
         true,
-        flavour,
+        flavor,
         invocation,
         None,
     )
@@ -555,37 +553,37 @@ fn catalog_installer(
         .find(|installer| wired.contains(&format!("{installer} (& self :: __rsx_i18n :: CATALOG)")))
 }
 
-/// The hot flavours are the dylib a reload swaps in: it carries its own constructor, so every load installs the catalog it holds into its own copy of the runtime.
+/// The hot flavors are the dylib a reload swaps in: it carries its own constructor, so every load installs the catalog it holds into its own copy of the runtime.
 #[test]
-fn an_application_catalog_is_installed_as_its_binary_loads_in_every_flavour() {
-    use telar_project::BuildFlavour;
-    for flavour in BuildFlavour::ALL {
+fn an_application_catalog_is_installed_as_its_binary_loads_in_every_flavor() {
+    use telar_project::BuildFlavor;
+    for flavor in BuildFlavor::ALL {
         let root = with_baked_catalog(
-            &format!("installs_{flavour:?}"),
+            &format!("installs_{flavor:?}"),
             "[telar]\n",
-            flavour,
+            flavor,
             &["greeting"],
         );
-        let app = catalog_installer(&root, flavour, super::Invocation::App);
-        let modules = catalog_installer(&root, flavour, super::Invocation::Modules);
+        let app = catalog_installer(&root, flavor, super::Invocation::App);
+        let modules = catalog_installer(&root, flavor, super::Invocation::Modules);
         let _ = std::fs::remove_dir_all(&root);
 
-        assert_eq!(app, Some("set_catalog"), "{flavour:?}");
-        assert_eq!(modules, Some("set_catalog_if_unset"), "{flavour:?}");
+        assert_eq!(app, Some("set_catalog"), "{flavor:?}");
+        assert_eq!(modules, Some("set_catalog_if_unset"), "{flavor:?}");
     }
 }
 
 /// A library's strings are what the application overrides, so its catalog must never take the application's place.
 #[test]
 fn a_library_catalog_is_never_installed() {
-    let flavour = telar_project::BuildFlavour::Plain;
+    let flavor = telar_project::BuildFlavor::Plain;
     let root = with_baked_catalog(
         "library_catalog",
         "[telar]\nlibrary = true\n",
-        flavour,
+        flavor,
         &["greeting"],
     );
-    let installer = catalog_installer(&root, flavour, super::Invocation::Modules);
+    let installer = catalog_installer(&root, flavor, super::Invocation::Modules);
     let _ = std::fs::remove_dir_all(&root);
 
     assert_eq!(installer, None);
@@ -594,9 +592,9 @@ fn a_library_catalog_is_never_installed() {
 /// The CLI bakes an empty catalog for an application with no `locales/`, and there is nothing in it to install.
 #[test]
 fn an_empty_catalog_is_not_installed() {
-    let flavour = telar_project::BuildFlavour::Plain;
-    let root = with_baked_catalog("empty_catalog", "[telar]\n", flavour, &[]);
-    let installer = catalog_installer(&root, flavour, super::Invocation::App);
+    let flavor = telar_project::BuildFlavor::Plain;
+    let root = with_baked_catalog("empty_catalog", "[telar]\n", flavor, &[]);
+    let installer = catalog_installer(&root, flavor, super::Invocation::App);
     let _ = std::fs::remove_dir_all(&root);
 
     assert_eq!(installer, None);
@@ -607,14 +605,14 @@ const ICON_NOTICE: &str = "Icons in kit\n\nmdi — Material Design Icons\n";
 /// The text the expansion compiles into the binary, or `None` when it emits no installer.
 fn icon_notice_installer(
     root: &std::path::Path,
-    flavour: telar_project::BuildFlavour,
+    flavor: telar_project::BuildFlavor,
     invocation: super::Invocation,
 ) -> Option<String> {
     let output = super::wire_package(
         root.to_path_buf(),
         "kit".into(),
         true,
-        flavour,
+        flavor,
         invocation,
         None,
     )
@@ -642,37 +640,32 @@ fn write_icon_notice(root: &std::path::Path) {
     .unwrap();
 }
 
-/// Every flavour, the hot ones included: the dylib a reload swaps in carries its own constructor and installs the notice into its own copy of the facade.
+/// Every flavor, the hot ones included: the dylib a reload swaps in carries its own constructor and installs the notice into its own copy of the facade.
 #[test]
 fn an_application_compiles_its_icon_notice_in_and_installs_it_as_its_binary_loads() {
-    use telar_project::BuildFlavour;
-    for flavour in BuildFlavour::ALL {
-        let root = with_baked_catalog(
-            &format!("icon_notice_{flavour:?}"),
-            "[telar]\n",
-            flavour,
-            &[],
-        );
+    use telar_project::BuildFlavor;
+    for flavor in BuildFlavor::ALL {
+        let root = with_baked_catalog(&format!("icon_notice_{flavor:?}"), "[telar]\n", flavor, &[]);
         write_icon_notice(&root);
-        let app = icon_notice_installer(&root, flavour, super::Invocation::App);
-        let modules = icon_notice_installer(&root, flavour, super::Invocation::Modules);
+        let app = icon_notice_installer(&root, flavor, super::Invocation::App);
+        let modules = icon_notice_installer(&root, flavor, super::Invocation::Modules);
         let _ = std::fs::remove_dir_all(&root);
 
-        assert_eq!(app.as_deref(), Some(ICON_NOTICE), "{flavour:?}");
-        assert_eq!(modules.as_deref(), Some(ICON_NOTICE), "{flavour:?}");
+        assert_eq!(app.as_deref(), Some(ICON_NOTICE), "{flavor:?}");
+        assert_eq!(modules.as_deref(), Some(ICON_NOTICE), "{flavor:?}");
     }
 }
 
 /// A bake that found no icons removes the notice, and an application without one installs nothing, so `licenses()` answers `None`.
 #[test]
 fn an_application_that_baked_no_icons_installs_no_notice() {
-    let flavour = telar_project::BuildFlavour::Plain;
-    let root = with_baked_catalog("no_icon_notice", "[telar]\n", flavour, &[]);
+    let flavor = telar_project::BuildFlavor::Plain;
+    let root = with_baked_catalog("no_icon_notice", "[telar]\n", flavor, &[]);
     let wired = super::wire_package(
         root.clone(),
         "kit".into(),
         true,
-        flavour,
+        flavor,
         super::Invocation::App,
         None,
     )
@@ -687,15 +680,15 @@ fn an_application_that_baked_no_icons_installs_no_notice() {
 /// The application's notice lists the library's icons already, and a library installing its own would replace it.
 #[test]
 fn a_library_never_installs_an_icon_notice() {
-    let flavour = telar_project::BuildFlavour::Plain;
+    let flavor = telar_project::BuildFlavor::Plain;
     let root = with_baked_catalog(
         "library_icon_notice",
         "[telar]\nlibrary = true\n",
-        flavour,
+        flavor,
         &[],
     );
     write_icon_notice(&root);
-    let installer = icon_notice_installer(&root, flavour, super::Invocation::Modules);
+    let installer = icon_notice_installer(&root, flavor, super::Invocation::Modules);
     let _ = std::fs::remove_dir_all(&root);
 
     assert_eq!(installer, None);
@@ -735,8 +728,8 @@ fn a_library_dependency_lists_its_rsx_previews() {
     .unwrap();
     telar_project::ModuleTree::discover(
         &root.join("src"),
-        &telar_project::generated_dir(&root, BuildFlavour::Plain),
-        BuildFlavour::Plain.site_file_name(),
+        &telar_project::generated_dir(&root, BuildFlavor::Plain),
+        BuildFlavor::Plain.site_file_name(),
         telar_project::TelarManifest::load(&root)
             .unwrap()
             .telar
@@ -749,14 +742,14 @@ fn a_library_dependency_lists_its_rsx_previews() {
         root.clone(),
         "kit".into(),
         false,
-        BuildFlavour::Hot,
+        BuildFlavor::Hot,
         super::Invocation::Modules,
         None,
     );
     let _ = std::fs::remove_dir_all(&root);
 
     let output = output.unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(output.flavour, BuildFlavour::Plain);
+    assert_eq!(output.flavor, BuildFlavor::Plain);
     let table = spaced(super::previews_table(&output.preview_const_idents));
     assert!(
         table.contains("crate :: home :: HOME_PREVIEW_ENTRIES"),

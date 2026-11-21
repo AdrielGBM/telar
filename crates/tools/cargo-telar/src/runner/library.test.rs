@@ -182,7 +182,7 @@ fn the_library_include_ships_an_artifact_that_answers_in_a_copy() {
             .iter()
             .any(|file| file.starts_with(".telar/build-hot")
                 || file.starts_with("src/.telar/modules-")),
-        "only the Plain flavour ships: {listed:?}"
+        "only the Plain flavor ships: {listed:?}"
     );
     assert!(problems.is_empty(), "{}", joined(&problems));
 }

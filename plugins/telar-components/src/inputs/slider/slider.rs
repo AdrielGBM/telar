@@ -74,7 +74,7 @@ pub struct SliderProps {
     /// Fill/thumb accent. `None` (the default) is the theme accent.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
-    /// Track (rail) colour; `None` (the default) is the theme's muted token.
+    /// Track (rail) color; `None` (the default) is the theme's muted token.
     #[props(some, into, default)]
     pub track_color: Option<Reactive<Color>>,
     /// How large the slider is drawn: its track, thumb and caption, and the length it takes where what holds it leaves the room, as [`ControlSize`] works them out.
@@ -171,13 +171,13 @@ pub fn slider(props: SliderProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?
     .with_transform(move |r| {
         let t = ((fill_value.get() - min) / (max - min)).clamp(0.0, 1.0);
-        // `box_transform` only pivots scale on the rect centre; a progress bar needs the left edge pinned, which needs the raw matrix.
+        // `box_transform` only pivots scale on the rect center; a progress bar needs the left edge pinned, which needs the raw matrix.
         Some(Transform::scale_around(t, 1.0, r.x, r.y + r.height / 2.0))
     });
     // The fill lies over the whole track and exists before it, so its laid rect is the length the thumb travels and a drag is measured against.
     let track_rect = telar::track_layout(fill.layout_node()).expect("the fill node is registered");
 
-    // A normal in-flow child, so it lands at the track's top-left; a translate then carries it to the value's position and re-centres it against the thinner track.
+    // A normal in-flow child, so it lands at the track's top-left; a translate then carries it to the value's position and re-centers it against the thinner track.
     let thumb_value = value;
     let thumb_color = color.clone();
     let thumb = StyledContainer::new(

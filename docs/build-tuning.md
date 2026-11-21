@@ -16,7 +16,7 @@ debug = "line-tables-only"
 lto = "off"
 
 # Dependencies compile once and are not rebuilt as you edit, and they are not what you are stepping
-# through: optimising them is paid for on the first build and buys a renderer and a layout engine that
+# through: optimizing them is paid for on the first build and buys a renderer and a layout engine that
 # run at a usable speed in dev, and dropping their debug info takes 140 MB out of a cdylib that gets
 # rewritten on every reload. Your own crates keep theirs, so panics in your code still name a line.
 [profile.dev.package."*"]
@@ -38,7 +38,7 @@ app: the rebuild drops ~14 % and the `cdylib` goes from 154 MB to 15 MB, with pa
 unchanged. Setting `debug = false` on `[profile.dev]` as well takes it to 0.7 MB and saves another 15 ms,
 which is inside the noise and not worth the panic locations.
 
-`lto = "off"` matters because `opt-level = 1` turns on rustc's default thin-local LTO across a crate's codegen units, and under incremental compilation that pass can reuse some units from an earlier build while re-optimising others, leaving the link with undefined `anon.*.llvm.*` symbols. It is a compiler fault, not the linker's: every linker reports the same missing symbols. Turning it off keeps the optimisation level and the incremental cache and gives up only that cross-unit pass.
+`lto = "off"` matters because `opt-level = 1` turns on rustc's default thin-local LTO across a crate's codegen units, and under incremental compilation that pass can reuse some units from an earlier build while re-optimizing others, leaving the link with undefined `anon.*.llvm.*` symbols. It is a compiler fault, not the linker's: every linker reports the same missing symbols. Turning it off keeps the optimization level and the incremental cache and gives up only that cross-unit pass.
 
 ## `[profile.web]`, for a release web build
 
@@ -158,7 +158,7 @@ A hot reload is rustc on the crate you edited plus a full relink of the `cdylib`
 gets cheaper the smaller your edit is. On `apps/sandbox` (155 MB `cdylib`) the rebuild is ~2.0 s, of which
 ~0.86 s is the link.
 
-The default linker on Linux (GNU `ld`) works single-threaded; `mold` and `lld` parallelise it and take that
+The default linker on Linux (GNU `ld`) works single-threaded; `mold` and `lld` parallelize it and take that
 link to ~0.70 s — about 8 % of the rebuild. Install one (`apt install mold`, `dnf install mold`,
 `pacman -S mold`, …) and point Cargo at it in `<your-project>/.cargo/config.toml`:
 
@@ -189,7 +189,7 @@ compiled.
 A `.rsx` the transpiler refuses is reported with its location, in the form rustc prints
 (`/path/to/src/home.rsx:12: unterminated string literal`). `cargo telar transpile` exits non-zero on it; the
 commands that go on to build print it and let the build fail with the same text. The reason is also recorded
-beside the index (`.telar/<flavour>.failure.json`), so a build started any other way — a plain `cargo build`,
+beside the index (`.telar/<flavor>.failure.json`), so a build started any other way — a plain `cargo build`,
 the editor's check — reports that error on the macro call instead of only saying the artifact no longer
 answers. The record is believed only while the file it names is byte-identical, and a successful run deletes it.
 

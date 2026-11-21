@@ -75,7 +75,7 @@ inherited. `wght` wins over `font_weight`. In Rust they are `FontVariations` and
 
 An axis value animates: `transition(font_variation 400ms)` tweens axis by axis, and a `Timeline<FontVariations>`
 samples it from a scroll progress. A value that changes the text's extent (`wdth`, `wght` on most faces)
-measures the text again on each change, as any restyle that moves the box does; a colour change still only
+measures the text again on each change, as any restyle that moves the box does; a color change still only
 repaints.
 
 | Target | Axes | Features |
@@ -158,7 +158,7 @@ telar::set_font_family(Some(FontFamily::named("JetBrains Mono"))); // the active
 telar::set_font_family(None);                                     // back to the platform's own
 ```
 
-Every text that inherits its style — every `text` in `.rsx`, every catalogue control — is measured and drawn
+Every text that inherits its style — every `text` in `.rsx`, every catalog control — is measured and drawn
 in the new family on the next frame. Nothing is reopened or rebuilt. `use_font_family()` reads it reactively.
 
 | Item | What it is |

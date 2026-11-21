@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
 use telar::testing::{
-    Scoped, centre, key_with, lay_out, moved, named, press, release, route, scoped,
+    Scoped, center, key_with, lay_out, moved, named, press, release, route, scoped,
 };
 use telar::{ComponentList, Container, ModifiersState, RectStyle, ThemeTokens, relayout_if_dirty};
 
@@ -268,7 +268,7 @@ fn the_leftward_arrow_does_nothing_on_the_first_panel() {
 
 /// **A submenu opens by being pointed at, and closes when the pointer moves to another row.**
 ///
-/// The two halves are one behaviour: what makes hovering back and forth across a list of submenus show one at a time is that an ordinary row closes whatever was open. Opening on the press alone made somebody click twice to reach a row they could already see the way to.
+/// The two halves are one behavior: what makes hovering back and forth across a list of submenus show one at a time is that an ordinary row closes whatever was open. Opening on the press alone made somebody click twice to reach a row they could already see the way to.
 #[test]
 fn pointing_at_a_submenu_opens_it() {
     let (mut tree, _said) = opened();
@@ -277,12 +277,12 @@ fn pointing_at_a_submenu_opens_it() {
         "the submenu is closed, so its rows are not drawn"
     );
 
-    let (x, y) = centre(drawn(Role::MenuItem)[2]);
+    let (x, y) = center(drawn(Role::MenuItem)[2]);
     route(&mut tree, &moved(x, y));
     settle(&tree);
     assert!(shows(&tree, "hondo"), "el submenú no se abrió al apuntarlo");
 
-    let (x, y) = centre(drawn(Role::MenuItem)[0]);
+    let (x, y) = center(drawn(Role::MenuItem)[0]);
     route(&mut tree, &moved(x, y));
     settle(&tree);
     assert!(!shows(&tree, "hondo"), "salir a otra fila no lo cerró");
@@ -292,7 +292,7 @@ fn pointing_at_a_submenu_opens_it() {
 #[test]
 fn the_pointer_moves_the_cursor() {
     let (mut tree, said) = opened_at((40.0, 30.0), rows(3));
-    let (x, y) = centre(drawn(Role::MenuItem)[1]);
+    let (x, y) = center(drawn(Role::MenuItem)[1]);
     route(&mut tree, &moved(x, y));
     settle(&tree);
     route(&mut tree, &named(NamedKey::ArrowDown));
@@ -305,7 +305,7 @@ fn the_pointer_moves_the_cursor() {
 fn every_way_out_says_so_once() {
     let (mut tree, said) = opened();
     let disabled = drawn(Role::MenuItem)[1];
-    let (x, y) = centre(disabled);
+    let (x, y) = center(disabled);
     route(&mut tree, &press(x, y));
     route(&mut tree, &release(x, y));
     assert!(
@@ -890,7 +890,7 @@ fn both_openers_open_the_same_panel() {
     );
 }
 
-/// A theme in one of two schemes, with every colour a menu could fall back to told apart.
+/// A theme in one of two schemes, with every color a menu could fall back to told apart.
 #[derive(Clone)]
 struct Scheme {
     dark: bool,
@@ -949,7 +949,7 @@ fn panel_paint(tree: &ComponentList) -> RectStyle {
         .expect("the panel is painted")
 }
 
-/// The colour a string is drawn in.
+/// The color a string is drawn in.
 fn ink_of(tree: &ComponentList, needle: &str) -> Color {
     tree.commands()
         .iter()
@@ -962,7 +962,7 @@ fn ink_of(tree: &ComponentList, needle: &str) -> Color {
         .unwrap_or_else(|| panic!("{needle:?} is drawn"))
 }
 
-/// Every colour comes from the theme in force, and a switch of scheme while the menu is open repaints it.
+/// Every color comes from the theme in force, and a switch of scheme while the menu is open repaints it.
 #[test]
 fn the_panel_is_drawn_from_the_theme_in_force_in_light_and_in_dark() {
     use telar::{BorderRadius, Paint};
@@ -1076,11 +1076,7 @@ fn a_menu_s_tokens_win_over_the_theme_s_and_its_style_amends_the_panel() {
             _ => None,
         })
         .expect("the panel is painted");
-    assert_eq!(
-        panel.fill,
-        Some(Paint::Solid(blue)),
-        "the menu's own colour"
-    );
+    assert_eq!(panel.fill, Some(Paint::Solid(blue)), "the menu's own color");
     assert_eq!(panel.radius, BorderRadius::all(3.0), "the theme's radius");
     assert_eq!(panel.border, None, "and the caller's amendment last");
     assert_eq!(drawn(Role::MenuItem)[0].height, 36.0);
@@ -1280,7 +1276,7 @@ fn a_switch_row_draws_its_switch_at_the_end_and_names_it_once() {
 #[test]
 fn a_switch_row_toggles_without_closing_the_panel() {
     let (mut tree, on, said) = switching(false);
-    let (x, y) = centre(switch_row(&tree));
+    let (x, y) = center(switch_row(&tree));
     route(&mut tree, &press(x, y));
     route(&mut tree, &release(x, y));
     settle(&tree);

@@ -378,8 +378,8 @@ fn a_problem_with_the_package_as_a_whole_is_reported_on_the_first_line_as_its_se
 }
 
 #[test]
-fn a_licence_problem_with_an_icon_set_is_reported_on_the_first_line_drawing_from_it() {
-    let root = unbaked_crate("licence");
+fn a_license_problem_with_an_icon_set_is_reported_on_the_first_line_drawing_from_it() {
+    let root = unbaked_crate("license");
     let iconify = Path::new(env!("CARGO_MANIFEST_DIR")).join("../telar-baker/fixtures/iconify");
     std::fs::write(
         root.join(telar_project::MANIFEST_FILENAME),

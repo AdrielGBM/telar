@@ -265,7 +265,7 @@ pub fn tree_update(
 
 /// What a reader counts off the node at `index` from the nodes the tree's `children` say each holds: a grid's rows and columns, a row's place and its cells' columns, a set's size.
 ///
-/// The counts come from what the items say of themselves where they say it, since a virtualised grid or list builds only the items on screen; the rows and cells built are counted only where nothing says more.
+/// The counts come from what the items say of themselves where they say it, since a virtualized grid or list builds only the items on screen; the rows and cells built are counted only where nothing says more.
 fn say_what_it_holds(ak: &mut Node, nodes: &[AccessNode], children: &[Vec<usize>], index: usize) {
     let node = &nodes[index];
     let held = &children[index];
@@ -404,7 +404,7 @@ fn aria_current(current: CurrentKind) -> AriaCurrent {
     }
 }
 
-/// Telar's roles, mapped outwards. One-way and lossy by design: Telar names what its catalogue actually has, and each platform names rather more.
+/// Telar's roles, mapped outwards. One-way and lossy by design: Telar names what its catalog actually has, and each platform names rather more.
 ///
 /// The regions are here because a reader offers "jump to the navigation" and cannot until something says which box that is. They arrived with the document backend, and this is the half of that work that a screen reader on the desktop and on Android gets out of it.
 fn role_of(role: &Role) -> AkRole {

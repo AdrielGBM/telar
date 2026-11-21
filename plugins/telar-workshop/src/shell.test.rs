@@ -4,7 +4,7 @@ use telar::focus;
 use telar::inspect::FrameAccess;
 use telar::inspect::a11y::Severity;
 use telar::preview::{PreviewCtx, PreviewEntry, by_role};
-use telar::testing::{Scoped, centre, key_with, mount, named, press, release, route, texts};
+use telar::testing::{Scoped, center, key_with, mount, named, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, ComponentList, DrawCommand, Event, Key, LayoutError, LayoutItem,
     LocalApp, ModifiersState, NamedKey, NodeId, Reactive, Rect, Role, Size, reset_layout_runtime,
@@ -165,14 +165,14 @@ impl<A: App> Workshop<A> {
     }
 
     fn click(&mut self, role: Role, name: &str) {
-        let (x, y) = centre(self.control(role, name).rect);
+        let (x, y) = center(self.control(role, name).rect);
         self.send(press(x, y));
         self.send(release(x, y));
     }
 
     /// Opens the submenu of the preview setting `name`, in the settings menu already open.
     fn open_setting(&mut self, name: &str) {
-        let (x, y) = centre(setting_row(&self.nodes(), name).rect);
+        let (x, y) = center(setting_row(&self.nodes(), name).rect);
         self.send(press(x, y));
         self.send(release(x, y));
     }

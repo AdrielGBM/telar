@@ -1,4 +1,4 @@
-//! [`Text`]: the measured text leaf, optically centred in the box its parent gave it.
+//! [`Text`]: the measured text leaf, optically centered in the box its parent gave it.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -26,7 +26,7 @@ type Measured = (
     Option<(renderer_core::FontFit, geometry_core::Size)>,
 );
 
-/// `span` with only what changes the room its paragraph takes: its range, what it declares but its paints, and its reading. A link or a hover recolouring a run repaints it without measuring it again.
+/// `span` with only what changes the room its paragraph takes: its range, what it declares but its paints, and its reading. A link or a hover recoloring a run repaints it without measuring it again.
 fn extent_of(span: Span) -> Span {
     Span {
         over: renderer_core::Declared {
@@ -39,7 +39,7 @@ fn extent_of(span: Span) -> Span {
     }
 }
 
-/// The measured text leaf, optically centred in the box its parent gave it.
+/// The measured text leaf, optically centered in the box its parent gave it.
 pub struct Text {
     content: Rc<dyn Fn() -> String>,
     home: HomeSurface,
@@ -177,7 +177,7 @@ impl Text {
         )
     }
 
-    /// [`new`](Self::new) with byte ranges that style themselves differently from the paragraph — a bold word, a coloured link — shaped and wrapped as one text rather than as separate widgets. [`spanned_declaring`](Self::spanned_declaring) is the form that inherits.
+    /// [`new`](Self::new) with byte ranges that style themselves differently from the paragraph — a bold word, a colored link — shaped and wrapped as one text rather than as separate widgets. [`spanned_declaring`](Self::spanned_declaring) is the form that inherits.
     pub fn spanned(
         content_fn: impl Fn() -> String + 'static,
         spans_fn: impl Fn() -> Vec<Span> + 'static,
@@ -374,7 +374,7 @@ impl Text {
         let (node, rect) =
             crate::context::new_measured_leaf(layout_style.align_self_stretch(), measure)?;
         node_cell.set(Some(node));
-        // Reads what the measure reads, so it subscribes to exactly what the measure depends on, and compares before dirtying: a signal re-set to its own value, or a colour change, would otherwise cost a shaping pass and a relayout for nothing.
+        // Reads what the measure reads, so it subscribes to exactly what the measure depends on, and compares before dirtying: a signal re-set to its own value, or a color change, would otherwise cost a shaping pass and a relayout for nothing.
         let dirty_content = Rc::clone(&content_fn);
         let dirty_style = Rc::clone(&declared);
         let dirty_spans = spans_fn.clone();
@@ -449,7 +449,7 @@ impl Text {
         }
     }
 
-    /// Where the text sits inside a box `r`, as `(top, height)`: its whole line box drawn, its spans and the room their readings take included, with the cap band of its style centred in the box (see [`CapBandCache::top_in`]).
+    /// Where the text sits inside a box `r`, as `(top, height)`: its whole line box drawn, its spans and the room their readings take included, with the cap band of its style centered in the box (see [`CapBandCache::top_in`]).
     fn placed(&self, r: Rect, text: &str, spans: Option<&[Span]>, style: &TextStyle) -> (f32, f32) {
         let (_, text_height) = crate::text_metrics::measure_text(text, spans, r.width, style);
         (

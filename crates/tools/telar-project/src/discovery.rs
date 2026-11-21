@@ -76,7 +76,7 @@ pub fn assets_root(package_root: &Path) -> Result<PathBuf, crate::ManifestError>
         .assets_root(package_root))
 }
 
-/// The directory under a flavour's generated directory holding one file per discovered subdirectory of `src/`.
+/// The directory under a flavor's generated directory holding one file per discovered subdirectory of `src/`.
 pub const MODULE_TREE_DIR: &str = "__modules";
 
 /// How far a discovered module reaches, the same for every module of one package's tree.
@@ -104,7 +104,7 @@ pub(crate) struct ModuleTreeFile {
     pub(crate) content: String,
 }
 
-/// Every file a package's placement sites `include!` or declare, for one flavour: derived from the source tree alone, written by `cargo telar transpile`, and compared by the macro, which writes nothing.
+/// Every file a package's placement sites `include!` or declare, for one flavor: derived from the source tree alone, written by `cargo telar transpile`, and compared by the macro, which writes nothing.
 ///
 /// Each `#[path]` and `include!` in it is relative to the file holding it, which is how rustc and rust-analyzer resolve both — a module declared in an `include!`d file resolves against that file's directory, and so does a `#[path]` module's own children. So the tree stays valid wherever the package is unpacked, and the content is the same on every machine, which is what lets a published library be checked against the copy it ships.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -163,7 +163,7 @@ impl ModuleTree {
     }
 }
 
-/// Declares a module at `visibility` for every `.rsx` and every hand-written `.rs` module mirroring the `src_dir` tree, so a package needs no `mod` statements of its own. Returns the declarations for the site at `from_dir` and, for each discovered subdirectory, a generated file under the flavour's [`MODULE_TREE_DIR`] holding that directory's children. Skips the crate roots (`lib.rs`, `main.rs`), directories with no `.rs` under them (asset- or markup-only dirs), and any name the site declares itself. A directory that has its own `mod.rs` is declared but not descended into, so it stays hand-managed — the escape hatch for opting a subtree out of discovery. A directory beside a `foo.rs` or `foo.rsx` is that file's module and is not declared either; nothing can place a `.rsx` in it, so each one is reported rather than left out.
+/// Declares a module at `visibility` for every `.rsx` and every hand-written `.rs` module mirroring the `src_dir` tree, so a package needs no `mod` statements of its own. Returns the declarations for the site at `from_dir` and, for each discovered subdirectory, a generated file under the flavor's [`MODULE_TREE_DIR`] holding that directory's children. Skips the crate roots (`lib.rs`, `main.rs`), directories with no `.rs` under them (asset- or markup-only dirs), and any name the site declares itself. A directory that has its own `mod.rs` is declared but not descended into, so it stays hand-managed — the escape hatch for opting a subtree out of discovery. A directory beside a `foo.rs` or `foo.rsx` is that file's module and is not declared either; nothing can place a `.rsx` in it, so each one is reported rather than left out.
 ///
 /// Every module — top-level file, subdirectory, and the children inside each generated file — is a *file-based* `#[path] mod` (the exact shape the `.rsx` build files use). It deliberately never emits an inline `mod dir { … }` block: rust-analyzer mis-resolves a `#[path]` attribute on a module nested inside an inline block produced by a proc macro, string-joining the inline module's name onto the child's path and failing to find it (E0583), while rustc joins those pieces with real path semantics. Routing every directory through a real generated file (`#[path = "…/core.rs"] pub mod core;`, its children flat inside that file) keeps the analyzer and the compiler in step.
 ///
@@ -863,9 +863,9 @@ pub fn relative_output_path(path: &Path, src_dir: &Path) -> Option<PathBuf> {
     Some(rel.with_extension("rs"))
 }
 
-/// The `.rsx` a generated `.rs` came from: `<crate>/.telar/<flavour>/<rel>.rs` → `<crate>/src/<rel>.rsx`, the inverse of [`relative_output_path`] and [`generated_dir`](crate::generated_dir) together.
+/// The `.rsx` a generated `.rs` came from: `<crate>/.telar/<flavor>/<rel>.rs` → `<crate>/src/<rel>.rsx`, the inverse of [`relative_output_path`] and [`generated_dir`](crate::generated_dir) together.
 ///
-/// Beside the forward mapping because it *is* the forward mapping read backwards, and because it was written twice: `cargo-telar` projects a rustc diagnostic onto the line an author wrote, and the language server classifies a go-to-definition target the same way. The second copy recognised only `build`, so a session whose last build was `cargo telar dev` — writing `build-hot` — had every jump into generated code land there instead of on the `.rsx`.
+/// Beside the forward mapping because it *is* the forward mapping read backwards, and because it was written twice: `cargo-telar` projects a rustc diagnostic onto the line an author wrote, and the language server classifies a go-to-definition target the same way. The second copy recognized only `build`, so a session whose last build was `cargo telar dev` — writing `build-hot` — had every jump into generated code land there instead of on the `.rsx`.
 ///
 /// Component-based rather than string matching, so a Windows path with mixed separators still classifies.
 pub fn source_for_generated(generated: &Path) -> Option<PathBuf> {
@@ -879,14 +879,14 @@ pub fn is_generated_output(path: &Path) -> bool {
         && split_at_generated_dir(path).is_some()
 }
 
-/// Splits `<crate>/.telar/<flavour>/<rel>.rs` into its package root and the path under the flavour directory.
+/// Splits `<crate>/.telar/<flavor>/<rel>.rs` into its package root and the path under the flavor directory.
 ///
-/// Every flavour, from [`BuildFlavour::DIR_NAMES`](crate::BuildFlavour::DIR_NAMES) — one added there is recognised here without being told.
+/// Every flavor, from [`BuildFlavor::DIR_NAMES`](crate::BuildFlavor::DIR_NAMES) — one added there is recognized here without being told.
 fn split_at_generated_dir(path: &Path) -> Option<(PathBuf, PathBuf)> {
     let parts: Vec<Component> = path.components().collect();
     let at = parts.windows(2).position(|pair| {
         pair[0].as_os_str() == ".telar"
-            && crate::BuildFlavour::DIR_NAMES
+            && crate::BuildFlavor::DIR_NAMES
                 .iter()
                 .any(|name| pair[1].as_os_str() == *name)
     })?;
@@ -903,8 +903,8 @@ pub const SITE_DIR: &str = ".telar";
 /// What an invocation of the placement macro expands to, whichever module it was written in.
 ///
 /// This is what tells the sites apart, and it has to be the compiler's job rather than the macro's: a proc macro cannot see where it was invoked. `Span::local_file()` answers under rustc and returns `None` under rust-analyzer — whose proc-macro bridge only carries that callback over a protocol no released toolchain speaks — so a macro that guesses the crate root there makes a `mod.rs` declare a module whose file is itself, and the analyzer walks that until the machine is out of memory. A relative `include!` is resolved against the file holding the call by both, without either being asked to know anything.
-pub fn site_include_path(flavour: crate::BuildFlavour) -> String {
-    format!("{SITE_DIR}/{}", flavour.site_file_name())
+pub fn site_include_path(flavor: crate::BuildFlavor) -> String {
+    format!("{SITE_DIR}/{}", flavor.site_file_name())
 }
 
 /// Every directory a crate places `.rsx` from: `src_dir`, plus each directory whose `mod.rs` invokes the placement macro — the only file that can declare that directory's children.

@@ -1,4 +1,4 @@
-//! The token set a theme is read through while the person asked for more contrast: the theme's own answers, with every colour the catalogue draws text or a control's boundary in pushed far enough from what it is drawn on, the surfaces made opaque and the keyboard's ring widened.
+//! The token set a theme is read through while the person asked for more contrast: the theme's own answers, with every color the catalog draws text or a control's boundary in pushed far enough from what it is drawn on, the surfaces made opaque and the keyboard's ring widened.
 
 use std::rc::Rc;
 
@@ -10,7 +10,7 @@ use crate::{ThemeExtensions, ThemeTokens};
 /// How much wider the keyboard's ring is drawn under high contrast.
 const RING_WIDENING: f32 = 1.5;
 
-/// How many steps a colour may take toward black or white to reach the contrast it owes.
+/// How many steps a color may take toward black or white to reach the contrast it owes.
 const STEPS: u8 = 20;
 
 /// What a control's boundary owes what it sits on under high contrast. WCAG asks no more than 3:1 of a boundary at any level, so the set holds it to what body text needs.

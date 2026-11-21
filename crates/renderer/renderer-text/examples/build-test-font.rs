@@ -60,7 +60,7 @@ fn subset(source: &[u8]) -> Result<Vec<u8>, Box<dyn Error>> {
     Ok(subset_font(&font, &plan)?)
 }
 
-/// A face the example writes: Telar Test itself, a copy of it that declares another ascent and descent, for tests of where a line sits in its box whatever a face declares, or a copy that paints the letter L as a COLR v1 colour glyph.
+/// A face the example writes: Telar Test itself, a copy of it that declares another ascent and descent, for tests of where a line sits in its box whatever a face declares, or a copy that paints the letter L as a COLR v1 color glyph.
 struct Face {
     file: &'static str,
     family: &'static str,
@@ -87,7 +87,7 @@ const FACES: [Face; 4] = [
         vertical: None,
         colored: false,
     },
-    // Room above the capitals for stacked accents, as a platform's UI face reserves, so a line centred on what it declares hangs its descenders below a 1.2 em line box.
+    // Room above the capitals for stacked accents, as a platform's UI face reserves, so a line centered on what it declares hangs its descenders below a 1.2 em line box.
     Face {
         file: "TelarTestHighAscent.ttf",
         family: "Telar Test High Ascent",
@@ -95,7 +95,7 @@ const FACES: [Face; 4] = [
         vertical: Some((2560, -494)),
         colored: false,
     },
-    // A descent so deep that a line centred on what it declares lifts its ascenders above a 1.2 em line box.
+    // A descent so deep that a line centered on what it declares lifts its ascenders above a 1.2 em line box.
     Face {
         file: "TelarTestDeepDescent.ttf",
         family: "Telar Test Deep Descent",
@@ -131,7 +131,7 @@ fn rename(subset: &[u8], face: &Face) -> Result<Vec<u8>, Box<dyn Error>> {
     let altered = if face.vertical.is_some() {
         ", with its declared ascent and descent changed"
     } else if face.colored {
-        ", with the letter L painted as a COLR v1 colour glyph"
+        ", with the letter L painted as a COLR v1 color glyph"
     } else {
         ""
     };

@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use telar::testing::{centre, key_with, lay_out, named, press, release, route};
+use telar::testing::{center, key_with, lay_out, named, press, release, route};
 use telar::{AccessNode, ComponentList, DrawCommand, Event, relayout_if_dirty};
 
 use super::*;
@@ -58,7 +58,7 @@ impl Mounted {
     }
 
     fn focus_field(&mut self) {
-        let at = centre(self.field().rect);
+        let at = center(self.field().rect);
         self.send(press(at.0, at.1));
         self.send(release(at.0, at.1));
     }
@@ -103,7 +103,7 @@ fn a_query_brings_a_clear_button_that_empties_the_field_and_keeps_the_keyboard_t
         "the button is no Tab stop: Escape does the same"
     );
 
-    let at = centre(clear.rect);
+    let at = center(clear.rect);
     mounted.send(press(at.0, at.1));
     mounted.send(release(at.0, at.1));
     assert_eq!(mounted.value.get(), "");

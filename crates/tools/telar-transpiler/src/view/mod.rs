@@ -687,7 +687,7 @@ impl<'a> ViewGen<'a> {
 
     /// Names any attribute whose value its key cannot mean, instead of dropping the property or quietly substituting a default for it.
     ///
-    /// The counterpart to [`Self::unknown_attr_errors`]: that one rejects a key the tag does not have, this one rejects a value the key does not take. Between them the language stops being strict about keys and silent about values — before this, `align:centre` laid out unaligned and `fit:covr` fitted the other way, both with nothing to point at.
+    /// The counterpart to [`Self::unknown_attr_errors`]: that one rejects a key the tag does not have, this one rejects a value the key does not take. Between them the language stops being strict about keys and silent about values — before this, `align:center` laid out unaligned and `fit:covr` fitted the other way, both with nothing to point at.
     fn value_errors(&self, el: &Element) -> String {
         let builtin = crate::registry::is_builtin_tag(&el.tag);
         let pad = self.indent_str();

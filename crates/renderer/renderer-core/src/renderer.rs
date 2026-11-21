@@ -25,7 +25,7 @@ pub trait RenderBackend {
 
     /// Called once on the thread that will drive this backend, before its first frame.
     ///
-    /// A backend built on the UI thread and then moved to a render thread has to re-establish whatever per-thread state its constructor set up there. The software rasteriser keeps its glyph shaper and shadow caches in a thread-local, so without this the render thread finds an empty slot and builds a default one — with no font config. On desktop that silently falls back to system fonts; on Android there are none to find and cosmic-text aborts the process with "no default font found".
+    /// A backend built on the UI thread and then moved to a render thread has to re-establish whatever per-thread state its constructor set up there. The software rasterizer keeps its glyph shaper and shadow caches in a thread-local, so without this the render thread finds an empty slot and builds a default one — with no font config. On desktop that silently falls back to system fonts; on Android there are none to find and cosmic-text aborts the process with "no default font found".
     fn bind_to_render_thread(&mut self) {}
 
     /// How long the render thread should go without a frame before calling [`sweep_idle_caches`](Self::sweep_idle_caches). `None` (the default) means never.
@@ -54,7 +54,7 @@ pub trait RenderBackend {
     /// Drops every command this backend kept from the frames it drew, and every value taken from one, so the next frame is drawn in full. A command can point into the image of the code that built it: an empty `Arc<[T]>` or `Arc<str>` made by `Default` shares one static allocation in that image, and a trait object's vtable lives there too. The runner calls this before it unloads a hot-reloaded library, so a backend that keeps anything of a frame past [`render_frame`](Self::render_frame), such as the commands it diffs the next frame against, has to let go of it here.
     fn forget_frames(&mut self) {}
 
-    /// Whether this backend applies `begin_frame`'s `scale_factor` itself — the hardware path folds it into the shader's transform. A backend that returns `false` (the default, and what the software rasteriser does) must be handed commands already scaled into physical pixels, which is why the frame pipeline runs [`ScaleScratch`](crate::ScaleScratch) for it.
+    /// Whether this backend applies `begin_frame`'s `scale_factor` itself — the hardware path folds it into the shader's transform. A backend that returns `false` (the default, and what the software rasterizer does) must be handed commands already scaled into physical pixels, which is why the frame pipeline runs [`ScaleScratch`](crate::ScaleScratch) for it.
     fn applies_scale_factor(&self) -> bool {
         false
     }

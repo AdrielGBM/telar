@@ -80,17 +80,17 @@ impl Mailbox {
 struct PendingTask {
     callback: Callback,
     surface: Option<SurfaceHandle>,
-    cancelled: Arc<AtomicBool>,
+    canceled: Arc<AtomicBool>,
 }
 
 impl PendingTask {
     /// Whether its callback may still run. Asked of an entry while it is out of the registry, too: a cancel or a surface teardown that happens then, inside its own callback, cannot find it there.
     fn is_live(&self) -> bool {
-        !self.cancelled.load(Ordering::Relaxed) && !is_surface_disposed(self.surface)
+        !self.canceled.load(Ordering::Relaxed) && !is_surface_disposed(self.surface)
     }
 
     fn cancel(self) {
-        self.cancelled.store(true, Ordering::Relaxed);
+        self.canceled.store(true, Ordering::Relaxed);
     }
 }
 
@@ -109,7 +109,7 @@ crate::dropless_thread_local! {
 struct WorkerEnd {
     mailbox: Arc<Mailbox>,
     id: TaskId,
-    cancelled: Arc<AtomicBool>,
+    canceled: Arc<AtomicBool>,
 }
 
 impl WorkerEnd {
@@ -130,14 +130,14 @@ impl Drop for WorkerEnd {
 /// Deliberately `!Send`: the callback it controls lives in the spawning thread's registry, so a handle taken to another thread could only cancel that thread's tasks instead.
 pub struct Task {
     id: TaskId,
-    cancelled: Arc<AtomicBool>,
+    canceled: Arc<AtomicBool>,
     _ui_thread_only: PhantomData<*const ()>,
 }
 
 impl Task {
-    /// Drops the callback, so anything the worker still posts is discarded. The thread is not interrupted — `std::thread` has no way to do that — but a [`spawn_stream`] worker polling [`Emitter::is_cancelled`] can stop on its own.
+    /// Drops the callback, so anything the worker still posts is discarded. The thread is not interrupted — `std::thread` has no way to do that — but a [`spawn_stream`] worker polling [`Emitter::is_canceled`] can stop on its own.
     pub fn cancel(self) {
-        self.cancelled.store(true, Ordering::Relaxed);
+        self.canceled.store(true, Ordering::Relaxed);
         let dropped = TASKS.with(|t| t.borrow_mut().pending.remove(&self.id));
         drop(dropped);
     }
@@ -156,16 +156,16 @@ fn register(
         let mut registry = t.borrow_mut();
         let id = registry.next_id;
         registry.next_id += 1;
-        let cancelled = Arc::new(AtomicBool::new(false));
+        let canceled = Arc::new(AtomicBool::new(false));
         registry.pending.insert(
             id,
             PendingTask {
                 callback,
                 surface,
-                cancelled: Arc::clone(&cancelled),
+                canceled: Arc::clone(&canceled),
             },
         );
-        (id, Arc::clone(&registry.mailbox), cancelled)
+        (id, Arc::clone(&registry.mailbox), canceled)
     })
 }
 
@@ -192,12 +192,12 @@ where
             on_done(*value);
         }
     }));
-    let (id, mailbox, cancelled) = register(current_surface(), callback);
+    let (id, mailbox, canceled) = register(current_surface(), callback);
 
     let end = WorkerEnd {
         mailbox,
         id,
-        cancelled: Arc::clone(&cancelled),
+        canceled: Arc::clone(&canceled),
     };
     pool::submit(Box::new(move || {
         let value = work();
@@ -206,7 +206,7 @@ where
 
     Task {
         id,
-        cancelled,
+        canceled,
         _ui_thread_only: PhantomData,
     }
 }
@@ -218,17 +218,17 @@ pub struct Emitter<T> {
 }
 
 impl<T: Send + 'static> Emitter<T> {
-    /// Posts one item and wakes the UI loop. A no-op once the stream is cancelled.
+    /// Posts one item and wakes the UI loop. A no-op once the stream is canceled.
     pub fn emit(&self, item: T) {
-        if self.is_cancelled() {
+        if self.is_canceled() {
             return;
         }
         self.end.post(Message::Item(Box::new(item)));
     }
 
-    /// Whether the [`Task`] was cancelled. A long-running worker should poll this and return — nothing else can stop it, and everything it emits from here on is discarded.
-    pub fn is_cancelled(&self) -> bool {
-        self.end.cancelled.load(Ordering::Relaxed)
+    /// Whether the [`Task`] was canceled. A long-running worker should poll this and return — nothing else can stop it, and everything it emits from here on is discarded.
+    pub fn is_canceled(&self) -> bool {
+        self.end.canceled.load(Ordering::Relaxed)
     }
 }
 
@@ -253,7 +253,7 @@ impl<T> Clone for Emitter<T> {
 /// );
 /// ```
 ///
-/// `on_end` fires after the last item, whether the worker returned or unwound — a stream cannot report *why* it stopped, only that it did. Cancelling instead drops both callbacks, so `on_end` does **not** run: the caller already knows, and is usually the one tearing that state down.
+/// `on_end` fires after the last item, whether the worker returned or unwound — a stream cannot report *why* it stopped, only that it did. Canceling instead drops both callbacks, so `on_end` does **not** run: the caller already knows, and is usually the one tearing that state down.
 ///
 /// Everything posted between two frames is run in the next one, so a worker that emits faster than the UI can absorb makes for long frames. Emit coarse progress, not one item per unit of work.
 pub fn spawn_stream<T, W, F, E>(work: W, mut on_item: F, on_end: E) -> Task
@@ -271,13 +271,13 @@ where
         }),
         end: Box::new(on_end),
     };
-    let (id, mailbox, cancelled) = register(current_surface(), callback);
+    let (id, mailbox, canceled) = register(current_surface(), callback);
 
     let emitter = Emitter::<T> {
         end: Arc::new(WorkerEnd {
             mailbox,
             id,
-            cancelled: Arc::clone(&cancelled),
+            canceled: Arc::clone(&canceled),
         }),
         _item: PhantomData,
     };
@@ -285,7 +285,7 @@ where
 
     Task {
         id,
-        cancelled,
+        canceled,
         _ui_thread_only: PhantomData,
     }
 }
@@ -342,7 +342,7 @@ pub fn drain_tasks() {
             let reopened = PendingTask {
                 callback,
                 surface: task.surface,
-                cancelled: task.cancelled,
+                canceled: task.canceled,
             };
             if reopened.is_live() {
                 TASKS.with(|t| t.borrow_mut().pending.insert(id, reopened));
@@ -356,7 +356,7 @@ pub fn drain_tasks() {
 /// Cancels everything spawned while `surface` was the active one, discarding their callbacks and telling stream workers to stop. A surface's teardown calls this, so work started for it cannot write into the world it left.
 pub fn cancel_tasks_for(surface: SurfaceHandle) {
     // Collected out of the registry before being dropped: a callback's captured state may spawn or cancel tasks from its own `Drop`, which would re-enter this borrow.
-    let cancelled: Vec<PendingTask> = TASKS.with(|t| {
+    let canceled: Vec<PendingTask> = TASKS.with(|t| {
         let mut registry = t.borrow_mut();
         let ids: Vec<TaskId> = registry
             .pending
@@ -366,10 +366,10 @@ pub fn cancel_tasks_for(surface: SurfaceHandle) {
             .collect();
         ids.iter()
             .filter_map(|id| registry.pending.remove(id))
-            .inspect(|task| task.cancelled.store(true, Ordering::Relaxed))
+            .inspect(|task| task.canceled.store(true, Ordering::Relaxed))
             .collect()
     });
-    drop(cancelled);
+    drop(canceled);
 }
 
 /// Stops the worker pool and drops every pending callback. Called before a hot-reload dylib is closed: its threads are parked in, and its callbacks are made of, code that is about to be unmapped.
@@ -380,7 +380,7 @@ pub fn reset_tasks() {
         t.borrow()
             .pending
             .values()
-            .map(|task| Arc::clone(&task.cancelled))
+            .map(|task| Arc::clone(&task.canceled))
             .collect()
     });
     for flag in flags {

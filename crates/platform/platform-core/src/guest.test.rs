@@ -80,7 +80,7 @@ fn host_code_that_panics_answers_with_the_fallback() {
     assert_eq!(shield(None, || Some(3)), Some(3));
 }
 
-/// Calls on several threads at once each get back their own panic, never one a neighbour raised.
+/// Calls on several threads at once each get back their own panic, never one a neighbor raised.
 #[test]
 fn concurrent_calls_each_get_their_own_panic() {
     let handles: Vec<_> = (0..8)

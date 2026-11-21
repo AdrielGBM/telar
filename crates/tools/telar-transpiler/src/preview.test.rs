@@ -362,10 +362,10 @@ fn a_matrix_the_transpiler_cannot_read_is_refused_on_its_header() {
 
 #[test]
 fn an_unknown_option_is_refused_on_the_header_that_wrote_it() {
-    let previews = "[previews \"Forms\" colour:red]\nProse.\n\n[preview \"Default\" widht:360 layout:sideways layout:centered]\ncheckbox\n";
+    let previews = "[previews \"Forms\" color:red]\nProse.\n\n[preview \"Default\" widht:360 layout:sideways layout:centered]\ncheckbox\n";
     let out = transpiled(previews);
     let code = &out.rust_code;
-    let meta = "[previews] has no option `colour`: a preview header takes layout, viewport, bg, mode, locale, dir, tags, matrix, decorator, fixture, surface, animate, snapshot, args";
+    let meta = "[previews] has no option `color`: a preview header takes layout, viewport, bg, mode, locale, dir, tags, matrix, decorator, fixture, surface, animate, snapshot, args";
     assert!(code.contains(meta), "{code}");
     assert_eq!(
         rsx_line_of(&out, meta),
@@ -387,7 +387,7 @@ fn an_option_value_the_transpiler_cannot_read_is_refused() {
     for (option, error) in [
         ("layout", "`layout` needs a value, like `layout:centered`"),
         ("viewport:wide", "`viewport:wide` is not a size"),
-        ("bg:surface", "`bg:surface` is not a colour"),
+        ("bg:surface", "`bg:surface` is not a color"),
         ("dir:up", "`dir:up` is not a direction"),
         (
             "locale:english_UK",
@@ -446,10 +446,10 @@ fn every_entry_line_maps_to_its_header() {
 
 #[test]
 fn a_meta_section_with_no_preview_under_it_is_still_checked() {
-    let previews = "[previews \"Forms\" colour:red]\nProse.\n";
+    let previews = "[previews \"Forms\" color:red]\nProse.\n";
     let out = transpiled(previews);
     assert!(
-        out.rust_code.contains("[previews] has no option `colour`"),
+        out.rust_code.contains("[previews] has no option `color`"),
         "{}",
         out.rust_code
     );

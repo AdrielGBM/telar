@@ -6,7 +6,7 @@ text beneath it and a `span` for its own run.
 
 ```rsx
 col text_case:upper letter_spacing:0.08em          // every label below in capitals
-    text t!("nav.work")                            // written "Work" in the catalogue, shown "WORK"
+    text t!("nav.work")                            // written "Work" in the catalog, shown "WORK"
     text t!("nav.contact") underline:$hovered underline_offset:4
 text "Write to me" underline underline_offset:0.18em underline_thickness:2 underline_color:$theme.accent
 ```
@@ -17,7 +17,7 @@ text "Write to me" underline underline_offset:0.18em underline_thickness:2 under
 | `underline` | bare, `true`/`false`, or a `$`-reading expression | Draws the line. Reading state, it follows a hover or a selection. |
 | `underline_offset:` | pixels, `em` of the text's size, or a fraction of the surface | From the baseline down to the line's top edge, as CSS `text-underline-offset`. |
 | `underline_thickness:` | the same lengths | How thick the line is; never thinner than a device pixel. |
-| `underline_color:` | a colour | The line's colour; the text's own when unset. |
+| `underline_color:` | a color | The line's color; the text's own when unset. |
 
 Without `underline_offset` or `underline_thickness` the line takes the face's own metrics (its `post` table),
 as a browser does for `auto`. In Rust they are `TextCase` and `TextDecoration` on `TextStyle`
@@ -45,9 +45,9 @@ the value.
 
 | Target | Case | Underline |
 | --- | --- | --- |
-| web-dom | `text-transform`, under the element's `lang`. The text is measured cased by the canvas measurer, which is what `layout_parity.test.rs` holds against the browser. | The `text-decoration` longhands, with `text-decoration-skip-ink: none` because no other target lifts the line around a descender. A gradient-filled text's line takes the gradient's first stop: CSS paints a decoration in a colour only. |
+| web-dom | `text-transform`, under the element's `lang`. The text is measured cased by the canvas measurer, which is what `layout_parity.test.rs` holds against the browser. | The `text-decoration` longhands, with `text-decoration-skip-ink: none` because no other target lifts the line around a descender. A gradient-filled text's line takes the gradient's first stop: CSS paints a decoration in a color only. |
 | web canvas, desktop, Android, headless (GPU and software) | The shaper cases the string before shaping it. | Drawn beneath the glyphs from the shaped lines, one stroke per line per run that asks for it, its edges snapped to device pixels. |
-| TUI | The cells show the cased string, measured in the same cells. | The SGR underline attribute on the run's cells. A cell has no offset, thickness or colour of its own to give the line, so those are ignored. |
+| TUI | The cells show the cased string, measured in the same cells. | The SGR underline attribute on the run's cells. A cell has no offset, thickness or color of its own to give the line, so those are ignored. |
 
 ## Limits
 

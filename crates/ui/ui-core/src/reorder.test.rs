@@ -12,7 +12,7 @@ fn strip(count: usize) -> Vec<Rect> {
 }
 
 #[test]
-fn a_slot_turns_at_an_items_centre_not_at_its_edge() {
+fn a_slot_turns_at_an_items_center_not_at_its_edge() {
     let rects = strip(3);
     assert_eq!(insertion_index(&rects, (49.0, 20.0), Axis::Horizontal), 0);
     assert_eq!(insertion_index(&rects, (51.0, 20.0), Axis::Horizontal), 1);

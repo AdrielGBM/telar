@@ -69,7 +69,7 @@ while it is the item carried.
 
 The item only starts the stroke. Once a press on it travels past its threshold, the session holds the stroke
 itself: it hears every move and the release ahead of the widget tree, whichever box the pointer is over, until the
-payload is let go or the drag is cancelled. So the item may go away mid-stroke and the payload is still carried to
+payload is let go or the drag is canceled. So the item may go away mid-stroke and the payload is still carried to
 where it is let go: a row of a list that builds only the rows on screen is dropped once the list scrolls it out of
 view under a held pointer, and a tree's row carried to the far end of the tree is one. `carried_from()` keeps
 naming the box the drag started on, so a widget that builds its items again knows its own payload by a key of its
@@ -269,7 +269,7 @@ or reached by Tab before it is placed.
 ## Scrolling near an edge
 
 While a payload is carried, a scroll area that holds one of the session's areas scrolls when the pointer is
-within 40 px of an edge it can still scroll towards (or a quarter of the area, when that is less), faster the
+within 40 px of an edge it can still scroll toward (or a quarter of the area, when that is less), faster the
 nearer the pointer is to the edge, up to 1200 px a second. The innermost such scroll area scrolls first. It
 runs on the timer clock rather than on animation frames, so it is not shortened by the reduced-motion
 preference, and it stops at the end of the content, when the pointer leaves the edge and when the stroke ends.
@@ -280,7 +280,7 @@ After each step the pointer is measured again against what scrolled under it.
 Letting go drops the payload on the area under the pointer, or tells the item it was let go over none. Escape,
 another button pressed mid-stroke or the window losing focus cancels it: the session is back as it was before
 the press, nothing is dropped, and the scroll and the hold stop. A press that carried nothing yet, one that never
-travelled past its item's threshold, is a click on the item.
+traveled past its item's threshold, is a click on the item.
 
 ## The keyboard
 

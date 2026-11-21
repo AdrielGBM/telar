@@ -1,4 +1,4 @@
-//! The pairs the catalogue draws one colour token on another, and the contrast each owes: the table a theme is checked against, at the regular contrast and at the high contrast a person can ask for.
+//! The pairs the catalog draws one color token on another, and the contrast each owes: the table a theme is checked against, at the regular contrast and at the high contrast a person can ask for.
 
 use std::fmt;
 use std::rc::Rc;
@@ -8,7 +8,7 @@ use geometry_core::{BODY_TEXT_CONTRAST, Color, ENHANCED_TEXT_CONTRAST, NON_TEXT_
 use crate::ThemeTokens;
 use crate::high_contrast::{HIGH_CONTRAST_BOUNDARY, HighContrast};
 
-/// A colour token of [`ThemeTokens`] that the contrast table names.
+/// A color token of [`ThemeTokens`] that the contrast table names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ColorToken {
     Ink,
@@ -101,7 +101,7 @@ impl ContrastUse {
     }
 }
 
-/// One token the catalogue draws on another, and what it draws it as.
+/// One token the catalog draws on another, and what it draws it as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ContrastPair {
     pub drawn: ColorToken,
@@ -113,7 +113,7 @@ const fn pair(drawn: ColorToken, on: ColorToken, used: ContrastUse) -> ContrastP
     ContrastPair { drawn, on, used }
 }
 
-/// Every pair the catalogue draws one token on another. `surface_alt` is seen laid over `surface`.
+/// Every pair the catalog draws one token on another. `surface_alt` is seen laid over `surface`.
 pub const CONTRAST_PAIRS: &[ContrastPair] = {
     use ColorToken::*;
     use ContrastUse::*;
@@ -165,7 +165,7 @@ impl fmt::Display for ContrastShortfall {
     }
 }
 
-/// Every pair of [`CONTRAST_PAIRS`] that `theme` falls short on: as the theme answers it at [`ContrastLevel::Standard`], and as the high-contrast set derived from it answers it at [`ContrastLevel::High`]. Empty for a theme the catalogue reads well in.
+/// Every pair of [`CONTRAST_PAIRS`] that `theme` falls short on: as the theme answers it at [`ContrastLevel::Standard`], and as the high-contrast set derived from it answers it at [`ContrastLevel::High`]. Empty for a theme the catalog reads well in.
 ///
 /// A token that follows the light/dark mode answers for the mode in force where this is called, so a theme with both is checked once in each.
 pub fn contrast_shortfalls<T: ThemeTokens>(theme: T) -> Vec<ContrastShortfall> {

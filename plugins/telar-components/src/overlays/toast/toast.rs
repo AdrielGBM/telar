@@ -32,7 +32,7 @@ pub struct ToastTokens {
     pub pad: Option<f32>,
     /// A notice's width when the toaster names no `toast_width`, at the regular size, scaled with the toaster's text. `None` is 26 ems of the document's text.
     pub width: Option<f32>,
-    /// Width of the stripe in the colour of the notice's tone, at the regular size, scaled with the toaster's own. `None` is [`metrics::gap_xs`](crate::metrics::gap_xs).
+    /// Width of the stripe in the color of the notice's tone, at the regular size, scaled with the toaster's own. `None` is [`metrics::gap_xs`](crate::metrics::gap_xs).
     #[token(or = shared::gap_xs, scaled)]
     pub stripe_width: Option<f32>,
 }
@@ -51,7 +51,7 @@ pub struct ToastAction {
     pub run: Handler,
 }
 
-/// What a notice is about: the colour of its stripe, the word a reader hears before it, and whether it interrupts what a reader is saying.
+/// What a notice is about: the color of its stripe, the word a reader hears before it, and whether it interrupts what a reader is saying.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum ToastTone {
     /// Worth knowing, with nothing to do about it.
@@ -66,7 +66,7 @@ pub enum ToastTone {
 }
 
 impl ToastTone {
-    /// The theme's colour of this intent, which the stripe is drawn in.
+    /// The theme's color of this intent, which the stripe is drawn in.
     pub fn tone(self) -> Tone {
         match self {
             ToastTone::Info => Tone::Info,

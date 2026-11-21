@@ -1,7 +1,7 @@
 # Primary scroll
 
 A surface has at most one **primary scroll**: the scroll that stands for the whole page. A root `ScrollPage`
-is it. Every target keeps the same offset, reveal and sticky behaviour for it; the difference is who moves
+is it. Every target keeps the same offset, reveal and sticky behavior for it; the difference is who moves
 the content.
 
 ```rust
@@ -88,7 +88,7 @@ let top = page.viewport().arrival_margin().top;                          // read
   and not against the bottom one, covers the page from the top down to its own bottom edge; one against the
   bottom edge and not the top covers it from the bottom up. The deepest box along each edge is the margin
   there. A box against both edges (a side panel) or against neither (a bar floating clear of the edge, a
-  centred panel) covers no edge, and neither does a hidden one or one of no size. It follows the layers: a bar
+  centered panel) covers no edge, and neither does a hidden one or one of no size. It follows the layers: a bar
   that grows, hides or comes and goes with an `if` moves the margin with it. Only a layer's own boxes count,
   laid out where layout put them: a bar moved with `translate_*` counts where it was laid out.
 - **Declared.** `ScrollPage::arrival_margin(|| …)` replaces the derived margin, for what the layers do not

@@ -41,7 +41,7 @@ impl FocusMode {
                 ..
             } if self == Self::Standalone && focus::current().is_none() => {
                 if dispatch(event) != EventResult::Handled {
-                    focus::step_towards(modifiers.is_shift);
+                    focus::step_toward(modifiers.is_shift);
                 }
                 EventResult::Handled
             }

@@ -139,7 +139,7 @@ pub struct HardwareRenderer<W: HasWindowHandle + HasDisplayHandle + Send + Sync 
     prev_clear_color: Option<Color>,
     frame_diff: renderer_core::dirty::FrameDiff,
     debug: renderer_core::DebugSettings,
-    // Initialised to `u64::MAX`, so the first frame never matches and always renders.
+    // Initialized to `u64::MAX`, so the first frame never matches and always renders.
     prev_generation: u64,
     // Used by `render_frame` to decide the idle-blit fast path.
     incoming_generation: u64,
@@ -185,7 +185,7 @@ unsafe impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> Send
 
 impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> Drop for HardwareRenderer<W> {
     fn drop(&mut self) {
-        // The caller tearing a window down holds a lifecycle guard across the whole renderer and window drop, serialising it against sibling render threads. Before the device, so the driver can free their GPU memory.
+        // The caller tearing a window down holds a lifecycle guard across the whole renderer and window drop, serializing it against sibling render threads. Before the device, so the driver can free their GPU memory.
         self.layer_resolved_cache.clear();
         // Destroy this window's surface before polling: with a process-shared device wgpu defers surface teardown to the next maintenance, and this window's render thread is already gone, so the VkSurfaceKHR — which keeps the wl_surface alive — would linger on screen until some other window's teardown polls. On a lost device `poll` is a fatal wgpu panic, which while unwinding from an earlier render panic would abort, so it is caught and teardown finishes cleanly.
         self.surface = None;
@@ -211,7 +211,7 @@ pub struct SharedGpu {
 
 pub(crate) static SHARED_GPU: std::sync::OnceLock<SharedGpu> = std::sync::OnceLock::new();
 
-// Keeps a swapchain from being rebuilt while any window is advancing one: the WSI beneath a shared device does not take being driven from several threads at once, and reconfiguring one window's swapchain while a sibling sits inside its acquire loses the device — which is every window at once. A read/write lock rather than a mutex, because acquire and present are meant to run concurrently and only a rebuild excludes them; a mutex serialised every window's presentation behind a dragged window's reconfigure. Taken around each call rather than held across a frame: the acquire path reconfigures on `Lost`, and a read guard still held there would deadlock against the write it needs.
+// Keeps a swapchain from being rebuilt while any window is advancing one: the WSI beneath a shared device does not take being driven from several threads at once, and reconfiguring one window's swapchain while a sibling sits inside its acquire loses the device — which is every window at once. A read/write lock rather than a mutex, because acquire and present are meant to run concurrently and only a rebuild excludes them; a mutex serialized every window's presentation behind a dragged window's reconfigure. Taken around each call rather than held across a frame: the acquire path reconfigures on `Lost`, and a read guard still held there would deadlock against the write it needs.
 static SWAPCHAIN: std::sync::RwLock<()> = std::sync::RwLock::new(());
 
 /// Held while a swapchain is advanced — acquired or presented. Shared: any number of windows at once.
@@ -382,7 +382,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         ))
     }
 
-    /// [`new`](Self::new) without blocking, for targets that cannot park a thread while the GPU initialises.
+    /// [`new`](Self::new) without blocking, for targets that cannot park a thread while the GPU initializes.
     pub async fn new_async(
         window: W,
         cache_path: Option<&std::path::Path>,
@@ -894,7 +894,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         let config = SurfaceConfiguration {
             usage: surface_usage,
             format: self.surface_format,
-            // `Auto` is wgpu's pre-30 behaviour: sRGB for our 8-bit formats, chosen by the backend.
+            // `Auto` is wgpu's pre-30 behavior: sRGB for our 8-bit formats, chosen by the backend.
             color_space: wgpu::SurfaceColorSpace::Auto,
             width,
             height,

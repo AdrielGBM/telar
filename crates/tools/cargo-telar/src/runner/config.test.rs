@@ -236,7 +236,7 @@ fn cargo_manifest(manifest: &str) -> CargoManifest {
 
 /// Cargo's error for a feature `telar` no longer has names no fix, so the check names it: the crate each one became and the prelude line that brings the tags back. Every widget is in every `telar-components` build, so no group the old features stood for is a feature to name.
 #[test]
-fn the_catalogue_features_become_telar_components_with_no_feature() {
+fn the_catalog_features_become_telar_components_with_no_feature() {
     let manifest = cargo_manifest(
         "[package]\nname = \"app\"\n[dependencies]\ntelar = { version = \"0.2\", features = [\"desktop\", \"components-overlays\", \"components-advanced\", \"components-base\"] }\n",
     );
@@ -261,7 +261,7 @@ fn the_catalogue_features_become_telar_components_with_no_feature() {
 }
 
 #[test]
-fn the_whole_catalogue_is_telar_components_and_navigate_is_its_own_crate() {
+fn the_whole_catalog_is_telar_components_and_navigate_is_its_own_crate() {
     let moved = moved_telar_features(
         &cargo_manifest(
             "[package]\nname = \"app\"\n[dependencies]\ntelar = { version = \"0.2\", features = [\"components\", \"navigate\"] }\n",

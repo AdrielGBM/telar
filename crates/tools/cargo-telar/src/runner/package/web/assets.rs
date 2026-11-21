@@ -53,7 +53,7 @@ impl Assets {
     /// The manifest as it will be written.
     pub(crate) fn manifest_json(&self) -> String {
         let mut json = serde_json::to_string_pretty(&self.manifest)
-            .expect("a map of strings always serialises");
+            .expect("a map of strings always serializes");
         json.push('\n');
         json
     }

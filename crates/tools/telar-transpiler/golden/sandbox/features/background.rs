@@ -48,8 +48,8 @@ fn walk_project(out: Emitter<String>) {
         "geometry-core",
     ];
     for name in names {
-        // Cancelling only drops the callback, so a long worker has to notice for itself or it runs to the end unseen.
-        if out.is_cancelled() {
+        // Canceling only drops the callback, so a long worker has to notice for itself or it runs to the end unseen.
+        if out.is_canceled() {
             return;
         }
         std::thread::sleep(Duration::from_millis(140));
@@ -300,7 +300,7 @@ move || vec![scanning.get()]
                     let __col_1 = {
                         let __node_17 = prop_row(PropRowProps::props().name("work").values("Send + 'static").about("Runs on a pooled thread. It may block freely — the pool grows rather than starve.").build())?;
                         let __node_18 = prop_row(PropRowProps::props().name("callback").values("stays here").about("Runs on the UI thread during a later frame, so it may write signals and hold Rc.").build())?;
-                        let __node_19 = prop_row(PropRowProps::props().name("Emitter").values("Send, cloneable").about("A stream's worker handle. Poll is_cancelled() in any loop that runs for a while.").build())?;
+                        let __node_19 = prop_row(PropRowProps::props().name("Emitter").values("Send, cloneable").about("A stream's worker handle. Poll is_canceled() in any loop that runs for a while.").build())?;
                         let __node_20 = prop_row(PropRowProps::props().name("Task").values("!Send").about("Keep it to cancel(); dropping it detaches and the callback still fires.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_17, __node_18, __node_19, __node_20])?
                     };

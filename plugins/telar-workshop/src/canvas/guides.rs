@@ -51,7 +51,7 @@ pub(super) fn grid_lines(extent: f32, scale: f32) -> Vec<GridLine> {
         .collect()
 }
 
-/// One mark of a ruler: how far from the canvas's origin it sits in shown px, and the logical px it labels if it is a labelled one.
+/// One mark of a ruler: how far from the canvas's origin it sits in shown px, and the logical px it labels if it is a labeled one.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Tick {
     pub(super) at: f32,
@@ -203,7 +203,7 @@ pub(super) fn rulers(
                     line(ink),
                 ));
                 if let Some(value) = tick.label {
-                    // Read bottom to top, as a vertical ruler is: turned a quarter anticlockwise about where it starts.
+                    // Read bottom to top, as a vertical ruler is: turned a quarter counterclockwise about where it starts.
                     let turned = Transform::rotate_around(-90.0, 0.0, y - LABEL_INSET);
                     nodes.push(RenderNode::transform_with(
                         turned,

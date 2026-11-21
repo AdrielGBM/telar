@@ -553,7 +553,7 @@ pub(crate) fn warn_if_features_moved(args: &[String]) {
     }
 }
 
-// dpkg reads the maintainer from `DEBFULLNAME`/`DEBEMAIL`, so honour the same pair: cargo stopped emitting `authors` years ago, and refusing every manifest without it would rule out most projects.
+// dpkg reads the maintainer from `DEBFULLNAME`/`DEBEMAIL`, so honor the same pair: cargo stopped emitting `authors` years ago, and refusing every manifest without it would rule out most projects.
 fn maintainer_from_env() -> Option<Maintainer> {
     maintainer_from(
         std::env::var("DEBFULLNAME").ok(),

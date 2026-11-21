@@ -1,10 +1,10 @@
-//! Whether an icon takes the colour around it or keeps its own, decided the Iconify way.
+//! Whether an icon takes the color around it or keeps its own, decided the Iconify way.
 
 use crate::{SetInfo, SourcedIcon};
 
-/// Whether an icon is drawn to take the colour of what surrounds it rather than colours of its own.
+/// Whether an icon is drawn to take the color of what surrounds it rather than colors of its own.
 ///
-/// Iconify's rule: a set that declares `palette: false` is monochrome and one that declares `palette: true` is not, whatever its markup holds, so a brand logo drawn in one colour keeps it. A set that declares neither, such as a folder of an application's own SVGs, is judged by its markup: it is monochrome when it paints in `currentColor`, which is how every monochrome Iconify icon is written.
+/// Iconify's rule: a set that declares `palette: false` is monochrome and one that declares `palette: true` is not, whatever its markup holds, so a brand logo drawn in one color keeps it. A set that declares neither, such as a folder of an application's own SVGs, is judged by its markup: it is monochrome when it paints in `currentColor`, which is how every monochrome Iconify icon is written.
 pub fn is_monochrome(set: Option<&SetInfo>, svg: &str) -> bool {
     match set.and_then(|info| info.palette) {
         Some(palette) => !palette,
@@ -21,7 +21,7 @@ pub fn uses_current_color(svg: &str) -> bool {
 }
 
 impl SourcedIcon {
-    /// Whether this icon takes the colour around it; see [`is_monochrome`].
+    /// Whether this icon takes the color around it; see [`is_monochrome`].
     pub fn monochrome(&self) -> bool {
         is_monochrome(self.set.as_ref(), &self.svg)
     }

@@ -86,7 +86,7 @@ impl<T: Clone + 'static> Transaction<T> {
         self
     }
 
-    /// Called with the restored snapshot on every revert, whoever asked for it — Escape, another button mid-drag, a popover cancelled, the owner going away — once the signal is back. For a gesture that moves more than its own signal and has to put the rest back too. Untracked, like [`on_commit`](Self::on_commit).
+    /// Called with the restored snapshot on every revert, whoever asked for it — Escape, another button mid-drag, a popover canceled, the owner going away — once the signal is back. For a gesture that moves more than its own signal and has to put the rest back too. Untracked, like [`on_commit`](Self::on_commit).
     pub fn on_revert(self, f: impl Fn(&T) + 'static) -> Self {
         let f: RevertListener<T> = Rc::new(f);
         let replaced = self.with_state(|s| s.on_revert.replace(f));

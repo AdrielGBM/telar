@@ -6,11 +6,11 @@ use crate::{IconError, IconId, SetInfo};
 #[derive(Debug, Clone, PartialEq)]
 pub struct SourcedIcon {
     pub svg: String,
-    /// What the set says about itself, its licence included. `None` when the source has nothing to say, such as an SVG folder with no `info.json`.
+    /// What the set says about itself, its license included. `None` when the source has nothing to say, such as an SVG folder with no `info.json`.
     pub set: Option<SetInfo>,
-    /// `true` for the application's own artwork rather than a published set: an [`SvgDir`](crate::SvgDir) set that declares no `info.json`. The licence policy does not judge it.
+    /// `true` for the application's own artwork rather than a published set: an [`SvgDir`](crate::SvgDir) set that declares no `info.json`. The license policy does not judge it.
     pub own: bool,
-    /// Where the SVG was read, a file or a URL, for diagnostics and the licence notice.
+    /// Where the SVG was read, a file or a URL, for diagnostics and the license notice.
     pub origin: String,
 }
 

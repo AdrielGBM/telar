@@ -6,7 +6,7 @@ use crate::{IconError, IconId, IconSource, SetInfo, SourcedIcon};
 
 /// A folder of SVG files, one per icon: `<dir>/<set>/<name>.svg` is the icon `set:name`, so the application's own artwork is named and drawn exactly like a published set's.
 ///
-/// A set is the application's own unless it says otherwise. One that holds third-party artwork says what it is in `<dir>/<set>/info.json`, written like the `info` of an Iconify set — `{ "name": …, "license": { "title": …, "spdx": …, "url": … } }` — and is then judged by the licence policy and listed in the notice like any other set.
+/// A set is the application's own unless it says otherwise. One that holds third-party artwork says what it is in `<dir>/<set>/info.json`, written like the `info` of an Iconify set — `{ "name": …, "license": { "title": …, "spdx": …, "url": … } }` — and is then judged by the license policy and listed in the notice like any other set.
 pub struct SvgDir {
     root: PathBuf,
 }

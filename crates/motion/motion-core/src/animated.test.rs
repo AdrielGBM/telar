@@ -234,15 +234,15 @@ fn a_reversed_eased_tween_takes_its_share_of_the_distance() {
     tick(base);
     let turned = base + Duration::from_millis(40);
     tick(turned);
-    let travelled = a.get();
+    let traveled = a.get();
 
     a.retarget(0.0);
     let (_, settled_after) = run(&a, turned, 400, 1);
-    let expected = (200.0 * travelled).ceil() as u64;
+    let expected = (200.0 * traveled).ceil() as u64;
     let took = settled_after.expect("the reversal settles");
     assert!(
         took.abs_diff(expected) <= 1,
-        "took {took} ms, expected about {expected} ms for {travelled} of the way"
+        "took {took} ms, expected about {expected} ms for {traveled} of the way"
     );
 }
 

@@ -13,7 +13,7 @@ pub trait Word: Sized {
     /// Every word, in the order a control lists them.
     const WORDS: &'static [&'static str];
 
-    /// The word that writes this value, or `None` for one no word names, such as a tone's own colour.
+    /// The word that writes this value, or `None` for one no word names, such as a tone's own color.
     fn word(&self) -> Option<&'static str>;
 
     /// The value `word` writes, if it is a word of this axis.
@@ -58,7 +58,7 @@ mod args {
 
     worded!(ControlSize, Variant, Side);
 
-    // The control chooses among the named tones; a matrix or a stored arg may still hand it a colour.
+    // The control chooses among the named tones; a matrix or a stored arg may still hand it a color.
     impl PreviewArg for Tone {
         const CONTROL: ControlKind = ControlKind::Choice {
             variants: <Tone as Word>::WORDS,

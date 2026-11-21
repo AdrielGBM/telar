@@ -134,7 +134,7 @@ pub(crate) fn blend_shader_mode(blend: BlendMode) -> Option<u32> {
     }
 }
 
-/// The fixed-function state for the modes that need no copy of the target, over premultiplied colour: Screen is `s + d(1 - s)` per channel and Plus is `min(s + d, 1)`, both exact per tiny-skia's equations for them.
+/// The fixed-function state for the modes that need no copy of the target, over premultiplied color: Screen is `s + d(1 - s)` per channel and Plus is `min(s + d, 1)`, both exact per tiny-skia's equations for them.
 fn fixed_function(blend: BlendMode) -> wgpu::BlendState {
     let add = |dst_factor| wgpu::BlendComponent {
         src_factor: wgpu::BlendFactor::One,

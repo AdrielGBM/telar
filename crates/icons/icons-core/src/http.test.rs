@@ -106,7 +106,7 @@ fn a_set_is_asked_for_once_with_every_name_wanted() {
 }
 
 #[test]
-fn the_licence_comes_from_the_collections_endpoint() {
+fn the_license_comes_from_the_collections_endpoint() {
     let api = Api::start();
     let icon = HttpProvider::new(&api.base)
         .icon(&id("mdi:home"))
@@ -129,7 +129,7 @@ fn a_set_the_provider_does_not_have_is_none() {
 }
 
 #[test]
-fn a_licence_the_provider_does_not_have_is_unknown_and_cached() {
+fn a_license_the_provider_does_not_have_is_unknown_and_cached() {
     let api = Api::serving(|path| match path.starts_with("/collections") {
         true => response("404 Not Found", "404"),
         false => answer(path),
@@ -143,7 +143,7 @@ fn a_licence_the_provider_does_not_have_is_unknown_and_cached() {
 }
 
 #[test]
-fn a_licence_lookup_that_fails_with_a_server_error_is_an_error_and_is_retried() {
+fn a_license_lookup_that_fails_with_a_server_error_is_an_error_and_is_retried() {
     let api = Api::failing_once(
         "/collections",
         response("500 Internal Server Error", "boom"),
@@ -157,7 +157,7 @@ fn a_licence_lookup_that_fails_with_a_server_error_is_an_error_and_is_retried() 
 }
 
 #[test]
-fn a_licence_lookup_that_is_not_json_is_an_error_and_is_retried() {
+fn a_license_lookup_that_is_not_json_is_an_error_and_is_retried() {
     let api = Api::failing_once("/collections", response("200 OK", "not json"));
     let provider = HttpProvider::new(&api.base);
     let error = provider.icon(&id("mdi:home")).unwrap_err();

@@ -21,7 +21,7 @@ clipboard = ["dep:arboard"]
 clipboard-wayland = ["clipboard", "arboard/wayland-data-control"]
 # Native file pickers: the XDG portal on Linux, the OS panel elsewhere. The cheapest of the four to drop — a kiosk that opens no files links `rfd` for nothing.
 dialogs = ["dep:rfd"]
-# Linux only: the freedesktop settings portal, which is where colour scheme, contrast, reduced motion and, where the desktop publishes it, the text scale come from there, over `zbus`. Windows and macOS answer through their own system APIs and need no feature.
+# Linux only: the freedesktop settings portal, which is where color scheme, contrast, reduced motion and, where the desktop publishes it, the text scale come from there, over `zbus`. Windows and macOS answer through their own system APIs and need no feature.
 system-theme = ["dep:zbus"]
 
 [dependencies]

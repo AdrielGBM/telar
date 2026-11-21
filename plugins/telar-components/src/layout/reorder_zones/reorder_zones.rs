@@ -250,7 +250,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         self
     }
 
-    /// Told which item a click or Enter opened: a press that never travelled past the drag threshold, or Enter on the focused item. Without it the group takes neither, and Enter stays with whatever is around it.
+    /// Told which item a click or Enter opened: a press that never traveled past the drag threshold, or Enter on the focused item. Without it the group takes neither, and Enter stays with whatever is around it.
     pub fn on_activate(self, on_activate: impl Fn(Slot) + 'static) -> Self {
         self.0.reports.borrow_mut().on_activate = Some(Rc::new(on_activate));
         self
@@ -673,11 +673,9 @@ impl<P: Clone + 'static> Group<P> {
     fn keyed(&self, key: u64, first: usize) -> Option<Slot> {
         let mut zones = self.zones.borrow().clone();
         zones.sort_by_key(|(index, _)| *index != first);
-        zones.iter().find_map(|(index, zone)| {
-            zone.extent
-                .position_of(key)
-                .map(|at| Slot::new(*index, at))
-        })
+        zones
+            .iter()
+            .find_map(|(index, zone)| zone.extent.position_of(key).map(|at| Slot::new(*index, at)))
     }
 
     /// Gives focus to the item that stands at `slot`, once the move that put something there has been built.
@@ -820,7 +818,7 @@ impl<P: Clone + 'static> Group<P> {
 
     /// The box an item of `slot` may be carried in under [`Reach::OwnZone`]: its container, in the space the item is laid out in.
     ///
-    /// Read off the frozen container once a stroke is running: a gap moves the items and grows the live box, which would move the clamped point, which moves the gap, and at the edge the item would swap with its neighbour for ever on a pointer standing still.
+    /// Read off the frozen container once a stroke is running: a gap moves the items and grows the live box, which would move the clamped point, which moves the gap, and at the edge the item would swap with its neighbor for ever on a pointer standing still.
     fn bounds(&self, slot: Slot) -> Rect {
         self.measured(slot.zone)
             .map(|zone| zone.rect)

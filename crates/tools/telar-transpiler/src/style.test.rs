@@ -140,7 +140,7 @@ fn aspect_maps_to_aspect_ratio() {
     );
 }
 
-/// A value the transpiler cannot resolve is the author's own Rust and reaches rustc, which names it against this `.rsx` line through the source map. There used to be a rejection here for anything that was not name-shaped, which is a judgement about Rust made by something that does not parse Rust.
+/// A value the transpiler cannot resolve is the author's own Rust and reaches rustc, which names it against this `.rsx` line through the source map. There used to be a rejection here for anything that was not name-shaped, which is a judgment about Rust made by something that does not parse Rust.
 #[test]
 fn a_name_the_author_has_in_scope_is_carried_through() {
     for value in ["side", "props.pad", "crate::scale::md()", "TRACK_H"] {
@@ -313,7 +313,7 @@ fn a_class_property_reports_its_own_bad_value() {
     assert!(out.contains("in `@card`"), "{out}");
 }
 
-/// A class property nobody recognises used to be dropped on the floor, which is how a renamed key goes on compiling and quietly stops laying the class out. Element attributes have been checked this way since keys were checked at all; classes never were.
+/// A class property nobody recognizes used to be dropped on the floor, which is how a renamed key goes on compiling and quietly stops laying the class out. Element attributes have been checked this way since keys were checked at all; classes never were.
 #[test]
 fn a_class_property_with_an_unknown_key_is_rejected() {
     let section = StyleSection {

@@ -1,4 +1,4 @@
-use telar::testing::{Scoped, centre, named, press, release, route};
+use telar::testing::{Scoped, center, named, press, release, route};
 use telar::{
     AvailableSpace, ComponentList, NamedKey, Toggle, compute_layout, relayout_if_dirty, signal,
 };
@@ -110,7 +110,7 @@ fn a_long_list_is_capped_to_the_window_and_scrolls_to_the_cursor() {
         "the cursor's row is scrolled into the list: {last:?} in {list:?}"
     );
 
-    let (x, y) = centre(last);
+    let (x, y) = center(last);
     route(&mut tree, &press(x, y));
     route(&mut tree, &release(x, y));
     assert_eq!(
@@ -136,7 +136,7 @@ fn a_dropdown_near_the_bottom_opens_above_its_trigger() {
     );
 
     let first = drawn(Role::Option)[0];
-    let (x, y) = centre(first);
+    let (x, y) = center(first);
     route(&mut tree, &press(x, y));
     route(&mut tree, &release(x, y));
     assert_eq!(
@@ -218,7 +218,7 @@ fn every_way_of_closing_a_select_leaves_the_keyboard_on_it() {
 
     route(&mut tree, &named(NamedKey::Enter));
     settle(&tree);
-    let (x, y) = centre(drawn(Role::Option)[2]);
+    let (x, y) = center(drawn(Role::Option)[2]);
     telar::focus::blur_from_pointer(x as f32, y as f32);
     route(&mut tree, &press(x, y));
     route(&mut tree, &release(x, y));

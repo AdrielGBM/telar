@@ -1,4 +1,4 @@
-//! What the user asked every application on the system for: a colour scheme, less motion, more contrast, an ordered list of languages and larger text.
+//! What the user asked every application on the system for: a color scheme, less motion, more contrast, an ordered list of languages and larger text.
 //!
 //! Every field but the text scale can be unknown. A platform that cannot answer says so with `None` (or an empty locale list) rather than guessing, so a consumer can tell "the user wants light" from "nobody said" and keep its own default for the second. The text scale has no such gap: an unset scale and one the platform cannot read both mean text at its designed size, so a platform says [`TextScale::UNSCALED`] for either.
 
@@ -26,7 +26,7 @@ impl ColorScheme {
 
 /// A word that names no [`ColorScheme`].
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("unknown colour scheme `{0}`, expected `light` or `dark`")]
+#[error("unknown color scheme `{0}`, expected `light` or `dark`")]
 pub struct UnknownColorScheme(pub String);
 
 impl std::str::FromStr for ColorScheme {
@@ -194,7 +194,7 @@ fn warn_unread(var: &str, name: &str, error: &LocaleTagError) {
     );
 }
 
-/// The locales a platform reported, most preferred first, as tags. One that is no BCP 47 tag is left out with a warning naming it, since a preference the app cannot read is one it cannot honour, and duplicates keep their first position.
+/// The locales a platform reported, most preferred first, as tags. One that is no BCP 47 tag is left out with a warning naming it, since a preference the app cannot read is one it cannot honor, and duplicates keep their first position.
 pub fn platform_locales<S: AsRef<str>>(reported: impl IntoIterator<Item = S>) -> Vec<LocaleTag> {
     let mut locales: Vec<LocaleTag> = Vec::new();
     for reported in reported {

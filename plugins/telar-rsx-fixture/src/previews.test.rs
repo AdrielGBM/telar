@@ -12,7 +12,7 @@ mod absent {
 }
 
 // Two glob imports of one name are ambiguous where it is used, so without `telar/previews` this compiles only while the fixture exports no `telar_all_previews`; with the feature, the explicit import shadows both globs.
-mod catalogue {
+mod catalog {
     #[allow(unused_imports)]
     pub use super::absent::*;
     #[allow(unused_imports)]
@@ -40,9 +40,9 @@ fn type_id_of<T: 'static>(_: &T) -> TypeId {
 }
 
 #[test]
-fn the_catalogue_is_exported_exactly_when_previews_are_compiled() {
-    let catalogue = catalogue::telar_all_previews();
-    let exported = type_id_of(&catalogue) != TypeId::of::<absent::Absent>();
+fn the_catalog_is_exported_exactly_when_previews_are_compiled() {
+    let catalog = catalog::telar_all_previews();
+    let exported = type_id_of(&catalog) != TypeId::of::<absent::Absent>();
     assert_eq!(exported, PREVIEWS_COMPILED);
 }
 

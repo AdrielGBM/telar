@@ -167,7 +167,7 @@ impl Component for ScrollContent {
 fn bench_scroll_tick(c: &mut Criterion) {
     let mut group = c.benchmark_group("scroll_tick");
     for &items in &[100usize, 1000] {
-        // Current behaviour: a scroll-offset signal change re-runs `content.view()` and the flatten.
+        // Current behavior: a scroll-offset signal change re-runs `content.view()` and the flatten.
         let offset = signal(0.0f32);
         let tree = ComponentList::new(ScrollContent { offset, items });
         let n = tree.commands().len();

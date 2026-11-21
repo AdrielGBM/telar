@@ -44,7 +44,7 @@ fn mark_style(size: ControlSize) -> LayoutStyle {
     LayoutStyle::new().width(side).height(side)
 }
 
-/// A labelled checkbox: a box that fills with the accent and shows a mark while its bound `checked` signal is on; tapping the row toggles it (and fires `on_toggle`). High-level sugar over the primitives (`box` + `on_press` + a reactive fill); lives in `telar-components`, not the kernel, so an app can drop it. `checked` is `Option` so `Props` can derive `Default`: `None` is uncontrolled (the widget owns its own signal), `Some` is caller-bound.
+/// A labeled checkbox: a box that fills with the accent and shows a mark while its bound `checked` signal is on; tapping the row toggles it (and fires `on_toggle`). High-level sugar over the primitives (`box` + `on_press` + a reactive fill); lives in `telar-components`, not the kernel, so an app can drop it. `checked` is `Option` so `Props` can derive `Default`: `None` is uncontrolled (the widget owns its own signal), `Some` is caller-bound.
 #[derive(Props)]
 pub struct CheckboxProps {
     /// Bound checked state. `None` (the default) is uncontrolled — the widget makes its own `signal(false)`.
@@ -121,7 +121,7 @@ pub fn checkbox(props: CheckboxProps) -> Result<Box<dyn LayoutItem>, LayoutError
 
     let toggle_checked = checked;
     let announced = checked;
-    shared::labelled_control(
+    shared::labeled_control(
         size,
         box_item(control),
         label,

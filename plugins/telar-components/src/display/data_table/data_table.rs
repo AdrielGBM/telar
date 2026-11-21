@@ -61,10 +61,7 @@ pub struct TableRow<K> {
 }
 
 impl<K: RowKey> TableRow<K> {
-    pub fn new<C: Into<Arc<str>>>(
-        id: K,
-        cells: impl IntoIterator<Item = C>,
-    ) -> Self {
+    pub fn new<C: Into<Arc<str>>>(id: K, cells: impl IntoIterator<Item = C>) -> Self {
         Self {
             id,
             cells: cells.into_iter().map(Into::into).collect(),
@@ -195,7 +192,10 @@ impl<K: RowKey> Column<K> {
         self
     }
 
-    pub fn compare(mut self, compare: impl Fn(&TableRow<K>, &TableRow<K>) -> Ordering + 'static) -> Self {
+    pub fn compare(
+        mut self,
+        compare: impl Fn(&TableRow<K>, &TableRow<K>) -> Ordering + 'static,
+    ) -> Self {
         self.compare = Some(Rc::new(compare));
         self
     }
@@ -813,7 +813,10 @@ fn header_row<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, La
 }
 
 /// A column's header, named by the column's label alone so a reader does not hear its splitter's name in it too.
-fn header_cell<K: RowKey>(table: &Rc<Table<K>>, index: usize) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn header_cell<K: RowKey>(
+    table: &Rc<Table<K>>,
+    index: usize,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let column = &table.columns[index];
     let size = table.places.size();
     let at = At {
@@ -867,7 +870,7 @@ fn header_cell<K: RowKey>(table: &Rc<Table<K>>, index: usize) -> Result<Box<dyn 
     Ok(box_item(cell))
 }
 
-/// The splitter on the inline-end edge of the header of the column at `index`, whose laid-out box is `laid`: what a drag or a key step resizes the column by. A cancelled drag gives the widths back as they were before it, so a flexible column it took hold of flexes again.
+/// The splitter on the inline-end edge of the header of the column at `index`, whose laid-out box is `laid`: what a drag or a key step resizes the column by. A canceled drag gives the widths back as they were before it, so a flexible column it took hold of flexes again.
 fn column_resizer<K: RowKey>(
     table: &Rc<Table<K>>,
     index: usize,

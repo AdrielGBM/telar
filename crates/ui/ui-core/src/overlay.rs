@@ -135,7 +135,7 @@ pub struct Anchoring {
 }
 
 impl Anchoring {
-    /// No gap, and the alignment `side` reads as: a panel above or below its anchor starts where the anchor starts, one beside it is centred on it.
+    /// No gap, and the alignment `side` reads as: a panel above or below its anchor starts where the anchor starts, one beside it is centered on it.
     pub fn new(anchor: Rect, side: Side, viewport: Rect, direction: Direction) -> Self {
         let align = match side.vertical() {
             true => AnchorAlign::Start,
@@ -215,7 +215,7 @@ impl Anchoring {
             false => cross.min(highest).max(lowest),
             true => cross.max(lowest).min(highest),
         };
-        // A centred panel lands on a half pixel whenever the two differ by an odd size, and a surface at a half pixel has soft edges and softer text.
+        // A centered panel lands on a half pixel whenever the two differ by an odd size, and a surface at a half pixel has soft edges and softer text.
         let (main, cross) = (main.round(), cross.round());
         match vertical {
             true => Rect::new(cross, main, across_size, along),

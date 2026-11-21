@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn neighbouring_boxes_share_a_column() {
+fn neighboring_boxes_share_a_column() {
     let cell = CellSize::default();
     let left = CellRect::of(Rect::new(0.0, 0.0, 37.5, 16.0), cell);
     let right = CellRect::of(Rect::new(37.5, 0.0, 37.5, 16.0), cell);
@@ -67,7 +67,7 @@ fn mapping_moves_a_gradient_with_its_shape() {
 }
 
 #[test]
-fn a_single_stop_is_a_solid_colour() {
+fn a_single_stop_is_a_solid_color() {
     let g = Gradient::radial(Point::new(0.0, 0.0), 10.0, &[(0.5, Color::RED)]);
     assert_eq!(sample(&Paint::Gradient(g), 3.0, 4.0), Color::RED);
 }

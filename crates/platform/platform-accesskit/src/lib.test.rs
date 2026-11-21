@@ -568,7 +568,7 @@ mod from_a_screen {
         Ok(box_item(control))
     }
 
-    /// What the catalogue's `button` is to a reader: a box around its words that is a button and presses.
+    /// What the catalog's `button` is to a reader: a box around its words that is a button and presses.
     fn button(label: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let control = StyledContainer::new(
             LayoutStyle::new().padding_all(8.0),
@@ -580,7 +580,7 @@ mod from_a_screen {
         Ok(box_item(control))
     }
 
-    /// What the catalogue's `text_field` is to a reader: a caption over a framed `Input` that carries the caption as its name.
+    /// What the catalog's `text_field` is to a reader: a caption over a framed `Input` that carries the caption as its name.
     fn text_field(
         caption: &'static str,
         placeholder: &'static str,
@@ -602,7 +602,7 @@ mod from_a_screen {
         Ok(box_item(column))
     }
 
-    /// What the catalogue's `checkbox` is to a reader: a row of a box and its words that is one checkbox, flipped by its own press.
+    /// What the catalog's `checkbox` is to a reader: a row of a box and its words that is one checkbox, flipped by its own press.
     fn checkbox(label: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let checked = Rc::new(Cell::new(false));
         let read = checked.clone();
@@ -622,7 +622,7 @@ mod from_a_screen {
         Ok(box_item(row))
     }
 
-    /// The same screen the document's axe audit runs over (`plugins/telar-components/src/audit.test.rs`), with `ui-core` primitives standing in for the catalogue's button, field and checkbox, so the two targets are held to one fixture.
+    /// The same screen the document's axe audit runs over (`plugins/telar-components/src/audit.test.rs`), with `ui-core` primitives standing in for the catalog's button, field and checkbox, so the two targets are held to one fixture.
     fn screen() -> Result<Box<dyn LayoutItem>, LayoutError> {
         let heading = StyledContainer::new(
             LayoutStyle::new(),
@@ -1406,7 +1406,7 @@ fn a_grid_of_rows_that_say_no_place_counts_them() {
     assert_eq!(update_of(&update, control_id(own(5))).row_index(), Some(1));
 }
 
-/// A list box says how many options it has from what its options say, which a virtualised list builds only some of; a tree whose rows sit at different levels in sets of different sizes leaves each row's set to its level.
+/// A list box says how many options it has from what its options say, which a virtualized list builds only some of; a tree whose rows sit at different levels in sets of different sizes leaves each row's set to its level.
 #[test]
 fn a_set_says_its_size_where_its_items_agree_on_it() {
     let item = |id: u64, role: Role, level: u32, position: u32, size: u32| AccessNode {

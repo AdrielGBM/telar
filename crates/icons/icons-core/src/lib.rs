@@ -1,4 +1,4 @@
-//! Iconify icon sets for Telar: the `set:name` id, the Iconify JSON format, the [`IconSource`] seam an id resolves through, and the licence policy over what was resolved.
+//! Iconify icon sets for Telar: the `set:name` id, the Iconify JSON format, the [`IconSource`] seam an id resolves through, and the license policy over what was resolved.
 //!
 //! Icons are a format here, not a service. An id is resolved against what the application points at — a directory of Iconify JSON sets ([`IconifyDir`]), a folder of its own SVGs ([`SvgDir`]), or an Iconify-compatible HTTP provider it names (`HttpProvider`, behind `http`) — and nothing reaches `api.iconify.design` unless that is the provider configured.
 //!

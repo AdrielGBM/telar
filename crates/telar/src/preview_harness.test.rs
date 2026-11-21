@@ -33,7 +33,7 @@ fn harness_in(own: &OwnProcess) -> (bool, String) {
     (output.status.success(), printed)
 }
 
-fn labelled(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn labeled(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     assert!(
         font_family_available(DECLARED_FAMILY),
         "the face the app config declares was not loaded before the preview was built"
@@ -59,12 +59,7 @@ fn a_preview_with_text_renders_without_an_installed_measurer() {
         "a_preview_with_text_renders_without_an_installed_measurer",
     );
     if own.is_current() {
-        let entry = PreviewEntry::new(
-            "harness--labelled--default",
-            "labelled",
-            "default",
-            labelled,
-        );
+        let entry = PreviewEntry::new("harness--labeled--default", "labeled", "default", labeled);
         let config = AppConfig::default()
             .with_fonts([FontAsset::embedded(DECLARED_FACE).named(DECLARED_FAMILY)]);
         try_run_test(vec![entry], config);

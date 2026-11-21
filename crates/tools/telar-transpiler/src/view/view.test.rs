@@ -1251,7 +1251,7 @@ fn align_is_checked_against_the_set_its_own_tag_has() {
     );
 }
 
-/// Six keys that meant nothing apart become one value, and the three that sat among the colour keys stop reading as properties a box has.
+/// Six keys that meant nothing apart become one value, and the three that sat among the color keys stop reading as properties a box has.
 #[test]
 fn a_gradient_is_a_value_of_fill_and_not_six_keys_of_its_own() {
     let code = crate::transpile_source(
@@ -1392,9 +1392,9 @@ fn a_weight_may_be_any_expression_that_yields_one() {
     }
 }
 
-/// `white` and `black` stop being colours, so the name falls through to what a bare ident means — a `[style]` constant — instead of quietly painting one.
+/// `white` and `black` stop being colors, so the name falls through to what a bare ident means — a `[style]` constant — instead of quietly painting one.
 #[test]
-fn a_named_colour_is_only_transparent_now() {
+fn a_named_color_is_only_transparent_now() {
     let code = crate::transpile_source("[view]\ntext \"x\" color:white\n", "demo", None, None)
         .unwrap()
         .rust_code;
@@ -1451,7 +1451,7 @@ fn a_class_carries_text_properties_to_a_text() {
     assert!(!code.contains("compile_error!"), "{code}");
     assert!(
         code.contains(".with_font_size(22.0)") && code.contains(".with_color("),
-        "the class's size and colour reach the leaf:\n{code}"
+        "the class's size and color reach the leaf:\n{code}"
     );
 }
 
@@ -1488,7 +1488,7 @@ fn a_container_declares_the_text_below_it() {
     assert!(!code.contains("compile_error!"), "{code}");
     assert!(
         code.contains(".declaring(move || Declared::default().with_font_size(11.0).with_color("),
-        "size and colour reach the declaration:\n{code}"
+        "size and color reach the declaration:\n{code}"
     );
     assert!(
         code.contains(".with_raster(Raster::Pixel))"),
@@ -1641,7 +1641,7 @@ fn a_canvas_without_paint_says_so() {
     assert!(code.contains("compile_error!"), "{code}");
 }
 
-/// Axes and features are a four-letter tag and a value each, the value free to read state, and an axis can be animated like a colour.
+/// Axes and features are a four-letter tag and a value each, the value free to read state, and an axis can be animated like a color.
 #[test]
 fn font_settings_are_tags_and_values_that_may_read_state() {
     let src = "[logic]\nlet w = signal(400.0f32);\n[view]\ncol font_features:(tnum, liga 0)\n    text \"Hola\" font_variation:(wght $w, wdth 110) transition(font_variation 300ms)\n";
@@ -1915,7 +1915,7 @@ fn an_origin_pair_takes_keywords_and_reactive_fractions() {
 }
 
 #[test]
-fn without_an_origin_the_pivot_stays_the_centre() {
+fn without_an_origin_the_pivot_stays_the_center() {
     let code = transpiled("scale:2");
     assert!(code.contains("box_transform(__r,"), "{code}");
     assert!(!code.contains("box_transform_about"), "{code}");

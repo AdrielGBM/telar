@@ -5,7 +5,7 @@ use telar::{Key, NamedKey, Reactive, Role};
 use crate::inputs::text_field::text_field::{TextFieldProps, text_field};
 use telar::ControlSize;
 
-const WRAPPED: &str = "Ring twice and leave the parcel with the neighbour at number twelve if nobody answers; the side gate is open until six.";
+const WRAPPED: &str = "Ring twice and leave the parcel with the neighbor at number twelve if nobody answers; the side gate is open until six.";
 
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     vec![

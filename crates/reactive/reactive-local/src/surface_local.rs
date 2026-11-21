@@ -4,7 +4,7 @@
 //!
 //! The cell holds raw pointers, as [`dropless_thread_local!`](crate::dropless_thread_local) requires. The ambient instance is made the first time the slot is reached and freed through [`thread_exit`](crate::thread_exit), so a guest's is gone once its host unloads it; per-surface instances are freed when their `Context` drops.
 //!
-//! Both instances build their contents inside [`detached`](crate::detached), because a slot initialises on first access and that access is somebody's build. Without it a surface's world is adopted by whichever reactive owner happened to be running — see that module.
+//! Both instances build their contents inside [`detached`](crate::detached), because a slot initializes on first access and that access is somebody's build. Without it a surface's world is adopted by whichever reactive owner happened to be running — see that module.
 
 /// Generates a swappable per-surface thread-local plus its `Context`. See the module docs.
 ///

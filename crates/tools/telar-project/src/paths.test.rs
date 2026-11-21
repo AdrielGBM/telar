@@ -3,7 +3,7 @@ use super::*;
 /// `cargo metadata` reports the target directory after it has already applied `CARGO_TARGET_DIR`, so a
 /// packager reading `target_directory` picks up the override without knowing that variable exists.
 #[test]
-fn find_target_dir_honours_cargo_target_dir() {
+fn find_target_dir_honors_cargo_target_dir() {
     let root = find_workspace_root(Path::new(env!("CARGO_MANIFEST_DIR")))
         .expect("this crate is a workspace member");
     let custom = std::env::temp_dir().join(format!(

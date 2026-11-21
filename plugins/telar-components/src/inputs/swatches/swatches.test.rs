@@ -41,7 +41,7 @@ fn build(
     (item, rect)
 }
 
-fn swatch_centre(row: Rect, index: u32) -> (f64, f64) {
+fn swatch_center(row: Rect, index: u32) -> (f64, f64) {
     let hit = DIAMETER.max(shared::MIN_TARGET);
     let step = hit + (shared::gap_sm(ControlSize::Regular) - (hit - DIAMETER)).max(0.0);
     (
@@ -73,7 +73,7 @@ fn pressing_the_third_swatch_selects_index_two_and_reports_it() {
     let seen = Rc::default();
     let (mut item, row) = build(selected, &seen);
 
-    tap(&mut item, swatch_centre(row, 2));
+    tap(&mut item, swatch_center(row, 2));
 
     assert_eq!(selected.peek(), Some(2));
     assert_eq!(*seen.borrow(), vec![2]);
@@ -89,7 +89,7 @@ fn an_unselected_state_stays_unselected_until_pressed() {
     assert_eq!(selected.peek(), None);
     assert!(seen.borrow().is_empty());
 
-    tap(&mut item, swatch_centre(row, 0));
+    tap(&mut item, swatch_center(row, 0));
     assert_eq!(selected.peek(), Some(0));
 }
 
@@ -189,7 +189,7 @@ fn the_selected_swatch_draws_a_thicker_border_than_the_others() {
 }
 
 #[test]
-fn empty_colours_build_an_empty_row() {
+fn empty_colors_build_an_empty_row() {
     crate::test_support::fresh_layout_runtime();
     let item = swatches(SwatchesProps::props().build()).unwrap();
     let _ = item.view();
@@ -329,7 +329,7 @@ fn every_swatch_keeps_the_arrows_the_edges_and_its_activation_keys() {
 }
 
 #[test]
-fn every_swatch_is_colour_content_a_document_keeps_the_colours_of() {
+fn every_swatch_is_color_content_a_document_keeps_the_colors_of() {
     crate::test_support::fresh_layout_runtime();
     let was = telar::testing::set_element_capture(true);
     let tree = telar::testing::scoped(|| {

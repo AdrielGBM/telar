@@ -2,7 +2,7 @@
 //!
 //! An unknown tag reaches rustc as an unresolved function and an unresolved `<Name>Props`, and a tag two crates export as an ambiguous glob import. Both read as complaints about Rust the author never wrote. `cargo telar check`, the `cargo telar dev` loop and the editor all rewrite them through here, so the three cannot word one tag error differently.
 //!
-//! The recogniser reads the generated line back in the shape [`crate::view`] emits it, through the same [`props_type`] and [`glob_import`], so the two cannot drift apart without a test noticing.
+//! The recognizer reads the generated line back in the shape [`crate::view`] emits it, through the same [`props_type`] and [`glob_import`], so the two cannot drift apart without a test noticing.
 
 use telar_project::PreludeEntry;
 use telar_project::naming::to_pascal_case;

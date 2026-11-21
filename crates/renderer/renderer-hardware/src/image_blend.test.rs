@@ -146,7 +146,7 @@ fn a_tile_repeats_the_picture_at_its_scaled_size_from_the_rect_origin() {
     assert_eq!(frame.at(35, 25), BLACK, "nothing past its right edge");
 }
 
-/// A 6×6 frame: 2 px corners in four colours, edges in four more, a black middle.
+/// A 6×6 frame: 2 px corners in four colors, edges in four more, a black middle.
 fn frame_picture() -> Arc<ImageData> {
     let mut pixels = Vec::new();
     for y in 0..6 {
@@ -291,7 +291,7 @@ fn stripes(colors: &[[u8; 4]], across: u32, length: u32, vertical: bool) -> Arc<
     picture(&pixels, width, height)
 }
 
-/// Crossing stripes of colour and alpha, backdrop against layer, so every mode meets dark and light, opaque and translucent, and the edge cases its formula branches on (a zero channel, a channel equal to its alpha) on both sides; `nested` composites into a translucent parent layer, where the backdrop's alpha is below one. Both are pictures rather than filled rects so the two backends start from the same bytes, since a fill rounds to 8 bits slightly differently in each.
+/// Crossing stripes of color and alpha, backdrop against layer, so every mode meets dark and light, opaque and translucent, and the edge cases its formula branches on (a zero channel, a channel equal to its alpha) on both sides; `nested` composites into a translucent parent layer, where the backdrop's alpha is below one. Both are pictures rather than filled rects so the two backends start from the same bytes, since a fill rounds to 8 bits slightly differently in each.
 fn blend_scene(blend: BlendMode, nested: bool) -> Vec<DrawCommand> {
     let backdrop = stripes(
         &[

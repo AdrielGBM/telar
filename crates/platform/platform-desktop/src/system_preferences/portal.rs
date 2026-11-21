@@ -7,7 +7,7 @@ use zbus::zvariant::{OwnedValue, Value};
 
 use super::appearance::{AppearanceSetting, from_settings};
 
-/// The namespace of the colour scheme, contrast and motion keys.
+/// The namespace of the color scheme, contrast and motion keys.
 const APPEARANCE_NAMESPACE: &str = "org.freedesktop.appearance";
 
 /// The namespace GNOME's portal publishes its interface settings under, the text scale among them; another desktop's portal leaves it out.

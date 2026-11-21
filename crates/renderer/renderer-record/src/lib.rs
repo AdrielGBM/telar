@@ -31,7 +31,7 @@ pub struct RecordedFrame {
     pub scale_factor: f32,
     /// The generation the frame was begun with, which changes whenever the commands do.
     pub generation: u64,
-    /// The colour the frame was cleared to, or `None` when it was not cleared.
+    /// The color the frame was cleared to, or `None` when it was not cleared.
     pub clear: Option<Color>,
     /// The commands drawn, in order.
     pub commands: Vec<DrawCommand>,

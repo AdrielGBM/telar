@@ -147,7 +147,7 @@ pub struct CommandPaletteProps {
     /// How large the dialog is drawn: its search field, rows, headings, key caps, padding and, unless it names one, its width, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
-    /// The colour the matched characters are drawn in and the cursor's wash is tinted with. `None` (the default) draws the matches in the theme accent and leaves the theme's wash as it is.
+    /// The color the matched characters are drawn in and the cursor's wash is tinted with. `None` (the default) draws the matches in the theme accent and leaves the theme's wash as it is.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
     /// Amends the paint of the dialog — this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`CommandPaletteTokens`] is the right instrument instead.

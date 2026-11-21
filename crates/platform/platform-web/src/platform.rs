@@ -438,7 +438,7 @@ fn install_listeners(
 
     let viewport: web_sys::EventTarget = dom::window().into();
     listeners.push(listen(&viewport, "resize", true, move |_| {
-        // The turn re-measures and synthesises the events; this only has to wake it.
+        // The turn re-measures and synthesizes the events; this only has to wake it.
         request_frame();
     }));
 
@@ -515,7 +515,7 @@ fn on_pointer(
                 source,
             });
         }
-        // A cancelled pointer never comes back up, so the press is released where it was last seen rather than left held — a finger the browser took for a system gesture must not stick a button down.
+        // A canceled pointer never comes back up, so the press is released where it was last seen rather than left held — a finger the browser took for a system gesture must not stick a button down.
         PointerKind::Cancel => {
             PRESSED.with(|pressed| pressed.set(None));
             let _ = host.release_pointer_capture(event.pointer_id());
@@ -712,7 +712,7 @@ fn focus_is_inside(host: &web_sys::HtmlElement) -> bool {
         .is_some_and(|active| host.contains(Some(active.as_ref())))
 }
 
-/// Captures the pointer once a press has travelled past the tap slop, so a drag that leaves the element keeps arriving — which is what a slider or a resize handle needs.
+/// Captures the pointer once a press has traveled past the tap slop, so a drag that leaves the element keeps arriving — which is what a slider or a resize handle needs.
 ///
 /// Not at the press itself: a captured pointer's `click` goes to the host rather than to what was pressed, so a document's `<a>` would never be activated by the browser, and neither would any other native control.
 fn capture_once_dragging(host: &web_sys::HtmlElement, event: &web_sys::PointerEvent) {

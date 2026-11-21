@@ -1,4 +1,4 @@
-//! Logical rects to cell rects, and what colour a paint is at a point.
+//! Logical rects to cell rects, and what color a paint is at a point.
 
 use geometry_core::{CellSize, Point, Rect, Transform};
 use renderer_core::{Color, Gradient, GradientStop, Paint, ResolvedGradient};
@@ -53,7 +53,7 @@ impl CellRect {
     }
 }
 
-/// The colour a paint takes at a point, in the same space the point is given in.
+/// The color a paint takes at a point, in the same space the point is given in.
 ///
 /// A gradient's stops live in the space its command was emitted in, so the caller hands over a paint whose geometry has already been mapped through the active matrix — which is exact for any affine transform, and the reason this takes a mapped `Paint` rather than a matrix of its own.
 pub fn sample(paint: &Paint, x: f32, y: f32) -> Color {
@@ -117,7 +117,7 @@ pub fn mapped(paint: &Paint, matrix: Transform) -> Paint {
     }
 }
 
-/// The centre of a cell, in logical units — where a paint is sampled for it.
+/// The center of a cell, in logical units — where a paint is sampled for it.
 pub fn cell_center(col: i32, row: i32, cell: CellSize) -> Point {
     Point::new(
         (col as f32 + 0.5) * cell.width(),

@@ -219,7 +219,7 @@ wire_struct!(DroppedData {
 });
 wire_enum!(DragOutcome {
     NotStarted = 0,
-    Cancelled = 1,
+    Canceled = 1,
     Dropped(action) = 2
 });
 wire_struct!(DragIcon {

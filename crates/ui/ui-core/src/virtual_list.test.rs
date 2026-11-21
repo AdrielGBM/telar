@@ -740,7 +740,7 @@ mod fixed {
 
     type Row = (usize, String);
 
-    fn labelled(ids: std::ops::Range<usize>) -> Vec<Row> {
+    fn labeled(ids: std::ops::Range<usize>) -> Vec<Row> {
         ids.map(|id| (id, format!("Row {id}"))).collect()
     }
 
@@ -826,7 +826,7 @@ mod fixed {
 
     #[test]
     fn the_source_runs_once_per_change_of_its_items_not_per_scroll() {
-        let list = Fixed::new(labelled(0..1000));
+        let list = Fixed::new(labeled(0..1000));
         assert_eq!(list.runs.get(), 1);
 
         for step in 1..=50 {
@@ -839,7 +839,7 @@ mod fixed {
             "visible_window(1000, 100, 20, 1000, 2)"
         );
 
-        list.items.set(labelled(5000..6000));
+        list.items.set(labeled(5000..6000));
         relayout_if_dirty();
         assert_eq!(list.runs.get(), 2, "new items ran it once more");
         assert_eq!(
@@ -851,7 +851,7 @@ mod fixed {
 
     #[test]
     fn walking_a_hundred_thousand_rows_a_row_at_a_time_stays_quick() {
-        let list = Fixed::new(labelled(0..100_000));
+        let list = Fixed::new(labeled(0..100_000));
         let start = web_time::Instant::now();
         for step in 1..=300 {
             list.scroll_to(step as f32 * 20.0);

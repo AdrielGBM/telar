@@ -15,7 +15,7 @@ pub const CATALOG_ARTIFACT_FORMAT: u32 = 2;
 
 /// The crate-root module the baked catalog is wired under, and the path every `t!`/markup call site references.
 pub const I18N_MODULE: &str = "__rsx_i18n";
-/// Where generated code reaches the baked catalogue.
+/// Where generated code reaches the baked catalog.
 pub const I18N_CATALOG_PATH: &str = "crate::__rsx_i18n::CATALOG";
 
 /// File name of the generated index, joined onto a package's `.telar/` directory.

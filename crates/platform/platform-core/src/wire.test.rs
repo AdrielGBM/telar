@@ -221,7 +221,7 @@ fn every_event() -> Vec<Event> {
             outcome: DragOutcome::NotStarted,
         },
         Event::DragEnded {
-            outcome: DragOutcome::Cancelled,
+            outcome: DragOutcome::Canceled,
         },
         Event::DragEnded {
             outcome: DragOutcome::Dropped(DropAction::Move),

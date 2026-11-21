@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use telar_project::BuildFlavour;
+use telar_project::BuildFlavor;
 
 use super::transpile_member;
 
@@ -11,7 +11,7 @@ fn package(name: &str) -> PathBuf {
     root
 }
 
-/// The reason the macro cannot produce on its own: left behind with the source's location, for every flavour, so whichever one a build reads can say it.
+/// The reason the macro cannot produce on its own: left behind with the source's location, for every flavor, so whichever one a build reads can say it.
 #[test]
 fn a_refused_source_is_recorded_for_the_macro_to_report() {
     let root = package("refused");
@@ -20,9 +20,9 @@ fn a_refused_source_is_recorded_for_the_macro_to_report() {
 
     assert!(!transpile_member(&root, "test", "0.0.0"));
 
-    for flavour in BuildFlavour::ALL {
-        let failure = telar_project::read_build_failure(&root, flavour)
-            .unwrap_or_else(|| panic!("{flavour:?} left no failure"));
+    for flavor in BuildFlavor::ALL {
+        let failure = telar_project::read_build_failure(&root, flavor)
+            .unwrap_or_else(|| panic!("{flavor:?} left no failure"));
         assert_eq!(
             failure.source.as_ref().map(|source| source.path.as_str()),
             Some("broken.rsx")
@@ -39,7 +39,7 @@ fn a_refused_source_is_recorded_for_the_macro_to_report() {
             "{}",
             failure.message
         );
-        assert!(telar_project::read_build_index(&root, flavour).is_none());
+        assert!(telar_project::read_build_index(&root, flavor).is_none());
     }
 
     let _ = std::fs::remove_dir_all(&root);
@@ -56,9 +56,9 @@ fn a_run_that_succeeds_clears_the_record() {
     std::fs::write(&source, "[view]\ntext \"fine\"\n").unwrap();
     assert!(transpile_member(&root, "test", "0.0.0"));
 
-    for flavour in BuildFlavour::ALL {
-        assert!(telar_project::read_build_failure(&root, flavour).is_none());
-        assert!(telar_project::read_build_index(&root, flavour).is_some());
+    for flavor in BuildFlavor::ALL {
+        assert!(telar_project::read_build_failure(&root, flavor).is_none());
+        assert!(telar_project::read_build_index(&root, flavor).is_some());
     }
 
     let _ = std::fs::remove_dir_all(&root);
@@ -66,15 +66,15 @@ fn a_run_that_succeeds_clears_the_record() {
 
 /// What makes an edited prelude reach the build: every run re-reads `telar.toml`, rewrites the output with the new globs, and records the prelude the macro will compare against the key.
 #[test]
-fn a_changed_prelude_is_transpiled_into_every_flavour() {
+fn a_changed_prelude_is_transpiled_into_every_flavor() {
     let root = package("prelude");
     std::fs::write(root.join("src/home.rsx"), "[view]\ntext \"a\"\n").unwrap();
     let manifest = root.join(telar_project::MANIFEST_FILENAME);
 
     assert!(transpile_member(&root, "test", "0.0.0"));
-    for flavour in BuildFlavour::ALL {
+    for flavor in BuildFlavor::ALL {
         assert!(
-            telar_project::read_build_index(&root, flavour)
+            telar_project::read_build_index(&root, flavor)
                 .unwrap()
                 .prelude
                 .is_empty()
@@ -84,12 +84,12 @@ fn a_changed_prelude_is_transpiled_into_every_flavour() {
     std::fs::write(&manifest, "[telar]\nprelude = [\"telar-components\"]\n").unwrap();
     assert!(transpile_member(&root, "test", "0.0.0"));
     let declared = telar_project::resolve_prelude(&root).unwrap();
-    for flavour in BuildFlavour::ALL {
-        let index = telar_project::read_build_index(&root, flavour).unwrap();
-        assert_eq!(index.prelude, ["telar_components"], "{flavour:?}");
+    for flavor in BuildFlavor::ALL {
+        let index = telar_project::read_build_index(&root, flavor).unwrap();
+        assert_eq!(index.prelude, ["telar_components"], "{flavor:?}");
         assert!(index.was_transpiled_with(&declared));
         let output =
-            std::fs::read_to_string(telar_project::generated_dir(&root, flavour).join("home.rs"))
+            std::fs::read_to_string(telar_project::generated_dir(&root, flavor).join("home.rs"))
                 .unwrap();
         assert!(
             output.contains("#[allow(unused_imports)] use telar_components::*;\n"),
@@ -97,7 +97,7 @@ fn a_changed_prelude_is_transpiled_into_every_flavour() {
         );
         assert!(index.answers_for(
             &root.join("src"),
-            &telar_project::generated_dir(&root, flavour),
+            &telar_project::generated_dir(&root, flavor),
             None,
             &declared,
             "0.0.0"
@@ -119,16 +119,16 @@ fn an_unreadable_prelude_fails_the_run() {
     .unwrap();
 
     assert!(!transpile_member(&root, "test", "0.0.0"));
-    for flavour in BuildFlavour::ALL {
-        assert!(telar_project::read_build_index(&root, flavour).is_none());
+    for flavor in BuildFlavor::ALL {
+        assert!(telar_project::read_build_index(&root, flavor).is_none());
     }
 
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// A library is compiled as a dependency from its Plain output whatever the application's build asked for, and selected from the flavour it asked for, so every flavour is written for it — each with the module tree that wires it, whose modules a library keeps to itself.
+/// A library is compiled as a dependency from its Plain output whatever the application's build asked for, and selected from the flavor it asked for, so every flavor is written for it — each with the module tree that wires it, whose modules a library keeps to itself.
 #[test]
-fn a_library_member_gets_every_flavour_and_its_module_tree() {
+fn a_library_member_gets_every_flavor_and_its_module_tree() {
     let root = package("library");
     std::fs::write(
         root.join(telar_project::MANIFEST_FILENAME),
@@ -139,18 +139,18 @@ fn a_library_member_gets_every_flavour_and_its_module_tree() {
     std::fs::write(root.join("src/card.rsx"), "[view]\ntext \"a\"\n").unwrap();
 
     assert!(transpile_member(&root, "test", "0.0.0"));
-    for flavour in BuildFlavour::ALL {
+    for flavor in BuildFlavor::ALL {
         assert!(
-            telar_project::read_build_index(&root, flavour).is_some(),
-            "{flavour:?}"
+            telar_project::read_build_index(&root, flavor).is_some(),
+            "{flavor:?}"
         );
         let tree = telar_project::ModuleTree::discover(
             &root.join("src"),
-            &telar_project::generated_dir(&root, flavour),
-            flavour.site_file_name(),
+            &telar_project::generated_dir(&root, flavor),
+            flavor.site_file_name(),
             telar_project::ModuleVisibility::Crate,
         );
-        assert_eq!(tree.first_difference(), None, "{flavour:?}");
+        assert_eq!(tree.first_difference(), None, "{flavor:?}");
     }
     let site = std::fs::read_to_string(root.join("src/.telar/modules.rs")).unwrap();
     let _ = std::fs::remove_dir_all(&root);
@@ -168,7 +168,7 @@ fn output_of_a_removed_source_is_swept_and_the_tree_kept() {
     std::fs::create_dir_all(root.join("src/core")).unwrap();
     std::fs::write(root.join("src/core/old.rsx"), "[view]\ntext \"a\"\n").unwrap();
     assert!(transpile_member(&root, "test", "0.0.0"));
-    let generated = telar_project::generated_dir(&root, BuildFlavour::Plain);
+    let generated = telar_project::generated_dir(&root, BuildFlavor::Plain);
     assert!(generated.join("core/old.rs").is_file());
 
     std::fs::rename(root.join("src/core/old.rsx"), root.join("src/core/new.rsx")).unwrap();
@@ -191,7 +191,7 @@ fn a_member_without_markup_that_invokes_the_macro_gets_a_tree() {
     std::fs::write(root.join("src/util.rs"), "").unwrap();
     assert!(transpile_member(&root, "test", "0.0.0"));
     let site = std::fs::read_to_string(root.join("src/.telar/modules.rs")).ok();
-    let index = telar_project::read_build_index(&root, BuildFlavour::Plain);
+    let index = telar_project::read_build_index(&root, BuildFlavor::Plain);
     let _ = std::fs::remove_dir_all(&root);
     assert_eq!(
         site.as_deref(),
@@ -246,10 +246,10 @@ fn a_telar_toml_that_does_not_load_fails_the_member_instead_of_transpiling_with_
 
     assert!(!transpile_member(&root, "test", "0.0.0"));
 
-    for flavour in BuildFlavour::ALL {
+    for flavor in BuildFlavor::ALL {
         assert!(
-            telar_project::read_build_index(&root, flavour).is_none(),
-            "{flavour:?} was transpiled against the default manifest"
+            telar_project::read_build_index(&root, flavor).is_none(),
+            "{flavor:?} was transpiled against the default manifest"
         );
     }
     let _ = std::fs::remove_dir_all(&root);

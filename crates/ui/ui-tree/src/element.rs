@@ -1,5 +1,5 @@
 //!
-//! Off by default: a rasteriser reads none of this, so building it would cost every desktop frame for a reader that doesn't exist; a document backend turns it on before its first frame (and so do the tests that emulate one without a browser).
+//! Off by default: a rasterizer reads none of this, so building it would cost every desktop frame for a reader that doesn't exist; a document backend turns it on before its first frame (and so do the tests that emulate one without a browser).
 
 use std::cell::Cell;
 

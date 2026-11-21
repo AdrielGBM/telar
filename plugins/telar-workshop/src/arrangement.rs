@@ -33,7 +33,7 @@ const END_GROUP: f32 = 220.0;
 /// The narrowest the palette's field is worth drawing at: narrower, it cannot show a project's name beside its icon.
 pub(crate) const FIND_FIELD_COMFORT: f32 = 200.0;
 const BAR_GAP: f32 = 16.0;
-/// The narrowest window whose bar keeps the palette's field centred between its groups, each holding a share as wide as the wider group needs.
+/// The narrowest window whose bar keeps the palette's field centered between its groups, each holding a share as wide as the wider group needs.
 pub(crate) const FIND_FIELD_FROM: f32 =
     2.0 * START_GROUP.max(END_GROUP) + 2.0 * BAR_GAP + FIND_FIELD_COMFORT;
 

@@ -78,7 +78,7 @@ fn backdrop(size: ControlSize) -> LayoutStyle {
         .padding_all(ModalTokens::current().pad(size))
 }
 
-/// A centred dialog over a dimming scrim. While its `control` is open it portals an `Overlay` (a top-layer layer that escapes clipping and blocks clicks behind it) with a translucent scrim and, centred on it, an opaque surface card holding the `title`, its `children` (the dialog body) and a Close affordance; when false it collapses to a 0-size node. Tapping the scrim (or Close) dismisses; tapping the card itself does not. High-level sugar built on the `overlay` primitive; lives in `telar-components`, not the kernel.
+/// A centered dialog over a dimming scrim. While its `control` is open it portals an `Overlay` (a top-layer layer that escapes clipping and blocks clicks behind it) with a translucent scrim and, centered on it, an opaque surface card holding the `title`, its `children` (the dialog body) and a Close affordance; when false it collapses to a 0-size node. Tapping the scrim (or Close) dismisses; tapping the card itself does not. High-level sugar built on the `overlay` primitive; lives in `telar-components`, not the kernel.
 #[derive(Props)]
 #[props(layer)]
 pub struct ModalProps {
@@ -97,7 +97,7 @@ pub struct ModalProps {
     /// The Close affordance's text. `None` (the default) uses the localized `telar_components.close` message, which an application can override in its catalog; `Some` wins over both.
     #[props(some, into, default)]
     pub close_label: Option<Reactive<String>>,
-    /// Dialog surface colour. `None` (the default) is the theme's `surface`. A closure (re-read every frame) so a theme token or `$signal` colour re-colours live, like `button`'s `fill`.
+    /// Dialog surface color. `None` (the default) is the theme's `surface`. A closure (re-read every frame) so a theme token or `$signal` color re-colors live, like `button`'s `fill`.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
     /// Amends the paint of the dialog's card — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`ModalTokens`] is the right instrument instead.
@@ -138,7 +138,7 @@ pub fn modal(props: ModalProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     })
 }
 
-/// Builds the scrim + centred opaque card for the open state: scrim (dims + dismisses) > centred card (title row with Close, then the body). The card swallows its own taps so a click inside it never dismisses.
+/// Builds the scrim + centered opaque card for the open state: scrim (dims + dismisses) > centered card (title row with Close, then the body). The card swallows its own taps so a click inside it never dismisses.
 fn build_open_modal(
     size: ControlSize,
     title: Reactive<String>,

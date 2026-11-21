@@ -5,7 +5,7 @@ use telar::Variant;
 use telar::preview::{
     ArgSpec, ArgValue, ControlKind, PreviewCtx, PreviewEntry, PropDefault, PropField, PropsSchema,
 };
-use telar::testing::{Scoped, centre, key_with, mount, press, release, route, texts};
+use telar::testing::{Scoped, center, key_with, mount, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, Color, ComponentList, DrawCommand, Event, Key, LayoutError,
     LayoutItem, LayoutStyle, LocalApp, ModifiersState, NamedKey, Rect, Role, StyledContainer, Text,
@@ -204,7 +204,7 @@ impl Workshop {
     }
 
     fn press_at(&mut self, rect: Rect) {
-        let (x, y) = centre(rect);
+        let (x, y) = center(rect);
         self.dispatch(press(x, y));
         self.dispatch(release(x, y));
     }
@@ -389,7 +389,7 @@ fn a_ranged_number_is_a_slider() {
 }
 
 #[test]
-fn a_colour_field_sets_its_arg_once_it_reads_as_one() {
+fn a_color_field_sets_its_arg_once_it_reads_as_one() {
     let mut workshop = Workshop::open(entries(), BADGE);
     workshop.retype(Role::TextInput, "tint", "#00ff00");
     assert!(workshop.draws("tint=#00ff00"));

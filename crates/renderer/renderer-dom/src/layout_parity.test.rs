@@ -389,7 +389,7 @@ fn a_column_stacks_by_its_gap() {
 #[wasm_bindgen_test]
 fn alignment_puts_a_short_box_where_it_says() {
     parity(
-        "centred and spaced",
+        "centered and spaced",
         Direction::Ltr,
         surface(
             LayoutStyle::new()

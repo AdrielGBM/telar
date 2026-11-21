@@ -1,4 +1,4 @@
-//! The axes every component is drawn along, one type each for every component that has them: [`Variant`], how emphatic it is, and [`Tone`], what it means, for one that carries a colour; [`ControlSize`], how large it is, for one with metrics of its own.
+//! The axes every component is drawn along, one type each for every component that has them: [`Variant`], how emphatic it is, and [`Tone`], what it means, for one that carries a color; [`ControlSize`], how large it is, for one with metrics of its own.
 //!
 //! They belong to the theme's vocabulary because a tone is the theme's token of its intent and a size is read off the theme's spacing unit and icon size. Each value has one word, which a `.rsx` writes bare (`size:small`, `variant:ghost`, `tone:danger`) and which is its text form as a preview arg; the facade's `kw` module names them.
 
@@ -7,17 +7,17 @@ use reactive_core::{IntoReading, Reactive};
 
 use crate::use_theme_tokens;
 
-/// How a component carries its colour, from the most emphatic to the least. Any variant goes with any [`Tone`].
+/// How a component carries its color, from the most emphatic to the least. Any variant goes with any [`Tone`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Variant {
-    /// Filled with the colour, its label in an ink that reads on it: what a view leads with.
+    /// Filled with the color, its label in an ink that reads on it: what a view leads with.
     #[default]
     Solid,
-    /// A wash of the colour behind a label in the colour: what matters without leading.
+    /// A wash of the color behind a label in the color: what matters without leading.
     Soft,
-    /// Framed in the colour, with the label in it.
+    /// Framed in the color, with the label in it.
     Outline,
-    /// No surface until a pointer rests on it, the label alone carrying the colour: a toolbar's action.
+    /// No surface until a pointer rests on it, the label alone carrying the color: a toolbar's action.
     Ghost,
 }
 
@@ -28,7 +28,7 @@ pub enum Variant {
 /// - **A control** (a button, an icon button, a field's box) is its icon with a spacing unit either side, both multiplied by [`scale`](Self::scale): 24, 32 and 40 px from small to large. The smallest is already the smallest pointer target, so nothing a pointer operates is grown past what it draws; a theme whose units would draw one below it is held at it.
 /// - **A tag** moves half as far: half a control's height plus one spacing unit, 20, 24 and 28 px, and never below the smallest target where it answers the pointer, as a filter or round an action, so a small one is 24 there.
 /// - **The gaps and padding** are the theme's spacing steps multiplied by [`scale`](Self::scale).
-/// - **The text** steps by [`text_scale`](Self::text_scale), less than the box round it, since type below about 12 px stops reading and a line is centred in its control rather than padding it.
+/// - **The text** steps by [`text_scale`](Self::text_scale), less than the box round it, since type below about 12 px stops reading and a line is centered in its control rather than padding it.
 /// - **Corners** do not scale: a smaller control is smaller, not flatter.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum ControlSize {
@@ -61,15 +61,15 @@ impl ControlSize {
     }
 }
 
-/// What a component's colour says: the theme's token of that intent, so a theme restyles every tone it defines, or a colour no tone names. Every variant and every state is worked out from it, with an ink that reads on its own fill in light and dark.
+/// What a component's color says: the theme's token of that intent, so a theme restyles every tone it defines, or a color no tone names. Every variant and every state is worked out from it, with an ink that reads on its own fill in light and dark.
 ///
-/// A colour converts into one, so `tone:` takes `$theme.brand` or `#ff8800` as well as a name.
+/// A color converts into one, so `tone:` takes `$theme.brand` or `#ff8800` as well as a name.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Tone {
-    /// The theme's primary: the application's own colour.
+    /// The theme's primary: the application's own color.
     #[default]
     Accent,
-    /// No intent of its own, in the theme's muted grey: a count, a plain category.
+    /// No intent of its own, in the theme's muted gray: a count, a plain category.
     Neutral,
     /// Worth knowing, with nothing to do about it.
     Info,
@@ -79,14 +79,14 @@ pub enum Tone {
     Warning,
     /// Failed, destructive or wrong: the theme's `error`.
     Danger,
-    /// The ink of the place the component sits in, whatever colour that is: a key cap in a menu row, a tag on a dark banner. The one tone a component resolves against where it paints rather than against the theme.
+    /// The ink of the place the component sits in, whatever color that is: a key cap in a menu row, a tag on a dark banner. The one tone a component resolves against where it paints rather than against the theme.
     Ink,
-    /// A colour of the caller's. A component follows one worked out from the theme or a signal through its `tone` prop, which is a `Reactive<Tone>`. `transparent` is transparent.
+    /// A color of the caller's. A component follows one worked out from the theme or a signal through its `tone` prop, which is a `Reactive<Tone>`. `transparent` is transparent.
     Color(Color),
 }
 
 impl Tone {
-    /// The colour for this tone where the component paints: the theme's, the caller's, or `ink`, the ink of the place it sits in, read now and subscribing the caller to the theme.
+    /// The color for this tone where the component paints: the theme's, the caller's, or `ink`, the ink of the place it sits in, read now and subscribing the caller to the theme.
     pub fn color(&self, ink: Color) -> Color {
         let theme = use_theme_tokens();
         match self {
@@ -108,7 +108,7 @@ impl From<Color> for Tone {
     }
 }
 
-/// A colour handed to a `tone` prop is the tone of that colour, and one worked out from the theme or a signal is followed as it changes.
+/// A color handed to a `tone` prop is the tone of that color, and one worked out from the theme or a signal is followed as it changes.
 impl IntoReading<Tone> for Color {
     fn into_reading(self) -> Reactive<Tone> {
         Reactive::Const(Tone::Color(self))

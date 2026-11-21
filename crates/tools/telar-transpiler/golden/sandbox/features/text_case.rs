@@ -23,7 +23,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
     let hovered = signal(false);
 
     let __col_0 = {
-        let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Case & underline").desc("text_case shows a text in capitals, small letters or capitalized words without rewriting it: every target measures the string it shows, and a reader still reads what was written. underline draws a line under the glyphs, placed from the font unless its offset, thickness and colour say otherwise.").build())?;
+        let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Case & underline").desc("text_case shows a text in capitals, small letters or capitalized words without rewriting it: every target measures the string it shows, and a reader still reads what was written. underline draws a line under the glyphs, placed from the font unless its offset, thickness and color say otherwise.").build())?;
         let __node_1 = {
             let __recipe_children = Children::new(
                 {
@@ -82,7 +82,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                 }
                 }
             );
-            example(ExampleProps::props().title("Case — written once in the catalogue, shown as the design asks").children(__recipe_children).build())?
+            example(ExampleProps::props().title("Case — written once in the catalog, shown as the design asks").children(__recipe_children).build())?
         };
         let __node_4 = {
             let __recipe_children = Children::new(
@@ -170,7 +170,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                     let __col_1 = {
                         let __text_9 = {
                             Text::declaring(
-                                || "Web (document) writes text-transform and the text-decoration longhands, so the page keeps the written text; the canvas, GPU and software targets case the string before shaping and draw the line beneath the glyphs, snapped to the pixel grid; the terminal shows the cased string and underlines the cells, with no offset, thickness or colour of its own. A field (input) always shows the case it was typed in.".to_string(),
+                                || "Web (document) writes text-transform and the text-decoration longhands, so the page keeps the written text; the canvas, GPU and software targets case the string before shaping and draw the line beneath the glyphs, snapped to the pixel grid; the terminal shows the cased string and underlines the cells, with no offset, thickness or color of its own. A field (input) always shows the case it was typed in.".to_string(),
                                 LayoutStyle::new(),
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
@@ -193,7 +193,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                         let __node_10 = prop_row(PropRowProps::props().name("underline").values("flag · true · false · $state").about("Draws the line; reading state, it follows a hover or a selection.").build())?;
                         let __node_11 = prop_row(PropRowProps::props().name("underline_offset").values("px · em · sw/sh").about("From the baseline down to the line's top edge, as text-underline-offset.").build())?;
                         let __node_12 = prop_row(PropRowProps::props().name("underline_thickness").values("px · em · sw/sh").about("How thick the line is; never thinner than a device pixel.").build())?;
-                        let __node_13 = prop_row(PropRowProps::props().name("underline_color").values("color").about("The line's colour; the text's own when unset.").build())?;
+                        let __node_13 = prop_row(PropRowProps::props().name("underline_color").values("color").about("The line's color; the text's own when unset.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_9, __node_10, __node_11, __node_12, __node_13])?
                     };
                     __children.push(box_item(__col_2));

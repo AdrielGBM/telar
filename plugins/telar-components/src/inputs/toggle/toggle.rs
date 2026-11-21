@@ -141,7 +141,7 @@ pub(crate) fn switch_track(
     .styled_by(move || track_box(size())))
 }
 
-/// A labelled switch: a pill track whose knob sits at the start (off) or the end (on) and whose track fills with the accent while on; tapping the row toggles its bound `checked` signal (and fires `on_toggle`). High-level sugar over the primitives (`box` + `on_press` + a reactive fill + a `translate`); lives in `telar-components`, not the kernel. `checked` is `Option` so `Props` can derive `Default`: `None` is uncontrolled (the widget owns its own signal), `Some` is caller-bound.
+/// A labeled switch: a pill track whose knob sits at the start (off) or the end (on) and whose track fills with the accent while on; tapping the row toggles its bound `checked` signal (and fires `on_toggle`). High-level sugar over the primitives (`box` + `on_press` + a reactive fill + a `translate`); lives in `telar-components`, not the kernel. `checked` is `Option` so `Props` can derive `Default`: `None` is uncontrolled (the widget owns its own signal), `Some` is caller-bound.
 #[derive(Props)]
 pub struct ToggleProps {
     /// Bound on/off state. `None` (the default) is uncontrolled — the widget makes its own `signal(false)`.
@@ -184,7 +184,7 @@ pub fn toggle(props: ToggleProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 
     let toggle_on = checked;
     let announced = checked;
-    shared::labelled_control(
+    shared::labeled_control(
         size,
         box_item(track),
         label,

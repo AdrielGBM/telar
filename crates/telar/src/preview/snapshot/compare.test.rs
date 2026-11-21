@@ -47,7 +47,7 @@ fn pixels_past_the_channel_tolerance_count_against_the_cap() {
     let unchanged = &diff.diff.data()[4..8];
     assert_eq!(
         unchanged[0], unchanged[1],
-        "a matching pixel is shown faded to grey"
+        "a matching pixel is shown faded to gray"
     );
     assert!(unchanged[0] > 200);
 }

@@ -44,7 +44,7 @@ fn what_was_moving_keeps_moving_and_slows_down() {
         advance(&fling, start, 2, Duration::from_millis(16));
         offset.peek()
     };
-    assert!(after_two > 0.0, "it should have travelled: {after_two}");
+    assert!(after_two > 0.0, "it should have traveled: {after_two}");
 
     let now = advance(
         &fling,
@@ -53,7 +53,7 @@ fn what_was_moving_keeps_moving_and_slows_down() {
         Duration::from_millis(16),
     );
     let later = offset.peek();
-    assert!(later > after_two, "it should still be travelling");
+    assert!(later > after_two, "it should still be traveling");
 
     let first = after_two;
     let second = later - after_two;

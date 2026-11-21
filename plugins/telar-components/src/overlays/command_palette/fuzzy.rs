@@ -15,7 +15,7 @@ const INNER_GAP: i32 = -1;
 pub struct FuzzyMatch {
     /// Higher is a better match. Only comparable between matches of the same query.
     pub score: i32,
-    /// Where the query landed in the text, runs of neighbouring characters merged into one range.
+    /// Where the query landed in the text, runs of neighboring characters merged into one range.
     pub ranges: Vec<Range<usize>>,
 }
 
@@ -125,7 +125,7 @@ fn bonus_at(hay: &[(usize, char)], j: usize) -> i32 {
     }
 }
 
-/// The matched characters as byte ranges of the text, runs of neighbours merged into one.
+/// The matched characters as byte ranges of the text, runs of neighbors merged into one.
 fn byte_ranges(hay: &[(usize, char)], len: usize, matched: &[usize]) -> Vec<Range<usize>> {
     let mut ranges: Vec<Range<usize>> = Vec::new();
     for &j in matched {

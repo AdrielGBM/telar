@@ -3,7 +3,7 @@ use std::cell::Cell;
 use telar::preview::{
     ControlKind, Layout, PreviewCtx, PreviewEntry, PropDefault, PropField, PropsSchema, SourceSpan,
 };
-use telar::testing::{Scoped, centre, key_with, mount, press, release, route, texts};
+use telar::testing::{Scoped, center, key_with, mount, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, Color, ComponentList, Event, Key, LayoutError, LayoutItem,
     LayoutStyle, LocalApp, ModifiersState, Rect, Role, ScrollDelta, StyledContainer, Text,
@@ -189,7 +189,7 @@ impl Docs {
     }
 
     fn press(&mut self, rect: Rect) {
-        let (x, y) = centre(rect);
+        let (x, y) = center(rect);
         self.dispatch(press(x, y));
         self.dispatch(release(x, y));
     }

@@ -90,9 +90,9 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 A pill (a radio, a toggle's track, a progress bar) is fully rounded at whatever size it is laid out, which no
 number can say, so it is not a role: a component rounds it with `metrics::pill(rect)`. The focus ring's offset
 is measured inward: `0` draws the ring on the box's edge in place of its border, more keeps the border and leaves
-a gap. The ring is two bands because no one colour stands out from every fill and every surface: the band in
+a gap. The ring is two bands because no one color stands out from every fill and every surface: the band in
 `focus_ring` fades into a dark fill, where the `focus_ring_inner` hairline between it and the
-fill shows, and on the surface around a control the band shows. A theme that moves either colour keeps the two
+fill shows, and on the surface around a control the band shows. A theme that moves either color keeps the two
 apart. A `[telar] library`'s `$theme` reads every role like any other token.
 
 ## High contrast
@@ -100,18 +100,18 @@ apart. A `[telar] library`'s `$theme` reads every role like any other token.
 Where the person asked for more contrast (`use_high_contrast()` is `Some(true)`: the system's preference, the
 app's override or a surface's own, see [system preferences](system-preferences.md#choosing-high-contrast)),
 `use_theme_tokens()` answers a high-contrast set derived from the theme in force, so a theme needs no second
-variant for it and every catalogue component follows:
+variant for it and every catalog component follows:
 
 | Tokens | Under high contrast |
 | --- | --- |
-| `ink`, `muted`, `primary`, `success`, `warning`, `info`, `error` | the theme's colour, or the first step from it toward black or white that stands 7:1 from `surface` and from `surface_alt` |
-| `on_primary`, `on_error`, `inverse_ink` | the same, 7:1 from the colour they are drawn on |
+| `ink`, `muted`, `primary`, `success`, `warning`, `info`, `error` | the theme's color, or the first step from it toward black or white that stands 7:1 from `surface` and from `surface_alt` |
+| `on_primary`, `on_error`, `inverse_ink` | the same, 7:1 from the color they are drawn on |
 | `control_border`, `focus_ring` | 4.5:1 from what they sit on |
 | `border` | 3:1 from the surfaces |
 | `surface`, `surface_alt`, `inverse_surface`, `focus_ring_inner` | opaque, a translucent one laid over `surface` |
 | `focus_ring_width` | half as wide again |
 
-A colour that already stands far enough apart stays the theme's own, and every other token (metrics, washes, a
+A color that already stands far enough apart stays the theme's own, and every other token (metrics, washes, a
 plugin's own tokens) is the theme's answer. The set is derived on the `ThemeTokens` view: `use_theme::<AppTheme>()`
 and an application's `$theme.field` read the theme as it was written, so an application that draws in its own
 fields and should follow high contrast reads the tokens instead, or registers a variant of its own and picks it
@@ -119,7 +119,7 @@ under `use_high_contrast()`.
 
 ### The contrast table
 
-`CONTRAST_PAIRS` lists every pair the catalogue draws one colour token on another, and what it draws it as: text,
+`CONTRAST_PAIRS` lists every pair the catalog draws one color token on another, and what it draws it as: text,
 held to 4.5:1 and to 7:1 under high contrast, or a control's boundary, held to 3:1 and to 4.5:1. `surface_alt` is
 judged laid over `surface`. `contrast_shortfalls(theme)` checks a theme against it, as it is and as its
 high-contrast set, in the mode in force where it is called, so an application tests its theme once per mode:
@@ -136,7 +136,7 @@ fn both_variants_read_well() {
 }
 ```
 
-theme-core holds the defaults to it, and the catalogue's and the scaffolded app's themes are tested against it in
+theme-core holds the defaults to it, and the catalog's and the scaffolded app's themes are tested against it in
 both modes.
 
 ## The reader's text size
@@ -148,7 +148,7 @@ component sizes from the text around it, a `measure` width or a caption, grows w
 
 ## A component's size
 
-A catalogue component with metrics of its own — a control, a `tag`, a field — takes `size`, a
+A catalog component with metrics of its own — a control, a `tag`, a field — takes `size`, a
 `telar::ControlSize`: `small`, `regular` (the default) or `large`. It scales every length the component
 derives from the theme and steps its text, and it is decided where the component is written:
 
@@ -163,9 +163,9 @@ Nothing inherits a size. A box, a theme or a surface has none to hand down, and 
 `regular` ones is each control saying so. A text-like component (`heading`, `text`) takes no `size`: its size is its
 text's.
 
-## Drawing like the catalogue
+## Drawing like the catalog
 
-`telar_components::metrics` is what the catalogue draws from, public for an application's own controls:
+`telar_components::metrics` is what the catalog draws from, public for an application's own controls:
 `control_height`, `control_pad_x`, `row_height`, `panel_pad`, `popup_offset`, `gap_xs/sm/md/lg/xl`, `spacing`, `icon_size`,
 `icon_pad`, `measure`, the radius roles and `pill`, `border_width(_strong)`, `focus_ring`, `hover_wash`/`held_wash`/
 `pressed_wash`, `hovered_fill`/`pressed_fill`, `thumb_on`, `strong_weight`, `control_text`, `ink_on` and
@@ -174,18 +174,18 @@ theme's `FocusRing`, which a control of an application's own draws on the item i
 `StyledContainer::keyboard_cursor`, the way a list, a tree and a toolbar do; a list or a tree that scrolls wears the
 same ring itself with `LayoutScrollArea::focus_ring` while it has no row for the cursor to rest on. A control of an
 application's own draws its boundary at rest in the theme's `control_border`. Every single-line control is
-`control_height` tall and centres its line in it, so a button, a field, a select, a tab and a stepper stand level
+`control_height` tall and centers its line in it, so a button, a field, a select, a tab and a stepper stand level
 in one row; every row of a list, a menu, a select, a tree or a context menu is `row_height` tall; and a panel that drops
 from a control — a menu's, a select's — stands `popup_offset` away from it, on whichever side it opens.
 
-The rules every catalogue component follows, and a control of an application's own should too:
+The rules every catalog component follows, and a control of an application's own should too:
 
 | Rule | What it says |
 | --- | --- |
 | Widths | A box not sized by what it holds — a field, a slider, a trigger and its list, a tooltip, a dialog, a notice — defaults to `measure(ems)`: `ems` of the document's text at the component's size, so it keeps as many characters to a line at any text size. A token width wins, at the regular size and scaled with the component's. |
-| Frames | A frame that is the control's shape — a checkbox's box, a radio's ring, an off switch's track, an outline button, the ring round a chosen swatch or a thumb — is `border_width_strong`; the frame of a field — a text field's, a select's, a scrub field's — and of an unchosen swatch is `border_width`. Whatever tells a control from the page while it is at rest — a field's frame, an unchecked box, an unselected radio or filter, an off switch, an unchosen swatch — is drawn in `control_border`, which WCAG holds to 3:1, and a selection control takes its own colour once it is on. A decorative hairline — a chip, a key cap, a panel's edge, a divider — is `border_width` in `border`, which nothing has to be seen through and may stay faint. |
-| Thumbs | A knob, a thumb or the ring round one is `thumb_on(fill)` over what it sits on: the theme's `thumb` wherever that stands out from the fill at 3:1, else the ink that reads on it. A toggle's knob, a slider's thumb, a handle and a colour picker's thumbs all take it. |
-| Washes | A pointer resting on a control or a row lays `hover_wash` over it, the selected row or a control held open `held_wash`, a press `pressed_wash`. A filled control cannot take a wash over its own fill, so it darkens instead: `hovered_fill`, `pressed_fill`. A soft surface is its colour at a wash's strength. |
+| Frames | A frame that is the control's shape — a checkbox's box, a radio's ring, an off switch's track, an outline button, the ring round a chosen swatch or a thumb — is `border_width_strong`; the frame of a field — a text field's, a select's, a scrub field's — and of an unchosen swatch is `border_width`. Whatever tells a control from the page while it is at rest — a field's frame, an unchecked box, an unselected radio or filter, an off switch, an unchosen swatch — is drawn in `control_border`, which WCAG holds to 3:1, and a selection control takes its own color once it is on. A decorative hairline — a chip, a key cap, a panel's edge, a divider — is `border_width` in `border`, which nothing has to be seen through and may stay faint. |
+| Thumbs | A knob, a thumb or the ring round one is `thumb_on(fill)` over what it sits on: the theme's `thumb` wherever that stands out from the fill at 3:1, else the ink that reads on it. A toggle's knob, a slider's thumb, a handle and a color picker's thumbs all take it. |
+| Washes | A pointer resting on a control or a row lays `hover_wash` over it, the selected row or a control held open `held_wash`, a press `pressed_wash`. A filled control cannot take a wash over its own fill, so it darkens instead: `hovered_fill`, `pressed_fill`. A soft surface is its color at a wash's strength. |
 | Marks | A caret, a disclosure, a sort, a close, a tick, a magnifying glass, an external link's arrow or a window control is `mark`, strokes sized from `icon_size`, never a text glyph a face may not carry. |
 
 ## A component's own tokens
@@ -308,5 +308,5 @@ binding of the same name wins: with `let small = …` in `[logic]`, `size:small`
 (`size:(ControlSize::Small)`) still works.
 The same word is the arg's text form in a preview matrix, a link and stored state (see [previews](previews.md)).
 A component of your own takes the words by declaring the prop with one of these types, `telar::ControlSize`,
-`telar::Variant`, `telar::Tone` or `telar::Side`, as every catalogue component does. `start` and `end` are the
+`telar::Variant`, `telar::Tone` or `telar::Side`, as every catalog component does. `start` and `end` are the
 leading and trailing sides of a line, so they swap in a right-to-left surface.

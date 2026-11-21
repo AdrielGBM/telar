@@ -71,12 +71,12 @@ pub enum DrawCommand {
         mask: LayerMask,
     },
     PopLayer,
-    /// A marker, like [`PushClip`](Self::PushClip): everything until the matching [`PopElement`](Self::PopElement) belongs to this box. A rasteriser draws nothing for either — the commands between them are already positioned — and pairs one frame's commands with the last's by the box that drew them, so a box that appears shifts nothing drawn after it. What a document backend gets is the structure the flattening would otherwise have thrown away, and the identity that lets it move an element instead of rebuilding it.
+    /// A marker, like [`PushClip`](Self::PushClip): everything until the matching [`PopElement`](Self::PopElement) belongs to this box. A rasterizer draws nothing for either — the commands between them are already positioned — and pairs one frame's commands with the last's by the box that drew them, so a box that appears shifts nothing drawn after it. What a document backend gets is the structure the flattening would otherwise have thrown away, and the identity that lets it move an element instead of rebuilding it.
     PushElement {
         element: Arc<Element>,
     },
     PopElement,
-    /// A marker, like [`PushElement`](Self::PushElement): everything until the matching [`PopSurface`](Self::PopSurface) is the frame of another surface drawn inside this one, whose element ids name its own boxes rather than this surface's. `surface` is the key that surface goes by in the runtime that drew the stream, so whoever reads the boxes inside can read them in their own world. A rasteriser draws nothing for either.
+    /// A marker, like [`PushElement`](Self::PushElement): everything until the matching [`PopSurface`](Self::PopSurface) is the frame of another surface drawn inside this one, whose element ids name its own boxes rather than this surface's. `surface` is the key that surface goes by in the runtime that drew the stream, so whoever reads the boxes inside can read them in their own world. A rasterizer draws nothing for either.
     PushSurface {
         surface: SurfaceKey,
     },

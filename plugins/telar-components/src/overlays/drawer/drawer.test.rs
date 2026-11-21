@@ -247,7 +247,7 @@ fn a_drawer_above_or_below_spans_the_surface_s_width_at_its_top_or_bottom() {
 }
 
 #[test]
-fn a_transparent_panel_is_drawn_transparent_and_an_absent_colour_is_the_surface() {
+fn a_transparent_panel_is_drawn_transparent_and_an_absent_color_is_the_surface() {
     let tree = open_drawer(
         DrawerProps::props()
             .control(signal(true))

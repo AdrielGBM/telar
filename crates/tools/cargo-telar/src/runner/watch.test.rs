@@ -2,7 +2,7 @@ use telar_project::protocol::PREVIEW_ID_VAR;
 
 use super::*;
 
-/// The linker a Nix or direnv shell configures for the host target used to be dropped on the floor: `RUSTFLAGS` was set here to carry a `--cfg`, and Cargo reads rustflags from exactly one tier — so the one loop a developer tunes their linker *for* was the one loop that ignored it. The flavour is a feature now and this loop sets no rustflags at all, which is what keeps the choice already made.
+/// The linker a Nix or direnv shell configures for the host target used to be dropped on the floor: `RUSTFLAGS` was set here to carry a `--cfg`, and Cargo reads rustflags from exactly one tier — so the one loop a developer tunes their linker *for* was the one loop that ignored it. The flavor is a feature now and this loop sets no rustflags at all, which is what keeps the choice already made.
 #[test]
 fn the_hot_build_names_features_and_sets_no_rustflags() {
     assert!(
@@ -159,7 +159,7 @@ fn the_dev_loop_names_no_frontend_of_its_own() {
     );
 }
 
-/// The two halves are swapped into one process, so a dylib built from another feature set or profile is an application the host cannot drive. Only the flags it recognised used to come across, so `-- --all-features` or `-- -r` reached the binary alone.
+/// The two halves are swapped into one process, so a dylib built from another feature set or profile is an application the host cannot drive. Only the flags it recognized used to come across, so `-- --all-features` or `-- -r` reached the binary alone.
 #[test]
 fn the_dylib_is_built_with_every_argument_the_binary_was() {
     let args = [
@@ -351,7 +351,7 @@ fn every_telar_toml_a_member_reads_is_watched_through_its_directory() {
 }
 
 #[test]
-fn a_telar_toml_edit_rebuilds_and_its_neighbours_do_not() {
+fn a_telar_toml_edit_rebuilds_and_its_neighbors_do_not() {
     let watched = WatchSet {
         dirs: vec![PathBuf::from("/w/app/src")],
         manifests: vec![

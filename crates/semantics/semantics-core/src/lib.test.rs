@@ -132,7 +132,7 @@ fn a_box_is_a_group_until_it_says_otherwise() {
     assert_eq!(Semantics::of(Role::Main).role, Role::Main);
     assert!(
         Semantics::group().label.is_none(),
-        "a group says nothing about itself until labelled"
+        "a group says nothing about itself until labeled"
     );
 }
 

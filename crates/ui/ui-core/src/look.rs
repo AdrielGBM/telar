@@ -13,7 +13,7 @@ pub trait Look {
         Color::TRANSPARENT
     }
 
-    /// The colour of the frame.
+    /// The color of the frame.
     fn frame(&self, _around: Color) -> Color {
         Color::TRANSPARENT
     }

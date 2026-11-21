@@ -1,4 +1,4 @@
-//! The catalogue's previews written in Rust, compiled only under `telar/previews`.
+//! The catalog's previews written in Rust, compiled only under `telar/previews`.
 
 #[path = "../layout/accordion/accordion.preview.rs"]
 mod accordion;

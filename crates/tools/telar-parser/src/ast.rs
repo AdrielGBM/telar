@@ -207,7 +207,7 @@ pub struct Element {
 pub enum Value {
     /// A bare flag (`ghost`): the attribute asserts itself and carries no text.
     Flag,
-    /// A Rust expression (`12`, `#3d78fa`, `$sig`, `f(x)`, `(a + b)`), read to the next space at delimiter depth 0 — so a call with arguments, or a parenthesised expression holding spaces, still reads whole.
+    /// A Rust expression (`12`, `#3d78fa`, `$sig`, `f(x)`, `(a + b)`), read to the next space at delimiter depth 0 — so a call with arguments, or a parenthesized expression holding spaces, still reads whole.
     Expr(String),
     /// A string literal (`"Save"` or `r"…"`), de-quoted, with the escapes of the former already interpreted. Its own kind because it is *interpolating* sugar: `"Hola {name}"` expands to a `format!`, so the text is a template rather than an expression to splice.
     Quoted(String),
@@ -275,7 +275,7 @@ pub struct ForBlock {
     pub iterable: String,
     pub key_expr: Option<String>,
     pub gap_expr: Option<String>,
-    /// The `virtual` clause: build only the rows the enclosing scroll viewport shows, instead of every row up front. Opt-in and explicit, because virtualising needs an enclosing `scroll` and a statement of how tall the rows are — neither is something to infer from a loop that did not ask.
+    /// The `virtual` clause: build only the rows the enclosing scroll viewport shows, instead of every row up front. Opt-in and explicit, because virtualizing needs an enclosing `scroll` and a statement of how tall the rows are — neither is something to infer from a loop that did not ask.
     pub virtual_clause: Option<VirtualClause>,
     pub body: Vec<ViewNode>,
     /// 1-based `.rsx` line of the `for` header, used to map generated code back to source.
@@ -314,7 +314,7 @@ fn undelimited(expr: &str) -> &str {
 
 /// Whether `text` opens a closure written out in place, in either spelling Rust accepts.
 ///
-/// Public because the transpiler asks it of a bare string it is about to wrap: a predicate that recognised
+/// Public because the transpiler asks it of a bare string it is about to wrap: a predicate that recognized
 /// only `|…|` there wrapped a `move |…|` a second time, and `move || { move || f() }` builds a closure that
 /// returns a closure and never calls `f`. Nothing rejects that — it is what the handler is now — so the
 /// button simply stopped answering. One predicate, so the two cannot drift again.

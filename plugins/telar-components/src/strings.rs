@@ -1,4 +1,4 @@
-//! The text the catalogue draws itself, in the locales it ships, and the one way a widget asks for it.
+//! The text the catalog draws itself, in the locales it ships, and the one way a widget asks for it.
 
 use telar::i18n::{Catalog, Entry, Message, Part, locale_tag, translate_with_override};
 

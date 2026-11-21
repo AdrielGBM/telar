@@ -1,6 +1,6 @@
 //! Titled, closable window chrome with an optional resize grip.
 //!
-//! It lived in `ui-core` while that crate was the only place a full-surface root could be assembled, and it never belonged there: it is `Text` plus two `StyledContainer`s plus a closure over `track_layout` — a composed widget using nothing the primitive layer has that the catalogue lacks. "Titled closable window chrome" is a catalogue entry, not a layout primitive.
+//! It lived in `ui-core` while that crate was the only place a full-surface root could be assembled, and it never belonged there: it is `Text` plus two `StyledContainer`s plus a closure over `track_layout` — a composed widget using nothing the primitive layer has that the catalog lacks. "Titled closable window chrome" is a catalog entry, not a layout primitive.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -21,7 +21,7 @@ use telar::ControlSize;
 
 /// Which window-management controls a frame draws, beside the close button it always has.
 ///
-/// Off by default: a layer-shell panel has no top-level window to minimize, and drawing a control that does nothing is worse than not drawing it. A windowed backend turns on what its platform can honour.
+/// Off by default: a layer-shell panel has no top-level window to minimize, and drawing a control that does nothing is worse than not drawing it. A windowed backend turns on what its platform can honor.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct WindowControls {
     /// The title strip is the window's title bar, as [`title_bar`](crate::title_bar) makes one: dragging it asks the platform for an interactive move, and double-clicking it maximizes or restores the window where `maximize` is on too.
@@ -32,7 +32,7 @@ pub struct WindowControls {
 
 /// How one window frame is painted: its card, its title strip, its controls and its resize grip.
 ///
-/// The backend that opens a surface supplies it, since a layer-shell panel over a translucent desktop and an application window want different chrome under one theme. Every field left `None` follows the theme role named beside it, and colours are read each time the frame paints, so the frame restyles on a theme or mode switch without being rebuilt. The builder methods take a plain [`Color`], a signal or a [`Reactive::of`] derivation alike.
+/// The backend that opens a surface supplies it, since a layer-shell panel over a translucent desktop and an application window want different chrome under one theme. Every field left `None` follows the theme role named beside it, and colors are read each time the frame paints, so the frame restyles on a theme or mode switch without being rebuilt. The builder methods take a plain [`Color`], a signal or a [`Reactive::of`] derivation alike.
 #[derive(Clone, Default)]
 pub struct SurfaceFrameStyle {
     /// The card behind the strip and the body. `None` is the theme's `surface`.
@@ -47,12 +47,12 @@ pub struct SurfaceFrameStyle {
     pub radius: Option<f32>,
     /// The controls beside close. Default is none.
     pub controls: WindowControls,
-    /// The inset around `body`, in logical px. `None` is [`metrics::gap_lg`](crate::metrics::gap_lg) at the frame's size; an application window whose content owns the whole area below the title strip passes `Some(0.0)`, and would otherwise get a border of background colour it never asked for.
+    /// The inset around `body`, in logical px. `None` is [`metrics::gap_lg`](crate::metrics::gap_lg) at the frame's size; an application window whose content owns the whole area below the title strip passes `Some(0.0)`, and would otherwise get a border of background color it never asked for.
     pub body_inset: Option<f32>,
     /// Fill behind minimize/maximize under the pointer, and behind close — often the louder of the two, since closing is the one control that cannot be undone. `None` is the theme's hover wash for both.
     pub control_hover: Option<Reactive<Color>>,
     pub close_hover: Option<Reactive<Color>>,
-    /// The glyph's colour while the pointer is over the control, for a hover fill the resting glyph colour cannot be read against. `None` keeps the glyph as it is.
+    /// The glyph's color while the pointer is over the control, for a hover fill the resting glyph color cannot be read against. `None` keeps the glyph as it is.
     pub control_hover_glyph: Option<Reactive<Color>>,
     pub close_hover_glyph: Option<Reactive<Color>>,
     /// Amends the paint of the card — the frame's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token is the right instrument instead.
@@ -87,7 +87,7 @@ type DeferredRect = Rc<RefCell<Option<RwSignal<Rect>>>>;
 
 /// A resize grip for the bottom-right corner of a frame, reporting the size the *surface* should become.
 ///
-/// The surface grows by the distance the pointer travelled from where it pressed the grip, measured in surface space and against the card's size when the drag took hold, so the corner neither jumps to the cursor nor drifts as the card resizes under the gesture.
+/// The surface grows by the distance the pointer traveled from where it pressed the grip, measured in surface space and against the card's size when the drag took hold, so the corner neither jumps to the cursor nor drifts as the card resizes under the gesture.
 fn resize_grip(
     size: ControlSize,
     color: Option<Reactive<Color>>,

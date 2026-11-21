@@ -6,7 +6,7 @@ use telar::{Children, Container, Handler, LayoutError, LayoutItem, LayoutStyle, 
 #[derive(Clone, Debug)]
 struct Track;
 
-/// A labelled slider.
+/// A labeled slider.
 ///
 /// Drag the thumb to set it.
 #[derive(Props)]
@@ -40,7 +40,7 @@ fn the_struct_is_named_and_documented() {
     assert_eq!(schema().name, "SliderProps");
     assert_eq!(
         schema().doc,
-        "A labelled slider.\n\nDrag the thumb to set it."
+        "A labeled slider.\n\nDrag the thumb to set it."
     );
     assert!(
         std::ptr::eq(schema(), schema()),

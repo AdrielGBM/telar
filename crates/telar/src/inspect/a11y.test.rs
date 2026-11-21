@@ -12,7 +12,7 @@ type Built = Result<Box<dyn LayoutItem>, LayoutError>;
 const INK: Color = Color::BLACK;
 const PAPER: Color = Color::WHITE;
 /// 3.04:1 on white: enough for large text and not for body text.
-const GREY: Color = Color::rgb(148.0 / 255.0, 148.0 / 255.0, 148.0 / 255.0);
+const GRAY: Color = Color::rgb(148.0 / 255.0, 148.0 / 255.0, 148.0 / 255.0);
 
 fn label(text: &'static str, size: f32, color: Color) -> Box<dyn LayoutItem> {
     box_item(
@@ -87,14 +87,14 @@ fn a_control_that_draws_no_words_is_unnamed() {
     fn icon_only(_: &PreviewCtx) -> Built {
         column(vec![button(None, 40.0, 40.0)])
     }
-    fn labelled(_: &PreviewCtx) -> Built {
+    fn labeled(_: &PreviewCtx) -> Built {
         column(vec![button(Some("Save"), 40.0, 40.0)])
     }
     fn named_by_the_app(_: &PreviewCtx) -> Built {
         column(vec![button(None, 40.0, 40.0).a11y_label(|| "Save")])
     }
     assert_eq!(found(&report(icon_only), Rule::UnnamedControl), 1);
-    assert_eq!(found(&report(labelled), Rule::UnnamedControl), 0);
+    assert_eq!(found(&report(labeled), Rule::UnnamedControl), 0);
     assert_eq!(found(&report(named_by_the_app), Rule::UnnamedControl), 0);
 }
 
@@ -160,10 +160,10 @@ fn a_picture_needs_a_name_or_to_be_hidden() {
 #[test]
 fn faint_body_text_fails_contrast_where_the_same_ink_passes_as_large_text() {
     fn faint_body(_: &PreviewCtx) -> Built {
-        column(vec![label("Fine print", 14.0, GREY)])
+        column(vec![label("Fine print", 14.0, GRAY)])
     }
     fn faint_large(_: &PreviewCtx) -> Built {
-        column(vec![label("Heading", 24.0, GREY)])
+        column(vec![label("Heading", 24.0, GRAY)])
     }
     fn dark_body(_: &PreviewCtx) -> Built {
         column(vec![label("Body", 14.0, INK)])
@@ -185,18 +185,18 @@ fn contrast_is_measured_against_the_fill_behind_the_text() {
             vec![label("Inverted", 14.0, PAPER)],
         )?)])
     }
-    fn grey_on_a_translucent_veil(_: &PreviewCtx) -> Built {
+    fn gray_on_a_translucent_veil(_: &PreviewCtx) -> Built {
         column(vec![box_item(StyledContainer::new(
             LayoutStyle::new().padding_all(8.0),
             |_| RectStyle::default().with_fill(Color::rgba(0.0, 0.0, 0.0, 0.5)),
-            vec![label("Veiled", 24.0, GREY)],
+            vec![label("Veiled", 24.0, GRAY)],
         )?)])
     }
     assert_eq!(found(&report(light_on_dark), Rule::Contrast), 0);
     assert_eq!(
-        found(&report(grey_on_a_translucent_veil), Rule::Contrast),
+        found(&report(gray_on_a_translucent_veil), Rule::Contrast),
         1,
-        "grey on white darkened by half no longer reaches 3:1"
+        "gray on white darkened by half no longer reaches 3:1"
     );
 }
 
@@ -319,7 +319,7 @@ fn ignoring_a_rule_drops_its_findings_and_keeps_the_rest() {
     fn both(_: &PreviewCtx) -> Built {
         column(vec![
             button(None, 40.0, 40.0),
-            label("Fine print", 14.0, GREY),
+            label("Fine print", 14.0, GRAY),
         ])
     }
     let ignored = report_of(
@@ -789,7 +789,7 @@ fn findings_of_the_frame_and_of_focus_read_in_the_order_of_the_rules() {
     fn both(_: &PreviewCtx) -> Built {
         column(vec![
             ringed(|_| RectStyle::default().with_border(Border::uniform(INK, 1.0))),
-            label("Fine print", 14.0, GREY),
+            label("Fine print", 14.0, GRAY),
             button(None, 40.0, 40.0),
         ])
     }

@@ -26,7 +26,7 @@ fn every_spelling_is_emitted_as_the_role_it_parses_to() {
     }
 }
 
-/// What a call may say is exactly the spellings whose role the runtime lets a call lay over an item, so the build never refuses a role the runtime would honour nor emits one it would ignore.
+/// What a call may say is exactly the spellings whose role the runtime lets a call lay over an item, so the build never refuses a role the runtime would honor nor emits one it would ignore.
 #[test]
 fn a_call_is_offered_exactly_the_roles_the_runtime_lets_it_say() {
     let annotatable: Vec<(&str, &str)> = role_values()

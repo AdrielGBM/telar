@@ -9,7 +9,7 @@ use telar::{
 use super::*;
 use crate::test_support::find_text;
 
-// Returns the field and its absolute box rect. Valid only when `label` is empty: a labelled field's outer node is the wrapping column, offset above the box by the caption row.
+// Returns the field and its absolute box rect. Valid only when `label` is empty: a labeled field's outer node is the wrapping column, offset above the box by the caption row.
 fn laid_out_field(props: TextFieldProps) -> (Box<dyn LayoutItem>, telar::Rect) {
     crate::test_support::fresh_layout_runtime();
     lay_out_field(props)
@@ -523,7 +523,7 @@ mod multiline {
     }
 
     #[test]
-    fn an_unlabelled_area_is_called_by_its_placeholder() {
+    fn an_unlabeled_area_is_called_by_its_placeholder() {
         let mounted = Mounted::new(TextFieldProps::props().placeholder("Describe the bug"));
         assert_eq!(mounted.area().name, "Describe the bug");
     }
@@ -657,12 +657,14 @@ fn a_paste_hook_decides_what_a_field_of_either_kind_inserts() {
             TextFieldProps::props()
                 .value(value)
                 .multiline(multiline)
-                .on_paste(Rc::new(move |request: PasteRequest| match request.pasted.strip_prefix("app:") {
-                    Some(_) => {
-                        value.set("taken".to_string());
-                        PasteAnswer::HandledByApp
+                .on_paste(Rc::new(move |request: PasteRequest| {
+                    match request.pasted.strip_prefix("app:") {
+                        Some(_) => {
+                            value.set("taken".to_string());
+                            PasteAnswer::HandledByApp
+                        }
+                        None => PasteAnswer::Insert(request.pasted.to_uppercase()),
                     }
-                    None => PasteAnswer::Insert(request.pasted.to_uppercase()),
                 }))
                 .build(),
         );
@@ -709,6 +711,9 @@ fn a_paste_hook_is_told_the_field_s_text_and_where_the_paste_lands() {
         tree.on_event(&Event::Paste { text: "x".into() });
         let (text, selection) = heard.borrow().clone().expect("the hook was asked");
         assert_eq!(text, "hello", "multiline: {multiline}");
-        assert!(selection.is_empty(), "a caret is an empty range, multiline: {multiline}");
+        assert!(
+            selection.is_empty(),
+            "a caret is an empty range, multiline: {multiline}"
+        );
     }
 }

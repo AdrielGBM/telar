@@ -220,7 +220,7 @@ fn a_toggle_held_on_wears_the_theme_s_held_wash() {
     let tree = mounted(
         IconButtonProps::props()
             .icon("lucide:star")
-            .label("Favourite")
+            .label("Favorite")
             .pressed(true)
             .build(),
     );
@@ -233,7 +233,7 @@ fn a_toggle_held_on_wears_the_theme_s_held_wash() {
 /// `@class` and the `style` prop amend the finished paint, so they reach the hovered square as well as the resting one.
 #[test]
 fn a_style_amendment_reshapes_every_state() {
-    use telar::testing::{centre, moved, route};
+    use telar::testing::{center, moved, route};
 
     let flat: SurfaceAmendment = Rc::new(|s: RectStyle| s.with_radius(BorderRadius::all(0.0)));
     let mut tree = mounted(
@@ -244,7 +244,7 @@ fn a_style_amendment_reshapes_every_state() {
             .build(),
     );
     assert_eq!(square(&tree).radius, BorderRadius::all(0.0));
-    let (x, y) = centre(crate::test_support::drawn(Role::Button)[0]);
+    let (x, y) = center(crate::test_support::drawn(Role::Button)[0]);
     route(&mut tree, &moved(x, y));
     let hovered = square(&tree);
     assert_eq!(
@@ -327,7 +327,7 @@ fn the_square_under_the_tooltip_builds_again_as_a_working_button() {
 }
 
 /// Lays `item` out alone in the middle of a 200×80 window, with room around it for a pointer to land past its edges.
-fn centred(item: Box<dyn LayoutItem>) -> ComponentList {
+fn centered(item: Box<dyn LayoutItem>) -> ComponentList {
     let root = Container::new(
         LayoutStyle::row()
             .width(200.0)
@@ -351,7 +351,7 @@ fn centred(item: Box<dyn LayoutItem>) -> ComponentList {
 fn sized(size: ControlSize, run: telar::Handler) -> ComponentList {
     crate::test_support::fresh_layout_runtime();
     focus::clear();
-    centred(
+    centered(
         icon_button(
             IconButtonProps::props()
                 .icon("lucide:x")

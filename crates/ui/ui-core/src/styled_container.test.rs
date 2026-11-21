@@ -33,7 +33,7 @@ fn box_transform_scale_pivots_on_center() {
         width: 100.0,
         height: 100.0,
     };
-    // scale_around(2, 2, 50, 50) pins the centre, so e = f = 50 - 2*50 = -50.
+    // scale_around(2, 2, 50, 50) pins the center, so e = f = 50 - 2*50 = -50.
     assert_eq!(
         box_transform(r, 0.0, 2.0, 2.0, 0.0, 0.0).unwrap(),
         Transform::scale_around(2.0, 2.0, 50.0, 50.0)
@@ -56,7 +56,7 @@ fn box_transform_translate_offsets_origin() {
 use crate::container::Container;
 use crate::context::{compute_layout, track_layout};
 
-/// The three halves a control is made of, asserted together because that is the whole reason they are one call: Tab reaches it, Enter fires it, and it says what it is. Nine catalogue components had none of the three while compiling and looking correct, which is what a split API buys you.
+/// The three halves a control is made of, asserted together because that is the whole reason they are one call: Tab reaches it, Enter fires it, and it says what it is. Nine catalog components had none of the three while compiling and looking correct, which is what a split API buys you.
 #[test]
 fn a_control_joins_the_tab_order_answers_enter_and_says_what_it_is() {
     use std::cell::Cell;
@@ -272,7 +272,7 @@ fn release(x: f64, y: f64, source: PointerSource) -> Event {
 
 /// **A strip is draggable even where the thing under the pointer is pressable.** A row of tabs that can be clicked *and* dragged into another order is the ordinary shape of a reorderable list, and the press was standing the parent's drag down the instant a child took it — so the threshold was never reached and the strip could only be dragged by its gaps.
 ///
-/// What the child takes is the tap. The stroke is still the box's, and the child's own tap is cancelled by its slop once the stroke has committed to being a drag.
+/// What the child takes is the tap. The stroke is still the box's, and the child's own tap is canceled by its slop once the stroke has committed to being a drag.
 #[test]
 fn a_child_that_takes_the_press_does_not_take_the_drag_with_it() {
     reset_layout_runtime();
@@ -437,7 +437,7 @@ fn on_hover_fires_on_enter_and_leave() {
 
 /// The wheel is targeted by where it happened, not by a hover the box had to have seen first — so the very first wheel over a box lands, and one over a sibling never does.
 #[test]
-fn on_scroll_targets_by_position_and_normalises_lines() {
+fn on_scroll_targets_by_position_and_normalizes_lines() {
     let seen: Rc<Cell<(f32, f32)>> = Rc::new(Cell::new((0.0, 0.0)));
     let sink = seen.clone();
     reset_layout_runtime();
@@ -1760,7 +1760,7 @@ fn a_captured_box_carries_the_css_it_asked_for() {
     }
 }
 
-// A rasteriser diffs one frame against the last by the boxes that drew them, so the box is named; what it asked layout for is read by nobody there, so it is not built.
+// A rasterizer diffs one frame against the last by the boxes that drew them, so the box is named; what it asked layout for is read by nobody there, so it is not built.
 #[test]
 fn a_box_only_names_itself_while_capture_is_off() {
     reset_layout_runtime();
@@ -2696,7 +2696,7 @@ fn strictly_inside(inner: Rect, outer: Rect) -> bool {
         && inner.y + inner.height < outer.y + outer.height
 }
 
-/// The band alone vanishes on a control filled with the ring's colour, so a hairline in a second colour stands between the band and the fill.
+/// The band alone vanishes on a control filled with the ring's color, so a hairline in a second color stands between the band and the fill.
 #[test]
 fn the_default_ring_is_the_theme_s_band_on_the_box_s_edge_over_a_hairline_inside_it() {
     set_theme(Ring {
@@ -2787,7 +2787,7 @@ fn a_keyboard_cursor_draws_the_focus_ring_while_it_answers_one() {
     assert_eq!(
         rects[1].1.border,
         Some(Border::uniform(RING_INNER, 1.0).as_focus_ring()),
-        "a cursor in a colour of its own keeps the theme's hairline"
+        "a cursor in a color of its own keeps the theme's hairline"
     );
 }
 

@@ -224,7 +224,7 @@ writes `index.html` as the page that sends a reader to theirs:
   in the history. The script is the rule written once in JavaScript and shared with the Cloudflare Pages
   worker below; a test runs both against `negotiate_locale` itself.
 - **Without scripts**, a `<noscript>` refresh goes to the base locale's root, and the page lists a link to
-  every locale's root, labelled with that root's title in its own language.
+  every locale's root, labeled with that root's title in its own language.
 - **For a crawler**, it carries `<link rel="alternate" hreflang>` to every locale's root, `x-default` to the
   base locale's, and, with an `origin`, a canonical link to the base locale's root.
 

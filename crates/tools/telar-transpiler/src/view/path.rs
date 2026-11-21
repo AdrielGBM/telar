@@ -141,7 +141,7 @@ impl ViewGen<'_> {
         size
     }
 
-    /// Builds the `PathStyle { … }` literal from `fill`/`stroke`/`stroke_width`/`fill_rule` attributes, with `stroke_calls` chained onto the stroke. Colours reuse `color_expr` (theme token / `#hex` / `$signal`), matching `box fill:`.
+    /// Builds the `PathStyle { … }` literal from `fill`/`stroke`/`stroke_width`/`fill_rule` attributes, with `stroke_calls` chained onto the stroke. Colors reuse `color_expr` (theme token / `#hex` / `$signal`), matching `box fill:`.
     fn path_style_expr(&self, el: &Element, stroke_calls: &str) -> String {
         let fill = el
             .attributes
@@ -571,7 +571,7 @@ enum Segment {
 }
 
 impl EllipticalArc {
-    /// The arc as cubic Béziers of at most a quarter turn each, worked out from its centre as SVG's implementation notes do: a zero radius draws a straight line and an arc that ends where it starts draws nothing, and radii too small to reach the endpoint are scaled up until they do.
+    /// The arc as cubic Béziers of at most a quarter turn each, worked out from its center as SVG's implementation notes do: a zero radius draws a straight line and an arc that ends where it starts draws nothing, and radii too small to reach the endpoint are scaled up until they do.
     fn segments(&self) -> Vec<Segment> {
         use std::f64::consts::{FRAC_PI_2, TAU};
         let (x1, y1) = (f64::from(self.from.0), f64::from(self.from.1));
@@ -600,7 +600,7 @@ impl EllipticalArc {
         };
         let coef = side * (spare / spread).max(0.0).sqrt();
         let (cxp, cyp) = (coef * rx * y1p / ry, -coef * ry * x1p / rx);
-        let centre = (
+        let center = (
             cos * cxp - sin * cyp + (x1 + x2) / 2.0,
             sin * cxp + cos * cyp + (y1 + y2) / 2.0,
         );
@@ -618,8 +618,8 @@ impl EllipticalArc {
         let handle = 4.0 / 3.0 * (step / 4.0).tan();
         let on_ellipse = |ux: f64, uy: f64| {
             (
-                (centre.0 + rx * cos * ux - ry * sin * uy) as f32,
-                (centre.1 + rx * sin * ux + ry * cos * uy) as f32,
+                (center.0 + rx * cos * ux - ry * sin * uy) as f32,
+                (center.1 + rx * sin * ux + ry * cos * uy) as f32,
             )
         };
         (0..count)

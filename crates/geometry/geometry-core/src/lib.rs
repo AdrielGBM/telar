@@ -1,4 +1,4 @@
-//! The plain geometric values every other crate speaks in: points, rects, sizes, colours, corner radii and affine transforms, and an index of rects by the bands of a page they cross.
+//! The plain geometric values every other crate speaks in: points, rects, sizes, colors, corner radii and affine transforms, and an index of rects by the bands of a page they cross.
 //!
 //! Deliberately dependency-free, so layout, rendering and the widget tree can all name the same types without any of them depending on each other.
 

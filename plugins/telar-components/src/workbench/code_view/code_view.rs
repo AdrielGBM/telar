@@ -1,4 +1,4 @@
-//! [`code_view`]: read-only source in the token colours its caller worked out, with line numbers, marked lines and a copy button.
+//! [`code_view`]: read-only source in the token colors its caller worked out, with line numbers, marked lines and a copy button.
 
 use std::cell::RefCell;
 use std::ops::Range;
@@ -41,7 +41,7 @@ fn pad(size: ControlSize) -> f32 {
     CodeViewTokens::current().pad(size)
 }
 
-/// What a run of source is, as far as its colour goes. The caller decides which runs are which; nothing here parses a language.
+/// What a run of source is, as far as its color goes. The caller decides which runs are which; nothing here parses a language.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum TokenKind {
     #[default]
@@ -74,7 +74,7 @@ impl CodeSpan {
 /// What [`CodeViewProps::token_style`] restyles a kind of token with.
 pub type TokenStyler = Rc<dyn Fn(TokenKind) -> Declared>;
 
-/// Source shown as it is written, in a monospace face, with the runs its caller marked in their token colours: the source of a preview, a docs snippet, the excerpt a build error points into.
+/// Source shown as it is written, in a monospace face, with the runs its caller marked in their token colors: the source of a preview, a docs snippet, the excerpt a build error points into.
 ///
 /// It reads nothing itself: [`spans`](Self::spans) carries whatever a lexer, a compiler's diagnostics or a hand-written table said about the text. Lines never wrap; a long one scrolls sideways. The block grows to fit every line, and scrolls the rest when a caller places a `max_height:` on it.
 #[derive(Props)]
@@ -116,7 +116,7 @@ pub struct CodeViewProps {
     pub style: Option<SurfaceAmendment>,
 }
 
-/// The theme's colour for each kind of token, read from the tokens every theme answers.
+/// The theme's color for each kind of token, read from the tokens every theme answers.
 fn theme_token_style(kind: TokenKind) -> Declared {
     let tokens = telar::use_theme_tokens();
     match kind {
@@ -198,7 +198,7 @@ fn code_text(size: ControlSize, inherited: TextStyle) -> TextStyle {
         .with_text_wrap(TextWrap::NoWrap)
 }
 
-/// Read-only source with token colours, line numbers, marked lines and a copy button.
+/// Read-only source with token colors, line numbers, marked lines and a copy button.
 pub fn code_view(props: CodeViewProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let CodeViewProps {
         code,

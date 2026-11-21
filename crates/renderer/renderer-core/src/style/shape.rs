@@ -21,7 +21,7 @@ pub trait ShapeStyle: Sized {
     }
 }
 
-/// What a frame is for, which a document needs to tell a reader's forced colours: a frame follows their text colour, and the ring that shows where the keyboard is follows their highlight. Every other target draws both alike.
+/// What a frame is for, which a document needs to tell a reader's forced colors: a frame follows their text color, and the ring that shows where the keyboard is follows their highlight. Every other target draws both alike.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum BorderKind {
     /// A box's own frame.

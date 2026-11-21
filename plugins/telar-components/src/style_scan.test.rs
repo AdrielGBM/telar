@@ -1,4 +1,4 @@
-//! Holds the catalogue to its rule: every length, corner, border, colour and weight a component draws comes from a theme role, the control size, or the component's own `XTokens` — through `shared`'s helpers — and never from a number written in the component.
+//! Holds the catalog to its rule: every length, corner, border, color and weight a component draws comes from a theme role, the control size, or the component's own `XTokens` — through `shared`'s helpers — and never from a number written in the component.
 //!
 //! The scan reads every non-test source file of the crate (`previews/` is demo content and is left out) and fails on anything that breaks the rule, naming the file and the kind. There is no allowance: a value no role or token can say belongs in a new role or in the component's tokens, not in an exception.
 //!
@@ -7,7 +7,7 @@
 //! - `radius-literal`: `BorderRadius::all(4.0)`. Read a role: `radius_control`, `radius_surface`, `radius_dialog`, `radius_item`.
 //! - `pill-by-hand`: `BorderRadius::all(size / 2.0)`. Use `pill(rect)` or `pill_radius(side)`.
 //! - `radius-factor`: `radius() * 3.0`, `radius_md() * 2.0`. A primitive scaled by a factor of the component's own is a role nobody named; read the role.
-//! - `colour-literal`: `Color::rgb(…)`, `Color::rgba(…)`, `Color::from_hex(…)` and the other constructors, written with numbers or a string. Read a theme colour (`inverse_surface`, `overlay`, `thumb`, …). A constructor fed values the code worked out — a colour-model conversion, a hex the user typed — draws no colour of its own, and is not one.
+//! - `color-literal`: `Color::rgb(…)`, `Color::rgba(…)`, `Color::from_hex(…)` and the other constructors, written with numbers or a string. Read a theme color (`inverse_surface`, `overlay`, `thumb`, …). A constructor fed values the code worked out — a color-model conversion, a hex the user typed — draws no color of its own, and is not one.
 //! - `fixed-paint`: `with_fill(Color::WHITE)`, `Border::uniform(Color::BLACK, …)`: a named constant painted as a surface or a frame. `Color::TRANSPARENT` is no paint, and is allowed.
 //! - `spacing-literal`: `padding_*(10.0)`, `gap(8.0)`, `margin_*(4.0)`. Use `gap_*`, `control_pad_x`, `panel_pad`, `spacing`.
 //! - `size-literal`: `width(180.0)`, `height(32.0)`, `min_*`/`max_*` the same. Use `control_height`, `row_height`, `icon_size`, or a token.
@@ -50,7 +50,7 @@ const SIZES: &[&str] = &[
     "max_height",
 ];
 
-const COLOUR_CONSTRUCTORS: &[&str] = &[
+const COLOR_CONSTRUCTORS: &[&str] = &[
     "Color::rgb(",
     "Color::rgba(",
     "Color::from_rgb_u8(",
@@ -98,7 +98,7 @@ fn collect_sources(src: &Path, dir: &Path, files: &mut Vec<String>) {
     }
 }
 
-/// `source` with comments and the contents of string and character literals blanked out, so a doc comment quoting `gap(8.0)`, or a label that reads like code, is not an offence.
+/// `source` with comments and the contents of string and character literals blanked out, so a doc comment quoting `gap(8.0)`, or a label that reads like code, is not an offense.
 fn without_comments(source: &str) -> String {
     let chars: Vec<char> = source.chars().collect();
     let mut out = String::with_capacity(source.len());
@@ -220,13 +220,13 @@ fn count(text: &str) -> BTreeMap<&'static str, usize> {
             }
         }
     }
-    for constructor in COLOUR_CONSTRUCTORS {
+    for constructor in COLOR_CONSTRUCTORS {
         for (at, _) in text.match_indices(constructor) {
             let written = arguments(text, at + constructor.len() - 1)
                 .iter()
                 .all(|arg| arg.starts_with('"') || number(arg));
             if written {
-                add("colour-literal");
+                add("color-literal");
             }
         }
     }
@@ -318,7 +318,7 @@ fn the_scan_sees_each_kind_and_skips_comments_and_zero() {
         ("radius-literal", 1),
         ("pill-by-hand", 1),
         ("radius-factor", 1),
-        ("colour-literal", 2),
+        ("color-literal", 2),
         ("fixed-paint", 1),
         ("border-literal", 1),
         ("spacing-literal", 2),

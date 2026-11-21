@@ -80,7 +80,7 @@ fn key_hash<K: Hash>(key: &K) -> u64 {
 ///
 /// One type rather than one per backend because the backends had drifted into opposite policies for the same content — the GPU side evicting by frame age with no size cap at all, the CPU side by byte budget with no notion of age — and because four of the GPU caches were hand-rolled reimplementations of the same map-plus-eviction-queue, each with its own handling of entries re-touched since they were queued. What varies between caches is the [`Policy`] and how a value is weighed, which is why both are arguments rather than types.
 ///
-/// The budget is honoured to within one byte per resident entry: the underlying `clru` counts entry *count* alongside weight when deciding whether a value fits. On the smallest budget here that is a fraction of a percent, and it errs toward holding less than asked rather than more.
+/// The budget is honored to within one byte per resident entry: the underlying `clru` counts entry *count* alongside weight when deciding whether a value fits. On the smallest budget here that is a fraction of a percent, and it errs toward holding less than asked rather than more.
 pub struct Cache<K, V> {
     entries: CLruCache<K, Tracked<V>, FxBuildHasher, Scale<V>>,
     admission: Option<CLruCache<u64, (), FxBuildHasher>>,
@@ -221,7 +221,7 @@ impl<K: Eq + Hash, V> Cache<K, V> {
         self.entries.capacity()
     }
 
-    /// What this cache is holding, labelled `name`.
+    /// What this cache is holding, labeled `name`.
     pub fn stat(&self, name: &'static str) -> CacheStat {
         CacheStat {
             name,

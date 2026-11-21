@@ -62,7 +62,7 @@ telar-workshop = { workspace = true, optional = true }
 
 serde = { workspace = true }
 
-# Only `main.rs` initialises a subscriber, and there is no `main.rs` on wasm — left unconditional, this pulled a terminal log formatter, `ansi` included, into every page build.
+# Only `main.rs` initializes a subscriber, and there is no `main.rs` on wasm — left unconditional, this pulled a terminal log formatter, `ansi` included, into every page build.
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 tracing-subscriber = { workspace = true, features = ["env-filter", "ansi"] }

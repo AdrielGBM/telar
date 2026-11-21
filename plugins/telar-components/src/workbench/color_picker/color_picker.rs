@@ -1,4 +1,4 @@
-//! [`color_picker`]: a colour chosen on a saturation and brightness area, hue and opacity sliders, a hex field and a row of swatches.
+//! [`color_picker`]: a color chosen on a saturation and brightness area, hue and opacity sliders, a hex field and a row of swatches.
 
 use std::rc::Rc;
 
@@ -18,14 +18,14 @@ use crate::shared;
 use crate::strings;
 use telar::ControlSize;
 
-/// A colour picker's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
+/// A color picker's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
 /// Every field left `None` follows the role named beside it, read when the picker paints.
 #[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
 pub struct ColorPickerTokens {
     /// The width a picker takes where what holds it leaves the room, at the regular size and scaled with the picker's own: narrower where it does not, and as its call places it (`width:100%`). `None` is 16 ems of the document's text, a slider's length.
     pub width: Option<f32>,
-    /// Corner radius of the saturation and brightness area and of the chip showing the colour. `None` is the theme's `radius_control`.
+    /// Corner radius of the saturation and brightness area and of the chip showing the color. `None` is the theme's `radius_control`.
     #[token(or = shared::radius_control)]
     pub radius: Option<f32>,
     /// Width of the ring round each thumb. `None` is the theme's `border_width_strong`.
@@ -72,19 +72,19 @@ fn rounded() -> BorderRadius {
     BorderRadius::all(ColorPickerTokens::current().radius())
 }
 
-/// A colour picked on a saturation and brightness area, a hue slider and, unless turned off, an opacity slider; typed as hex; or chosen from a row of swatches.
+/// A color picked on a saturation and brightness area, a hue slider and, unless turned off, an opacity slider; typed as hex; or chosen from a row of swatches.
 #[derive(Props)]
 pub struct ColorPickerProps {
-    /// The bound colour. `None` (the default) is uncontrolled, starting at the theme accent.
+    /// The bound color. `None` (the default) is uncontrolled, starting at the theme accent.
     #[props(some, into, default)]
     pub value: Option<RwSignal<Color>>,
-    /// Offers an opacity slider and reads and writes the hex with its alpha. On by default; off, the colour's alpha is left as it was.
+    /// Offers an opacity slider and reads and writes the hex with its alpha. On by default; off, the color's alpha is left as it was.
     #[props(default = true)]
     pub alpha: bool,
-    /// Colours offered as swatches under the controls, in order: a theme's own tokens, say. None by default.
+    /// Colors offered as swatches under the controls, in order: a theme's own tokens, say. None by default.
     #[props(default)]
     pub swatches: Vec<Color>,
-    /// What each swatch is called, for a reader; one per colour.
+    /// What each swatch is called, for a reader; one per color.
     #[props(default)]
     pub swatch_names: Vec<String>,
     /// How large the picker is drawn: its thumbs, tracks, chip, hex field, swatches, caption and gaps, and the width it takes where what holds it leaves the room, as [`ControlSize`] works them out.
@@ -93,7 +93,7 @@ pub struct ColorPickerProps {
     /// A small caption stacked above the picker; omitted when empty.
     #[props(into, default)]
     pub label: Reactive<String>,
-    /// Fires with the colour every drag, key, typed hex or swatch picks.
+    /// Fires with the color every drag, key, typed hex or swatch picks.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(Color)>>,
     /// Amends the paint of the saturation and brightness area — the picker's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`ColorPickerTokens`] is the right instrument instead.
@@ -101,7 +101,7 @@ pub struct ColorPickerProps {
     pub style: Option<SurfaceAmendment>,
 }
 
-/// A colour in hue (degrees), saturation and value: the picker's own model, which keeps the hue a grey or a black has no way to say.
+/// A color in hue (degrees), saturation and value: the picker's own model, which keeps the hue a gray or a black has no way to say.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Hsv {
     pub h: f32,
@@ -109,7 +109,7 @@ pub(crate) struct Hsv {
     pub v: f32,
 }
 
-/// The colour's hue in degrees, or `None` for a grey, which has none; then its saturation and value.
+/// The color's hue in degrees, or `None` for a gray, which has none; then its saturation and value.
 pub(crate) fn to_hsv(color: Color) -> (Option<f32>, f32, f32) {
     let (r, g, b) = (color.r, color.g, color.b);
     let max = r.max(g).max(b);
@@ -145,7 +145,7 @@ pub(crate) fn from_hsv(hsv: Hsv, alpha: f32) -> Color {
     Color::rgba(r + m, g + m, b + m, alpha)
 }
 
-/// `#rrggbb`, or `#rrggbbaa` when the alpha is shown and the colour is not opaque.
+/// `#rrggbb`, or `#rrggbbaa` when the alpha is shown and the color is not opaque.
 pub(crate) fn hex_of(color: Color, with_alpha: bool) -> String {
     let [r, g, b, a] = color.to_rgba8();
     if with_alpha && a < 255 {
@@ -168,7 +168,7 @@ struct Picker {
 }
 
 impl Picker {
-    /// The colour's HSV, keeping the hue (and, for black, the saturation) it was shown with where the colour itself no longer says one.
+    /// The color's HSV, keeping the hue (and, for black, the saturation) it was shown with where the color itself no longer says one.
     fn hsv_keeping(color: Color, shown: Hsv) -> Hsv {
         let (hue, s, v) = to_hsv(color);
         Hsv {
@@ -199,7 +199,7 @@ impl Picker {
         self.commit(color);
     }
 
-    /// Follows a colour written from outside, leaving the shown hue alone when it is the same colour.
+    /// Follows a color written from outside, leaving the shown hue alone when it is the same color.
     fn follow(&self, color: Color) {
         let shown = self.hsv.peek();
         if !same_rgb(from_hsv(shown, color.a), color) {
@@ -208,7 +208,7 @@ impl Picker {
     }
 }
 
-/// A colour picked on a saturation and brightness area, hue and opacity sliders, a hex field and a row of swatches.
+/// A color picked on a saturation and brightness area, hue and opacity sliders, a hex field and a row of swatches.
 pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ColorPickerProps {
         value,
@@ -492,7 +492,7 @@ fn area(
         },
         children![whiten, darken, thumb],
     )?
-    .colour_content()
+    .color_content()
     .a11y_label(|| strings::text(strings::SATURATION_BRIGHTNESS))
     .cursor(Cursor::Crosshair)
     .on_drag(move |x, y| {
@@ -512,7 +512,7 @@ struct Channel {
     read: Rc<dyn Fn() -> f32>,
     write: Handler<fn(f32)>,
     paint: Rc<dyn Fn(Rect) -> Paint>,
-    /// The colour the track shows under the thumb, which the thumb's ring has to stand out from.
+    /// The color the track shows under the thumb, which the thumb's ring has to stand out from.
     under: Rc<dyn Fn() -> Color>,
     /// The picker's size, which the track, its thumb and its checker are drawn at.
     size: ControlSize,
@@ -648,7 +648,7 @@ fn channel(channel: Channel) -> Result<Box<dyn LayoutItem>, LayoutError> {
 
     let (announced, stepped, keyed) = (read.clone(), read.clone(), read);
     let (drag, set) = (write.clone(), write.clone());
-    let track = Container::new(LayoutStyle::new().height(track_height), layers)?.colour_content();
+    let track = Container::new(LayoutStyle::new().height(track_height), layers)?.color_content();
     let track = StyledContainer::new(
         LayoutStyle::column()
             .height(shared::MIN_TARGET)
@@ -685,7 +685,7 @@ fn channel(channel: Channel) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(track))
 }
 
-/// The squares a translucent colour is shown over, so how much shows through can be seen, filling its parent and cut to the `corner` of what is drawn over it.
+/// The squares a translucent color is shown over, so how much shows through can be seen, filling its parent and cut to the `corner` of what is drawn over it.
 fn checker(
     size: ControlSize,
     corner: impl Fn() -> BorderRadius + 'static,
@@ -719,7 +719,7 @@ fn checker(
     Ok(box_item(cut))
 }
 
-/// The colour as it stands, alpha and all, over the checker.
+/// The color as it stands, alpha and all, over the checker.
 fn chip(
     control_size: ControlSize,
     value: RwSignal<Color>,
@@ -739,12 +739,12 @@ fn chip(
         LayoutStyle::new().width(size).height(size).flex_shrink(0.0),
         vec![checker(control_size, rounded)?, box_item(face)],
     )?
-    .colour_content()
+    .color_content()
     .a11y_hidden();
     Ok(box_item(chip))
 }
 
-/// The colour as hex: rewritten whenever the colour moves, and applied on Enter or Tab when it parses. Escape, or text that does not parse, puts back the colour's own.
+/// The color as hex: rewritten whenever the color moves, and applied on Enter or Tab when it parses. Escape, or text that does not parse, puts back the color's own.
 fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let value = picker.value;
     let text = signal(hex_of(value.peek(), alpha));

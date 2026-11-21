@@ -20,17 +20,17 @@ impl TransformOrigin {
         Self { x, y }
     }
 
-    /// The inline-start edge, vertically centred.
+    /// The inline-start edge, vertically centered.
     pub const fn start() -> Self {
         Self::new(0.0, 0.5)
     }
 
-    /// The inline-end edge, vertically centred.
+    /// The inline-end edge, vertically centered.
     pub const fn end() -> Self {
         Self::new(1.0, 0.5)
     }
 
-    /// The pivot in the surface's coordinates for a box laid out as `rect`, reading the writing direction only when the horizontal fraction is not the centre.
+    /// The pivot in the surface's coordinates for a box laid out as `rect`, reading the writing direction only when the horizontal fraction is not the center.
     pub fn resolve(self, rect: Rect) -> (f32, f32) {
         let inline = match self.x == 0.5 {
             true => 0.5,
@@ -47,7 +47,7 @@ impl Default for TransformOrigin {
     }
 }
 
-/// [`box_transform`](crate::box_transform) with the rotation and scale pivoting on `origin` instead of the box centre. Translation is unaffected by the pivot.
+/// [`box_transform`](crate::box_transform) with the rotation and scale pivoting on `origin` instead of the box center. Translation is unaffected by the pivot.
 pub fn box_transform_about(
     rect: Rect,
     origin: TransformOrigin,

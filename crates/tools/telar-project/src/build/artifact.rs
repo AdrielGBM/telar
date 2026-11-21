@@ -2,14 +2,14 @@
 //!
 //! Same split as the baked asset artifact next door — an index the macro reads, beside generated Rust nobody parses. It is a *second* copy of a question the macro can also answer itself, so the only thing that matters here is being sure: an index that claims more than it can back makes the build compile last week's markup and say nothing. Hence a hash per source rather than a timestamp, and a set comparison rather than a count.
 //!
-//! The index sits beside its directory ([`super::BuildFlavour::index_filename`]) rather than inside it, because [`crate::prune_stale_generated`] sweeps that directory and the artifact has to survive a sweep that finds no live output at all.
+//! The index sits beside its directory ([`super::BuildFlavor::index_filename`]) rather than inside it, because [`crate::prune_stale_generated`] sweeps that directory and the artifact has to survive a sweep that finds no live output at all.
 
 use std::collections::HashMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use super::BuildFlavour;
+use super::BuildFlavor;
 use crate::PreludeEntry;
 
 /// Bumped whenever the generated Rust changes shape in a way an older `telar-macros` cannot wire — an output path convention, a preview const's name or module, how a baked asset is read, how a component takes its props and children, how a loop hands each row its item. Any mismatch is refused with the command that rewrites it, as an artifact that no longer answers for its sources is.
@@ -113,29 +113,29 @@ impl BuildIndex {
     }
 }
 
-/// Reads `<package_dir>/.telar/<flavour>.json`, or `None` when nothing has transpiled this package yet.
+/// Reads `<package_dir>/.telar/<flavor>.json`, or `None` when nothing has transpiled this package yet.
 ///
 /// A malformed index reads as absent rather than as an error: the reader's answer to both is to transpile for itself, and a corrupt artifact is not something the person compiling can act on.
-pub fn read_build_index(package_dir: &Path, flavour: BuildFlavour) -> Option<BuildIndex> {
-    let path = index_path(package_dir, flavour);
+pub fn read_build_index(package_dir: &Path, flavor: BuildFlavor) -> Option<BuildIndex> {
+    let path = index_path(package_dir, flavor);
     let content = std::fs::read_to_string(path).ok()?;
     serde_json::from_str(&content).ok()
 }
 
-/// Writes the index beside the flavour's generated directory.
+/// Writes the index beside the flavor's generated directory.
 pub fn write_build_index(
     package_dir: &Path,
-    flavour: BuildFlavour,
+    flavor: BuildFlavor,
     index: &BuildIndex,
 ) -> std::io::Result<()> {
-    let path = index_path(package_dir, flavour);
+    let path = index_path(package_dir, flavor);
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
     crate::write_if_changed_atomic(&path, &format!("{}\n", index.to_json()))
 }
 
-/// Why the last `cargo telar transpile` produced nothing for a flavour, left where the macro can read it.
+/// Why the last `cargo telar transpile` produced nothing for a flavor, left where the macro can read it.
 ///
 /// The macro carries no transpiler, so when the index no longer answers it can only say that, not why. Without this record the reason would live only in the CLI's stderr, and a build started any other way (a plain `cargo build`, the editor's own check) would be told to re-run a command that fails again.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -168,18 +168,18 @@ impl BuildFailure {
     }
 }
 
-/// Reads the failure left beside the flavour's index, or `None` when the last transpile succeeded or none ran.
-pub fn read_build_failure(package_dir: &Path, flavour: BuildFlavour) -> Option<BuildFailure> {
-    let content = std::fs::read_to_string(failure_path(package_dir, flavour)).ok()?;
+/// Reads the failure left beside the flavor's index, or `None` when the last transpile succeeded or none ran.
+pub fn read_build_failure(package_dir: &Path, flavor: BuildFlavor) -> Option<BuildFailure> {
+    let content = std::fs::read_to_string(failure_path(package_dir, flavor)).ok()?;
     serde_json::from_str(&content).ok()
 }
 
 pub fn write_build_failure(
     package_dir: &Path,
-    flavour: BuildFlavour,
+    flavor: BuildFlavor,
     failure: &BuildFailure,
 ) -> std::io::Result<()> {
-    let path = failure_path(package_dir, flavour);
+    let path = failure_path(package_dir, flavor);
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
@@ -188,14 +188,14 @@ pub fn write_build_failure(
 }
 
 /// Forgets a recorded failure; a success has to, or the macro would keep reporting an error that is gone.
-pub fn clear_build_failure(package_dir: &Path, flavour: BuildFlavour) {
-    let _ = std::fs::remove_file(failure_path(package_dir, flavour));
+pub fn clear_build_failure(package_dir: &Path, flavor: BuildFlavor) {
+    let _ = std::fs::remove_file(failure_path(package_dir, flavor));
 }
 
-fn failure_path(package_dir: &Path, flavour: BuildFlavour) -> std::path::PathBuf {
-    package_dir.join(".telar").join(flavour.failure_filename())
+fn failure_path(package_dir: &Path, flavor: BuildFlavor) -> std::path::PathBuf {
+    package_dir.join(".telar").join(flavor.failure_filename())
 }
 
-fn index_path(package_dir: &Path, flavour: BuildFlavour) -> std::path::PathBuf {
-    package_dir.join(".telar").join(flavour.index_filename())
+fn index_path(package_dir: &Path, flavor: BuildFlavor) -> std::path::PathBuf {
+    package_dir.join(".telar").join(flavor.index_filename())
 }

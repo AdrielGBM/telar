@@ -10,7 +10,7 @@ let reading = move || shown.get().then(|| String::from("よ"));
 
 [view]
 col gap:20
-    doc_header kicker:"FOUNDATIONS" title:"Ruby" desc:"ruby sets a reading above a run of a paragraph, as furigana sits over kanji: half the size of its base and centred over it, the line growing to hold it. The base never breaks across lines, a reading longer than its base shrinks and closes up before it widens it, and a reader hears the base and then its reading."
+    doc_header kicker:"FOUNDATIONS" title:"Ruby" desc:"ruby sets a reading above a run of a paragraph, as furigana sits over kanji: half the size of its base and centered over it, the line growing to hold it. The base never breaks across lines, a reading longer than its base shrinks and closes up before it widens it, and a reader hears the base and then its reading."
     example title:"Furigana over kanji"
         card gap:10
             text font_size:24 color:$theme.ink

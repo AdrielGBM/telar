@@ -10,7 +10,7 @@ use telar::{
 use crate::shared;
 use crate::{ButtonProps, ButtonTokens, button};
 
-/// A ghost button in `ink` paints no surface, so its label is a word on the page like any other and takes the ink the page is written in, as a toolbar's buttons do in a region that declared its own colour.
+/// A ghost button in `ink` paints no surface, so its label is a word on the page like any other and takes the ink the page is written in, as a toolbar's buttons do in a region that declared its own color.
 #[test]
 fn an_ink_ghost_label_keeps_the_ink_of_the_region_around_it() {
     crate::test_support::fresh_layout_runtime();
@@ -90,9 +90,9 @@ fn tap_fires_on_press() {
     assert!(flag.get(), "a tap fires on_press");
 }
 
-/// A theme switch has to re-*space*, not only re-colour.
+/// A theme switch has to re-*space*, not only re-color.
 ///
-/// Paint is a closure the renderer re-runs every frame, so a colour token switches for free. A metric is a number handed to the layout tree once, when the node is made — so until [`telar::style_follows`] the button kept the padding of the theme it was built under, and only a rebuild caught it up.
+/// Paint is a closure the renderer re-runs every frame, so a color token switches for free. A metric is a number handed to the layout tree once, when the node is made — so until [`telar::style_follows`] the button kept the padding of the theme it was built under, and only a rebuild caught it up.
 #[test]
 fn switching_theme_re_spaces_the_button() {
     use telar::relayout_if_dirty;
@@ -248,7 +248,7 @@ fn a_button_under_a_provider_paints_with_that_theme() {
 
 #[test]
 fn a_ghost_button_is_washed_while_the_pointer_rests_on_it() {
-    use telar::testing::{centre, moved, route};
+    use telar::testing::{center, moved, route};
 
     crate::test_support::fresh_layout_runtime();
     let btn = button(
@@ -278,7 +278,7 @@ fn a_ghost_button_is_washed_while_the_pointer_rests_on_it() {
             .count()
     };
     assert_eq!(filled(&tree), 0);
-    let (x, y) = centre(crate::test_support::drawn(telar::focus::Role::Button)[0]);
+    let (x, y) = center(crate::test_support::drawn(telar::focus::Role::Button)[0]);
     route(&mut tree, &moved(x, y));
     assert_eq!(filled(&tree), 1);
 }
@@ -381,7 +381,7 @@ fn an_outline_is_framed_at_the_theme_s_strong_border_width() {
 }
 
 #[test]
-fn a_soft_button_is_a_wash_of_its_colour_at_the_theme_s_strength() {
+fn a_soft_button_is_a_wash_of_its_color_at_the_theme_s_strength() {
     telar::set_theme(Rounded {
         control: 4.0,
         buttons: None,
@@ -404,7 +404,7 @@ fn a_soft_button_is_a_wash_of_its_colour_at_the_theme_s_strength() {
 /// `@class` and the `style` prop amend the finished paint, so they reach the hovered box as well as the resting one.
 #[test]
 fn a_style_amendment_reshapes_every_state() {
-    use telar::testing::{centre, moved, route};
+    use telar::testing::{center, moved, route};
 
     telar::set_theme(Rounded {
         control: 9.0,
@@ -419,7 +419,7 @@ fn a_style_amendment_reshapes_every_state() {
             .build(),
     );
     assert_eq!(box_style(&tree).radius, BorderRadius::all(0.0));
-    let (x, y) = centre(crate::test_support::drawn(telar::focus::Role::Button)[0]);
+    let (x, y) = center(crate::test_support::drawn(telar::focus::Role::Button)[0]);
     route(&mut tree, &moved(x, y));
     let hovered = box_style(&tree);
     assert!(hovered.fill.is_some(), "the hover wash is drawn");
@@ -449,7 +449,7 @@ fn label_height_in(width: f32) -> f32 {
         .expect("the button draws its label")
 }
 
-/// A button names one action, so a narrow space makes it overflow or its neighbours move, never break its label over two lines that the box has no vertical padding to hold.
+/// A button names one action, so a narrow space makes it overflow or its neighbors move, never break its label over two lines that the box has no vertical padding to hold.
 #[test]
 fn a_label_wider_than_its_space_stays_on_one_line() {
     assert_eq!(label_height_in(40.0), label_height_in(400.0));
@@ -652,9 +652,9 @@ fn a_solid_label_is_the_theme_s_on_primary_wherever_it_reads() {
     assert_eq!(label_ink(&tree), telar::ThemeTokens::on_primary(&Pale));
 }
 
-/// What the call authors about the label's text lands over the colour the button works out for it, as a class on the call does: `button @quiet`.
+/// What the call authors about the label's text lands over the color the button works out for it, as a class on the call does: `button @quiet`.
 #[test]
-fn a_colour_the_call_authors_is_the_label_s() {
+fn a_color_the_call_authors_is_the_label_s() {
     use telar::{AuthoredText, Declared};
     let authored = Color::rgba(0.9, 0.2, 0.1, 1.0);
     crate::test_support::fresh_layout_runtime();

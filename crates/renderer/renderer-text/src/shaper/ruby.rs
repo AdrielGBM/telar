@@ -99,7 +99,7 @@ impl Laid {
             .collect()
     }
 
-    /// Every glyph to draw, each with the baseline it sits on: the paragraph's own, each base's spread across the room its reading needed, and each reading centred over the first line its base is on.
+    /// Every glyph to draw, each with the baseline it sits on: the paragraph's own, each base's spread across the room its reading needed, and each reading centered over the first line its base is on.
     pub(super) fn placed_glyphs(&self, shift: f32) -> Vec<(LayoutGlyph, f32)> {
         let lifts = self.lifts(shift);
         let mut placed = Vec::new();

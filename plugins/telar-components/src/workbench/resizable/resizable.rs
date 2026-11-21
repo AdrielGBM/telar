@@ -127,15 +127,15 @@ pub enum ResizeGrowth {
     /// Its inline start and its top stay put, and the edge dragged follows the pointer.
     #[default]
     Anchored,
-    /// It is centred in its parent, so it grows on both sides at once: by twice the pointer's travel, for the edge dragged to stay under the pointer.
-    Centred,
+    /// It is centered in its parent, so it grows on both sides at once: by twice the pointer's travel, for the edge dragged to stay under the pointer.
+    Centered,
 }
 
 impl ResizeGrowth {
     fn factor(self) -> f32 {
         match self {
             Self::Anchored => 1.0,
-            Self::Centred => 2.0,
+            Self::Centered => 2.0,
         }
     }
 }
@@ -161,7 +161,7 @@ pub struct ResizableProps {
     /// The handles drawn.
     #[props(default)]
     pub edges: ResizeEdges,
-    /// Whether the content stays put at its start or is centred as it grows.
+    /// Whether the content stays put at its start or is centered as it grows.
     #[props(default)]
     pub growth: ResizeGrowth,
     /// One unscaled arrow-key step in px, 16 by default; Shift makes it larger. A step that is not above zero is an error when the resizable is built.
@@ -176,7 +176,7 @@ pub struct ResizableProps {
     /// Runs as a drag takes hold of a handle, before its first size is asked for. Key steps are not drags and do not run it.
     #[props(some, default)]
     pub on_start: Option<Handler>,
-    /// Runs once for every drag [`on_start`](Self::on_start) ran for, with whether it was kept: `true` when it was let go, `false` when it was cancelled (Escape, another pointer button, the window losing focus) or the handle went away mid-drag. A cancelled drag has put the size back by the time this runs.
+    /// Runs once for every drag [`on_start`](Self::on_start) ran for, with whether it was kept: `true` when it was let go, `false` when it was canceled (Escape, another pointer button, the window losing focus) or the handle went away mid-drag. A canceled drag has put the size back by the time this runs.
     #[props(some, default)]
     pub on_end: Option<Handler<fn(bool)>>,
     /// Amends the paint of every handle, the resizable's **principal surface**, at rest, under the pointer and while dragged. See [`telar::SurfaceStyle`] for when a theme token or [`ResizableTokens`] is the right instrument instead.
@@ -195,7 +195,7 @@ pub struct ResizeHandleProps {
     /// The size the content has now, in the units [`on_resize`](Self::on_resize) takes: what a drag and a key step start from, and what a reader hears.
     #[props(into, default)]
     pub size: Reactive<Size>,
-    /// Takes every size a drag or a key step asks for, kept within [`min`](Self::min) and [`max`](Self::max). A cancelled drag asks once more for the size it started from, before [`on_end`](Self::on_end) runs.
+    /// Takes every size a drag or a key step asks for, kept within [`min`](Self::min) and [`max`](Self::max). A canceled drag asks once more for the size it started from, before [`on_end`](Self::on_end) runs.
     #[props(some, default)]
     pub on_resize: Option<Handler<fn(Size)>>,
     /// Smallest size.
@@ -204,7 +204,7 @@ pub struct ResizeHandleProps {
     /// Largest size, read whenever a resize is bounded, and never below [`min`](Self::min). `None` (the default) is unbounded.
     #[props(some, into, default)]
     pub max: Option<Reactive<Size>>,
-    /// Whether the content stays put at its start or is centred as it grows.
+    /// Whether the content stays put at its start or is centered as it grows.
     #[props(default)]
     pub growth: ResizeGrowth,
     /// Pointer px per unit of size: content drawn zoomed passes its zoom, so the edge dragged stays under the pointer. Default 1.

@@ -7,9 +7,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use telar_project::{
-    BUILD_ARTIFACT_FORMAT, BuildEntry, BuildFlavour, BuildIndex, relative_slashed,
-};
+use telar_project::{BUILD_ARTIFACT_FORMAT, BuildEntry, BuildFlavor, BuildIndex, relative_slashed};
 
 use crate::codegen::{TranspileInput, TranspiledSource, transpile};
 use crate::error::TranspileError;
@@ -30,7 +28,7 @@ pub struct PackageOptions<'a> {
     /// Whether the package is a `[telar] library`, whose `$theme` reads the shared `ThemeTokens` because it cannot name its application's theme type: the `library` key of [`telar_project::TelarManifest`], which every writer reads from the package's own `telar.toml`.
     pub library: bool,
     /// Which shape to produce: whether the build is hot-reloadable, which changes the Rust for the same source and so needs its own output directory.
-    pub flavour: BuildFlavour,
+    pub flavor: BuildFlavor,
 }
 
 /// One transpiled `.rsx`: where it came from, where it goes, and what it produced.
@@ -195,7 +193,7 @@ fn generate(
         assets: options.assets,
         prelude: options.prelude,
         library: options.library,
-        hot_reload: options.flavour.is_hot(),
+        hot_reload: options.flavor.is_hot(),
         rsx_path: package_path.as_deref(),
         imports: &imports,
     };
@@ -257,18 +255,18 @@ pub fn write_package(
 /// let telar_version = telar_project::resolve_telar_version(&workspace).ok_or("no telar dependency")?;
 /// let assets = telar_project::AssetContext::load(&package, &telar, &telar_version);
 ///
-/// let flavour = telar_project::BuildFlavour::Plain;
+/// let flavor = telar_project::BuildFlavor::Plain;
 /// let files = telar_transpiler::transpile_package(&telar_transpiler::PackageOptions {
 ///     src_dir: &src_dir,
 ///     theme_type: theme.as_deref(),
 ///     assets: Some(&assets),
 ///     prelude,
 ///     library: telar.library,
-///     flavour,
+///     flavor,
 /// })?;
-/// telar_transpiler::write_package(&files, &telar_project::generated_dir(&package, flavour))?;
+/// telar_transpiler::write_package(&files, &telar_project::generated_dir(&package, flavor))?;
 /// let index = telar_transpiler::build_index(&files, &src_dir, theme.as_deref(), prelude, "build.rs", &telar_version);
-/// telar_project::write_build_index(&package, flavour, &index)?;
+/// telar_project::write_build_index(&package, flavor, &index)?;
 ///
 /// for file in &files {
 ///     println!("cargo:rerun-if-changed={}", file.rsx_path.display());

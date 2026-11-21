@@ -3,7 +3,7 @@ name = "telar-icons-core"
 version = { workspace = true }
 edition = { workspace = true }
 rust-version = { workspace = true }
-description = "Iconify icon sets for Telar: icon ids, the Iconify JSON format, the icon sources the baker and the runtime both resolve through, and the licence policy over them."
+description = "Iconify icon sets for Telar: icon ids, the Iconify JSON format, the icon sources the baker and the runtime both resolve through, and the license policy over them."
 keywords = ["telar", "icons", "iconify", "svg"]
 categories = ["gui", "multimedia::images"]
 readme = "README.md"

@@ -4,9 +4,9 @@ use crate::{Memo, ReadSignal, RwSignal, memo};
 
 /// Anything a derivation — or a widget — can read reactively: either handle on a signal, or a value already derived once.
 ///
-/// One trait rather than a `derive`/`derive_from`/`map` family, because the difference between them was never about behaviour: a widget reading a service, a read handle, or something derived all want the same thing, and three spellings of it only meant picking the wrong one and chasing a type error.
+/// One trait rather than a `derive`/`derive_from`/`map` family, because the difference between them was never about behavior: a widget reading a service, a read handle, or something derived all want the same thing, and three spellings of it only meant picking the wrong one and chasing a type error.
 ///
-/// A widget that takes `impl Source<Value = T>` instead of `RwSignal<T>` can be fed a derivation. One that takes the signal cannot, and that is how a catalogue ends up re-implemented next to it — a card wanting a percentage computed from two services has nothing to hand a widget that insists on a signal it can write.
+/// A widget that takes `impl Source<Value = T>` instead of `RwSignal<T>` can be fed a derivation. One that takes the signal cannot, and that is how a catalog ends up re-implemented next to it — a card wanting a percentage computed from two services has nothing to hand a widget that insists on a signal it can write.
 pub trait Source {
     /// What a read yields.
     type Value;

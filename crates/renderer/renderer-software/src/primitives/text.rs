@@ -1,4 +1,4 @@
-//! Blitting glyph alpha masks, and the colour-emoji path beside them.
+//! Blitting glyph alpha masks, and the color-emoji path beside them.
 
 use std::hash::{Hash, Hasher};
 
@@ -295,7 +295,7 @@ fn blit_body(
     transform: tiny_skia::Transform,
     clip: Option<&tiny_skia::Mask>,
 ) {
-    // `rasterize`, not `rasterize_alpha` plus tint, so colour emoji keep their own colours.
+    // `rasterize`, not `rasterize_alpha` plus tint, so color emoji keep their own colors.
     let (pixels, width, height) = shaper.rasterize(text, spans, rect, style);
     let Some(src) = tiny_skia::PixmapRef::from_bytes(&pixels, width, height) else {
         return;

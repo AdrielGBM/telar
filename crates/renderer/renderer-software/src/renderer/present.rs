@@ -20,7 +20,7 @@ const HISTORY: usize = 6;
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum FrameOp {
     NoChange,
-    // First frame, resize, clear-colour change, or a non-incremental redraw.
+    // First frame, resize, clear-color change, or a non-incremental redraw.
     Full,
     // Only these window-space regions changed.
     Regions(SmallVec<[Rect; 8]>),
@@ -249,7 +249,7 @@ pub(super) fn present_to_native_window(
             }
             let src_off = y * src_w * 4;
             let dst = &mut out[..copy_bytes];
-            // Safe: `copy_from_slice` only writes, and every byte of `dst` is initialised from `src`.
+            // Safe: `copy_from_slice` only writes, and every byte of `dst` is initialized from `src`.
             let dst: &mut [u8] =
                 unsafe { &mut *(dst as *mut [std::mem::MaybeUninit<u8>] as *mut [u8]) };
             dst.copy_from_slice(&src[src_off..src_off + copy_bytes]);

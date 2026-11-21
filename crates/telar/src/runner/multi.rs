@@ -18,7 +18,7 @@ use super::font_config::FontSetup;
 ///
 /// The app's directories and preference store are the process's: the first surface built installs them under `app_name`, and every later one, on any thread, shares them.
 ///
-/// This is the multi-surface analogue of [`crate::run_with_platform`]. It always uses the no-op dev overlay (`()`): the per-window devtools overlay is a single-surface concern.
+/// This is the multi-surface analog of [`crate::run_with_platform`]. It always uses the no-op dev overlay (`()`): the per-window devtools overlay is a single-surface concern.
 pub fn run_multi_with_platform<P, A, PF, AF>(
     platform: P,
     surfaces: Vec<(SurfaceId, AppConfig)>,

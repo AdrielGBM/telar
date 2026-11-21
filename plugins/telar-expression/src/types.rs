@@ -43,7 +43,7 @@ impl fmt::Display for Type {
             Type::Number => f.write_str("number"),
             Type::Text => f.write_str("text"),
             Type::Bool => f.write_str("bool"),
-            Type::Color => f.write_str("colour"),
+            Type::Color => f.write_str("color"),
             Type::List(element) if **element == Type::Never => f.write_str("empty list"),
             Type::List(element) => write!(f, "list of {element}"),
             Type::Never => f.write_str("nothing"),

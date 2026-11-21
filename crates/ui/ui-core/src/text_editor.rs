@@ -71,7 +71,7 @@ pub enum PasteAnswer {
     HandledByApp,
 }
 
-/// A line drawn under a run of the editor's text: a misspelt word, the part of a formula an error is about.
+/// A line drawn under a run of the editor's text: a misspelled word, the part of a formula an error is about.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Underline {
     /// The run, in bytes of the text; an empty one marks the place it starts at.
@@ -443,7 +443,7 @@ impl Editor {
             .map(|(from, to)| text[from..to].to_string())
     }
 
-    /// Removes the selection from `text` and reports where the caret lands, or `None` when there was none. Every edit runs through this first: typing over a selection replaces it, which is the behaviour that makes a selection worth having.
+    /// Removes the selection from `text` and reports where the caret lands, or `None` when there was none. Every edit runs through this first: typing over a selection replaces it, which is the behavior that makes a selection worth having.
     fn take_selection(&self, text: &mut String) -> Option<usize> {
         let (from, to) = self.selection(text)?;
         text.replace_range(from..to, "");
@@ -542,7 +542,7 @@ impl Editor {
                 edited = true;
             }
             Key::Named(NamedKey::Tab) => {
-                focus::step_towards(mods.is_shift);
+                focus::step_toward(mods.is_shift);
                 return EventResult::Handled;
             }
             Key::Named(NamedKey::Backspace) => {

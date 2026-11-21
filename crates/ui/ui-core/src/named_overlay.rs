@@ -1,6 +1,6 @@
 //! Named overlays: opening a dialog or drawer by name, instead of threading its `signal(bool)` to everything that might open it.
 //!
-//! Binding `control:$signal` is still the direct way to drive one overlay from one nearby control. It stops scaling the moment the opener is somewhere else — a menu item three components away, a keyboard shortcut, a deep link, a guard redirect — because the signal has to be created up front and passed down the whole path. Naming the overlay instead turns opening it into [`open`]`(CONFIRM)` from anywhere in the same surface, which is what makes a dialog a *destination* you navigate to rather than a boolean you wire up. The name is an [`OverlayName`] constant declared once and named by the overlay (`modal control:CONFIRM`) and by every opener alike, so a misspelt name is a compile error rather than an overlay that never opens.
+//! Binding `control:$signal` is still the direct way to drive one overlay from one nearby control. It stops scaling the moment the opener is somewhere else — a menu item three components away, a keyboard shortcut, a deep link, a guard redirect — because the signal has to be created up front and passed down the whole path. Naming the overlay instead turns opening it into [`open`]`(CONFIRM)` from anywhere in the same surface, which is what makes a dialog a *destination* you navigate to rather than a boolean you wire up. The name is an [`OverlayName`] constant declared once and named by the overlay (`modal control:CONFIRM`) and by every opener alike, so a misspelled name is a compile error rather than an overlay that never opens.
 //!
 //! The name is the only new concept: everything else is the existing machinery. The state is a real signal — minted here on first use by either side, so opening a name before its overlay is built works and the overlay picks up the very same signal when it appears — and closing still goes through the dismiss stack, so Escape and `Navigator::back()` already close these with no extra wiring.
 //!
@@ -10,17 +10,17 @@ use std::collections::HashMap;
 
 use reactive_core::{RwSignal, current_surface, detached, in_surface_world, signal};
 
-/// The name an overlay is opened by: declared once, as a constant both the overlay and every opener name, so a misspelt name fails to compile.
+/// The name an overlay is opened by: declared once, as a constant both the overlay and every opener name, so a misspelled name fails to compile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct OverlayName(&'static str);
 
 impl OverlayName {
-    /// A name spelt `name`. Two constants with the same spelling name the same overlay.
+    /// A name spelled `name`. Two constants with the same spelling name the same overlay.
     pub const fn new(name: &'static str) -> Self {
         Self(name)
     }
 
-    /// How the name is spelt.
+    /// How the name is spelled.
     pub const fn as_str(self) -> &'static str {
         self.0
     }

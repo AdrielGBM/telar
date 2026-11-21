@@ -54,7 +54,7 @@ fn rename_ignoring_read_only(from: &Path, to: &Path) -> io::Result<()> {
             name.len(),
         );
     }
-    // SAFETY: `info` points at `size` initialised bytes that outlive the call, and the handle is open with the `DELETE` access a rename needs.
+    // SAFETY: `info` points at `size` initialized bytes that outlive the call, and the handle is open with the `DELETE` access a rename needs.
     let renamed = unsafe {
         SetFileInformationByHandle(file.as_raw_handle(), FileRenameInfoEx, info.cast(), size)
     };

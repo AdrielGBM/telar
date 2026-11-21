@@ -6,7 +6,7 @@ use std::sync::Once;
 use telar_project::protocol::RendererBackend;
 use theme_core::SchemePreference;
 
-/// The key the colour scheme a person chose is kept under.
+/// The key the color scheme a person chose is kept under.
 pub const SCHEME_KEY: &str = "telar.scheme";
 
 /// The key the locale a person last read the app in is kept under, by an app whose address carries it (see [`follow_location_locale`](crate::follow_location_locale)).

@@ -43,7 +43,7 @@ impl<D: IntoDestination + Clone + 'static> From<D> for LinkTarget {
 
 /// Words that go somewhere when pressed, or when Enter is pressed on them: a route is pushed onto the application's history, an anchor is scrolled to, and an address outside the application is handed to the system.
 ///
-/// Drawn in its tone, the theme's accent unless the call names one, made readable on the surface, at the size of the text around it and always underlined, so it is told from the words around it by more than its colour. One that leaves the application says so twice: a drawn arrow after it, and a reader hears it named an external link. Ctrl, Cmd or Shift on the press ask for a view beside this one where there is one, as on a web page.
+/// Drawn in its tone, the theme's accent unless the call names one, made readable on the surface, at the size of the text around it and always underlined, so it is told from the words around it by more than its color. One that leaves the application says so twice: a drawn arrow after it, and a reader hears it named an external link. Ctrl, Cmd or Shift on the press ask for a view beside this one where there is one, as on a web page.
 ///
 /// It is one box sized to its words: for a link inside a wrapping paragraph, write the paragraph as [`Text::runs`](telar::Text::runs) with a [`TextRun::to`](telar::TextRun::to) run instead.
 pub struct Props {
@@ -56,7 +56,7 @@ pub struct Props {
     /// Marks the link as the current one of its set — the page being shown, in a navigation's links — so it is drawn in the theme's strong weight and announced as current. Off by default.
     #[props(into, default)]
     pub current: Reactive<bool>,
-    /// What the link's colour says: a named tone, or a colour of the caller's, taken just far enough toward the ink to read on the theme's surface. `ink` is the ink of the text around it, for a link told apart by its underline alone.
+    /// What the link's color says: a named tone, or a color of the caller's, taken just far enough toward the ink to read on the theme's surface. `ink` is the ink of the text around it, for a link told apart by its underline alone.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
     /// What sits before the words, in the link's ink: an `icon`.

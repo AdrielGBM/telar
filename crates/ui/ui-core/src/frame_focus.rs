@@ -116,7 +116,7 @@ impl FrameFocus {
         let backwards = matches!(key, Event::KeyPressed { modifiers, .. } if modifiers.is_shift);
         if self.0.inside.tab(key) {
             self.0.in_home(|| {
-                focus::step_towards(backwards);
+                focus::step_toward(backwards);
                 // The surface around wrapped round to this stop, its only one: carry on inside from the other end.
                 if focus::is_focused(self.0.id) {
                     self.0.inside.arrive(backwards);

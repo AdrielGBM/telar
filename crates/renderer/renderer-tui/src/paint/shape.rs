@@ -92,9 +92,9 @@ impl BoxChars {
     }
 }
 
-/// Whether a cell centre falls inside a rounded rectangle, which is how a fill decides whether it claims a corner cell.
+/// Whether a cell center falls inside a rounded rectangle, which is how a fill decides whether it claims a corner cell.
 ///
-/// A terminal has no sub-cell coverage, so a corner is not softened: a cell is in the shape or it is not, and the question is asked at its centre — the same point the gradient sampler already asks for a cell's colour. Under about a cell of radius this changes nothing, which is why a square box and a lightly rounded one still fill identically; a pill or a circle is where it starts to tell, and where a fill that ignored the radius drew a plain rectangle.
+/// A terminal has no sub-cell coverage, so a corner is not softened: a cell is in the shape or it is not, and the question is asked at its center — the same point the gradient sampler already asks for a cell's color. Under about a cell of radius this changes nothing, which is why a square box and a lightly rounded one still fill identically; a pill or a circle is where it starts to tell, and where a fill that ignored the radius drew a plain rectangle.
 fn in_rounded_rect(p: Point, r: Rect, radius: renderer_core::BorderRadius, scale: f32) -> bool {
     if p.x < r.x || p.x > r.x + r.width || p.y < r.y || p.y > r.y + r.height {
         return false;
@@ -131,7 +131,7 @@ impl Painter<'_> {
             self.hairline(rect, style);
             return;
         }
-        // The shadow is dropped rather than approximated. A terminal has no sub-cell falloff, so the only thing to draw is a hard band of colour offset from the box — which reads as a second box.
+        // The shadow is dropped rather than approximated. A terminal has no sub-cell falloff, so the only thing to draw is a hard band of color offset from the box — which reads as a second box.
         if let Some(fill) = &style.fill {
             let paint = mapped(fill, self.grid_matrix());
             let shape = (!style.radius.is_zero())
@@ -163,19 +163,19 @@ impl Painter<'_> {
         if cells.rows() > 1 || cells.cols() > 2 {
             return false;
         }
-        // The pill test, as every rasteriser asks it: a radius of half the shorter side is a circle. Asking it of the cell instead made a checkbox's small corner rounding read as round, so a checkbox and a radio drew the same glyph.
+        // The pill test, as every rasterizer asks it: a radius of half the shorter side is a circle. Asking it of the cell instead made a checkbox's small corner rounding read as round, so a checkbox and a radio drew the same glyph.
         let shorter =
             (cells.cols() as f32 * self.cell.width()).min(cells.rows() as f32 * self.cell.height());
         let round = style.radius.top_left * self.scale() * 2.0 >= shorter;
         let glyph = if round { '\u{25cb}' } else { '\u{25a1}' };
-        // Always the outline, never a filled variant: the fill was already laid into this cell's background by `rect`, so "on" reads the way it does on every other backend — by the colour behind the mark — and a fill that merely gives the control a surface is not mistaken for one that means checked.
+        // Always the outline, never a filled variant: the fill was already laid into this cell's background by `rect`, so "on" reads the way it does on every other backend — by the color behind the mark — and a fill that merely gives the control a surface is not mistaken for one that means checked.
         let p = cell_center(cells.col0, cells.row0, self.cell);
-        let colour = sample(paint, p.x, p.y);
+        let color = sample(paint, p.x, p.y);
         self.put_glyph(
             cells.col0,
             cells.row0,
             Grapheme::from(glyph),
-            colour,
+            color,
             Attrs::NONE,
         );
         true
@@ -311,7 +311,7 @@ impl Painter<'_> {
         }
     }
 
-    /// Scanline fill at cell resolution: a cell belongs to the shape when the shape covers its centre.
+    /// Scanline fill at cell resolution: a cell belongs to the shape when the shape covers its center.
     fn fill_polygons(
         &mut self,
         polygons: &[Vec<Point>],
@@ -513,7 +513,7 @@ impl Run {
 impl Painter<'_> {
     /// A rect thinner than a cell, drawn as the line it is.
     ///
-    /// Rounding both edges to the same column is the right answer for a box — it is what makes neighbours tile — but it erases everything a UI draws at hairline width: a text caret, a one-pixel divider, a separator between rows. Those are not boxes that happen to be small; they are lines, and a terminal has characters for lines.
+    /// Rounding both edges to the same column is the right answer for a box — it is what makes neighbors tile — but it erases everything a UI draws at hairline width: a text caret, a one-pixel divider, a separator between rows. Those are not boxes that happen to be small; they are lines, and a terminal has characters for lines.
     fn hairline(&mut self, rect: Rect, style: &RectStyle) {
         let Some(fill) = &style.fill else {
             return;

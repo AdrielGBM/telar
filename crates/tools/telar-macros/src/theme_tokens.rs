@@ -1,4 +1,4 @@
-//! The `ThemeTokens` derive: forwarding a theme's fields to the catalogue's token trait, and registering the ones marked `#[theme(extension)]` as plugins' tokens.
+//! The `ThemeTokens` derive: forwarding a theme's fields to the catalog's token trait, and registering the ones marked `#[theme(extension)]` as plugins' tokens.
 
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
@@ -119,7 +119,7 @@ fn return_type(token: &str) -> TokenStream2 {
     }
 }
 
-/// Expands the `ThemeTokens` derive, forwarding a theme's fields to the catalogue's token trait.
+/// Expands the `ThemeTokens` derive, forwarding a theme's fields to the catalog's token trait.
 pub fn expand(input: DeriveInput) -> syn::Result<TokenStream2> {
     let options = parse_struct_attrs(&input)?;
     let from_fields = parse_fields(&input)?;

@@ -35,17 +35,17 @@ icon name:"app:logo" size:32 a11y_label:"Acme"
 `icon name:"set:name"` draws one icon in a square box of `size` px (the theme's `icon_size` when unset). It is
 decoration a screen reader skips, unless `a11y_label:` names it.
 
-A monochrome icon takes the colour of the text around it, so it follows its row's `color:`, the theme and a
+A monochrome icon takes the color of the text around it, so it follows its row's `color:`, the theme and a
 hover state like the text beside it; `color:` sets one instead. Which icons are monochrome follows Iconify, and is
 decided when the icon is resolved, baked or at run time:
 
 - a set whose `info` declares `"palette": false` is monochrome, every icon of it;
-- a set that declares `"palette": true` keeps its colours, so a brand logo drawn in one colour stays that colour;
+- a set that declares `"palette": true` keeps its colors, so a brand logo drawn in one color stays that color;
 - a set that declares neither, such as a folder of your own SVGs, is judged per icon: monochrome when it paints in
   `currentColor`. Draw your own monochrome artwork in `currentColor`.
 
 `color:` tints a palette icon too, as a silhouette: the renderer tints flat, drawing every paint of the artwork in
-the one colour, so an icon mixing `currentColor` with fixed colours is not partly recoloured.
+the one color, so an icon mixing `currentColor` with fixed colors is not partly recolored.
 
 ## Bare names
 
@@ -105,11 +105,11 @@ iconify = "icons"   # icons/lucide.json: the Iconify set, or only the icons the 
 
 `cargo telar package --check` then names the `include` its `Cargo.toml` needs. A test calling `icon!` is scanned too, so the icons only tests draw ship in the record as well.
 
-## Licences
+## Licenses
 
-The bake records each baked icon's set and licence in `.telar/icons.json` and writes the notice your
+The bake records each baked icon's set and license in `.telar/icons.json` and writes the notice your
 application ships to `.telar/ICONS-LICENSES.txt`. Public-domain and permissive sets are accepted. An attribution,
-copyleft, non-commercial or undeclared licence warns, or fails the bake with `unlisted = "fail"`, until you accept
+copyleft, non-commercial or undeclared license warns, or fails the bake with `unlisted = "fail"`, until you accept
 it:
 
 ```toml
@@ -118,7 +118,7 @@ allow = ["CC-BY-4.0"]   # an SPDX id accepts every set under it; a set prefix ac
 unlisted = "warn"       # or "fail"
 ```
 
-A set of brand logos, such as `simple-icons`, gets a trademark note in the notice: its licence covers the
+A set of brand logos, such as `simple-icons`, gets a trademark note in the notice: its license covers the
 drawings, not the marks.
 
 Every `cargo telar build` ships the notice where its format keeps third-party notices, and a build whose bake
@@ -142,14 +142,14 @@ the binary, and `telar_icons::licenses()` returns it from every platform:
 
 ```rust
 if let Some(notice) = telar_icons::licenses() {
-    // draw `notice` in a scrollable text on an "Open source licences" screen
+    // draw `notice` in a scrollable text on an "Open source licenses" screen
 }
 ```
 
 It is `None` when neither the application nor a library it is built with baked an icon, so a screen can hide its
 entry. The text is the one in `.telar/ICONS-LICENSES.txt`, the libraries' icons included, installed as the binary
 loads, so a hot-reload dylib and a unit test find it without the application passing anything along. An icon
-resolved at run time is in no notice: its licence is the provider's to state.
+resolved at run time is in no notice: its license is the provider's to state.
 
 ### Icons from libraries
 

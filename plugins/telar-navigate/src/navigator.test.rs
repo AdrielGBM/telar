@@ -266,7 +266,7 @@ fn an_unknown_entry_is_dropped_and_the_current_entry_rewritten_rather_than_stepp
     assert_eq!(
         nav.depth(),
         2,
-        "nothing recognised leaves the stack where it was"
+        "nothing recognized leaves the stack where it was"
     );
     assert_eq!(steps(), [(telar::HistoryStep::Replace, 2)]);
 }

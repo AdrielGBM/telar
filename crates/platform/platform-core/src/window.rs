@@ -64,7 +64,7 @@ impl TryFrom<String> for FullscreenMode {
     }
 }
 
-/// The pointer shape over a window. In a modeller the cursor *is* the mode indicator — whether the next press orbits, resizes a panel or places a point — so the set covers the gestures a desktop app arms rather than the platform's full catalogue.
+/// The pointer shape over a window. In a modeler the cursor *is* the mode indicator — whether the next press orbits, resizes a panel or places a point — so the set covers the gestures a desktop app arms rather than the platform's full catalog.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum Cursor {
     #[default]
@@ -137,7 +137,7 @@ impl ResizeEdge {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(try_from = "String")]
-/// Where a window opens: centred on its monitor, or at absolute coordinates. Spelled `"centered"` or `"<x>,<y>"` in text.
+/// Where a window opens: centered on its monitor, or at absolute coordinates. Spelled `"centered"` or `"<x>,<y>"` in text.
 pub enum WindowPosition {
     #[default]
     Centered,

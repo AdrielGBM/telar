@@ -499,7 +499,7 @@ fn notice(problem: Problem) -> Result<Box<dyn LayoutItem>, LayoutError> {
         LayoutStyle::new(),
         workbench_muted,
     )?;
-    let centred = Container::new(
+    let centered = Container::new(
         workbench_fill()
             .padding_all(GAP)
             .align_items(AlignItems::CENTER)
@@ -507,7 +507,7 @@ fn notice(problem: Problem) -> Result<Box<dyn LayoutItem>, LayoutError> {
         children![text],
     )?
     .role(Role::Status);
-    Ok(box_item(centred))
+    Ok(box_item(centered))
 }
 
 #[cfg(test)]

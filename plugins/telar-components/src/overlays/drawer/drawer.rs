@@ -59,7 +59,7 @@ pub struct DrawerProps {
     /// Names the panel for a reader. `None` (the default) uses the localized `telar_components.drawer` message, which an application can override in its catalog.
     #[props(some, into, default)]
     pub label: Option<Reactive<String>>,
-    /// Panel surface colour. `None` (the default) is the theme's `surface`. A closure (re-read every frame) so a theme token or `$signal` colour re-colours live.
+    /// Panel surface color. `None` (the default) is the theme's `surface`. A closure (re-read every frame) so a theme token or `$signal` color re-colors live.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
     /// Amends the paint of the panel — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`DrawerTokens`] is the right instrument instead.

@@ -48,17 +48,17 @@ pub(crate) const AUDIT_ATTRIBUTE: &str = "data-telar-rect";
 /// Marks the text a box is read by in place of what it draws, which a reader finds and the page does not show: see [`speak_names_in_place`].
 pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
 
-/// What a document brings to an element that Telar never asked for: a button's border and its own font, a heading's margins, a link's colour and underline. A widget's style is the whole of what its box looks like, and the browser's idea of it is the difference between what layout computed and what the page shows — a button's 2px frame would make every row of a list four pixels taller than the rect hit-testing reads.
+/// What a document brings to an element that Telar never asked for: a button's border and its own font, a heading's margins, a link's color and underline. A widget's style is the whole of what its box looks like, and the browser's idea of it is the difference between what layout computed and what the page shows — a button's 2px frame would make every row of a list four pixels taller than the rect hit-testing reads.
 ///
 /// One rule rather than a declaration per box per frame, and the base font is the one the measurer assumes, so a paragraph is drawn in the face it was measured in.
 ///
-/// `color-scheme` is what dresses everything the browser draws itself and Telar cannot reach — the selection band, an autofill panel, the overlay scrollbar a nested document keeps. Declared here it follows the system, which is what an app that named no background of its own is doing too; one that named a colour overrides it from that colour (see [`Frame::background`]). `color` goes with it because the rule below makes every box inherit one: without it a box that draws no text of its own would inherit the page's black, under a dark theme as much as a light one.
+/// `color-scheme` is what dresses everything the browser draws itself and Telar cannot reach — the selection band, an autofill panel, the overlay scrollbar a nested document keeps. Declared here it follows the system, which is what an app that named no background of its own is doing too; one that named a color overrides it from that color (see [`Frame::background`]). `color` goes with it because the rule below makes every box inherit one: without it a box that draws no text of its own would inherit the page's black, under a dark theme as much as a light one.
 ///
 /// The scrollbars go too, and not for looks: a native one takes width out of the box it is in, which layout never reserved, so the box would be narrower than every rect hit-testing reads, with a horizontal scrollbar underneath for what no longer fits. The scrolling stays the browser's; only the bar is Telar's, as it is on every other target.
 ///
 /// The outline goes only where Telar draws a ring of its own: a focusable box (`data-telar-focus`). Whatever else the browser walks Tab through — a link inside a paragraph, a scroll area Firefox makes focusable — keeps the browser's ring, since nothing else would show where the keyboard is.
 ///
-/// Forced colours recolour what the browser can, and a `box-shadow` or a background colour is not that. Telar's frames are `outline` and `border`, so they survive, and the sheet says what each becomes: a frame is `CanvasText`; a box that says it is pressed, checked or selected is a `Highlight` fill with `HighlightText` over it, since the fill that said so is gone; a frame that marks where the keyboard is (see [`paint::RING_PROPERTY`]) is `Highlight`, in both bands and whether or not the box holds focus, since a list draws its cursor on a row that never does. Colour content, a picture or a box that says so, keeps its colours: the element carries `forced-color-adjust:none`, which its descendants inherit, and nothing else does.
+/// Forced colors recolor what the browser can, and a `box-shadow` or a background color is not that. Telar's frames are `outline` and `border`, so they survive, and the sheet says what each becomes: a frame is `CanvasText`; a box that says it is pressed, checked or selected is a `Highlight` fill with `HighlightText` over it, since the fill that said so is gone; a frame that marks where the keyboard is (see [`paint::RING_PROPERTY`]) is `Highlight`, in both bands and whether or not the box holds focus, since a list draws its cursor on a row that never does. Color content, a picture or a box that says so, keeps its colors: the element carries `forced-color-adjust:none`, which its descendants inherit, and nothing else does.
 ///
 /// The field entry's own selection goes as well: it is invisible text parked over the field, and the band an input method's selected clause gets there would sit over the text Telar draws, which marks the clause itself.
 ///
@@ -120,7 +120,7 @@ pub(crate) const DEFAULT_ROOT_FONT_SIZE: f32 = 16.0;
 
 /// One frame, as the elements the host holds.
 pub(crate) struct Frame {
-    /// The surface's own colour, which the host carries. `None` for a surface that named none, and for one fully transparent, which is an application asking to see the page through it.
+    /// The surface's own color, which the host carries. `None` for a surface that named none, and for one fully transparent, which is an application asking to see the page through it.
     pub background: Option<Color>,
     /// Whether a box blended directly against the host, which then has to start a stacking context of its own.
     pub isolate_host: bool,
@@ -267,9 +267,9 @@ pub(crate) struct Described {
     /// Whether the box names the box it controls when that one has no name of its own: see [`Role::names_what_it_controls`].
     pub names_controlled: bool,
     /// The `id` of the element that names this one, as `aria-labelledby` says it: the control that names the box it controls.
-    pub labelled_by: Option<String>,
+    pub labeled_by: Option<String>,
     /// Whether a box names itself after this one with `aria-labelledby`, which takes an `id` to point at.
-    pub is_labelling: bool,
+    pub is_labeling: bool,
     pub disabled: bool,
     pub invalid: bool,
     pub required: bool,
@@ -308,7 +308,7 @@ impl Described {
         } else {
             attributes.push(("aria-label", label));
         }
-        attributes.push(("aria-labelledby", self.labelled_by.clone()));
+        attributes.push(("aria-labelledby", self.labeled_by.clone()));
         attributes.extend([
             ("aria-description", self.description.clone()),
             ("href", self.link.clone()),
@@ -395,7 +395,7 @@ impl Described {
     /// The element's `id`: the anchor that reaches it, or, for a box a cursor rests on, another box controls or another box is named after, one named after the box so it stays the same for as long as the box lives.
     fn element_id(&self, key: BoxKey) -> Option<String> {
         self.anchor.clone().or_else(|| {
-            (self.is_active_descendant || self.is_controlled || self.is_labelling)
+            (self.is_active_descendant || self.is_controlled || self.is_labeling)
                 .then(|| format!("{BOX_ID_PREFIX}{key}"))
         })
     }
@@ -624,14 +624,14 @@ fn point_at_controlled(roots: &mut [Node]) {
                 owner_box.described.active_descendant = row;
             }
             if unnamed && owner_box.described.names_controlled {
-                owner_box.described.is_labelling = true;
+                owner_box.described.is_labeling = true;
                 namer = owner_box.described.element_id(owner);
             }
         }
         if namer.is_some()
             && let Some(controlled) = find_box(roots, target)
         {
-            controlled.described.labelled_by = namer;
+            controlled.described.labeled_by = namer;
         }
     }
 }
@@ -980,7 +980,7 @@ impl Walk<'_> {
 
     /// A box for paint a surface carries at its own top level: the window's, in the host, and a nested surface's, in the box it is drawn in.
     ///
-    /// A widget may draw where there is no element for it to be the background of: an application's shell paints the panel its rail stands on before it draws the rail, and dims the page behind a drawer. The host cannot take it — the page chose that element's size and the application named its background in `clear_color` — so it becomes a box of its own inside it. Dropped, as it was, the rail stood on the page's own colour and every pill in it that had been invisible against its panel was suddenly a shape.
+    /// A widget may draw where there is no element for it to be the background of: an application's shell paints the panel its rail stands on before it draws the rail, and dims the page behind a drawer. The host cannot take it — the page chose that element's size and the application named its background in `clear_color` — so it becomes a box of its own inside it. Dropped, as it was, the rail stood on the page's own color and every pill in it that had been invisible against its panel was suddenly a shape.
     ///
     /// Put in place as it is drawn, and not collected the way paint *inside* an element is. There the pieces go after the boxes because that is what they are — a scroll area's bar is drawn over the content it scrolls. Here the order is the frame's own: a panel drawn before the rail belongs under it, and holding it back would have laid it over the thing it stands behind.
     fn paint_at_surface_level(&mut self, rect: Rect, painted: &str, text: &str) {
@@ -1011,7 +1011,7 @@ impl Walk<'_> {
         }));
     }
 
-    /// Confines a blended box's `mix-blend-mode` to its own siblings. Left alone, the blend reaches past its parent to whatever stacking context is nearest — for an otherwise plain tree, the page itself — so a texture meant to multiply against its neighbour would also ghost into content several levels up. `isolation: isolate` on the parent starts a stacking context there, which is what confines the backdrop a blended child sees to that parent's own children.
+    /// Confines a blended box's `mix-blend-mode` to its own siblings. Left alone, the blend reaches past its parent to whatever stacking context is nearest — for an otherwise plain tree, the page itself — so a texture meant to multiply against its neighbor would also ghost into content several levels up. `isolation: isolate` on the parent starts a stacking context there, which is what confines the backdrop a blended child sees to that parent's own children.
     fn isolate_parent(&mut self) {
         match self.open.len() {
             0 | 1 => {}
@@ -1664,7 +1664,7 @@ fn add_word(name: &mut String, text: &str) {
     name.push_str(text);
 }
 
-/// The padding that makes a box's content box the rect its own text was drawn in, or `None` where that is the whole box. A text leaf is stretched across its row and centres its lines in what it is given, and a field sets its line in from its edges; written as the element's own text and nothing more, the line went to the top corner of the element.
+/// The padding that makes a box's content box the rect its own text was drawn in, or `None` where that is the whole box. A text leaf is stretched across its row and centers its lines in what it is given, and a field sets its line in from its edges; written as the element's own text and nothing more, the line went to the top corner of the element.
 fn padding_around(drawn: Rect, box_rect: Rect) -> Option<String> {
     let edges = [
         drawn.y,
@@ -1760,8 +1760,8 @@ fn describe(element: &Element, tag: &'static str) -> Described {
         controls: None,
         is_controlled: false,
         names_controlled: semantics.role.names_what_it_controls(),
-        labelled_by: None,
-        is_labelling: false,
+        labeled_by: None,
+        is_labeling: false,
         disabled: semantics.disabled,
         invalid: semantics.invalid,
         required: semantics.required,
@@ -1826,8 +1826,8 @@ pub(crate) fn describe_access_node(node: &AccessNode) -> Described {
         controls: node.controls.map(pointed_at),
         is_controlled: false,
         names_controlled: node.role.names_what_it_controls(),
-        labelled_by: None,
-        is_labelling: false,
+        labeled_by: None,
+        is_labeling: false,
         disabled: !node.enabled,
         invalid: node.invalid,
         required: node.required,

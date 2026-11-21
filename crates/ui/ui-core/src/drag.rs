@@ -27,7 +27,7 @@ pub struct DragStart {
 }
 
 reactive_core::dropless_thread_local! {
-    /// What armed the drag whose callback is currently running, and how far it has travelled. Ambient rather than a callback parameter for the reason [`PointerButtons`] gives: widening `on_drag` would make the whole catalogue pay for a question two widgets ask.
+    /// What armed the drag whose callback is currently running, and how far it has traveled. Ambient rather than a callback parameter for the reason [`PointerButtons`] gives: widening `on_drag` would make the whole catalog pay for a question two widgets ask.
     static ACTIVE: Cell<Option<(DragStart, f32)>> = const { Cell::new(None) };
     /// Whether the press being dispatched right now has already armed a drag somewhere below. See [`claimed`].
     static CLAIMED: Cell<bool> = const { Cell::new(false) };
@@ -56,7 +56,7 @@ impl<T: Clone + 'static> GestureTransaction for Transaction<T> {
     }
 }
 
-/// A drag that opened its own transaction, or a stroke [held](hold_stroke) past the box that started it, and can still be cancelled from outside the tree.
+/// A drag that opened its own transaction, or a stroke [held](hold_stroke) past the box that started it, and can still be canceled from outside the tree.
 struct Live {
     id: u64,
     // The surface whose events may cancel it: Escape or a press on one window says nothing about a stroke in another.
@@ -74,7 +74,7 @@ pub(crate) enum Held {
     /// Let go: the stroke is over, and it hears nothing more.
     Released((f32, f32)),
     /// Escape, another button or the window losing focus ended it: it hears nothing more.
-    Cancelled,
+    Canceled,
 }
 
 /// A stroke that keeps hearing the pointer for as long as this is kept, whatever box started it: dropping it lets the stroke go without telling it anything.
@@ -97,7 +97,7 @@ pub(crate) fn hold_stroke(button: PointerButton, follow: impl Fn(Held) + 'static
     let id = next_live();
     let cancel = {
         let follow = Rc::clone(&follow);
-        Handler::from(move || follow(Held::Cancelled))
+        Handler::from(move || follow(Held::Canceled))
     };
     LIVE.with(|l| {
         l.borrow_mut().push(Live {
@@ -130,7 +130,7 @@ pub(crate) fn follow_held(event: &Event) {
             Held::Released((*x as f32, *y as f32)),
         ),
         Event::FocusChanged { is_focused: false } => {
-            (take_held(|live| live.surface == surface), Held::Cancelled)
+            (take_held(|live| live.surface == surface), Held::Canceled)
         }
         _ => return,
     };
@@ -190,7 +190,7 @@ fn cancel_latest_here(cancels: impl FnOnce(&Live) -> bool) -> bool {
 struct Stroke {
     id: u64,
     transaction: Rc<dyn GestureTransaction>,
-    cancelled: Rc<Cell<bool>>,
+    canceled: Rc<Cell<bool>>,
     cancel: Handler,
 }
 
@@ -218,7 +218,7 @@ pub(crate) fn claimed<R>(dispatch: impl FnOnce() -> R) -> (R, bool) {
 
 /// What armed the drag whose callback is running, or `None` outside one.
 ///
-/// The button-and-modifier half of mode dispatch: a viewport reads this once and knows whether this stroke is an orbit, a pan or a dolly — without every drag callback in the catalogue growing a parameter for it.
+/// The button-and-modifier half of mode dispatch: a viewport reads this once and knows whether this stroke is an orbit, a pan or a dolly — without every drag callback in the catalog growing a parameter for it.
 pub fn drag_start() -> Option<DragStart> {
     ACTIVE.with(|a| a.get()).map(|(start, _)| start)
 }
@@ -245,13 +245,13 @@ pub enum DragAxis {
 pub(crate) struct DragGesture {
     on_drag: Option<Handler<fn(f32, f32)>>,
     on_drag_end: Option<Handler<fn(f32, f32)>>,
-    /// Which buttons may start it. The primary one alone by default, which is every slider and splitter in the catalogue; a viewport widens it, because a modeller pans with the button the OS calls secondary.
+    /// Which buttons may start it. The primary one alone by default, which is every slider and splitter in the catalog; a viewport widens it, because a modeler pans with the button the OS calls secondary.
     arms: PointerButtons,
     /// Where the press landed (widget-local) and what armed it, for as long as the gesture is live.
     origin: Option<((f32, f32), DragStart)>,
     /// How far the pointer must travel before this counts as a drag at all.
     ///
-    /// `0.0` (the default) reports from the press, which is what a slider wants: pressing the track *is* setting the value, and waiting for movement would make the first click do nothing. A viewport wants the other reading, where a press that never travelled was a click on whatever sits under it. Both are legitimate, so it is the caller's to say — and the widget that says nothing keeps what it always had.
+    /// `0.0` (the default) reports from the press, which is what a slider wants: pressing the track *is* setting the value, and waiting for movement would make the first click do nothing. A viewport wants the other reading, where a press that never traveled was a click on whatever sits under it. Both are legitimate, so it is the caller's to say — and the widget that says nothing keeps what it always had.
     threshold: f32,
     /// The furthest the pointer has been from the press.
     travel: f32,
@@ -299,7 +299,7 @@ impl Drop for DragGesture {
     /// A box taken away mid-stroke cannot hear the release that would have confirmed it. Its `on_drag_cancel` is not run: the box that would answer it is the one going away.
     fn drop(&mut self) {
         if let Some(stroke) = self.stroke.take()
-            && !stroke.cancelled.get()
+            && !stroke.canceled.get()
         {
             stroke.transaction.revert();
         }
@@ -352,13 +352,13 @@ impl DragGesture {
         if !transaction.begin() {
             return;
         }
-        let cancelled = Rc::new(Cell::new(false));
+        let canceled = Rc::new(Cell::new(false));
         let cancel = {
-            let cancelled = cancelled.clone();
+            let canceled = canceled.clone();
             let transaction = transaction.clone();
             let on_cancel = self.on_cancel.clone();
             Handler::from(move || {
-                if cancelled.replace(true) {
+                if canceled.replace(true) {
                     return;
                 }
                 transaction.revert();
@@ -380,14 +380,14 @@ impl DragGesture {
         self.stroke = Some(Stroke {
             id,
             transaction,
-            cancelled,
+            canceled,
             cancel,
         });
     }
 
-    /// Forgets a stroke that was cancelled from outside, answering whether there was one — so the box can drop the tap that the same press armed.
+    /// Forgets a stroke that was canceled from outside, answering whether there was one — so the box can drop the tap that the same press armed.
     pub(crate) fn settle(&mut self) -> bool {
-        if !self.stroke.as_ref().is_some_and(|s| s.cancelled.get()) {
+        if !self.stroke.as_ref().is_some_and(|s| s.canceled.get()) {
             return false;
         }
         self.stroke = None;
@@ -444,7 +444,7 @@ impl DragGesture {
 
     /// A press inside `hit` with a button this gesture arms starts the drag and reports the press point, local to `rect`. Returns `Handled` when it starts, so the press is consumed (as with a tap). `hit` is `rect` unless the box grew its hit area past its laid-out one, so a press in that outset reports a point outside the box.
     ///
-    /// With a threshold set, the press *arms* the gesture without reporting: nothing has travelled yet, so nothing has been dragged.
+    /// With a threshold set, the press *arms* the gesture without reporting: nothing has traveled yet, so nothing has been dragged.
     pub(crate) fn press(&mut self, event: &Event, rect: Rect, hit: Rect) -> EventResult {
         self.settle();
         if let Event::PointerPressed { x, y, button, .. } = event
@@ -474,7 +474,7 @@ impl DragGesture {
         EventResult::Ignored
     }
 
-    /// While a drag is active, reports each move (local to `rect`). Returns `Handled` so it is consumed — and `Ignored` while the gesture is armed but has not travelled far enough to be a drag yet.
+    /// While a drag is active, reports each move (local to `rect`). Returns `Handled` so it is consumed — and `Ignored` while the gesture is armed but has not traveled far enough to be a drag yet.
     pub(crate) fn moved(&mut self, event: &Event, rect: Rect) -> EventResult {
         self.settle();
         let (Some((press, start)), Event::PointerMoved { x, y, .. }) = (self.origin, event) else {

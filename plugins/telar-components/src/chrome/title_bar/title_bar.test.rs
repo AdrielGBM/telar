@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::time::Duration;
 
-use telar::testing::{centre, moved, press, release, route};
+use telar::testing::{center, moved, press, release, route};
 use telar::{
     AvailableSpace, ComponentList, DrawCommand, PathData, WindowCommand, compute_layout,
     relayout_if_dirty, set_surface_maximized, take_window_commands,
@@ -55,7 +55,7 @@ fn button(tree: &ComponentList, name: &str) -> telar::Rect {
 }
 
 fn click(tree: &mut ComponentList, name: &str) {
-    let (x, y) = centre(button(tree, name));
+    let (x, y) = center(button(tree, name));
     route(tree, &press(x, y));
     route(tree, &release(x, y));
 }
@@ -209,7 +209,7 @@ fn click_at(tree: &mut ComponentList, (x, y): (f64, f64)) {
 const MIDDLE: (f64, f64) = (BAR.0 as f64 / 2.0, BAR.1 as f64 / 2.0);
 
 #[test]
-fn a_drag_on_the_bar_moves_the_window_once_it_has_travelled() {
+fn a_drag_on_the_bar_moves_the_window_once_it_has_traveled() {
     let mut tree = bar(TitleBarOptions::default());
     let (x, y) = MIDDLE;
     route(&mut tree, &press(x, y));
@@ -270,7 +270,7 @@ fn a_drag_from_a_window_control_in_the_bar_does_not_move_the_window() {
     .unwrap()
     .role(Role::Banner);
     let mut tree = laid_out(box_item(title_bar(bar, TitleBarOptions::default())), BAR);
-    let (x, y) = centre(button(&tree, "Minimize"));
+    let (x, y) = center(button(&tree, "Minimize"));
     route(&mut tree, &press(x, y));
     route(&mut tree, &moved(x + 20.0, y));
     route(&mut tree, &release(x + 20.0, y));

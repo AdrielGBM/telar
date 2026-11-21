@@ -23,7 +23,7 @@ struct Counting;
 // Bytes rather than calls: a Vec that doubles once is one call and a real cost, while a handful of small boxes are several calls and almost none. Bytes is what turns into a hitch.
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        // `try_with`, because an allocation during this thread's TLS teardown must not panic. The flags are `const`-initialised `Cell`s, so reading them allocates nothing and cannot recurse.
+        // `try_with`, because an allocation during this thread's TLS teardown must not panic. The flags are `const`-initialized `Cell`s, so reading them allocates nothing and cannot recurse.
         let counting = COUNTING.try_with(Cell::get).unwrap_or(false);
         if counting {
             let _ = ALLOCATED.try_with(|a| a.set(a.get() + layout.size()));

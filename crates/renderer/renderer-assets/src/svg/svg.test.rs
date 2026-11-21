@@ -463,17 +463,17 @@ mod equivalence {
     const DASHED: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20"><rect x="2" y="2" width="16" height="16" fill="none" stroke="#00ff00" stroke-width="2" stroke-dasharray="1 4" stroke-dashoffset="3"/></svg>"##;
     const RASTER: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><defs><filter id="b"><feGaussianBlur stdDeviation="1"/></filter></defs><g filter="url(#b)"><rect width="10" height="10" fill="#ff0000"/></g></svg>"##;
 
-    // The pixmap is premultiplied and covers the blurred red square, whose centre is fully inside the blur. A tint is srcIn: its colour scaled by the coverage and by its own alpha.
+    // The pixmap is premultiplied and covers the blurred red square, whose center is fully inside the blur. A tint is srcIn: its color scaled by the coverage and by its own alpha.
     fn assert_fallback_pixels(command: &DrawCommand, tint: Option<Color>, context: &str) {
         let DrawCommand::Image { data, .. } = command else {
             panic!("expected an Image fallback, got {command:?}");
         };
         let pixels = data.pixels();
-        let centre = (data.height() / 2 * data.width() + data.width() / 2) as usize;
-        let px: [u8; 4] = pixels[centre * 4..centre * 4 + 4].try_into().unwrap();
+        let center = (data.height() / 2 * data.width() + data.width() / 2) as usize;
+        let px: [u8; 4] = pixels[center * 4..center * 4 + 4].try_into().unwrap();
         let near = |a: u8, b: f32| (a as f32 - b).abs() <= 1.0;
         match tint {
-            None => assert_eq!(px, [255, 0, 0, 255], "untinted centre pixel, {context}"),
+            None => assert_eq!(px, [255, 0, 0, 255], "untinted center pixel, {context}"),
             Some(t) => {
                 let alpha = t.a * 255.0;
                 assert!(near(px[3], alpha), "tinted alpha {px:?}, {context}");

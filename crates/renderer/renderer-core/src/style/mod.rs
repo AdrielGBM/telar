@@ -54,7 +54,7 @@ pub enum Raster {
     /// Subpixel origins and blended coverage: the sharpest text a screen can show at UI sizes, and a bilinear filter for a picture drawn at anything but its own size.
     #[default]
     Smooth,
-    /// Whole-pixel origins and coverage resolved to on or off; nearest-neighbour for a picture.
+    /// Whole-pixel origins and coverage resolved to on or off; nearest-neighbor for a picture.
     ///
     /// What artwork drawn on a pixel grid needs: a glyph shared between two columns, or an edge left half-lit, is the grid the artist drew being taken apart. With a face designed at the size it is used, this reproduces a bitmap font's output without Telar growing a second font format — cosmic-text still shapes, wraps and falls back exactly as before.
     Pixel,
@@ -201,10 +201,10 @@ impl FontFamily {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-/// The complete style a run of text is drawn with: face, size, weight, colour, alignment and wrapping.
+/// The complete style a run of text is drawn with: face, size, weight, color, alignment and wrapping.
 pub struct TextStyle {
     pub font_size: f32,
-    /// The ink the glyphs are painted with. A `Paint` rather than a `Color`, the way modern CSS `color:` also accepts more than a plain colour.
+    /// The ink the glyphs are painted with. A `Paint` rather than a `Color`, the way modern CSS `color:` also accepts more than a plain color.
     pub color: Paint,
     /// A shadow behind the glyphs. See [`TextShadow`].
     pub text_shadow: TextShadow,

@@ -28,11 +28,11 @@ element group
 end
 matrix 1,0,0,1,384,320
   element group
-    rect 0,0 80x22 fill=#171a2eff radius=11
+    rect 0,0 73x22 fill=#171a2eff radius=11
     element group
       element group
         matrix 1,0,0,1,8,4
-          text 0,0 52.06x14.28 "Favourite" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+          text 0,0 45.03x14.28 "Favorite" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
         end
       end
       element group

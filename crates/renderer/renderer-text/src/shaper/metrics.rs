@@ -35,7 +35,7 @@ impl TextShaper {
             metrics::Metrics as SkrifaMetrics,
         };
         let font_ref = skrifa::FontRef::from_index(bytes, index).ok()?;
-        // `Size::new(1.0)` yields metrics already normalised to fractions of the em.
+        // `Size::new(1.0)` yields metrics already normalized to fractions of the em.
         let m = SkrifaMetrics::new(&font_ref, SkrifaSize::new(1.0), LocationRef::default());
         // Descent is negative; ascent plus its magnitude plus leading is the full line box.
         let line_height_factor = (m.ascent - m.descent + m.leading).max(0.0);

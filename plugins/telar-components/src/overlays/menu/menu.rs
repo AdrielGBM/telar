@@ -26,7 +26,7 @@ use crate::shared::{panel_pad, row_height};
 
 /// A menu's own tokens — its panels, whether a `menu` dropped them or a `context_menu` opened them — which an application's theme supplies through a `#[theme(extension)]` field, and one menu through its `tokens` prop. The button a `menu` drops from is [`MenuTriggerTokens`].
 ///
-/// Every field left `None` follows the theme role named beside it, read when the menu is laid out or painted, so a menu that names none is drawn like the list a `select` opens, in the light theme and the dark alike. A menu is chrome, which is where an application's own look shows, so every colour is a token as well as every length.
+/// Every field left `None` follows the theme role named beside it, read when the menu is laid out or painted, so a menu that names none is drawn like the list a `select` opens, in the light theme and the dark alike. A menu is chrome, which is where an application's own look shows, so every color is a token as well as every length.
 #[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
 pub struct MenuTokens {
     /// The panel's fill. `None` is the theme's `surface`.
@@ -128,7 +128,7 @@ impl MenuTriggerTokens {
     }
 }
 
-/// A button that opens a menu under itself: a labelled trigger, and the panel of rows it drops. Picking a row fires `on_select` with its index and the row's own `on_press`, and closes the menu. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state.
+/// A button that opens a menu under itself: a labeled trigger, and the panel of rows it drops. Picking a row fires `on_select` with its index and the row's own `on_press`, and closes the menu. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state.
 #[derive(Props)]
 pub struct MenuProps {
     /// The trigger button's label.
@@ -140,7 +140,7 @@ pub struct MenuProps {
     /// Fired with the index of the row picked on the first panel, among its rows. A submenu's rows report to its own `on_select`.
     #[props(some, default)]
     pub on_select: Option<Handler<fn(usize)>>,
-    /// The colour a bordered trigger is framed in and the rows' washes are tinted with. `None` (the default) frames it in the theme's `control_border` and leaves the theme's washes as they are. A closure so a theme token re-reads on every render.
+    /// The color a bordered trigger is framed in and the rows' washes are tinted with. `None` (the default) frames it in the theme's `control_border` and leaves the theme's washes as they are. A closure so a theme token re-reads on every render.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
     /// Draw the trigger as a field, with the border a `select` carries. Off by default, because a menu is a *button* that happens to open a list, and a button wears no frame until it is pressed.
@@ -148,7 +148,7 @@ pub struct MenuProps {
     /// A prop and not a decision settled inside the component, because both readings are legitimate: a menu standing alone in a header wants no frame, and one sitting in a row of fields wants to match them.
     #[props(default)]
     pub bordered: bool,
-    /// Show the caret that says the trigger opens something. On by default. Without it the label stands centred in the trigger, as a button's does.
+    /// Show the caret that says the trigger opens something. On by default. Without it the label stands centered in the trigger, as a button's does.
     #[props(default = true)]
     pub caret: bool,
     /// Size the trigger to its label instead of the fixed width a column of fields shares. Off by default; the panel it opens keeps its own width.
@@ -316,7 +316,7 @@ pub struct ContextMenuProps {
 
 /// A menu opened where it was asked for: at the pointer, or under the control the keyboard is on.
 ///
-/// Not [`menu`], which is a labelled button that drops the panel under itself. This one has no trigger at all, because the thing it is about is what was under the pointer; the caller mounts it while it is wanted and takes it out on `on_close`. Its rows are its children — `item`, `separator`, `group`, `submenu` — exactly as a `menu`'s are, and the keyboard goes back to whatever held it when it goes.
+/// Not [`menu`], which is a labeled button that drops the panel under itself. This one has no trigger at all, because the thing it is about is what was under the pointer; the caller mounts it while it is wanted and takes it out on `on_close`. Its rows are its children — `item`, `separator`, `group`, `submenu` — exactly as a `menu`'s are, and the keyboard goes back to whatever held it when it goes.
 pub fn context_menu(props: ContextMenuProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ContextMenuProps {
         at,

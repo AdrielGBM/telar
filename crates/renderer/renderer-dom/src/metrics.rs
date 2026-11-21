@@ -157,7 +157,7 @@ pub(crate) fn baseline(style: &TextStyle) -> f32 {
     (line_height(style) - (ascent + descent)) / 2.0 + ascent
 }
 
-/// How far the face's content area reaches above and below the baseline in `style`: its ascent and descent, which a document centres in the line box.
+/// How far the face's content area reaches above and below the baseline in `style`: its ascent and descent, which a document centers in the line box.
 fn content_area(style: &TextStyle) -> (f32, f32) {
     with_context(|ctx| {
         let (font, scale) = canvas_font(style);
@@ -366,7 +366,7 @@ fn laid_out(font: &str, settings: &str, text: &str) -> Option<(f32, f32)> {
 pub struct CanvasTextMetrics;
 
 impl TextMetrics for CanvasTextMetrics {
-    /// Spans change colour and weight within a paragraph. Measuring each separately and summing would be more faithful; measuring the whole run in the paragraph's own style is what the layout above asks for, and the difference only shows where a span changes the weight of a long line.
+    /// Spans change color and weight within a paragraph. Measuring each separately and summing would be more faithful; measuring the whole run in the paragraph's own style is what the layout above asks for, and the difference only shows where a span changes the weight of a long line.
     fn measure(
         &self,
         text: &str,

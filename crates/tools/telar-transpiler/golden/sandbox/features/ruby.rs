@@ -25,7 +25,7 @@ pub fn ruby(props: RubyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let reading = move || shown_rsx_mv.get().then(|| String::from("よ"));
 
     let __col_0 = {
-        let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Ruby").desc("ruby sets a reading above a run of a paragraph, as furigana sits over kanji: half the size of its base and centred over it, the line growing to hold it. The base never breaks across lines, a reading longer than its base shrinks and closes up before it widens it, and a reader hears the base and then its reading.").build())?;
+        let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Ruby").desc("ruby sets a reading above a run of a paragraph, as furigana sits over kanji: half the size of its base and centered over it, the line growing to hold it. The base never breaks across lines, a reading longer than its base shrinks and closes up before it widens it, and a reader hears the base and then its reading.").build())?;
         let __node_1 = {
             let __recipe_children = Children::new(
                 {

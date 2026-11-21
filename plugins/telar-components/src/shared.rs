@@ -1,6 +1,6 @@
-//! What every catalogue component is drawn from: the theme's roles read for the thing being drawn, scaled by the [`ControlSize`] the component is drawn at, plus the scaffolds several components share.
+//! What every catalog component is drawn from: the theme's roles read for the thing being drawn, scaled by the [`ControlSize`] the component is drawn at, plus the scaffolds several components share.
 //!
-//! **The rule.** A component takes every length, corner, border, wash and weight from a function here (or from its own `XTokens`, which default to one of these), never from a literal or from a primitive token scaled by a factor of its own. Two components that draw the same kind of thing then cannot disagree, and a theme or a size moves them together. The subset an application needs to draw controls of its own that sit beside the catalogue's is public as [`crate::metrics`].
+//! **The rule.** A component takes every length, corner, border, wash and weight from a function here (or from its own `XTokens`, which default to one of these), never from a literal or from a primitive token scaled by a factor of its own. Two components that draw the same kind of thing then cannot disagree, and a theme or a size moves them together. The subset an application needs to draw controls of its own that sit beside the catalog's is public as [`crate::metrics`].
 
 pub(crate) mod drag_label;
 pub(crate) mod dropdown;
@@ -25,13 +25,13 @@ use telar::ControlSize;
 
 /// The ink the document starts in — the root of the cascade, not the text at any particular node.
 ///
-/// Only for choosing *between* candidate inks, where what is wanted is one of the theme's two extremes rather than the colour in force somewhere. To paint text, take what was inherited: this reads past the cascade, and a component that writes it puts the theme's ink into a region that had declared its own.
+/// Only for choosing *between* candidate inks, where what is wanted is one of the theme's two extremes rather than the color in force somewhere. To paint text, take what was inherited: this reads past the cascade, and a component that writes it puts the theme's ink into a region that had declared its own.
 fn base_ink() -> Color {
     telar::Inherited::initial().text.color.solid_color()
 }
 /// Readable ink for a label sitting on `fill`: the theme's `on_primary` wherever it reads on `fill` at 4.5:1, since that is the ink the theme chose for its filled controls, else the document's own ink where that reads better. A mid-tone fill neither of them reads on at 4.5:1 takes black or white instead, whichever reads better.
 ///
-/// A hard-coded white was right only while a filled control was assumed to carry a saturated accent. A neutral palette — a theme built on greys, say — makes `primary` a near-white in dark mode, and the label disappeared into its own button. Reading both ends of the theme and picking by contrast ratio keeps a caller free to pass any colour at all.
+/// A hard-coded white was right only while a filled control was assumed to carry a saturated accent. A neutral palette — a theme built on grays, say — makes `primary` a near-white in dark mode, and the label disappeared into its own button. Reading both ends of the theme and picking by contrast ratio keeps a caller free to pass any color at all.
 pub fn ink_on(fill: Color) -> Color {
     let on_primary = use_theme_tokens().on_primary();
     if fill.contrast_ratio(on_primary) >= BODY_TEXT_CONTRAST {
@@ -55,7 +55,7 @@ pub fn readable_on(color: Color, background: Color) -> Color {
 }
 const READABLE_STEPS: u8 = 10;
 
-/// What a knob, a thumb or the ring round one is drawn in over `fill`: the theme's `thumb` wherever it stands out from `fill`, else the ink that reads on `fill`, so a light primary or a light track never swallows the knob. A toggle's knob, a slider's thumb, a handle and a colour picker's thumbs all take it.
+/// What a knob, a thumb or the ring round one is drawn in over `fill`: the theme's `thumb` wherever it stands out from `fill`, else the ink that reads on `fill`, so a light primary or a light track never swallows the knob. A toggle's knob, a slider's thumb, a handle and a color picker's thumbs all take it.
 pub fn thumb_on(fill: Color) -> Color {
     let thumb = use_theme_tokens().thumb();
     if fill.contrast_ratio(thumb) >= NON_TEXT_CONTRAST {
@@ -208,7 +208,7 @@ pub fn gap_xl(size: ControlSize) -> f32 {
     use_theme_tokens().spacing_xl() * size.scale()
 }
 
-/// The height every single-line control of `size` is drawn at — a button, a field, a select or menu trigger, a tab, a stepper, a scrub field — so any of them stand in one row edge to edge: an icon with its padding, in whole pixels so every control snaps to the same edge, and never below [`MIN_TARGET`]. A control centres its line inside it rather than padding it vertically.
+/// The height every single-line control of `size` is drawn at — a button, a field, a select or menu trigger, a tab, a stepper, a scrub field — so any of them stand in one row edge to edge: an icon with its padding, in whole pixels so every control snaps to the same edge, and never below [`MIN_TARGET`]. A control centers its line inside it rather than padding it vertically.
 pub fn control_height(size: ControlSize) -> f32 {
     (icon_size(size) + icon_pad(size) * 2.0)
         .max(MIN_TARGET)
@@ -250,7 +250,7 @@ pub fn popup_offset(size: ControlSize) -> f32 {
 
 /// A caption's share of the text it labels.
 pub(crate) const CAPTION_RATIO: f32 = 0.85;
-/// What is left of a line's ink once it is only supporting the line above it: the least that still reads at 4.5:1 on the tinted rows and key caps the catalogue paints behind such a line.
+/// What is left of a line's ink once it is only supporting the line above it: the least that still reads at 4.5:1 on the tinted rows and key caps the catalog paints behind such a line.
 pub(crate) const QUIET_ALPHA: f32 = 0.7;
 
 /// The text a control of `size` draws: whatever the tree above it says, at this control's own ratio to the body size around it.
@@ -261,7 +261,7 @@ pub fn control_text(size: ControlSize, inherited: TextStyle, ratio: f32) -> Text
     inherited.with_font_size(font_size)
 }
 
-/// `ems` of the document's text at `size`: the default width of every catalogue box that is not sized by what it holds — a field, a slider, a trigger and its list, a tooltip, a dialog, a notice — so each keeps as many characters to a line whatever size its theme sets the text at. In whole pixels, the edge layout snaps it to.
+/// `ems` of the document's text at `size`: the default width of every catalog box that is not sized by what it holds — a field, a slider, a trigger and its list, a tooltip, a dialog, a notice — so each keeps as many characters to a line whatever size its theme sets the text at. In whole pixels, the edge layout snaps it to.
 pub fn measure(size: ControlSize, ems: f32) -> f32 {
     (telar::Inherited::initial().text.font_size * size.text_scale() * ems).round()
 }
@@ -284,7 +284,7 @@ pub(crate) fn preferred_width(style: LayoutStyle, width: f32) -> LayoutStyle {
 
 /// [`control_text`] in a fainter shade of the ink around it: a hint, a group heading, an inactive tab.
 ///
-/// Fades what the tree above declared instead of naming `ink()`, because `ink()` is the very value the cascade seeds itself with — writing it can only repeat the root or overrule a region that said otherwise. Fading also keeps a colour that arrived already soft from being pushed back up to [`QUIET_ALPHA`].
+/// Fades what the tree above declared instead of naming `ink()`, because `ink()` is the very value the cascade seeds itself with — writing it can only repeat the root or overrule a region that said otherwise. Fading also keeps a color that arrived already soft from being pushed back up to [`QUIET_ALPHA`].
 pub(crate) fn quiet(size: ControlSize, inherited: TextStyle, ratio: f32) -> TextStyle {
     let text = control_text(size, inherited, ratio);
     let ink = text.color.faded(QUIET_ALPHA);
@@ -298,7 +298,7 @@ pub(crate) fn control_text_size(size: ControlSize, node: telar::NodeId, ratio: f
     control_text(size, telar::inherited_text_style(node), ratio).font_size
 }
 
-/// Keeps `node` in layout only while `visible` holds, toggling its display rather than replacing its style, so a text leaf keeps the stretch it is optically centred by.
+/// Keeps `node` in layout only while `visible` holds, toggling its display rather than replacing its style, so a text leaf keeps the stretch it is optically centered by.
 pub(crate) fn displayed_while(node: telar::NodeId, visible: impl Fn() -> bool + 'static) {
     telar::effect(move || {
         telar::set_display(node, visible());
@@ -330,7 +330,7 @@ pub(crate) fn positive_step(component: &str, step: f32) -> Result<f32, LayoutErr
     }
 }
 
-/// The colour a caller chose, read now, or `fallback()` where it chose none.
+/// The color a caller chose, read now, or `fallback()` where it chose none.
 pub(crate) fn resolve(color: &Option<Reactive<Color>>, fallback: impl FnOnce() -> Color) -> Color {
     color.as_ref().map_or_else(fallback, Reactive::get)
 }
@@ -352,7 +352,7 @@ pub(crate) fn is_captioned(label: &Reactive<String>) -> bool {
     !label.get().is_empty()
 }
 
-/// Stacks an optional small caption, at `size`, above `control`, or hands `control` back untouched when the label is empty. A `required` control has a mark drawn after its caption, which a reader skips: it hears "required" from the control itself. The counterpart of [`labelled_control`], which puts the label *beside* the control instead.
+/// Stacks an optional small caption, at `size`, above `control`, or hands `control` back untouched when the label is empty. A `required` control has a mark drawn after its caption, which a reader skips: it hears "required" from the control itself. The counterpart of [`labeled_control`], which puts the label *beside* the control instead.
 ///
 /// `width` is the [`preferred_width`] of the column where the column is the item the control's call places, and `None` where it stands inside a box that is; `control` takes the column's width either way.
 pub(crate) fn captioned(
@@ -396,13 +396,13 @@ pub(crate) fn captioned(
 /// What follows the caption of a control that must be filled in.
 const REQUIRED_MARK: &str = "*";
 
-/// The theme's error colour taken toward the ink only as far as it must go to read at 4.5:1 on the surface: what a message saying something is wrong, and the frame and mark around what it is about, are drawn in.
+/// The theme's error color taken toward the ink only as far as it must go to read at 4.5:1 on the surface: what a message saying something is wrong, and the frame and mark around what it is about, are drawn in.
 pub(crate) fn error_ink() -> Color {
     readable_on(use_theme_tokens().error(), surface())
 }
 
 /// A control height of `size` tall whatever the box drawn in it, so a checkbox stands level with a button or a field of its size beside it.
-fn labelled_row(size: ControlSize) -> LayoutStyle {
+fn labeled_row(size: ControlSize) -> LayoutStyle {
     LayoutStyle::row()
         .gap(gap_md(size))
         .min_height(control_height(size))
@@ -410,7 +410,7 @@ fn labelled_row(size: ControlSize) -> LayoutStyle {
 }
 
 /// A control (checkbox box / radio ring / toggle pill) plus an optional label at `size`, laid out as one row that is itself the tap target: a tap runs `on_press`. Shared by checkbox, radio and toggle.
-pub(crate) fn labelled_control(
+pub(crate) fn labeled_control(
     size: ControlSize,
     control: Box<dyn LayoutItem>,
     label: Reactive<String>,
@@ -428,10 +428,10 @@ pub(crate) fn labelled_control(
         children.push(box_item(text));
     }
     // The whole row is the control, label included: clicking the word beside a checkbox toggles it, and the ring goes round both.
-    let row = StyledContainer::new(labelled_row(size), |_r| RectStyle::default(), children)?;
+    let row = StyledContainer::new(labeled_row(size), |_r| RectStyle::default(), children)?;
     let laid = telar::track_layout(row.layout_node()).expect("a row is registered");
     let row = row
-        .styled_by(move || labelled_row(size))
+        .styled_by(move || labeled_row(size))
         .control(role)
         .toggled(toggled)
         .hit_outset(Reactive::of(move || target_reach(laid.peek())))
@@ -616,7 +616,7 @@ fn arc(rect: Rect) -> telar::PathData {
         .cubic_to(at(rx - kx, ry * 2.0), at(0.0, ry + ky), at(0.0, ry))
 }
 
-/// A mark drawn rather than spelled, since a face cannot be relied on to carry a caret, a tick or a cross at the size and weight of the label beside it. Strokes are sized from the icon size at `size`. `ink` picks its colour from the text the tree above it declared, so it follows a region that declared its own. Hidden from readers: the control it sits in has the name.
+/// A mark drawn rather than spelled, since a face cannot be relied on to carry a caret, a tick or a cross at the size and weight of the label beside it. Strokes are sized from the icon size at `size`. `ink` picks its color from the text the tree above it declared, so it follows a region that declared its own. Hidden from readers: the control it sits in has the name.
 pub fn mark(
     size: ControlSize,
     shape: impl Fn() -> Mark + Clone + 'static,
@@ -649,7 +649,7 @@ pub(crate) fn glyph(props: GlyphProps) -> Result<Box<dyn LayoutItem>, LayoutErro
     mark(size, move || shape, |text| text.color)
 }
 
-/// What `build` makes while `show` reads true, and nothing at all while it reads false: a mark only some states draw, a button only a filled field needs. Laid out in a box of `style` that is empty and takes no room while there is nothing in it, so whatever spaces it from its neighbours belongs in what `build` makes.
+/// What `build` makes while `show` reads true, and nothing at all while it reads false: a mark only some states draw, a button only a filled field needs. Laid out in a box of `style` that is empty and takes no room while there is nothing in it, so whatever spaces it from its neighbors belongs in what `build` makes.
 pub(crate) fn shown_while(
     show: impl Fn() -> bool + 'static,
     style: LayoutStyle,

@@ -70,7 +70,7 @@ fn the_shell_lays_out_every_region() {
     );
     let panels = region(&runtime, &tree, "Panels");
     assert_eq!(panels.x + panels.width, WIDTH as f32 - AREA_GAP);
-    // The splitter is announced by its grab area, which reaches over both neighbours, so only its middle marks the gap.
+    // The splitter is announced by its grab area, which reaches over both neighbors, so only its middle marks the gap.
     let splitter = region(&runtime, &tree, "Resize the sidebar");
     assert_eq!(
         splitter.x + splitter.width / 2.0,

@@ -10,7 +10,7 @@ fn stops_of(value: &str) -> Vec<(f32, String)> {
         .collect()
 }
 
-/// Two colours run the whole way, which is what `from`/`to` were.
+/// Two colors run the whole way, which is what `from`/`to` were.
 #[test]
 fn two_stops_sit_at_the_ends() {
     assert_eq!(
@@ -19,7 +19,7 @@ fn two_stops_sit_at_the_ends() {
     );
 }
 
-/// Three colours evenly spaced is `mid` with `mid_pos` left at its default, spelled by saying nothing.
+/// Three colors evenly spaced is `mid` with `mid_pos` left at its default, spelled by saying nothing.
 #[test]
 fn an_unpositioned_stop_takes_an_even_share() {
     assert_eq!(
@@ -36,7 +36,7 @@ fn a_stop_may_name_where_it_sits() {
     );
 }
 
-/// The modifier is the first argument or absent, and a colour is never mistaken for one.
+/// The modifier is the first argument or absent, and a color is never mistaken for one.
 #[test]
 fn a_leading_modifier_is_not_a_stop() {
     assert_eq!(stops_of("linear(horizontal, a, b)").len(), 2);
@@ -44,7 +44,7 @@ fn a_leading_modifier_is_not_a_stop() {
     assert_eq!(stops_of("radial(a, b)").len(), 2);
 }
 
-/// A colour that is itself a call has commas of its own, and they are not stop separators.
+/// A color that is itself a call has commas of its own, and they are not stop separators.
 #[test]
 fn a_call_valued_stop_reads_whole() {
     assert_eq!(

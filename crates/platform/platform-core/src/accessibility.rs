@@ -94,7 +94,7 @@ pub struct AccessNode {
     pub orientation: Option<Orientation>,
     /// Whether a tree row with rows under it shows them. `None` for a leaf and for every role that does not expand this way.
     pub expanded: Option<bool>,
-    /// The level, and the place among its siblings, of an item a reader cannot count for itself: a row of a virtualised tree.
+    /// The level, and the place among its siblings, of an item a reader cannot count for itself: a row of a virtualized tree.
     pub position: Option<SetPosition>,
     /// The [`id`](Self::id) of the node in this snapshot that the keyboard's cursor rests on while this one keeps focus: the row of a tree, the item of a toolbar. A reader announces it as though it held focus itself.
     pub active_descendant: Option<AccessId>,
@@ -287,7 +287,7 @@ fn spoken_focus(nodes: &[AccessNode]) -> Option<usize> {
     Some(cursor.unwrap_or(held))
 }
 
-/// Where an item sits, in the numbers its role takes: a reader says the place a virtualised list or grid knows and the screen does not show.
+/// Where an item sits, in the numbers its role takes: a reader says the place a virtualized list or grid knows and the screen does not show.
 fn place_words(kind: Positioning, place: SetPosition) -> String {
     match kind {
         Positioning::Nested => format!(

@@ -1,8 +1,8 @@
-//! What the licences of the icon sets an application draws ask of it: which need a decision, how an allowlist settles them, and the notice that records every set it ships.
+//! What the licenses of the icon sets an application draws ask of it: which need a decision, how an allowlist settles them, and the notice that records every set it ships.
 
 use crate::SetInfo;
 
-/// What a licence asks of an application that ships icons under it, read from its SPDX id.
+/// What a license asks of an application that ships icons under it, read from its SPDX id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LicenseClass {
     /// No conditions: CC0, the Unlicense, MIT-0.
@@ -15,7 +15,7 @@ pub enum LicenseClass {
     Copyleft,
     /// Not for commercial use, or not to be modified: the CC NC and ND variants.
     Restricted,
-    /// No licence declared, or one this table does not know.
+    /// No license declared, or one this table does not know.
     Unknown,
 }
 
@@ -65,7 +65,7 @@ impl LicenseClass {
         }
     }
 
-    /// Whether shipping a set under this licence is a decision the application has to make, rather than a notice it has to keep.
+    /// Whether shipping a set under this license is a decision the application has to make, rather than a notice it has to keep.
     pub fn needs_decision(self) -> bool {
         !matches!(self, Self::PublicDomain | Self::Permissive)
     }
@@ -76,7 +76,7 @@ impl LicenseClass {
             Self::Attribution => {
                 "which requires crediting its author where the application shows its notices"
             }
-            Self::Copyleft => "a copyleft licence whose terms can extend to what the icons ship in",
+            Self::Copyleft => "a copyleft license whose terms can extend to what the icons ship in",
             Self::Restricted => "which forbids commercial use or modification",
             Self::Unknown => "which this tool cannot classify, so its terms need reading",
         }
@@ -93,9 +93,9 @@ pub enum OnUnlisted {
     Fail,
 }
 
-/// An application's answer to the licences of the sets it draws: the licences and sets it has decided to accept, and what happens to one it has not.
+/// An application's answer to the licenses of the sets it draws: the licenses and sets it has decided to accept, and what happens to one it has not.
 ///
-/// Public-domain and permissive sets are always accepted; their licences ask for the notice, which the bake writes. An attribution, copyleft, restricted or unknown licence needs a decision: naming its SPDX id in `allow` accepts every set under it, and naming a set's prefix accepts that one set whatever its licence says, which is how a set that declares none is accepted.
+/// Public-domain and permissive sets are always accepted; their licenses ask for the notice, which the bake writes. An attribution, copyleft, restricted or unknown license needs a decision: naming its SPDX id in `allow` accepts every set under it, and naming a set's prefix accepts that one set whatever its license says, which is how a set that declares none is accepted.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LicensePolicy {
     pub allow: Vec<String>,
@@ -130,9 +130,9 @@ impl LicensePolicy {
             .and_then(|set| set.name.as_deref())
             .map(|name| format!(" ({name})"))
             .unwrap_or_default();
-        let licence = match spdx {
+        let license = match spdx {
             Some(spdx) => format!("is licensed {spdx}, {}", class.consequence()),
-            None => "declares no licence, so its terms need reading".to_string(),
+            None => "declares no license, so its terms need reading".to_string(),
         };
         let accept = match spdx {
             Some(spdx) => format!("add \"{spdx}\" (every set under it) or \"{prefix}\" (this set)"),
@@ -140,10 +140,10 @@ impl LicensePolicy {
         };
         match self.unlisted {
             OnUnlisted::Warn => Verdict::Warn(format!(
-                "icon set `{prefix}`{named} {licence}. Once that is settled, {accept} to `[telar.icons.licenses] allow` to accept it without this warning"
+                "icon set `{prefix}`{named} {license}. Once that is settled, {accept} to `[telar.icons.licenses] allow` to accept it without this warning"
             )),
             OnUnlisted::Fail => Verdict::Fail(format!(
-                "icon set `{prefix}`{named} {licence}, and `[telar.icons.licenses] unlisted = \"fail\"` refuses a set the allowlist does not name. To ship it, {accept} to `allow`; otherwise draw that icon from another set"
+                "icon set `{prefix}`{named} {license}, and `[telar.icons.licenses] unlisted = \"fail\"` refuses a set the allowlist does not name. To ship it, {accept} to `allow`; otherwise draw that icon from another set"
             )),
         }
     }
@@ -167,18 +167,18 @@ const BRAND_SETS: &[&str] = &[
     "token-branded",
 ];
 
-/// Whether `prefix` is a set of brand logos: one Iconify files under a brands or logos category, or one of the well-known brand sets. Its licence covers the drawings, not the marks they depict.
+/// Whether `prefix` is a set of brand logos: one Iconify files under a brands or logos category, or one of the well-known brand sets. Its license covers the drawings, not the marks they depict.
 pub fn is_brand_set(prefix: &str, set: Option<&SetInfo>) -> bool {
-    let categorised = set
+    let categorized = set
         .and_then(|set| set.category.as_deref())
         .is_some_and(|category| {
             let category = category.to_ascii_lowercase();
             category.contains("brand") || category.contains("logo")
         });
-    categorised || BRAND_SETS.contains(&prefix)
+    categorized || BRAND_SETS.contains(&prefix)
 }
 
-const TRADEMARK_NOTE: &str = "These icons depict brands that are trademarks of their owners. The licence above covers the drawings, not the right to use the marks: follow each brand's own guidelines.";
+const TRADEMARK_NOTE: &str = "These icons depict brands that are trademarks of their owners. The license above covers the drawings, not the right to use the marks: follow each brand's own guidelines.";
 
 /// One set as the notice lists it.
 #[derive(Debug, Clone, PartialEq)]
@@ -190,10 +190,10 @@ pub struct NoticeSet {
     pub icons: Vec<String>,
 }
 
-/// The notice for every set `sets` lists, as plain text an application ships beside its own licence.
+/// The notice for every set `sets` lists, as plain text an application ships beside its own license.
 pub fn notice(package: &str, sets: &[NoticeSet]) -> String {
     let mut out = format!(
-        "Icons in {package}\n\nThe icons below were baked into {package} from these sets, each under the licence its own metadata declares.\n"
+        "Icons in {package}\n\nThe icons below were baked into {package} from these sets, each under the license its own metadata declares.\n"
     );
     for entry in sets {
         let info = entry.set.as_ref();
@@ -206,7 +206,7 @@ pub fn notice(package: &str, sets: &[NoticeSet]) -> String {
         if entry.own {
             out.push_str(&format!("  {package}'s own artwork.\n"));
         } else {
-            out.push_str(&format!("  Licence: {}\n", describe_license(info)));
+            out.push_str(&format!("  License: {}\n", describe_license(info)));
         }
         if let Some(author) = info.and_then(|info| info.author.as_ref()) {
             let line = match (author.name.as_deref(), author.url.as_deref()) {

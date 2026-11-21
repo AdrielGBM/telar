@@ -53,9 +53,9 @@ fn a_preview_header_marks_its_options_and_args() {
     );
 }
 
-/// A signal handed on or written to is named bare, and is coloured as one as much as a `$` read of it; a binding that is no signal is not.
+/// A signal handed on or written to is named bare, and is colored as one as much as a `$` read of it; a binding that is no signal is not.
 #[test]
-fn a_signal_handed_on_bare_is_coloured_as_a_signal() {
+fn a_signal_handed_on_bare_is_colored_as_a_signal() {
     let src = "[logic]\nlet agree = signal(false);\nlet name = \"x\";\n[view]\ncheckbox checked:agree label:name on_press:(|| agree.set(true))\n";
     let raw = raw_tokens(src);
     let line = src.lines().nth(4).unwrap();

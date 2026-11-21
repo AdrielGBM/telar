@@ -135,7 +135,7 @@ fn a_drop_over_nothing_that_answered_cancels_the_drag() {
     assert_eq!(
         seat.take_events(SOURCE),
         [Event::DragEnded {
-            outcome: DragOutcome::Cancelled,
+            outcome: DragOutcome::Canceled,
         }]
     );
 }

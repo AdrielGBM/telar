@@ -110,7 +110,7 @@ impl Compiled {
         eval::evaluate(&self.0.root, resolver, &Budget::new())
     }
 
-    /// This expression, if its type can stand where `expected` is wanted — a property that takes a colour, a condition that must be a bool. The error covers the whole expression.
+    /// This expression, if its type can stand where `expected` is wanted — a property that takes a color, a condition that must be a bool. The error covers the whole expression.
     pub fn require(self, expected: &Type) -> Result<Self, Error> {
         if expected.accepts(self.ty()) {
             return Ok(self);

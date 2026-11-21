@@ -366,7 +366,7 @@ impl ColorPainter for TinySkiaPainter<'_> {
                 }
             }
             SkrifaBrush::SweepGradient { color_stops, .. } => {
-                // tiny-skia has no sweep gradient, so approximate with the first stop's solid colour.
+                // tiny-skia has no sweep gradient, so approximate with the first stop's solid color.
                 if let Some(first) = color_stops.first() {
                     let rgba = self.resolve_color(first.palette_index, first.alpha);
                     paint.shader = Shader::SolidColor(Self::to_tiny_skia_color(rgba));

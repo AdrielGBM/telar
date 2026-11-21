@@ -41,7 +41,7 @@ reactive_local::dropless_thread_local! {
 
 /// Calls `on_change` whenever the accessibility display options or the current locale change, until the next call replaces it.
 ///
-/// The display options are announced on `NSWorkspace`'s own notification centre, not the default one, and the locale on the default one.
+/// The display options are announced on `NSWorkspace`'s own notification center, not the default one, and the locale on the default one.
 pub fn watch(on_change: impl Fn() + Send + Sync + 'static) {
     let block = RcBlock::new(move |_: NonNull<NSNotification>| on_change());
     let workspace = NSWorkspace::sharedWorkspace().notificationCenter();

@@ -89,7 +89,7 @@ fn own_svgs_and_iconify_sets_resolve_and_are_recorded() {
     let notice = std::fs::read_to_string(root.join(".telar").join(ICONS_NOTICE_FILENAME)).unwrap();
     assert!(notice.starts_with("Icons in demo-app"), "{notice}");
     assert!(
-        notice.contains("demo — Demo Icons\n  Licence: MIT"),
+        notice.contains("demo — Demo Icons\n  License: MIT"),
         "{notice}"
     );
     assert!(
@@ -216,7 +216,7 @@ fn the_sets_palette_decides_whether_an_icon_is_tinted() {
     );
     assert!(
         !monochrome(&resolved, "brand:acme"),
-        "a one-colour logo of a palette set keeps its colour"
+        "a one-color logo of a palette set keeps its color"
     );
     assert!(
         monochrome(&resolved, "mono:dot"),
@@ -228,7 +228,7 @@ fn the_sets_palette_decides_whether_an_icon_is_tinted() {
     );
     assert!(
         !monochrome(&resolved, "demo:badge"),
-        "a set declaring no palette keeps a fixed colour"
+        "a set declaring no palette keeps a fixed color"
     );
     assert!(
         monochrome(&resolved, "app:logo"),

@@ -126,7 +126,7 @@ fn escape_mid_drag_restores_the_state_before_it_bit_for_bit() {
         rig.commits.borrow().is_empty(),
         "and the release commits nothing"
     );
-    assert_eq!(rig.ends.get(), 0, "a cancelled drag does not also end");
+    assert_eq!(rig.ends.get(), 0, "a canceled drag does not also end");
     assert_eq!(
         crate::dispatch_overlays(&key(NamedKey::Escape)),
         EventResult::Ignored,
@@ -172,7 +172,7 @@ fn the_release_commits_once_with_the_state_before_and_after() {
     assert_eq!(
         crate::dispatch_overlays(&key(NamedKey::Escape)),
         EventResult::Ignored,
-        "a decided stroke cannot be cancelled after the fact"
+        "a decided stroke cannot be canceled after the fact"
     );
 }
 
@@ -218,7 +218,7 @@ fn a_box_dropped_mid_drag_reverts() {
     assert_eq!(
         crate::dispatch_overlays(&key(NamedKey::Escape)),
         EventResult::Ignored,
-        "and it is no longer live to be cancelled"
+        "and it is no longer live to be canceled"
     );
 }
 

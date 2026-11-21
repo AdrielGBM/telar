@@ -240,13 +240,13 @@ fn list_functions() {
 }
 
 #[test]
-fn colour_functions() {
+fn color_functions() {
     let contrast = value("contrast(#000, #fff)").as_number().unwrap();
     assert!((contrast - 21.0).abs() < 1e-4, "{contrast}");
     assert_eq!(value("mix(#f00, #00f, 0)"), Value::Color(Color::RED));
     assert_eq!(value("mix(#f00, #00f, 150%)"), Value::Color(Color::BLUE));
     let Value::Color(half) = value("alpha(#f00, 50%)") else {
-        panic!("alpha gives a colour");
+        panic!("alpha gives a color");
     };
     assert_eq!(half.a, 0.5);
     assert_eq!(value("alpha(#f00, 50%)").to_string(), "#ff000080");

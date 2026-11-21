@@ -1,4 +1,4 @@
-//! The first-party widget catalogue for Telar: buttons, fields, selects, tabs, sliders, menus, modals, accordions and the rest, built on the kernel's primitives through the `telar` facade the way an application's own components are.
+//! The first-party widget catalog for Telar: buttons, fields, selects, tabs, sliders, menus, modals, accordions and the rest, built on the kernel's primitives through the `telar` facade the way an application's own components are.
 //!
 //! An application depends on it beside `telar`. Every widget is in every build, and an application links only the ones it calls; a feature brings in a dependency, and none is on by default:
 //!
@@ -149,9 +149,9 @@ pub use workbench::tree_view::tree_view::{
     TreeContext, TreeKeyHandler, TreeNode, TreeRowBuilder, TreeViewProps, TreeViewTokens, tree_view,
 };
 
-/// The geometry, washes, type and marks every catalogue control is drawn from, for an application drawing controls of its own that have to sit beside the catalogue's.
+/// The geometry, washes, type and marks every catalog control is drawn from, for an application drawing controls of its own that have to sit beside the catalog's.
 ///
-/// Each one reads the theme in force — a role such as `radius_control` or `highlight_low`, never a literal — and every length is scaled by the [`ControlSize`](telar::ControlSize) it is handed, the size the control being drawn is written at, so a control built from these matches the catalogue's of that size at any theme:
+/// Each one reads the theme in force — a role such as `radius_control` or `highlight_low`, never a literal — and every length is scaled by the [`ControlSize`](telar::ControlSize) it is handed, the size the control being drawn is written at, so a control built from these matches the catalog's of that size at any theme:
 ///
 /// ```ignore
 /// use telar::ControlSize;

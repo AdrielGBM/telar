@@ -13,7 +13,7 @@ fn a_uniform_border_means_all_four_sides() {
     );
 }
 
-/// The whole point of the type: a colour with no side to paint it on draws nothing.
+/// The whole point of the type: a color with no side to paint it on draws nothing.
 #[test]
 fn every_side_at_zero_is_no_border_at_all() {
     let style =

@@ -7,7 +7,7 @@ use telar::{
 /// Semantic color tokens for the documentation app. Every `.rsx` color reference (`fill:primary`, `color:muted`, …) resolves to one of these fields via `use_theme`, so swapping the whole struct at runtime re-colors the entire UI reactively.
 #[derive(Clone, ThemeTokens)]
 #[theme(scrollbar = Color::rgba(self.muted.r, self.muted.g, self.muted.b, 0.55))]
-// A documentation app deliberately reads like the catalogue's own defaults, so these stay the built-ins — stated rather than left silent.
+// A documentation app deliberately reads like the catalog's own defaults, so these stay the built-ins — stated rather than left silent.
 #[theme(default(
     radius,
     icon_size,
@@ -36,7 +36,7 @@ pub struct SandboxTheme {
     pub cyan: Color,
     pub code_bg: Color,
     pub code_fg: Color,
-    // Spacing scale. A non-colour token, so it can only be reached from `.rsx` through the dotted form (`pad:theme.gutter`) — a bare ident there means a `[style]` constant.
+    // Spacing scale. A non-color token, so it can only be reached from `.rsx` through the dotted form (`pad:theme.gutter`) — a bare ident there means a `[style]` constant.
     #[token(spacing)]
     pub gutter: f32,
 }

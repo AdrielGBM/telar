@@ -22,7 +22,7 @@ pub struct Frame {
     pub direction: Direction,
     /// The language the canvas is in. `None` where it has none.
     pub lang: Option<LocaleTag>,
-    /// What shows behind everything the commands draw: the window's clear colour. `None` where it is not known.
+    /// What shows behind everything the commands draw: the window's clear color. `None` where it is not known.
     pub background: Option<Color>,
     /// What a reader and the keyboard were told about the frame when it was drawn. `None` for a frame made from commands alone.
     pub access: Option<Arc<FrameAccess>>,

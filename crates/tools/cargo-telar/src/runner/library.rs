@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use telar_project::BuildFlavour;
+use telar_project::BuildFlavor;
 
 use super::bake::bake_workspace;
 use super::cli::{PackageArgs, PublishArgs};
@@ -436,7 +436,7 @@ pub(super) fn artifact_problems(package_dir: &Path, telar_version: &str) -> Vec<
     let prelude = telar.prelude();
     let theme = telar_transpiler::resolve_theme_type(package_dir, &telar);
     let src_dir = package_dir.join("src");
-    let plain = BuildFlavour::Plain;
+    let plain = BuildFlavor::Plain;
     let generated_dir = telar_project::generated_dir(package_dir, plain);
     let telar_dir = package_dir.join(".telar");
     let assets = telar_project::AssetContext::load(package_dir, &telar, telar_version);
@@ -521,11 +521,11 @@ pub(super) fn artifact_problems(package_dir: &Path, telar_version: &str) -> Vec<
     problems
 }
 
-/// Why the record of the library's baked icons, which the licence notice of every application built with it is merged from, would not answer for them.
+/// Why the record of the library's baked icons, which the license notice of every application built with it is merged from, would not answer for them.
 fn icon_record_problem(package_dir: &Path) -> Option<String> {
     telar_baker::read_library_icons(package_dir).err().map(|problem| {
         format!(
-            "the icons it baked could not be credited in the licence notice of an application built with it: {problem}. Run `cargo telar bake` and package again."
+            "the icons it baked could not be credited in the license notice of an application built with it: {problem}. Run `cargo telar bake` and package again."
         )
     })
 }

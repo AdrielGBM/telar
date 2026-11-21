@@ -14,7 +14,7 @@ use crate::shared::{self, DOUBLE_CLICK, Mark};
 use crate::strings;
 use telar::ControlSize;
 
-/// How far a press on a title bar travels before it moves the window rather than counting towards a double-click.
+/// How far a press on a title bar travels before it moves the window rather than counting toward a double-click.
 const DRAG_THRESHOLD: f32 = 4.0;
 
 /// The buttons that minimize, maximize or restore, and close a window, for a title bar an application draws itself.
@@ -32,7 +32,7 @@ pub struct WindowControlsProps {
     /// What the close button does. The default closes the window, and with it a single-window app.
     #[props(default = Handler::from(telar::window::close))]
     pub on_close: Handler,
-    /// The marks' colour. `None` (the default) keeps the ink the controls inherit.
+    /// The marks' color. `None` (the default) keeps the ink the controls inherit.
     #[props(some, into, default)]
     pub glyph: Option<Reactive<Color>>,
     /// Fill behind minimize and maximize under the pointer. `None` (the default) is the theme's hover wash.
@@ -174,7 +174,7 @@ impl ControlButton {
 
 /// A window's minimize, maximize and close buttons, in that order, as one group a reader hears as the window's.
 ///
-/// Maximize follows the window: while it is maximized the button draws two offset squares and is named Restore, and pressing it restores the window. Minimize and maximize ask the platform through [`telar::window`]; on a surface without a top-level window they do nothing, so a backend that cannot honour them turns them off.
+/// Maximize follows the window: while it is maximized the button draws two offset squares and is named Restore, and pressing it restores the window. Minimize and maximize ask the platform through [`telar::window`]; on a surface without a top-level window they do nothing, so a backend that cannot honor them turns them off.
 pub fn window_controls(props: WindowControlsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let WindowControlsProps {
         minimize,

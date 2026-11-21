@@ -6,7 +6,7 @@ fn the_shared_indentation_and_trailing_whitespace_go() {
 }
 
 #[test]
-fn a_blank_line_does_not_count_towards_the_indentation() {
+fn a_blank_line_does_not_count_toward_the_indentation() {
     assert_eq!(dedent(&["    a", "", "  ", "    b"]), ["a", "", "", "b"]);
 }
 

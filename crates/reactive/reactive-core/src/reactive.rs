@@ -59,9 +59,9 @@ impl<T: Default> Default for Reactive<T> {
     }
 }
 
-/// What reads as a `T`: the value itself, a reading of one ([`Reactive`], a signal, a memo), or a value its type says stands for one, as a colour stands for a tone. What a `Reactive<T>` prop takes, so a caller hands it whichever it has.
+/// What reads as a `T`: the value itself, a reading of one ([`Reactive`], a signal, a memo), or a value its type says stands for one, as a color stands for a tone. What a `Reactive<T>` prop takes, so a caller hands it whichever it has.
 ///
-/// A trait of its own rather than `Into<Reactive<T>>`, because a type that stands for a `T` (a colour for a tone) cannot say so through `From`: neither `From` nor `Reactive` is its crate's to implement.
+/// A trait of its own rather than `Into<Reactive<T>>`, because a type that stands for a `T` (a color for a tone) cannot say so through `From`: neither `From` nor `Reactive` is its crate's to implement.
 pub trait IntoReading<T> {
     fn into_reading(self) -> Reactive<T>;
 }

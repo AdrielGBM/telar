@@ -163,7 +163,7 @@ fn each_tab_keeps_its_own_stack_across_a_switch() {
     );
 }
 
-/// With tab history on, Back walks out of the active tab once its stack is at its root — the Android behaviour — and only reports "nothing to do" when there is no tab left to return to either.
+/// With tab history on, Back walks out of the active tab once its stack is at its root — the Android behavior — and only reports "nothing to do" when there is no tab left to return to either.
 #[test]
 fn tab_history_lets_back_walk_out_to_the_previous_tab() {
     reset_layout_runtime();

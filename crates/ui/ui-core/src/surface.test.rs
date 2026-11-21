@@ -244,6 +244,6 @@ fn the_theme_scrim_is_the_overlay_of_the_theme_in_force() {
     assert_eq!(
         Scrim::Color(own).color(),
         own,
-        "a caller's own colour is kept"
+        "a caller's own color is kept"
     );
 }

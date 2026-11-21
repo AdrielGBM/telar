@@ -211,7 +211,7 @@ struct Conditions {
     /// Whether the retained texture holds the previous frame, which is only ever resolved out to it on the multisample path.
     holds_retained: bool,
     clear_color: Option<Color>,
-    /// Whether this frame clears to the colour the previous one was drawn under. A new one lies beneath every pixel that frame left, so none of them can be kept.
+    /// Whether this frame clears to the color the previous one was drawn under. A new one lies beneath every pixel that frame left, so none of them can be kept.
     clear_kept: bool,
     frame_has_backdrop_blur: bool,
     /// [`DebugSettings::damage_tracking`](renderer_core::DebugSettings::damage_tracking).
@@ -221,9 +221,9 @@ struct Conditions {
 }
 
 impl Conditions {
-    /// Whether this frame's clear colour can be repainted as a rect inside the dirty scissor.
+    /// Whether this frame's clear color can be repainted as a rect inside the dirty scissor.
     ///
-    /// The injected background rect draws through the premultiplied-alpha pipeline, so a translucent colour would blend over the primed previous frame and accumulate error every frame it survived.
+    /// The injected background rect draws through the premultiplied-alpha pipeline, so a translucent color would blend over the primed previous frame and accumulate error every frame it survived.
     fn clear_is_opaque(&self) -> bool {
         self.clear_color.is_some_and(|c| c.a >= 1.0)
     }
@@ -240,7 +240,7 @@ impl Conditions {
         (self.msaa_samples > 1 && self.holds_retained) || self.msaa_samples == 1
     }
 
-    /// Whether a frame that clears may be damage-tracked: its clear colour is repainted over the preserved previous frame inside the dirty scissor, so it has to be opaque.
+    /// Whether a frame that clears may be damage-tracked: its clear color is repainted over the preserved previous frame inside the dirty scissor, so it has to be opaque.
     fn allows_damage_with_clear(&self) -> bool {
         self.damage_enabled
             && self.clear_is_opaque()
@@ -275,7 +275,7 @@ struct FramePlan {
     prime: Prime,
     /// The one rect this frame is confined to, or `None` for a full repaint.
     dirty_scissor: Option<Rect>,
-    /// Whether the frame is damage-tracked: the previous frame preserved outside [`Self::dirty_scissor`], the clear colour repainted only inside it.
+    /// Whether the frame is damage-tracked: the previous frame preserved outside [`Self::dirty_scissor`], the clear color repainted only inside it.
     damage: bool,
 }
 
@@ -290,7 +290,7 @@ impl FramePlan {
 impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBackend
     for HardwareRenderer<W>
 {
-    // Scaling is folded into the shader transform, so this path wants logical-pixel commands and must not be handed the CPU-scaled ones the software rasteriser needs.
+    // Scaling is folded into the shader transform, so this path wants logical-pixel commands and must not be handed the CPU-scaled ones the software rasterizer needs.
     fn applies_scale_factor(&self) -> bool {
         true
     }
@@ -411,7 +411,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBacken
             return Ok(());
         }
 
-        // `msaa_texture` already holds the previous frame, so Load it and preserve everything outside the dirty scissor; the injected background rect repaints the clear colour only inside it.
+        // `msaa_texture` already holds the previous frame, so Load it and preserve everything outside the dirty scissor; the injected background rect repaints the clear color only inside it.
         if plan.damage && self.msaa_samples == 1 {
             ctx.load_op = wgpu::LoadOp::Load;
         }
@@ -441,7 +441,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         direct_to_surface: bool,
         clear_color: Option<Color>,
     ) -> Result<bool, RendererError> {
-        // Blit the retained texture when the content generation, clear colour and viewport are unchanged. Disabled under direct-to-surface, where nothing retains the last frame, and headless, where `read_rgba` needs each call to leave a freshly composited frame in `offscreen_output`.
+        // Blit the retained texture when the content generation, clear color and viewport are unchanged. Disabled under direct-to-surface, where nothing retains the last frame, and headless, where `read_rgba` needs each call to leave a freshly composited frame in `offscreen_output`.
         if !direct_to_surface
             && self.surface.is_some()
             && self.incoming_generation == self.prev_generation
@@ -1157,7 +1157,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             text_shadow: renderer_core::TextShadow::None,
                             ..style.clone()
                         };
-                        // A shadow is one colour: the spans keep the metrics that place each glyph and give up the paint that would punch the text's own colours through it.
+                        // A shadow is one color: the spans keep the metrics that place each glyph and give up the paint that would punch the text's own colors through it.
                         let shadow_spans = unpainted_spans(&spans);
                         let instance_start = self.pending_shadow_instances.len() as u32;
                         crate::caches::with_shared(|caches| {
@@ -2584,7 +2584,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         .map(|layer| (layer.width, layer.height))
                         .unwrap_or((self.width, self.height));
 
-                    // When the init pass was folded away, apply the frame's clear here rather than Loading an uninitialised target.
+                    // When the init pass was folded away, apply the frame's clear here rather than Loading an uninitialized target.
                     let pass_load = if seg_idx == 0 && fold_init_clear {
                         load_op
                     } else {
@@ -2983,7 +2983,7 @@ fn plan_frame(
                     delta: (blit.delta_x as f32, blit.delta_y as f32),
                 },
                 dirty_scissor: Some(scissor),
-                // A transparent frame has no clear colour to repaint inside the dirty rect, and confines its repaint through the scissor alone.
+                // A transparent frame has no clear color to repaint inside the dirty rect, and confines its repaint through the scissor alone.
                 damage: reuse.damage_with_clear,
             };
         }

@@ -50,7 +50,7 @@ pub(crate) struct PixelDiff {
     pub differing: u64,
     /// The most any channel moved anywhere: 255 where a pixel is in only one picture.
     pub max_delta: u8,
-    /// Every differing pixel in a loud colour over a faded copy of `actual`, as large as the larger of the two.
+    /// Every differing pixel in a loud color over a faded copy of `actual`, as large as the larger of the two.
     pub diff: Pixmap,
 }
 
@@ -100,15 +100,15 @@ fn channel_delta(before: [u8; 4], after: [u8; 4]) -> u8 {
         .unwrap_or(0)
 }
 
-/// `pixel` over white, as a light grey that keeps its shape but never competes with a differing pixel. Opaque, so it is its own premultiplied form.
+/// `pixel` over white, as a light gray that keeps its shape but never competes with a differing pixel. Opaque, so it is its own premultiplied form.
 fn faded([r, g, b, a]: [u8; 4]) -> [u8; 4] {
     let over_white = |channel: u8| {
         let alpha = f32::from(a) / 255.0;
         f32::from(channel) * alpha + 255.0 * (1.0 - alpha)
     };
     let luma = 0.299 * over_white(r) + 0.587 * over_white(g) + 0.114 * over_white(b);
-    let grey = (255.0 - (255.0 - luma) / 4.0).round() as u8;
-    [grey, grey, grey, 255]
+    let gray = (255.0 - (255.0 - luma) / 4.0).round() as u8;
+    [gray, gray, gray, 255]
 }
 
 /// A unified diff of `golden` against `actual`, three lines of context around each change, headed with the names of both.

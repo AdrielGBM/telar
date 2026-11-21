@@ -60,7 +60,7 @@ cargo telar init --target web --renderer dom   # dom (the default) | canvas, bro
 
 ```
 my-app/
-  Cargo.toml      # one target under [features], the widget catalogue, and the build profiles
+  Cargo.toml      # one target under [features], the widget catalog, and the build profiles
   telar.toml      # renderer backend, the components .rsx sees, theme, catalogs, the dev window
   src/main.rs     # fn main() { my_app::run(); }
   src/lib.rs      # telar::app!(…) — theme, startup hook, config, root
@@ -146,7 +146,7 @@ reads, and copies in a `[logic]` binding — or the field of `props` it reads �
 needs, so `text "{props.detail}"` and `text "{project()}"` need no re-binding first. What an `if let` or a `match`
 arm binds is copied into the closures under it, so `if let Some(place) = &location` can be read by a `text` below.
 
-Parenthesise an expression that holds a space — `(a + b)` *is* an expression, so nothing new is invented.
+Parenthesize an expression that holds a space — `(a + b)` *is* an expression, so nothing new is invented.
 Four sugars survive, because each is a token shape rather than a second language:
 
 | written | means |
@@ -311,14 +311,14 @@ Everything here is either always present or one word away. Nothing is bundled.
 - **Keyboard** — each focusable control declares the keys it keeps, so a browser build shares Tab and scrolling with the host page instead of fighting it for them. → [docs/keyboard.md](docs/keyboard.md)
 - **Internationalization** — translation catalogs baked at build time; `t!` validates keys and arguments at compile time. A locale is a `LocaleTag`, a BCP 47 tag read once into its canonical casing wherever it enters (a catalog file name, `telar.toml`, an address, the platform), so `en_us`, `EN-US` and `en-US` are one locale everywhere and a tag that does not parse is an error where it is read; `locale_tag!("es-CL")` checks one written in source at compile time. Full CLDR plural rules and locale-aware number and date formatting are in the plugin [`telar-i18n`](plugins/telar-i18n).
 - **Two renderers** — a CPU rasterizer on `tiny-skia` and a GPU one on `wgpu`, behind the same drawing vocabulary. `desktop` and `android` bring both, and `backend = "auto"` picks per machine.
-- **A widget catalogue** — buttons, fields, selects, menus, modals, tabs, sliders, and the rest — in the plugin [`telar-components`](plugins/telar-components): add it, with `icons` to draw icons through `telar-icons`, and list it as a `prelude` in `telar.toml`. → [docs/targets.md](docs/targets.md#the-rest-of-the-features)
+- **A widget catalog** — buttons, fields, selects, menus, modals, tabs, sliders, and the rest — in the plugin [`telar-components`](plugins/telar-components): add it, with `icons` to draw icons through `telar-icons`, and list it as a `prelude` in `telar.toml`. → [docs/targets.md](docs/targets.md#the-rest-of-the-features)
 - **Navigation** — a reactive page stack with animated transitions, or one stack per tab, that follows the app's address — in the plugin [`telar-navigate`](plugins/telar-navigate): add it and list it as a `prelude` in `telar.toml`. A tab can wrap its pages in UI of the app's own that lives as long as the tab. → [docs/navigation.md](docs/navigation.md), [docs/targets.md](docs/targets.md#the-rest-of-the-features)
 - **Location** — one address per app on every target: browser history with scroll restoration, `--location` deep links remembered between runs, Android `ACTION_VIEW` and the back button. → [docs/location.md](docs/location.md)
 - **Surface title** — the window, tab, recents label or terminal title is derived from the app's title, the current route's title and the locale, and follows all three. → [docs/surface-title.md](docs/surface-title.md)
 - **Links** — `to:` makes a box a link to a route, an anchor on the page or a URI outside the app: a real `<a href>` on web-dom, `open_uri` through the system everywhere else, OSC 8 in a terminal. `current:` marks the current one (`aria-current`). → [docs/links.md](docs/links.md)
 - **Dashed strokes** — `stroke_dash:"1 4"` on a `path`, or `Stroke::with_dash` in a `canvas`, dashes an outline on every renderer: SVG `stroke-dasharray` on web-dom, `tiny-skia`'s own dashing on the CPU, dashes cut before tessellation on the GPU, dashed line characters in a terminal. → [docs/dashed-strokes.md](docs/dashed-strokes.md)
 - **Images and SVG** — baked into the binary at build time out of `src:"…"`, with no parser in the binary. → `svg`
-- **Icons** — `icon name:"mdi:home"`, or `name:"home"` with a default set, draws an [Iconify](https://iconify.design) icon: a monochrome one in the colour of the text around it, a palette one in its own colours. Icons are baked at build time from Iconify sets on disk, your own SVGs or a provider you name, with each set's licence recorded in a notice — in the plugin [`telar-icons`](plugins/telar-icons).
+- **Icons** — `icon name:"mdi:home"`, or `name:"home"` with a default set, draws an [Iconify](https://iconify.design) icon: a monochrome one in the color of the text around it, a palette one in its own colors. Icons are baked at build time from Iconify sets on disk, your own SVGs or a provider you name, with each set's license recorded in a notice — in the plugin [`telar-icons`](plugins/telar-icons).
 - **Translation catalogs** baked the same way, with `t!` validating keys and arguments at compile time.
 
 Both are baked by the CLI, and so is the `.rsx` itself: build through `cargo telar check`/`dev`/`build`/`test`, or run `cargo telar transpile` first. A plain `cargo build` fails with a message naming that command rather than compiling something stale, which is what keeps the decoders, the parser and the code generator out of every project's own build. A project that will not install the CLI produces the artifact itself from a `build.rs`, which is one call into `telar-transpiler` and gets real `cargo:rerun-if-changed` out of it.
@@ -357,11 +357,11 @@ Two exceptions. [`cargo-telar`](crates/tools/cargo-telar) is a binary you instal
 
 | Plugin | What it adds |
 | --- | --- |
-| [`telar-components`](plugins/telar-components) | The widget catalogue, every widget in every build. No default features; `icons` draws icon ids through `telar-icons` |
+| [`telar-components`](plugins/telar-components) | The widget catalog, every widget in every build. No default features; `icons` draws icon ids through `telar-icons` |
 | [`telar-navigate`](plugins/telar-navigate) | The page stack: `Navigator`, the host that animates between pages, per-tab stacks |
 | [`telar-watch`](plugins/telar-watch) | Filesystem watching delivered on the UI thread: `watch_path` |
 | [`telar-dynamic`](plugins/telar-dynamic) | Decoders and transports for assets that arrive at run time, one feature each |
-| [`telar-icons`](plugins/telar-icons) | The `icon` tag for Iconify `set:name` ids, baked from local sets, your own SVGs or a provider you name, with each set's licence recorded; feature `runtime` resolves ids as the app runs |
+| [`telar-icons`](plugins/telar-icons) | The `icon` tag for Iconify `set:name` ids, baked from local sets, your own SVGs or a provider you name, with each set's license recorded; feature `runtime` resolves ids as the app runs |
 | [`telar-i18n`](plugins/telar-i18n) | CLDR plural rules for catalogs, and number and date formatting in the active locale, from ICU4X |
 | [`telar-expression`](plugins/telar-expression) | A typed, pure expression language bound to signals |
 | [`telar-devtools`](plugins/telar-devtools) | The dev overlay: FPS counter, node inspector, build-error banner — an optional dependency `cargo telar dev` turns on, so no shipping build compiles it |
@@ -411,7 +411,7 @@ Keep every plugin on the same version as `telar`: two copies of the kernel resol
 | [`telar-project`](crates/tools/telar-project) | What a project *is*: `telar.toml`, source discovery, output paths, and the build artifacts a transpile leaves behind |
 | [`telar-i18n-core`](crates/i18n/i18n-core) · [`telar-services-core`](crates/services/services-core) | i18n runtime, platform paths and DI |
 | [`telar-reactive-local`](crates/reactive/reactive-local) | Per-surface thread-local slots, split out so `platform-core` need not link the reactive runtime |
-| [`telar-icons-core`](crates/icons/icons-core) | Iconify ids, sets, sources and licence policy, shared by `telar-icons` and the baker |
+| [`telar-icons-core`](crates/icons/icons-core) | Iconify ids, sets, sources and license policy, shared by `telar-icons` and the baker |
 | [`telar-fs-atomic`](crates/fs/fs-atomic) | Replacing a file's contents all at once, shared by the runtime, the renderers and the tools |
 
 The plugins are in the table above; `plugins/telar-rsx-fixture` is an unpublished test fixture, a `[telar] library` the test suite packages, unpacks read-only and compiles as a dependency.

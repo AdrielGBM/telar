@@ -23,7 +23,7 @@ fn a_resize_is_reported_in_logical_pixels() {
 }
 
 #[test]
-fn a_click_lands_at_the_centre_of_its_cell() {
+fn a_click_lands_at_the_center_of_its_cell() {
     let out = events(
         &mut mapper(),
         TermEvent::Mouse(MouseEvent {
@@ -35,7 +35,7 @@ fn a_click_lands_at_the_centre_of_its_cell() {
     );
     assert!(
         matches!(out[0], Event::PointerMoved { x, y, .. } if x == 28.0 && y == 40.0),
-        "a press first moves the pointer to the cell centre: {:?}",
+        "a press first moves the pointer to the cell center: {:?}",
         out[0]
     );
     assert!(
@@ -59,7 +59,7 @@ fn a_terminal_without_key_releases_gets_synthetic_ones() {
     );
     assert!(
         matches!(out[1], Event::KeyReleased { .. }),
-        "and a release is synthesised for it: {:?}",
+        "and a release is synthesized for it: {:?}",
         out[1]
     );
 }

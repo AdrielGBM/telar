@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use telar::focus;
-use telar::testing::{Scoped, centre, mount, moved, press, release, route, texts};
+use telar::testing::{Scoped, center, mount, moved, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, ComponentList, Event, LocalApp, Rect, ResizeEdge, Role, Size,
     WindowCommand, reset_layout_runtime, take_window_commands,
@@ -87,7 +87,7 @@ impl Workshop {
     }
 
     fn click(&mut self, role: Role, name: &str) {
-        self.click_at(centre(self.control(role, name).rect));
+        self.click_at(center(self.control(role, name).rect));
     }
 
     /// The window commands every press since the last call asked for.
@@ -114,7 +114,7 @@ fn middle_of(rect: Rect) -> f32 {
 }
 
 #[test]
-fn the_palette_trigger_is_centred_on_the_window_rather_than_between_its_neighbours() {
+fn the_palette_trigger_is_centered_on_the_window_rather_than_between_its_neighbors() {
     for width in [WIDE, MEDIUM] {
         let workshop = Workshop::open(Frame::Own, width);
         let find = workshop
@@ -123,7 +123,7 @@ fn the_palette_trigger_is_centred_on_the_window_rather_than_between_its_neighbou
         let off = middle_of(find) - width as f32 / 2.0;
         assert!(
             off.abs() <= 1.0,
-            "{width} wide, the trigger is {off} px off centre"
+            "{width} wide, the trigger is {off} px off center"
         );
         assert_eq!(find.width, FIND_WIDTH, "{width} wide");
     }
@@ -258,7 +258,7 @@ fn dragging_the_bar_by_its_empty_space_moves_the_window() {
 #[test]
 fn dragging_from_a_control_in_the_bar_does_not_move_the_window() {
     let mut workshop = Workshop::open(Frame::Own, WIDE);
-    let (x, y) = centre(
+    let (x, y) = center(
         workshop
             .control(Role::Button, "Find a preview or command in catalogue")
             .rect,
@@ -335,7 +335,7 @@ fn the_start_of_the_bar_has_a_preview_label_before_the_settings_button() {
 }
 
 #[test]
-fn every_control_of_the_bar_is_as_tall_as_the_window_controls_and_centred_in_the_bar() {
+fn every_control_of_the_bar_is_as_tall_as_the_window_controls_and_centered_in_the_bar() {
     let workshop = Workshop::open(Frame::Own, 700);
     let controls = [
         (Role::Button, "Settings"),
@@ -396,7 +396,7 @@ fn drawn_text(workshop: &Workshop, label: &str) -> (Rect, telar::TextStyle) {
     found.unwrap_or_else(|| panic!("{label} is not drawn"))
 }
 
-/// The middle of the cap band of the line `label` is drawn on: the ink of a capital H in its style, which is what a control centres.
+/// The middle of the cap band of the line `label` is drawn on: the ink of a capital H in its style, which is what a control centers.
 fn cap_band_middle(workshop: &Workshop, label: &str) -> f32 {
     let (line, style) = drawn_text(workshop, label);
     let (top, height) = telar::measure_ink_bounds("H", line.width, &style);
@@ -435,7 +435,7 @@ fn gaps_around_the_field(workshop: &Workshop) -> (f32, f32) {
 }
 
 #[test]
-fn a_wide_bar_centres_the_field_on_the_window_in_either_frame() {
+fn a_wide_bar_centers_the_field_on_the_window_in_either_frame() {
     for frame in [Frame::Own, Frame::Host] {
         for width in [WIDE, 1100, MEDIUM] {
             let workshop = Workshop::open(frame, width);
@@ -443,14 +443,14 @@ fn a_wide_bar_centres_the_field_on_the_window_in_either_frame() {
                 .control(Role::Button, "Find a preview or command in catalogue")
                 .rect;
             let off = middle_of(field) - width as f32 / 2.0;
-            assert!(off.abs() <= 0.5, "{frame:?} {width}: {off} px off centre");
+            assert!(off.abs() <= 0.5, "{frame:?} {width}: {off} px off center");
         }
     }
 }
 
-/// Between the width that folds the field into a button and the width that can centre it on the window, the field stands between the two groups: as far from the last control of the start as from the first of the end, never with a gap on one side the other does not have. The pixel rounding leaves when the room is odd is all the two may differ by.
+/// Between the width that folds the field into a button and the width that can center it on the window, the field stands between the two groups: as far from the last control of the start as from the first of the end, never with a gap on one side the other does not have. The pixel rounding leaves when the room is odd is all the two may differ by.
 #[test]
-fn a_bar_too_narrow_to_centre_the_field_sets_it_as_far_from_either_group() {
+fn a_bar_too_narrow_to_center_the_field_sets_it_as_far_from_either_group() {
     for frame in [Frame::Own, Frame::Host] {
         for width in [760, 800, 850, 899, 900, 910, 920] {
             let workshop = Workshop::open(frame, width);
@@ -474,13 +474,13 @@ fn a_bar_too_narrow_to_centre_the_field_sets_it_as_far_from_either_group() {
         .rect;
     assert!(
         (middle_of(field) - 450.0).abs() > 0.5,
-        "900 wide, the window's own controls leave no room to centre it"
+        "900 wide, the window's own controls leave no room to center it"
     );
 }
 
 /// The project's name sits with its style's cap band in the middle of the field, beside the icon, as any other text in a control does, whatever its own letters reach above or below.
 #[test]
-fn the_project_name_is_centred_in_the_field_on_its_cap_band() {
+fn the_project_name_is_centered_in_the_field_on_its_cap_band() {
     for width in [WIDE, 800] {
         let workshop = Workshop::open(Frame::Own, width);
         let field = workshop
@@ -496,7 +496,7 @@ fn the_project_name_is_centred_in_the_field_on_its_cap_band() {
 
 /// The bold label is set in a control's box, so its text starts where a ghost button's label would and stands on the line a control's label does.
 #[test]
-fn the_preview_label_is_inset_and_centred_like_a_control_label() {
+fn the_preview_label_is_inset_and_centered_like_a_control_label() {
     let pad = telar_components::metrics::control_pad_x(ControlSize::Regular);
     let wide = Workshop::open(Frame::Host, WIDE);
     let (label, _) = drawn_text(&wide, "Telar Workshop");

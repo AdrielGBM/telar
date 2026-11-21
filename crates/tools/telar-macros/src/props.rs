@@ -152,7 +152,7 @@ impl Prop {
         }
     }
 
-    /// `__follow_<name>`: what a `.rsx` call hands a worked-out value to, as a closure, so the prop's type decides what becomes of it. A `Reactive<T>` prop follows what the value read ([`Reactive::follow`](telar::Reactive::follow)), the value being anything that reads as a `T` ([`IntoReading`](telar::IntoReading)), as a colour does as a `Tone`; any other takes the value worked out once, a callback prop anything `__forward_<name>` takes, and panics if working it out read state, since it would never hear that state change: the one case only the run can see. `returns` is what the prop's own setter returns.
+    /// `__follow_<name>`: what a `.rsx` call hands a worked-out value to, as a closure, so the prop's type decides what becomes of it. A `Reactive<T>` prop follows what the value read ([`Reactive::follow`](telar::Reactive::follow)), the value being anything that reads as a `T` ([`IntoReading`](telar::IntoReading)), as a color does as a `Tone`; any other takes the value worked out once, a callback prop anything `__forward_<name>` takes, and panics if working it out read state, since it would never hear that state change: the one case only the run can see. `returns` is what the prop's own setter returns.
     fn follow_setter(&self, props: &Ident, returns: &TokenStream2) -> TokenStream2 {
         let name = &self.name;
         let follow = format_ident!("__follow_{}", name.unraw());

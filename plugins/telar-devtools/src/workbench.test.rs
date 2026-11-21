@@ -130,16 +130,16 @@ fn a_selected_row_keeps_its_text_readable() {
 }
 
 #[test]
-fn status_colours_read_aa_on_the_panel() {
+fn status_colors_read_aa_on_the_panel() {
     for (name, theme) in variants() {
         let panel = theme.workbench.panel_background;
-        for (what, colour) in [
+        for (what, color) in [
             ("success", theme.success),
             ("warning", theme.warning),
             ("error", theme.error),
             ("info", theme.info),
         ] {
-            assert_aa(name, what, colour, panel);
+            assert_aa(name, what, color, panel);
         }
     }
 }

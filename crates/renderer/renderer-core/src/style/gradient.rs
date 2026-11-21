@@ -5,7 +5,7 @@ use geometry_core::{Point, Transform};
 use crate::Color;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-/// One stop: a colour and its position along the ramp, in `0.0..=1.0`.
+/// One stop: a color and its position along the ramp, in `0.0..=1.0`.
 pub struct GradientStop {
     pub position: f32,
     pub color: Color,
@@ -62,7 +62,7 @@ pub enum GradientKind {
         start: Point,
         end: Point,
     },
-    /// `transform` carries the unit circle onto the ellipse the last stop lies on: its translation is the centre and its linear part the radii, so whatever stretches or skews the drawing stretches the gradient with it.
+    /// `transform` carries the unit circle onto the ellipse the last stop lies on: its translation is the center and its linear part the radii, so whatever stretches or skews the drawing stretches the gradient with it.
     Radial {
         transform: Transform,
     },
@@ -138,7 +138,7 @@ impl Gradient {
         }
     }
 
-    /// What a backend paints: the gradient with its geometry made usable, or the one colour it collapses to when it has no extent to lay stops along, which is its last stop as a gradient past its end paints.
+    /// What a backend paints: the gradient with its geometry made usable, or the one color it collapses to when it has no extent to lay stops along, which is its last stop as a gradient past its end paints.
     pub fn resolve(&self) -> ResolvedGradient {
         let stops = self.stops;
         let last = stops

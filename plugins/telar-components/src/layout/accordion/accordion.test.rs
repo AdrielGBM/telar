@@ -135,7 +135,7 @@ fn header_paint_at(
     style: Option<SurfaceAmendment>,
     hovered: bool,
 ) -> (telar::Rect, f32, RectStyle) {
-    use telar::testing::{centre, moved, route};
+    use telar::testing::{center, moved, route};
 
     crate::test_support::fresh_layout_runtime();
     let mut tree = telar::testing::scoped(|| {
@@ -151,7 +151,7 @@ fn header_paint_at(
     });
     let header = crate::test_support::drawn(Role::Disclosure)[0];
     if hovered {
-        let (x, y) = centre(header);
+        let (x, y) = center(header);
         route(&mut tree, &moved(x, y));
     }
     let commands = tree.commands();

@@ -40,7 +40,7 @@ fn a_flick_carries_on_after_the_fingers_leave() {
     run_frames(20);
     assert!(
         sa.core.scroll_y.get() > released_at,
-        "it should have travelled past where the fingers left it: \
+        "it should have traveled past where the fingers left it: \
          {released_at} -> {}",
         sa.core.scroll_y.get()
     );

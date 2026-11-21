@@ -7,7 +7,7 @@ use telar_parser::{Section, find_section_at};
 
 /// A `[view]` Rust expression copied byte-for-byte from the `.rsx` into the generated Rust, so `gen_start + (offset - rsx_start)` maps a generated offset onto the source on a UTF-8 char boundary.
 ///
-/// Only verbatim fragments get one — interpolation `{expr}`, `if`/`let` expressions, verbatim closure and pass-through attribute values. A fragment the transpiler rewrote into something else (a `for` pattern it re-tokenized, a numeric or colour attribute it converted) produces none, and that absence is the signal that its columns mean nothing.
+/// Only verbatim fragments get one — interpolation `{expr}`, `if`/`let` expressions, verbatim closure and pass-through attribute values. A fragment the transpiler rewrote into something else (a `for` pattern it re-tokenized, a numeric or color attribute it converted) produces none, and that absence is the signal that its columns mean nothing.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct ExprSpan {
     /// Byte offset of the fragment's start in the `.rsx` source.

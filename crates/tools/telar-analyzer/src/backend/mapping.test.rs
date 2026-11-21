@@ -210,7 +210,7 @@ fn transpiled(rsx: &str, prelude: &[telar_project::PreludeEntry]) -> (String, So
             assets: None,
             prelude,
             library: false,
-            flavour: telar_project::BuildFlavour::Plain,
+            flavor: telar_project::BuildFlavor::Plain,
         },
     )
     .unwrap();

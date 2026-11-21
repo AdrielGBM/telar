@@ -178,14 +178,14 @@ fn the_corner_is_the_theme_s_control_role_until_the_stepper_tokens_name_one() {
 /// `@class` and the `style` prop amend both buttons, at rest and under the pointer.
 #[test]
 fn a_style_amendment_reshapes_both_buttons_in_every_state() {
-    use telar::testing::{centre, moved, route};
+    use telar::testing::{center, moved, route};
 
     let flat: SurfaceAmendment = Rc::new(|s: RectStyle| s.with_radius(BorderRadius::all(0.0)));
     let mut tree = mounted(StepperProps::props().style(flat).build());
     let resting = buttons(&tree);
     assert_eq!(resting.len(), 2);
     assert!(resting.iter().all(|b| b.radius == BorderRadius::all(0.0)));
-    let (x, y) = centre(buttons_drawn(&tree)[1].0);
+    let (x, y) = center(buttons_drawn(&tree)[1].0);
     route(&mut tree, &moved(x, y));
     let hovered = buttons(&tree)[1];
     assert_eq!(
@@ -208,7 +208,7 @@ fn a_range_whose_start_lies_past_its_end_or_a_step_that_moves_nothing_is_refused
 }
 
 #[test]
-fn the_buttons_take_the_colour_given_even_a_transparent_one_and_the_accent_when_none_is() {
+fn the_buttons_take_the_color_given_even_a_transparent_one_and_the_accent_when_none_is() {
     let fill = |tree: &telar::ComponentList| buttons(tree)[0].fill.map(|paint| paint.solid_color());
     let tree = mounted(StepperProps::props().color(Color::TRANSPARENT).build());
     assert_eq!(fill(&tree), Some(Color::TRANSPARENT));

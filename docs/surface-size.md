@@ -160,7 +160,7 @@ starts at that width. A width exactly at a threshold belongs to the step that st
 - `value_at(width)` and `range_at(width)` are pure functions, for tests and for code that already has a width.
 - `.follow()` returns a `Memo` of the value for the current surface. It is resolved again only when the width
   moves into a different range. A resize inside a range does not re-run anything that reads the memo. Two
-  neighbouring ranges with the same value do not count as a change either.
+  neighboring ranges with the same value do not count as a change either.
 
 In `.rsx`, a breakpoint is ordinary Rust in `[logic]`, and you read it with `$`:
 

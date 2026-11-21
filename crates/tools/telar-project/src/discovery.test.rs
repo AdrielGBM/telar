@@ -333,9 +333,9 @@ fn discover_rust_modules_mirrors_tree() {
     );
 }
 
-/// The inverse is the forward mapping read backwards, so a `.rsx` that goes out and comes back has to be itself — for every flavour, which is the half the language server's own copy of this got wrong.
+/// The inverse is the forward mapping read backwards, so a `.rsx` that goes out and comes back has to be itself — for every flavor, which is the half the language server's own copy of this got wrong.
 #[test]
-fn a_source_survives_the_round_trip_through_every_flavour() {
+fn a_source_survives_the_round_trip_through_every_flavor() {
     let package = Path::new("/proj");
     let src = package.join("src");
     for rsx in [
@@ -343,19 +343,19 @@ fn a_source_survives_the_round_trip_through_every_flavour() {
         src.join("shared/components/card.rsx"),
         src.join("a/b/c/deep.rsx"),
     ] {
-        for flavour in crate::BuildFlavour::ALL {
+        for flavor in crate::BuildFlavor::ALL {
             let rel =
                 relative_output_path(&rsx, &src).expect("a file under src has an output path");
-            let generated = crate::generated_dir(package, flavour).join(rel);
+            let generated = crate::generated_dir(package, flavor).join(rel);
             assert!(
                 is_generated_output(&generated),
-                "{flavour:?} output should be recognised: {}",
+                "{flavor:?} output should be recognized: {}",
                 generated.display()
             );
             assert_eq!(
                 source_for_generated(&generated).as_deref(),
                 Some(rsx.as_path()),
-                "{flavour:?} should map back to the source it came from"
+                "{flavor:?} should map back to the source it came from"
             );
         }
     }
@@ -798,10 +798,10 @@ fn a_stray_rs_map_without_rs_is_removed() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// Pruning works across nested directories with multiple flavours.
+/// Pruning works across nested directories with multiple flavors.
 #[test]
-fn pruning_removes_orphans_across_flavours() {
-    let root = std::env::temp_dir().join(format!("rsx_prune_flavours_{}", std::process::id()));
+fn pruning_removes_orphans_across_flavors() {
+    let root = std::env::temp_dir().join(format!("rsx_prune_flavors_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     for dir in [
         root.join("build/core"),

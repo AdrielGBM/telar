@@ -81,7 +81,7 @@ impl Default for WorkbenchTokens {
     }
 }
 
-/// The workbench palette as a theme: every shared token the catalogue reads, plus [`WorkbenchTokens`].
+/// The workbench palette as a theme: every shared token the catalog reads, plus [`WorkbenchTokens`].
 #[derive(Clone, ThemeTokens)]
 #[theme(root = Declared::default().with_font_size(WORKBENCH_TEXT_SIZE).with_color(self.ink))]
 #[theme(radius_surface = 8.0, radius_dialog = 12.0, radius_item = 4.0)]

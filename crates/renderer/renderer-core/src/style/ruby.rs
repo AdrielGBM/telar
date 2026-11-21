@@ -50,7 +50,7 @@ impl RubyStyle {
         self.size * base_size
     }
 
-    /// Fits a reading `width` wide at its [`nominal`](Self::nominal) size, with `letters` grapheme clusters, over a base `base_width` wide set at `base_size`: a reading that fits is set at its size, centred; one wider than its base shrinks towards [`min_size`](Self::min_size), then closes its letters up by at most [`TIGHTEST`](Self::TIGHTEST) of its size each, and only what is left after both widens the base.
+    /// Fits a reading `width` wide at its [`nominal`](Self::nominal) size, with `letters` grapheme clusters, over a base `base_width` wide set at `base_size`: a reading that fits is set at its size, centered; one wider than its base shrinks toward [`min_size`](Self::min_size), then closes its letters up by at most [`TIGHTEST`](Self::TIGHTEST) of its size each, and only what is left after both widens the base.
     pub fn fit(&self, base_size: f32, base_width: f32, width: f32, letters: usize) -> RubyFit {
         let nominal = self.nominal(base_size);
         let set = |size: f32, tightening: f32, width: f32| RubyFit {

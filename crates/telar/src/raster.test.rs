@@ -28,7 +28,7 @@ fn transparent_corner(pixels: &[u8]) -> u8 {
 }
 
 #[test]
-fn an_unset_clear_colour_leaves_the_background_transparent() {
+fn an_unset_clear_color_leaves_the_background_transparent() {
     let pixels = rasterize(&red_square(4.0), 16, 16, 1.0, None).expect("pixels");
     assert_eq!(
         transparent_corner(&pixels),
@@ -41,7 +41,7 @@ fn an_unset_clear_colour_leaves_the_background_transparent() {
 fn an_empty_size_is_none_rather_than_a_failure() {
     assert!(
         rasterize(&red_square(4.0), 0, 8, 1.0, None).is_none(),
-        "a zero width has no pixels to rasterise"
+        "a zero width has no pixels to rasterize"
     );
     assert!(
         rasterize(&red_square(4.0), 8, 0, 1.0, None).is_none(),

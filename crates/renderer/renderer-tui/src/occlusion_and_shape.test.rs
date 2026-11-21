@@ -72,7 +72,7 @@ fn a_half_alpha_wash_dims_the_page_instead_of_erasing_it() {
     );
 }
 
-/// A radius smaller than a cell has nowhere to show: the corner cell's centre is still inside the shape, so a lightly rounded box fills exactly as a square one does.
+/// A radius smaller than a cell has nowhere to show: the corner cell's center is still inside the shape, so a lightly rounded box fills exactly as a square one does.
 #[test]
 fn a_sub_cell_radius_fills_square() {
     let filled = |radius: f32| {
@@ -162,12 +162,12 @@ fn a_box_too_small_to_frame_is_drawn_as_a_mark() {
     let square = draw(2, 1, &[bordered(16.0, 16.0, 2.0, false)]);
     assert_eq!(square.get(0, 0).unwrap().glyph.as_str(), "\u{25a1}");
 
-    // A radius of half the shorter side is the pill test every rasteriser uses, and it is what separates a radio from a checkbox without the painter being told which is which.
+    // A radius of half the shorter side is the pill test every rasterizer uses, and it is what separates a radio from a checkbox without the painter being told which is which.
     let circle = draw(2, 1, &[bordered(16.0, 16.0, 8.0, false)]);
     assert_eq!(circle.get(0, 0).unwrap().glyph.as_str(), "\u{25cb}");
 }
 
-/// The mark is always the outline: "on" reads by the colour behind it, exactly as it does on a raster backend, so a fill that merely gives the control a surface is not mistaken for one that means checked.
+/// The mark is always the outline: "on" reads by the color behind it, exactly as it does on a raster backend, so a fill that merely gives the control a surface is not mistaken for one that means checked.
 #[test]
 fn a_marks_state_is_its_background_not_its_glyph() {
     let on = draw(2, 1, &[bordered(16.0, 16.0, 8.0, true)]);

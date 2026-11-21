@@ -234,7 +234,7 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
             self.handler
                 .on_event(Event::SystemPreferencesChanged { preferences }, &window);
         }
-        // A custom title-bar close button sets the handler's exit request during dispatch, so it is honoured alongside the OS close.
+        // A custom title-bar close button sets the handler's exit request during dispatch, so it is honored alongside the OS close.
         if matches!(outcome, WindowEventOutcome::CloseRequested) || self.handler.take_exit_request()
         {
             event_loop.exit();
@@ -685,7 +685,7 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
             if let Some(mut removed) = self.surfaces.remove(&id) {
                 self.forget_on_seat(id);
                 removed.handler.on_suspend();
-                // Renderer and window teardown, serialised against sibling render threads.
+                // Renderer and window teardown, serialized against sibling render threads.
                 let _gpu = renderer_core::gpu_sync::lifecycle_guard();
                 drop(removed);
             }

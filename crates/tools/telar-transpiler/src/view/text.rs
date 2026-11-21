@@ -313,7 +313,7 @@ impl ViewGen<'_> {
         }
 
         let closure = format!("move |__inherited: TextStyle| __inherited{modifiers}");
-        // The raw value, not the substituted expression, so a signal-backed colour clones itself into this closure.
+        // The raw value, not the substituted expression, so a signal-backed color clones itself into this closure.
         self.owning(&raw_reactive_values(attrs), &closure)
     }
 
@@ -348,7 +348,7 @@ impl ViewGen<'_> {
             if let Some(curve) = transitions.get("color") {
                 color = self.wrap_transition(curve, &color, hoists);
             }
-            modifiers.push_str(&handed_colour(
+            modifiers.push_str(&handed_color(
                 a.value.text(),
                 format!(".with_color({color})"),
             ));
@@ -478,7 +478,7 @@ impl ViewGen<'_> {
         }
         if let Some(a) = attrs.iter().find(|a| a.key == "underline_color") {
             let color = self.color_expr(a.value.text(), Some(a.value_start));
-            modifiers.push_str(&handed_colour(
+            modifiers.push_str(&handed_color(
                 a.value.text(),
                 format!(".with_underline_color({color})"),
             ));
@@ -696,7 +696,7 @@ fn text_length(value: &str, theme: ThemeAccess) -> Option<(String, bool)> {
     computed_text_length(value, theme)
 }
 
-/// A length whose number is worked out, written as a parenthesised expression before its unit (`(scale)em`, `($share)sw`), the way a literal is written before one.
+/// A length whose number is worked out, written as a parenthesized expression before its unit (`(scale)em`, `($share)sw`), the way a literal is written before one.
 fn computed_text_length(value: &str, theme: ThemeAccess) -> Option<(String, bool)> {
     const UNITS: [(&str, &str, bool); 5] = [
         ("smin", "SurfaceMin", true),
@@ -842,9 +842,9 @@ fn length_modifier(
     }
 }
 
-/// `call`, a colour attribute's `.with_…(colour)`, applied only when the colour declares something: a colour written as `#hex`, a keyword or a `$theme`/`$text` read is one, and stays as written; any other expression may be an `Option`.
-fn handed_colour(raw: &str, call: String) -> String {
-    match crate::style::colour_may_be_absent(raw) {
+/// `call`, a color attribute's `.with_…(color)`, applied only when the color declares something: a color written as `#hex`, a keyword or a `$theme`/`$text` read is one, and stays as written; any other expression may be an `Option`.
+fn handed_color(raw: &str, call: String) -> String {
+    match crate::style::color_may_be_absent(raw) {
         true => crate::style::declared_when_handed(call),
         false => call,
     }

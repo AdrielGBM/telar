@@ -89,7 +89,7 @@ struct Thumb {
 }
 
 impl Thumb {
-    /// `None` when the content fits, which is when there is no bar to draw or to grab. On a surface that quantises the thumb is whole cells long and starts on one, like every other box, so it keeps its size as it travels.
+    /// `None` when the content fits, which is when there is no bar to draw or to grab. On a surface that quantizes the thumb is whole cells long and starts on one, like every other box, so it keeps its size as it travels.
     fn of(
         axis: Axis,
         grid: LayoutGrid,
@@ -275,13 +275,13 @@ fn glide_axis(
     *slot = crate::fling::Glide::start(offset, offset.peek() + delta, bounds);
 }
 
-/// A surface that quantises would otherwise draw the content at one offset and click it at another.
+/// A surface that quantizes would otherwise draw the content at one offset and click it at another.
 fn snapped_offset(x: f32, y: f32) -> (f32, f32) {
     let grid = crate::layout_grid();
     (grid.snap_pos_x(x), grid.snap_pos_y(y))
 }
 
-/// Whether an offset at `offset`, between `0` and `max`, has room to move as a wheel `delta` asks: a positive delta scrolls back towards the start.
+/// Whether an offset at `offset`, between `0` and `max`, has room to move as a wheel `delta` asks: a positive delta scrolls back toward the start.
 fn travels(offset: f32, delta: f32, max: f32) -> bool {
     (delta > 0.0 && offset > 0.0) || (delta < 0.0 && offset < max)
 }
@@ -331,7 +331,7 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
         }
         // Here rather than where the event arrived: this is where the scroll is known to be this area's. Recorded earlier, an outer area built up the speed of a gesture its content had consumed.
         motion.velocity.record(delta_y);
-        // A notch says how far, never how fast, so it is the one scroll worth easing across. A trackpad and a finger report pixels already travelled, and animating those would animate a movement that has happened.
+        // A notch says how far, never how fast, so it is the one scroll worth easing across. A trackpad and a finger report pixels already traveled, and animating those would animate a movement that has happened.
         if ui_tree::smooth_wheel() && matches!(delta, platform_core::ScrollDelta::Lines { .. }) {
             glide_axis(&mut motion.glide_x, scroll_x, -delta_x, (0.0, max_scroll_x));
             glide_axis(&mut motion.glide_y, scroll_y, -delta_y, (0.0, max_scroll_y));
@@ -375,7 +375,7 @@ pub(crate) struct ScrollCore {
     // Finger travel accumulated while a pointer is pressed. Content children see coords pinned under the finger and cannot detect the scroll themselves, so past `SCROLL_TAP_SLOP` the area cancels their pending tap. Gated on `press_active`, so a wheel scroll never cancels anything.
     press_active: bool,
     gesture_scroll: f32,
-    tap_cancelled: bool,
+    tap_canceled: bool,
     /// The one carrying on right now, if any. Held so a hand on the screen can stop it.
     fling: Option<std::rc::Rc<crate::fling::Fling>>,
     motion: Motion,
@@ -455,7 +455,7 @@ impl ScrollCore {
             scrollbar_style: None,
             press_active: false,
             gesture_scroll: 0.0,
-            tap_cancelled: false,
+            tap_canceled: false,
             fling: None,
             motion: Motion::default(),
             bar_drag: None,
@@ -528,7 +528,7 @@ impl ScrollCore {
         self.motion.stop_glides();
     }
 
-    /// Takes hold of a bar under `(x, y)`, or pages towards a press on its track. `false` when the press landed somewhere else and belongs to the content.
+    /// Takes hold of a bar under `(x, y)`, or pages toward a press on its track. `false` when the press landed somewhere else and belongs to the content.
     fn grab_bar(&mut self, viewport: Rect, x: f32, y: f32) -> bool {
         if !self.draws_bars() || !self.bars.is_up() || !viewport.contains(x, y) {
             return false;
@@ -647,7 +647,7 @@ impl ScrollCore {
     }
 
     fn clamp_scroll(&mut self, viewport: Rect) {
-        // The content resized under it, so the ground it was travelling over is gone.
+        // The content resized under it, so the ground it was traveling over is gone.
         self.catch_all();
         let content_rect = self.content_rect_signal.peek();
         let (max_x, max_y) = scroll_ranges(viewport, content_rect);
@@ -720,7 +720,7 @@ impl ScrollCore {
             Event::PointerPressed { .. } => {
                 self.press_active = true;
                 self.gesture_scroll = 0.0;
-                self.tap_cancelled = false;
+                self.tap_canceled = false;
                 // A hand on the screen stops whatever was still moving, and stops it where it stands.
                 self.catch_all();
                 self.motion.velocity.clear();
@@ -734,11 +734,11 @@ impl ScrollCore {
             Event::Scrolled { delta, .. } => {
                 self.catch_fling();
                 // While a pointer is down, once the finger passes the slop this gesture is a scroll and not a tap: cancel the content's pending press once, since it sees pinned coords and cannot tell on its own.
-                if self.press_active && !self.tap_cancelled {
+                if self.press_active && !self.tap_canceled {
                     let (dx, dy) = delta.pixels();
                     self.gesture_scroll += (dx * dx + dy * dy).sqrt();
                     if self.gesture_scroll > SCROLL_TAP_SLOP {
-                        self.tap_cancelled = true;
+                        self.tap_canceled = true;
                         self.content.borrow_mut().on_event(&Event::CursorLeft);
                     }
                 }
@@ -1126,7 +1126,7 @@ impl LayoutScrollArea {
             });
         }
 
-        // The snapped offset, as the content is drawn at, so a sticky box on a quantised surface is pinned exactly where the viewport's edge is.
+        // The snapped offset, as the content is drawn at, so a sticky box on a quantized surface is pinned exactly where the viewport's edge is.
         effect(move || {
             let vp = viewport.get();
             if vp.width <= 0.0 || vp.height <= 0.0 {

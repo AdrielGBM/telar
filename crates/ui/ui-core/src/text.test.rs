@@ -167,9 +167,9 @@ fn an_odd_spare_row_goes_below_the_cap_band() {
     }
 }
 
-/// A block of several lines centres the span from its first line's cap height to its last line's baseline, so it moves by the same nudge as one line.
+/// A block of several lines centers the span from its first line's cap height to its last line's baseline, so it moves by the same nudge as one line.
 #[test]
-fn several_lines_centre_the_span_from_the_first_cap_height_to_the_last_baseline() {
+fn several_lines_center_the_span_from_the_first_cap_height_to_the_last_baseline() {
     const PARAGRAPH: &str = "Name regions and say what the model is made of";
     reset_layout_runtime();
     let style = TextStyle::new(13.0, Color::BLACK);
@@ -186,9 +186,9 @@ fn several_lines_centre_the_span_from_the_first_cap_height_to_the_last_baseline(
     }
 }
 
-/// A style shown lowercased is centred on the same capital as the one written, rather than on a lowercase ascender.
+/// A style shown lowercased is centered on the same capital as the one written, rather than on a lowercase ascender.
 #[test]
-fn a_cased_style_is_centred_on_the_band_of_its_face() {
+fn a_cased_style_is_centered_on_the_band_of_its_face() {
     reset_layout_runtime();
     let written = TextStyle::new(13.0, Color::BLACK);
     let lowered = written
@@ -207,7 +207,7 @@ fn add_bundled_faces() {
         renderer_core::FontAsset::embedded(include_bytes!(
             "../../../renderer/renderer-text/test-fonts/TelarTest.ttf"
         ))
-        .named("Telar Centred"),
+        .named("Telar Centered"),
         renderer_core::FontAsset::embedded(include_bytes!(
             "../../../renderer/renderer-text/test-fonts/TelarTestHighAscent.ttf"
         ))
@@ -221,24 +221,24 @@ fn add_bundled_faces() {
 
 /// A face that declares room above its capitals, as a platform's UI face does for stacked accents, and more ascent and descent than a line holds.
 const HIGH_ASCENT: &str = "Telar Test High Ascent";
-/// A face that declares a descent deep enough that centring what it declares lifts its ascenders out of the top of the line box.
+/// A face that declares a descent deep enough that centering what it declares lifts its ascenders out of the top of the line box.
 const DEEP_DESCENT: &str = "Telar Test Deep Descent";
 
 /// A text whose face changes at the same size measures the band of the face it now has.
 #[test]
-fn a_text_that_changes_face_is_centred_on_the_new_face() {
+fn a_text_that_changes_face_is_centered_on_the_new_face() {
     const BOX: f32 = 40.0;
     add_bundled_faces();
     reset_layout_runtime();
     let first = TextStyle::new(13.0, Color::BLACK)
         .with_font_family(renderer_core::FontFamily::Named(DEEP_DESCENT.into()));
     let second = TextStyle::new(13.0, Color::BLACK)
-        .with_font_family(renderer_core::FontFamily::Named("Telar Centred".into()));
+        .with_font_family(renderer_core::FontFamily::Named("Telar Centered".into()));
     let fresh = line_in_box("Setup", 200.0, BOX, second.clone()).y;
     assert_ne!(
         line_in_box("Setup", 200.0, BOX, first.clone()).y,
         fresh,
-        "the test needs two faces centred apart"
+        "the test needs two faces centered apart"
     );
     let face = signal(first);
     let text = Text::new(
@@ -277,7 +277,7 @@ fn text_lands_on_a_whole_pixel_row() {
     }
 }
 
-/// Nothing a text draws leaves its leaf: its whole line box is drawn from inside the top and its descenders stay above the bottom, even where the box is exactly one line tall and centring the cap band would push the line out through its top, and whatever ascent and descent its face declares.
+/// Nothing a text draws leaves its leaf: its whole line box is drawn from inside the top and its descenders stay above the bottom, even where the box is exactly one line tall and centering the cap band would push the line out through its top, and whatever ascent and descent its face declares.
 #[test]
 fn nothing_is_drawn_outside_the_leaf() {
     const TALL: &str = "Agjpy";
@@ -743,20 +743,20 @@ fn spans_scanned_from_an_inheriting_paragraph_follow_both() {
 
 /// A lowercase name cut by a clip, as a find field cuts it, is laid out as any other text: its face's cap band in the middle of the control, in a system face and in an embedded one.
 #[test]
-fn clipped_lowercase_text_is_centred_in_a_control_by_its_cap_band() {
+fn clipped_lowercase_text_is_centered_in_a_control_by_its_cap_band() {
     const CONTROL: f32 = 28.0;
     const NAME: &str = "catalogue";
     renderer_text::fonts::installed();
     for family in [
         renderer_core::FontFamily::SansSerif,
-        renderer_core::FontFamily::Named("Telar Centred".into()),
+        renderer_core::FontFamily::Named("Telar Centered".into()),
     ] {
         if family != renderer_core::FontFamily::SansSerif {
             renderer_text::fonts::add_faces(vec![
                 renderer_core::FontAsset::embedded(include_bytes!(
                     "../../../renderer/renderer-text/test-fonts/TelarTest.ttf"
                 ))
-                .named("Telar Centred"),
+                .named("Telar Centered"),
             ]);
         }
         reset_layout_runtime();
@@ -797,10 +797,10 @@ fn clipped_lowercase_text_is_centred_in_a_control_by_its_cap_band() {
         });
         let line_top = line_top.expect("the name is drawn");
         let (band_top, band_height, _) = cap_band(&style());
-        let centre = line_top + band_top + band_height / 2.0;
+        let center = line_top + band_top + band_height / 2.0;
         assert!(
-            (centre - CONTROL / 2.0).abs() <= 0.5,
-            "{:?}: the cap band is centred at {centre} in a {CONTROL}px control",
+            (center - CONTROL / 2.0).abs() <= 0.5,
+            "{:?}: the cap band is centered at {center} in a {CONTROL}px control",
             style().font_family
         );
     }

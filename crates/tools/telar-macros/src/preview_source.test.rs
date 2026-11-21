@@ -7,7 +7,7 @@ fn the_lines_after_the_first_lose_their_shared_indentation() {
 }
 
 #[test]
-fn a_blank_line_does_not_count_towards_the_indentation() {
+fn a_blank_line_does_not_count_toward_the_indentation() {
     let body = "{\n        let a = 1;\n\n        a\n    }";
     assert_eq!(dedent(body), "{\n    let a = 1;\n\n    a\n}");
 }

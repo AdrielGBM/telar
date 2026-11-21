@@ -143,7 +143,7 @@ pub fn fitted_font_size(
 
 /// The room a single-line box reserves for text of `font_size`.
 ///
-/// Two different questions hide behind one number. On a surface that can put an edge anywhere, a line box is a design decision — how much air this design puts around a line — and [`SINGLE_LINE_LEADING`] is the amount. On a surface that quantises, it is not a decision at all: a terminal draws one glyph per cell whatever size the text claims, so a line occupies a cell and nothing may be added to it. A 32px title given the design's leading would reserve three rows to paint a single one, pushing everything below it off the grid.
+/// Two different questions hide behind one number. On a surface that can put an edge anywhere, a line box is a design decision — how much air this design puts around a line — and [`SINGLE_LINE_LEADING`] is the amount. On a surface that quantizes, it is not a decision at all: a terminal draws one glyph per cell whatever size the text claims, so a line occupies a cell and nothing may be added to it. A 32px title given the design's leading would reserve three rows to paint a single one, pushing everything below it off the grid.
 ///
 /// So the grid decides which question is being asked, and a surface that can put an edge anywhere keeps the design's leading.
 pub fn single_line_box(font_size: f32) -> f32 {
@@ -161,7 +161,7 @@ pub struct BoxText {
     pub em: f32,
     /// The height a single line of that text takes, as [`single_line_box`] reserves one.
     pub lh: f32,
-    /// The ink the box is placed in: what it inherits, without what it declares itself, so a box that works its own text colour out from this one reads the same value it writes over.
+    /// The ink the box is placed in: what it inherits, without what it declares itself, so a box that works its own text color out from this one reads the same value it writes over.
     pub ink: Color,
 }
 

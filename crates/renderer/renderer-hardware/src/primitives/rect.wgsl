@@ -185,7 +185,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         stroke_color = sample_gradient(t, inst.stroke_grad_positions, stroke_grad_colors, inst.stroke_grad_stop_count);
     }
 
-    // A gradient stroke leaves `stroke_color` transparent in the instance data (its colour lives in the stop slots), so presence is decided by the paint type, not by that alpha.
+    // A gradient stroke leaves `stroke_color` transparent in the instance data (its color lives in the stop slots), so presence is decided by the paint type, not by that alpha.
     let bw = inst.stroke_widths;
     let has_stroke = any(bw > vec4<f32>(0.0)) && (inst.stroke_type != 0u || inst.stroke_color.a > 0.0);
 
@@ -244,7 +244,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     if final_a < 0.001 {
         discard;
     }
-    // PREMULTIPLIED_ALPHA_BLENDING expects rgb already multiplied by alpha, or AA edges and shadow falloff leak full-brightness colour.
+    // PREMULTIPLIED_ALPHA_BLENDING expects rgb already multiplied by alpha, or AA edges and shadow falloff leak full-brightness color.
     let final_rgb = main_rgb * main_a + shadow_rgb * shadow_a * (1.0 - main_a);
     return vec4<f32>(final_rgb, final_a);
 }

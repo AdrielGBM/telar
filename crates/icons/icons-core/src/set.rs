@@ -78,7 +78,7 @@ pub struct AliasData {
     pub transform: Transform,
 }
 
-/// What a set says about itself: its name, its author, its licence, and whether its icons carry their own colours.
+/// What a set says about itself: its name, its author, its license, and whether its icons carry their own colors.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SetInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -89,7 +89,7 @@ pub struct SetInfo {
     pub license: Option<License>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
-    /// `true` for a set whose icons are drawn in fixed colours, `false` for a monochrome one whose icons are drawn in `currentColor` and take the colour around them. See [`is_monochrome`](crate::is_monochrome).
+    /// `true` for a set whose icons are drawn in fixed colors, `false` for a monochrome one whose icons are drawn in `currentColor` and take the color around them. See [`is_monochrome`](crate::is_monochrome).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub palette: Option<bool>,
 }
@@ -102,7 +102,7 @@ pub struct Author {
     pub url: Option<String>,
 }
 
-/// A set's licence as Iconify records it: a title for people, an SPDX id for tools, and where the text is.
+/// A set's license as Iconify records it: a title for people, an SPDX id for tools, and where the text is.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct License {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -204,8 +204,8 @@ impl Icon {
         let rotate = rotate.rem_euclid(4);
         match rotate {
             1 => {
-                let centre = height / 2.0 + top;
-                transforms.insert(0, format!("rotate(90 {} {})", num(centre), num(centre)));
+                let center = height / 2.0 + top;
+                transforms.insert(0, format!("rotate(90 {} {})", num(center), num(center)));
             }
             2 => transforms.insert(
                 0,
@@ -216,8 +216,8 @@ impl Icon {
                 ),
             ),
             3 => {
-                let centre = width / 2.0 + left;
-                transforms.insert(0, format!("rotate(-90 {} {})", num(centre), num(centre)));
+                let center = width / 2.0 + left;
+                transforms.insert(0, format!("rotate(-90 {} {})", num(center), num(center)));
             }
             _ => {}
         }

@@ -28,14 +28,14 @@ Text::spanned_declaring(move || base.clone(), spans, LayoutStyle::new(), |style|
 ```
 
 A span's other properties apply as they always do: a reading takes the ink of the run it reads, a run with a
-reading can still be bold, coloured or a link, and a press anywhere over the base or its reading lands on the run.
+reading can still be bold, colored or a link, and a press anywhere over the base or its reading lands on the run.
 
 ## How a reading is set
 
 | | |
 | --- | --- |
 | Size | Half the size of its base, `RubyStyle::size`. |
-| Place | Centred over its base, on the base's ideographic em box: 0.88 of the base's size above its baseline. |
+| Place | Centered over its base, on the base's ideographic em box: 0.88 of the base's size above its baseline. |
 | Line | A line holding a reading grows by whatever of the reading the leading above it cannot hold, in whole pixels; a line without one, or one whose `line_height` already leaves room, keeps its height. |
 | Base | Never broken across lines: its grapheme clusters are glued with word joiners before the paragraph is broken, so it moves to the next line whole. |
 | Long reading | One wider than its base first shrinks, down to `RubyStyle::min_size` (0.46 of the base's size); then closes its letters up, each by at most a tenth of its size (`RubyStyle::TIGHTEST`); and only what is left widens the base, its letters spread evenly around each one. |

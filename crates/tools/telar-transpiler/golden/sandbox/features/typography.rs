@@ -615,7 +615,7 @@ pub fn typography(props: TypographyProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                             __children.push(box_item(__text_35));
                                             let __text_36 = {
                                                 Text::declaring(
-                                                    || "Use it to group a labelled block without hand-building the column.".to_string(),
+                                                    || "Use it to group a labeled block without hand-building the column.".to_string(),
                                                     LayoutStyle::new(),
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                                 )?
@@ -688,7 +688,7 @@ pub fn typography(props: TypographyProps) -> Result<Box<dyn LayoutItem>, LayoutE
                 }
                 }
             );
-            example(ExampleProps::props().title("t! — a catalogue lookup is Rust, so it goes where any value goes").children(__recipe_children).build())?
+            example(ExampleProps::props().title("t! — a catalog lookup is Rust, so it goes where any value goes").children(__recipe_children).build())?
         };
         let __node_41 = {
             let __recipe_children = Children::new(

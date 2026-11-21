@@ -63,7 +63,7 @@ fn probes() -> Vec<Probe> {
             },
         },
         Probe {
-            name: "swatch the colour of the surface",
+            name: "swatch the color of the surface",
             build: || {
                 crate::swatches(
                     crate::SwatchesProps::props()

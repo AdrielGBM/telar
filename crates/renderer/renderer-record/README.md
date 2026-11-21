@@ -1,6 +1,6 @@
 # telar-renderer-record
 
-A Telar render backend that draws nothing and records what it was asked to draw, for tests without a GPU or a rasteriser.
+A Telar render backend that draws nothing and records what it was asked to draw, for tests without a GPU or a rasterizer.
 
 Part of [Telar](https://github.com/AdrielGBM/telar), a modular Rust UI framework with its own template
 language, reactive signals and a self-contained renderer.

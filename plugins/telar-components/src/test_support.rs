@@ -1,4 +1,4 @@
-//! Setup every catalogue test starts from.
+//! Setup every catalog test starts from.
 
 /// A layout runtime with nothing in it, a measurer for the text these widgets contain set in the test face alone, and shortcuts shown as a PC shows them.
 ///
@@ -297,7 +297,7 @@ pub(crate) fn icon_inks(cmds: &[telar::DrawCommand]) -> Vec<telar::Paint> {
         .collect()
 }
 
-/// The paint each icon `cmds` draw is inked in: its stand-in glyph's colour where no icon set is built in.
+/// The paint each icon `cmds` draw is inked in: its stand-in glyph's color where no icon set is built in.
 #[cfg(not(feature = "icons"))]
 pub(crate) fn icon_inks(cmds: &[telar::DrawCommand]) -> Vec<telar::Paint> {
     cmds.iter()

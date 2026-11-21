@@ -13,7 +13,7 @@
 //! A kind a plugin's component names by id rather than by path — `icon name:"mdi:home"` in `.rsx`, or `icon!("mdi:home")` in Rust — also needs its ids
 //! resolved into bytes before a [`Baker`] sees them. That resolver lives here too, because it runs inside the CLI
 //! and the CLI loads no plugin code: the icons `[telar.icons]` configures resolve through `telar-icons-core`'s
-//! sources, are judged against the package's licence policy, and are recorded in `.telar/icons.json` with the
+//! sources, are judged against the package's license policy, and are recorded in `.telar/icons.json` with the
 //! notice [`ICONS_NOTICE_FILENAME`] beside it.
 //!
 //! A dependency's icons are baked into its own artifact, so the notice also lists the icons of every crate in the [`DependencyGraph`] the package is built with, a `[telar] library` through the record it ships.

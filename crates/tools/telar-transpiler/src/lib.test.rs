@@ -8,7 +8,7 @@ use telar_project::{
 
 /// A class on a component call used to compile to nothing.
 ///
-/// `[style]` is the DSL's vocabulary for paint, and until now it stopped at the component boundary: a `box @squared` came out square and a `menu @squared` came out exactly as the catalogue drew it, with no diagnostic to say the class had been read and thrown away. The only remaining lever was the theme's radius, which moves every rounded thing in the application — so an app wanting one square trigger either restyled everything or edited the catalogue.
+/// `[style]` is the DSL's vocabulary for paint, and until now it stopped at the component boundary: a `box @squared` came out square and a `menu @squared` came out exactly as the catalog drew it, with no diagnostic to say the class had been read and thrown away. The only remaining lever was the theme's radius, which moves every rounded thing in the application — so an app wanting one square trigger either restyled everything or edited the catalog.
 ///
 /// The class now lands on the callee's principal surface, and only the properties it names: what it does not mention, the component still decides for itself.
 #[test]
@@ -73,7 +73,7 @@ fn a_class_as_a_value_reaches_the_part_its_key_names() {
     );
 }
 
-/// Several classes for one part stack as they do on the call itself, the later winning, parenthesised as any value holding a space is.
+/// Several classes for one part stack as they do on the call itself, the later winning, parenthesized as any value holding a space is.
 #[test]
 fn a_part_takes_several_classes_in_parens() {
     let code = transpile_source(
@@ -285,12 +285,12 @@ fn a_bare_name_is_the_binding_not_a_theme_token() {
     assert!(
         out.rust_code
             .contains("Handed(muted)).declared(), |__s, __v| __s.with_fill(__v)"),
-        "a bound colour is itself, not a token lookup:\n{}",
+        "a bound color is itself, not a token lookup:\n{}",
         out.rust_code
     );
     assert!(
         out.rust_code.contains(".__forward_size(size)"),
-        "a bound number reaches a prop that is not a colour at all:\n{}",
+        "a bound number reaches a prop that is not a color at all:\n{}",
         out.rust_code
     );
     assert!(
@@ -318,7 +318,7 @@ fn a_binding_nested_inside_a_fn_is_not_in_view_scope() {
     );
 }
 
-/// An unrecognised first word in the view is a component call, so a `//` note used to compile into a call to a component named `//`, with the words after it read as its attributes. It builds nothing now, and it is carried into the generated file — which is what a diagnostic points at.
+/// An unrecognized first word in the view is a component call, so a `//` note used to compile into a call to a component named `//`, with the words after it read as its attributes. It builds nothing now, and it is carried into the generated file — which is what a diagnostic points at.
 #[test]
 fn a_note_in_the_view_builds_nothing_and_is_carried_through() {
     let src = "[view]\ncol\n    // why this box is here\n    text \"hi\"\n";
@@ -361,7 +361,7 @@ fn i18n_markup_text_emits_catalog_lookup() {
     );
 }
 
-/// A catalogue lookup in a value position is the `t!` macro, spliced like any other Rust — the macro validates its own key and reads the locale signal, so nothing here has to know it is a lookup at all.
+/// A catalog lookup in a value position is the `t!` macro, spliced like any other Rust — the macro validates its own key and reads the locale signal, so nothing here has to know it is a lookup at all.
 #[test]
 fn a_lookup_in_a_value_is_the_macro_spliced_verbatim() {
     let out = transpile_source(
@@ -960,7 +960,7 @@ fn svg_generates_src_color_and_layout() {
     );
     assert!(
         code.contains("move || Some(Color::hex(\"#ff5722\")),"),
-        "missing colour closure:\n{code}"
+        "missing color closure:\n{code}"
     );
     assert!(
         code.contains(".width(24.0)") && code.contains(".height(24.0)"),
@@ -974,11 +974,11 @@ fn svg_color_signal_reads_reactively_and_clones_into_the_closure() {
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
         !code.contains("compile_error!"),
-        "a signal colour must not error:\n{code}"
+        "a signal color must not error:\n{code}"
     );
     assert!(
         code.contains("{ let accent = accent.clone(); move || Some(accent.get()) }"),
-        "the colour should reactively read the cloned signal:\n{code}"
+        "the color should reactively read the cloned signal:\n{code}"
     );
 }
 
@@ -1227,7 +1227,7 @@ fn a_cursor_is_a_keyword_or_the_expression_that_answers_with_one() {
     );
 }
 
-/// And a shape that reads something follows it, like a colour: the box takes a `Reactive<Cursor>`, so what is written once is written once and what is read is read again.
+/// And a shape that reads something follows it, like a color: the box takes a `Reactive<Cursor>`, so what is written once is written once and what is read is read again.
 #[test]
 fn a_cursor_that_reads_a_signal_keeps_reading_it() {
     let out = transpile_source(
@@ -1498,7 +1498,7 @@ fn svg_without_color_generates_none() {
     let out = transpile_source(src, "demo", None, None).unwrap();
     assert!(
         out.rust_code.contains("|| None,"),
-        "missing default colour closure:\n{}",
+        "missing default color closure:\n{}",
         out.rust_code
     );
 }
@@ -3000,7 +3000,7 @@ fn every_verbatim_view_value_maps_back_to_its_exact_source_bytes() {
         "row_fill(state, 0, false)",
         "icon(&e)",
         "ink(state, 0)",
-        // A builtin element's own colour, which reaches the output through a different emitter than a component's — the one this test did not cover, and the one that refused a rename of `state`.
+        // A builtin element's own color, which reaches the output through a different emitter than a component's — the one this test did not cover, and the one that refused a rename of `state`.
         "text_ink(state, 0)",
         "glow(state, 0)",
         "|| state.press(0)",
@@ -3049,7 +3049,7 @@ fn every_shadow_the_clone_pass_writes_names_the_binding_it_stands_for() {
     );
     for shadow in &out.shadows {
         let at = shadow.gen_decl as usize;
-        // The analyzer reads the initialiser by stepping over the ` = ` between the two names, so the shape is load-bearing and not merely cosmetic: a rename drops both halves of this statement instead of refusing over them.
+        // The analyzer reads the initializer by stepping over the ` = ` between the two names, so the shape is load-bearing and not merely cosmetic: a rename drops both halves of this statement instead of refusing over them.
         let statement = format!("{} = {}.clone();", shadow.name, shadow.name);
         assert!(
             out.rust_code[at..].starts_with(&statement),
@@ -3114,7 +3114,7 @@ fn an_unknown_blend_mode_is_a_compile_error_not_a_silent_drop() {
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
         code.contains("compile_error!"),
-        "an unrecognised blend keyword should be refused, not silently dropped:\n{code}"
+        "an unrecognized blend keyword should be refused, not silently dropped:\n{code}"
     );
 }
 
@@ -3628,9 +3628,9 @@ fn a_bare_icon_name_resolved_at_run_time_still_needs_a_default_set() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// A colour literal handed to a component prop goes through its `__follow_` setter, the one that converts it into what the prop holds, so `tag`'s `tone`, a `Reactive<Tone>`, takes `tone:#ff8800`.
+/// A color literal handed to a component prop goes through its `__follow_` setter, the one that converts it into what the prop holds, so `tag`'s `tone`, a `Reactive<Tone>`, takes `tone:#ff8800`.
 #[test]
-fn a_hex_colour_on_a_component_prop_goes_through_its_follow_setter() {
+fn a_hex_color_on_a_component_prop_goes_through_its_follow_setter() {
     let code = crate::transpile_source(
         "[view]\ntag label:\"Brand\" tone:#ff8800\n",
         "demo",

@@ -14,7 +14,7 @@ pub enum ObjectFit {
     Cover,
     /// Like [`Contain`](Self::Contain) but by a whole number, centered.
     ///
-    /// The variant CSS has no name for, and the only one a pixel-art image can use: at a fractional scale some source pixels land on four screen pixels and their neighbours on five, so the grid the artist drew stops being a grid. Flooring the scale keeps every pixel the same size and spends the remainder on a wider letterbox.
+    /// The variant CSS has no name for, and the only one a pixel-art image can use: at a fractional scale some source pixels land on four screen pixels and their neighbors on five, so the grid the artist drew stops being a grid. Flooring the scale keeps every pixel the same size and spends the remainder on a wider letterbox.
     ///
     /// Falls back to `Contain` when the content does not fit even once, since there is no whole number below one to floor to.
     ContainInteger,

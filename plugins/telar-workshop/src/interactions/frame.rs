@@ -142,7 +142,7 @@ fn picture(
     Ok(box_item(picture))
 }
 
-/// `frame` scaled to fit `rect` whole, centred in it, and clipped to its own size.
+/// `frame` scaled to fit `rect` whole, centered in it, and clipped to its own size.
 ///
 /// The boxes and surfaces its commands name are left out: they belong to the canvas that drew them, and drawn again here they would tell a reader of controls that are only pictured.
 pub(super) fn drawn(frame: &Frame, rect: Rect) -> RenderNode {

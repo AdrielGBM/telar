@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::num::NonZeroU32;
 
-use telar::testing::{centre, lay_out, named, press, release, route};
+use telar::testing::{center, lay_out, named, press, release, route};
 
 use crate::shared::selection::SelectionMode;
 use telar::{AccessNode, ComponentList, Event, Rect, relayout_if_dirty};
@@ -11,7 +11,10 @@ use super::*;
 
 type Row = TableRow<Arc<str>>;
 
-fn table_row<C: Into<Arc<str>>>(id: impl Into<Arc<str>>, cells: impl IntoIterator<Item = C>) -> Row {
+fn table_row<C: Into<Arc<str>>>(
+    id: impl Into<Arc<str>>,
+    cells: impl IntoIterator<Item = C>,
+) -> Row {
     TableRow::new(id.into(), cells)
 }
 
@@ -174,7 +177,7 @@ impl Mounted {
     }
 
     fn click(&mut self, rect: Rect) {
-        let (x, y) = centre(rect);
+        let (x, y) = center(rect);
         self.send(press(x, y));
         self.send(release(x, y));
     }
@@ -455,13 +458,13 @@ impl Grid {
     }
 
     fn click(&mut self, role: Role, name: &str) {
-        let (x, y) = centre(self.find(role, name).rect);
+        let (x, y) = center(self.find(role, name).rect);
         self.send(press(x, y));
         self.send(release(x, y));
     }
 
     fn drag(&mut self, splitter: &str, by: f64) {
-        let (x, y) = centre(self.find(Role::Splitter, splitter).rect);
+        let (x, y) = center(self.find(Role::Splitter, splitter).rect);
         for event in [
             press(x, y),
             telar::testing::moved(x + by, y),
@@ -607,7 +610,7 @@ fn escape_puts_a_drag_back_and_a_flexible_column_flexes_again() {
     let widths = signal(ColumnWidths::new());
     let mut grid = resizable(widths);
     let name = grid.width_of("Name");
-    let (x, y) = centre(grid.find(Role::Splitter, "Resize Name column").rect);
+    let (x, y) = center(grid.find(Role::Splitter, "Resize Name column").rect);
     grid.send(press(x, y));
     grid.send(telar::testing::moved(x - 40.0, y));
     assert_eq!(grid.width_of("Name"), name - 40.0);

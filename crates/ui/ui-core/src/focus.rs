@@ -2106,7 +2106,7 @@ pub(crate) fn take_departure() -> Option<Travel> {
 /// Focus arriving at the active surface from the tree around it, by the keyboard: to the first focusable, or the last when `backwards`, unless one holds it already. Answers whether one holds it now.
 pub fn arrive(backwards: bool) -> bool {
     if current().is_none() {
-        step_towards(backwards);
+        step_toward(backwards);
         take_departure();
     }
     current().is_some()
@@ -2118,12 +2118,12 @@ pub fn tab(key: &Event, dispatch: impl FnOnce(&Event) -> EventResult) -> bool {
     take_departure();
     let backwards = matches!(key, Event::KeyPressed { modifiers, .. } if modifiers.is_shift);
     if dispatch(key) != EventResult::Handled {
-        step_towards(backwards);
+        step_toward(backwards);
     }
     take_departure().is_some()
 }
 
-pub(crate) fn step_towards(backwards: bool) {
+pub(crate) fn step_toward(backwards: bool) {
     if backwards {
         focus_prev();
     } else {

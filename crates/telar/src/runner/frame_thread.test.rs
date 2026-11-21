@@ -244,7 +244,7 @@ fn a_stale_frame_that_resizes_is_drawn_anyway() {
     join.join().unwrap();
 }
 
-// Regression: the software rasteriser reached its first string with a shaper that had been handed no fonts, which on Android aborts the process outright.
+// Regression: the software rasterizer reached its first string with a shaper that had been handed no fonts, which on Android aborts the process outright.
 #[test]
 fn the_backend_is_bound_to_the_thread_before_the_first_frame() {
     let (backend, _rendered, seen, bound_first) = stub_watching_bind(false);

@@ -11,7 +11,7 @@ use crate::layout_item::{Child, TrackedChildren};
 
 /// Which pointer buttons are held right now.
 ///
-/// The pointer's half of [`crate::modifiers`], and there for the same reason: a gesture that behaves one way per button has to ask, and the callbacks it is written against report *where* the pointer is, not *what* started it. A modeller is the case — drag to orbit, right-drag to pan — and widening `on_drag` to carry a button would make the whole catalogue pay for a question two widgets ask.
+/// The pointer's half of [`crate::modifiers`], and there for the same reason: a gesture that behaves one way per button has to ask, and the callbacks it is written against report *where* the pointer is, not *what* started it. A modeler is the case — drag to orbit, right-drag to pan — and widening `on_drag` to carry a button would make the whole catalog pay for a question two widgets ask.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PointerButtons {
     pub primary: bool,

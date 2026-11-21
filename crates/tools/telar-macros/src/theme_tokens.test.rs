@@ -70,7 +70,7 @@ fn the_radius_scale_is_not_required() {
     assert!(!out.contains("fn radius_md"), "left to derive from radius");
 }
 
-/// A metric step is an `f32`; answering one with the colour branch would not compile at the call site, which is a long way from the attribute that caused it.
+/// A metric step is an `f32`; answering one with the color branch would not compile at the call site, which is a long way from the attribute that caused it.
 #[test]
 fn a_spacing_step_is_typed_as_a_metric() {
     let out = expand_str(&format!("#[theme(spacing_lg = 20.0)] {FULL}")).expect("valid");
@@ -178,7 +178,7 @@ fn an_extension_field_answers_no_token() {
 #[test]
 fn an_unknown_field_option_is_rejected() {
     let err = expand_str(&FULL.replace("border: Color,", "#[theme(extensoin)] border: Color,"))
-        .expect_err("a misspelt option");
+        .expect_err("a misspelled option");
     assert!(
         err.to_string().contains("#[theme(extension)]"),
         "got: {err}"

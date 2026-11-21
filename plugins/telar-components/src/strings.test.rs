@@ -1,4 +1,4 @@
-//! What the catalogue says by itself, with no application catalog installed.
+//! What the catalog says by itself, with no application catalog installed.
 
 #[path = "strings_support.test.rs"]
 mod strings_support;

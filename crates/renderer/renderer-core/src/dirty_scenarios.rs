@@ -93,7 +93,7 @@ fn blended_layer(blend: BlendMode) -> Vec<DrawCommand> {
     ]
 }
 
-/// Four pixels of four colours, so a tile period or a slice line shows up in the pixels.
+/// Four pixels of four colors, so a tile period or a slice line shows up in the pixels.
 fn quadrants() -> Arc<ImageData> {
     let pixels = [
         [220, 40, 40, 255],

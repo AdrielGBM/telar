@@ -41,7 +41,7 @@ fn a_spinner_stands_in_an_icons_box_at_every_size() {
 }
 
 #[test]
-fn a_named_tone_colours_the_arc_with_the_themes_token() {
+fn a_named_tone_colors_the_arc_with_the_themes_token() {
     let named = stroke(&shown(SpinnerProps::props().tone(Tone::Danger).build()).1);
     assert_eq!(named, Some(telar::use_theme_tokens().error()));
 

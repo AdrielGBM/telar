@@ -8,7 +8,7 @@ use web_time::Instant;
 use super::*;
 use crate::runtime::{set_current_surface, set_surface_enter_hook};
 
-// `TASK_WAKER` and the pool are process-global while the registries are per-thread, so every test here serialises on this.
+// `TASK_WAKER` and the pool are process-global while the registries are per-thread, so every test here serializes on this.
 static SERIAL: Mutex<()> = Mutex::new(());
 
 pub(in crate::task) fn serial() -> std::sync::MutexGuard<'static, ()> {
@@ -45,7 +45,7 @@ fn cancel_discards_the_result() {
     assert_eq!(pending_task_count(), 0);
     std::thread::sleep(Duration::from_millis(20));
     drain_tasks();
-    assert!(!ran.get(), "a cancelled task must not run its callback");
+    assert!(!ran.get(), "a canceled task must not run its callback");
 }
 
 #[test]
@@ -123,7 +123,7 @@ fn a_stream_delivers_every_item_in_order_then_closes() {
 }
 
 #[test]
-fn cancelling_a_stream_stops_its_worker() {
+fn canceling_a_stream_stops_its_worker() {
     let _serial = serial();
     let seen = Rc::new(std::cell::Cell::new(0u32));
     let sink = Rc::clone(&seen);
@@ -134,14 +134,14 @@ fn cancelling_a_stream_stops_its_worker() {
     let task = spawn_stream(
         move |out| {
             started_tx.send(()).ok();
-            while !out.is_cancelled() {
+            while !out.is_canceled() {
                 out.emit(1u32);
                 EMITTED.fetch_add(1, Ordering::SeqCst);
                 std::thread::sleep(Duration::from_millis(1));
             }
         },
         move |i| sink.set(sink.get() + i),
-        || unreachable!("on_end must not run for a cancelled stream"),
+        || unreachable!("on_end must not run for a canceled stream"),
     );
 
     started_rx.recv().expect("worker never started");
@@ -211,7 +211,7 @@ fn releasing_a_thread_drops_the_callbacks_of_its_pending_tasks() {
     .unwrap();
 }
 
-/// A surface's tasks are cancelled with it, but one that is torn down some other way still has no world to run them in, and the active one is another surface's.
+/// A surface's tasks are canceled with it, but one that is torn down some other way still has no world to run them in, and the active one is another surface's.
 #[test]
 fn a_disposed_surfaces_task_never_runs() {
     let _serial = serial();
@@ -226,7 +226,7 @@ fn a_disposed_surfaces_task_never_runs() {
     assert!(!ran.get(), "its callback was dropped, not run");
 }
 
-/// A stream's entry is out of the registry while its item runs, so a surface torn down from inside that item cannot be cancelled there, and putting the entry back would keep delivering into a world that is gone.
+/// A stream's entry is out of the registry while its item runs, so a surface torn down from inside that item cannot be canceled there, and putting the entry back would keep delivering into a world that is gone.
 #[test]
 fn a_stream_whose_surface_goes_away_inside_its_item_is_stopped() {
     let _serial = serial();
@@ -241,7 +241,7 @@ fn a_stream_whose_surface_goes_away_inside_its_item_is_stopped() {
         move |out| {
             out.emit(1u32);
             resume_rx.recv().ok();
-            stopped_tx.send(out.is_cancelled()).ok();
+            stopped_tx.send(out.is_canceled()).ok();
             out.emit(2u32);
         },
         move |i| {

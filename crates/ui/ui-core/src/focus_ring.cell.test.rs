@@ -58,9 +58,9 @@ fn borders(tree: &ComponentList) -> Vec<Paint> {
         .collect()
 }
 
-/// A cell is one colour behind one glyph, so a terminal cannot set a hairline beside the band: it draws one frame, in whichever of the two stands out from the fill the frame's glyphs sit on.
+/// A cell is one color behind one glyph, so a terminal cannot set a hairline beside the band: it draws one frame, in whichever of the two stands out from the fill the frame's glyphs sit on.
 #[test]
-fn a_control_filled_with_the_accent_is_framed_in_the_ring_s_inner_colour() {
+fn a_control_filled_with_the_accent_is_framed_in_the_ring_s_inner_color() {
     on_cells();
     let ring = crate::focus_ring();
     let accent = ring.band;

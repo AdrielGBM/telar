@@ -19,7 +19,7 @@ use crate::SoftwareRendererConfig;
 #[test]
 fn the_drawing_thread_builds_the_caches_not_the_constructing_one() {
     std::thread::spawn(|| {
-        assert!(!crate::caches::initialised(), "a fresh thread starts empty");
+        assert!(!crate::caches::initialized(), "a fresh thread starts empty");
 
         let mut renderer = SoftwareRenderer::<HeadlessWindow, HeadlessWindow>::new_headless(
             8,
@@ -27,13 +27,13 @@ fn the_drawing_thread_builds_the_caches_not_the_constructing_one() {
             SoftwareRendererConfig::default(),
         );
         assert!(
-            !crate::caches::initialised(),
+            !crate::caches::initialized(),
             "constructing must not load fonts on this thread"
         );
 
         renderer.begin_frame(8, 8, 1.0, 0).unwrap();
         assert!(
-            crate::caches::initialised(),
+            crate::caches::initialized(),
             "the first frame builds them, on the thread that draws"
         );
     })
@@ -50,7 +50,7 @@ struct Drawn {
     frame_op: FrameOp,
 }
 
-// With `poison`, every frame after the first starts from a colour no frame draws, so the pixels still wearing it are the ones the renderer chose not to repaint.
+// With `poison`, every frame after the first starts from a color no frame draws, so the pixels still wearing it are the ones the renderer chose not to repaint.
 fn draw(size: (u32, u32), frames: &[&[DrawCommand]], poison: bool) -> Drawn {
     let (width, height) = size;
     let mut renderer = SoftwareRenderer::<HeadlessWindow, HeadlessWindow>::new_headless(
@@ -554,7 +554,7 @@ fn a_backdrop_blur_spreads_by_the_sigma_its_radius_converts_to() {
     let size = (192u32, 128u32);
     let layer_box = (48u32, 24u32, 96u32, 80u32);
     let (x, y, w, h) = layer_box;
-    // Half the surface white against the clear colour, so the blur has one hard edge to spread.
+    // Half the surface white against the clear color, so the blur has one hard edge to spread.
     let backdrop = vec![boxed(
         0.0,
         0.0,
@@ -626,7 +626,7 @@ fn a_rounded_clip_cuts_the_corners_of_what_a_clip_inside_it_draws() {
     let drawn = draw(SMALL, &[&commands], false);
     let at = |x, y| pixel(&drawn, SMALL.0, x, y);
 
-    // 53 px from the corner's centre, where a radius of 40 covers nothing.
+    // 53 px from the corner's center, where a radius of 40 covers nothing.
     assert_eq!(
         at(102, 102),
         BACKGROUND,

@@ -1,4 +1,4 @@
-//! The project around the open file: its root, its theme, and its i18n catalogue.
+//! The project around the open file: its root, its theme, and its i18n catalog.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

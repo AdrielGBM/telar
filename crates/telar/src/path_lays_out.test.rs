@@ -57,7 +57,7 @@ fn a_path_is_placed_by_the_row_it_sits_in() {
     .unwrap();
 
     let rect = telar::track_layout(path.layout_node()).unwrap().get();
-    assert_eq!(rect.x, 100.0, "the path starts where its neighbour ends");
+    assert_eq!(rect.x, 100.0, "the path starts where its neighbor ends");
     assert_eq!(rect.width, 60.0);
 }
 

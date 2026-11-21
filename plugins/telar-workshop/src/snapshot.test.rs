@@ -4,7 +4,7 @@ use telar::preview::host::PreviewRequest;
 use telar::preview::snapshot::{SnapshotReport, SnapshotStatus};
 use telar::preview::test_run::{CellReport, CheckStatus, PreviewReport, TestReport, TestRun};
 use telar::preview::{PreviewCtx, PreviewEntry};
-use telar::testing::{Scoped, centre, mount, press, release, route, texts};
+use telar::testing::{Scoped, center, mount, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, Color, ComponentList, DrawCommand, Event, LayoutError, LayoutItem,
     LayoutStyle, LocalApp, Rect, Role, Text, TextStyle, box_item, for_each_with_matrix,
@@ -90,7 +90,7 @@ impl Run {
         self.out().join(format!("{id}{suffix}"))
     }
 
-    /// A run in which `DRIFTED` changed colour and `MATCHED` still matched.
+    /// A run in which `DRIFTED` changed color and `MATCHED` still matched.
     fn write(&self) {
         std::fs::create_dir_all(self.goldens()).unwrap();
         std::fs::create_dir_all(self.out()).unwrap();
@@ -257,7 +257,7 @@ impl Workshop {
     }
 
     fn click(&mut self, role: Role, name: &str) {
-        let (x, y) = centre(control(&self.access(), role, name).rect);
+        let (x, y) = center(control(&self.access(), role, name).rect);
         self.dispatch(press(x, y));
         self.dispatch(release(x, y));
     }

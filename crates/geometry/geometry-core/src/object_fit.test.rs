@@ -44,10 +44,10 @@ fn default_is_contain() {
     assert_eq!(ObjectFit::default(), ObjectFit::Contain);
 }
 
-/// The case `Contain` gets wrong for pixel art: at a fractional scale the source grid stops being a grid, because some pixels round to one screen pixel more than their neighbours.
+/// The case `Contain` gets wrong for pixel art: at a fractional scale the source grid stops being a grid, because some pixels round to one screen pixel more than their neighbors.
 #[test]
 fn contain_integer_floors_the_scale_and_widens_the_letterbox() {
-    // 320x180 into 1300x740: Contain would take min(4.06, 4.11) and smear the grid; flooring to 4 gives 1280x720 centred, spending the remainder on the border instead.
+    // 320x180 into 1300x740: Contain would take min(4.06, 4.11) and smear the grid; flooring to 4 gives 1280x720 centered, spending the remainder on the border instead.
     let c = Rect::new(0.0, 0.0, 1300.0, 740.0);
     let (rect, clip) = fit_rect((320.0, 180.0), c, ObjectFit::ContainInteger);
     assert_eq!(rect, Rect::new(10.0, 10.0, 1280.0, 720.0));

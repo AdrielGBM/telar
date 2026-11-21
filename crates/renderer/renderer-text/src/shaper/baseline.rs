@@ -1,6 +1,6 @@
 //! Where a line's baseline sits in its line box.
 //!
-//! cosmic-text centres the ascent and descent a face declares in the line box. A face that declares room above its capitals for stacked accents, as a platform's UI face does, declares more than a line holds, so centring hangs its descenders out of the bottom of every line and a box exactly one line tall clips them. What has to fit is the ink, so the line is moved by the ink of the letters that reach furthest, measured once per face and size so every string in a style keeps one baseline.
+//! cosmic-text centers the ascent and descent a face declares in the line box. A face that declares room above its capitals for stacked accents, as a platform's UI face does, declares more than a line holds, so centering hangs its descenders out of the bottom of every line and a box exactly one line tall clips them. What has to fit is the ink, so the line is moved by the ink of the letters that reach furthest, measured once per face and size so every string in a style keeps one baseline.
 
 use geometry_core::Rect;
 use renderer_core::TextStyle;

@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn a_named_tone_compares_by_its_name_and_a_colour_by_what_it_reads() {
+fn a_named_tone_compares_by_its_name_and_a_color_by_what_it_reads() {
     assert_eq!(Tone::Danger, Tone::Danger);
     assert_ne!(Tone::Danger, Tone::Warning);
     assert_eq!(Tone::from(Color::BLACK), Tone::from(Color::BLACK));

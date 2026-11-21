@@ -2,19 +2,19 @@
 //!
 //! The same discipline as the bake next door, and downstream of it: a `src:"…"` resolves against the baked artifact, so transpiling first would freeze whatever the last bake left. Every route in this binary that spawns `cargo` bakes and then transpiles, in that order.
 //!
-//! Every flavour is written on every run. Which one a build will read is not known here — `cargo telar dev` picks one, a plain `cargo build` after it picks the other — and producing one is a parse and a codegen over files that are already in the page cache. Guessing wrong would be worse than free: the build would be refused for an artifact this could have written.
+//! Every flavor is written on every run. Which one a build will read is not known here — `cargo telar dev` picks one, a plain `cargo build` after it picks the other — and producing one is a parse and a codegen over files that are already in the page cache. Guessing wrong would be worse than free: the build would be refused for an artifact this could have written.
 //!
 //! **The CLI produces, the build wires.** Beside the Rust of every `.rsx` this writes the module tree that wires it and the hand-written `.rs` modules, and sweeps what neither accounts for. The macro reads all of it and writes nothing, which is what lets a published library be compiled from a registry copy no build may modify.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use telar_project::BuildFlavour;
+use telar_project::BuildFlavor;
 use telar_transpiler::PackageOptions;
 
 use super::config::find_package_dir;
 
-/// Transpiles every workspace member's `.rsx`, in both build flavours, and says whether every one of them transpiled.
+/// Transpiles every workspace member's `.rsx`, in both build flavors, and says whether every one of them transpiled.
 ///
 /// A failure is reported here and recorded for the macro (see [`telar_project::BuildFailure`]) rather than ending the process: the watch loops call this between rebuilds and must survive a typo, and the build that follows reports the same error through the compiler.
 pub(crate) fn transpile_workspace() -> bool {
@@ -40,11 +40,11 @@ pub(crate) fn transpile_workspace() -> bool {
         .all(|ok| *ok)
 }
 
-/// Transpiles one member in every flavour and writes the module tree each flavour's placement sites `include!`. `false` when a `.rsx` was refused or the output could not be written; a package with no markup and no placement macro is trivially fine.
+/// Transpiles one member in every flavor and writes the module tree each flavor's placement sites `include!`. `false` when a `.rsx` was refused or the output could not be written; a package with no markup and no placement macro is trivially fine.
 ///
-/// Every flavour, a `[telar] library` included: the workspace's own `cargo telar dev` builds a sibling library as a dependency, which the macro wires from its Plain output whatever was asked, and a build that selects the library reads the flavour it asked for.
+/// Every flavor, a `[telar] library` included: the workspace's own `cargo telar dev` builds a sibling library as a dependency, which the macro wires from its Plain output whatever was asked, and a build that selects the library reads the flavor it asked for.
 ///
-/// This is the only writer of a member's generated directories, so it also sweeps them: whatever a flavour's directory holds that this run neither transpiled nor placed belongs to a `.rsx` or a module that is gone. A flavour that failed keeps its last output, which the build is refused against anyway.
+/// This is the only writer of a member's generated directories, so it also sweeps them: whatever a flavor's directory holds that this run neither transpiled nor placed belongs to a `.rsx` or a module that is gone. A flavor that failed keeps its last output, which the build is refused against anyway.
 pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &str) -> bool {
     let src_dir = member.join("src");
     let has_markup = !telar_project::find_rsx_files(&src_dir).is_empty();
@@ -71,8 +71,8 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
 
     let mut reported: Vec<String> = Vec::new();
     let mut all_ok = true;
-    for flavour in BuildFlavour::ALL {
-        let generated_dir = telar_project::generated_dir(member, flavour);
+    for flavor in BuildFlavor::ALL {
+        let generated_dir = telar_project::generated_dir(member, flavor);
         let mut live: HashSet<PathBuf> = HashSet::new();
         if has_markup {
             let files = match telar_transpiler::transpile_package(&PackageOptions {
@@ -81,7 +81,7 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
                 assets: Some(&assets),
                 prelude,
                 library,
-                flavour,
+                flavor,
             }) {
                 Ok(files) => files,
                 Err(error) => {
@@ -91,7 +91,7 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
                         eprintln!("[cargo-telar] error: {}", failure.message);
                         reported.push(failure.message.clone());
                     }
-                    if let Err(e) = telar_project::write_build_failure(member, flavour, &failure) {
+                    if let Err(e) = telar_project::write_build_failure(member, flavor, &failure) {
                         eprintln!(
                             "[cargo-telar] warning: could not record {name}'s transpile error: {e}"
                         );
@@ -99,7 +99,7 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
                     continue;
                 }
             };
-            telar_project::clear_build_failure(member, flavour);
+            telar_project::clear_build_failure(member, flavor);
             match telar_transpiler::write_package(&files, &generated_dir) {
                 Ok(written) => live.extend(written),
                 Err(e) => {
@@ -117,7 +117,7 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
                 producer,
                 telar_version,
             );
-            if let Err(e) = telar_project::write_build_index(member, flavour, &index) {
+            if let Err(e) = telar_project::write_build_index(member, flavor, &index) {
                 eprintln!("[cargo-telar] warning: could not write {name}'s build index: {e}");
                 all_ok = false;
             }
@@ -126,7 +126,7 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
             let tree = telar_project::ModuleTree::discover(
                 &src_dir,
                 &generated_dir,
-                flavour.site_file_name(),
+                flavor.site_file_name(),
                 telar.module_visibility(),
             );
             for problem in tree.problems() {

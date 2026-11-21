@@ -508,7 +508,7 @@ fn make_cased_buffer(
     }
 }
 
-/// The cosmic-text slant for a style's [`FontStyle`]. `Oblique` was modelled by the shaper all along and unreachable from the vocabulary until it stopped being a boolean.
+/// The cosmic-text slant for a style's [`FontStyle`]. `Oblique` was modeled by the shaper all along and unreachable from the vocabulary until it stopped being a boolean.
 fn cosmic_style(font_style: FontStyle) -> Style {
     match font_style {
         FontStyle::Normal => Style::Normal,
@@ -519,7 +519,7 @@ fn cosmic_style(font_style: FontStyle) -> Style {
 
 /// The cosmic-text family a style asks for, walking a [`FontFamily::Stack`] to the first member the font database actually has a face for — matching what the browser does with a CSS `font-family` list, rather than shaping every fallback chain in its first preference regardless of whether that face exists.
 ///
-/// `SansSerif` is the database's own routed default, which [`Fonts::font_system`] has already pointed at the configured family — so a style naming nothing shapes exactly as it did before there was an axis to name, and a style naming a face reaches it without displacing anyone else's. `SystemUi` has no face of its own in fontdb's world (there is no platform UI catalogue to query, only a font database), so it resolves the same way: deterministic, if not distinct.
+/// `SansSerif` is the database's own routed default, which [`Fonts::font_system`] has already pointed at the configured family — so a style naming nothing shapes exactly as it did before there was an axis to name, and a style naming a face reaches it without displacing anyone else's. `SystemUi` has no face of its own in fontdb's world (there is no platform UI catalog to query, only a font database), so it resolves the same way: deterministic, if not distinct.
 fn resolve_cosmic_family<'a>(
     family: &'a FontFamily,
     font_system: &mut FontSystem,

@@ -128,7 +128,7 @@ impl std::fmt::Display for MatrixValue {
 pub struct PreviewsInclude(String);
 
 impl PreviewsInclude {
-    /// Reads one entry as written in `telar.toml`, where it may be spelled as `Cargo.toml` names the package (`telar-components`): it is normalised to the crate name Rust sees (`telar_components`).
+    /// Reads one entry as written in `telar.toml`, where it may be spelled as `Cargo.toml` names the package (`telar-components`): it is normalized to the crate name Rust sees (`telar_components`).
     pub fn parse(declared: &str) -> Result<Self, String> {
         let name = declared.trim().replace('-', "_");
         if !is_plain_identifier(&name) {

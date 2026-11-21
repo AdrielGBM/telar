@@ -421,7 +421,7 @@ pub struct SubmenuProps {
     /// Quiet text before the mark that says it opens: the value its rows choose between, as it stands.
     #[props(some, into, default)]
     pub hint: Option<Reactive<String>>,
-    /// Greys the row and keeps it shut: there, and unavailable.
+    /// Grays the row and keeps it shut: there, and unavailable.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
     /// Fired with the index of the row picked in the submenu, among its own rows.

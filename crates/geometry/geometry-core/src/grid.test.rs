@@ -35,7 +35,7 @@ fn a_unit_grid_changes_nothing() {
     }
 }
 
-/// A box the author asked for may not be quantised out of existence, but air may.
+/// A box the author asked for may not be quantized out of existence, but air may.
 #[test]
 fn a_size_keeps_a_step_where_space_rounds_away() {
     let g = LayoutGrid::new(8.0, 16.0).expect("a positive, finite step");

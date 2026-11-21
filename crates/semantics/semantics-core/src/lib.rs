@@ -15,7 +15,7 @@
 
 use std::sync::Arc;
 
-mod colours;
+mod colors;
 mod destination;
 mod ids;
 mod keys;
@@ -27,7 +27,7 @@ mod reading;
 mod uri;
 pub mod wire;
 
-pub use colours::ForcedColors;
+pub use colors::ForcedColors;
 #[doc(hidden)]
 pub use icu_locale_core as __icu;
 
@@ -610,7 +610,7 @@ pub struct Annotation {
     pub anchor: Option<Arc<str>>,
     /// Said by the overlay the box is the top of rather than by the application: the box is a modal layer.
     pub modal: Option<Modal>,
-    /// Said of a box that is colour content, whatever the widget that made it is.
+    /// Said of a box that is color content, whatever the widget that made it is.
     pub forced_colors: ForcedColors,
 }
 

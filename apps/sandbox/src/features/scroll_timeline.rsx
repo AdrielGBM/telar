@@ -24,7 +24,7 @@ let stage_scale = memo(move || 0.6 + 0.4 * scene.get());
 
 [view]
 col gap:20
-    doc_header kicker:"INTERACTION" title:"Scroll timelines" desc:"How far a box has travelled through the view of the scroll it sits in, as a progress from 0 to 1 that a Timeline samples. Computed from Telar's own layout and the scroll's offset, so every target plays it the same: the document's scroll on the web, a scroll area anywhere else."
+    doc_header kicker:"INTERACTION" title:"Scroll timelines" desc:"How far a box has traveled through the view of the scroll it sits in, as a progress from 0 to 1 that a Timeline samples. Computed from Telar's own layout and the scroll's offset, so every target plays it the same: the document's scroll on the web, a scroll area anywhere else."
     example title:"A scene — the stage plays while its track fills the view"
         card gap:12
             scroll height:240 width:100%

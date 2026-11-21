@@ -51,7 +51,7 @@ impl Transition {
         Self { slide: None, tween }
     }
 
-    /// Fades while travelling `distance` px in from `edge`, and back out toward it.
+    /// Fades while traveling `distance` px in from `edge`, and back out toward it.
     pub fn slide(edge: Edge, distance: f32, tween: Tween) -> Self {
         Self {
             slide: Some((edge, distance)),

@@ -125,7 +125,7 @@ fn forget_mode_theme(id: &ModeId) {
     }
 }
 
-/// Declares the colour scheme a mode is in, so [`is_dark`] and the mode-following token defaults treat it as light or dark whether or not it is part of a [`follow_system`] pair. Call it for a mode that is not that pair, such as a high-contrast or a third variant. Survives re-registering the mode; a mode with no declared scheme falls back to the pair.
+/// Declares the color scheme a mode is in, so [`is_dark`] and the mode-following token defaults treat it as light or dark whether or not it is part of a [`follow_system`] pair. Call it for a mode that is not that pair, such as a high-contrast or a third variant. Survives re-registering the mode; a mode with no declared scheme falls back to the pair.
 pub fn set_mode_scheme(id: &ModeId, scheme: ColorScheme) {
     MODE_SCHEMES.with(|schemes| {
         if schemes.peek_with(|schemes| schemes.get(id) != Some(&scheme)) {
@@ -236,7 +236,7 @@ pub fn is_dark() -> bool {
     SCHEME_PAIR.with(|p| p.borrow().as_ref().is_some_and(|(_, dark)| active == *dark))
 }
 
-/// How the app chooses its colour scheme: after the system, or fixed by the person using it.
+/// How the app chooses its color scheme: after the system, or fixed by the person using it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum SchemePreference {
     #[default]
@@ -278,7 +278,7 @@ reactive_core::dropless_thread_local! {
     static PREFERENCE: RwSignal<SchemePreference> = detached(|| signal(SchemePreference::default()));
 }
 
-/// Sets how the app chooses its colour scheme. A fixed choice holds until the app changes it again, whatever the system does meanwhile; `System` hands the choice back.
+/// Sets how the app chooses its color scheme. A fixed choice holds until the app changes it again, whatever the system does meanwhile; `System` hands the choice back.
 pub fn set_scheme_preference(preference: SchemePreference) {
     PREFERENCE.with(|p| {
         if p.peek() != preference {

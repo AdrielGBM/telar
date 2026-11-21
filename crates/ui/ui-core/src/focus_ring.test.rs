@@ -75,7 +75,7 @@ fn hairline_placed_on(ring: FocusRing, fill: Color) -> Color {
         .find_map(|node| match node {
             RenderNode::Primitive(renderer_core::DrawCommand::Rect { style, .. }) => {
                 style.border.and_then(|border| match border.paint {
-                    Paint::Solid(colour) => Some(colour),
+                    Paint::Solid(color) => Some(color),
                     _ => None,
                 })
             }
@@ -84,7 +84,7 @@ fn hairline_placed_on(ring: FocusRing, fill: Color) -> Color {
         .expect("the hairline is drawn inside the band")
 }
 
-/// An opaque fill close to both the band and the theme's hairline, as a custom colour can be, still has a ring that shows: the hairline turns black or white against it, while a fill the theme's ring already shows on keeps the theme's hairline.
+/// An opaque fill close to both the band and the theme's hairline, as a custom color can be, still has a ring that shows: the hairline turns black or white against it, while a fill the theme's ring already shows on keeps the theme's hairline.
 #[test]
 fn the_ring_shows_on_any_opaque_fill() {
     set_theme(Defaults);

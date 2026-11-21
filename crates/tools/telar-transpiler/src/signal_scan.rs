@@ -74,7 +74,7 @@ fn pattern_bindings(pattern: &str) -> Vec<String> {
 
 /// Scans the logic source for signal declarations and returns their names.
 ///
-/// Recognised forms:
+/// Recognized forms:
 /// - `let NAME = signal(...)`
 /// - `let NAME = memo(...)`
 pub fn scan_signals(logic_source: &str) -> Vec<SignalInfo> {

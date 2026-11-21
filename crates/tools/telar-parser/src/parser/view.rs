@@ -601,7 +601,7 @@ fn parse_element_header(
                 colon_at = Some(j);
                 break;
             }
-            // `key(…)` is the directive form, and nothing else. A directive has a grammar of its own — space-separated clauses, or a nested attribute list — so it is not Rust and cannot go through the colon. Every value does: `key:expr`, parenthesised when it holds a top-level space.
+            // `key(…)` is the directive form, and nothing else. A directive has a grammar of its own — space-separated clauses, or a nested attribute list — so it is not Rust and cannot go through the colon. Every value does: `key:expr`, parenthesized when it holds a top-level space.
             if chars[j] == '(' {
                 let key: String = chars[token_start..j].iter().collect();
                 if !is_directive(key.trim()) {
@@ -729,10 +729,10 @@ pub(super) fn read_colon_value(
     line: usize,
 ) -> Result<(Value, usize, usize), ParseError> {
     if chars.get(val_start) == Some(&'|') {
-        // A closure holds spaces at depth 0, so a bare one would run to end of line and swallow the attributes after it. Parenthesised, it is one value like any other.
+        // A closure holds spaces at depth 0, so a bare one would run to end of line and swallow the attributes after it. Parenthesized, it is one value like any other.
         return Err(ParseError {
             message: format!(
-                "`{key}:|…| …` runs to end of line and would swallow the attributes after it — parenthesise it: `{key}:(|…| …)`"
+                "`{key}:|…| …` runs to end of line and would swallow the attributes after it — parenthesize it: `{key}:(|…| …)`"
             ),
             line,
         });
@@ -745,7 +745,7 @@ pub(super) fn read_colon_value(
                 line,
             })?;
         if is_key {
-            // A value is a Rust expression, and `t!` is the macro the Rust side already uses: it validates the key against the catalogue at compile time. The content position keeps `t"…"`, because there the literal is the syntax.
+            // A value is a Rust expression, and `t!` is the macro the Rust side already uses: it validates the key against the catalog at compile time. The content position keeps `t"…"`, because there the literal is the syntax.
             return Err(ParseError {
                 message: format!(
                     "`{key}:t\"{text}\"` is not a value — write the macro: `{key}:t!(\"{text}\")`"

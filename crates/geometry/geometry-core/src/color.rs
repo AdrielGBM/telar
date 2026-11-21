@@ -1,4 +1,4 @@
-//! RGBA colour, and the conversions a theme needs to derive one colour from another.
+//! RGBA color, and the conversions a theme needs to derive one color from another.
 
 /// The WCAG AA contrast ratio body text needs against what is behind it.
 pub const BODY_TEXT_CONTRAST: f32 = 4.5;
@@ -12,7 +12,7 @@ pub const LARGE_TEXT_CONTRAST: f32 = 3.0;
 /// The WCAG 1.4.11 contrast ratio a part of a control needs against what it sits on to be told apart from it.
 pub const NON_TEXT_CONTRAST: f32 = 3.0;
 
-/// A straight-alpha RGBA colour with components in `0.0..=1.0`.
+/// A straight-alpha RGBA color with components in `0.0..=1.0`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Color {
     pub r: f32,
@@ -102,9 +102,9 @@ impl Color {
         Self { a, ..self }
     }
 
-    /// The colour `t` of the way from `self` (at `0`) to `other` (at `1`), interpolated in Oklch so the middle keeps its lightness and saturation rather than greying out as an sRGB blend does.
+    /// The color `t` of the way from `self` (at `0`) to `other` (at `1`), interpolated in Oklch so the middle keeps its lightness and saturation rather than graying out as an sRGB blend does.
     ///
-    /// Hue takes the shorter way round the circle, and an achromatic end carries the other end's hue, since a grey has no hue of its own to travel from. The ends come back exactly, without the round trip through Oklch.
+    /// Hue takes the shorter way round the circle, and an achromatic end carries the other end's hue, since a gray has no hue of its own to travel from. The ends come back exactly, without the round trip through Oklch.
     pub fn mix(self, other: Color, t: f32) -> Self {
         if t <= 0.0 {
             return self;
@@ -197,9 +197,9 @@ impl Color {
         }
     }
 
-    /// The colour as eight bits a channel, rounded to the nearest.
+    /// The color as eight bits a channel, rounded to the nearest.
     ///
-    /// Rounded, not truncated, and the difference is a whole channel step: `as u8` throws the fraction away, so `0.5` came out 127 where every other path in the codebase produces 128 — tiny-skia and the GPU both round when they write their own final byte. Only the backends that name a colour in *text* go through here, so the truncation showed up as a document drawing every theme one step darker than the same theme rasterised.
+    /// Rounded, not truncated, and the difference is a whole channel step: `as u8` throws the fraction away, so `0.5` came out 127 where every other path in the codebase produces 128 — tiny-skia and the GPU both round when they write their own final byte. Only the backends that name a color in *text* go through here, so the truncation showed up as a document drawing every theme one step darker than the same theme rasterized.
     #[inline]
     pub fn to_rgba8(self) -> [u8; 4] {
         let byte = |channel: f32| (channel * 255.0).round().clamp(0.0, 255.0) as u8;
@@ -230,9 +230,9 @@ fn mix_hue(h1: f32, c1: f32, h2: f32, c2: f32, t: f32) -> f32 {
     }
 }
 
-/// Parses a hex colour body, with or without its `#`, into RGBA bytes.
+/// Parses a hex color body, with or without its `#`, into RGBA bytes.
 ///
-/// Every byte must be a hex digit and the length must be 3, 4, 6 or 8 (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`); a short digit expands by `* 17`, so `#f` reads as `0xff`. This is the single statement of what a hex colour is, shared by the `.rsx` toolchain and [`Color::from_hex`].
+/// Every byte must be a hex digit and the length must be 3, 4, 6 or 8 (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`); a short digit expands by `* 17`, so `#f` reads as `0xff`. This is the single statement of what a hex color is, shared by the `.rsx` toolchain and [`Color::from_hex`].
 pub fn parse_hex(hex: &str) -> Option<[u8; 4]> {
     let digits = hex.strip_prefix('#').unwrap_or(hex).as_bytes();
     let values = digits

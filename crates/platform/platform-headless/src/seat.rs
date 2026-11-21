@@ -237,7 +237,7 @@ impl Seat {
                 if let Some((over, _)) = target {
                     self.deliver(over, Event::DragLeft);
                 }
-                DragOutcome::Cancelled
+                DragOutcome::Canceled
             }
         };
         self.deliver(drag.source, Event::DragEnded { outcome });

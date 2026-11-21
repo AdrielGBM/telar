@@ -100,7 +100,7 @@ pub(crate) fn init(config: &SoftwareRendererConfig) {
 
 /// Whether this thread has built its caches yet. Lets a test tell "the constructor seeded the wrong thread" apart from "the drawing thread seeded itself", which is the whole point of deferring [`init`].
 #[cfg(test)]
-pub(crate) fn initialised() -> bool {
+pub(crate) fn initialized() -> bool {
     CACHES.with(|slot| slot.borrow().is_some())
 }
 
@@ -108,7 +108,7 @@ pub(crate) fn initialised() -> bool {
 ///
 /// The caches sweep themselves as they are used, which is enough while frames keep coming. It is not enough for a shell that has drawn nothing for an hour: with no accesses there is no sweep, and the high-water mark stands.
 ///
-/// Sweeps **the calling thread's** caches, since that is where they live. An on-screen surface's caches belong to its render thread, which sweeps itself once it has been idle (`RenderBackend::sweep_idle_caches`) — calling this from the UI thread would not reach them. What it is for is the caches a thread built by rasterising directly: `telar::rasterize`, previews, offscreen renderers.
+/// Sweeps **the calling thread's** caches, since that is where they live. An on-screen surface's caches belong to its render thread, which sweeps itself once it has been idle (`RenderBackend::sweep_idle_caches`) — calling this from the UI thread would not reach them. What it is for is the caches a thread built by rasterizing directly: `telar::rasterize`, previews, offscreen renderers.
 pub fn sweep_idle() {
     with_caches(|c| {
         c.text_shaper.sweep_idle();

@@ -1,4 +1,4 @@
-//! [`text_field`]: a bordered, labelled box around the bare `Input` primitive, or around a `TextArea` when it holds several lines.
+//! [`text_field`]: a bordered, labeled box around the bare `Input` primitive, or around a `TextArea` when it holds several lines.
 
 use std::rc::Rc;
 
@@ -44,7 +44,7 @@ impl TextFieldTokens {
     }
 }
 
-/// The input is the whole height of the field, so the press and the audit see the whole field rather than the bare line inside it, and the line is centred in it. Beside an adornment it takes the room the adornments leave.
+/// The input is the whole height of the field, so the press and the audit see the whole field rather than the bare line inside it, and the line is centered in it. Beside an adornment it takes the room the adornments leave.
 fn line_box(size: ControlSize, adorned: bool) -> LayoutStyle {
     let line = LayoutStyle::new().height(shared::control_height(size));
     match adorned {
@@ -53,12 +53,12 @@ fn line_box(size: ControlSize, adorned: bool) -> LayoutStyle {
     }
 }
 
-/// The framed box every catalogue field is drawn in — a text field of one line or of several, a search field — before what it holds is arranged in it: padded from the frame by [`TextFieldTokens::pad_x`], and as wide as [`Placed`] says.
+/// The framed box every catalog field is drawn in — a text field of one line or of several, a search field — before what it holds is arranged in it: padded from the frame by [`TextFieldTokens::pad_x`], and as wide as [`Placed`] says.
 fn field_box(size: ControlSize, placed: Placed) -> LayoutStyle {
     placed
         .sized(Placed::Frame, size, LayoutStyle::column())
         .padding_horizontal(TextFieldTokens::current().pad_x(size))
-        // The border below is unconditional, and on a surface that draws one in whole cells it needs a cell to draw in — without it a field whose padding quantised away had its frame and its own text on the same row.
+        // The border below is unconditional, and on a surface that draws one in whole cells it needs a cell to draw in — without it a field whose padding quantized away had its frame and its own text on the same row.
         .bordered()
 }
 
@@ -88,7 +88,7 @@ impl Placed {
     }
 }
 
-/// A labelled, bordered field for text, with an optional caption stacked above it, outside the box, and an optional count of what was typed under it. High-level sugar; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
+/// A labeled, bordered field for text, with an optional caption stacked above it, outside the box, and an optional count of what was typed under it. High-level sugar; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
 ///
 /// One line by default: the `Input` primitive in a framed box one control tall, where Enter runs [`on_submit`](Self::on_submit) and a value longer than the box scrolls sideways under it, keeping the caret in view. [`multiline`](Self::multiline) makes it several lines in the same frame, around the `TextArea` primitive: `rows` lines tall, growing with the rows what is typed takes up to `max_rows` and scrolling past that with the caret kept in view; Enter breaks the line, and a line longer than the box wraps onto the next row as an HTML `<textarea>` does, unless `text_wrap` says otherwise.
 #[derive(Props)]
@@ -120,10 +120,10 @@ pub struct TextFieldProps {
     /// Shows how many characters were typed, under the box. Off by default.
     #[props(default)]
     pub counter: bool,
-    /// The count the counter measures against, shown beside it and drawn in the theme's error colour once it is passed. `None` (the default) names no limit. Typing past it is not refused: the counter says so, and the form decides.
+    /// The count the counter measures against, shown beside it and drawn in the theme's error color once it is passed. `None` (the default) names no limit. Typing past it is not refused: the counter says so, and the form decides.
     #[props(some, default)]
     pub max_length: Option<usize>,
-    /// What is wrong with what the field holds, re-read whenever what it reads changes: `Some` draws the message under the box in the theme's error colour (taken toward the ink only as far as it must go to read at 4.5:1), says it to a reader as the field's description, marks the field invalid and draws its frame in the same colour; `None` (the default) is a field with nothing wrong now.
+    /// What is wrong with what the field holds, re-read whenever what it reads changes: `Some` draws the message under the box in the theme's error color (taken toward the ink only as far as it must go to read at 4.5:1), says it to a reader as the field's description, marks the field invalid and draws its frame in the same color; `None` (the default) is a field with nothing wrong now.
     #[props(into, default)]
     pub error: Reactive<Option<String>>,
     /// Whether the field must be filled in: a reader is told so, and a mark after the caption shows it. Off by default.
@@ -132,7 +132,7 @@ pub struct TextFieldProps {
     /// Help drawn under the box in the quieter ink of a caption, re-read whenever what it reads changes, and said to a reader as the field's description while there is no [`error`](Self::error) to say instead. `None` (the default) draws none.
     #[props(into, default)]
     pub hint: Reactive<Option<String>>,
-    /// The entered text's colour. `None` (the default) leaves the field in whatever the region around it is written in. A closure (re-read every frame) so a theme token or `$signal` colour re-colours live, like `button`'s `fill`/`outline`.
+    /// The entered text's color. `None` (the default) leaves the field in whatever the region around it is written in. A closure (re-read every frame) so a theme token or `$signal` color re-colors live, like `button`'s `fill`/`outline`.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
     /// Runs when Enter is pressed while a field of one line is focused. A [`multiline`](Self::multiline) field breaks the line instead.
@@ -407,7 +407,7 @@ fn noted(size: ControlSize, message: Message) -> Result<Box<dyn LayoutItem>, Lay
     Ok(box_item(text))
 }
 
-/// `adornment` centred in a square an icon wide, so the inset [`adornment_insets`] gives is the one the eye sees however narrow its mark is.
+/// `adornment` centered in a square an icon wide, so the inset [`adornment_insets`] gives is the one the eye sees however narrow its mark is.
 fn icon_square(
     size: ControlSize,
     adornment: Box<dyn LayoutItem>,
@@ -425,7 +425,7 @@ fn icon_square(
     Ok(box_item(square))
 }
 
-/// An adornment stands as far from the frame's side as from its top and bottom, as an icon centred in a square at that end would.
+/// An adornment stands as far from the frame's side as from its top and bottom, as an icon centered in a square at that end would.
 fn adornment_insets(
     size: ControlSize,
     framed: LayoutStyle,

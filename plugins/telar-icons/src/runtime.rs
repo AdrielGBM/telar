@@ -151,7 +151,7 @@ mod installed {
             INSTALLED.with(|slot| *slot.borrow_mut() = Some(installed));
         }
 
-        /// Removes the installed source, if any, cancelling what it still has in flight.
+        /// Removes the installed source, if any, canceling what it still has in flight.
         pub fn uninstall() {
             INSTALLED.with(|slot| slot.borrow_mut().take());
         }

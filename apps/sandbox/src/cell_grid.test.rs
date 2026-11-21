@@ -1,4 +1,4 @@
-//! On a surface that quantises, a box has to have a size — not a size that depends on where it is.
+//! On a surface that quantizes, a box has to have a size — not a size that depends on where it is.
 //!
 //! The terminal maps an edge with `round(v / step)` and rounds a box's two edges independently, which is what makes two boxes sharing an edge share a cell instead of leaving a seam. The cost is that the cells a box covers are `round((y + h) / step) - round(y / step)`: a function of `y` as well as `h`. A box 2.3 cells tall is drawn 2 cells tall at one scroll offset and 3 at the next, and two identical boxes that landed at different heights disagree while nothing is moving at all.
 //!

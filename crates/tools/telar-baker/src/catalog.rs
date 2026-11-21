@@ -310,7 +310,7 @@ pub fn to_source(model: &CatalogModel) -> String {
     }
     s.push_str("    ],\n};\n");
 
-    // Imported by what the body mentions: a catalogue with no interpolation and no plurals would otherwise warn on two unused names, in a file its author cannot edit.
+    // Imported by what the body mentions: a catalog with no interpolation and no plurals would otherwise warn on two unused names, in a file its author cannot edit.
     let mut names = vec!["Catalog", "Entry", "Message"];
     names.extend(
         ["Part", "PluralCategory"]

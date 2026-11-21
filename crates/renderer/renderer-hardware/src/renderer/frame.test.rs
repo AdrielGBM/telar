@@ -124,7 +124,7 @@ fn a_single_sample_target_scrolls_though_it_cannot_be_primed() {
     assert!(reuse.damage_transparent);
     assert!(
         !reuse.damage_with_clear,
-        "there is no clear colour to repaint inside the dirty rect"
+        "there is no clear color to repaint inside the dirty rect"
     );
 
     let multisample = Conditions {
@@ -209,6 +209,6 @@ fn a_transparent_target_shifts_even_though_it_cannot_be_primed() {
     );
     assert!(
         !plan.damage,
-        "with no clear colour of its own to repaint inside that rect"
+        "with no clear color of its own to repaint inside that rect"
     );
 }

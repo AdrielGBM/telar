@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn a_tint_replaces_the_colour_and_scales_the_coverage() {
+fn a_tint_replaces_the_color_and_scales_the_coverage() {
     let mut pixels = [
         255, 255, 255, 255, // opaque
         128, 128, 128, 128, // half coverage, premultiplied

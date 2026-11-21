@@ -293,7 +293,7 @@ impl<W: Wire> ShmPresenter<W> {
 }
 
 fn rgba_bytes_mut(pixels: &mut [u32]) -> &mut [u8] {
-    // SAFETY: `u8` has no alignment requirement and every byte of a `u32` is initialised, so the words read as their bytes in memory order.
+    // SAFETY: `u8` has no alignment requirement and every byte of a `u32` is initialized, so the words read as their bytes in memory order.
     unsafe { pixels.align_to_mut::<u8>().1 }
 }
 

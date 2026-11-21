@@ -112,7 +112,7 @@ pub struct ShapingCacheKey {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-/// What a rasterized string is addressed by: its shaping key plus the colour and scale it was drawn at.
+/// What a rasterized string is addressed by: its shaping key plus the color and scale it was drawn at.
 pub struct TextCacheKey {
     pub text_hash: u64,
     pub font_size_bits: u32,
@@ -129,7 +129,7 @@ pub(super) fn hash_text(text: &str) -> u64 {
 }
 
 #[inline]
-/// Builds the raster cache key for a string at a given style, colour and scale.
+/// Builds the raster cache key for a string at a given style, color and scale.
 pub fn make_text_cache_key(
     text: &str,
     font_size: f32,

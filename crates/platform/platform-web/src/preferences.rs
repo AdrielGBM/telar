@@ -24,7 +24,7 @@ pub struct MediaAnswers {
 }
 
 impl MediaAnswers {
-    /// A forced-colours mode is the platform's own high-contrast theme (Windows' contrast themes reach a page this way), so it counts as asking for more contrast.
+    /// A forced-colors mode is the platform's own high-contrast theme (Windows' contrast themes reach a page this way), so it counts as asking for more contrast.
     pub fn into_preferences(
         self,
         locales: Vec<LocaleTag>,

@@ -135,7 +135,7 @@ fn a_valued_control_reports_where_it_stands() {
     assert_eq!((value.min(), value.max()), (0.0, 1.0));
 }
 
-/// `toggled` was populated only through `labelled_control`, so a tab never said it was the selected one.
+/// `toggled` was populated only through `labeled_control`, so a tab never said it was the selected one.
 #[test]
 fn a_control_that_carries_a_state_reports_it() {
     reset_layout_runtime();

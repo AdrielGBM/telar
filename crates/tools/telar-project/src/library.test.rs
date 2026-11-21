@@ -15,7 +15,7 @@ fn package(name: &str, files: &[&str]) -> std::path::PathBuf {
     root
 }
 
-/// Only what a dependency build reads: the Plain flavour, never the other three a workspace member also has on disk, and no record of a failed transpile.
+/// Only what a dependency build reads: the Plain flavor, never the other three a workspace member also has on disk, and no record of a failed transpile.
 #[test]
 fn a_library_ships_its_sources_and_the_plain_artifact_only() {
     let root = package(
@@ -138,15 +138,15 @@ fn a_negated_entry_covers_nothing() {
     ));
 }
 
-/// Every flavour but Plain is left out of `src/`, and nothing a dependency build reads is.
+/// Every flavor but Plain is left out of `src/`, and nothing a dependency build reads is.
 #[test]
-fn the_include_leaves_out_the_module_trees_of_the_other_flavours() {
+fn the_include_leaves_out_the_module_trees_of_the_other_flavors() {
     let include = library_include();
-    for flavour in BuildFlavour::ALL {
-        let entry = format!("!/src/**/.telar/{}", flavour.site_file_name());
+    for flavor in BuildFlavor::ALL {
+        let entry = format!("!/src/**/.telar/{}", flavor.site_file_name());
         assert_eq!(
             include.contains(&entry),
-            flavour != BuildFlavour::Plain,
+            flavor != BuildFlavor::Plain,
             "{entry}"
         );
     }

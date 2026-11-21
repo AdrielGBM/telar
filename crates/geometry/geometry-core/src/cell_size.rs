@@ -4,7 +4,7 @@ use crate::grid::{InvalidStep, checked_step};
 ///
 /// The terminal has no pixels, but every layout value in a Telar app is written in them — `pad:24`, `width:300`, a theme's `gutter`. Rather than teach the layout engine a second unit, the terminal declares an exchange rate and reports its own size in the same currency: an 80×24 terminal at the default rate is a 640×384 "window". Everything above stays exactly as it is on the desktop, and the rounding to whole cells happens once, in the painter, on absolute edges.
 ///
-/// The default is the proportion of a typical monospace face — twice as tall as it is wide — which is what makes a layout authored for the desktop come out with recognisable proportions here.
+/// The default is the proportion of a typical monospace face — twice as tall as it is wide — which is what makes a layout authored for the desktop come out with recognizable proportions here.
 ///
 /// Positive and finite on both axes, since every column and row is a division by it.
 #[derive(Clone, Copy, Debug, PartialEq)]

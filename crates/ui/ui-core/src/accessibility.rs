@@ -1292,7 +1292,7 @@ impl Reading {
     }
 }
 
-/// Whether `inner`'s centre lies in `outer`. The centre and not the whole rect: a label clipped by its own control — a long menu item, a cell in a narrow column — still belongs to it.
+/// Whether `inner`'s center lies in `outer`. The center and not the whole rect: a label clipped by its own control — a long menu item, a cell in a narrow column — still belongs to it.
 fn contains(outer: Rect, inner: Rect) -> bool {
     let (x, y) = (inner.x + inner.width / 2.0, inner.y + inner.height / 2.0);
     x >= outer.x && x <= outer.x + outer.width && y >= outer.y && y <= outer.y + outer.height

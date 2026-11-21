@@ -1,6 +1,6 @@
 # Preferences a person chose
 
-What a person picks inside an app — a colour scheme, a language, a setting the app declares — is kept between
+What a person picks inside an app — a color scheme, a language, a setting the app declares — is kept between
 runs in a store each target provides. Keys are text and values are text.
 
 ```rust

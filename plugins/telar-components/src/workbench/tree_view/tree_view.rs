@@ -421,7 +421,8 @@ impl<K: RowKey> Tree<K> {
 
     /// Whether a payload let go now would land onto the row `id`.
     fn takes_drop_onto(&self, id: &K) -> bool {
-        let Some(DropPlace::Inside(index)) = self.drag.as_ref().and_then(|drag| drag.place()) else {
+        let Some(DropPlace::Inside(index)) = self.drag.as_ref().and_then(|drag| drag.place())
+        else {
             return false;
         };
         self.flat
@@ -824,7 +825,7 @@ fn row_box(level: NonZeroU32, places: &RowPlaces) -> LayoutStyle {
     )
 }
 
-/// The selection and the pointer wash the row, at the theme's strengths and in the tree's colour when it was given one; a row a payload would be dropped onto is held and ringed instead.
+/// The selection and the pointer wash the row, at the theme's strengths and in the tree's color when it was given one; a row a payload would be dropped onto is held and ringed instead.
 fn row_paint<K: RowKey>(
     tree: &Tree<K>,
     id: &K,
@@ -873,7 +874,10 @@ fn drop_line<K: RowKey>(
         move || {
             let size = tree.places.size();
             let level = gap()
-                .and_then(|index| tree.flat.with(|flat| flat.0.get(index).map(|row| row.position.level)))
+                .and_then(|index| {
+                    tree.flat
+                        .with(|flat| flat.0.get(index).map(|row| row.position.level))
+                })
                 .unwrap_or(NonZeroU32::MIN);
             let inset = TreeViewTokens::current().inset(size);
             LayoutStyle::new()

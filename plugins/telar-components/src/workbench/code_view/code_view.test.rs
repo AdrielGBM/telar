@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use telar::testing::{advance_time, centre, press, release, route};
+use telar::testing::{advance_time, center, press, release, route};
 use telar::{
     AvailableSpace, ComponentList, DrawCommand, Paint, compute_layout, focus, new_container,
     relayout_if_dirty, track_layout,
@@ -232,7 +232,7 @@ fn copying_hands_over_the_code_as_written_and_says_so_for_a_while() {
     let mut mounted =
         Mounted::with_copy_sink(|sink| source_props().maybe_on_copy(Some(sink)).build());
     let copy = mounted.button("Copy").expect("a copy button");
-    let (x, y) = centre(copy.rect);
+    let (x, y) = center(copy.rect);
     route(&mut mounted.tree, &press(x, y));
     route(&mut mounted.tree, &release(x, y));
     mounted.settle();
@@ -480,7 +480,7 @@ fn the_block_is_padded_and_its_copy_button_sized_at_the_block_s_size() {
     }
 }
 
-fn labelled(code: String) -> Mounted {
+fn labeled(code: String) -> Mounted {
     Mounted::placed(
         CodeViewProps::props()
             .code(code)
@@ -511,11 +511,11 @@ fn read_under(mounted: &Mounted, role: Role) -> Vec<String> {
 
 /// A label names the block without replacing it: a reader still finds the code inside it, whether it fits or scrolls.
 #[test]
-fn a_labelled_block_is_a_section_whose_code_is_still_read() {
-    let short = labelled("let x = 1;".to_string());
+fn a_labeled_block_is_a_section_whose_code_is_still_read() {
+    let short = labeled("let x = 1;".to_string());
     assert_eq!(read_under(&short, Role::Section), ["let x = 1;"]);
 
-    let tall = labelled(tall_code());
+    let tall = labeled(tall_code());
     assert_eq!(stop_names(&tall), ["Snippet"]);
     let read = read_under(&tall, Role::ScrollArea);
     assert!(

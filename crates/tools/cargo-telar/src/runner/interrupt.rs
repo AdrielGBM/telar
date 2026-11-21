@@ -8,7 +8,7 @@ const INTERRUPTED: i32 = 130;
 
 static LEFTOVERS: Leftovers = Leftovers::new();
 
-/// Removes `path` if the process is interrupted before [`keep_on_interrupt`] takes it back. The first call puts the handler in place, so a command that names no file keeps the default behaviour.
+/// Removes `path` if the process is interrupted before [`keep_on_interrupt`] takes it back. The first call puts the handler in place, so a command that names no file keeps the default behavior.
 pub(crate) fn remove_on_interrupt(path: &Path) {
     LEFTOVERS.add(path);
     static HANDLER: Once = Once::new();

@@ -42,7 +42,7 @@ fn format_size(value: &str, theme: ThemeAccess) -> Result<String, String> {
 pub enum PropCall {
     /// The builder call to chain on.
     Call(String),
-    /// Not a layout property — a paint or behaviour key its own emitter handles.
+    /// Not a layout property — a paint or behavior key its own emitter handles.
     Other,
     /// A value this key cannot mean, and why. Reported on the attribute rather than dropped, which is the whole difference between a misspelled key and a misspelled value having a diagnostic.
     Invalid(String),
@@ -58,7 +58,7 @@ fn is_style_key(key: &str) -> bool {
 
 /// The `compile_error!`s a class earns where it is declared: a key no element takes from a class, a value no element could mean, and a `pub @name` reading what only this file's component binds. What one tag makes of it is judged on each element naming it. `scope` is what the component binds that a class may read on its own elements and nowhere else: the `[logic]` statements' bindings, `props`, and the view's `let`s.
 pub fn class_errors(class: &StyleClass, scope: &[String], theme: ThemeAccess) -> String {
-    // The key is checked as well as the value: an unrecognised one is otherwise dropped, and a renamed key silently stops laying out.
+    // The key is checked as well as the value: an unrecognized one is otherwise dropped, and a renamed key silently stops laying out.
     let mut messages: Vec<String> = class
         .props
         .iter()
@@ -259,7 +259,7 @@ pub fn keyword(
     })
 }
 
-/// The Rust a keywords-or-number `value` generates under `key`: a number as written, a step's spelling as its number, and anything else (a `$` read, a constant, a parenthesised expression) as the expression it reads, the way a `Number` or a `Color` key takes one. A bare lowercase word is always taken for a spelling, so a misspelt step is refused with the list rather than reaching rustc as a name it cannot find.
+/// The Rust a keywords-or-number `value` generates under `key`: a number as written, a step's spelling as its number, and anything else (a `$` read, a constant, a parenthesized expression) as the expression it reads, the way a `Number` or a `Color` key takes one. A bare lowercase word is always taken for a spelling, so a misspelled step is refused with the list rather than reaching rustc as a name it cannot find.
 pub fn keyword_or_number(
     key: &str,
     value: &str,
@@ -350,7 +350,7 @@ fn fixed_track(s: &str) -> Option<String> {
     Some(format!("TemplateTrack::px({})", format_f32(n)))
 }
 
-/// Whether `value` names a colour this file can resolve, or the message naming what a colour may be.
+/// Whether `value` names a color this file can resolve, or the message naming what a color may be.
 ///
 /// A bare name is a `[style]` constant and nothing else, so a typo is refused here rather than compiled to a theme field access that fails in rustc against code the author never wrote. `theme.x` is the theme's only spelling.
 pub fn color(value: &str) -> Result<(), String> {
@@ -364,7 +364,7 @@ pub fn color(value: &str) -> Result<(), String> {
         return match crate::gradient::parse(kind, args) {
             Some(gradient) => gradient.stops.iter().try_for_each(|(_, stop)| color(stop)),
             None => Err(format!(
-                "`{v}` is not a gradient: write `{kind}(…)` with two or more stops, each a colour, optionally followed by where it sits"
+                "`{v}` is not a gradient: write `{kind}(…)` with two or more stops, each a color, optionally followed by where it sits"
             )),
         };
     }
@@ -373,7 +373,7 @@ pub fn color(value: &str) -> Result<(), String> {
 
 /// Resolves a numeric value to the Rust expression it stands for.
 ///
-/// Four token shapes resolve here — `50%`, a fraction of the surface like `50sw` (see [`surface_fraction`]), a length in the box's text like `1lh` (see [`text_lengths`]) and a `$` read — and a plain literal is normalised so `12` reaches an `f32` parameter. Everything else is the author's own Rust, spliced as written for rustc to judge against this attribute's own line.
+/// Four token shapes resolve here — `50%`, a fraction of the surface like `50sw` (see [`surface_fraction`]), a length in the box's text like `1lh` (see [`text_lengths`]) and a `$` read — and a plain literal is normalized so `12` reaches an `f32` parameter. Everything else is the author's own Rust, spliced as written for rustc to judge against this attribute's own line.
 pub fn format_number(value: &str, theme: ThemeAccess) -> Result<String, String> {
     // Emitted, the markup's delimiting parens warn `unused_parens` in code the author cannot edit.
     let v = value.trim();
@@ -423,7 +423,7 @@ pub const BOX_TEXT_BINDING: &str = "__text";
 
 const TEXT_UNITS: [&str; 2] = ["em", "lh"];
 
-/// `value` with every length in its box's text written out as what it comes to, or `None` when it names none: `0.5em` of the size of the text the box holds, `1lh` of the height one line of it takes, and either after a parenthesised number (`(scale)em`), anywhere in an expression (`(1lh + $pad * 2)`).
+/// `value` with every length in its box's text written out as what it comes to, or `None` when it names none: `0.5em` of the size of the text the box holds, `1lh` of the height one line of it takes, and either after a parenthesized number (`(scale)em`), anywhere in an expression (`(1lh + $pad * 2)`).
 ///
 /// Never a misreading of the author's Rust: a unit after a number or a closing paren is no Rust a box length could hold.
 pub fn text_lengths(value: &str) -> Option<String> {
@@ -596,8 +596,8 @@ fn single_argument_call(call: &str) -> Option<(&str, &str)> {
     (depth == 0).then_some((method, arg))
 }
 
-/// Whether a colour written `raw` may be an `Option`: not a `#hex`, a keyword or a `$theme`/`$text` read, each of which is a colour.
-pub fn colour_may_be_absent(raw: &str) -> bool {
+/// Whether a color written `raw` may be an `Option`: not a `#hex`, a keyword or a `$theme`/`$text` read, each of which is a color.
+pub fn color_may_be_absent(raw: &str) -> bool {
     let raw = raw.trim();
     !(raw.starts_with('#')
         || raw.starts_with("$theme.")

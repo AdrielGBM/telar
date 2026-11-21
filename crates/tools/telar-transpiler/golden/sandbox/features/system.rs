@@ -61,7 +61,7 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     });
 
     let __col_0 = {
-        let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("System preferences").desc("What the platform says the user prefers — colour scheme, reduced motion, more contrast and languages — read live. Change them in the system settings and this page follows without a restart; the theme follows the scheme and every animation stops under reduced motion.").build())?;
+        let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("System preferences").desc("What the platform says the user prefers — color scheme, reduced motion, more contrast and languages — read live. Change them in the system settings and this page follows without a restart; the theme follows the scheme and every animation stops under reduced motion.").build())?;
         let __node_1 = {
             let __recipe_children = Children::new(
                 {

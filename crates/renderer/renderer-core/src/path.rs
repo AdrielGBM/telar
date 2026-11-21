@@ -146,7 +146,7 @@ impl PathData {
         out
     }
 
-    /// The path drawn in `view_box` coordinates, scaled uniformly to the largest size that fits `into` and centred there: a view box's `xMidYMid meet`. A view box with no area leaves nothing to scale from and returns the path unchanged.
+    /// The path drawn in `view_box` coordinates, scaled uniformly to the largest size that fits `into` and centered there: a view box's `xMidYMid meet`. A view box with no area leaves nothing to scale from and returns the path unchanged.
     pub fn fitted(&self, view_box: Rect, into: Rect) -> Self {
         if view_box.width <= 0.0 || view_box.height <= 0.0 {
             return self.clone();

@@ -44,7 +44,7 @@ pub fn button_of(button: i16) -> Option<PointerButton> {
     }
 }
 
-/// A pointer that is not a mouse is a touch, whatever the browser calls it: a pen and a finger both want the behaviour a touch gets — no hover, and a gesture that begins where it lands.
+/// A pointer that is not a mouse is a touch, whatever the browser calls it: a pen and a finger both want the behavior a touch gets — no hover, and a gesture that begins where it lands.
 pub fn source_of(event: &web_sys::PointerEvent) -> PointerSource {
     match event.pointer_type().as_str() {
         "mouse" => PointerSource::Mouse,

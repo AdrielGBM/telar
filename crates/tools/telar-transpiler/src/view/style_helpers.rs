@@ -114,11 +114,11 @@ impl ViewGen<'_> {
         {
             stroke = Some(self.wrap_transition(curve, &s, hoists));
         }
-        // A colour that may be absent is laid on only when present, after the rest of the paint.
+        // A color that may be absent is laid on only when present, after the rest of the paint.
         let handed = |key: &str| {
             pattrs
                 .iter()
-                .any(|a| a.key == key && crate::style::colour_may_be_absent(a.value.text()))
+                .any(|a| a.key == key && crate::style::color_may_be_absent(a.value.text()))
                 && !transitions.contains_key(key)
         };
         let absent_fill = solid_fill.take_if(|_| handed("fill"));
@@ -160,7 +160,7 @@ impl ViewGen<'_> {
                 let _ = write!(layer_calls, ".{method}({closure})");
             }
         }
-        // Every paint value the closure reads, not just colours: a `$signal` reaching it through a radius or a border side has to be cloned in for the same reason a fill does. Opacity and backdrop blur are closures of their own.
+        // Every paint value the closure reads, not just colors: a `$signal` reaching it through a radius or a border side has to be cloned in for the same reason a fill does. Opacity and backdrop blur are closures of their own.
         let raw_values: Vec<&str> = pattrs
             .iter()
             .filter(|a| {
@@ -408,7 +408,7 @@ fn is_literal_value(tag: &str, key: &str, value: &str) -> bool {
         Some(ValueKind::Edges) => crate::edges::tokens(v)
             .into_iter()
             .all(|token| number(token) || crate::edges::is_radius_key(key) && token == "full"),
-        // A colour is paint, already a closure the renderer re-runs; anything else is a key with no schema.
+        // A color is paint, already a closure the renderer re-runs; anything else is a key with no schema.
         Some(ValueKind::Color) | None => true,
     }
 }

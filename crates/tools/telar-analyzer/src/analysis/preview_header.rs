@@ -33,7 +33,7 @@ fn describe(option: PreviewOption) -> (&'static str, &'static str) {
             "The canvas size in logical px, `WIDTHxHEIGHT`.",
             "viewport:${1:390}x${2:844}",
         ),
-        PreviewOption::Bg => ("The canvas background, a hex colour.", "bg:#${1:202020}"),
+        PreviewOption::Bg => ("The canvas background, a hex color.", "bg:#${1:202020}"),
         PreviewOption::Mode => (
             "The theme mode the canvas renders in, by the id it is registered under.",
             "mode:${1:dark}",

@@ -18,7 +18,7 @@ pub enum IconName {
         id: &'static str,
         /// The artwork the bake stored for that id.
         svg: Arc<SvgData>,
-        /// Whether the icon takes the colour around it, decided when it was baked from its set's `palette` and its markup.
+        /// Whether the icon takes the color around it, decided when it was baked from its set's `palette` and its markup.
         monochrome: bool,
     },
     /// An id a runtime source resolves as the application runs, because the markup gave it a signal or an expression.

@@ -97,9 +97,9 @@ fn stateful_control(
 
 /// One of everything an application builds most of its screens from.
 ///
-/// `platform-desktop/src/accessibility.test.rs` builds the same screen from `ui-core` primitives standing in for the catalogue's button, field and checkbox, so a change here is mirrored there.
+/// `platform-desktop/src/accessibility.test.rs` builds the same screen from `ui-core` primitives standing in for the catalog's button, field and checkbox, so a change here is mirrored there.
 /// A scrub field and a select, each in a box the application named: the box is the only name either control has.
-fn labelled_fields() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+fn labeled_fields() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let speed = scrub_field(ScrubFieldProps::props().label("X").build())?;
     let speed = Container::new(LayoutStyle::new(), vec![speed])?.a11y_label(|| "Speed");
     let sizes = Children::new(|| {
@@ -198,7 +198,7 @@ fn controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
         box_item(decoration),
         sections,
     ];
-    controls.extend(labelled_fields()?);
+    controls.extend(labeled_fields()?);
     controls.extend(everyday()?);
     controls.extend(data()?);
     controls.extend([tree()?, tools()?, split()?, resizable_box()?]);
@@ -431,8 +431,8 @@ fn computed(element: &web_sys::Element, property: &str) -> String {
         .expect("a computed property")
 }
 
-/// Every `rgb(…)`/`rgba(…)` colour a computed value names, in order.
-fn colours_in(css: &str) -> Vec<Color> {
+/// Every `rgb(…)`/`rgba(…)` color a computed value names, in order.
+fn colors_in(css: &str) -> Vec<Color> {
     css.match_indices("rgb")
         .filter_map(|(at, _)| {
             let open = at + css[at..].find('(')?;
@@ -451,11 +451,11 @@ fn colours_in(css: &str) -> Vec<Color> {
         .collect()
 }
 
-fn frame_colours(element: &web_sys::Element) -> Vec<Color> {
+fn frame_colors(element: &web_sys::Element) -> Vec<Color> {
     ["outline", "border"]
         .into_iter()
         .filter(|kind| computed(element, &format!("{kind}-style")) != "none")
-        .flat_map(|kind| colours_in(&computed(element, &format!("{kind}-color"))))
+        .flat_map(|kind| colors_in(&computed(element, &format!("{kind}-color"))))
         .collect()
 }
 
@@ -466,15 +466,15 @@ fn in_scheme(scheme: telar::ColorScheme) {
     telar::set_mode(&id);
 }
 
-/// The control's fill as it shows on `surface`, and the colours of every band of the ring the document paints on it and inside it.
+/// The control's fill as it shows on `surface`, and the colors of every band of the ring the document paints on it and inside it.
 fn ring_as_painted(element: &web_sys::Element, surface: Color) -> (Color, Vec<Color>) {
-    let fill = colours_in(&computed(element, "background-color"))
+    let fill = colors_in(&computed(element, "background-color"))
         .first()
         .map_or(surface, |fill| fill.over(surface));
     let inside = element.query_selector_all("*").expect("a valid selector");
     let bands = std::iter::once(element.clone())
         .chain((0..inside.length()).filter_map(|i| inside.item(i)?.dyn_into().ok()))
-        .flat_map(|painted| frame_colours(&painted))
+        .flat_map(|painted| frame_colors(&painted))
         .collect();
     (fill, bands)
 }
@@ -516,10 +516,10 @@ fn the_keyboard_s_ring_stands_out_from_the_control_and_the_surface() {
                 bands.len() >= 2,
                 "{scheme:?} {what}: both bands reach the document, got {bands:?}"
             );
-            for (against, colour) in [("its fill", fill), ("the surface", surface)] {
+            for (against, color) in [("its fill", fill), ("the surface", surface)] {
                 let best = bands
                     .iter()
-                    .map(|band| band.contrast_ratio(colour))
+                    .map(|band| band.contrast_ratio(color))
                     .fold(0.0f32, f32::max);
                 assert!(
                     best >= telar::NON_TEXT_CONTRAST,
@@ -1220,7 +1220,7 @@ async fn a_resizable_box_s_edges_carry_their_axis_and_range() {
     assert_clean(&host, "with a resizable box").await;
 }
 
-/// A picture worked out rather than loaded: a band of colour, which is all a reader is told about through its name.
+/// A picture worked out rather than loaded: a band of color, which is all a reader is told about through its name.
 fn swatch_picture() -> std::sync::Arc<telar::ImageData> {
     let pixels = (0..16 * 8)
         .flat_map(|i: u32| [(i * 2) as u8, 90, 160, 255])
@@ -1635,7 +1635,7 @@ async fn an_empty_data_table_says_so_in_a_status_beside_its_grid() {
     assert_clean(&host, "with an empty table").await;
 }
 
-fn labelled_code(code: String, label: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn labeled_code(code: String, label: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(placed(
         telar_components::code_view(
             telar_components::CodeViewProps::props()
@@ -1648,15 +1648,15 @@ fn labelled_code(code: String, label: &'static str) -> Result<Box<dyn LayoutItem
     ))
 }
 
-/// A labelled code block is named by its label and still holds its code where a reader finds it, whether it fits or scrolls.
+/// A labeled code block is named by its label and still holds its code where a reader finds it, whether it fits or scrolls.
 #[wasm_bindgen_test]
-async fn a_labelled_code_block_keeps_its_code_readable() {
+async fn a_labeled_code_block_keeps_its_code_readable() {
     mount();
     let column = Container::new(
         LayoutStyle::new().flex_column().width(WIDTH),
         vec![
-            labelled_code("let short = 1;".to_string(), "Short snippet").expect("the block builds"),
-            labelled_code("let tall = 1;\n".repeat(40), "Tall snippet").expect("the block builds"),
+            labeled_code("let short = 1;".to_string(), "Short snippet").expect("the block builds"),
+            labeled_code("let tall = 1;\n".repeat(40), "Tall snippet").expect("the block builds"),
         ],
     )
     .expect("the column builds");
@@ -1719,7 +1719,7 @@ async fn a_labelled_code_block_keeps_its_code_readable() {
                 .is_none()
         );
     }
-    assert_clean(&host, "around labelled code blocks").await;
+    assert_clean(&host, "around labeled code blocks").await;
     drop(renderer);
     host.remove();
 }

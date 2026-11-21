@@ -4,7 +4,7 @@ use telar::{
 
 use super::*;
 
-/// A row's hint is quieter than the label beside it — which means quieter than whatever that label is written in, not a fixed fraction of the theme's own ink. A menu in a region that declared its colour used to get a hint in the theme's near-black however light the rest of the region was.
+/// A row's hint is quieter than the label beside it — which means quieter than whatever that label is written in, not a fixed fraction of the theme's own ink. A menu in a region that declared its color used to get a hint in the theme's near-black however light the rest of the region was.
 #[test]
 fn a_hint_fades_the_ink_of_the_row_it_trails() {
     crate::test_support::fresh_layout_runtime();

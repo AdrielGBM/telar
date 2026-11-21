@@ -1,4 +1,4 @@
-//! What a person chose, kept between runs: a colour scheme, a language, whatever the application declares.
+//! What a person chose, kept between runs: a color scheme, a language, whatever the application declares.
 
 use std::collections::{BTreeMap, HashMap};
 use std::io::ErrorKind;

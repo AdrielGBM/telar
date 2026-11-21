@@ -96,11 +96,11 @@ fn nesting_changes_nothing_about_a_text_style() {
     assert_eq!(style.raster, Raster::Smooth);
 }
 
-/// The §1.4 split, closed: a `text` naming no size and a catalogue widget now read the same number, because there is only one — the theme's, at the root of the tree. This test used to assert that they *differed*, and the assertion it makes now is the whole point of the inheritance work.
+/// The §1.4 split, closed: a `text` naming no size and a catalog widget now read the same number, because there is only one — the theme's, at the root of the tree. This test used to assert that they *differed*, and the assertion it makes now is the whole point of the inheritance work.
 ///
 /// A theme is registered rather than relying on the built-in row, so a size nobody could have baked is the one both paths have to arrive at.
 #[test]
-fn the_markup_default_and_the_catalogue_default_are_one_number() {
+fn the_markup_default_and_the_catalog_default_are_one_number() {
     #[derive(Clone)]
     struct Eleven;
     impl telar::ThemeTokens for Eleven {
@@ -117,7 +117,7 @@ fn the_markup_default_and_the_catalogue_default_are_one_number() {
     let markup = resolved(|| {
         box_item(Text::declaring(|| "label".to_string(), LayoutStyle::new(), |t| t).unwrap())
     });
-    let catalogue = telar::Inherited::initial().text.font_size;
+    let catalog = telar::Inherited::initial().text.font_size;
     telar::set_theme(Silent);
 
     assert_eq!(
@@ -125,8 +125,8 @@ fn the_markup_default_and_the_catalogue_default_are_one_number() {
         "a `text` naming no size takes the theme's"
     );
     assert_eq!(
-        catalogue, markup.font_size,
-        "and it is the same row the catalogue resolves against"
+        catalog, markup.font_size,
+        "and it is the same row the catalog resolves against"
     );
 }
 

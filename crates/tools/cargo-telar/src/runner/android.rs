@@ -183,7 +183,7 @@ pub(crate) fn build_android_package(cargo_args: Vec<String>, config: TelarSectio
         &apk_notice_path(&dist_dir, &resolved.name.clone()),
     ) {
         eprintln!(
-            "[cargo-telar] The licence notice of its icons is beside it, at {}: an APK carries only the `assets` directory its manifest names, so ship the notice with it or show it in the app.",
+            "[cargo-telar] The license notice of its icons is beside it, at {}: an APK carries only the `assets` directory its manifest names, so ship the notice with it or show it in the app.",
             notice.display()
         );
     }

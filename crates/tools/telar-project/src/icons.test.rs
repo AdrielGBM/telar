@@ -67,7 +67,7 @@ fn baking_with_no_source_is_refused() {
 }
 
 #[test]
-fn a_licence_policy_alone_needs_no_source() {
+fn a_license_policy_alone_needs_no_source() {
     let root = package(
         "policy",
         "[telar.icons.licenses]\nallow = [\"CC-BY-4.0\"]\nunlisted = \"fail\"\n",

@@ -10,7 +10,7 @@ if($media.playing, mix($theme.accent, #ffffff, 20%), #888)
 
 **Pure and total.** An expression reads values and computes one: no commands, no I/O, no clocks, so an expression arriving in a shared bundle is safe to evaluate. Every failure, from a stray character to a division by zero at run time, is an error value carrying the byte span it is about, and `render` draws it with a caret under the span.
 
-**Typed before it runs.** `compile` checks an expression against the application's `Environment` (the type of every `$reference`) and a `Registry` of functions. The standard registry has text (`fmt`, `upper`, `replace`, …), maths (the calculator's functions and constants, `round`, `min`, `max`, `pow`), lists (`len`, `at`, `join`) and colour (`mix` in Oklch, `alpha`, `contrast`); an application adds its own families with typed signatures.
+**Typed before it runs.** `compile` checks an expression against the application's `Environment` (the type of every `$reference`) and a `Registry` of functions. The standard registry has text (`fmt`, `upper`, `replace`, …), math (the calculator's functions and constants, `round`, `min`, `max`, `pow`), lists (`len`, `at`, `join`) and color (`mix` in Oklch, `alpha`, `contrast`); an application adds its own families with typed signatures.
 
 **Reactive.** `bind` turns a compiled expression and a resolver that reads the application's signals into a `Memo` whose dependencies are exactly what the last evaluation read: an `if` subscribes only to the branch it took. `bind_held` keeps the last good value through an error.
 

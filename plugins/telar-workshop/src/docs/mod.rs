@@ -98,14 +98,14 @@ fn message(key: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
         telar::LayoutStyle::new(),
         workbench_muted,
     )?;
-    let centred = Container::new(
+    let centered = Container::new(
         workbench_fill()
             .align_items(AlignItems::CENTER)
             .justify_content(JustifyContent::CENTER),
         children![message],
     )?
     .role(Role::Status);
-    Ok(box_item(centred))
+    Ok(box_item(centered))
 }
 
 #[cfg(test)]

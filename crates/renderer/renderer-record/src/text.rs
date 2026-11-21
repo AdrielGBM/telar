@@ -12,7 +12,7 @@ use renderer_core::{
 
 /// `commands` as text, one line per command, each a keyword and then `key=value` fields.
 ///
-/// Written for a line diff to read: geometry is rounded to hundredths of a pixel and colours resolved to `#rrggbbaa`, so float noise below what a screen shows never moves a line; a field at its default is left out, so a line names only what was set; and what a clip, matrix, layer or element encloses is indented one step under it, closed by an `end` line. An element names its role, its label where it has one, and its rect where the frame gives it one. Nothing that changes from run to run is written — no ids, no pointers, no image content hashes — so the same tree always gives the same text.
+/// Written for a line diff to read: geometry is rounded to hundredths of a pixel and colors resolved to `#rrggbbaa`, so float noise below what a screen shows never moves a line; a field at its default is left out, so a line names only what was set; and what a clip, matrix, layer or element encloses is indented one step under it, closed by an `end` line. An element names its role, its label where it has one, and its rect where the frame gives it one. Nothing that changes from run to run is written — no ids, no pointers, no image content hashes — so the same tree always gives the same text.
 pub fn draw_text(commands: &[DrawCommand]) -> String {
     let mut out = String::new();
     let mut depth = 0usize;
@@ -208,7 +208,7 @@ fn write_command(out: &mut String, command: &DrawCommand) {
     }
 }
 
-/// The fields a text line names, in a fixed order: size, family, weight and colour always, the rest only where they differ from [`TextStyle::new`]'s.
+/// The fields a text line names, in a fixed order: size, family, weight and color always, the rest only where they differ from [`TextStyle::new`]'s.
 fn text_fields(style: &TextStyle) -> Vec<(&'static str, String)> {
     let mut fields = vec![
         ("size", num(style.font_size)),
@@ -428,7 +428,7 @@ fn gradient(gradient: &Gradient) -> String {
     }
 }
 
-/// `#rrggbbaa`, each channel rounded to the byte a rasteriser writes.
+/// `#rrggbbaa`, each channel rounded to the byte a rasterizer writes.
 fn color(color: Color) -> String {
     let [r, g, b, a] = color.to_rgba8();
     format!("#{r:02x}{g:02x}{b:02x}{a:02x}")

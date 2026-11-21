@@ -351,7 +351,7 @@ fn reset_button(binding: &Binding) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(button)
 }
 
-/// A cell of the table, ruled under like the rest of its row and spaced from its neighbours by its own padding, since a gap between the columns would break the rule.
+/// A cell of the table, ruled under like the rest of its row and spaced from its neighbors by its own padding, since a gap between the columns would break the rule.
 fn cell(
     column: Column,
     content: Vec<Box<dyn LayoutItem>>,

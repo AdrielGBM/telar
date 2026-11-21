@@ -23,20 +23,20 @@ pub struct TagTokens {
 ///
 /// What it does follows from the props it is handed: none of them is static text, neither a control nor a Tab stop; `selected` or `on_toggle` makes the tag a filter, a toggle button, as `checkbox` takes them; a control in `action` is the caller's to act on the tag with, at its end. A filter with an action is a toggle with that control beside it, inside one tag. A counter names itself through `a11y_label` on the call: `tag label:"3" a11y_label:"3 unread comments"`.
 ///
-/// A filter's toggle answers the pointer in every variant: a filled tag steps its fill away from its ink, a soft or outline one deepens a wash of its colour, and a ghost one shows the theme's wash. A static tag never reacts to the pointer.
+/// A filter's toggle answers the pointer in every variant: a filled tag steps its fill away from its ink, a soft or outline one deepens a wash of its color, and a ghost one shows the theme's wash. A static tag never reacts to the pointer.
 ///
 /// A ghost tag has no surface: its label, and what sits beside it, carry the tone alone, in an ink that reads on the surface under it; its toggle shows a surface only under the pointer.
 pub struct Props {
     /// The words on the tag, which also name it to assistive technology.
     #[props(into, default)]
     pub label: Reactive<String>,
-    /// What the tag's colour says: a named tone, or a colour of the caller's (`tone:$theme.brand`, `tone:#ff8800`), from which every state and the ink are worked out alike. `transparent` is transparent.
+    /// What the tag's color says: a named tone, or a color of the caller's (`tone:$theme.brand`, `tone:#ff8800`), from which every state and the ink are worked out alike. `transparent` is transparent.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
     /// How large the tag is drawn: its height, text, padding and gaps, as [`ControlSize`] works them out. A control in `action` is sized where it is written: a small icon button is as tall as a regular tag, and as a small tag round an action.
     #[props(default)]
     pub size: ControlSize,
-    /// How the tag carries its colour.
+    /// How the tag carries its color.
     #[props(default)]
     pub variant: Variant,
     /// What sits before the label, in the label's ink: an `icon`, a `spinner`. Inside the toggle when the tag is a filter.
@@ -45,7 +45,7 @@ pub struct Props {
     /// What sits after the label, in the label's ink.
     #[props(default)]
     pub trailing: Children,
-    /// A control the caller acts on the tag with, at its end: a remove button, an "Open in a new tab" one. It is outside the toggle when the tag is a filter, a Tab stop of its own; it brings its own name, behaviour and pointer target, which the tag keeps clear of the toggle beside it.
+    /// A control the caller acts on the tag with, at its end: a remove button, an "Open in a new tab" one. It is outside the toggle when the tag is a filter, a Tab stop of its own; it brings its own name, behavior and pointer target, which the tag keeps clear of the toggle beside it.
     #[props(default)]
     pub action: Children,
     /// Makes the tag a filter bound to this state, which a press flips: a toggle button, drawn in its variant and tone and ticked while on, and in a neutral frame while off. `None` with an `on_toggle` is a filter that keeps its own state, starting off.
@@ -61,7 +61,8 @@ pub struct Props {
 
 /// How tall the tag's body stands at `size`: half a control and a spacing unit, so a tag moves half as far between sizes as a control does, and never below the smallest pointer target where it is a filter.
 fn body_height(size: ControlSize, filter: bool) -> f32 {
-    let height = (shared::control_height(size) / 2.0 + shared::spacing(ControlSize::Regular)).round();
+    let height =
+        (shared::control_height(size) / 2.0 + shared::spacing(ControlSize::Regular)).round();
     match filter {
         true => height.max(shared::MIN_TARGET),
         false => height,

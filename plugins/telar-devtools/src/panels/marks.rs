@@ -108,7 +108,7 @@ fn marks(inspection: Inspection, to_local: Transform) -> Vec<RenderNode> {
     marks
 }
 
-/// The selected box's margin, border, padding and content, each a band of its own colour, under the box's outline.
+/// The selected box's margin, border, padding and content, each a band of its own color, under the box's outline.
 fn box_model(node: &InspectedNode, place: &impl Fn(Rect) -> Rect, marks: &mut Vec<RenderNode>) {
     let tokens = use_theme_tokens();
     let border_box = node.rect;

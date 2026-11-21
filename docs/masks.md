@@ -15,7 +15,7 @@ Mask::new(layout_style, box_item(source), box_item(content))?
 ```
 
 The box is laid out by its own style with the content in its flow. The source is laid over the whole box,
-centred down its height, so a word that fills the width is a window the height of its line. Only the content
+centered down its height, so a word that fills the width is a window the height of its line. Only the content
 answers the pointer. A `mask` holds exactly two children; anything else is a build error.
 
 ## The pair of layers

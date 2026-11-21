@@ -95,10 +95,10 @@ fn assert_rect(case: &str, got: Rect, x: f32, y: f32, width: f32, height: f32) {
 }
 
 #[wasm_bindgen_test]
-fn the_default_pivot_grows_a_box_about_its_centre() {
+fn the_default_pivot_grows_a_box_about_its_center() {
     set_direction(Direction::Ltr);
     assert_rect(
-        "centre",
+        "center",
         scaled_from(TransformOrigin::CENTER),
         175.0,
         87.5,

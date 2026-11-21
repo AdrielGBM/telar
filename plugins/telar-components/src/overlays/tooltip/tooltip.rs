@@ -25,7 +25,7 @@ const MAX_WIDTH_EMS: f32 = 17.0;
 
 /// A tooltip's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
-/// Every field left `None` follows the theme role named beside it, read when the bubble is laid out or painted. Its colours are the theme's `inverse_surface` and `inverse_ink`, which every transient label shares.
+/// Every field left `None` follows the theme role named beside it, read when the bubble is laid out or painted. Its colors are the theme's `inverse_surface` and `inverse_ink`, which every transient label shares.
 #[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
 pub struct TooltipTokens {
     /// Corner of the bubble. `None` is the theme's `radius_surface`.
@@ -75,7 +75,7 @@ pub struct TooltipProps {
     /// How large the bubble is drawn: its padding, text and the width it wraps at, as [`ControlSize`] works them out. The trigger is the caller's, sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// Bubble surface colour, its text inked in whichever of the theme's inks reads on it. `None` (the default) is the theme's `inverse_surface`, under its `inverse_ink`. A closure (re-read every frame) so a theme token or `$signal` colour re-colours live.
+    /// Bubble surface color, its text inked in whichever of the theme's inks reads on it. `None` (the default) is the theme's `inverse_surface`, under its `inverse_ink`. A closure (re-read every frame) so a theme token or `$signal` color re-colors live.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
     /// Amends the paint of the bubble — this component's **principal surface**, the thing a caller means when they point at a tooltip. See [`telar::SurfaceStyle`] for when a theme token or [`TooltipTokens`] is the right instrument instead.
@@ -392,12 +392,12 @@ fn optional_line(
     }
 }
 
-/// The bubble's surface: the theme's inverse surface, or the colour the caller chose.
+/// The bubble's surface: the theme's inverse surface, or the color the caller chose.
 fn bubble_fill(color: &Option<Reactive<Color>>) -> Color {
     shared::resolve(color, || use_theme_tokens().inverse_surface())
 }
 
-/// The ink that reads on [`bubble_fill`]: the theme's inverse ink on its inverse surface, and on a colour the caller chose whichever ink reads on that.
+/// The ink that reads on [`bubble_fill`]: the theme's inverse ink on its inverse surface, and on a color the caller chose whichever ink reads on that.
 fn bubble_ink(color: &Option<Reactive<Color>>) -> Color {
     match color {
         Some(chosen) => shared::ink_on(chosen.get()),

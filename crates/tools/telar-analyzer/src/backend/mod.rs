@@ -53,7 +53,7 @@ pub(crate) struct AnalyzerHandle {
     editor_caps: Mutex<serde_json::Value>,
 }
 
-/// Whether `path` sits inside a cargo build directory. rust-analyzer runs `cargo check` to discover build scripts, which writes generated `.rs` under `target/`; treating those as `.rsx` neighbours would churn the symbol index for files nobody wrote. The client cannot be trusted to exclude them — a non-VS Code editor registers its own watchers.
+/// Whether `path` sits inside a cargo build directory. rust-analyzer runs `cargo check` to discover build scripts, which writes generated `.rs` under `target/`; treating those as `.rsx` neighbors would churn the symbol index for files nobody wrote. The client cannot be trusted to exclude them — a non-VS Code editor registers its own watchers.
 fn is_under_target_dir(path: &Path) -> bool {
     path.components().any(|c| c.as_os_str() == "target")
 }
@@ -85,7 +85,7 @@ fn workspace_root(params: &Value) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// The capabilities the editor is offered — rust-analyzer's alone, deliberately: the client's own document selector is `rust`, so anything advertised here is a promise about `.rs` files, and promising what only the `.rsx` side implements has the editor ask rust-analyzer for colours and document links it does not serve. Everything of ours reaches the editor through the `.rsx` registrations instead.
+/// The capabilities the editor is offered — rust-analyzer's alone, deliberately: the client's own document selector is `rust`, so anything advertised here is a promise about `.rs` files, and promising what only the `.rsx` side implements has the editor ask rust-analyzer for colors and document links it does not serve. Everything of ours reaches the editor through the `.rsx` registrations instead.
 fn merge_capabilities(theirs: &Value, ours: Value) -> Value {
     match theirs.is_object() {
         true => theirs.clone(),
@@ -1090,12 +1090,12 @@ impl Backend {
 
     /// A rename that will not happen, said everywhere it has to be said: as the request's error, as a message the user sees whatever the editor makes of that error, and in the server log, where anyone debugging one will look.
     fn rename_refused(&self, why: &str) -> RenameRefused {
-        let message = format!("Rename cancelled: {why}");
+        let message = format!("Rename canceled: {why}");
         self.outgoing
             .show_message(MessageType::WARNING, message.clone());
         self.outgoing.log_message(
             MessageType::WARNING,
-            format!("telar-analyzer: rename cancelled — {why}"),
+            format!("telar-analyzer: rename canceled — {why}"),
         );
         RenameRefused(message)
     }

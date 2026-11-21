@@ -182,4 +182,4 @@
 181	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1760..1765	4233	`scene`
+1759..1764	4232	`scene`

@@ -22,7 +22,7 @@ pub const MIN_TARGET: f32 = 24.0;
 
 const OPAQUE: f32 = 0.999;
 const EPSILON: f32 = 0.5;
-/// How far outside a ring the colour around it is read, so the ring's own antialiased edge is not mistaken for it.
+/// How far outside a ring the color around it is read, so the ring's own antialiased edge is not mistaken for it.
 const AROUND: f32 = 1.0;
 
 /// How much a finding matters, what it is about and the finding itself: shared with the platform layer, so a finding made where an application's registries live reaches an overlay drawn somewhere else.
@@ -100,7 +100,7 @@ impl fmt::Display for Report {
 /// - **Unnamed controls and pictures:** a control whose name is empty, and a picture (a bitmap or vector art outside every control) that is neither named nor hidden from readers.
 /// - **Unnamed widgets:** a list box, a tree, a grid, a tab list, a radio group, a dialog or a progress bar whose name is empty.
 /// - **Symbol-only names:** a control activated by pressing it whose name has no letter or number in it, such as "×" or "⋯".
-/// - **Contrast:** each run of text against the nearest opaque fill behind its centre, a filled path included where its shape covers that point, with the translucent fills between them composited over it, below [`BODY_TEXT_CONTRAST`](geometry_core::BODY_TEXT_CONTRAST), or [`LARGE_TEXT_CONTRAST`](geometry_core::LARGE_TEXT_CONTRAST) for large text. Text over a picture or a gradient, and text in a disabled control, is not judged.
+/// - **Contrast:** each run of text against the nearest opaque fill behind its center, a filled path included where its shape covers that point, with the translucent fills between them composited over it, below [`BODY_TEXT_CONTRAST`](geometry_core::BODY_TEXT_CONTRAST), or [`LARGE_TEXT_CONTRAST`](geometry_core::LARGE_TEXT_CONTRAST) for large text. Text over a picture or a gradient, and text in a disabled control, is not judged.
 /// - **Boundary contrast:** an enabled field, box to tick, switch, slider or select none of whose fills and edges stands the [`ContrastUse::ControlBoundary`] minimum from what it is drawn on, so nothing shows where it is. A control that draws nothing inside its own box is judged by the innermost box drawn around it, as a field by its frame. One drawn over a picture or a gradient is not judged.
 /// - **Target size:** an enabled control smaller than [`MIN_TARGET`] on a side whose 24 px circle reaches another target or another small target's circle.
 /// - **Hidden focusables:** a Tab stop a reader is not told about, or one collapsed to no size.
@@ -110,7 +110,7 @@ pub fn check(frame: &Frame, snapshot: &[AccessNode]) -> Report {
     check_over(frame, snapshot, &|_, _| frame.background)
 }
 
-/// [`check`] for a surface drawn inside another's frame: `behind` is the colour showing under a point of the surface, in its own coordinates, wherever the surface paints nothing opaque itself.
+/// [`check`] for a surface drawn inside another's frame: `behind` is the color showing under a point of the surface, in its own coordinates, wherever the surface paints nothing opaque itself.
 pub(crate) fn check_over(
     frame: &Frame,
     snapshot: &[AccessNode],
@@ -153,7 +153,7 @@ pub struct FocusedStop {
     pub unfocused: Frame,
 }
 
-/// How far around a stop's box its frames are read: room for a ring drawn outside the box and the colour just outside the ring.
+/// How far around a stop's box its frames are read: room for a ring drawn outside the box and the color just outside the ring.
 const AROUND_STOP: f32 = 48.0;
 
 /// Checks that `stop` shows where the keyboard is.
@@ -162,7 +162,7 @@ const AROUND_STOP: f32 = 48.0;
 ///
 /// A stop whose cursor rests on one of its items shows the keyboard on that item: what is judged is what focus changes there.
 ///
-/// Only the part of the two frames around the stop is read, so checking every stop of a long canvas costs each stop its own neighbourhood rather than the whole canvas.
+/// Only the part of the two frames around the stop is read, so checking every stop of a long canvas costs each stop its own neighborhood rather than the whole canvas.
 pub fn check_focus(stop: &FocusedStop) -> Report {
     let area = stop
         .cursor
@@ -191,7 +191,7 @@ struct FocusRead {
     after: Walk,
 }
 
-/// What reading a stop's neighbourhood found: a verdict, or a ring reaching past what was read, to be read again around it.
+/// What reading a stop's neighborhood found: a verdict, or a ring reaching past what was read, to be read again around it.
 enum Judged {
     Reached(Option<Violation>),
     Wider(Rect),
@@ -241,7 +241,7 @@ impl FocusRead {
                 .iter()
                 .filter(|shape| matches!(shape.fill, Some(Ink::Solid(_))))
                 .filter_map(|shape| {
-                    let (x, y) = centre(shape.rect);
+                    let (x, y) = center(shape.rect);
                     let now = walk.backdrop(x, y, shape.upto, background)?;
                     let was = before.backdrop(x, y, before.fills.len(), background)?;
                     Some(now.contrast_ratio(was))
@@ -280,9 +280,9 @@ impl FocusRead {
             .min()
             .unwrap_or(0);
         let upto = bands.iter().map(|(shape, _)| shape.upto).max().unwrap_or(0);
-        let (x, y) = centre(area);
+        let (x, y) = center(area);
         let fill = walk.backdrop(x, y, upto, background);
-        let (rx, ry) = centre(ring);
+        let (rx, ry) = center(ring);
         let around = [
             (ring.x - AROUND, ry),
             (ring.x + ring.width + AROUND, ry),
@@ -297,7 +297,7 @@ impl FocusRead {
                 .fold(0.0f32, f32::max)
         };
         let short = std::iter::once(("its fill", fill))
-            .chain(around.map(|colour| ("what is around it", colour)))
+            .chain(around.map(|color| ("what is around it", color)))
             .filter_map(|(what, against)| against.map(|against| (what, better_band(against))))
             .filter(|(_, ratio)| ratio + 0.005 < needed)
             .min_by(|(_, a), (_, b)| a.total_cmp(b));
@@ -444,7 +444,7 @@ fn contrast(
     let disabled_bands = Bands::new(disabled.iter().copied());
     for run in &walk.text {
         let Some(ink) = run.color else { continue };
-        let (x, y) = centre(run.rect);
+        let (x, y) = center(run.rect);
         if disabled_bands
             .at(y)
             .into_iter()
@@ -505,7 +505,7 @@ fn boundary_contrast(
         let mut best = 0.0f32;
         let mut unknown = false;
         for shape in edges_of(walk, node.rect) {
-            let (x, y) = centre(shape.rect);
+            let (x, y) = center(shape.rect);
             let Some(under) = walk.backdrop(x, y, shape.under, behind(x, y)) else {
                 unknown |= walk.obscured(x, y, shape.under);
                 continue;
@@ -569,14 +569,14 @@ fn target_sizes(snapshot: &[AccessNode], out: &mut Vec<Violation>) {
         if !small(target.rect) {
             continue;
         }
-        let (x, y) = centre(target.rect);
+        let (x, y) = center(target.rect);
         let crowded = bands
             .crossing(y - MIN_TARGET - EPSILON, y + MIN_TARGET + EPSILON)
             .into_iter()
             .filter(|other| *other != index)
             .map(|other| targets[other])
             .any(|other| {
-                let (ox, oy) = centre(other.rect);
+                let (ox, oy) = center(other.rect);
                 distance_to_rect(x, y, other.rect) + EPSILON < radius
                     || (small(other.rect) && (x - ox).hypot(y - oy) + EPSILON < MIN_TARGET)
             });
@@ -683,10 +683,10 @@ fn missing_lang(frame: &Frame, snapshot: &[AccessNode], out: &mut Vec<Violation>
     if frame.lang.is_some() {
         return;
     }
-    let unlabelled = snapshot
+    let unlabeled = snapshot
         .iter()
         .any(|node| !node.name.trim().is_empty() && node.lang.is_none());
-    if unlabelled {
+    if unlabeled {
         out.push(Violation::new(
             Rule::MissingLang,
             "the canvas names no language, so a reader guesses how to pronounce its text",
@@ -695,7 +695,7 @@ fn missing_lang(frame: &Frame, snapshot: &[AccessNode], out: &mut Vec<Violation>
     }
 }
 
-/// What a frame paints, read for the colour it shows under a surface drawn inside it.
+/// What a frame paints, read for the color it shows under a surface drawn inside it.
 pub(crate) struct Painted(Walk);
 
 impl Painted {
@@ -703,7 +703,7 @@ impl Painted {
         Self(Walk::of(frame))
     }
 
-    /// The colour the frame shows at (`x`, `y`), with `background` under everything it paints.
+    /// The color the frame shows at (`x`, `y`), with `background` under everything it paints.
     pub(crate) fn at(&self, x: f32, y: f32, background: Option<Color>) -> Option<Color> {
         self.0.backdrop(x, y, self.0.fills.len(), background)
     }
@@ -728,7 +728,7 @@ enum Fill {
         rect: Rect,
         color: Color,
     },
-    /// A path filled in one colour, which paints only the points its shape covers within `rect`, its placed bounds.
+    /// A path filled in one color, which paints only the points its shape covers within `rect`, its placed bounds.
     Path {
         rect: Rect,
         color: Color,
@@ -737,7 +737,7 @@ enum Fill {
         /// From the frame's coordinates back to the path's own.
         inverse: Transform,
     },
-    /// Paint whose colour under a point the frame does not say: a picture, a gradient.
+    /// Paint whose color under a point the frame does not say: a picture, a gradient.
     Unknown {
         rect: Rect,
     },
@@ -767,7 +767,7 @@ impl Fill {
     }
 }
 
-/// The paint of a shape's fill or edge: one colour, or one that varies across it.
+/// The paint of a shape's fill or edge: one color, or one that varies across it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Ink {
     Solid(Color),
@@ -861,7 +861,7 @@ impl Shape {
 struct Run {
     text: String,
     rect: Rect,
-    /// `None` for ink that is not one colour.
+    /// `None` for ink that is not one color.
     color: Option<Color>,
     size: f32,
     weight: u16,
@@ -1067,7 +1067,7 @@ impl Walk {
         }
     }
 
-    /// Whether something whose colour is unknown is painted at (`x`, `y`) under the first `under` fills, rather than nothing at all.
+    /// Whether something whose color is unknown is painted at (`x`, `y`) under the first `under` fills, rather than nothing at all.
     fn obscured(&self, x: f32, y: f32, under: usize) -> bool {
         self.fills_under(y, under)
             .any(|fill| fill.at(x, y) == Some(Ink::Unknown))
@@ -1083,7 +1083,7 @@ impl Walk {
             .map(|i| &self.fills[i])
     }
 
-    /// The colour at (`x`, `y`) under the first `under` fills: the nearest opaque fill there, or `background` under everything, with the translucent fills between composited over it. `None` where something whose colour is unknown is in the way, or nothing is.
+    /// The color at (`x`, `y`) under the first `under` fills: the nearest opaque fill there, or `background` under everything, with the translucent fills between composited over it. `None` where something whose color is unknown is in the way, or nothing is.
     fn backdrop(&self, x: f32, y: f32, under: usize, background: Option<Color>) -> Option<Color> {
         let mut between = Vec::new();
         let mut base = None;
@@ -1108,7 +1108,7 @@ impl Walk {
     }
 }
 
-fn centre(rect: Rect) -> (f32, f32) {
+fn center(rect: Rect) -> (f32, f32) {
     (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
 }
 

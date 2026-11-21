@@ -401,7 +401,7 @@ fn a_run_with_no_declared_face_is_refused() {
     assert!(matches!(refused, Err(SnapshotError::Fonts(_))));
 }
 
-/// A golden picture's bytes, as premultiplied RGBA, and back: every pixel a preview page draws is opaque, so they are its straight colours too.
+/// A golden picture's bytes, as premultiplied RGBA, and back: every pixel a preview page draws is opaque, so they are its straight colors too.
 mod golden_png {
     use tiny_skia::{IntSize, Pixmap};
 

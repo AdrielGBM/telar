@@ -49,7 +49,7 @@ pub fn data() -> Option<PathBuf> {
     scoped(|p| p.data_dir())
 }
 
-/// Regenerable artefacts — thumbnails, decoded icons — that are safe to delete.
+/// Regenerable artifacts — thumbnails, decoded icons — that are safe to delete.
 pub fn cache() -> Option<PathBuf> {
     scoped(|p| p.cache_dir())
 }

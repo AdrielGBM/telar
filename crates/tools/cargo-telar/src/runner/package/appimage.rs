@@ -24,7 +24,7 @@ fn apprun_script(name: &str) -> String {
     )
 }
 
-/// The AppDir `appimagetool` packs, laid out like the root it stands in for: the binary under `usr/bin`, the icon licence notice under `usr/share/doc/<name>`.
+/// The AppDir `appimagetool` packs, laid out like the root it stands in for: the binary under `usr/bin`, the icon license notice under `usr/share/doc/<name>`.
 fn stage_appdir(appdir: &Path, bin_path: &Path, package_dir: &Path, package_name: &str) {
     // Clear any previous AppDir so stale files never leak into the image.
     let _ = std::fs::remove_dir_all(appdir);

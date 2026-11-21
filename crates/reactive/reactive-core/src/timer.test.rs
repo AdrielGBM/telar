@@ -195,7 +195,7 @@ fn a_callback_runs_in_the_surface_it_was_scheduled_from() {
 }
 
 #[test]
-fn cancelling_a_surface_cancels_only_its_timers() {
+fn canceling_a_surface_cancels_only_its_timers() {
     let (mine, done) = counter();
     let previous = set_current_surface(Some(handle(3)));
     let _mine = run_after(DELAY, done);
@@ -233,7 +233,7 @@ fn releasing_a_thread_drops_the_callbacks_of_its_pending_timers() {
     .unwrap();
 }
 
-/// A surface's timers are cancelled with it, but one that is torn down some other way still has no world to run them in, and the active one is another surface's.
+/// A surface's timers are canceled with it, but one that is torn down some other way still has no world to run them in, and the active one is another surface's.
 #[test]
 fn a_disposed_surfaces_timer_never_fires() {
     let (fired, done) = counter();

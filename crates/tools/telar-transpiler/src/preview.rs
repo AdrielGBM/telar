@@ -467,7 +467,7 @@ fn line_offset(source: &str, line: usize) -> usize {
         .map_or(source.len(), |(at, _)| at + 1)
 }
 
-/// The Rust a declared arg starts from: a quoted default is a string, a hex colour a `Color`, and anything else the expression as written, mapped back to where it was written.
+/// The Rust a declared arg starts from: a quoted default is a string, a hex color a `Color`, and anything else the expression as written, mapped back to where it was written.
 fn arg_default_expr(arg: &ArgDecl) -> String {
     match &arg.default {
         Value::Quoted(text) => format!("{text:?}"),
@@ -482,7 +482,7 @@ fn arg_default_expr(arg: &ArgDecl) -> String {
     }
 }
 
-/// Whether a root attribute's value is a literal, which a preview reads as an arg: a string, a flag, a bool, a number, a hex colour or a path to a constant such as `Variant::Primary`.
+/// Whether a root attribute's value is a literal, which a preview reads as an arg: a string, a flag, a bool, a number, a hex color or a path to a constant such as `Variant::Primary`.
 pub(crate) fn is_literal(value: &Value) -> bool {
     match value {
         Value::Flag | Value::Quoted(_) => true,
@@ -836,7 +836,7 @@ impl Options {
             PreviewOption::Bg => {
                 if geometry_core::parse_hex(text).is_none() || !text.starts_with('#') {
                     return Err(format!(
-                        "`bg:{text}` is not a colour: write it in hex, like bg:#202020"
+                        "`bg:{text}` is not a color: write it in hex, like bg:#202020"
                     ));
                 }
                 self.bg = Some(hex_to_color_expr(text));
@@ -1128,7 +1128,7 @@ fn axis(name: &str, written: &[&str]) -> Result<MatrixAxis, String> {
             name: name.to_string(),
             values: each(
                 is_arg_value_text,
-                "an arg value: a bool, a number, a hex colour, a word such as `small`, a variant name or text in quotes",
+                "an arg value: a bool, a number, a hex color, a word such as `small`, a variant name or text in quotes",
             )?,
         },
         _ => {

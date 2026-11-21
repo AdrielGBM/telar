@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use telar::preview::{ArgValue, Frame, PreviewCtx, PreviewEntry, by_role};
-use telar::testing::{Scoped, centre, key_with, mount, press, release, route, texts};
+use telar::testing::{Scoped, center, key_with, mount, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, Children, ComponentList, DrawCommand, Event, Key, LayoutError,
     LayoutItem, LocalApp, ModifiersState, NamedKey, Reactive, Rect, RenderNode, Role, Size,
@@ -119,7 +119,7 @@ impl Workshop {
     }
 
     fn press_at(&mut self, rect: Rect) {
-        let (x, y) = centre(rect);
+        let (x, y) = center(rect);
         self.dispatch(press(x, y));
         self.dispatch(release(x, y));
     }
@@ -337,7 +337,7 @@ fn away_from_the_canvas_the_panel_offers_to_show_it_and_runs_the_play_there() {
 }
 
 #[test]
-fn a_frame_is_drawn_whole_and_centred_in_the_box_it_is_given() {
+fn a_frame_is_drawn_whole_and_centered_in_the_box_it_is_given() {
     let frame = Frame::new(
         vec![DrawCommand::PopElement, DrawCommand::PopSurface],
         Size::new(100.0, 50.0),

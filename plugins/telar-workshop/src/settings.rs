@@ -404,7 +404,7 @@ fn rotate(size: Size) -> Size {
     Size::new(size.height, size.width)
 }
 
-/// An upright device's safe area once it is turned a quarter anticlockwise, its top edge now on the left.
+/// An upright device's safe area once it is turned a quarter counterclockwise, its top edge now on the left.
 fn rotate_insets(insets: Insets) -> Insets {
     Insets::new(insets.right, insets.bottom, insets.left, insets.top)
 }

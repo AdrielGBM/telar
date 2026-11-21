@@ -1,4 +1,4 @@
-//! Resolving the icon ids a package bakes through the sources `[telar.icons]` names, judging each set's licence against the package's policy, and recording what was baked under which licence.
+//! Resolving the icon ids a package bakes through the sources `[telar.icons]` names, judging each set's license against the package's policy, and recording what was baked under which license.
 //!
 //! Three files land in `.telar/` beside the asset artifact: `icons.json`, the record of every baked icon's set and source and of the icons the crates the package is built with baked; `ICONS-LICENSES.txt`, the notice an application ships, listing both; and `icons/<set>/<name>.svg`, a copy of each icon a provider answered, so a rebake does not ask the network again for what it already has. A `[telar] library` also writes `icons-library.json`, the record of its own icons that it ships.
 
@@ -30,7 +30,7 @@ pub(crate) struct ResolvedIcons {
     pub problems: Problems,
 }
 
-/// One icon to bake: its id, its SVG document, whether it takes the colour around it, decided from its set's `palette` and its markup by [`SourcedIcon::monochrome`], and the first reference that names it.
+/// One icon to bake: its id, its SVG document, whether it takes the color around it, decided from its set's `palette` and its markup by [`SourcedIcon::monochrome`], and the first reference that names it.
 #[derive(Debug, PartialEq)]
 pub(crate) struct BakedIcon {
     pub id: IconId,

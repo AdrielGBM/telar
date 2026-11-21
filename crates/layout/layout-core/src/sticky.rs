@@ -50,7 +50,7 @@ pub(crate) type Margins = taffy::Rect<f32>;
 
 /// How far a sticky box is displaced from where layout put it, as `(dx, dy)`.
 ///
-/// `laid_out` is the box's border box, `container` its containing block's content box and `view` the sticky view, all in the same coordinates. The box moves as far as it has to for its border box to stay the named distance inside the view, and no further than keeps its margin box inside the container. When both edges of an axis stick and the box cannot honour both, the top and the left win.
+/// `laid_out` is the box's border box, `container` its containing block's content box and `view` the sticky view, all in the same coordinates. The box moves as far as it has to for its border box to stay the named distance inside the view, and no further than keeps its margin box inside the container. When both edges of an axis stick and the box cannot honor both, the top and the left win.
 pub(crate) fn displacement(
     insets: &StickyInsets,
     laid_out: Rect,
@@ -105,7 +105,7 @@ fn along(axis: Axis, start_inset: Option<f32>, end_inset: Option<f32>) -> f32 {
     let lowest = axis.container_start + axis.margin_start;
     let highest = axis.container_start + axis.container_size - axis.margin_end - axis.size;
     let mut at = axis.start;
-    // The end edge first, so the start edge has the last word when the two disagree. Each clamp only ever moves the box towards the edge it sticks to: a box already outside its container is left there rather than pulled back in.
+    // The end edge first, so the start edge has the last word when the two disagree. Each clamp only ever moves the box toward the edge it sticks to: a box already outside its container is left there rather than pulled back in.
     if let Some(inset) = end_inset {
         let stuck = axis.view_start + axis.view_size - inset - axis.size;
         at = at.min(stuck.max(lowest));

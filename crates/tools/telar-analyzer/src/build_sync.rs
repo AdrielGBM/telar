@@ -12,7 +12,7 @@ use std::time::SystemTime;
 use telar_baker::{BakeReport, Origin};
 use telar_diagnostics::{Severity, Span};
 use telar_parser::{RsxDocument, ViewNode};
-use telar_project::{AssetContext, AssetKind, BuildFlavour, TelarManifest, TelarSection};
+use telar_project::{AssetContext, AssetKind, BuildFlavor, TelarManifest, TelarSection};
 use telar_transpiler::SourceMap;
 
 /// Nearest ancestor holding a `Cargo.toml` — the crate root, i.e. the macro's `CARGO_MANIFEST_DIR`. Anchored on `Cargo.toml` (not `telar.toml`) so this works in crates without an rsx config too.
@@ -85,7 +85,7 @@ fn transpile_target(
             assets: Some(&assets),
             prelude: &prelude,
             library: telar.library,
-            flavour: BuildFlavour::Plain,
+            flavor: BuildFlavor::Plain,
         },
     )
     .map_err(|error| match error {
@@ -93,7 +93,7 @@ fn transpile_target(
         telar_transpiler::TranspileError::Parse(_)
         | telar_transpiler::TranspileError::Unnamed(_) => NoTarget::Unavailable,
     })?;
-    let out_path = telar_project::generated_dir(root, BuildFlavour::Plain).join(&rel);
+    let out_path = telar_project::generated_dir(root, BuildFlavor::Plain).join(&rel);
     Ok(GeneratedTarget {
         path: out_path,
         code: result.rust_code,

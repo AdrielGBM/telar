@@ -107,7 +107,7 @@ pub enum Layout {
     /// Top-start, with the canvas's padding around it.
     #[default]
     Padded,
-    /// Centred in the canvas, at its own size.
+    /// Centered in the canvas, at its own size.
     Centered,
     /// Filling the canvas edge to edge, with no frame.
     Fullscreen,
@@ -168,7 +168,7 @@ impl PreviewSurface {
 pub struct PreviewEnv {
     /// The canvas size, in logical px.
     pub viewport: Option<Size>,
-    /// The canvas background colour.
+    /// The canvas background color.
     pub background: Option<Color>,
     /// The name of a mode the application registers, looked up when a canvas is seeded from the environment.
     pub mode: Option<&'static str>,

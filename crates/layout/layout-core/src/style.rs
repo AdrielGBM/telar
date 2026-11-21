@@ -85,7 +85,7 @@ impl From<SizeDimension> for LengthPercentage {
 
 /// Every definite length a style is given, put on the surface's grid when the style is resolved, before taffy ever sees it.
 ///
-/// Here rather than in the painter because a box has to *be* a whole number of steps, not merely be drawn as one. A backend that quantises rounds each edge of a box independently — the only way two boxes sharing an edge share a cell rather than leaving a seam — which makes the steps a box covers `round((y + h) / step) - round(y / step)`: a function of where it is as well as how big it is. Snap `h` and that collapses to `h / step` for every `y`, so a box keeps its size while it scrolls and two identical boxes agree wherever they landed.
+/// Here rather than in the painter because a box has to *be* a whole number of steps, not merely be drawn as one. A backend that quantizes rounds each edge of a box independently — the only way two boxes sharing an edge share a cell rather than leaving a seam — which makes the steps a box covers `round((y + h) / step) - round(y / step)`: a function of where it is as well as how big it is. Snap `h` and that collapses to `h / step` for every `y`, so a box keeps its size while it scrolls and two identical boxes agree wherever they landed.
 ///
 /// It also buys symmetry for free. `padding_vertical` sets top and bottom from one value, so snapping that value gives the same cells above and below by construction; it was rounding the two *edges* separately that let one side absorb a cell the other did not.
 ///
@@ -126,7 +126,7 @@ fn pos_y(d: SizeDimension, grid: LayoutGrid) -> SizeDimension {
     snapped(d, grid, LayoutGrid::snap_pos_y)
 }
 
-/// For margin and inset, where `auto` is a real answer: it is what centres a block and what leaves an edge unpinned.
+/// For margin and inset, where `auto` is a real answer: it is what centers a block and what leaves an edge unpinned.
 impl From<SizeDimension> for LengthPercentageAuto {
     fn from(d: SizeDimension) -> Self {
         match d {
@@ -634,7 +634,7 @@ impl LayoutStyle {
         self
     }
 
-    /// Padding on the edge the text runs towards — `right` under [`Direction::Ltr`], `left` under [`Direction::Rtl`].
+    /// Padding on the edge the text runs toward — `right` under [`Direction::Ltr`], `left` under [`Direction::Rtl`].
     pub fn padding_end(mut self, size: impl Into<SizeDimension>) -> Self {
         self.logical.padding_end = Some(size.into());
         self
@@ -666,7 +666,7 @@ impl LayoutStyle {
         self
     }
 
-    /// Margin on the edge the text runs towards — `right` under [`Direction::Ltr`], `left` under [`Direction::Rtl`].
+    /// Margin on the edge the text runs toward — `right` under [`Direction::Ltr`], `left` under [`Direction::Rtl`].
     pub fn margin_inline_end(mut self, size: impl Into<SizeDimension>) -> Self {
         self.logical.margin_end = Some(size.into());
         self
@@ -689,7 +689,7 @@ impl LayoutStyle {
         self
     }
 
-    /// Inset from the edge the text runs towards, for a node taken out of flow or made [`sticky`](Self::sticky).
+    /// Inset from the edge the text runs toward, for a node taken out of flow or made [`sticky`](Self::sticky).
     pub fn inset_end(mut self, size: impl Into<SizeDimension>) -> Self {
         self.logical.inset_end = Some(size.into());
         self

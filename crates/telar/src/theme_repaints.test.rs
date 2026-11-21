@@ -1,6 +1,6 @@
 //! Whether a theme change reaches a tree that is already mounted.
 //!
-//! The claim the whole theme design rests on: a widget reads a token inside its own `view`, so switching the theme re-runs exactly the segments that read it. Checked on both shapes of backend, because only one of them was ever exercised — a document wraps every box in an element, and an element subscribes to more than a rasterised box does.
+//! The claim the whole theme design rests on: a widget reads a token inside its own `view`, so switching the theme re-runs exactly the segments that read it. Checked on both shapes of backend, because only one of them was ever exercised — a document wraps every box in an element, and an element subscribes to more than a rasterized box does.
 
 use telar::{
     Color, ColorScheme, DrawCommand, LayoutItem, LayoutStyle, LocalTree, RectStyle, Rectangle,
@@ -65,7 +65,7 @@ fn following_the_system() {
 }
 
 #[test]
-fn a_theme_change_repaints_a_rasterised_tree() {
+fn a_theme_change_repaints_a_rasterized_tree() {
     reset_layout_runtime();
     set_system_dark(false);
     following_the_system();

@@ -11,9 +11,9 @@ use renderer_core::Declared;
 
 use crate::high_contrast::HighContrast;
 
-/// Opt-in semantic-token contract the built-in component catalogue reads through, so a component can resolve a token without knowing the concrete theme type.
+/// Opt-in semantic-token contract the built-in component catalog reads through, so a component can resolve a token without knowing the concrete theme type.
 ///
-/// **Every method carries a default**, which makes `impl ThemeTokens for MyTheme {}` valid and each token an independent opt-in: a theme answers the questions it cares about and lets the catalogue keep its own answer for the rest. This trait is deliberately not where a theme's vocabulary lives — that belongs to the theme's own type, reachable in full through [`use_theme`]. What is here is only the subset a component written without knowledge of that type has to be able to ask for.
+/// **Every method carries a default**, which makes `impl ThemeTokens for MyTheme {}` valid and each token an independent opt-in: a theme answers the questions it cares about and lets the catalog keep its own answer for the rest. This trait is deliberately not where a theme's vocabulary lives — that belongs to the theme's own type, reachable in full through [`use_theme`]. What is here is only the subset a component written without knowledge of that type has to be able to ask for.
 ///
 /// The metric tokens come in two layers. The *primitives* (`radius` and its `radius_sm/md/lg` steps, `spacing` and its steps) are the numbers a theme moves to restyle everything. The *roles* (`radius_control`, `radius_surface`, `radius_dialog`, `radius_item`, `border_width`, the focus ring, …) say what a shape is for, and each defaults to a primitive or a convention, so a theme that names none of them still moves them through the base. A component reads the role for the thing it draws and never scales a primitive by a factor of its own, so two components drawing the same kind of thing cannot disagree.
 ///
@@ -79,15 +79,15 @@ pub trait ThemeTokens: 'static {
     fn border_width_strong(&self) -> f32 {
         1.5
     }
-    /// Colour of the outer band of the ring a control wears while the keyboard is on it, and of the cursor a list or a toolbar draws on the item the arrows reached.
+    /// Color of the outer band of the ring a control wears while the keyboard is on it, and of the cursor a list or a toolbar draws on the item the arrows reached.
     ///
-    /// The text colour rather than the accent: it stands out from every surface text sits on, and it has no hue to clash with a control filled in the accent, a status colour or a colour of the app's own.
+    /// The text color rather than the accent: it stands out from every surface text sits on, and it has no hue to clash with a control filled in the accent, a status color or a color of the app's own.
     fn focus_ring(&self) -> Color {
         self.ink()
     }
-    /// Colour of the hairline the ring draws just inside its outer band, between the band and the box's fill.
+    /// Color of the hairline the ring draws just inside its outer band, between the band and the box's fill.
     ///
-    /// Two bands because no one colour stands out from every fill and every surface: a band in [`ink`](Self::ink) fades into a dark fill, a hairline in [`surface`](Self::surface) does not, and on the surface around the control the band is what shows. A theme that moves either colour keeps the pair apart.
+    /// Two bands because no one color stands out from every fill and every surface: a band in [`ink`](Self::ink) fades into a dark fill, a hairline in [`surface`](Self::surface) does not, and on the surface around the control the band is what shows. A theme that moves either color keeps the pair apart.
     fn focus_ring_inner(&self) -> Color {
         self.surface()
     }
@@ -95,7 +95,7 @@ pub trait ThemeTokens: 'static {
     fn focus_ring_width(&self) -> f32 {
         2.0
     }
-    /// How far inside the box's edge the ring stands. `0` draws it on the edge in place of the box's own border; more keeps that border and leaves a gap between it and the ring. Inward because a ring outside the box would be cut by every scroll area and covered by every neighbour.
+    /// How far inside the box's edge the ring stands. `0` draws it on the edge in place of the box's own border; more keeps that border and leaves a gap between it and the ring. Inward because a ring outside the box would be cut by every scroll area and covered by every neighbor.
     fn focus_ring_offset(&self) -> f32 {
         0.0
     }
@@ -203,7 +203,7 @@ pub trait ThemeTokens: 'static {
             .unwrap_or(muted)
     }
 
-    /// Semantic status colours, each read as text as well as a fill: a code token, a counter over its limit, a step's verdict. The defaults follow the mode and reach 4.5:1 on [`surface`](Self::surface) and on [`surface_alt`](Self::surface_alt) laid over it; a theme should override them to match its palette.
+    /// Semantic status colors, each read as text as well as a fill: a code token, a counter over its limit, a step's verdict. The defaults follow the mode and reach 4.5:1 on [`surface`](Self::surface) and on [`surface_alt`](Self::surface_alt) laid over it; a theme should override them to match its palette.
     fn success(&self) -> Color {
         if crate::mode::is_dark() {
             Color::rgba(0.40, 0.78, 0.50, 1.0)
@@ -241,7 +241,7 @@ pub trait ThemeTokens: 'static {
         }
     }
 
-    /// Three progressively stronger washes laid over whatever is under them: `highlight_low` while a pointer rests on a control or a row, `highlight_med` on the selected or held-open one, `highlight_high` while it is pressed. Every catalogue component takes its washes from here, so a theme decides once how an interaction looks.
+    /// Three progressively stronger washes laid over whatever is under them: `highlight_low` while a pointer rests on a control or a row, `highlight_med` on the selected or held-open one, `highlight_high` while it is pressed. Every catalog component takes its washes from here, so a theme decides once how an interaction looks.
     fn highlight_low(&self) -> Color {
         Color::rgba(0.5, 0.5, 0.55, 0.06)
     }
@@ -294,7 +294,7 @@ impl ThemeExtensions {
     }
 }
 
-/// One theme behind the three views it is read through: the catalogue asks it questions through `ThemeTokens`, `use_theme` hands the application its own type back, and a plugin reads its own tokens out of the extensions. `Rc<dyn Any>` is all the downcast needs, which is why a theme does not implement a trait to supply it.
+/// One theme behind the three views it is read through: the catalog asks it questions through `ThemeTokens`, `use_theme` hands the application its own type back, and a plugin reads its own tokens out of the extensions. `Rc<dyn Any>` is all the downcast needs, which is why a theme does not implement a trait to supply it.
 ///
 /// The extensions are collected here, once per installed value, so they are replaced exactly when the theme is: a mode switch, a [`ScopedTheme::set`] and a hot reload's re-run of `setup` each install a new `Installed`, and no reader sees one theme's tokens beside another's extensions.
 #[derive(Clone)]
@@ -347,7 +347,7 @@ reactive_core::dropless_thread_local! {
     static THEME: RwSignal<Option<Installed>> = detached(|| signal(None));
 }
 
-/// Installs `theme` as the global default, for both [`use_theme`] and the catalogue's token reads, wherever no [`ScopedTheme`] is provided and the surface does not show a mode registered with a theme of its own.
+/// Installs `theme` as the global default, for both [`use_theme`] and the catalog's token reads, wherever no [`ScopedTheme`] is provided and the surface does not show a mode registered with a theme of its own.
 pub fn set_theme<T: ThemeTokens + Clone + 'static>(theme: T) {
     install(Installed::new(theme));
 }
@@ -524,7 +524,7 @@ pub fn use_theme<T: Clone + 'static>() -> T {
 
 /// The tokens of the theme in force, read reactively. Never `None`: with no theme registered the answer is the same table nobody overrode, because per-caller fallbacks drifted into a second palette that ignored light/dark mode.
 ///
-/// Where the active surface is shown with more contrast ([`use_high_contrast`](preferences_core::use_high_contrast)), the answer is the high-contrast set derived from the theme: every colour drawn as text pushed to 7:1 from `surface` and `surface_alt`, `control_border` and `focus_ring` to 4.5:1, `border` to 3:1, the surfaces opaque and the ring half as wide again. A theme answers its other tokens as it would anyway. [`contrast_shortfalls`](crate::contrast_shortfalls) checks both sets.
+/// Where the active surface is shown with more contrast ([`use_high_contrast`](preferences_core::use_high_contrast)), the answer is the high-contrast set derived from the theme: every color drawn as text pushed to 7:1 from `surface` and `surface_alt`, `control_border` and `focus_ring` to 4.5:1, `border` to 3:1, the surfaces opaque and the ring half as wide again. A theme answers its other tokens as it would anyway. [`contrast_shortfalls`](crate::contrast_shortfalls) checks both sets.
 pub fn use_theme_tokens() -> Rc<dyn ThemeTokens> {
     match in_force() {
         Some(installed) => installed.tokens.current(),

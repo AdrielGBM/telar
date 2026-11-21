@@ -26,9 +26,9 @@ impl TextShaper {
 }
 
 impl TextShaper {
-    /// Lays `text` into `rect`, `spans` colouring and restyling the byte ranges that differ from `style`.
+    /// Lays `text` into `rect`, `spans` coloring and restyling the byte ranges that differ from `style`.
     ///
-    /// A paragraph with spans skips the shaping cache, as the rich path always did: they are few and short, and each glyph carries its own colour, which the position-only cache entry has no room for. The glyph atlas still caches every raster either way.
+    /// A paragraph with spans skips the shaping cache, as the rich path always did: they are few and short, and each glyph carries its own color, which the position-only cache entry has no room for. The glyph atlas still caches every raster either way.
     pub fn layout_glyphs(
         &mut self,
         text: &str,
@@ -154,7 +154,7 @@ impl TextShaper {
         }
     }
 
-    /// Fetches (rasterizing and atlas-caching on a miss) one shaped glyph and appends its quad to `out`, tinted `color`. The atlas stores mask glyphs white and the tint is applied here — the seam that lets a rich paragraph colour each run differently while sharing one glyph cache.
+    /// Fetches (rasterizing and atlas-caching on a miss) one shaped glyph and appends its quad to `out`, tinted `color`. The atlas stores mask glyphs white and the tint is applied here — the seam that lets a rich paragraph color each run differently while sharing one glyph cache.
     #[allow(clippy::too_many_arguments)]
     fn emit_glyph(
         &mut self,
@@ -206,7 +206,7 @@ impl TextShaper {
             return;
         }
 
-        // swash returns a usable bitmap for normal and colour glyphs; for COLR v1 it returns `None` or an empty placement, and skrifa rasterizes instead.
+        // swash returns a usable bitmap for normal and color glyphs; for COLR v1 it returns `None` or an empty placement, and skrifa rasterizes instead.
         let raster: Option<(u32, u32, i32, i32, Vec<u8>, bool)> = {
             let img_opt = self.swash_cache.get_image(&mut self.font_system, cache_key);
             match img_opt {
@@ -229,7 +229,7 @@ impl TextShaper {
                         SwashContent::SubpixelMask => {
                             let mut out = vec![0u8; (w * h * 4) as usize];
                             for (i, chunk) in img.data.as_chunks::<3>().0.iter().enumerate() {
-                                // Known limitation: subpixel AA needs per-channel alpha compositing in the renderer to preserve the per-colour masks. Averaging RGB to greyscale loses that, which reads worse on LCD screens.
+                                // Known limitation: subpixel AA needs per-channel alpha compositing in the renderer to preserve the per-color masks. Averaging RGB to grayscale loses that, which reads worse on LCD screens.
                                 let mask = ((chunk[0] as u32 + chunk[1] as u32 + chunk[2] as u32)
                                     / 3) as u8;
                                 out[i * 4] = 255;

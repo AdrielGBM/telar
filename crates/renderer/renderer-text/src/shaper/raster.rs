@@ -48,7 +48,7 @@ impl TextShaper {
         }
     }
 
-    /// Rasterizes a paragraph to a premultiplied RGBA block. `Buffer::draw` honours each glyph's own `color_opt`, so a span paints in its own colour; `style`'s only covers glyphs without one.
+    /// Rasterizes a paragraph to a premultiplied RGBA block. `Buffer::draw` honors each glyph's own `color_opt`, so a span paints in its own color; `style`'s only covers glyphs without one.
     ///
     /// Spanned paragraphs are uncached, for the same reason `measure_text` does not cache them: the key is the paragraph's own style, which two paragraphs differing only in spans would share.
     pub fn rasterize(

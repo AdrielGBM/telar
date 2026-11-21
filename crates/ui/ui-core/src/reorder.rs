@@ -2,7 +2,7 @@
 //!
 //! The whole of drag-to-reorder that is not the caller's: given the laid-out rects of the items in display order and where the pointer is, which slot is this, and what does the list look like once the item goes there. Everything above it — which strip, what a chip looks like, whether a drop may cross into another window — stays with the widget that owns those questions.
 //!
-//! The two rules here are the two that get written differently every time. A slot is decided by an item's **centre**, not by its edges, so passing the midpoint of a neighbour is what moves the gap rather than reaching its far edge. And a target slot counts positions in the list *before* the move, so moving an item rightwards has to account for the hole it leaves behind — the off-by-one that makes "drag one to the end" land one short.
+//! The two rules here are the two that get written differently every time. A slot is decided by an item's **center**, not by its edges, so passing the midpoint of a neighbor is what moves the gap rather than reaching its far edge. And a target slot counts positions in the list *before* the move, so moving an item rightwards has to account for the hole it leaves behind — the off-by-one that makes "drag one to the end" land one short.
 
 use geometry_core::Rect;
 
@@ -22,8 +22,8 @@ impl Axis {
         }
     }
 
-    /// The centre of `rect` along this axis.
-    pub fn centre(self, rect: &Rect) -> f32 {
+    /// The center of `rect` along this axis.
+    pub fn center(self, rect: &Rect) -> f32 {
         match self {
             Axis::Horizontal => rect.x + rect.width / 2.0,
             Axis::Vertical => rect.y + rect.height / 2.0,
@@ -31,7 +31,7 @@ impl Axis {
     }
 }
 
-/// The slot a pointer at `point` names, given the items' laid-out `rects` in display order: the number of items whose centre it has passed.
+/// The slot a pointer at `point` names, given the items' laid-out `rects` in display order: the number of items whose center it has passed.
 ///
 /// The result indexes the list *as displayed*, so it ranges over `0..=rects.len()` — `len()` meaning "past the last item". Feed it to [`apply_move`], which is what knows that a slot counted before the move is not the index the item ends up at.
 ///
@@ -40,7 +40,7 @@ pub fn insertion_index(rects: &[Rect], point: (f32, f32), axis: Axis) -> usize {
     let along = axis.of(point);
     rects
         .iter()
-        .filter(|rect| axis.centre(rect) < along)
+        .filter(|rect| axis.center(rect) < along)
         .count()
         .min(rects.len())
 }

@@ -106,7 +106,7 @@ fn a_remounted_tree_portals_onto_its_own_root_and_leaves_no_node_of_the_last_one
     );
 }
 
-/// What an application returns is laid out against the window whatever it is. A box sized in percent of the window, returned as it is, used to stay 0×0 and leave the window showing nothing but its clear colour, on every target.
+/// What an application returns is laid out against the window whatever it is. A box sized in percent of the window, returned as it is, used to stay 0×0 and leave the window showing nothing but its clear color, on every target.
 #[test]
 fn an_application_root_sized_in_percent_fills_the_window() {
     struct Filled;

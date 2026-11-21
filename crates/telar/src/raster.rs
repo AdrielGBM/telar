@@ -139,7 +139,7 @@ fn render<T>(
             )
         });
         renderer.redraw_in_full();
-        // One generation for every call is safe only because the software rasteriser ignores it and `redraw_in_full` already drops the frame it would diff against.
+        // One generation for every call is safe only because the software rasterizer ignores it and `redraw_in_full` already drops the frame it would diff against.
         paint(renderer, commands, width, height, scale, 0, clear_color)?;
         read(renderer)
     })

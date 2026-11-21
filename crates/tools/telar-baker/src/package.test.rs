@@ -36,7 +36,7 @@ fn init_expr_round_trips_a_real_baked_entry() {
 fn init_expr_is_none_for_a_static_the_source_never_declared() {
     assert!(
         telar_project::baked_init_expr("", "ASSET_MISSING").is_none(),
-        "a static the source never declared has no initialiser"
+        "a static the source never declared has no initializer"
     );
 }
 

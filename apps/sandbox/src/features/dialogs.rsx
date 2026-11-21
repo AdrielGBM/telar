@@ -10,7 +10,7 @@ const NAV: OverlayName = OverlayName::new("nav");
 [view]
 col gap:20
     doc_header kicker:"OVERLAYS" title:"Dialogs" desc:"Modal, drawer and tooltip — high-level widgets built on the overlay primitive (a top-layer portal that escapes clipping and blocks the page). Each renders its content only while open, so a closed overlay costs nothing and never eats a background click."
-    example title:"Modal — an opaque dialog centred over a dimming scrim; the scrim or Close dismisses"
+    example title:"Modal — an opaque dialog centered over a dimming scrim; the scrim or Close dismisses"
         card gap:10
             text "Naming the dialog is what removes the signal(bool) per overlay: anything can open it by name — a menu item, a shortcut, a deep link — without the state being threaded down to it." font_size:13 color:$theme.muted
             button label:"Open modal" on_press:(|| open_overlay(CONFIRM))

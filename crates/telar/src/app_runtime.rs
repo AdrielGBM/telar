@@ -13,7 +13,7 @@ use web_time::Instant;
 use crate::app::App;
 use crate::tree::{LocalTree, UiTree};
 
-/// The accessibility reading of a frame drawn by a tree in this process, with the colour behind it: [`crate::inspect::audit`].
+/// The accessibility reading of a frame drawn by a tree in this process, with the color behind it: [`crate::inspect::audit`].
 pub type AuditFn = fn(&[renderer_core::DrawCommand], Option<Color>) -> platform_core::AccessAudit;
 
 /// The application as the runner drives it: mount its tree, and reach the runtime that tree lives in.
@@ -27,7 +27,7 @@ pub trait AppRuntime: 'static {
     /// Mounting belongs here rather than to the runner because a tree's segment effects must be created in the same reactive runtime as the signals its `view()` reads. Mount on the wrong side and no subscription is ever established: the tree renders once and then never again on its own.
     fn mount(&mut self) -> Box<dyn UiTree>;
 
-    /// The colour the surface is cleared to before each frame, or `None` to keep the backend's own.
+    /// The color the surface is cleared to before each frame, or `None` to keep the backend's own.
     fn clear_color(&self) -> Option<Color>;
 
     /// The window configuration this application asks for, or `None` to keep the runner's own.

@@ -15,7 +15,7 @@ pub enum ControlKind {
         /// Whether the field takes several lines.
         multiline: bool,
     },
-    /// A colour picker.
+    /// A color picker.
     Color,
     /// One of a fixed set of names: an enum's variants, in declaration order.
     Choice {

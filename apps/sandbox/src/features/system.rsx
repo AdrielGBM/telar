@@ -44,7 +44,7 @@ let safe_area = memo(|| {
 
 [view]
 col gap:20
-    doc_header kicker:"FOUNDATIONS" title:"System preferences" desc:"What the platform says the user prefers — colour scheme, reduced motion, more contrast and languages — read live. Change them in the system settings and this page follows without a restart; the theme follows the scheme and every animation stops under reduced motion."
+    doc_header kicker:"FOUNDATIONS" title:"System preferences" desc:"What the platform says the user prefers — color scheme, reduced motion, more contrast and languages — read live. Change them in the system settings and this page follows without a restart; the theme follows the scheme and every animation stops under reduced motion."
     example title:"As the platform reports them right now"
         card gap:6
             text "color scheme · {$system_scheme}" font_size:15 color:$theme.ink

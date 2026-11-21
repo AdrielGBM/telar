@@ -46,7 +46,7 @@ fn column(size: ControlSize) -> LayoutStyle {
 
 /// A column of radio buttons, one per option, choosing one of them into a bound `selected` index.
 ///
-/// Each option is a ring beside its name that fills its centre dot while it is the chosen one; tapping the ring or the name chooses it. The set is one stop in the tab order, landing on the chosen option or the first while none is; the arrows move focus from option to option and choose the one they reach, wrapping at either end, with Left and Right following the writing direction, and Home and End go to the first and the last.
+/// Each option is a ring beside its name that fills its center dot while it is the chosen one; tapping the ring or the name chooses it. The set is one stop in the tab order, landing on the chosen option or the first while none is; the arrows move focus from option to option and choose the one they reach, wrapping at either end, with Left and Right following the writing direction, and Home and End go to the first and the last.
 #[derive(Props)]
 pub struct RadioGroupProps {
     /// What each option is called, in order.
@@ -110,7 +110,7 @@ pub fn radio_group(props: RadioGroupProps) -> Result<Box<dyn LayoutItem>, Layout
                 color: color.clone(),
                 style: style.clone(),
             };
-            let radio = shared::labelled_control(
+            let radio = shared::labeled_control(
                 size,
                 ring.build()?,
                 Reactive::Const(name.to_string()),

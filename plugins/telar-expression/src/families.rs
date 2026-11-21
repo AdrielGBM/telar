@@ -169,7 +169,7 @@ fn replace(arguments: Arguments<'_>) -> Result<Value, CallError> {
     Ok(Value::text(text.replace(from, to)))
 }
 
-/// Maths: the constants `pi` (also `π`), `e` and `tau`, and `sqrt`, `cbrt`, `abs`, `floor`, `ceil`, `round` (to a whole number, or to N decimals), `ln`, `log` (base 10, also `log10`), `log2`, `exp`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan` (radians), `pow`, `min` and `max`.
+/// Math: the constants `pi` (also `π`), `e` and `tau`, and `sqrt`, `cbrt`, `abs`, `floor`, `ceil`, `round` (to a whole number, or to N decimals), `ln`, `log` (base 10, also `log10`), `log2`, `exp`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan` (radians), `pow`, `min` and `max`.
 pub fn math(registry: &mut Registry) {
     use std::f64::consts::{E, PI, TAU};
     registry
@@ -326,13 +326,13 @@ fn join(arguments: Arguments<'_>) -> Result<Value, CallError> {
     Ok(out.finish())
 }
 
-/// Colour: `mix` (in Oklch, so the middle of two saturated colours stays saturated), `alpha` and `contrast` (the WCAG ratio, 1 to 21). Fractions are clamped to `0..=1`, so `mix(a, b, 30%)` is three tenths of the way.
+/// Color: `mix` (in Oklch, so the middle of two saturated colors stays saturated), `alpha` and `contrast` (the WCAG ratio, 1 to 21). Fractions are clamped to `0..=1`, so `mix(a, b, 30%)` is three tenths of the way.
 pub fn color(registry: &mut Registry) {
     registry
         .function(
             "mix",
             Signature::new([color_pattern(), color_pattern(), number()], Type::Color),
-            "The colour a fraction of the way from the first to the second",
+            "The color a fraction of the way from the first to the second",
             |a| {
                 let t = a.number(2)?.clamp(0.0, 1.0) as f32;
                 Ok(Value::Color(a.color(0)?.mix(a.color(1)?, t)))
@@ -341,7 +341,7 @@ pub fn color(registry: &mut Registry) {
         .function(
             "alpha",
             Signature::new([color_pattern(), number()], Type::Color),
-            "The colour with its opacity set, from 0 to 1",
+            "The color with its opacity set, from 0 to 1",
             |a| {
                 let alpha = a.number(1)?.clamp(0.0, 1.0) as f32;
                 Ok(Value::Color(a.color(0)?.with_alpha(alpha)))
@@ -350,7 +350,7 @@ pub fn color(registry: &mut Registry) {
         .function(
             "contrast",
             Signature::new([color_pattern(), color_pattern()], Type::Number),
-            "The WCAG contrast ratio between two colours, from 1 to 21",
+            "The WCAG contrast ratio between two colors, from 1 to 21",
             |a| {
                 Ok(Value::Number(f64::from(
                     a.color(0)?.contrast_ratio(a.color(1)?),

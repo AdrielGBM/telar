@@ -43,9 +43,9 @@ cargo telar dev
 cargo telar build --format appimage   # deb | dmg | nsis | dir
 ```
 
-Each format ships the licence notice of the icons the build baked, `ICONS-LICENSES.txt`, where it keeps
+Each format ships the license notice of the icons the build baked, `ICONS-LICENSES.txt`, where it keeps
 third-party notices: beside the executable, in `/usr/share/doc/<name>/`, in the bundle's `Contents/Resources/` or
-in the install directory (see [`telar-icons`](../plugins/telar-icons#licences)).
+in the install directory (see [`telar-icons`](../plugins/telar-icons#licenses)).
 
 A native window through winit, drawn by the GPU where there is one and the CPU where there is not.
 `backend = "auto"` in `telar.toml` is what picks between them at startup; `"hardware"` or `"software"`
@@ -72,15 +72,15 @@ tui = ["telar/tui"]
 cargo telar dev --target tui
 ```
 
-The same components, laid out in whole cells and drawn with box characters and colour. No window, no GPU
+The same components, laid out in whole cells and drawn with box characters and color. No window, no GPU
 and no glyph shaper — a terminal has its own font and Telar does not get a say in it, which is most of why
 this build is much smaller than a desktop one.
 
 Boxes, fills, strokes and text render; anything that needs subpixel geometry (gradients, shadows, arbitrary
-paths, images) is approximated or dropped, because a cell is the smallest thing a terminal can colour — a
-picture comes back as half blocks, two colours to a cell.
+paths, images) is approximated or dropped, because a cell is the smallest thing a terminal can color — a
+picture comes back as half blocks, two colors to a cell.
 
-Reads `COLORFGBG` for colour scheme and the environment for locales, like Linux desktop; reduced motion and
+Reads `COLORFGBG` for color scheme and the environment for locales, like Linux desktop; reduced motion and
 high contrast are unknown here, a terminal keeps those to itself, and text is unscaled (see
 [docs/system-preferences.md](system-preferences.md)). Its surface size is the terminal's columns and rows,
 snapped to whole cells (see [docs/surface-size.md](surface-size.md)).
@@ -129,7 +129,7 @@ The document is the default: `--renderer` on `build` and `dev` is `dom` unless i
 writes `data-telar-renderer="canvas"` into the page. A page whose renderer setting names the canvas draws one
 when the build carries it, and a link can set it with `?telar-renderer=canvas`; nothing probes the browser
 for a GPU first. Build with `--profile web`, which
-optimises for size rather than cycles — a module crosses a network before it runs an instruction.
+optimizes for size rather than cycles — a module crosses a network before it runs an instruction.
 `--profile web` needs a `[profile.web]` entry in the manifest, which `new` and `init` write for a web
 target; `doctor` and `build --target web` name the fix when it is missing (see
 [docs/build-tuning.md](build-tuning.md)).
@@ -156,8 +156,8 @@ cargo telar dev --target android
 cargo telar build --target android --format apk
 ```
 
-An APK carries only the `assets` directory its manifest names, so the licence notice of the baked icons lands
-beside it, as `target/telar-dist/<name>-ICONS-LICENSES.txt`. The same text is compiled into the app for an "Open source licences" screen: `telar_icons::licenses()`.
+An APK carries only the `assets` directory its manifest names, so the license notice of the baked icons lands
+beside it, as `target/telar-dist/<name>-ICONS-LICENSES.txt`. The same text is compiled into the app for an "Open source licenses" screen: `telar_icons::licenses()`.
 
 A `NativeActivity`, with both renderers behind it. `opt-level = "z"` in `[profile.release]` is worth more
 here than anywhere else.
@@ -165,7 +165,7 @@ here than anywhere else.
 The Android frontend is opt-in rather than implied by the target triple, because a command-line build under
 Termux is an ordinary Linux process with no activity behind it, and linking one would be dead weight.
 
-Reads colour scheme, reduced motion, high contrast, the font scale and the locale list over JNI, polled every
+Reads color scheme, reduced motion, high contrast, the font scale and the locale list over JNI, polled every
 500 ms (see [docs/system-preferences.md](system-preferences.md)); surface size comes from the same winit
 `Resized` path desktop uses (see [docs/surface-size.md](surface-size.md)).
 

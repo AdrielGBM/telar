@@ -1,4 +1,4 @@
-//! The proc macros: `app!` and `rsx_modules!`, which transpile a project's `.rsx` at build time, `library_previews!`, which tests a library's previews, plus the `Props`, `PreviewArg`, `ComponentTokens` and `ThemeTokens` derives, the `t!` catalogue lookup, the baked id behind a plugin's `icon!`, and the names and location behind `telar::preview::preview!`.
+//! The proc macros: `app!` and `rsx_modules!`, which transpile a project's `.rsx` at build time, `library_previews!`, which tests a library's previews, plus the `Props`, `PreviewArg`, `ComponentTokens` and `ThemeTokens` derives, the `t!` catalog lookup, the baked id behind a plugin's `icon!`, and the names and location behind `telar::preview::preview!`.
 
 #![warn(rustdoc::broken_intra_doc_links)]
 
@@ -243,7 +243,7 @@ pub fn app(input: TokenStream) -> TokenStream {
         include_stmts,
         rerun_stmts,
         preview_const_idents,
-        flavour,
+        flavor,
         previews_include,
         ..
     } = match transpile_project(Invocation::App, Some(theme_type_str.as_str())) {
@@ -259,7 +259,7 @@ pub fn app(input: TokenStream) -> TokenStream {
     };
 
     // Decided at macro expansion time by the features cargo-telar names on the build, which cargo tracks — unlike the environment variables these were, which it does not — and by whether the package is a library compiled for another one.
-    let is_hot_reload = flavour.is_hot();
+    let is_hot_reload = flavor.is_hot();
 
     let preview_table = previews_table(&preview_const_idents);
     let app_previews = app_previews_fn(&previews_include);
@@ -437,9 +437,9 @@ fn with_overlay(
 
 /// Which shape `cargo telar` asked this build to be, as a feature.
 ///
-/// It was an environment variable, and cargo does not track a proc macro's env reads — so the flavour needed something cargo *does* track to move the fingerprint by, and that was `--cfg=telar_hot_reload` pushed into `RUSTFLAGS`. Rustflags are hashed into every unit in the graph, so alternating `cargo telar check` and `cargo telar dev` recompiled all four hundred dependencies each way to change which directory this function names. A feature is tracked too, and reaches only the crates that enable it.
-fn build_flavour() -> telar_project::BuildFlavour {
-    telar_project::BuildFlavour::new(cfg!(feature = "hot-reload"))
+/// It was an environment variable, and cargo does not track a proc macro's env reads — so the flavor needed something cargo *does* track to move the fingerprint by, and that was `--cfg=telar_hot_reload` pushed into `RUSTFLAGS`. Rustflags are hashed into every unit in the graph, so alternating `cargo telar check` and `cargo telar dev` recompiled all four hundred dependencies each way to change which directory this function names. A feature is tracked too, and reaches only the crates that enable it.
+fn build_flavor() -> telar_project::BuildFlavor {
+    telar_project::BuildFlavor::new(cfg!(feature = "hot-reload"))
 }
 
 /// The `telar` version every artifact this macro wires must have been written against: its own.
@@ -450,7 +450,7 @@ const ARTIFACT_TELAR_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// How one expansion treats the package it compiles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Wiring {
-    flavour: telar_project::BuildFlavour,
+    flavor: telar_project::BuildFlavor,
     /// A `[telar] library` compiled for another package: wired read-only from the artifact it ships, whose advice is for whoever packages it.
     library_dependency: bool,
 }
@@ -460,17 +460,17 @@ impl Wiring {
     ///
     /// cargo sets `CARGO_PRIMARY_PACKAGE` when compiling a package the command selected — by `-p`, by `--workspace`, or as the package in the current directory or a default member — and leaves it unset for every dependency, including a workspace member pulled in by another one. A registry or git dependency is never selected short of naming it with `-p`, so a published library always reads as a dependency.
     ///
-    /// A dependency gets the Plain flavour whatever `hot-reload` asked for: features unify across the graph, so the application's `cargo telar dev` turns them on for every crate, and a published library ships the Plain artifact alone. Selected, a library is being developed and gets the flavour asked for, like any other package.
+    /// A dependency gets the Plain flavor whatever `hot-reload` asked for: features unify across the graph, so the application's `cargo telar dev` turns them on for every crate, and a published library ships the Plain artifact alone. Selected, a library is being developed and gets the flavor asked for, like any other package.
     ///
-    /// cargo does not hash `CARGO_PRIMARY_PACKAGE` into a unit, nor compare a proc macro's reads of it, so a workspace library compiled once selected and once as a dependency, with the same features, reuses whichever expansion ran first until one of its sources changes. Harmless: `cargo telar transpile` writes every flavour for a workspace member, and the features that let one flavour compile are the same in both builds.
-    fn decide(library: bool, primary: bool, requested: telar_project::BuildFlavour) -> Self {
+    /// cargo does not hash `CARGO_PRIMARY_PACKAGE` into a unit, nor compare a proc macro's reads of it, so a workspace library compiled once selected and once as a dependency, with the same features, reuses whichever expansion ran first until one of its sources changes. Harmless: `cargo telar transpile` writes every flavor for a workspace member, and the features that let one flavor compile are the same in both builds.
+    fn decide(library: bool, primary: bool, requested: telar_project::BuildFlavor) -> Self {
         let library_dependency = library && !primary;
-        let flavour = match library_dependency {
-            true => telar_project::BuildFlavour::Plain,
+        let flavor = match library_dependency {
+            true => telar_project::BuildFlavor::Plain,
             false => requested,
         };
         Self {
-            flavour,
+            flavor,
             library_dependency,
         }
     }
@@ -557,7 +557,7 @@ fn catalog_install(invocation: Invocation, module: &Ident) -> TokenStream2 {
     }
 }
 
-/// Installs the icon licence notice an expansion compiled in as the process's, from a constructor that runs as the binary holding it loads.
+/// Installs the icon license notice an expansion compiled in as the process's, from a constructor that runs as the binary holding it loads.
 ///
 /// The notice is text in the binary because a bundle cannot always carry a file beside it, and it is installed at load for the reason the catalog is: a unit test, a custom runner and each load of a hot-reload dylib all reach it without anyone passing it along, and the dylib's copy of the facade is the one its own `telar-icons` reads.
 fn icon_licenses_install(notice_path: &str) -> TokenStream2 {
@@ -575,7 +575,7 @@ struct TranspileOutput {
     include_stmts: TokenStream2,
     rerun_stmts: TokenStream2,
     preview_const_idents: Vec<TokenStream2>,
-    flavour: telar_project::BuildFlavour,
+    flavor: telar_project::BuildFlavor,
     /// The crates `[telar.previews] include` names, as Rust names them.
     previews_include: Vec<Ident>,
 }
@@ -610,8 +610,8 @@ fn wire_sources(
     if telar_project::find_rsx_files(src_dir).is_empty() {
         return Ok(Vec::new());
     }
-    let flavour = package.wiring.flavour;
-    let artifact = telar_project::read_build_index(&package.dir, flavour);
+    let flavor = package.wiring.flavor;
+    let artifact = telar_project::read_build_index(&package.dir, flavor);
     if let Some(index) = &artifact
         && index.answers_for(
             src_dir,
@@ -638,7 +638,7 @@ fn wire_sources(
     }
 
     // The reason the CLI recorded outranks both generic messages: it is the one thing the macro cannot work out for itself, and "re-run the command" is a loop when the command is what failed. Only while the source it names is unchanged — an edit since may have fixed it, and then the generic advice is true again.
-    if let Some(failure) = telar_project::read_build_failure(&package.dir, flavour)
+    if let Some(failure) = telar_project::read_build_failure(&package.dir, flavor)
         && failure.still_applies(src_dir)
     {
         let msg = format!(
@@ -749,7 +749,7 @@ fn transpile_project(
         manifest_dir,
         std::env::var("CARGO_PKG_NAME").unwrap_or_default(),
         std::env::var_os("CARGO_PRIMARY_PACKAGE").is_some(),
-        build_flavour(),
+        build_flavor(),
         invocation,
         theme_type_str,
     )
@@ -762,7 +762,7 @@ fn wire_package(
     manifest_dir: PathBuf,
     name: String,
     primary: bool,
-    requested: telar_project::BuildFlavour,
+    requested: telar_project::BuildFlavor,
     invocation: Invocation,
     theme_type_str: Option<&str>,
 ) -> Result<TranspileOutput, TokenStream2> {
@@ -777,16 +777,16 @@ fn wire_package(
     };
     let manifest_dir = &package.dir;
 
-    // A hot-reload build emits different code for the same `.rsx`, so it has its own output dir: sharing one has the two flavours — and the analyzer's live mirror, which always writes the plain one — overwrite each other on every build, leaving each cargo unit permanently stale.
-    let flavour = package.wiring.flavour;
-    let generated_dir = telar_project::generated_dir(manifest_dir, flavour);
+    // A hot-reload build emits different code for the same `.rsx`, so it has its own output dir: sharing one has the two flavors — and the analyzer's live mirror, which always writes the plain one — overwrite each other on every build, leaving each cargo unit permanently stale.
+    let flavor = package.wiring.flavor;
+    let generated_dir = telar_project::generated_dir(manifest_dir, flavor);
 
     let src_dir = manifest_dir.join("src");
     let assets =
         telar_project::AssetContext::load(manifest_dir, &manifest.telar, ARTIFACT_TELAR_VERSION);
 
     check_theme_agrees(&manifest.telar, theme_type_str)?;
-    // The same order `telar_transpiler::resolve_theme_type` answers in, because the editor's mirror and the golden harness read the key and this is the only other thing that decides what a `use_theme` resolves against. Dropping the argument in favour of the key has to mean the key, not no theme at all.
+    // The same order `telar_transpiler::resolve_theme_type` answers in, because the editor's mirror and the golden harness read the key and this is the only other thing that decides what a `use_theme` resolves against. Dropping the argument in favor of the key has to mean the key, not no theme at all.
     let declared_theme = telar_project::theme_type_in_config(&manifest.telar);
     let theme_type_str = declared_theme.as_deref().or(theme_type_str);
 
@@ -856,11 +856,11 @@ fn wire_package(
             &telar_project::ModuleTree::discover(
                 &src_dir,
                 &generated_dir,
-                flavour.site_file_name(),
+                flavor.site_file_name(),
                 manifest.telar.module_visibility(),
             ),
         )?;
-        let include_path = telar_project::site_include_path(flavour);
+        let include_path = telar_project::site_include_path(flavor);
         include_stmts.extend(quote! { include!(#include_path); });
     }
 
@@ -940,7 +940,7 @@ fn wire_package(
         include_stmts,
         rerun_stmts,
         preview_const_idents,
-        flavour,
+        flavor,
         previews_include: manifest
             .telar
             .previews
@@ -1034,7 +1034,7 @@ mod tests;
 
 /// The crate's `telar_all_previews`, listing its `.rsx` previews, inside `::telar::__previews!` so it exists exactly when the previews a crate writes in Rust do.
 ///
-/// It is defined in a hidden module and glob-imported where the macro is called, so a crate with Rust previews defines its own `telar_all_previews` beside the call, which shadows this one, and lists the `.rsx` previews in it through `telar_rsx_previews()`. Every flavour emits the consts it names behind the same gate, so a library compiled as a dependency lists its `.rsx` previews too.
+/// It is defined in a hidden module and glob-imported where the macro is called, so a crate with Rust previews defines its own `telar_all_previews` beside the call, which shadows this one, and lists the `.rsx` previews in it through `telar_rsx_previews()`. Every flavor emits the consts it names behind the same gate, so a library compiled as a dependency lists its `.rsx` previews too.
 fn previews_table(consts: &[TokenStream2]) -> TokenStream2 {
     quote! {
         ::telar::__previews! {

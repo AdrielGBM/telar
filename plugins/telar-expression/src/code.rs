@@ -6,7 +6,7 @@ use crate::{Pattern, Reference, Signature, Type};
 
 /// A failure a host's own code reports: from [`crate::Environment::reference`], [`crate::Resolver::read`] or a family's function.
 ///
-/// The crate cannot know what a host's sources or functions may fail with, so the host describes it: a `key` naming the entry in its own message catalogue, the `args` that entry interpolates, and the English `message` that [`fmt::Display`] and [`crate::render`] print. A host that does not localize passes only the message; one that does maps `key` and `args` to its catalogue and ignores `message`.
+/// The crate cannot know what a host's sources or functions may fail with, so the host describes it: a `key` naming the entry in its own message catalog, the `args` that entry interpolates, and the English `message` that [`fmt::Display`] and [`crate::render`] print. A host that does not localize passes only the message; one that does maps `key` and `args` to its catalog and ignores `message`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostError {
     pub key: String,
@@ -15,7 +15,7 @@ pub struct HostError {
 }
 
 impl HostError {
-    /// An error with no arguments: the key of the catalogue entry and its English wording.
+    /// An error with no arguments: the key of the catalog entry and its English wording.
     pub fn new(key: impl Into<String>, message: impl Into<String>) -> Self {
         Self {
             key: key.into(),
@@ -24,7 +24,7 @@ impl HostError {
         }
     }
 
-    /// This error with the next argument its catalogue entry interpolates.
+    /// This error with the next argument its catalog entry interpolates.
     pub fn arg(mut self, arg: impl fmt::Display) -> Self {
         self.args.push(arg.to_string());
         self
@@ -44,7 +44,7 @@ pub enum Found {
     Number,
     /// A text literal.
     Text,
-    /// A colour literal.
+    /// A color literal.
     Color,
     /// A bare name: a function, a constant or a keyword.
     Name(String),
@@ -61,7 +61,7 @@ impl fmt::Display for Found {
         match self {
             Found::Number => f.write_str("a number"),
             Found::Text => f.write_str("a text"),
-            Found::Color => f.write_str("a colour"),
+            Found::Color => f.write_str("a color"),
             Found::Name(name) => write!(f, "`{name}`"),
             Found::Reference(dotted) => write!(f, "`${dotted}`"),
             Found::Symbol(symbol) => write!(f, "`{symbol}`"),
@@ -128,7 +128,7 @@ impl fmt::Display for ValueKind {
             ValueKind::Number => "a number",
             ValueKind::Text => "a text",
             ValueKind::Bool => "a bool",
-            ValueKind::Color => "a colour",
+            ValueKind::Color => "a color",
             ValueKind::List => "a list",
         })
     }
@@ -136,9 +136,9 @@ impl fmt::Display for ValueKind {
 
 /// What went wrong with an expression, with the values the English wording is built from.
 ///
-/// Every variant's fields are public, and each is a plain value or implements [`fmt::Display`] ([`Type`], [`Pattern`], [`Signature`], [`Reference`]), so a host maps [`ErrorCode::key`] and the fields to an entry in its own catalogue. [`fmt::Display`] is the English wording, for hosts that do not localize.
+/// Every variant's fields are public, and each is a plain value or implements [`fmt::Display`] ([`Type`], [`Pattern`], [`Signature`], [`Reference`]), so a host maps [`ErrorCode::key`] and the fields to an entry in its own catalog. [`fmt::Display`] is the English wording, for hosts that do not localize.
 ///
-/// The enum is `#[non_exhaustive]`: a later version may report a new failure, and a host's catalogue falls back to the English text for a key it does not know.
+/// The enum is `#[non_exhaustive]`: a later version may report a new failure, and a host's catalog falls back to the English text for a key it does not know.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ErrorCode {
@@ -152,7 +152,7 @@ pub enum ErrorCode {
     UnclosedText { quote: char },
     /// A backslash followed by something that is not an escape.
     UnknownEscape,
-    /// A `#` literal that is not a colour.
+    /// A `#` literal that is not a color.
     InvalidColor { written: String },
     /// `=`, `&` or `|` alone, with the operator that was probably meant.
     LoneOperator {
@@ -277,7 +277,7 @@ pub enum ErrorCode {
 }
 
 impl ErrorCode {
-    /// The stable snake_case id of this failure, for a catalogue's key. For [`ErrorCode::Host`] it is `"host"`: the host's own id is in [`HostError::key`].
+    /// The stable snake_case id of this failure, for a catalog's key. For [`ErrorCode::Host`] it is `"host"`: the host's own id is in [`HostError::key`].
     pub fn key(&self) -> &'static str {
         match self {
             ErrorCode::InvalidNumber { .. } => "invalid_number",
@@ -350,7 +350,7 @@ impl fmt::Display for ErrorCode {
             }
             ErrorCode::InvalidColor { written } => write!(
                 f,
-                "`{written}` is not a colour; write #rgb, #rgba, #rrggbb or #rrggbbaa"
+                "`{written}` is not a color; write #rgb, #rgba, #rrggbb or #rrggbbaa"
             ),
             ErrorCode::LoneOperator { found, suggestion } => {
                 let how = if *found == '=' { "compare with" } else { "write" };

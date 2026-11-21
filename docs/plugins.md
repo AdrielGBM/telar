@@ -62,7 +62,7 @@ here than for a Rust crate: a library ships the code `.rsx` transpiled to, and t
 
 A component is a props struct and a function. The struct derives `Props`, which gives it a builder
 (`ButtonProps::props().label("Save").build()`), and the function takes it and returns a
-layout item. Nested content is a prop too, `pub children: Children`, declared only by a component that takes children. This is a pill in the spirit of the catalogue's [`tag`](../plugins/telar-components/src/display/tag/tag.rsx), fully rounded at whatever size it is laid out:
+layout item. Nested content is a prop too, `pub children: Children`, declared only by a component that takes children. This is a pill in the spirit of the catalog's [`tag`](../plugins/telar-components/src/display/tag/tag.rsx), fully rounded at whatever size it is laid out:
 
 ```rust
 use telar::{
@@ -208,7 +208,7 @@ call nests something to turn.
 
 ### Painting a box from a look
 
-A component whose colours are worked out from one value, a tone in a variant, a toggle's state, says how in one type
+A component whose colors are worked out from one value, a tone in a variant, a toggle's state, says how in one type
 and paints its boxes from it with `look:`, instead of writing each paint attribute and handing each the ink around.
 The type implements `telar::Look`, whose methods take `around`, the ink of the text around the box, and answer the
 fill, the frame, the ink of what the box holds, and the fill hovered and pressed; each has a default that paints
@@ -276,7 +276,7 @@ Rust, `telar::place_item(item.layout_node(), |s| …)` places an item the same w
 A plugin cannot name the application's theme type, so it reads the shared vocabulary instead:
 `telar::use_theme_tokens()` returns the installed `ThemeTokens`, whose methods (`primary()`, `on_primary()`,
 `surface()`, `border()`, `muted()`, `radius()`, `spacing()`, …) every theme answers, with built-in defaults for
-the ones it leaves out. Read it inside a reactive closure, as `pill` does, so a theme switch re-colours the
+the ones it leaves out. Read it inside a reactive closure, as `pill` does, so a theme switch re-colors the
 component. The vocabulary is closed; a token only one plugin needs is that plugin's own, below.
 
 ### Plugin-specific tokens
@@ -319,11 +319,11 @@ per type. The rules:
   so the plugin works in an application that has never heard of it.
 - **One theme, not a merge.** The value comes from the theme in force, resolved exactly like
   `use_theme_tokens()`: the nearest `theme:`/`ScopedTheme` provider, else the global theme. A nested theme that
-  supplies no `K` gives `K::default()`, not the outer theme's `K`, so a component never draws one theme's colours
+  supplies no `K` gives `K::default()`, not the outer theme's `K`, so a component never draws one theme's colors
   with another's metrics.
 - **Reactive.** The read subscribes the caller like `use_theme_tokens()`: a mode switch, `set_theme`, or a
   provider's `set` re-runs it. Read it inside the closure that builds the style.
-- **Hot reload.** Extension values are not serialised: they belong to the theme value, and the incoming library's
+- **Hot reload.** Extension values are not serialized: they belong to the theme value, and the incoming library's
   `setup` re-installs that theme (and the restored mode re-applies its variant), extensions included.
 
 A library's `.rsx` has no syntax for an extension: `$theme.x` stays the shared vocabulary. A `.rsx` library that
@@ -386,7 +386,7 @@ catalog is used as it stands.
 application that wires its own runner from several `rsx_modules!` crates that each bake a catalog names the
 one it means with it too.
 
-The notice of the icons the application baked travels the same way. `telar::app!` and `telar::rsx_modules!` compile `.telar/ICONS-LICENSES.txt` into an application crate, when the bake wrote one, and install it from a load-time constructor into the facade, so `telar_icons::licenses()` returns it on every platform, in a test and in each load of a hot-reload dylib, whose own copy of the facade it is installed into. It lists the icons of the `[telar] library` crates the application is built with too, and a library never installs one of its own. An application shows it in an "Open source licences" screen (see [`telar-icons`](../plugins/telar-icons#in-the-app)).
+The notice of the icons the application baked travels the same way. `telar::app!` and `telar::rsx_modules!` compile `.telar/ICONS-LICENSES.txt` into an application crate, when the bake wrote one, and install it from a load-time constructor into the facade, so `telar_icons::licenses()` returns it on every platform, in a test and in each load of a hot-reload dylib, whose own copy of the facade it is installed into. It lists the icons of the `[telar] library` crates the application is built with too, and a library never installs one of its own. An application shows it in an "Open source licenses" screen (see [`telar-icons`](../plugins/telar-icons#in-the-app)).
 
 ### A prop that names a baked asset
 
@@ -462,8 +462,8 @@ it, or there is an application's. What it declares is all it is transpiled again
   from the package's own `locales/` directory.
 - **Assets**: `svg src:"mark.svg"` is baked into the artifact like an application's, and so is an
   `icon name:"set:name"` resolved through the library's own `[telar.icons]`. A library that bakes icons also ships
-  `.telar/icons-library.json`, the record of those icons and the sets and licences they come from: an application
-  built with it merges the record into the licence notice it ships, judged against its own
+  `.telar/icons-library.json`, the record of those icons and the sets and licenses they come from: an application
+  built with it merges the record into the license notice it ships, judged against its own
   `[telar.icons.licenses]` (see [`telar-icons`](../plugins/telar-icons#icons-from-libraries)).
 - **Components** are reached by path, as in an application. Re-export them from `lib.rs` so a consumer's
   `prelude` glob sees them:
@@ -528,7 +528,7 @@ When a library is among what they ship, both transpile and bake first, then chec
 carries the whole artifact and that the artifact answers for the sources on disk. Cargo leaves every
 dot-directory out of a package unless `include` names it, and `.telar/` is one, so a library on cargo's defaults publishes a crate no build can compile. The `include`
 list is the exact one `cargo telar new --lib` writes: `telar.toml`, `src/**` minus the module trees of the
-hot-reload flavour, and the Plain flavour's generated directory, index, baked catalog, baked
+hot-reload flavor, and the Plain flavor's generated directory, index, baked catalog, baked
 assets and icon record under `.telar/`. The icon record also has to answer for the icons the artifact baked. `package --check` names what to add when the list falls behind. `telar_project::library_include()` is where the list is defined.
 
 Cargo refuses a package with uncommitted files, and the gitignored `.telar/` is exactly that, so `package` and
@@ -547,7 +547,7 @@ consumer.
 ### What the macro does, and does not do
 
 `telar::rsx_modules!()` wires what `cargo telar transpile` produced and **never writes**, in any mode. The CLI
-owns the module tree: it writes every flavour, the tree with relative `#[path]`s and all cleanup, and the macro
+owns the module tree: it writes every flavor, the tree with relative `#[path]`s and all cleanup, and the macro
 refuses an artifact or module tree that disagrees with `src/`. So adding, moving or removing a hand-written
 `.rs` module needs `cargo telar transpile` before the next build (`cargo telar check`, `dev`, `build` and `test`
 run it for you); a plain `cargo build` is refused with a message naming the command.
@@ -580,13 +580,13 @@ package. See [docs/previews.md](previews.md) for writing previews.
 
 ### The `CARGO_PRIMARY_PACKAGE` caveat
 
-A library compiled as a dependency always gets the Plain flavour, whatever `hot-reload` asked for, because
+A library compiled as a dependency always gets the Plain flavor, whatever `hot-reload` asked for, because
 that is the only artifact a published library carries. Cargo sets `CARGO_PRIMARY_PACKAGE` for the
 package the command selected (`-p`, `--workspace`, the current directory or a default member) and leaves it
 unset for every dependency, including a workspace member that another member pulls in; that is how the macro
 tells the two apart. Cargo does not fingerprint that variable, so a workspace library built once selected and
 once as a dependency, with the same features, keeps whichever expansion ran first until one of its sources
-changes. `cargo telar transpile` writes every flavour for a workspace member, so the practical effect is a
+changes. `cargo telar transpile` writes every flavor for a workspace member, so the practical effect is a
 stale build to clear by editing a source, not a wrong one.
 
 ## Hot reload: what a plugin must not leave behind
@@ -636,7 +636,7 @@ that dylib, so these rules follow from the old copy being unmapped (`dlclose`):
 - Depends on `telar` by that name, at the exact version it is released with; documented as such.
 - Components re-exported from `lib.rs` with their `Props` types; the crate docs show the `prelude` line.
 - A `style` prop run through `amend_surface` on the principal surface, where there is one.
-- Colours, radii and spacing from `use_theme_tokens()`, read in a reactive closure; tokens only this plugin
+- Colors, radii and spacing from `use_theme_tokens()`, read in a reactive closure; tokens only this plugin
   needs from `use_theme_extension::<K>()`, with `K::default()` as the built-in answers.
 - Strings through `translate_with_override` (or `t!` in a library) under the crate name.
 - Thread-locals through `telar::dropless_thread_local!`, none with a destructor; no stored `&'static Catalog`.

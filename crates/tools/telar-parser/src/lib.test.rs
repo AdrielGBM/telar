@@ -61,11 +61,11 @@ fn parses_logic_zone_verbatim() {
 fn closure_attribute_requires_parenthesized_form() {
     // The colon form ran to end of line and swallowed the attributes after it, so it is rejected outright.
     let err = parse("[view]\nbtn \"x\" on_press:|| f() foo:bar\n").unwrap_err();
-    assert!(err.message.contains("parenthesise it"), "{}", err.message);
+    assert!(err.message.contains("parenthesize it"), "{}", err.message);
     // The parenthesized form is delimited, so a trailing attribute can follow it on the same line.
     assert!(
         parse("[view]\nbtn \"x\" on_press:(|| f()) foo:bar\n").is_ok(),
-        "a parenthesised closure is delimited, so an attribute may follow it"
+        "a parenthesized closure is delimited, so an attribute may follow it"
     );
 }
 
@@ -524,11 +524,11 @@ fn view_attribute_bad_hex_errors_but_valid_passes() {
     );
     assert!(
         parse("[view]\nbox shadow_color:#00000040\n").is_ok(),
-        "eight hex digits are a colour with alpha"
+        "eight hex digits are a color with alpha"
     );
     assert!(
         parse("[view]\ntext a11y_label:\"#hashtag\"\n").is_ok(),
-        "a # inside a string is text, not a colour"
+        "a # inside a string is text, not a color"
     );
 }
 
@@ -560,7 +560,7 @@ fn invalid_hex_errors_but_valid_hex_parses() {
             "expected reject of {bad}"
         );
     }
-    // `#abcd` is the four-digit form `Color::from_hex` has always accepted at runtime; rejecting it here made a legal colour a parse error.
+    // `#abcd` is the four-digit form `Color::from_hex` has always accepted at runtime; rejecting it here made a legal color a parse error.
     for good in ["#abc", "#abcd", "#3d78fa", "#3d78fa80"] {
         let src = format!("[style]\n@card\n    fill: {good}\n[view]\ncol\n");
         assert!(parse(&src).is_ok(), "expected accept of {good}");

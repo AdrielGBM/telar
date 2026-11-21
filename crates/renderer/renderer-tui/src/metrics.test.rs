@@ -142,8 +142,8 @@ fn a_terminal_draws_hebrew_in_the_order_it_is_written() {
 
 #[test]
 fn laid_lines_are_placed_as_the_painter_aligns_them_and_a_final_break_opens_a_line() {
-    let centred = style().with_text_align(TextAlign::Center);
-    let lines = metrics().laid_lines("ab\n", None, 10.0 * 8.0, &centred);
+    let centered = style().with_text_align(TextAlign::Center);
+    let lines = metrics().laid_lines("ab\n", None, 10.0 * 8.0, &centered);
     let ranges: Vec<_> = lines.iter().map(|line| line.range.clone()).collect();
     assert_eq!(ranges, vec![0..2, 3..3]);
     assert_eq!(lines[0].start_x, 4.0 * 8.0);

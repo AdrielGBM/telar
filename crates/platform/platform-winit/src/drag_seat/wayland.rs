@@ -582,7 +582,7 @@ impl Dispatch<WlDataSource, ()> for State {
                 let action = outgoing.action.unwrap_or(DropAction::Copy);
                 state.end_outgoing(DragOutcome::Dropped(action));
             }
-            wl_data_source::Event::Cancelled => state.end_outgoing(DragOutcome::Cancelled),
+            wl_data_source::Event::Cancelled => state.end_outgoing(DragOutcome::Canceled),
             _ => {}
         }
     }

@@ -1,6 +1,6 @@
 //! The top bar, which is also the title bar of a window the workshop frames itself: the sidebar's opener, the "Telar Workshop" label and the preview settings at the start, the trigger of the command palette in the middle, and the view switch, then the window's own controls, at the end.
 //!
-//! The trigger is centred on the window rather than between its neighbours: the two ends split the rest of the bar evenly whatever each holds. A window too narrow for that sets it between the two groups instead, as far from one as from the other, rather than letting the group that needs more push it towards the other and leave a gap on one side only.
+//! The trigger is centered on the window rather than between its neighbors: the two ends split the rest of the bar evenly whatever each holds. A window too narrow for that sets it between the two groups instead, as far from one as from the other, rather than letting the group that needs more push it toward the other and leave a gap on one side only.
 
 telar::rsx_modules!();
 
@@ -62,7 +62,7 @@ pub(crate) fn top_bar(
     let start = start(state)?;
     let end = end(state, keymap, &project, placement, frame)?;
     let laid_out = signal(None::<RwSignal<Rect>>);
-    let centred = centring(start.layout_node(), end.layout_node(), laid_out);
+    let centered = centering(start.layout_node(), end.layout_node(), laid_out);
     let bar = StyledContainer::new(
         LayoutStyle::row()
             .align_items(AlignItems::CENTER)
@@ -72,9 +72,9 @@ pub(crate) fn top_bar(
             .gap(GAP),
         |_| RectStyle::default(),
         vec![
-            side(start, JustifyContent::START, centred)?,
-            middle(keymap, &project, placement, centred)?,
-            side(end, JustifyContent::END, centred)?,
+            side(start, JustifyContent::START, centered)?,
+            middle(keymap, &project, placement, centered)?,
+            side(end, JustifyContent::END, centered)?,
         ],
     )?
     .role(Role::Banner);
@@ -91,8 +91,8 @@ pub(crate) fn top_bar(
     }))
 }
 
-/// Whether the bar centres the palette's field on itself: only while the wider of its two groups still fits in an even share of what the field leaves.
-fn centring(start: NodeId, end: NodeId, bar: RwSignal<Option<RwSignal<Rect>>>) -> Memo<bool> {
+/// Whether the bar centers the palette's field on itself: only while the wider of its two groups still fits in an even share of what the field leaves.
+fn centering(start: NodeId, end: NodeId, bar: RwSignal<Option<RwSignal<Rect>>>) -> Memo<bool> {
     let start = track_layout(start).expect("the start group is laid out");
     let end = track_layout(end).expect("the end group is laid out");
     memo(move || {
@@ -105,17 +105,17 @@ fn centring(start: NodeId, end: NodeId, bar: RwSignal<Option<RwSignal<Rect>>>) -
     })
 }
 
-/// Either end of the bar, holding `group`. While the field is centred both ends take the same share of what it leaves; otherwise each is as wide as its group, and the field stands between them.
+/// Either end of the bar, holding `group`. While the field is centered both ends take the same share of what it leaves; otherwise each is as wide as its group, and the field stands between them.
 fn side(
     group: Box<dyn LayoutItem>,
     justify: JustifyContent,
-    centred: Memo<bool>,
+    centered: Memo<bool>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let style = move || {
         let side = LayoutStyle::row()
             .align_items(AlignItems::CENTER)
             .justify_content(justify);
-        match centred.get() {
+        match centered.get() {
             true => side.flex_grow(1.0).flex_shrink(1.0).flex_basis(0.0),
             false => side.flex_shrink(0.0),
         }
@@ -209,12 +209,12 @@ fn sidebar_opener(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutEr
     )
 }
 
-/// The palette's field in the middle of the bar, while the bar has room for one: as wide as the field while the field is centred, and the whole room between the groups, the field in the middle of it, while it is not.
+/// The palette's field in the middle of the bar, while the bar has room for one: as wide as the field while the field is centered, and the whole room between the groups, the field in the middle of it, while it is not.
 fn middle(
     keymap: &Keymap,
     project: &Rc<dyn Fn() -> String>,
     placement: Memo<FindPlacement>,
-    centred: Memo<bool>,
+    centered: Memo<bool>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let keymap = keymap.clone();
     let project = Rc::clone(project);
@@ -224,7 +224,7 @@ fn middle(
             .justify_content(JustifyContent::CENTER)
             .flex_shrink(1.0)
             .min_width(0.0);
-        match centred.get() {
+        match centered.get() {
             true => middle,
             false => middle.flex_grow(1.0).flex_basis(0.0),
         }

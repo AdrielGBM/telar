@@ -137,7 +137,7 @@ impl ThemeTokens for PaleError {
     }
 }
 
-/// The message and the required mark are read at 4.5:1 on the surface in either mode, even where the theme's error colour alone would not be.
+/// The message and the required mark are read at 4.5:1 on the surface in either mode, even where the theme's error color alone would not be.
 #[test]
 fn the_error_and_its_mark_read_at_body_contrast_in_either_mode() {
     for scheme in [ColorScheme::Light, ColorScheme::Dark] {
@@ -168,9 +168,9 @@ fn the_error_and_its_mark_read_at_body_contrast_in_either_mode() {
     }
 }
 
-/// The box itself shows which field the message is about, in the same colour as the message.
+/// The box itself shows which field the message is about, in the same color as the message.
 #[test]
-fn the_frame_of_a_field_with_an_error_takes_the_error_colour() {
+fn the_frame_of_a_field_with_an_error_takes_the_error_color() {
     let frames = |tree: &ComponentList| -> Vec<Color> {
         tree.commands()
             .iter()

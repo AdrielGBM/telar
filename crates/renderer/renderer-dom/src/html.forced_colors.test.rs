@@ -38,7 +38,7 @@ fn alone(element: Element) -> Vec<DrawCommand> {
 }
 
 #[test]
-fn colour_content_opts_out_of_forced_colors_and_other_boxes_do_not() {
+fn color_content_opts_out_of_forced_colors_and_other_boxes_do_not() {
     let swatch = alone(plain_element().with_forced_colors(ForcedColors::Keep));
     let markup = prerender(&swatch, None).markup;
     assert!(
@@ -50,7 +50,7 @@ fn colour_content_opts_out_of_forced_colors_and_other_boxes_do_not() {
 }
 
 #[test]
-fn a_picture_keeps_its_colours_without_being_told_to() {
+fn a_picture_keeps_its_colors_without_being_told_to() {
     let linked = ImageData::linked("a.png", 20, 20, &[]);
     let picture = Picture {
         source: linked.linked_source().expect("a linked picture").clone(),
@@ -66,7 +66,7 @@ fn a_picture_keeps_its_colours_without_being_told_to() {
     );
 }
 
-fn labelled_box(style: RectStyle) -> Vec<DrawCommand> {
+fn labeled_box(style: RectStyle) -> Vec<DrawCommand> {
     let rect = Rect::new(0.0, 0.0, 100.0, 40.0);
     vec![
         DrawCommand::PushElement {
@@ -95,7 +95,7 @@ fn labelled_box(style: RectStyle) -> Vec<DrawCommand> {
 fn a_one_sided_frame_leaves_the_content_box_of_the_element_unchanged() {
     let framed =
         RectStyle::default().with_border(Border::per_side(Color::BLACK, 0.0, 0.0, 2.0, 0.0));
-    let markup = prerender(&labelled_box(framed), None).markup;
+    let markup = prerender(&labeled_box(framed), None).markup;
     let owner = style_of(&markup, 1);
     assert!(
         !owner.contains("border"),

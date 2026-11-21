@@ -1,6 +1,6 @@
 //! The pieces a list-shaped control is made of — [`item`], [`separator`], [`group`] — and the [`ListContext`] their parent provides so they can be written as siblings instead of passed in as data.
 //!
-//! This is the compound-component half of the catalogue: the parent publishes a context, and each piece reads it, so a row can be disabled, carry a shortcut or show a tick while still being written in markup. The piece is an ordinary component with ordinary props, and `disabled:$x` on a row means what it means on any other widget. See [`Children`] for why a row is not built before the menu it belongs to exists, though a child is an argument.
+//! This is the compound-component half of the catalog: the parent publishes a context, and each piece reads it, so a row can be disabled, carry a shortcut or show a tick while still being written in markup. The piece is an ordinary component with ordinary props, and `disabled:$x` on a row means what it means on any other widget. See [`Children`] for why a row is not built before the menu it belongs to exists, though a child is an argument.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -17,7 +17,7 @@ use crate::shared::type_ahead::TypeAhead;
 use crate::shared::{self, shown_chord};
 use telar::ControlSize;
 
-/// A row's hint and a group's heading, as shares of the label they sit with, at the alpha that makes them read as secondary without becoming a second colour a theme has to answer for.
+/// A row's hint and a group's heading, as shares of the label they sit with, at the alpha that makes them read as secondary without becoming a second color a theme has to answer for.
 const HINT_RATIO: f32 = 0.9;
 const HEADING_RATIO: f32 = 0.85;
 
@@ -59,7 +59,7 @@ pub(crate) struct RowLook {
     pub(crate) label: Option<Color>,
     /// A hint, and a disabled row's label. `None` fades the ink a hint trails, and leaves a disabled label as it is.
     pub(crate) faint: Option<Color>,
-    /// Behind the row under the pointer or the keyboard. `None` is the theme's hover wash, tinted with the list's colour.
+    /// Behind the row under the pointer or the keyboard. `None` is the theme's hover wash, tinted with the list's color.
     pub(crate) highlight: Option<Color>,
 }
 
@@ -232,7 +232,7 @@ impl ListContext {
     /// Drops the row registry ahead of a rebuild. The panel is remade on every open, and rows that accumulated across opens would leave the keyboard walking through positions that no longer exist.
     pub(crate) fn begin(&self) {
         self.0.rows.borrow_mut().clear();
-        // A fresh open is a fresh search: a query left over from the last one would make the first keystroke land somewhere the user never typed towards.
+        // A fresh open is a fresh search: a query left over from the last one would make the first keystroke land somewhere the user never typed toward.
         *self.0.search.borrow_mut() = TypeAhead::default();
         self.0.ticked.set_if_changed(false);
     }
@@ -385,7 +385,7 @@ pub struct ItemProps {
     /// How large the row is drawn: its height, padding, tick, switch and text, as [`ControlSize`] works them out. Written on each row, as the list it is in is sized where that is written: a list's rows are sized by whoever writes them.
     #[props(default)]
     pub size: ControlSize,
-    /// Greys the row, takes it out of the keyboard's path, and stops it committing anything.
+    /// Grays the row, takes it out of the keyboard's path, and stops it committing anything.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
     /// Draws a tick on the row — for a menu of toggles, where the row is a *state* rather than an action.
@@ -612,7 +612,7 @@ pub(crate) fn tick_column(
     Ok(box_item(column))
 }
 
-/// A row's label at the row's `size`, taking the room the row has: in a menu, in its tokens' colour, and faint while the row is disabled.
+/// A row's label at the row's `size`, taking the room the row has: in a menu, in its tokens' color, and faint while the row is disabled.
 pub(crate) fn label_text(
     size: ControlSize,
     label: Reactive<String>,

@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::{PackageError, PackageOptions, transpile_package, write_package};
-use telar_project::{BuildFlavour, generated_dir};
+use telar_project::{BuildFlavor, generated_dir};
 
 fn package(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("telar_project_{name}_{}", std::process::id()));
@@ -10,14 +10,14 @@ fn package(name: &str) -> PathBuf {
     root
 }
 
-fn options(src_dir: &std::path::Path, flavour: BuildFlavour) -> PackageOptions<'_> {
+fn options(src_dir: &std::path::Path, flavor: BuildFlavor) -> PackageOptions<'_> {
     PackageOptions {
         src_dir,
         theme_type: None,
         assets: None,
         prelude: &[],
         library: false,
-        flavour,
+        flavor,
     }
 }
 
@@ -30,7 +30,7 @@ fn output_paths_mirror_the_source_tree() {
     std::fs::write(root.join("src/features/home.rsx"), "[view]\ntext \"b\"\n").unwrap();
 
     let src_dir = root.join("src");
-    let files = transpile_package(&options(&src_dir, BuildFlavour::Plain)).unwrap();
+    let files = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap();
 
     let outs: Vec<_> = files.iter().map(|f| f.rel_out.clone()).collect();
     assert!(outs.contains(&PathBuf::from("home.rs")), "{outs:?}");
@@ -42,10 +42,10 @@ fn output_paths_mirror_the_source_tree() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// The flavour is what the caller passed, not what the environment happened to hold: the same source transpiled twice differs only because the two asked for different things.
+/// The flavor is what the caller passed, not what the environment happened to hold: the same source transpiled twice differs only because the two asked for different things.
 #[test]
-fn the_hot_flavour_keys_signals_and_the_plain_one_does_not() {
-    let root = package("flavour");
+fn the_hot_flavor_keys_signals_and_the_plain_one_does_not() {
+    let root = package("flavor");
     std::fs::write(
         root.join("src/counter.rsx"),
         "[logic]\nlet count = signal(0);\n\n[view]\ntext \"{$count}\"\n",
@@ -53,8 +53,8 @@ fn the_hot_flavour_keys_signals_and_the_plain_one_does_not() {
     .unwrap();
 
     let src_dir = root.join("src");
-    let plain = transpile_package(&options(&src_dir, BuildFlavour::Plain)).unwrap();
-    let hot = transpile_package(&options(&src_dir, BuildFlavour::Hot)).unwrap();
+    let plain = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap();
+    let hot = transpile_package(&options(&src_dir, BuildFlavor::Hot)).unwrap();
 
     assert!(
         !plain[0].source.rust_code.contains("hot_signal_auto!"),
@@ -70,16 +70,16 @@ fn the_hot_flavour_keys_signals_and_the_plain_one_does_not() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// The two flavours are different Rust for one source, so they cannot share a directory.
+/// The two flavors are different Rust for one source, so they cannot share a directory.
 #[test]
-fn each_flavour_writes_its_own_directory() {
+fn each_flavor_writes_its_own_directory() {
     let root = package("dirs");
     assert_eq!(
-        generated_dir(&root, BuildFlavour::Plain),
+        generated_dir(&root, BuildFlavor::Plain),
         root.join(".telar").join("build")
     );
     assert_eq!(
-        generated_dir(&root, BuildFlavour::Hot),
+        generated_dir(&root, BuildFlavor::Hot),
         root.join(".telar").join("build-hot")
     );
     let _ = std::fs::remove_dir_all(&root);
@@ -96,7 +96,7 @@ fn a_parse_error_names_the_file_it_came_from() {
     .unwrap();
 
     let src_dir = root.join("src");
-    let err = transpile_package(&options(&src_dir, BuildFlavour::Plain)).unwrap_err();
+    let err = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap_err();
 
     assert!(matches!(err, PackageError::Parse { .. }), "{err:?}");
     assert!(err.to_string().contains("broken.rsx"), "{err}");
@@ -111,8 +111,8 @@ fn writing_reports_what_it_wrote() {
     std::fs::write(root.join("src/home.rsx"), "[view]\ntext \"a\"\n").unwrap();
 
     let src_dir = root.join("src");
-    let files = transpile_package(&options(&src_dir, BuildFlavour::Plain)).unwrap();
-    let out_dir = generated_dir(&root, BuildFlavour::Plain);
+    let files = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap();
+    let out_dir = generated_dir(&root, BuildFlavor::Plain);
     let written = write_package(&files, &out_dir).unwrap();
 
     assert_eq!(written, [out_dir.join("home.rs")].into_iter().collect());
@@ -125,9 +125,9 @@ fn writing_reports_what_it_wrote() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// A dependency is always compiled from its Plain artifact, so a flavour that left previews out would keep a library's previews from every application that lists it. Every flavour emits them, and `::telar::__previews!` is what keeps them out of a build that does not ask: the component stays outside the gate, every preview item inside it.
+/// A dependency is always compiled from its Plain artifact, so a flavor that left previews out would keep a library's previews from every application that lists it. Every flavor emits them, and `::telar::__previews!` is what keeps them out of a build that does not ask: the component stays outside the gate, every preview item inside it.
 #[test]
-fn every_flavour_emits_its_previews_behind_the_gate() {
+fn every_flavor_emits_its_previews_behind_the_gate() {
     let root = package("gated_previews");
     let src = root.join("src");
     std::fs::write(
@@ -136,22 +136,22 @@ fn every_flavour_emits_its_previews_behind_the_gate() {
     )
     .unwrap();
 
-    for flavour in BuildFlavour::ALL {
-        let files = transpile_package(&options(&src, flavour)).unwrap();
+    for flavor in BuildFlavor::ALL {
+        let files = transpile_package(&options(&src, flavor)).unwrap();
         let code = &files[0].source.rust_code;
-        assert_eq!(files[0].source.preview_names, ["Default"], "{flavour:?}");
+        assert_eq!(files[0].source.preview_names, ["Default"], "{flavor:?}");
         let (component, gated) = code
             .split_once("::telar::__previews! {\n")
-            .unwrap_or_else(|| panic!("{flavour:?} gates its previews:\n{code}"));
-        assert!(component.contains("pub fn card("), "{flavour:?}:\n{code}");
-        assert!(!component.contains("preview"), "{flavour:?}:\n{code}");
+            .unwrap_or_else(|| panic!("{flavor:?} gates its previews:\n{code}"));
+        assert!(component.contains("pub fn card("), "{flavor:?}:\n{code}");
+        assert!(!component.contains("preview"), "{flavor:?}:\n{code}");
         assert!(
             gated.contains("pub fn card_preview_0("),
-            "{flavour:?}:\n{code}"
+            "{flavor:?}:\n{code}"
         );
         assert!(
             gated.contains("pub const CARD_PREVIEW_ENTRIES"),
-            "{flavour:?}:\n{code}"
+            "{flavor:?}:\n{code}"
         );
     }
 
@@ -168,7 +168,7 @@ fn a_refused_source_is_named_with_its_file_and_line() {
     std::fs::write(root.join("src/broken.rsx"), BROKEN_VIEW).unwrap();
 
     let src_dir = root.join("src");
-    let error = transpile_package(&options(&src_dir, BuildFlavour::Plain)).unwrap_err();
+    let error = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap_err();
 
     let message = error.to_string();
     assert!(
@@ -190,7 +190,7 @@ fn a_failure_record_holds_only_while_its_source_is_unchanged() {
     std::fs::write(root.join("src/broken.rsx"), BROKEN_VIEW).unwrap();
     let src_dir = root.join("src");
 
-    let error = transpile_package(&options(&src_dir, BuildFlavour::Plain)).unwrap_err();
+    let error = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap_err();
     let failure = error.to_build_failure(&src_dir);
     assert_eq!(
         failure.source.as_ref().map(|source| source.path.as_str()),
@@ -231,19 +231,19 @@ fn a_recorded_failure_is_forgotten_when_cleared() {
         }),
         message: "boom".to_string(),
     };
-    telar_project::write_build_failure(&root, BuildFlavour::Plain, &failure).unwrap();
+    telar_project::write_build_failure(&root, BuildFlavor::Plain, &failure).unwrap();
     assert_eq!(
-        telar_project::read_build_failure(&root, BuildFlavour::Plain),
+        telar_project::read_build_failure(&root, BuildFlavor::Plain),
         Some(failure)
     );
     assert_eq!(
-        telar_project::read_build_failure(&root, BuildFlavour::Hot),
+        telar_project::read_build_failure(&root, BuildFlavor::Hot),
         None
     );
 
-    telar_project::clear_build_failure(&root, BuildFlavour::Plain);
+    telar_project::clear_build_failure(&root, BuildFlavor::Plain);
     assert_eq!(
-        telar_project::read_build_failure(&root, BuildFlavour::Plain),
+        telar_project::read_build_failure(&root, BuildFlavor::Plain),
         None
     );
 
@@ -267,7 +267,7 @@ fn the_prelude_is_imported_between_telar_and_the_crate() {
     let files = transpile_package(&PackageOptions {
         prelude: &prelude,
         library: false,
-        ..options(&src_dir, BuildFlavour::Plain)
+        ..options(&src_dir, BuildFlavor::Plain)
     })
     .unwrap();
     let code = &files[0].source.rust_code;
@@ -304,7 +304,7 @@ fn a_buffer_transpiles_as_the_saved_file_would() {
     let options = PackageOptions {
         prelude: &prelude,
         library: false,
-        ..options(&src_dir, BuildFlavour::Plain)
+        ..options(&src_dir, BuildFlavor::Plain)
     };
 
     let walked = transpile_package(&options).unwrap();
@@ -327,7 +327,7 @@ fn a_preview_file_emits_the_previews_of_the_component_beside_it() {
     )
     .unwrap();
 
-    let files = transpile_package(&options(&src, BuildFlavour::Plain)).unwrap();
+    let files = transpile_package(&options(&src, BuildFlavor::Plain)).unwrap();
     let previews = files
         .iter()
         .find(|file| file.rel_out == std::path::Path::new("card.preview.rs"))
@@ -368,7 +368,7 @@ fn a_preview_file_emits_the_previews_of_the_component_beside_it() {
     );
 
     std::fs::write(src.join("card.preview.rsx"), "[view]\ncol\n").unwrap();
-    let error = transpile_package(&options(&src, BuildFlavour::Plain)).unwrap_err();
+    let error = transpile_package(&options(&src, BuildFlavor::Plain)).unwrap_err();
     assert!(error.to_string().contains("no `[view]`"), "{error}");
 
     let _ = std::fs::remove_dir_all(&root);
@@ -388,7 +388,7 @@ fn an_imported_class_styles_the_importer() {
     std::fs::write(root.join("src/panels/row.rsx"), row).unwrap();
 
     let src_dir = root.join("src");
-    let files = transpile_package(&options(&src_dir, BuildFlavour::Plain)).unwrap();
+    let files = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap();
     let code = |name: &str| {
         files
             .iter()
@@ -416,7 +416,7 @@ fn an_imported_class_styles_the_importer() {
     let typed = super::transpile_buffer(
         &root.join("src/panels/row.rsx"),
         &row.replace("line as rule", "line as rule, missing"),
-        &options(&src_dir, BuildFlavour::Plain),
+        &options(&src_dir, BuildFlavor::Plain),
     )
     .unwrap();
     assert!(
@@ -434,12 +434,9 @@ fn a_file_named_not_in_utf8_is_refused_naming_it() {
     let src_dir = Path::new("/pkg/src");
     let rsx = src_dir.join(crate::test_support::non_utf8_name(".rsx"));
 
-    let error = crate::transpile_buffer(
-        &rsx,
-        "[view]\ncol\n",
-        &options(src_dir, BuildFlavour::Plain),
-    )
-    .unwrap_err();
+    let error =
+        crate::transpile_buffer(&rsx, "[view]\ncol\n", &options(src_dir, BuildFlavor::Plain))
+            .unwrap_err();
 
     assert!(
         matches!(&error, crate::TranspileError::Unnamed(unnamed) if unnamed.path == rsx),

@@ -1,6 +1,6 @@
 //! The Telar facade: the crate every application depends on.
 //!
-//! Re-exports the reactive primitives, the widget kernel and the geometry types, and carries the runner that turns a mounted tree into a window. The widget catalogue and the page stack are not here: they are the `telar-components` and `telar-navigate` plugins, which an application adds beside this crate.
+//! Re-exports the reactive primitives, the widget kernel and the geometry types, and carries the runner that turns a mounted tree into a window. The widget catalog and the page stack are not here: they are the `telar-components` and `telar-navigate` plugins, which an application adds beside this crate.
 //!
 //! # Feature flags
 //!

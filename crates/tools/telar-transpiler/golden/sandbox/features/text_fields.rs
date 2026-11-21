@@ -23,7 +23,7 @@ pub fn text_fields(props: TextFieldsProps) -> Result<Box<dyn LayoutItem>, Layout
     let query = signal(String::new());
 
     let __col_0 = {
-        let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Text field").desc("text_field wraps the input primitive in a bordered, padded box (from the components catalogue, not a base tag): an optional label stacks above it, and a muted placeholder shows while the bound value is empty.").build())?;
+        let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Text field").desc("text_field wraps the input primitive in a bordered, padded box (from the components catalog, not a base tag): an optional label stacks above it, and a muted placeholder shows while the bound value is empty.").build())?;
         let __node_1 = {
             let __recipe_children = Children::new(
                 {
@@ -64,7 +64,7 @@ pub fn text_fields(props: TextFieldsProps) -> Result<Box<dyn LayoutItem>, Layout
                 }
                 }
             );
-            example(ExampleProps::props().title("A labelled field and a placeholder-only field, both bound to their own signal").children(__recipe_children).build())?
+            example(ExampleProps::props().title("A labeled field and a placeholder-only field, both bound to their own signal").children(__recipe_children).build())?
         };
         Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1])?
     };

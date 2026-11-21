@@ -1,4 +1,4 @@
-//! [`Keyframes`]: a sequence of legs travelled in order, optionally looping or ping-ponging.
+//! [`Keyframes`]: a sequence of legs traveled in order, optionally looping or ping-ponging.
 
 use std::cell::RefCell;
 use std::rc::Rc;

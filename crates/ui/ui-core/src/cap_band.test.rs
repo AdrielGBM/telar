@@ -9,10 +9,10 @@ fn flat_capitals_ink_one_band_from_the_baseline_to_the_cap_height() {
         renderer_core::FontAsset::embedded(include_bytes!(
             "../../../renderer/renderer-text/test-fonts/TelarTest.ttf"
         ))
-        .named("Telar Centred"),
+        .named("Telar Centered"),
     ]);
     let style = TextStyle::new(96.0, Color::BLACK)
-        .with_font_family(renderer_core::FontFamily::Named("Telar Centred".into()));
+        .with_font_family(renderer_core::FontFamily::Named("Telar Centered".into()));
     let ink = |text: &str| crate::text_metrics::measure_ink_bounds(text, 1_000.0, &style);
     let (cap_top, cap_height) = ink(REFERENCE);
     assert!(cap_height > 0.0, "the face inks a capital");

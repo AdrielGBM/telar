@@ -1,6 +1,6 @@
 # telar-preferences-core
 
-The user's system preferences as reactive state for Telar: colour scheme, reduced motion, contrast,
+The user's system preferences as reactive state for Telar: color scheme, reduced motion, contrast,
 preferred locales and text scale, the app's own reduced-motion and high-contrast overrides, which win over the
 system's while they are set, and a surface's own high-contrast choice.
 

@@ -36,7 +36,7 @@ fn bakes_the_png_into_its_decoded_straight_rgba_for_every_target_but_a_browser()
     assert_eq!(
         pixel(0, 0),
         [239, 71, 111, 0],
-        "the corner is clear, its colour kept straight"
+        "the corner is clear, its color kept straight"
     );
     assert_eq!(
         pixel(20, 20),

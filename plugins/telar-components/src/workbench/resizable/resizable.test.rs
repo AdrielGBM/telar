@@ -56,7 +56,7 @@ fn height_handle() -> Rect {
         .get()
 }
 
-fn centre(rect: Rect) -> (f64, f64) {
+fn center(rect: Rect) -> (f64, f64) {
     (
         (rect.x + rect.width / 2.0) as f64,
         (rect.y + rect.height / 2.0) as f64,
@@ -65,7 +65,7 @@ fn centre(rect: Rect) -> (f64, f64) {
 
 fn corner() -> (f64, f64) {
     let end = width_handle();
-    centre(Rect::new(end.x, end.y + end.height, end.width, end.width))
+    center(Rect::new(end.x, end.y + end.height, end.width, end.width))
 }
 
 fn drag(tree: &mut ComponentList, from: (f64, f64), by: (f64, f64)) {
@@ -142,9 +142,9 @@ fn an_unbound_resizable_starts_at_its_default_size() {
 fn each_edge_resizes_its_own_side_by_the_distance_dragged() {
     let size = signal(Size::new(300.0, 200.0));
     let mut tree = mount(bound(size));
-    drag(&mut tree, centre(width_handle()), (50.0, 40.0));
+    drag(&mut tree, center(width_handle()), (50.0, 40.0));
     assert_eq!(size.get(), Size::new(350.0, 200.0));
-    drag(&mut tree, centre(height_handle()), (25.0, -30.0));
+    drag(&mut tree, center(height_handle()), (25.0, -30.0));
     assert_eq!(size.get(), Size::new(350.0, 170.0));
 }
 
@@ -162,12 +162,12 @@ fn the_corner_resizes_both_sides_and_is_not_focusable() {
 }
 
 #[test]
-fn a_centred_resizable_grows_by_twice_the_travel() {
+fn a_centered_resizable_grows_by_twice_the_travel() {
     let size = signal(Size::new(300.0, 200.0));
     let mut tree = mount(
         ResizableProps::props()
             .size(size)
-            .growth(ResizeGrowth::Centred)
+            .growth(ResizeGrowth::Centered)
             .build(),
     );
     drag(&mut tree, corner(), (20.0, 10.0));
@@ -178,7 +178,7 @@ fn a_centred_resizable_grows_by_twice_the_travel() {
 fn a_press_that_never_travels_leaves_the_size_alone() {
     let size = signal(Size::new(300.0, 200.0));
     let mut tree = mount(bound(size));
-    let (x, y) = centre(width_handle());
+    let (x, y) = center(width_handle());
     for event in [press(x, y), moved(x + 1.0, y), release(x + 1.0, y)] {
         send(&mut tree, event);
     }
@@ -289,7 +289,7 @@ fn right_to_left_puts_the_width_edge_on_the_left_and_mirrors_it() {
     focus::focus_next();
     key(&mut tree, NamedKey::ArrowLeft);
     assert_eq!(size.get(), Size::new(310.0, 200.0));
-    drag(&mut tree, centre(width_handle()), (-30.0, 0.0));
+    drag(&mut tree, center(width_handle()), (-30.0, 0.0));
     assert_eq!(size.get(), Size::new(340.0, 200.0));
     telar::set_direction(Direction::Ltr);
 }
@@ -368,7 +368,7 @@ fn every_drag_starts_once_and_ends_once_with_whether_it_was_kept() {
             .on_end(move |kept| ended.borrow_mut().push(format!("end {kept}")))
             .build(),
     );
-    let (x, y) = centre(width_handle());
+    let (x, y) = center(width_handle());
     for event in [
         press(x, y),
         moved(x + 20.0, y),
@@ -377,7 +377,7 @@ fn every_drag_starts_once_and_ends_once_with_whether_it_was_kept() {
     ] {
         send(&mut tree, event);
     }
-    let (x, y) = centre(width_handle());
+    let (x, y) = center(width_handle());
     for event in [press(x, y), moved(x + 20.0, y), named(NamedKey::Escape)] {
         send(&mut tree, event);
     }
@@ -404,16 +404,16 @@ fn a_lone_handle_asks_for_sizes_within_its_limits_at_its_scale() {
             .scale(2.0)
             .build(),
     );
-    drag(&mut tree, centre(width_handle()), (30.0, 0.0));
+    drag(&mut tree, center(width_handle()), (30.0, 0.0));
     assert_eq!(asked.get(), Some(Size::new(115.0, 80.0)));
-    drag(&mut tree, centre(width_handle()), (300.0, 0.0));
+    drag(&mut tree, center(width_handle()), (300.0, 0.0));
     assert_eq!(asked.get(), Some(Size::new(120.0, 80.0)));
-    drag(&mut tree, centre(width_handle()), (-300.0, 0.0));
+    drag(&mut tree, center(width_handle()), (-300.0, 0.0));
     assert_eq!(asked.get(), Some(Size::new(60.0, 80.0)));
 }
 
 #[test]
-fn a_cancelled_drag_on_a_lone_handle_asks_for_the_size_it_started_from() {
+fn a_canceled_drag_on_a_lone_handle_asks_for_the_size_it_started_from() {
     let asked: Rc<RefCell<Vec<Size>>> = Rc::default();
     let sink = asked.clone();
     let mut tree = lone_handle(
@@ -422,7 +422,7 @@ fn a_cancelled_drag_on_a_lone_handle_asks_for_the_size_it_started_from() {
             .on_resize(move |size| sink.borrow_mut().push(size))
             .build(),
     );
-    let (x, y) = centre(width_handle());
+    let (x, y) = center(width_handle());
     for event in [press(x, y), moved(x + 40.0, y), named(NamedKey::Escape)] {
         send(&mut tree, event);
     }
@@ -497,11 +497,11 @@ fn the_corner_shows_the_grip_and_a_handle_under_the_pointer_lights_up() {
         "only the corner is drawn at rest"
     );
 
-    let (x, y) = centre(end);
+    let (x, y) = center(end);
     send(&mut tree, moved(x, y));
     assert!(
         fills(&tree).contains(&(end, active)),
-        "the edge under the pointer takes the active colour"
+        "the edge under the pointer takes the active color"
     );
     telar::set_theme(Plain::default());
 }

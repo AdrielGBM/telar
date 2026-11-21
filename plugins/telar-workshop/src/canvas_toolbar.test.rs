@@ -1,5 +1,5 @@
 use telar::preview::{Layout, PreviewCtx, PreviewEntry};
-use telar::testing::{Scoped, centre, mount, named as named_key, press, release, route, texts};
+use telar::testing::{Scoped, center, mount, named as named_key, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, Color, ColorScheme, ComponentList, Container, DrawCommand, Event,
     LayoutError, LayoutItem, LayoutStyle, LocalApp, NamedKey, Rect, Role, SystemPreferences, Text,
@@ -121,7 +121,7 @@ impl Workshop {
 
     fn click(&mut self, role: Role, name: &str) {
         let rect = self.control(role, name).rect;
-        let (x, y) = centre(rect);
+        let (x, y) = center(rect);
         for event in [press(x, y), release(x, y)] {
             route(&mut self.tree, &event);
             settle(&self.tree);
@@ -153,7 +153,7 @@ impl Workshop {
     fn pick_from(&mut self, menu: &str, setting: &str, row: &str) {
         self.click(Role::Button, menu);
         let nodes = self.runtime.access_snapshot(&self.tree.commands());
-        let (x, y) = centre(crate::test_support::setting_row(&nodes, setting).rect);
+        let (x, y) = center(crate::test_support::setting_row(&nodes, setting).rect);
         for event in [press(x, y), release(x, y)] {
             route(&mut self.tree, &event);
             settle(&self.tree);
@@ -189,7 +189,7 @@ impl Workshop {
             .unwrap_or_else(|| panic!("{needle} is not drawn inside a canvas"))
     }
 
-    /// Each rect filled, with its colour, and whether it lies inside `canvas`.
+    /// Each rect filled, with its color, and whether it lies inside `canvas`.
     fn fills(&self, canvas: Rect) -> Vec<(Rect, Color, bool)> {
         let mut found = Vec::new();
         for_each_with_matrix(&self.tree.commands(), |command, matrix| {
@@ -280,7 +280,7 @@ fn mode_locale_and_direction_restyle_the_canvas_and_never_the_chrome() {
     assert_eq!(
         chrome_fills(&workshop),
         fills_before,
-        "the chrome keeps its colours and its layout"
+        "the chrome keeps its colors and its layout"
     );
 }
 
@@ -556,7 +556,7 @@ fn the_rulers_measure_the_canvas_from_its_origin() {
         .expect("the top ruler labels 128");
     assert!(
         (zero.x - (canvas.x + 128.0)).abs() <= 3.0,
-        "128 is labelled 128 px into the canvas: {zero:?} against {canvas:?}"
+        "128 is labeled 128 px into the canvas: {zero:?} against {canvas:?}"
     );
 }
 
@@ -707,7 +707,7 @@ fn the_wheel_with_ctrl_held_over_the_canvas_zooms_it() {
     let mut workshop = Workshop::open(sized_probe());
     let canvas = workshop.canvas_rect("env");
     assert_eq!(canvas.width, 400.0);
-    let at = centre(canvas);
+    let at = center(canvas);
 
     wheel(&mut workshop, at, 60.0);
     assert_eq!(

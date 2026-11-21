@@ -169,7 +169,7 @@ impl ViewGen<'_> {
         format!("{}::props(){setters}.build()", props_type(tag))
     }
 
-    /// The attributes of a preview's root component call that its controls can change: each written as a literal (a string, a number, a flag or a bool, a hex colour, a `Path::Variant`, a word of the vocabulary) and not an id the package bakes. A value reading `$state` or a closure stays as written, and so does anything else that is an expression.
+    /// The attributes of a preview's root component call that its controls can change: each written as a literal (a string, a number, a flag or a bool, a hex color, a `Path::Variant`, a word of the vocabulary) and not an id the package bakes. A value reading `$state` or a closure stays as written, and so does anything else that is an expression.
     pub(crate) fn implicit_args<'e>(&self, el: &'e Element) -> Vec<&'e Attr> {
         el.attributes
             .iter()
@@ -371,7 +371,7 @@ impl ViewGen<'_> {
     /// - a bare flag (`elevated`) or `true`/`false` becomes a `bool`;
     /// - a closure (`on_tap(|| $x += 1)`) becomes a `move` closure with `$signal`s cloned in, which the prop converts into what it holds; a callback prop's setter takes the closure itself, so its arguments are inferred from the [`Handler`](telar::Handler) it fills;
     /// - a lone `$signal` becomes the cloned handle (`count.clone()`);
-    /// - numbers become `Int`/`Float`, a hex colour a `Color`;
+    /// - numbers become `Int`/`Float`, a hex color a `Color`;
     /// - a bare lowercase word no binding of the file is named (`size:small`) becomes that name in `telar::kw`, which is the value itself (`ControlSize::Small`);
     /// - a name (a binding, a `props` place, a path like `Variant::Ghost`) is handed over as it is, to the prop's `__forward_` setter, since the markup cannot say what it holds: a callback prop takes there a closure, a `Handler` or an `Option` of one;
     /// - anything else is worked out by a closure handed to the prop's `__follow_` setter, so the prop's type decides whether it follows what the closure reads.
@@ -393,7 +393,7 @@ impl ViewGen<'_> {
             return PropValue::Given(self.emit_closure_value(attr));
         }
         if v.starts_with('#') {
-            return PropValue::Colour(hex_to_color_expr(v));
+            return PropValue::Color(hex_to_color_expr(v));
         }
         // Handed over untyped, since only the prop knows whether `3` is a `u8` or an `f32`: see `telar::PropNumber`.
         if let Ok(n) = v.parse::<i64>() {
@@ -444,8 +444,8 @@ enum PropValue {
     Named(String),
     /// A closure working the value out, handed to the prop's `__follow_` setter.
     Followed(String),
-    /// A colour written as `#hex`: handed through the `__follow_` setter, since only that one converts it into what the prop holds (a colour into a `Tone`), except as a preview's arg, which its control sets as the colour it is.
-    Colour(String),
+    /// A color written as `#hex`: handed through the `__follow_` setter, since only that one converts it into what the prop holds (a color into a `Tone`), except as a preview's arg, which its control sets as the color it is.
+    Color(String),
 }
 
 impl PropValue {
@@ -454,14 +454,14 @@ impl PropValue {
         let read_arg =
             |value: String| format!("::telar::__preview_arg!(__preview, {key:?}, {value})");
         match (self, arg) {
-            (Self::Given(value) | Self::Colour(value), true) => {
+            (Self::Given(value) | Self::Color(value), true) => {
                 format!(".{key}({})", read_arg(value))
             }
             (Self::Given(value), false) => format!(".{key}({value})"),
             (Self::Named(value), true) => format!(".__forward_{key}({})", read_arg(value)),
             (Self::Named(value), false) => format!(".__forward_{key}({value})"),
             (Self::Followed(read), _) => format!(".__follow_{key}({read})"),
-            (Self::Colour(colour), false) => format!(".__follow_{key}(move || {colour})"),
+            (Self::Color(color), false) => format!(".__follow_{key}(move || {color})"),
         }
     }
 }
@@ -492,7 +492,7 @@ impl ViewGen<'_> {
             .cloned()
             .collect();
         let style = self.make_layout_style(&el.tag, &layout);
-        // Deliberately not the prop ladder: that resolves a bare lowercase name against the theme, so a drawing called `draw_paths` came out as a colour constant.
+        // Deliberately not the prop ladder: that resolves a bare lowercase name against the theme, so a drawing called `draw_paths` came out as a color constant.
         let text = paint.value.text().trim();
         let closure = match text.starts_with('|') || text.starts_with("move |") {
             true => self.emit_closure_value(paint),

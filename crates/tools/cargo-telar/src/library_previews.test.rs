@@ -157,7 +157,7 @@ A badge placed from a nested `mod.rs`.
 badge
 "#;
 
-/// Grey on white at 1.8:1, short of what body text needs.
+/// Gray on white at 1.8:1, short of what body text needs.
 const FAINT_RSX: &str = r#"[view]
 box fill:#ffffff
     text "Faint" font_size:14 color:#bbbbbb

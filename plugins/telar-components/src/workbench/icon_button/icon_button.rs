@@ -219,7 +219,7 @@ fn ink(disabled: Reactive<bool>) -> impl Fn() -> Option<Color> + 'static {
     move || disabled.get().then(shared::muted)
 }
 
-/// `icon` at the size a control of `size` draws one, inked by `ink`: in the colour it reads, or in the text around it while it reads `None`.
+/// `icon` at the size a control of `size` draws one, inked by `ink`: in the color it reads, or in the text around it while it reads `None`.
 pub(crate) fn picture(
     icon: IconName,
     size: ControlSize,

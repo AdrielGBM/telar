@@ -6,7 +6,7 @@
 //!
 //! Sharing is safe because the device is: `SHARED_GPU` hands every renderer in the process the same `wgpu::Device`, so a texture or bind group made by one is valid for all.
 //!
-//! Process-global behind a lock, where the CPU backend gets away with a thread-local, because the GPU backend does not render where it was built: the runtime hands each surface a `telar-render` thread of its own, and a frame arrives on a thread that never ran the constructor. A thread-local there is not a cache — it is a per-thread copy, which is the duplication this module exists to remove, and reaching for one that was never initialised on this thread is a panic.
+//! Process-global behind a lock, where the CPU backend gets away with a thread-local, because the GPU backend does not render where it was built: the runtime hands each surface a `telar-render` thread of its own, and a frame arrives on a thread that never ran the constructor. A thread-local there is not a cache — it is a per-thread copy, which is the duplication this module exists to remove, and reaching for one that was never initialized on this thread is a panic.
 
 use renderer_cache::{Cache, Policy};
 use renderer_text::{ATLAS_SIZE, GlyphAtlas, TextShaper};

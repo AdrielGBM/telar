@@ -288,7 +288,7 @@ fn the_dot_is_a_ringed_pill_a_step_smaller_than_a_slider_s_thumb() {
     assert_eq!(style.border.map(|b| b.widths[0]), Some(2.5));
 }
 
-/// The dot is a step smaller than a slider's thumb of the handle's own size, and is still taken hold of a smallest target's half away from its centre at the small one.
+/// The dot is a step smaller than a slider's thumb of the handle's own size, and is still taken hold of a smallest target's half away from its center at the small one.
 #[test]
 fn the_dot_scales_with_the_handle_s_size_and_keeps_its_grab_area() {
     for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
@@ -326,7 +326,7 @@ fn the_handle_tokens_size_the_dot_and_its_ring() {
     assert_eq!(
         (shown.x + shown.width / 2.0, shown.y + shown.height / 2.0),
         (20.0, 50.0),
-        "centred on its point at any size"
+        "centered on its point at any size"
     );
     assert_eq!(style.border.map(|b| b.widths[0]), Some(1.0));
 }

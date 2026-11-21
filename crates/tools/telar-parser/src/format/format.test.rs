@@ -137,7 +137,7 @@ fn a_move_closure_attribute_keeps_its_parens() {
     assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
 }
 
-/// An attribute must come back in the form it was written in, because the form is what it means: a `t"…"` re-emitted with a colon becomes one attribute followed by a run of stray flags, and a catalogue lookup re-emitted as a plain literal turns into its own key. Both were possible while the spelling was guessed from the text rather than read off the value.
+/// An attribute must come back in the form it was written in, because the form is what it means: a `t"…"` re-emitted with a colon becomes one attribute followed by a run of stray flags, and a catalog lookup re-emitted as a plain literal turns into its own key. Both were possible while the spelling was guessed from the text rather than read off the value.
 #[test]
 fn a_directive_and_a_lookup_survive_a_round_trip() {
     let src = "[view]\nbox transition(fill 250ms ease-out)\n    btn label:t!(\"buttons.save\")\n";
@@ -158,7 +158,7 @@ fn a_virtual_for_keeps_its_clause() {
     assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
 }
 
-/// Both `for` clauses change behaviour, so neither may be lost on a round trip: `key` decides what reconciles, and `gap` is what the transparent fragment spaces its items by.
+/// Both `for` clauses change behavior, so neither may be lost on a round trip: `key` decides what reconciles, and `gap` is what the transparent fragment spaces its items by.
 #[test]
 fn a_for_keeps_its_key_and_gap_clauses() {
     let src = "[view]\ncol\n    for x in $items key x.id gap:8\n        text \"a\"\n";
@@ -170,7 +170,7 @@ fn a_for_keeps_its_key_and_gap_clauses() {
     assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
 }
 
-/// A `match` header carries two optional clauses, and both change behaviour: dropping `key` silently downgrades reconciliation to the variant, dropping `as` breaks the key that reads the binding.
+/// A `match` header carries two optional clauses, and both change behavior: dropping `key` silently downgrades reconciliation to the variant, dropping `as` breaks the key that reads the binding.
 #[test]
 fn a_match_header_survives_a_round_trip() {
     let src = "[view]\ncol\n    match $state as s key s.id()\n        Ready(svg)\n            text \"ok\"\n        _\n            text \"…\"\n";

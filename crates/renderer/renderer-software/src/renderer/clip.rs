@@ -24,7 +24,7 @@ struct Shown {
 
 pub(super) struct ClipMask {
     mask: Mask,
-    // A rounded ancestor's own coverage, which the mask is then multiplied by. Intersecting two shapes is a product of two rasterisations, and tiny-skia rasterises into a whole mask or not at all, so the second one needs a buffer of its own. Allocated only for the surfaces that nest one rounded clip inside another.
+    // A rounded ancestor's own coverage, which the mask is then multiplied by. Intersecting two shapes is a product of two rasterizations, and tiny-skia rasterizes into a whole mask or not at all, so the second one needs a buffer of its own. Allocated only for the surfaces that nest one rounded clip inside another.
     outer: Option<Mask>,
     painted: SmallVec<[PixelBounds; 8]>,
     shown: Option<Shown>,

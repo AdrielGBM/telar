@@ -1,6 +1,6 @@
 use super::*;
 
-/// A spinner: a quarter turn about its own centre, written by a widget as a turn about that centre's place on the page. Unrebased it read as "turn, then walk to where you already are", which is a spinner orbiting the window instead of turning in it.
+/// A spinner: a quarter turn about its own center, written by a widget as a turn about that center's place on the page. Unrebased it read as "turn, then walk to where you already are", which is a spinner orbiting the window instead of turning in it.
 #[test]
 fn a_turn_about_a_box_far_down_the_page_stays_on_the_box() {
     // A 24x24 box at (300, 500): a 90 degree turn about (312, 512).

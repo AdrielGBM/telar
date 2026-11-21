@@ -132,7 +132,7 @@ impl<'a> Painter<'a> {
 
     /// The cumulative matrix with its translation put on the cell grid.
     ///
-    /// The last line of defence for the invariant the layout grid sets up: a box that is a whole number of cells only *stays* one if whatever moves it is a whole number of cells too. Snapped sizes cover what layout builds and a snapped scroll offset covers the wheel, but a matrix can come from anywhere — an easing transition, a drag, a transform an app wrote by hand — and half a cell of translation reintroduces exactly the position-dependent rounding the rest of this exists to remove.
+    /// The last line of defense for the invariant the layout grid sets up: a box that is a whole number of cells only *stays* one if whatever moves it is a whole number of cells too. Snapped sizes cover what layout builds and a snapped scroll offset covers the wheel, but a matrix can come from anywhere — an easing transition, a drag, a transform an app wrote by hand — and half a cell of translation reintroduces exactly the position-dependent rounding the rest of this exists to remove.
     ///
     /// The translation only. Scale and rotation change what a cell *means* rather than where it is, and a terminal has no answer for either that rounding could improve.
     pub(crate) fn grid_matrix(&self) -> Transform {
@@ -248,7 +248,7 @@ impl<'a> Painter<'a> {
         width
     }
 
-    /// A colour as this surface will actually show it: the enclosing layers applied, then the palette's own floor. Both are alpha, and both have to be settled before anything blends — see [`ColorDepth::compress_alpha`].
+    /// A color as this surface will actually show it: the enclosing layers applied, then the palette's own floor. Both are alpha, and both have to be settled before anything blends — see [`ColorDepth::compress_alpha`].
     fn faded(&self, color: Color) -> Color {
         let layered = color.a * self.alpha();
         let shown = self.depth.compress_alpha(layered);

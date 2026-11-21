@@ -31,7 +31,7 @@ struct VertexOutput {
     @location(3) color: vec4<f32>,
     @location(4) half_width: f32,
     @location(5) cap: f32,
-    // A gradient is sampled per fragment, so the fragment stage needs to reach the instance itself rather than a single interpolated colour.
+    // A gradient is sampled per fragment, so the fragment stage needs to reach the instance itself rather than a single interpolated color.
     @location(6) @interpolate(flat) instance_index: u32,
 }
 
@@ -92,7 +92,7 @@ fn sdf_segment(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 {
     return length(p - (a + t * ab));
 }
 
-/// The line's paint at this fragment: its solid colour, or the gradient sampled at the fragment's position.
+/// The line's paint at this fragment: its solid color, or the gradient sampled at the fragment's position.
 fn line_paint(in: VertexOutput) -> vec4<f32> {
     let inst = instances[in.instance_index];
     if inst.paint_type == 0u {

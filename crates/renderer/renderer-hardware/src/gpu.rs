@@ -21,7 +21,7 @@ static POWER: Mutex<Option<wgpu::PowerPreference>> = Mutex::new(None);
 pub fn prefer(power: wgpu::PowerPreference) {
     if SHARED_GPU.get().is_some() {
         tracing::warn!(
-            "the GPU is already open, so this preference arrived too late to be honoured"
+            "the GPU is already open, so this preference arrived too late to be honored"
         );
         return;
     }
@@ -69,7 +69,7 @@ impl ExternalTexture for AppTexture {
 ///
 /// The view must belong to the device Telar is drawing with (see [`shared`]) — one from another device is a different universe and nothing here can bridge it — carry `TEXTURE_BINDING` usage, and have a float-filterable format, since Telar samples it through a filtering sampler.
 ///
-/// `Rgba8Unorm` is the one to reach for: the texels are sampled as they are, premultiplied alpha and no colour-space conversion, exactly like an image Telar uploaded itself, so an `-Srgb` view is decoded on sample and lands in the frame with its colours shifted. Note this asks less than [`TextureUi`](https://docs.rs/telar/latest/telar/struct.TextureUi.html) does of *its* texture, and for the plain reason that this one is a source Telar reads and that one is a target Telar draws into.
+/// `Rgba8Unorm` is the one to reach for: the texels are sampled as they are, premultiplied alpha and no color-space conversion, exactly like an image Telar uploaded itself, so an `-Srgb` view is decoded on sample and lands in the frame with its colors shifted. Note this asks less than [`TextureUi`](https://docs.rs/telar/latest/telar/struct.TextureUi.html) does of *its* texture, and for the plain reason that this one is a source Telar reads and that one is a target Telar draws into.
 ///
 /// `id` addresses the *view*, not its contents, which are expected to change constantly. Keep it stable for as long as the view is, and change it when the view is replaced — a resize, a format change — so the bind group built against the old one is dropped.
 pub fn image(view: wgpu::TextureView, id: u64, width: u32, height: u32) -> ImageData {

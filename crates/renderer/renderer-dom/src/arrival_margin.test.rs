@@ -247,7 +247,7 @@ async fn a_fragment_the_browser_follows_lands_just_below_the_bar() {
     let _ = window().location().set_hash("");
 }
 
-/// Where the browser puts a control it scrolls to on focus is its own choice (Firefox centres one that was out of view), so this asks only that the control be in view and clear of the bar.
+/// Where the browser puts a control it scrolls to on focus is its own choice (Firefox centers one that was out of view), so this asks only that the control be in view and clear of the bar.
 fn assert_clear_of_the_bar(control: NodeId, what: &str) {
     let rect = element_of(control).get_bounding_client_rect();
     let view = document()

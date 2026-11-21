@@ -208,7 +208,7 @@ fn installed_faces() -> Vec<FontAsset> {
     installed_sources().map_or_else(Vec::new, |sources| sources.faces)
 }
 
-/// `faces` with every static one's bytes swapped for the copy `held` already has of them, or for a copy of their own, so a face loaded once is still recognised when a reloaded library hands it over again.
+/// `faces` with every static one's bytes swapped for the copy `held` already has of them, or for a copy of their own, so a face loaded once is still recognized when a reloaded library hands it over again.
 fn held_by_host(faces: Vec<FontAsset>, held: &[FontAsset]) -> Vec<FontAsset> {
     faces
         .into_iter()

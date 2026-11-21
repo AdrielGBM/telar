@@ -17,7 +17,7 @@ pub struct TuiConfig {
     /// How many logical pixels one cell stands for. See [`CellSize`].
     pub cell: CellSize,
     pub depth: ColorDepth,
-    /// What an app's own transparent pixels are composited against. A terminal will not say what colour it is drawing on, so a frame with a translucent background needs a stated assumption; black is the one that is right for the overwhelming majority of terminals and wrong in a way that is easy to see.
+    /// What an app's own transparent pixels are composited against. A terminal will not say what color it is drawing on, so a frame with a translucent background needs a stated assumption; black is the one that is right for the overwhelming majority of terminals and wrong in a way that is easy to see.
     pub assumed_background: Rgb,
 }
 

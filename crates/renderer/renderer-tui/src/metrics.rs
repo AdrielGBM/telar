@@ -75,7 +75,7 @@ impl CellMetrics {
 }
 
 impl TextMetrics for CellMetrics {
-    /// Spans change colour and weight, never advance: every cell is one column wide whatever face it claims to be in, which is the one thing a terminal is strict about.
+    /// Spans change color and weight, never advance: every cell is one column wide whatever face it claims to be in, which is the one thing a terminal is strict about.
     fn measure(
         &self,
         text: &str,

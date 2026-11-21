@@ -33,7 +33,7 @@ fn a_word_wider_than_its_box_breaks_inside_itself() {
     assert!(css.contains("overflow-wrap:break-word;"), "{css}");
 }
 
-/// `color` takes a colour, so a gradient written there was dropped and the glyphs came out in whatever they had inherited — the page's black, under a dark theme as much as a light one.
+/// `color` takes a color, so a gradient written there was dropped and the glyphs came out in whatever they had inherited — the page's black, under a dark theme as much as a light one.
 #[test]
 fn glyphs_filled_with_a_gradient_are_a_background_clipped_to_them() {
     let gradient = Gradient::linear(
@@ -45,7 +45,7 @@ fn glyphs_filled_with_a_gradient_are_a_background_clipped_to_them() {
     let css = css_of(&style);
     assert!(
         !css.contains("color:linear-gradient"),
-        "a colour property cannot carry a gradient: {css}"
+        "a color property cannot carry a gradient: {css}"
     );
     assert!(css.contains("background-image:linear-gradient("), "{css}");
     assert!(css.contains("background-clip:text;"), "{css}");
@@ -57,7 +57,7 @@ fn glyphs_filled_with_a_gradient_are_a_background_clipped_to_them() {
 }
 
 #[test]
-fn a_colour_is_still_just_a_colour() {
+fn a_color_is_still_just_a_color() {
     let style = TextStyle::new(12.0, Color::BLACK);
     assert!(
         css_of(&style).contains("color:#000000;"),
@@ -66,7 +66,7 @@ fn a_colour_is_still_just_a_colour() {
     );
     assert!(
         !text_claims_background(&style),
-        "a plain colour must not claim a background: {}",
+        "a plain color must not claim a background: {}",
         css_of(&style)
     );
 }

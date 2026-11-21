@@ -50,7 +50,7 @@ fn every_offered_key_resolves_to_its_own_spec() {
 fn stroke_means_what_the_tag_says_it_means() {
     assert!(
         matches!(value_kind("box", "stroke"), Some(ValueKind::Color)),
-        "on a shape, stroke is a colour"
+        "on a shape, stroke is a color"
     );
     assert!(
         matches!(value_kind("svg", "stroke"), Some(ValueKind::Number)),

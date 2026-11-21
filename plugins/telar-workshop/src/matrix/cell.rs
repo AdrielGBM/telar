@@ -324,7 +324,7 @@ fn badges(statuses: Memo<Vec<Status>>) -> Result<Box<dyn LayoutItem>, LayoutErro
     Ok(box_item(row))
 }
 
-/// Why a cell failed, under its badges: one line ending in an ellipsis at the cell's edge, so a failed cell stands as tall as its neighbours, with the whole of it in a tooltip and in the panels once the cell is focused.
+/// Why a cell failed, under its badges: one line ending in an ellipsis at the cell's edge, so a failed cell stands as tall as its neighbors, with the whole of it in a tooltip and in the panels once the cell is focused.
 fn details(statuses: Memo<Vec<Status>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let lines = ReactiveList::with_style(
         LayoutStyle::column(),

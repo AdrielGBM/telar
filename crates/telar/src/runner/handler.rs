@@ -817,7 +817,7 @@ where
 
     /// Whether an idle blit is worth submitting.
     ///
-    /// Keepalive is a power policy of the renderer that is running, not a property of having a render thread: hardware keeps taking frames while idle so the blit holds the device in an active power state, whereas re-rasterising an unchanged frame on the CPU buys nothing. Every backend has a render thread, so the host reports which kind it started rather than it being inferred here.
+    /// Keepalive is a power policy of the renderer that is running, not a property of having a render thread: hardware keeps taking frames while idle so the blit holds the device in an active power state, whereas re-rasterizing an unchanged frame on the CPU buys nothing. Every backend has a render thread, so the host reports which kind it started rather than it being inferred here.
     ///
     /// What it is worth paying for is decided by **focus**, and that is the whole point: holding the GPU awake is insurance against the next frame arriving late, and a frame only arrives from somebody who is there. A window nobody is looking at will not be typed into, so it can sleep at once; a focused one is one key press away from needing the GPU, however long it has been still. [`IDLE_GRACE`] is only the backstop for the window left focused and abandoned.
     fn keepalive_due(&self) -> bool {
@@ -968,7 +968,7 @@ where
 
     /// Opens this frame's pass, or `None` when nothing is due — no new content, and no keepalive owed.
     ///
-    /// The reactive flush lands here rather than in [`build_frame`](Self::build_frame) so `clear_color` and the draw commands come from one pass: without it a redraw firing before `about_to_wait` reads the new colour against commands from the previous `view()`. [`FramePass::generation`] is stamped after that flush, since the number has to describe the commands this frame ships and the effects deciding them have only just run.
+    /// The reactive flush lands here rather than in [`build_frame`](Self::build_frame) so `clear_color` and the draw commands come from one pass: without it a redraw firing before `about_to_wait` reads the new color against commands from the previous `view()`. [`FramePass::generation`] is stamped after that flush, since the number has to describe the commands this frame ships and the effects deciding them have only just run.
     fn open_frame_pass(&mut self, now: web_time::Instant, window: &W) -> Option<FramePass> {
         let has_content = self.frame_is_due(now)?;
         self.pacer.last_submit = now;
@@ -1081,9 +1081,9 @@ where
         window.request_redraw();
     }
 
-    /// Hands the frame to the render thread, or rasterises it inline when this surface has no thread of its own. Returns whether a renderer took it.
+    /// Hands the frame to the render thread, or rasterizes it inline when this surface has no thread of its own. Returns whether a renderer took it.
     fn submit_frame(&mut self, msg: FrameMsg, window: &W) -> bool {
-        // Dropped if the render thread is still busy, which keeps input handling off the rasteriser's critical path. On a dropped or disconnected send, the buffer is recovered for the free-list.
+        // Dropped if the render thread is still busy, which keeps input handling off the rasterizer's critical path. On a dropped or disconnected send, the buffer is recovered for the free-list.
         if let Some(channels) = self.renderer_host.channels() {
             let Err(e) = channels.tx.try_send(RenderMsg::Frame(msg)) else {
                 self.recovery.frame_accepted();

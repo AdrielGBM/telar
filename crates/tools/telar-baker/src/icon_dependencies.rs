@@ -1,4 +1,4 @@
-//! The icons of the crates a package is built with: the record a `[telar] library` ships of what it baked, the crates of cargo's dependency graph that can carry baked icons, and what the package's own licence policy makes of their sets.
+//! The icons of the crates a package is built with: the record a `[telar] library` ships of what it baked, the crates of cargo's dependency graph that can carry baked icons, and what the package's own license policy makes of their sets.
 //!
 //! A dependency's icons are baked into its own artifact and compiled into the application with it, so the notice the application ships has to list them although its own bake never resolved them. A library is read-only wherever cargo put it, a registry copy included, so it ships the record of its icons in its package; a local crate the workspace bakes is read from the record its own bake left.
 
@@ -107,7 +107,7 @@ pub fn read_library_icons(library_dir: &Path) -> Result<Option<CrateIcons>, Stri
     match record {
         None if baked.is_empty() => Ok(None),
         None => Err(format!(
-            "the artifact holds {} baked icon(s) ({}) and there is no `{shown}` naming the sets and licences they come from",
+            "the artifact holds {} baked icon(s) ({}) and there is no `{shown}` naming the sets and licenses they come from",
             baked.len(),
             baked.iter().cloned().collect::<Vec<_>>().join(", ")
         )),

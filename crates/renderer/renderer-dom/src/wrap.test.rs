@@ -26,7 +26,7 @@ fn a_run_of_spaces_at_a_break_is_not_carried_onto_the_next_line() {
 fn a_trailing_space_does_not_take_a_word_to_the_next_line() {
     // Four characters in a four-character column, and then a space. Without the hang the space pushes past the edge, the walk breaks on it, and the line count comes out one too high — which is the twenty pixels a paragraph disagreed by, once per wrapped line.
     assert_eq!(greedy("abcd ", 40.0, monospace), (40.0, 1));
-    // The hang is not a licence to overflow: a word that genuinely does not fit still goes down.
+    // The hang is not a license to overflow: a word that genuinely does not fit still goes down.
     assert_eq!(greedy("ab cd", 40.0, monospace), (20.0, 2));
 }
 

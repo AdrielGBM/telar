@@ -50,7 +50,7 @@ pub(crate) fn map_definition_targets(
     locations
 }
 
-/// Whether `target` sits on either half of a `let x = x.clone();` the transpiler wrote — the name it declares, or the name it reads to initialise it. Both are generated text with no `.rsx` counterpart, and both come back with the new spelling when the file is transpiled again, so a rename has nothing to do about them and no reason to refuse over them.
+/// Whether `target` sits on either half of a `let x = x.clone();` the transpiler wrote — the name it declares, or the name it reads to initialize it. Both are generated text with no `.rsx` counterpart, and both come back with the new spelling when the file is transpiled again, so a rename has nothing to do about them and no reason to refuse over them.
 fn lands_on_a_shadow(target: &RefTarget, gen_code: &str, map: &SourceMap) -> bool {
     let Some(at) = crate::text::byte_offset(
         gen_code,
@@ -61,9 +61,9 @@ fn lands_on_a_shadow(target: &RefTarget, gen_code: &str, map: &SourceMap) -> boo
     };
     map.shadows.iter().any(|shadow| {
         let declared = shadow.gen_decl as usize;
-        // The statement is emitted as `let {name} = {name}.clone();`, so the initialiser's name follows the declared one by the ` = ` between them.
-        let initialiser = declared + shadow.name.len() + 3;
-        at == declared || at == initialiser
+        // The statement is emitted as `let {name} = {name}.clone();`, so the initializer's name follows the declared one by the ` = ` between them.
+        let initializer = declared + shadow.name.len() + 3;
+        at == declared || at == initializer
     })
 }
 /// Reverse-maps analyzer references onto `.rsx` `Location`s with precise ranges: a real source file passes through verbatim; a reference in *this* file's generated module maps back through the expr-span map (`[view]` verbatim expressions) or the line map (`[logic]` / Props struct); a reference in *another* generated module can't be precisely mapped here. Duplicates are coalesced. Returns `(locations, unmapped)` where `unmapped` counts generated-file references that produced no location — non-zero means the result is incomplete, so a rename must refuse rather than half-apply.

@@ -387,7 +387,7 @@ fn background_of(element: &web_sys::Element) -> String {
         .expect("a computed style")
         .expect("styles for an element in the document")
         .get_property_value("background-color")
-        .expect("a background colour")
+        .expect("a background color")
 }
 
 #[wasm_bindgen_test]

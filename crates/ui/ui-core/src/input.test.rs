@@ -61,7 +61,7 @@ fn shift_arrows_grow_a_selection_and_a_plain_one_drops_it() {
     );
 }
 
-/// The behaviour that makes a selection worth having: what you type lands *instead of* it.
+/// The behavior that makes a selection worth having: what you type lands *instead of* it.
 #[test]
 fn typing_over_a_selection_replaces_it() {
     let (mut input, value) = focused_input("hello");
@@ -199,7 +199,7 @@ fn caret_of(input: &Input) -> (Rect, f32) {
     found.expect("a focused field draws its caret")
 }
 
-/// **The caret goes where the letters went.** A field inherits its alignment from the region around it — a centred column of chrome hands one down — and the text is placed by the shaper while the caret is placed here, so the two have to answer the same question. They did not: the letters sat in the middle of the box and the caret against its left edge, a whole field's width away from the text it was in.
+/// **The caret goes where the letters went.** A field inherits its alignment from the region around it — a centered column of chrome hands one down — and the text is placed by the shaper while the caret is placed here, so the two have to answer the same question. They did not: the letters sat in the middle of the box and the caret against its left edge, a whole field's width away from the text it was in.
 #[test]
 fn the_caret_follows_the_alignment_the_text_was_drawn_with() {
     let left = caret_of(&aligned_input("hola", TextAlign::Start)).0.x;
@@ -734,7 +734,7 @@ fn field_cap_band() -> (f32, f32) {
 
 /// A field taller than its line places that line as a text leaf would, with the cap band in the middle of the box, and the caret stands on the line drawn.
 #[test]
-fn a_field_taller_than_its_line_centres_its_cap_band_and_the_caret_stands_on_it() {
+fn a_field_taller_than_its_line_centers_its_cap_band_and_the_caret_stands_on_it() {
     let (top, height) = field_cap_band();
     assert!(height > 0.0, "the capital inks");
     for box_height in [20.0_f32, 28.0, 31.0, 40.0] {
@@ -965,7 +965,7 @@ fn a_commit_inserts_its_text_once_at_the_caret() {
     assert_eq!(drawn_text(&input), "a可b", "the composition is gone");
 }
 
-/// The behaviour typing has, for the text an input method types: a selection gives way to the composition as soon as it starts.
+/// The behavior typing has, for the text an input method types: a selection gives way to the composition as soon as it starts.
 #[test]
 fn a_composition_replaces_the_selection() {
     let (mut input, value) = focused_input("hello");

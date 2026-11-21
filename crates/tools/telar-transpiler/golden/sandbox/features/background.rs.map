@@ -317,12 +317,12 @@
 316	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-3002..3007	5153	`total`
-3188..3320	7871	`|| { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total.clone(), busy.clone())); }`
-3368..3375	8134	`outline`
-3386..3448	8184	`|| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) }`
-3970..4130	11866	`|| { found.set(Vec::new()); scanning.set(true); *scan.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); }`
-4178..4185	12246	`outline`
-4215..4306	12402	`|| { if let Some(task) = scan.borrow_mut().take() { task.cancel(); } scanning.set(false); }`
-4407..4412	14897	`found`
-4652..4656	16358	`name`
+3000..3005	5151	`total`
+3186..3318	7869	`|| { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total.clone(), busy.clone())); }`
+3366..3373	8132	`outline`
+3384..3446	8182	`|| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) }`
+3968..4128	11864	`|| { found.set(Vec::new()); scanning.set(true); *scan.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); }`
+4176..4183	12244	`outline`
+4213..4304	12400	`|| { if let Some(task) = scan.borrow_mut().take() { task.cancel(); } scanning.set(false); }`
+4405..4410	14895	`found`
+4650..4654	16356	`name`

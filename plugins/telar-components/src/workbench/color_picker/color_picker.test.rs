@@ -17,7 +17,7 @@ fn close(a: Color, b: Color) -> bool {
 }
 
 #[test]
-fn hsv_and_rgb_name_the_same_colours() {
+fn hsv_and_rgb_name_the_same_colors() {
     let red = Color::rgb(1.0, 0.0, 0.0);
     assert_eq!(to_hsv(red), (Some(0.0), 1.0, 1.0));
     let green = from_hsv(
@@ -52,15 +52,15 @@ fn hsv_and_rgb_name_the_same_colours() {
 }
 
 #[test]
-fn a_grey_has_no_hue_of_its_own() {
+fn a_gray_has_no_hue_of_its_own() {
     assert_eq!(to_hsv(Color::rgb(0.5, 0.5, 0.5)).0, None);
     let shown = Hsv {
         h: 200.0,
         s: 0.7,
         v: 0.4,
     };
-    let grey = Picker::hsv_keeping(Color::rgb(0.5, 0.5, 0.5), shown);
-    assert_eq!((grey.h, grey.s), (200.0, 0.0), "the hue stays where it was");
+    let gray = Picker::hsv_keeping(Color::rgb(0.5, 0.5, 0.5), shown);
+    assert_eq!((gray.h, gray.s), (200.0, 0.0), "the hue stays where it was");
     let black = Picker::hsv_keeping(Color::BLACK, shown);
     assert_eq!(
         (black.h, black.s, black.v),
@@ -297,7 +297,7 @@ fn a_typed_hex_is_applied_on_enter_and_rejected_when_it_does_not_parse() {
 }
 
 #[test]
-fn a_swatch_picks_its_colour_and_the_swatches_follow_the_value() {
+fn a_swatch_picks_its_color_and_the_swatches_follow_the_value() {
     let mut mounted = Mounted::new(Color::rgb(0.2, 0.2, 0.2), true);
     assert_eq!(
         mounted.node(Role::Radio, "Blue").unwrap().toggled,
@@ -388,7 +388,7 @@ fn the_picker_tokens_set_its_width_and_corner() {
 }
 
 #[test]
-fn the_area_s_thumb_is_ringed_in_what_reads_on_the_colour_it_shows() {
+fn the_area_s_thumb_is_ringed_in_what_reads_on_the_color_it_shows() {
     telar::set_theme(Plain::default());
     for shown in [Color::rgb(1.0, 1.0, 1.0), Color::rgb(0.0, 0.0, 0.0)] {
         let thumb = painted(shown, None)

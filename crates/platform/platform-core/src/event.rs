@@ -47,7 +47,7 @@ pub enum NamedKey {
     CapsLock,
     /// The key that opens the context menu of whatever has the focus, beside the right-hand Ctrl; Shift+F10 is the chord a keyboard without one uses instead.
     ContextMenu,
-    /// The numeric keypad, kept apart from the row of digits above the letters because an application that binds it (a modeller's orthographic views, a till, a calculator) means *that* key and not the digit. Only reported while Num Lock is on: with it off the OS says the key is `End`/`ArrowDown`/…, and overriding that would steal the arrows from someone navigating a list with the keypad.
+    /// The numeric keypad, kept apart from the row of digits above the letters because an application that binds it (a modeler's orthographic views, a till, a calculator) means *that* key and not the digit. Only reported while Num Lock is on: with it off the OS says the key is `End`/`ArrowDown`/…, and overriding that would steal the arrows from someone navigating a list with the keypad.
     Numpad0,
     Numpad1,
     Numpad2,
@@ -83,7 +83,7 @@ pub struct ModifiersState {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-/// A wheel or trackpad delta, in whole notches or in pixels already travelled.
+/// A wheel or trackpad delta, in whole notches or in pixels already traveled.
 pub enum ScrollDelta {
     Lines { x: f32, y: f32 },
     Pixels { x: f32, y: f32 },
@@ -165,7 +165,7 @@ pub enum Event {
     },
     /// A wheel turn or a scroll gesture, at the pointer position it happened over.
     ///
-    /// The position is not in the OS event — neither winit's `MouseWheel` nor a touch drag carries one — so the platform layer fills it from the cursor it is already tracking. It belongs here rather than in each widget because every consumer needs it and every consumer would otherwise reconstruct it from the last move it happened to see: that is one guess per widget, all of them wrong for a wheel that arrives before the pointer has moved at all, and none of them able to say *zoom towards this point*.
+    /// The position is not in the OS event — neither winit's `MouseWheel` nor a touch drag carries one — so the platform layer fills it from the cursor it is already tracking. It belongs here rather than in each widget because every consumer needs it and every consumer would otherwise reconstruct it from the last move it happened to see: that is one guess per widget, all of them wrong for a wheel that arrives before the pointer has moved at all, and none of them able to say *zoom toward this point*.
     Scrolled {
         delta: ScrollDelta,
         x: f64,

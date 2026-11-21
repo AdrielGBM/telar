@@ -55,7 +55,7 @@ fn the_budget_is_enforced_in_bytes() {
     );
 }
 
-/// Eviction is least-recently-used, so re-reading an entry is what keeps it: a cache that evicted by insertion order would drop the icon on screen in favour of the one scrolled past.
+/// Eviction is least-recently-used, so re-reading an entry is what keeps it: a cache that evicted by insertion order would drop the icon on screen in favor of the one scrolled past.
 #[test]
 fn a_re_read_entry_outlives_one_nobody_asked_for() {
     let cache = MemoryCache::new(2048);

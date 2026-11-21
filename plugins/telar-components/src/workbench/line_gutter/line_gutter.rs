@@ -97,7 +97,7 @@ impl Component for LineGutter {
             numbers.push_str(&number.to_string());
         }
         let r = self.leaf.rect.get();
-        // From the leaf's top-left, never optically centred, so the numbers line up with the editor even when the leaf is stretched taller than them.
+        // From the leaf's top-left, never optically centered, so the numbers line up with the editor even when the leaf is stretched taller than them.
         let full = Rect {
             x: 0.0,
             y: 0.0,

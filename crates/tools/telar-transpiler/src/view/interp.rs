@@ -205,7 +205,7 @@ impl ViewGen<'_> {
     }
 }
 
-/// A hole as a `format!` argument: as written, since `format!` borrows what it is given, where a block around it would move a place like `props.detail` out of the closure that formats it. A hole reading `name = …` is parenthesised, so it stays a value rather than naming an argument.
+/// A hole as a `format!` argument: as written, since `format!` borrows what it is given, where a block around it would move a place like `props.detail` out of the closure that formats it. A hole reading `name = …` is parenthesized, so it stays a value rather than naming an argument.
 fn format_arg(hole: String) -> String {
     let unmarked = hole.rsplit(super::SRC_EXPR_CLOSE).next().unwrap_or(&hole);
     let named = unmarked

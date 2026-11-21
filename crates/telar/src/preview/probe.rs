@@ -1,4 +1,4 @@
-//! Autoref specialisation over [`PreviewArg`], so generated code can hand any value to a preview's args without knowing its type, and over [`IntoAction`], so it can log a prop's calls whatever the prop is.
+//! Autoref specialization over [`PreviewArg`], so generated code can hand any value to a preview's args without knowing its type, and over [`IntoAction`], so it can log a prop's calls whatever the prop is.
 //!
 //! A type with [`PreviewArg`] is read through the [`PreviewCtx`] and gets its control. A type without one passes through unchanged and is listed read-only, shown by its `Debug` text when it has one. The choice is made by method resolution on `&&&Probe<T>`, where each tier implements its trait one reference shallower than the tier above, so the first that applies wins.
 //!

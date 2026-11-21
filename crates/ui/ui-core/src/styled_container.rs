@@ -193,7 +193,7 @@ pub struct StyledContainer {
     blend: Option<Box<dyn Fn() -> BlendMode>>,
     // Re-read by `view()` like the opacity. `None` blurs nothing.
     backdrop_blur: Option<Box<dyn Fn() -> f32>>,
-    // Takes the laid-out `Rect` so rotate/scale can pivot on the box centre; `None` means identity.
+    // Takes the laid-out `Rect` so rotate/scale can pivot on the box center; `None` means identity.
     transform: Option<Rc<TransformFn>>,
     // The transform a stroke was pressed under, so a box whose transform follows its own drag is still measured in the frame the drag started in.
     stroke_frame: Option<Option<Transform>>,
@@ -624,7 +624,7 @@ impl StyledContainer {
 
     /// Marks the box unusable while `f` reads true: it stops taking the pointer, stops tracking hover and the pressed state, stops showing its [`cursor`](Self::cursor), and paints its [`disabled_style`](Self::disabled_style) ahead of every other state.
     ///
-    /// Closed here rather than left to each widget because the web never asks anyone to write it: `disabled` is platform semantics that a selector and the hit-tester read for free, and a catalogue that made every component re-implement it would get a different subset right in each one. The failure it prevents is small and immediate — a control the application has already disabled still lighting up under the pointer and still showing a hand cursor, which says "press me" about something that will do nothing.
+    /// Closed here rather than left to each widget because the web never asks anyone to write it: `disabled` is platform semantics that a selector and the hit-tester read for free, and a catalog that made every component re-implement it would get a different subset right in each one. The failure it prevents is small and immediate — a control the application has already disabled still lighting up under the pointer and still showing a hand cursor, which says "press me" about something that will do nothing.
     pub fn disabled(mut self, f: impl Fn() -> bool + 'static) -> Self {
         let f = std::rc::Rc::new(f);
         self.disabled_source = Some({
@@ -653,7 +653,7 @@ impl StyledContainer {
     ///
     /// Only the properties the ring names are applied; `radius` always comes from the box, since a ring sits on a shape it does not get to reshape. Shown on [`focus::is_focus_visible`](crate::focus), so a tap takes focus without drawing one. Declares this box a control, and is the way to build one.
     ///
-    /// One call because the three halves are one fact, and each alone is a control that does not work: a box that takes a tap but never a key, a ring on something Tab cannot reach, a thing announced to a screen reader that cannot say what it is. Splitting them across three optional builders is how nine catalogue components shipped answering the mouse and nothing else — every one of them compiled, and looked right.
+    /// One call because the three halves are one fact, and each alone is a control that does not work: a box that takes a tap but never a key, a ring on something Tab cannot reach, a thing announced to a screen reader that cannot say what it is. Splitting them across three optional builders is how nine catalog components shipped answering the mouse and nothing else — every one of them compiled, and looked right.
     ///
     /// It joins the tab order at this node, answers Enter and Space the way it answers a tap, draws the theme's focus ring while the keyboard is what reached it (see [`focus::is_focus_visible`](crate::focus::is_focus_visible)), and reports `role` outwards. A caller that wants a ring of its own still says so with [`focus_style`](Self::focus_style); this only supplies one when nothing else has.
     ///
@@ -854,7 +854,7 @@ impl StyledContainer {
         self
     }
 
-    /// Declares where this box sits in its hierarchy and among its siblings, for a reader that cannot count them: a row of a virtualised tree, whose neighbours may not be built, or the header row of a table whose rows are not all built. A target says only the numbers the box's role takes ([`Role::positioning`](renderer_core::Role::positioning)).
+    /// Declares where this box sits in its hierarchy and among its siblings, for a reader that cannot count them: a row of a virtualized tree, whose neighbors may not be built, or the header row of a table whose rows are not all built. A target says only the numbers the box's role takes ([`Role::positioning`](renderer_core::Role::positioning)).
     pub fn positioned(mut self, position: focus::SetPosition) -> Self {
         match self.focusable.id {
             Some(id) => focus::set_position(id, position),
@@ -986,7 +986,7 @@ impl StyledContainer {
 
     /// Grows the area the pointer finds this box in by `outset` past each edge of its laid-out box, without moving anything or drawing anything there: a thin control — the bar of a splitter, the edge of a resizable panel — stays thin and is still a full-size target.
     ///
-    /// **The grown area overlaps the box's siblings, and wins over them.** Its parent tests it before any sibling, however they are stacked, so a press, a drag, the hover and the cursor in the outset are this box's even where a neighbouring pane is drawn. The wheel is the exception: it hit-tests the laid-out box alone, so the pane the outset lies over still scrolls under it. The outset is the opposite of [`input_transparent`](Self::input_transparent) — that gives up the box's own rect, this claims past it — and it wins only among the box's own siblings: its parent still stacks under the parent's siblings as it always has, and a viewport around the box clips the outset as it clips the box.
+    /// **The grown area overlaps the box's siblings, and wins over them.** Its parent tests it before any sibling, however they are stacked, so a press, a drag, the hover and the cursor in the outset are this box's even where a neighboring pane is drawn. The wheel is the exception: it hit-tests the laid-out box alone, so the pane the outset lies over still scrolls under it. The outset is the opposite of [`input_transparent`](Self::input_transparent) — that gives up the box's own rect, this claims past it — and it wins only among the box's own siblings: its parent still stacks under the parent's siblings as it always has, and a viewport around the box clips the outset as it clips the box.
     ///
     /// The grown area is also what a reader and a target-size check are told the control's rect is, and it joins the input region of a surface that carves one, so all three agree on where the control can be pointed at. Re-read on every event and query, so a theme that changes the size of the bar changes the outset with it.
     pub fn hit_outset(mut self, outset: impl IntoReading<Insets>) -> Self {
@@ -1050,7 +1050,7 @@ impl StyledContainer {
         self
     }
 
-    /// Keeps the box's *layout* style in step with the reactive state it was built from — the theme's metric tokens, today. `style` runs now, and again whenever a signal it read changes; the node is restyled in place, so a live theme switch re-spaces the box as well as re-colouring it.
+    /// Keeps the box's *layout* style in step with the reactive state it was built from — the theme's metric tokens, today. `style` runs now, and again whenever a signal it read changes; the node is restyled in place, so a live theme switch re-spaces the box as well as re-coloring it.
     ///
     /// Paint needs nothing like this: a rect or text style is a closure the renderer re-runs every frame, so a token read inside one is already live. A layout style is a *value*, handed to the layout tree once when the node is made — which is why the reactive read has to be arranged here rather than coming for free.
     ///
@@ -1114,7 +1114,7 @@ impl StyledContainer {
         self
     }
 
-    /// `on_drag` never says the pointer let go, so a threshold gesture decides here; a release the drag never saw (pointer left the window, a child consumed it) reports the last position, and a cancelled transacted drag ends in `on_drag_cancel` instead.
+    /// `on_drag` never says the pointer let go, so a threshold gesture decides here; a release the drag never saw (pointer left the window, a child consumed it) reports the last position, and a canceled transacted drag ends in `on_drag_cancel` instead.
     pub fn on_drag_end(self, f: impl Fn(f32, f32) + 'static) -> Self {
         self.maybe_on_drag_end(Some(Handler::from(f)))
     }
@@ -1141,7 +1141,7 @@ impl StyledContainer {
 
     /// Let `button` start the drag too, on top of the primary one that always does.
     ///
-    /// A slider or a splitter wants exactly one button and gets it by default. A surface with more than one thing to drag needs the others: a modeller orbits with the primary button and pans with the secondary, which is what the OS and every 3D application call those gestures. The handler is the same one — read [`crate::pointer_buttons`] inside it to tell which button is doing the dragging.
+    /// A slider or a splitter wants exactly one button and gets it by default. A surface with more than one thing to drag needs the others: a modeler orbits with the primary button and pans with the secondary, which is what the OS and every 3D application call those gestures. The handler is the same one — read [`crate::pointer_buttons`] inside it to tell which button is doing the dragging.
     pub fn drag_button(mut self, button: platform_core::PointerButton) -> Self {
         self.drag.arm_with(&button);
         self
@@ -1182,7 +1182,7 @@ impl StyledContainer {
         self
     }
 
-    /// Fires when a transacted drag is cancelled, after its transaction has reverted. See [`drag_transaction`](Self::drag_transaction).
+    /// Fires when a transacted drag is canceled, after its transaction has reverted. See [`drag_transaction`](Self::drag_transaction).
     pub fn on_drag_cancel(mut self, on_cancel: impl Into<Handler>) -> Self {
         self.drag.set_cancel(on_cancel.into());
         self
@@ -1249,7 +1249,7 @@ impl StyledContainer {
         self
     }
 
-    /// Fire `f(dx, dy)` with the wheel delta while the pointer is over the box — scroll-to-adjust on a control (a volume or brightness chip, a stepper), or zoom on a viewport. Deltas are normalised to pixels, matching [`LayoutScrollArea`](crate::LayoutScrollArea): a line delta counts as 20px, so one wheel notch is roughly ±60.
+    /// Fire `f(dx, dy)` with the wheel delta while the pointer is over the box — scroll-to-adjust on a control (a volume or brightness chip, a stepper), or zoom on a viewport. Deltas are normalized to pixels, matching [`LayoutScrollArea`](crate::LayoutScrollArea): a line delta counts as 20px, so one wheel notch is roughly ±60.
     ///
     /// Targeted by hit-testing the wheel's own position, so it answers a wheel that arrives before the pointer has moved at all. A scrollable child (a scroll area inside the box) gets first refusal and keeps it.
     pub fn on_scroll(self, f: impl Fn(f32, f32) + 'static) -> Self {
@@ -1457,7 +1457,7 @@ impl StyledContainer {
             self.drag.abort();
             return input_region::withhold(event, |event| self.dispatch_children(event));
         }
-        // Ahead of the pure-routing bail below, which a wrapper with no handlers would otherwise take. The state it was showing goes with it, or a box disabled mid-hover keeps a highlight it can no longer honour.
+        // Ahead of the pure-routing bail below, which a wrapper with no handlers would otherwise take. The state it was showing goes with it, or a box disabled mid-hover keeps a highlight it can no longer honor.
         if self.is_disabled() {
             return match event {
                 Event::PointerMoved { .. }
@@ -1669,7 +1669,7 @@ fn wear_drawn_ring(rect: Rect, base: RectStyle, ring: RectStyle) -> (RectStyle, 
     (painted, inside)
 }
 
-/// Builds the affine matrix for a box's declarative `rotate`/`scale`/`translate` attributes, pivoting rotation and scale on the box centre. Returns `None` when every component is identity, so an untransformed box skips the extra transform node entirely. See [`box_transform_about`] for another pivot.
+/// Builds the affine matrix for a box's declarative `rotate`/`scale`/`translate` attributes, pivoting rotation and scale on the box center. Returns `None` when every component is identity, so an untransformed box skips the extra transform node entirely. See [`box_transform_about`] for another pivot.
 pub fn box_transform(
     rect: Rect,
     rotate_deg: f32,

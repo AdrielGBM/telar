@@ -4,7 +4,7 @@ use super::*;
 
 /// A crate is named in `telar.toml` the way `Cargo.toml` names its package, and in generated code the way Rust names the crate.
 #[test]
-fn a_package_name_is_normalised_to_its_crate_name() {
+fn a_package_name_is_normalized_to_its_crate_name() {
     let entry = PreludeEntry::parse("telar-components").unwrap();
     assert_eq!(entry.path(), "telar_components");
     assert_eq!(entry.to_string(), "telar_components");

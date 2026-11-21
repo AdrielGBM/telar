@@ -85,7 +85,7 @@ fn blitting_at_the_pen_lands_the_baseline_on_the_pen() {
 }
 
 #[test]
-fn a_glyph_without_a_colour_record_is_not_rasterized() {
+fn a_glyph_without_a_color_record_is_not_rasterized() {
     assert!(rasterize_colr_glyph(COLOR_FACE, 0, glyph_of('A'), SIZE, TEXT).is_none());
 }
 

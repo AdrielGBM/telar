@@ -14,7 +14,7 @@ fn set(name: &str, spdx: Option<&str>) -> SetInfo {
 }
 
 #[test]
-fn licences_are_classified_by_what_they_ask() {
+fn licenses_are_classified_by_what_they_ask() {
     assert_eq!(
         LicenseClass::of(Some("CC0-1.0")),
         LicenseClass::PublicDomain
@@ -90,13 +90,13 @@ fn a_copyleft_set_fails_when_unlisted_sets_fail() {
 }
 
 #[test]
-fn the_allowlist_accepts_a_licence_or_one_set() {
-    let by_licence = LicensePolicy {
+fn the_allowlist_accepts_a_license_or_one_set() {
+    let by_license = LicensePolicy {
         allow: vec!["cc-by-4.0".to_string()],
         unlisted: OnUnlisted::Fail,
     };
     assert_eq!(
-        by_licence.judge("twemoji", Some(&set("T", Some("CC-BY-4.0"))), false),
+        by_license.judge("twemoji", Some(&set("T", Some("CC-BY-4.0"))), false),
         Verdict::Accepted
     );
     let by_set = LicensePolicy {
@@ -111,11 +111,11 @@ fn the_allowlist_accepts_a_licence_or_one_set() {
 }
 
 #[test]
-fn a_set_without_a_licence_names_its_prefix_to_accept_it() {
+fn a_set_without_a_license_names_its_prefix_to_accept_it() {
     let Verdict::Warn(message) = LicensePolicy::default().judge("mystery", None, false) else {
         panic!("expected a warning")
     };
-    assert!(message.contains("declares no licence"), "{message}");
+    assert!(message.contains("declares no license"), "{message}");
     assert!(message.contains("add \"mystery\""), "{message}");
 }
 
@@ -129,7 +129,7 @@ fn the_applications_own_artwork_is_never_judged() {
 }
 
 #[test]
-fn brand_sets_are_recognised_by_prefix_or_category() {
+fn brand_sets_are_recognized_by_prefix_or_category() {
     assert!(is_brand_set("simple-icons", None));
     let branded = SetInfo {
         category: Some("Brands / Social".to_string()),
@@ -140,7 +140,7 @@ fn brand_sets_are_recognised_by_prefix_or_category() {
 }
 
 #[test]
-fn the_notice_lists_each_set_its_licence_and_its_icons() {
+fn the_notice_lists_each_set_its_license_and_its_icons() {
     let mdi = SetInfo {
         author: Some(Author {
             name: Some("Pictogrammers".to_string()),
@@ -171,9 +171,9 @@ fn the_notice_lists_each_set_its_licence_and_its_icons() {
             },
         ],
     );
-    assert!(text.contains("mdi — Material Design Icons\n  Licence: Apache-2.0\n  Author: Pictogrammers\n  Icons: account, home"), "{text}");
+    assert!(text.contains("mdi — Material Design Icons\n  License: Apache-2.0\n  Author: Pictogrammers\n  Icons: account, home"), "{text}");
     assert!(
-        text.contains("simple-icons — Simple Icons\n  Licence: CC0-1.0\n  Trademarks:"),
+        text.contains("simple-icons — Simple Icons\n  License: CC0-1.0\n  Trademarks:"),
         "{text}"
     );
     assert!(

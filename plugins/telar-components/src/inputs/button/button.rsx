@@ -19,22 +19,22 @@ pub struct ButtonTokens {
     pub border_width: Option<f32>,
 }
 
-/// A labelled control that acts when pressed, by pointer, by Enter or Space, or by a reader.
+/// A labeled control that acts when pressed, by pointer, by Enter or Space, or by a reader.
 ///
-/// Drawn in its tone and variant: a solid one is filled and steps its fill away from its ink under the pointer, a soft or outline one deepens a wash of its colour, and a ghost one has no surface until the pointer rests on it. The label never wraps: a button names one action, so the layout around it gives way instead. It has no vertical padding, its line centred in the control height of its size, so it stands level with a field beside it.
+/// Drawn in its tone and variant: a solid one is filled and steps its fill away from its ink under the pointer, a soft or outline one deepens a wash of its color, and a ghost one has no surface until the pointer rests on it. The label never wraps: a button names one action, so the layout around it gives way instead. It has no vertical padding, its line centered in the control height of its size, so it stands level with a field beside it.
 ///
 /// While `loading`, a spinner takes the place of what `leading` holds, a press does nothing, and a reader hears it busy; it keeps its focus, so the person who pressed it is not moved.
 pub struct Props {
     /// The words on the button, which also name it to assistive technology.
     #[props(into, default)]
     pub label: Reactive<String>,
-    /// What the button's colour says: a named tone, or a colour of the caller's (`tone:$theme.brand`, `tone:#ff8800`), from which every state and the ink are worked out alike. `ink` is the ink of the text around it, for a button that reads as part of what it sits in, as a toolbar's do.
+    /// What the button's color says: a named tone, or a color of the caller's (`tone:$theme.brand`, `tone:#ff8800`), from which every state and the ink are worked out alike. `ink` is the ink of the text around it, for a button that reads as part of what it sits in, as a toolbar's do.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
     /// How large the button is drawn: its height, padding, gaps and label, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
-    /// How the button carries its colour.
+    /// How the button carries its color.
     #[props(default)]
     pub variant: Variant,
     /// What sits before the label, in the label's ink: an `icon`. A spinner stands in its place while the button is loading.

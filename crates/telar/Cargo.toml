@@ -134,7 +134,7 @@ dynamic-svg-text = ["dynamic-svg", "renderer-assets/svg-text"]
 font-faces = ["runtime", "dep:renderer-text"]
 
 ## The icon-set vocabulary `telar-icons` is written in, as `telar::icons`: icon ids, the Iconify format, the
-## sources an icon resolves through and the licence policy over them.
+## sources an icon resolves through and the license policy over them.
 icons = ["dep:icons-core"]
 #! ## Desktop extras
 #!
@@ -158,7 +158,7 @@ clipboard-wayland = ["clipboard", "platform-desktop?/clipboard-wayland"]
 ## Native file pickers: the XDG portal on Linux, the OS panel elsewhere.
 dialogs = ["platform-desktop?/dialogs"]
 
-## The colour scheme, contrast and reduced-motion preferences on Linux, read from the freedesktop settings
+## The color scheme, contrast and reduced-motion preferences on Linux, read from the freedesktop settings
 ## portal. Only ever compiled on Linux: Windows and macOS answer through their own system APIs and need no
 ## feature for it. Without it, a Linux build still knows the preferred locales.
 system-theme = ["platform-desktop?/system-theme"]
@@ -195,7 +195,7 @@ hot-reload = ["dev", "desktop-bare", "telar-macros/hot-reload"]
 ## Emitting the `[preview]` blocks at all, and the entry point that runs them. Every preview tool turns it on.
 ##
 ## The one that matters, because without it a `[preview]` is not compiled into anything: the transpiler emits
-## a build fn per block in every flavour, inside `__previews!`, which expands to nothing unless this is on. That
+## a build fn per block in every flavor, inside `__previews!`, which expands to nothing unless this is on. That
 ## is how a library compiled as a dependency carries its previews to an application. A build without it also has no
 ## `telar::dev_entry` in its `run()`, so a shipped binary does not answer `TELAR_TEST=1` from whoever sets
 ## it, and carries neither the preview harness nor the markup of every block.

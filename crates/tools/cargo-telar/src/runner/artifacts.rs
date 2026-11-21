@@ -102,7 +102,7 @@ pub(crate) fn binary(
     }
 }
 
-/// Adds `--message-format=json` unless the caller already chose a format, which cargo would reject as two of them rather than honour the later one.
+/// Adds `--message-format=json` unless the caller already chose a format, which cargo would reject as two of them rather than honor the later one.
 pub(crate) fn with_json_messages(args: &mut Vec<String>) {
     if !args.iter().any(|a| a.starts_with("--message-format")) {
         args.push("--message-format=json".to_string());

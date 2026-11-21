@@ -158,7 +158,7 @@ pub(crate) fn build_web_site(
     let site = Site::new(&config.web, &package_root, &resolved.name.clone())?;
     let host = config.web.host();
     run_wasm_bindgen(&module, &staging)?;
-    optimise(&staging.join(format!("{BUNDLE}_bg.wasm")), release);
+    optimize(&staging.join(format!("{BUNDLE}_bg.wasm")), release);
     let (page, template) = assemble(
         &staging,
         &package_root,
@@ -286,7 +286,7 @@ struct Shell<'a> {
     reserved: &'a [&'a str],
 }
 
-/// The licence notice of the icons baked into the module, the application's and those of the crates it is built with, at the root of the site, where it is served beside what it describes.
+/// The license notice of the icons baked into the module, the application's and those of the crates it is built with, at the root of the site, where it is served beside what it describes.
 fn ship_icon_notice(out: &Path, package_root: &Path) -> Result<(), String> {
     let Some(notice) = super::icon_notice(package_root) else {
         return Ok(());
@@ -456,7 +456,7 @@ fn run_wasm_bindgen(module: &Path, out: &Path) -> Result<(), String> {
 }
 
 /// Shrinks the module in place. Optional: a build that skips it works, it is just larger.
-fn optimise(module: &Path, release: bool) {
+fn optimize(module: &Path, release: bool) {
     if !release {
         return;
     }
@@ -477,10 +477,10 @@ fn optimise(module: &Path, release: bool) {
         }
         Ok(_) => {
             let _ = std::fs::remove_file(&tmp);
-            eprintln!("[cargo-telar] wasm-opt failed; shipping the unoptimised module.");
+            eprintln!("[cargo-telar] wasm-opt failed; shipping the unoptimized module.");
         }
         Err(_) => eprintln!(
-            "[cargo-telar] wasm-opt is not installed, so the module is shipped unoptimised (install `binaryen` for a smaller one)."
+            "[cargo-telar] wasm-opt is not installed, so the module is shipped unoptimized (install `binaryen` for a smaller one)."
         ),
     }
 }

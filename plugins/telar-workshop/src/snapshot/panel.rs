@@ -410,7 +410,7 @@ fn message(
             |text| workbench_muted(workbench_mono(text)),
         )?));
     }
-    let centred = Container::new(
+    let centered = Container::new(
         workbench_fill()
             .gap(WORKBENCH_GRID)
             .padding_all(WORKBENCH_GRID * 2.0)
@@ -419,7 +419,7 @@ fn message(
         items,
     )?
     .role(Role::Status);
-    Ok(box_item(centred))
+    Ok(box_item(centered))
 }
 
 fn spacer() -> Result<Box<dyn LayoutItem>, LayoutError> {

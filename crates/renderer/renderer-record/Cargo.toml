@@ -3,7 +3,7 @@ name = "telar-renderer-record"
 version = { workspace = true }
 edition = { workspace = true }
 rust-version = { workspace = true }
-description = "A Telar render backend that draws nothing and records what it was asked to draw, for tests without a GPU or a rasteriser."
+description = "A Telar render backend that draws nothing and records what it was asked to draw, for tests without a GPU or a rasterizer."
 keywords = ["telar", "renderer", "testing", "gui"]
 categories = ["gui", "rendering", "development-tools::testing"]
 readme = "README.md"

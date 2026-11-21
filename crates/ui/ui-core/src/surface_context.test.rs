@@ -565,7 +565,7 @@ fn dropping_a_surface_cancels_its_tasks_and_timers_and_leaves_anothers() {
     });
 
     drop(secondary);
-    assert!(!task.is_pending(), "its task is cancelled when it closes");
+    assert!(!task.is_pending(), "its task is canceled when it closes");
     assert!(
         !timer.is_pending(),
         "and so is its timer, though its handle is still held"

@@ -2,7 +2,7 @@
 //!
 //! Every layout value in a Telar app is written in logical pixels, which assumes a surface that can put an edge anywhere. A terminal cannot: it has character cells, and an edge lands on a cell boundary or it lands on the wrong one. [`CellSize`](crate::CellSize) declares the exchange rate so layout runs unchanged, but an exchange rate alone leaves boxes whose height is a fraction of a cell — and a fractional box does not have a size, it has a *size that depends on where it is*.
 //!
-//! The arithmetic is why. A backend that quantises maps an edge with `round(v / step)`, and rounds both edges of a box independently so two boxes sharing an edge share a cell instead of leaving a seam. The rows a box covers are then
+//! The arithmetic is why. A backend that quantizes maps an edge with `round(v / step)`, and rounds both edges of a box independently so two boxes sharing an edge share a cell instead of leaving a seam. The rows a box covers are then
 //!
 //! ```text
 //! round((y + h) / step) - round(y / step)
@@ -10,7 +10,7 @@
 //!
 //! which is a function of `y` as well as `h`. Only when `h` is a whole number of steps does it reduce to `h / step` for every `y` — so a box that is 2.3 cells tall is drawn 2 cells tall at one scroll offset and 3 at the next, and two identical boxes at different heights on the page disagree while nothing is moving at all.
 //!
-//! So each surface declares its grid and the layout pass honours it where sizes are *resolved*, not patched up where they are drawn. A surface that can put an edge anywhere leaves it at [`LayoutGrid::UNIT`], where every operation here is the identity and nothing downstream changes.
+//! So each surface declares its grid and the layout pass honors it where sizes are *resolved*, not patched up where they are drawn. A surface that can put an edge anywhere leaves it at [`LayoutGrid::UNIT`], where every operation here is the identity and nothing downstream changes.
 
 use std::fmt;
 
@@ -90,7 +90,7 @@ impl LayoutGrid {
         self.x == 1.0 && self.y == 1.0
     }
 
-    /// A length that *is* an element — a width, a height. Rounds to the nearest step, except that anything strictly positive keeps at least one: quantisation may not delete a box the author asked for.
+    /// A length that *is* an element — a width, a height. Rounds to the nearest step, except that anything strictly positive keeps at least one: quantization may not delete a box the author asked for.
     pub fn snap_size_x(self, v: f32) -> f32 {
         snap_size(v, self.x)
     }
@@ -141,7 +141,7 @@ fn snap_size(v: f32, step: f32) -> f32 {
 ///
 /// Three quarters rather than some other bias because it is an exact fraction of the step, so the rule reads the same on both axes instead of landing between pixels on the narrower one: 12 of 16 keeps a row, 6 of 8 keeps a column, and 11 and 5 respectively collapse.
 ///
-/// Sizes do not use it. A box is the thing itself rather than the space around it, so it rounds to the nearest step and never below one — quantisation may not delete what the author asked for.
+/// Sizes do not use it. A box is the thing itself rather than the space around it, so it rounds to the nearest step and never below one — quantization may not delete what the author asked for.
 pub const SPACE_KEPT_ABOVE: f32 = 0.75;
 
 fn snap_space(v: f32, step: f32) -> f32 {

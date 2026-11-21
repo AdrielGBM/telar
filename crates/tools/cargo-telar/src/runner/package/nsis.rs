@@ -9,7 +9,7 @@ use super::{
     write_or_exit,
 };
 
-/// The installer script: the renamed exe, and the icon licence notice beside it in the install directory when `notice` names one, each removed again by the uninstaller.
+/// The installer script: the renamed exe, and the icon license notice beside it in the install directory when `notice` names one, each removed again by the uninstaller.
 fn nsis_script(
     name: &str,
     bin_path: &Path,
@@ -55,7 +55,7 @@ SectionEnd
     )
 }
 
-/// The staging directory `makensis` reads: a copy of the icon licence notice taken at build time, and the script that installs it beside the exe. Answers the script's path.
+/// The staging directory `makensis` reads: a copy of the icon license notice taken at build time, and the script that installs it beside the exe. Answers the script's path.
 fn stage_nsis(
     staging: &Path,
     bin_path: &Path,

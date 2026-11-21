@@ -245,17 +245,17 @@
 244	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-2049..2062	4397	`system_scheme`
-2133..2140	5002	`reduced`
-2210..2218	5602	`contrast`
-2284..2291	6197	`locales`
-2373..2383	6813	`negotiated`
-2678..2687	8900	`safe_area`
-3162..3168	11802	`chosen`
-3195..3201	11828	`scheme`
-3303..3308	12376	`ghost`
-3319..3383	12397	`|| telar::set_scheme_preference(telar::SchemePreference::System)`
-3430..3435	12590	`ghost`
-3446..3509	12611	`|| telar::set_scheme_preference(telar::SchemePreference::Light)`
-3555..3560	12802	`ghost`
-3571..3633	12823	`|| telar::set_scheme_preference(telar::SchemePreference::Dark)`
+2048..2061	4396	`system_scheme`
+2132..2139	5001	`reduced`
+2209..2217	5601	`contrast`
+2283..2290	6196	`locales`
+2372..2382	6812	`negotiated`
+2677..2686	8899	`safe_area`
+3161..3167	11801	`chosen`
+3194..3200	11827	`scheme`
+3302..3307	12375	`ghost`
+3318..3382	12396	`|| telar::set_scheme_preference(telar::SchemePreference::System)`
+3429..3434	12589	`ghost`
+3445..3508	12610	`|| telar::set_scheme_preference(telar::SchemePreference::Light)`
+3554..3559	12801	`ghost`
+3570..3632	12822	`|| telar::set_scheme_preference(telar::SchemePreference::Dark)`

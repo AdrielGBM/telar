@@ -413,11 +413,11 @@ impl Reconciler {
 
     /// The surface's own background, as a property of the element the app fills.
     ///
-    /// Every other backend is handed this as the colour to clear to before anything is drawn. A document has no clear, and nothing else in the frame stands for it: an application states its background once, in `clear_color`, and its root box paints panels and text over a surface it never fills itself. Dropped, that surface was whatever the page happened to be — white, for the generated one — so a dark theme arrived as its own dark panels on a white page, and switching themes recoloured everything except the thing behind it.
+    /// Every other backend is handed this as the color to clear to before anything is drawn. A document has no clear, and nothing else in the frame stands for it: an application states its background once, in `clear_color`, and its root box paints panels and text over a surface it never fills itself. Dropped, that surface was whatever the page happened to be — white, for the generated one — so a dark theme arrived as its own dark panels on a white page, and switching themes recolored everything except the thing behind it.
     ///
     /// Set property by property rather than through the `style` attribute: the host also carries the positioning the reconcile needs and whatever cursor the app last asked for, and writing the attribute whole would take both off.
     ///
-    /// The scheme is told from the colour, not from the media query, so an application whose theme was picked by hand rather than followed from the system still gets a browser dressed to match it.
+    /// The scheme is told from the color, not from the media query, so an application whose theme was picked by hand rather than followed from the system still gets a browser dressed to match it.
     fn paint_host(&mut self, background: Option<Color>) {
         let declared = background.map(paint::color).unwrap_or_default();
         if self.background == declared {

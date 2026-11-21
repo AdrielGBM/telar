@@ -37,7 +37,7 @@ const BLUE: [u8; 4] = [0, 0, 255, 255];
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
 
 #[test]
-fn a_solid_picture_colours_every_cell_it_covers() {
+fn a_solid_picture_colors_every_cell_it_covers() {
     let mut buf = CellBuffer::new(4, 2, Rgb::BLACK);
     draw(
         &mut buf,
@@ -57,7 +57,7 @@ fn a_solid_picture_colours_every_cell_it_covers() {
     );
 }
 
-/// The whole point of the half block: one cell of a picture can be two colours, so a shape twice as tall as the grid still reads.
+/// The whole point of the half block: one cell of a picture can be two colors, so a shape twice as tall as the grid still reads.
 #[test]
 fn a_cell_shows_both_of_its_halves() {
     let mut buf = CellBuffer::new(1, 1, Rgb::BLACK);
@@ -123,7 +123,7 @@ fn a_transparent_picture_leaves_what_is_under_it() {
     assert_eq!(buf.get(1, 0).unwrap().glyph.as_str(), "b");
 }
 
-/// Nearest keeps a hard edge hard. Averaged, a two-colour checker at this size comes out as one flat mixture in every cell.
+/// Nearest keeps a hard edge hard. Averaged, a two-color checker at this size comes out as one flat mixture in every cell.
 #[test]
 fn pixel_art_keeps_its_edges() {
     let mut buf = CellBuffer::new(2, 1, Rgb::BLACK);
@@ -139,7 +139,7 @@ fn pixel_art_keeps_its_edges() {
     assert_eq!(buf.get(1, 0).unwrap().bg, Rgb { r: 0, g: 0, b: 255 });
 }
 
-/// A picture shown far smaller than it was drawn has to average, or every cell but one in a photograph is whichever pixel happened to land under its centre.
+/// A picture shown far smaller than it was drawn has to average, or every cell but one in a photograph is whichever pixel happened to land under its center.
 #[test]
 fn a_downscaled_picture_averages_what_it_drops() {
     let mut buf = CellBuffer::new(1, 1, Rgb::BLACK);
@@ -153,7 +153,7 @@ fn a_downscaled_picture_averages_what_it_drops() {
         )],
     );
     let bg = buf.get(0, 0).unwrap().bg;
-    assert!(bg.r > 0 && bg.b > 0, "neither colour survived: {bg:?}");
+    assert!(bg.r > 0 && bg.b > 0, "neither color survived: {bg:?}");
 }
 
 #[test]

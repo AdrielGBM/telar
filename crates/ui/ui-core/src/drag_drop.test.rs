@@ -282,7 +282,7 @@ fn a_source_starts_the_drag_only_past_a_taps_slop_and_hears_how_it_ended() {
         outcome: DragOutcome::Dropped(DropAction::Copy),
     });
     source.on_event(&Event::DragEnded {
-        outcome: DragOutcome::Cancelled,
+        outcome: DragOutcome::Canceled,
     });
     assert_eq!(*ended.borrow(), [DragOutcome::Dropped(DropAction::Copy)]);
 }

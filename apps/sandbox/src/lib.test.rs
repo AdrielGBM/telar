@@ -116,7 +116,7 @@ fn nav_click_switches_section() {
     );
 }
 
-// Regression for the reported theme-freeze: after navigating in one theme then switching, no nav button may stay frozen at a stale theme's colour. Replays the runner loop faithfully — the exact batch bracketing, dev force-ticks, hover moves and theme switches driven as real dispatched clicks.
+// Regression for the reported theme-freeze: after navigating in one theme then switching, no nav button may stay frozen at a stale theme's color. Replays the runner loop faithfully — the exact batch bracketing, dev force-ticks, hover moves and theme switches driven as real dispatched clicks.
 #[test]
 fn nav_tracks_theme_after_navigation() {
     use platform_core::{PointerButton, PointerSource};

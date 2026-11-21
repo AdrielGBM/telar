@@ -2266,15 +2266,15 @@ fn a_stop_inside_a_box_read_as_its_name_keeps_its_words() {
     assert!(matches!(&line.content, Content::Text { muted: false, .. }));
 }
 
-/// A focused control's ring is its own frame and, inside it, a hairline of a second colour: the frame is the box's own paint, and the hairline drawn after it is paint inside the box, kept as every other target keeps it.
+/// A focused control's ring is its own frame and, inside it, a hairline of a second color: the frame is the box's own paint, and the hairline drawn after it is paint inside the box, kept as every other target keeps it.
 #[test]
 fn a_frame_drawn_inside_a_box_after_the_box_s_own_paint_is_kept_inside_it() {
     use renderer_core::{Border, RectStyle};
 
     let at = Rect::new(0.0, 0.0, 50.0, 20.0);
-    let framed = |colour: Color, rect: Rect| DrawCommand::Rect {
+    let framed = |color: Color, rect: Rect| DrawCommand::Rect {
         rect,
-        style: Arc::new(RectStyle::default().with_border(Border::uniform(colour, 1.0))),
+        style: Arc::new(RectStyle::default().with_border(Border::uniform(color, 1.0))),
     };
     let frame = describe_frame(
         &[

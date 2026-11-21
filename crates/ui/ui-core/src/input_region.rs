@@ -534,7 +534,7 @@ fn cut(corners: Vec<Point>, clip: Rect) -> Option<Vec<Point>> {
 
 /// The pixel rows a turned claim is stated as.
 ///
-/// A shape with diagonal edges has no exact decomposition into axis-aligned rects, and a row is the unit a compositor rasterises a region in anyway. Each row spans the widest the shape is anywhere inside it, so the claim covers what is drawn rather than sitting inside it: a claim that stopped short of the drawn edge is a click falling through to whatever the surface is over.
+/// A shape with diagonal edges has no exact decomposition into axis-aligned rects, and a row is the unit a compositor rasterizes a region in anyway. Each row spans the widest the shape is anywhere inside it, so the claim covers what is drawn rather than sitting inside it: a claim that stopped short of the drawn edge is a click falling through to whatever the surface is over.
 fn rows(corners: &[Point]) -> Vec<Rect> {
     let hull = hull(corners);
     let base = hull.y + hull.height;

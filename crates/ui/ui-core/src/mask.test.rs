@@ -53,7 +53,7 @@ fn the_source_lies_over_the_content_and_the_two_are_one_mask() {
     assert_eq!(
         (over.y, over.width),
         (40.0, 200.0),
-        "the source spans it, centred down its height"
+        "the source spans it, centered down its height"
     );
 
     let mut roles = Vec::new();

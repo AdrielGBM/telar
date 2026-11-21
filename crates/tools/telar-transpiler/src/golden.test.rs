@@ -71,7 +71,7 @@ fn transpile_project(project: &Project) -> Vec<GeneratedFile> {
         assets: Some(&assets),
         prelude: telar.prelude(),
         library: telar.library,
-        flavour: telar_project::BuildFlavour::Plain,
+        flavor: telar_project::BuildFlavor::Plain,
     })
     .unwrap_or_else(|e| panic!("{} failed to transpile: {e}", project.name));
     assert!(

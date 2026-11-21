@@ -109,7 +109,7 @@ impl Globals {
         self.safe_area
     }
 
-    /// The canvas background colour.
+    /// The canvas background color.
     pub fn background(&self) -> RwSignal<Option<Color>> {
         self.background
     }

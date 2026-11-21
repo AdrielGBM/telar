@@ -308,7 +308,7 @@ fn a_style_in_the_box_s_text_follows_the_size_it_declares() {
     assert_eq!(laid(), (60.0, crate::single_line_box(20.0)));
 }
 
-/// The ink a box sits in is its parent's, never the colour it declares for its own text, so a box that works its text colour out from it reads a value its own declaration cannot move.
+/// The ink a box sits in is its parent's, never the color it declares for its own text, so a box that works its text color out from it reads a value its own declaration cannot move.
 #[test]
 fn a_box_s_ink_is_the_one_around_it_and_not_its_own() {
     reset_layout_runtime();

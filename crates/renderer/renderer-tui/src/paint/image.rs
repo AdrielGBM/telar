@@ -6,16 +6,16 @@ use renderer_core::{Color, ImageData, Raster};
 use super::Painter;
 use crate::cell::{Attrs, Grapheme};
 
-/// The upper half block, which is what lets one cell show two colours: its foreground paints the top half and its background the bottom.
+/// The upper half block, which is what lets one cell show two colors: its foreground paints the top half and its background the bottom.
 ///
-/// A cell is twice as tall as it is wide, so splitting it in two is also what makes a sample square — the picture keeps its proportions instead of coming out squat. Unicode has quadrants and sextants that would divide it further, but every one of them still leaves a cell two colours, so the extra divisions buy detail only where the extra pieces happen to agree. Halves are the division every terminal font has.
+/// A cell is twice as tall as it is wide, so splitting it in two is also what makes a sample square — the picture keeps its proportions instead of coming out squat. Unicode has quadrants and sextants that would divide it further, but every one of them still leaves a cell two colors, so the extra divisions buy detail only where the extra pieces happen to agree. Halves are the division every terminal font has.
 const UPPER_HALF: char = '▀';
 
 /// How many source pixels one half-cell reads along each axis at most. See [`stride`].
 const SAMPLES_PER_HALF_CELL: u32 = 4;
 
 impl Painter<'_> {
-    /// Draws `data` into `rect` as coloured half-cells.
+    /// Draws `data` into `rect` as colored half-cells.
     pub(crate) fn image(&mut self, data: &ImageData, rect: Rect, raster: Raster) {
         let Some(source) = Source::of(data) else {
             return;
@@ -86,7 +86,7 @@ impl<'a> Source<'a> {
         })
     }
 
-    /// The colour of the part of the picture that falls in `x` × `y`, which are half-cell edges in the surface's own coordinates.
+    /// The color of the part of the picture that falls in `x` × `y`, which are half-cell edges in the surface's own coordinates.
     fn sample(&self, placed: &Rect, raster: Raster, x: (f32, f32), y: (f32, f32)) -> Color {
         let u = |v: f32| (v - placed.x) / placed.width * self.width as f32;
         let v = |value: f32| (value - placed.y) / placed.height * self.height as f32;
@@ -111,9 +111,9 @@ impl<'a> Source<'a> {
         self.pixel(clamp(x, self.width), clamp(y, self.height))
     }
 
-    /// The mean of the pixels a half-cell covers, in premultiplied channels — which is the space an average of colours with different alphas is meaningful in.
+    /// The mean of the pixels a half-cell covers, in premultiplied channels — which is the space an average of colors with different alphas is meaningful in.
     ///
-    /// A terminal shows a picture at a fraction of the size it was drawn at, so almost every sample here is a downscale over many pixels and the mean is what keeps detail that nearest-neighbour would drop entirely. Where the footprint is smaller than a pixel the span collapses to the one it lands on, which is the nearest sample again.
+    /// A terminal shows a picture at a fraction of the size it was drawn at, so almost every sample here is a downscale over many pixels and the mean is what keeps detail that nearest-neighbor would drop entirely. Where the footprint is smaller than a pixel the span collapses to the one it lands on, which is the nearest sample again.
     fn average(&self, x0: f32, x1: f32, y0: f32, y1: f32) -> [f32; 4] {
         let columns = span(x0, x1, self.width);
         let rows = span(y0, y1, self.height);
@@ -142,14 +142,14 @@ fn span(from: f32, to: f32, limit: u32) -> std::ops::Range<u32> {
 
 /// How many pixels to skip between samples, so what a frame reads is bounded by the screen rather than by the file.
 ///
-/// The downscale here is enormous — a 4000-pixel photograph across eighty columns is fifty source pixels per half-cell in each direction — and averaging every one of them is work whose result a cell has no way to show. A bounded grid inside the footprint lands on the same colour to within a rounding.
+/// The downscale here is enormous — a 4000-pixel photograph across eighty columns is fifty source pixels per half-cell in each direction — and averaging every one of them is work whose result a cell has no way to show. A bounded grid inside the footprint lands on the same color to within a rounding.
 fn stride(over: &std::ops::Range<u32>) -> usize {
     (over.end - over.start)
         .div_ceil(SAMPLES_PER_HALF_CELL)
         .max(1) as usize
 }
 
-/// Premultiplied channels as the straight-alpha colour the rest of the painter blends in.
+/// Premultiplied channels as the straight-alpha color the rest of the painter blends in.
 fn straight([r, g, b, a]: [f32; 4]) -> Color {
     if a <= 0.0 {
         return Color::TRANSPARENT;

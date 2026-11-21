@@ -136,7 +136,7 @@ fn a_column_narrower_than_the_track_narrows_it() {
 fn label_builds_without_panicking() {
     crate::test_support::fresh_layout_runtime();
     let result = slider(SliderProps::props().label("Volume").build());
-    assert!(result.is_ok(), "a labelled slider builds");
+    assert!(result.is_ok(), "a labeled slider builds");
 }
 
 #[test]
@@ -387,7 +387,7 @@ fn a_range_with_nothing_to_slide_over_or_a_step_that_moves_nothing_is_refused() 
 }
 
 #[test]
-fn a_transparent_track_and_fill_are_drawn_transparent_and_absent_colours_follow_the_theme() {
+fn a_transparent_track_and_fill_are_drawn_transparent_and_absent_colors_follow_the_theme() {
     crate::test_support::fresh_layout_runtime();
     let ((_, track), _) = track_and_thumb(|| {
         slider(

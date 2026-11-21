@@ -134,7 +134,7 @@ impl<R: Route + 'static> Navigator<R> {
 
     /// Makes this stack the app's address, on every target: it opens on the location the app was launched or linked at, every push, pop and replace is reported to the platform's history, and the platform's own moves — a browser's back and forward, a link opened into the running app — become this stack.
     ///
-    /// An entry this route type has no page for is left out rather than guessed at, and the platform's current entry is rewritten to what the stack shows instead, so a stale or hand-edited address settles on a real page without costing the user the entries before it. When nothing in the platform's history is recognised the stack stays as it was.
+    /// An entry this route type has no page for is left out rather than guessed at, and the platform's current entry is rewritten to what the stack shows instead, so a stale or hand-edited address settles on a real page without costing the user the entries before it. When nothing in the platform's history is recognized the stack stays as it was.
     ///
     /// The current route's [`title`](Route::title) becomes the page's part of the surface's title (see `telar::set_page_title`), and is derived again whenever the route — or anything its title reads, such as the active locale — moves.
     ///

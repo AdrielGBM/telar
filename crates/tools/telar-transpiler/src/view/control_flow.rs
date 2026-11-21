@@ -371,7 +371,7 @@ impl ViewGen<'_> {
         }
         let pad = self.indent_str();
         let mut refused = String::new();
-        // Each clause names something only a reconciled list has. Dropping them in silence read as "my key is being honoured" right up until a row went wrong.
+        // Each clause names something only a reconciled list has. Dropping them in silence read as "my key is being honored" right up until a row went wrong.
         for (clause, why) in [
             (
                 block.key_expr.as_ref().map(|_| "key"),

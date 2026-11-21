@@ -74,7 +74,7 @@ fn the_grip_resizes_by_the_distance_dragged_not_to_the_pointer() {
     assert_eq!(
         asked.last().copied(),
         Some((460.0, 340.0)),
-        "the window grows by what the pointer travelled, not to where the pointer is"
+        "the window grows by what the pointer traveled, not to where the pointer is"
     );
 }
 
@@ -130,7 +130,7 @@ fn the_grip_stays_inside_a_window_whose_body_wants_all_of_it() {
     assert_eq!(
         asked.last().copied(),
         Some((SURFACE.0 + 40.0, SURFACE.1 + 30.0)),
-        "and once it is on screen it still resizes by what the pointer travelled"
+        "and once it is on screen it still resizes by what the pointer traveled"
     );
 }
 
@@ -280,7 +280,7 @@ fn a_frame_restyles_on_a_mode_switch_without_being_rebuilt() {
 
     telar::set_mode(&frame_dark);
     let after = fills(&tree.commands());
-    assert!(after.contains(&dark.into()), "the card kept its old colour");
+    assert!(after.contains(&dark.into()), "the card kept its old color");
     assert!(!after.contains(&light.into()));
 }
 
@@ -294,9 +294,9 @@ fn mark_color(tree: &telar::ComponentList) -> telar::Paint {
         .expect("the mark is drawn")
 }
 
-use telar::testing::centre;
+use telar::testing::center;
 
-fn mark_centre(tree: &telar::ComponentList) -> (f64, f64) {
+fn mark_center(tree: &telar::ComponentList) -> (f64, f64) {
     let commands = tree.commands();
     let at = commands
         .iter()
@@ -307,12 +307,12 @@ fn mark_centre(tree: &telar::ComponentList) -> (f64, f64) {
     else {
         panic!("the mark is not drawn under its own translation");
     };
-    let (x, y) = centre(data.bounds().expect("the mark has extent"));
+    let (x, y) = center(data.bounds().expect("the mark has extent"));
     (x + transform.e as f64, y + transform.f as f64)
 }
 
 #[test]
-fn the_close_mark_swaps_to_its_hover_colour_while_the_pointer_is_over_it() {
+fn the_close_mark_swaps_to_its_hover_color_while_the_pointer_is_over_it() {
     use telar::testing::{moved, route};
 
     crate::test_support::fresh_layout_runtime();
@@ -333,7 +333,7 @@ fn the_close_mark_swaps_to_its_hover_colour_while_the_pointer_is_over_it() {
     let mut tree = telar::ComponentList::new(frame);
     assert_eq!(mark_color(&tree), resting.into());
 
-    let (x, y) = mark_centre(&tree);
+    let (x, y) = mark_center(&tree);
     route(&mut tree, &moved(x, y));
     assert_eq!(mark_color(&tree), hovered.into());
 
@@ -354,7 +354,7 @@ fn laid_out_frame(style: SurfaceFrameStyle) -> telar::ComponentList {
     telar::ComponentList::new(frame)
 }
 
-/// A frame that names no colours is drawn in the theme's own: a card in `surface`, a strip in `surface_alt`, square, so a backend gets chrome that matches the catalogue without restating the theme.
+/// A frame that names no colors is drawn in the theme's own: a card in `surface`, a strip in `surface_alt`, square, so a backend gets chrome that matches the catalog without restating the theme.
 #[test]
 fn an_unstyled_frame_paints_from_the_theme_roles() {
     let theme = PaperTheme {

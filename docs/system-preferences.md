@@ -26,7 +26,7 @@ set and one nobody can read both mean text at the size it was designed at.
 
 ## Reading them
 
-Each field is its own signal, so a view that reads the locales does not re-render when the colour scheme
+Each field is its own signal, so a view that reads the locales does not re-render when the color scheme
 flips.
 
 | Function | Reactive | Returns |
@@ -65,13 +65,13 @@ facade to do so.
 
 ## What follows them
 
-| Preference | Follower | Behaviour |
+| Preference | Follower | Behavior |
 | --- | --- | --- |
-| Colour scheme | `follow_system(light, dark)` (theme) | Selects `light` or `dark` as the resolved scheme changes: the system's, or the person's choice (see [Choosing a scheme](#choosing-a-scheme)). Under `System`, an unknown scheme leaves an active mode alone and selects `light` only if no mode is active yet. A manual `set_mode` of another mode wins until the next change. |
+| Color scheme | `follow_system(light, dark)` (theme) | Selects `light` or `dark` as the resolved scheme changes: the system's, or the person's choice (see [Choosing a scheme](#choosing-a-scheme)). Under `System`, an unknown scheme leaves an active mode alone and selects `light` only if no mode is active yet. A manual `set_mode` of another mode wins until the next change. |
 | Reduced motion | the motion ticker, by default | Follows `use_reduced_motion()`: the system's preference, or the app's override (see [Choosing reduced motion](#choosing-reduced-motion)). Every animation jumps to its end; scroll momentum keeps moving. `motion::follow_reduced_motion(false)` opts out. See [animations.md](animations.md#d5-one-time-scale-and-reduced-motion-zeroes-it). |
 | Locales | `follow_system_locale(available, fallback)` | Sets the active locale to what `negotiate_locale(&use_preferred_locales(), available)` picks, or `fallback` where it picks none, again whenever the list changes. An empty list leaves an active locale alone. |
 | Locales, once | `follow_location_locale(available, base)` | For an app whose address carries its locale: the system's list is negotiated only when the address the app opens at names none and the person never chose one, and is not followed after. See [docs/location.md](location.md#the-locale-in-the-location). |
-| High contrast | the theme's tokens, always | Wherever `use_high_contrast()` is `Some(true)` (the system's preference, the app's override, or the surface's own; see [Choosing high contrast](#choosing-high-contrast)), `use_theme_tokens()` answers the high-contrast set derived from the theme, so every catalogue component follows. An application that reads its own theme type's fields reads them as written; see [themes](themes.md#high-contrast). |
+| High contrast | the theme's tokens, always | Wherever `use_high_contrast()` is `Some(true)` (the system's preference, the app's override, or the surface's own; see [Choosing high contrast](#choosing-high-contrast)), `use_theme_tokens()` answers the high-contrast set derived from the theme, so every catalog component follows. An application that reads its own theme type's fields reads them as written; see [themes](themes.md#high-contrast). |
 | Text scale | the text cascade, always | Every size the cascade resolves is multiplied by it: the document's own, one a box declares, one a text's call authors, one a span names in pixels. A size in `em` follows the size it is of, and a fraction of the surface stays the surface's. A widget that sizes a box from the text around it (`measure`, a control's caption) grows with it. A style built whole in Rust (`TextStyle::new(13.0, …)`) is drawn at the size it names. |
 
 Each follower is opt-in except motion, contrast and the text scale: an application calls `follow_system` and
@@ -144,7 +144,7 @@ set_high_contrast_override(None);               // follow the system again
 Unlike the reduced-motion override, it is not stored between sessions; it does survive a hot reload.
 
 What the value changes is the theme's tokens: where it is `Some(true)`, `use_theme_tokens()` answers the
-high-contrast set derived from the theme in force, and every catalogue component draws with it (see
+high-contrast set derived from the theme in force, and every catalog component draws with it (see
 [themes](themes.md#high-contrast)). An application reading `use_high_contrast()` itself is for what the tokens
 do not cover, such as a palette of its own type.
 
@@ -178,7 +178,7 @@ let locale = negotiate_locale(&system_preferences().locales, &shipped).unwrap_or
 
 ## Where each target reads them
 
-| Target | Colour scheme | Reduced motion | High contrast | Locales | Text scale | Changes |
+| Target | Color scheme | Reduced motion | High contrast | Locales | Text scale | Changes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Web (both renderers) | `prefers-color-scheme` | `prefers-reduced-motion` | `prefers-contrast: more` or `forced-colors: active` | `navigator.languages` | the root element's font size over 16 px | media-query `change`, `languagechange` |
 | Linux desktop | settings portal `color-scheme` | portal `reduced-motion` | portal `contrast` | `LANGUAGE`, then `LC_ALL`/`LC_MESSAGES`/`LANG` | portal `org.gnome.desktop.interface` `text-scaling-factor`, where the desktop publishes it | portal `SettingChanged` |
@@ -210,8 +210,8 @@ Notes on the less obvious rows:
   whole snapshot is read again there. Changing the Windows display language takes effect only at the next
   sign-in, so a running app never sees that list change. "Make text bigger" is kept in the registry as a
   percentage and is read with every snapshot; the listener does not wake the loop for it alone.
-- **macOS.** Observers on `NSWorkspace`'s notification centre (accessibility display options) and on the
-  default centre (current locale) wake the loop, and the snapshot is read again there. Changes to the
+- **macOS.** Observers on `NSWorkspace`'s notification center (accessibility display options) and on the
+  default center (current locale) wake the loop, and the snapshot is read again there. Changes to the
   preferred-language list reach an app that is already running only as far as the locale notification and
   `NSLocale` carry them; macOS applies a new language list fully at the next launch.
 - **No focus polling.** Every desktop source now has a real change signal, so nothing is re-read when a window
@@ -221,7 +221,7 @@ Notes on the less obvious rows:
   SDK, and `Settings.Secure` reads it by name. If a JNI call fails, only that field is unknown,
   or unscaled for the font scale.
 - **Not yet run on a device.** The Windows, macOS and Android readers compile and pass CI, but none has been
-  exercised on real hardware yet; treat those rows as expected rather than confirmed behaviour.
+  exercised on real hardware yet; treat those rows as expected rather than confirmed behavior.
 - **Terminal.** A terminal emulator keeps motion and contrast settings to itself; no program inside it can
   see them. A cell is the size the terminal draws it, so text stays unscaled.
 - **Headless.** No user is present, so the caller declares the snapshot:

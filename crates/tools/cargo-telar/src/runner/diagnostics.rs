@@ -47,7 +47,7 @@ pub(crate) struct Report {
 }
 
 impl Report {
-    /// Adds the `.rsx` semantic checks for one file — a style class nobody declared, an i18n key the catalogue does not hold.
+    /// Adds the `.rsx` semantic checks for one file — a style class nobody declared, an i18n key the catalog does not hold.
     ///
     /// They arrive here rather than in a report of their own so the terminal draws one frame per diagnostic whatever found it, and so `has_errors` counts them: an error the editor shows and the build ignores is the disagreement this exists to end. No underline, because the check spans the whole line.
     pub(crate) fn add_semantic(

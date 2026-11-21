@@ -11,11 +11,11 @@ pub use artifact::{
 
 /// Which shape a package's `.rsx` is compiled into: hot-reloadable or not.
 ///
-/// Each is written to its own directory on purpose: they are different Rust for the same source, and sharing one directory had each flavour — and the editor's mirror, which always writes the plain one — overwrite the other on every build, leaving every cargo unit permanently stale.
+/// Each is written to its own directory on purpose: they are different Rust for the same source, and sharing one directory had each flavor — and the editor's mirror, which always writes the plain one — overwrite the other on every build, leaving every cargo unit permanently stale.
 ///
-/// `[preview]` blocks are not on this axis. Every flavour emits them inside `::telar::__previews!`, which compiles them to nothing unless `telar/previews` is on, so a library compiled as a dependency — always Plain — carries its previews into the application that lists it, and a shipping build still contains none.
+/// `[preview]` blocks are not on this axis. Every flavor emits them inside `::telar::__previews!`, which compiles them to nothing unless `telar/previews` is on, so a library compiled as a dependency — always Plain — carries its previews into the application that lists it, and a shipping build still contains none.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum BuildFlavour {
+pub enum BuildFlavor {
     /// What `cargo build`, `cargo telar build`, `check` and `test` produce, and what the editor's mirror writes.
     #[default]
     Plain,
@@ -23,14 +23,14 @@ pub enum BuildFlavour {
     Hot,
 }
 
-impl BuildFlavour {
-    /// Every directory name a flavour writes under, for a reader that has only a path and needs to know whether it is generated output — `cargo-telar`'s diagnostic projection, which sees whichever one the build used.
+impl BuildFlavor {
+    /// Every directory name a flavor writes under, for a reader that has only a path and needs to know whether it is generated output — `cargo-telar`'s diagnostic projection, which sees whichever one the build used.
     pub const DIR_NAMES: [&'static str; 2] = ["build", "build-hot"];
 
-    /// Every flavour, for a producer that writes them all rather than guessing which a build will read.
+    /// Every flavor, for a producer that writes them all rather than guessing which a build will read.
     pub const ALL: [Self; 2] = [Self::Plain, Self::Hot];
 
-    /// The flavour for a build that is `hot` or not.
+    /// The flavor for a build that is `hot` or not.
     pub fn new(hot: bool) -> Self {
         match hot {
             false => Self::Plain,
@@ -38,7 +38,7 @@ impl BuildFlavour {
         }
     }
 
-    /// The `.telar/` subdirectory this flavour writes into.
+    /// The `.telar/` subdirectory this flavor writes into.
     pub fn dir_name(self) -> &'static str {
         match self {
             Self::Plain => "build",
@@ -46,7 +46,7 @@ impl BuildFlavour {
         }
     }
 
-    /// The file this flavour writes in each placement site's `.telar/`, named per flavour so a `cargo telar dev` and a plain build do not overwrite each other's module tree.
+    /// The file this flavor writes in each placement site's `.telar/`, named per flavor so a `cargo telar dev` and a plain build do not overwrite each other's module tree.
     pub fn site_file_name(self) -> &'static str {
         match self {
             Self::Plain => "modules.rs",
@@ -54,7 +54,7 @@ impl BuildFlavour {
         }
     }
 
-    /// The index this flavour writes beside its directory, naming the flavour so no two read each other's.
+    /// The index this flavor writes beside its directory, naming the flavor so no two read each other's.
     pub fn index_filename(self) -> &'static str {
         match self {
             Self::Plain => "build.json",
@@ -75,9 +75,9 @@ impl BuildFlavour {
     }
 }
 
-/// Where a package's generated Rust for `flavour` lives.
-pub fn generated_dir(package_dir: &Path, flavour: BuildFlavour) -> PathBuf {
-    package_dir.join(".telar").join(flavour.dir_name())
+/// Where a package's generated Rust for `flavor` lives.
+pub fn generated_dir(package_dir: &Path, flavor: BuildFlavor) -> PathBuf {
+    package_dir.join(".telar").join(flavor.dir_name())
 }
 
 #[cfg(test)]

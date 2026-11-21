@@ -1174,7 +1174,7 @@ fn a_box_scaled_from_its_start_claims_where_it_is_drawn() {
     assert_eq!(
         taps.get(),
         1,
-        "and none to the left, where a centred scale would have gone"
+        "and none to the left, where a centered scale would have gone"
     );
     tap(&mut root, 150.0, 60.0);
     assert_eq!(taps.get(), 2, "it grows upward about the vertical middle");

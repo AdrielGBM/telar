@@ -1,6 +1,6 @@
 use telar::focus;
 use telar::preview::{PreviewCtx, PreviewEntry};
-use telar::testing::{Scoped, centre, mount, named, press, release, route};
+use telar::testing::{Scoped, center, mount, named, press, release, route};
 use telar::{
     AccessNode, App, AppRuntime, ComponentList, Container, Event, LayoutStyle, LocalApp, NamedKey,
     Role, box_item, reset_layout_runtime,
@@ -56,7 +56,7 @@ impl Workshop {
 
     fn click(&mut self, name: &str) {
         let rect = self.tab(name).rect;
-        let (x, y) = centre(rect);
+        let (x, y) = center(rect);
         self.send(press(x, y));
         self.send(release(x, y));
     }

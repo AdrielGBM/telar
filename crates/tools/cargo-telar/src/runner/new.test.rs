@@ -65,7 +65,7 @@ fn the_telar_dependency_names_no_target_of_its_own() {
 }
 
 #[test]
-fn the_catalogue_is_its_own_dependency_with_no_group_named() {
+fn the_catalog_is_its_own_dependency_with_no_group_named() {
     let manifest = generated_manifest(Target::Desktop);
     let dependencies = &manifest["dependencies"];
     let telar_features: Vec<_> = dependencies["telar"]["features"]
@@ -80,7 +80,7 @@ fn the_catalogue_is_its_own_dependency_with_no_group_named() {
     assert_eq!(components["default-features"].as_bool(), Some(false));
     assert!(
         components.get("features").is_none(),
-        "the scaffold's page draws only buttons, which every build of the catalogue has"
+        "the scaffold's page draws only buttons, which every build of the catalog has"
     );
 }
 
@@ -130,7 +130,7 @@ fn the_workshop_is_an_optional_dependency_previews_turn_on() {
 }
 
 #[test]
-fn every_rsx_file_sees_the_catalogue() {
+fn every_rsx_file_sees_the_catalog() {
     for target in [Target::Desktop, Target::Tui, Target::Web, Target::Android] {
         let config = toml::from_str::<toml::Table>(&config("my-app", target))
             .expect("generated telar.toml is not valid TOML");
@@ -341,7 +341,7 @@ fn a_library_scaffold_declares_itself_a_library_and_transpiles() {
     let manifest =
         telar_project::TelarManifest::load(&dir).expect("the scaffolded telar.toml parses");
     let transpiled = super::super::transpile::transpile_member(&dir, "test", TELAR_VERSION);
-    let index = telar_project::read_build_index(&dir, telar_project::BuildFlavour::Plain);
+    let index = telar_project::read_build_index(&dir, telar_project::BuildFlavor::Plain);
     let _ = std::fs::remove_dir_all(&dir);
 
     assert!(manifest.telar.library);
@@ -397,7 +397,7 @@ fn theme_color(source: &str, mode: &str, field: &str) -> Color {
     Color::rgba(r, g, b, a)
 }
 
-/// One mode of the scaffold's theme, read back from the source it writes: every colour the scaffold sets answers its token, and the rest follow from them as they do for an application's own theme.
+/// One mode of the scaffold's theme, read back from the source it writes: every color the scaffold sets answers its token, and the rest follow from them as they do for an application's own theme.
 struct ScaffoldMode {
     source: String,
     mode: &'static str,

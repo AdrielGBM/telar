@@ -18,7 +18,7 @@ pub trait TextMetrics: Send + Sync + 'static {
     /// The narrowest `(width, height)` `text` lays out in without breaking inside a word — its widest unbreakable run, and the height it wraps to at that width, as CSS's min-content size — which [`measure`](Self::measure) at a width of zero is not: that breaks a word wherever it must, a last resort for drawing into a box already too narrow rather than a reason to make the box narrow.
     fn min_content(&self, text: &str, spans: Option<&[Span]>, style: &TextStyle) -> (f32, f32);
 
-    /// The drawn glyph extent `(ink_top, ink_height)` from the top of the layout rect, so a widget can optically centre a short run against something that is not text.
+    /// The drawn glyph extent `(ink_top, ink_height)` from the top of the layout rect, so a widget can optically center a short run against something that is not text.
     fn ink_bounds(&self, text: &str, max_width: f32, style: &TextStyle) -> (f32, f32);
 
     /// The height of one line at `font_size`. A question rather than a constant because a terminal's line height is a cell, not a multiple of a font size.

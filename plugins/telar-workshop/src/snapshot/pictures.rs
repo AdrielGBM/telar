@@ -167,7 +167,7 @@ fn swiped(
     with_slider(pictures, position, SNAPSHOT_SWIPE_POSITION)
 }
 
-/// Where a picture `intrinsic` pixels large lands when contained in `area`, centred.
+/// Where a picture `intrinsic` pixels large lands when contained in `area`, centered.
 fn contained((width, height): (f32, f32), area: Rect) -> Rect {
     if width <= 0.0 || height <= 0.0 {
         return Rect::new(0.0, 0.0, area.width, area.height);
@@ -246,14 +246,14 @@ fn no_golden() -> Result<Box<dyn LayoutItem>, LayoutError> {
         LayoutStyle::new(),
         workbench_muted,
     )?;
-    let centred = StyledContainer::new(
+    let centered = StyledContainer::new(
         fill()
             .align_items(AlignItems::CENTER)
             .justify_content(JustifyContent::CENTER),
         |_| RectStyle::default().with_fill(use_workbench_tokens().canvas_backdrop),
         children![text],
     )?;
-    Ok(box_item(centred))
+    Ok(box_item(centered))
 }
 
 fn fill() -> LayoutStyle {

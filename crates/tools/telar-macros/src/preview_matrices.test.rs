@@ -1,4 +1,4 @@
-use telar_project::{BuildFlavour, MANIFEST_FILENAME, TelarManifest};
+use telar_project::{BuildFlavor, MANIFEST_FILENAME, TelarManifest};
 
 use super::*;
 
@@ -29,12 +29,12 @@ fn previews(name: &str, telar_toml: &str) -> PreviewsSection {
     previews
 }
 
-fn wired(name: &str, telar_toml: &str, flavour: BuildFlavour, invocation: Invocation) -> String {
+fn wired(name: &str, telar_toml: &str, flavor: BuildFlavor, invocation: Invocation) -> String {
     let root = package(name, telar_toml);
     telar_project::ModuleTree::discover(
         &root.join("src"),
-        &telar_project::generated_dir(&root, flavour),
-        flavour.site_file_name(),
+        &telar_project::generated_dir(&root, flavor),
+        flavor.site_file_name(),
         telar_project::TelarManifest::load(&root)
             .unwrap()
             .telar
@@ -42,7 +42,7 @@ fn wired(name: &str, telar_toml: &str, flavour: BuildFlavour, invocation: Invoca
     )
     .write()
     .unwrap();
-    let wired = crate::wire_package(root.clone(), "kit".into(), true, flavour, invocation, None)
+    let wired = crate::wire_package(root.clone(), "kit".into(), true, flavor, invocation, None)
         .unwrap_or_else(|e| panic!("{e}"))
         .include_stmts
         .to_string();
@@ -84,23 +84,23 @@ fn rsx_modules_only_fills_an_empty_slot() {
     );
 }
 
-/// Behind `::telar::__previews!` in every flavour, so a build without previews compiles no constructor at all.
+/// Behind `::telar::__previews!` in every flavor, so a build without previews compiles no constructor at all.
 #[test]
-fn an_application_installs_its_matrices_behind_the_previews_gate_in_every_flavour() {
-    for flavour in BuildFlavour::ALL {
+fn an_application_installs_its_matrices_behind_the_previews_gate_in_every_flavor() {
+    for flavor in BuildFlavor::ALL {
         let wired = wired(
-            &format!("app_{flavour:?}"),
+            &format!("app_{flavor:?}"),
             MATRICES_TOML,
-            flavour,
+            flavor,
             Invocation::App,
         );
         let gated = wired
             .split_once(":: telar :: __previews !")
             .map(|(_, gated)| gated)
-            .unwrap_or_else(|| panic!("{flavour:?}: {wired}"));
+            .unwrap_or_else(|| panic!("{flavor:?}: {wired}"));
         assert!(
             gated.contains("__install_matrices (MATRICES"),
-            "{flavour:?}: {wired}"
+            "{flavor:?}: {wired}"
         );
     }
 }
@@ -108,11 +108,6 @@ fn an_application_installs_its_matrices_behind_the_previews_gate_in_every_flavou
 #[test]
 fn a_library_never_installs_matrices() {
     let library = format!("[telar]\nlibrary = true\n{MATRICES_TOML}");
-    let wired = wired(
-        "library",
-        &library,
-        BuildFlavour::Plain,
-        Invocation::Modules,
-    );
+    let wired = wired("library", &library, BuildFlavor::Plain, Invocation::Modules);
     assert!(!wired.contains("__install_matrices"), "{wired}");
 }

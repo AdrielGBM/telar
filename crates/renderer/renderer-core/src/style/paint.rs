@@ -1,4 +1,4 @@
-//! [`Paint`]: a solid colour or a gradient, and what every fill and stroke resolves to.
+//! [`Paint`]: a solid color or a gradient, and what every fill and stroke resolves to.
 
 use crate::Color;
 
@@ -6,7 +6,7 @@ use super::dash::Dash;
 use super::gradient::Gradient;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-/// What a fill or stroke is drawn with: a solid colour or a gradient.
+/// What a fill or stroke is drawn with: a solid color or a gradient.
 pub enum Paint {
     Solid(Color),
     Gradient(Gradient),
@@ -110,7 +110,7 @@ impl Stroke {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-/// A drop shadow: its colour, offset, blur and spread.
+/// A drop shadow: its color, offset, blur and spread.
 pub struct Shadow {
     pub offset_x: f32,
     pub offset_y: f32,

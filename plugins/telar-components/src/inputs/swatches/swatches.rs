@@ -1,4 +1,4 @@
-//! [`swatches`]: a row of colour swatches selecting one of them, or none.
+//! [`swatches`]: a row of color swatches selecting one of them, or none.
 
 use telar::{
     Accessible, AlignItems, Border, Color, Container, Cursor, Handler, JustifyContent, LayoutError,
@@ -46,21 +46,21 @@ fn cell(diameter: f32) -> LayoutStyle {
         .justify_content(JustifyContent::CENTER)
 }
 
-/// A row of colour swatches selecting one of them, or none: the picker for a value drawn from a fixed palette (a theme's accents, a set of tokens).
+/// A row of color swatches selecting one of them, or none: the picker for a value drawn from a fixed palette (a theme's accents, a set of tokens).
 ///
 /// The row is a radio group, one stop in the tab order landing on the chosen swatch or the first while none is; the arrows move focus from swatch to swatch and choose the one they reach, wrapping at either end, with Left and Right following the writing direction, and Home and End go to the first and the last.
 #[derive(Props)]
 pub struct SwatchesProps {
-    /// The colours offered, in order.
+    /// The colors offered, in order.
     #[props(default)]
     pub colors: Vec<Color>,
-    /// What each swatch is called, for assistive technology; one per colour (missing names read as empty).
+    /// What each swatch is called, for assistive technology; one per color (missing names read as empty).
     #[props(default)]
     pub names: Vec<String>,
-    /// What a reader calls the row: "Accent colour". `None` (the default) leaves it unnamed.
+    /// What a reader calls the row: "Accent color". `None` (the default) leaves it unnamed.
     #[props(some, into, default)]
     pub label: Option<Reactive<String>>,
-    /// Bound selection: the index of the chosen colour, `None` for none of them. `None` for the prop itself (the default) is uncontrolled.
+    /// Bound selection: the index of the chosen color, `None` for none of them. `None` for the prop itself (the default) is uncontrolled.
     #[props(some, into, default)]
     pub selected: Option<RwSignal<Option<u32>>>,
     /// How large the row is drawn: its swatches and the gap between them, as [`ControlSize`] works them out.
@@ -77,7 +77,7 @@ pub struct SwatchesProps {
     pub style: Option<SurfaceAmendment>,
 }
 
-/// A row of colour swatches selecting one of them, or none.
+/// A row of color swatches selecting one of them, or none.
 pub fn swatches(props: SwatchesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let SwatchesProps {
         colors,
@@ -120,7 +120,7 @@ pub fn swatches(props: SwatchesProps) -> Result<Box<dyn LayoutItem>, LayoutError
             },
             vec![],
         )?
-        .colour_content()
+        .color_content()
         .styled_by(move || disc(diameter()));
         let swatch =
             StyledContainer::new(cell(diameter()), |_r| RectStyle::default(), children![face])?

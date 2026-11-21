@@ -90,7 +90,7 @@ fn deb_control_file(
     )
 }
 
-/// The tree `dpkg-deb` packs: the control file, the binary, its desktop entry, and the icon licence notice in the package's documentation directory.
+/// The tree `dpkg-deb` packs: the control file, the binary, its desktop entry, and the icon license notice in the package's documentation directory.
 fn stage_deb(
     staging: &Path,
     bin_path: &Path,

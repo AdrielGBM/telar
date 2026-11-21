@@ -27,7 +27,7 @@ fn a_scope_opened_with_an_empty_stack_still_sees_the_surface_context() {
 
 /// Two components saying different things about their own subtrees must not collide, which is what a scope *per component* buys and what nothing else does. Without one they share whoever built them: the second `provide` is refused as a repeat, and — worse than the error — it reads the first one's value.
 ///
-/// The transpiler opens the scope; this pins the behaviour that depends on it.
+/// The transpiler opens the scope; this pins the behavior that depends on it.
 #[test]
 fn two_sibling_scopes_each_provide_their_own() {
     #[derive(Clone, PartialEq, Debug)]

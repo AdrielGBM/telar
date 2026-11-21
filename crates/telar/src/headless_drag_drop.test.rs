@@ -167,7 +167,7 @@ fn a_drop_outside_every_window_cancels_the_drag() {
     run_two_windows(seat, log.clone());
     assert_eq!(
         sorted(&log),
-        [format!("source ended {:?}", DragOutcome::Cancelled)]
+        [format!("source ended {:?}", DragOutcome::Canceled)]
     );
 }
 

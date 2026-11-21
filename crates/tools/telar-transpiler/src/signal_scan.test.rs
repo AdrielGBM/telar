@@ -77,7 +77,7 @@ fn hot_rewrite_hands_the_macro_the_type_the_author_wrote() {
     assert_eq!(
         rewrite("let r: ReadSignal<u8> = signal(0);"),
         "let r: ReadSignal<u8> = telar::hot_signal_auto!(\"c::r\", type ReadSignal<u8>, 0);",
-        "passed through as written, so a type `signal` cannot return fails in every flavour alike"
+        "passed through as written, so a type `signal` cannot return fails in every flavor alike"
     );
 }
 

@@ -26,7 +26,7 @@ pub type Parse = Rc<dyn Fn(&str) -> Option<f32>>;
 /// How far the pointer travels before a press on the label is a scrub rather than a click.
 const SCRUB_THRESHOLD: f32 = 3.0;
 
-/// A labelled number edited by dragging the label (Shift/Alt scale the step mid-drag), by the arrow keys, or by typing it after a double-click or Enter; every change is its own [`Transaction`], joining one a popover already opened on the same value.
+/// A labeled number edited by dragging the label (Shift/Alt scale the step mid-drag), by the arrow keys, or by typing it after a double-click or Enter; every change is its own [`Transaction`], joining one a popover already opened on the same value.
 #[derive(Props)]
 pub struct ScrubFieldProps {
     /// Bound value. `None` (the default) is uncontrolled — the widget owns a signal starting at `0.0` clamped into range. Ignored when [`transaction`](Self::transaction) is given: its signal is the value.

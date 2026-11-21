@@ -24,7 +24,7 @@ RenderNode::path(Arc::new(edges), PathStyle::default().with_stroke(
 
 ## The pattern
 
-The pattern is a [`Dash`](https://docs.rs/telar/latest/telar/struct.Dash.html) on the stroke, normalised when it
+The pattern is a [`Dash`](https://docs.rs/telar/latest/telar/struct.Dash.html) on the stroke, normalized when it
 is built so every target reads the same one:
 
 - An odd list is repeated into an even one, as SVG and canvas do: `3` is `3 3`, `1 2 3` is `1 2 3 1 2 3`.

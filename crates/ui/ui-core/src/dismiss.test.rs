@@ -165,7 +165,7 @@ mod transactions {
         }
     }
 
-    /// A full-window backdrop that closes the popover when pressed, around a 20×20 panel that swallows its own presses: the shape every anchored popover in the catalogue has.
+    /// A full-window backdrop that closes the popover when pressed, around a 20×20 panel that swallows its own presses: the shape every anchored popover in the catalog has.
     fn backdrop(open: RwSignal<bool>) -> StyledContainer {
         reset_layout_runtime();
         let panel = StyledContainer::new(

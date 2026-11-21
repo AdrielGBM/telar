@@ -1,4 +1,4 @@
-//! Regression: on a TRANSPARENT surface (clear_color None), the incremental damage path must still clear the pixels a moved element vacated. Otherwise a reflow — e.g. adding/removing a bar module shifts its neighbours — leaves the old frame behind as a ghost ("the icon after the icon").
+//! Regression: on a TRANSPARENT surface (clear_color None), the incremental damage path must still clear the pixels a moved element vacated. Otherwise a reflow — e.g. adding/removing a bar module shifts its neighbors — leaves the old frame behind as a ghost ("the icon after the icon").
 
 use std::sync::Arc;
 

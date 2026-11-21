@@ -1,6 +1,6 @@
 //! `textDocument/documentColor` + `colorPresentation`: inline swatches and a color picker for the `.rsx` styling DSL.
 //!
-//! v1 scope is **color literals** — hex (`#rgb`/`#rrggbb`/`#rrggbbaa`) and the one keyword colour (`transparent`) — at the two places they appear with position info: `[style]` class property values and `[view]` attribute values. These are unambiguously editable, so the picker can write a hex back without clobbering a theme binding. Theme-token references (`color:primary` where `primary` is a theme field) are intentionally skipped: resolving them to RGBA would require evaluating the theme's Rust, and rewriting them to a hex would drop the reactive binding.
+//! v1 scope is **color literals** — hex (`#rgb`/`#rrggbb`/`#rrggbbaa`) and the one keyword color (`transparent`) — at the two places they appear with position info: `[style]` class property values and `[view]` attribute values. These are unambiguously editable, so the picker can write a hex back without clobbering a theme binding. Theme-token references (`color:primary` where `primary` is a theme field) are intentionally skipped: resolving them to RGBA would require evaluating the theme's Rust, and rewriting them to a hex would drop the reactive binding.
 
 use lsp_types::{Color, ColorInformation, ColorPresentation, Range};
 use telar_parser::{RsxDocument, ViewNode};
@@ -116,7 +116,7 @@ fn keyword_color(value: &str) -> Option<Color> {
     Some(rgba(r, g, b, a))
 }
 
-/// The swatch for a `#`-prefixed value, at any length [`geometry_core::parse_hex`] accepts. The `#` is required here: a bare `ff0000` in a `.rsx` is a word, not a colour.
+/// The swatch for a `#`-prefixed value, at any length [`geometry_core::parse_hex`] accepts. The `#` is required here: a bare `ff0000` in a `.rsx` is a word, not a color.
 pub(crate) fn parse_hex(hex: &str) -> Option<Color> {
     let [r, g, b, a] = hex
         .starts_with('#')

@@ -19,7 +19,7 @@ pub const GPU_TEXTURE_IDLE: Duration = Duration::from_secs(1);
 /// How long tessellated geometry may sit unused before it is dropped.
 pub const GPU_GEOMETRY_IDLE: Duration = Duration::from_secs(2);
 
-/// Composed strings rasterized to premultiplied RGBA, at the size and colour they were drawn.
+/// Composed strings rasterized to premultiplied RGBA, at the size and color they were drawn.
 ///
 /// Renderers usually cache glyphs rather than a composed line, and composite the line from an atlas, which on a GPU is a handful of nearly-free blits. The CPU backend composites glyph by glyph with alpha blending, so keeping the finished line does buy something the GPU backends would not need. What it must not do is keep text that repeats zero times, which is what admission is for.
 pub const TEXT_RASTER: Policy = Policy::new(16 * 1024 * 1024)
@@ -48,10 +48,10 @@ pub const GLYPH_RASTER_BUDGET_BYTES: usize = 8 * 1024 * 1024;
 
 /// Raw font files, kept so COLR rasterization does not re-read one on every atlas miss.
 ///
-/// Whole files, bounded in bytes: a colour emoji font is tens of megabytes, so the installed fonts are no bound worth relying on.
+/// Whole files, bounded in bytes: a color emoji font is tens of megabytes, so the installed fonts are no bound worth relying on.
 pub const FONT_FILE: Policy = Policy::new(32 * 1024 * 1024).idle(CPU_IDLE);
 
-/// Pre-blurred rectangle shadows, keyed by geometry, radii and colour.
+/// Pre-blurred rectangle shadows, keyed by geometry, radii and color.
 pub const SHADOW: Policy = Policy::new(24 * 1024 * 1024).idle(CPU_IDLE);
 /// Pre-blurred text shadows.
 ///

@@ -61,7 +61,7 @@ default = "es"
     );
 }
 
-/// The whole reason this file exists. Every reader treated an unrecognised key as absent, so a setting that was off and a setting that was misspelled looked identical — and `cargo-telar`'s own comment records the release where that shipped.
+/// The whole reason this file exists. Every reader treated an unrecognized key as absent, so a setting that was off and a setting that was misspelled looked identical — and `cargo-telar`'s own comment records the release where that shipped.
 #[test]
 fn a_misspelled_key_is_an_error_that_names_it() {
     for (label, manifest) in [
@@ -357,7 +357,7 @@ fn a_prerender_table_names_the_reader_pages_are_written_for() {
 }
 
 #[test]
-fn a_prerender_colour_scheme_no_reader_has_is_an_error_naming_it() {
+fn a_prerender_color_scheme_no_reader_has_is_an_error_naming_it() {
     let root = package(
         "web_prerender_scheme",
         Some("[telar.web.prerender]\ncolor_scheme = \"drak\"\n"),
@@ -367,7 +367,7 @@ fn a_prerender_colour_scheme_no_reader_has_is_an_error_naming_it() {
 }
 
 #[test]
-fn the_prelude_is_read_normalised_and_in_order() {
+fn the_prelude_is_read_normalized_and_in_order() {
     let root = package(
         "prelude",
         Some("[telar]\nprelude = [\"telar-components\", \"my_plugin::prelude\"]\n"),

@@ -108,7 +108,7 @@ impl std::ops::BitOr for Attrs {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-/// One terminal cell: its grapheme, its colours and its attributes.
+/// One terminal cell: its grapheme, its colors and its attributes.
 pub struct Cell {
     pub glyph: Grapheme,
     pub fg: Rgb,
@@ -129,7 +129,7 @@ impl Cell {
         }
     }
 
-    /// Whether this cell draws nothing but its background — so a writer can skip its foreground colour entirely, which is most of a UI.
+    /// Whether this cell draws nothing but its background — so a writer can skip its foreground color entirely, which is most of a UI.
     pub fn is_blank(&self) -> bool {
         self.attrs.contains(Attrs::WIDE_TAIL) || self.glyph == Grapheme::SPACE
     }

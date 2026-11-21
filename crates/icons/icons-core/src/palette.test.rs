@@ -18,7 +18,7 @@ fn a_set_declaring_no_palette_is_monochrome_whatever_its_markup() {
 }
 
 #[test]
-fn a_palette_set_keeps_its_colours_even_in_one_colour() {
+fn a_palette_set_keeps_its_colors_even_in_one_color() {
     assert!(!is_monochrome(Some(&info(Some(true))), FIXED));
     assert!(!is_monochrome(Some(&info(Some(true))), CURRENT));
 }

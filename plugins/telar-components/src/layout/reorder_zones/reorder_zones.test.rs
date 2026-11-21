@@ -226,7 +226,7 @@ fn without_a_detach_handler_a_drop_outside_changes_nothing() {
     assert_eq!(board.items.peek()[0], vec!['a', 'b', 'c']);
 }
 
-/// Items arriving mid-stroke move the live rects, not the ones the stroke is measured against: with an item pushed onto the front of the second row, `260` is past three live centres but only two frozen ones.
+/// Items arriving mid-stroke move the live rects, not the ones the stroke is measured against: with an item pushed onto the front of the second row, `260` is past three live centers but only two frozen ones.
 #[test]
 fn slots_are_measured_against_the_rects_frozen_at_the_press() {
     let mut board = board(false, 0.0);
@@ -404,7 +404,7 @@ fn an_area_hears_once_that_the_pointer_was_held_over_an_item() {
     board.event(moved(50.0, 100.0));
     board.event(named(NamedKey::Escape));
     advance_time(Duration::from_secs(2));
-    assert_eq!(*held.borrow(), vec![0], "a cancelled stroke holds nothing");
+    assert_eq!(*held.borrow(), vec![0], "a canceled stroke holds nothing");
 }
 
 #[test]
@@ -685,7 +685,8 @@ fn virtual_board() -> VirtualBoard {
             }
         }
     });
-    let (tree, viewport) = mount_virtual(&group, Reactive::of(move || items.get()), &built, |_| ROW);
+    let (tree, viewport) =
+        mount_virtual(&group, Reactive::of(move || items.get()), &built, |_| ROW);
     let board = VirtualBoard {
         tree,
         items,
@@ -808,7 +809,7 @@ fn a_virtual_zone_of_thousands_of_items_builds_only_those_its_scroll_shows() {
 fn an_item_carried_past_the_items_built_at_the_press_lands_where_it_is_let_go() {
     let mut board = virtual_board();
     let start = board.drawn(1).expect("the second item is built");
-    let (x, y) = telar::testing::centre(start);
+    let (x, y) = telar::testing::center(start);
     board.event(press(x, y));
     board.event(moved(x, y + 100.0));
     board.event(moved(x, f64::from(VIEW) - 5.0));
@@ -843,7 +844,7 @@ fn an_item_carried_past_the_items_built_at_the_press_lands_where_it_is_let_go() 
 fn alt_down_steps_an_item_past_the_bottom_of_the_view_and_the_view_follows_it() {
     let mut board = virtual_board();
     let start = board.drawn(1).expect("the second item is built");
-    let (x, y) = telar::testing::centre(start);
+    let (x, y) = telar::testing::center(start);
     board.event(press(x, y));
     board.event(release(x, y));
     for _ in 0..30 {
@@ -877,7 +878,7 @@ fn alt_down_steps_an_item_past_the_bottom_of_the_view_and_the_view_follows_it() 
 fn an_item_with_no_payload_stays_where_it_is() {
     let mut board = virtual_board();
     let heading = board.drawn(10).expect("the second heading is built");
-    let (x, y) = telar::testing::centre(heading);
+    let (x, y) = telar::testing::center(heading);
     board.event(press(x, y));
     board.event(moved(x, y + 120.0));
     board.event(release(x, y + 120.0));
@@ -885,7 +886,6 @@ fn an_item_with_no_payload_stays_where_it_is() {
     assert!(board.drops.borrow().is_empty());
     assert_eq!(board.items.peek()[10], 10);
 }
-
 
 /// The items the heading at `at` stands over: itself and every item up to the next heading.
 fn block_of(items: &[u32], at: usize) -> std::ops::Range<usize> {
@@ -941,7 +941,8 @@ fn sectioned_board() -> VirtualBoard {
         items.set(now);
     });
     let built = Rc::default();
-    let (tree, viewport) = mount_virtual(&group, Reactive::of(move || items.get()), &built, |_| ROW);
+    let (tree, viewport) =
+        mount_virtual(&group, Reactive::of(move || items.get()), &built, |_| ROW);
     let board = VirtualBoard {
         tree,
         items,
@@ -957,7 +958,7 @@ fn sectioned_board() -> VirtualBoard {
 fn alt_down_on_a_heading_whose_items_move_with_it_keeps_the_heading_focused() {
     let mut board = sectioned_board();
     let heading = board.drawn(0).expect("the first heading is built");
-    let (x, y) = telar::testing::centre(heading);
+    let (x, y) = telar::testing::center(heading);
     board.event(press(x, y));
     board.event(release(x, y));
 
@@ -1000,15 +1001,16 @@ fn unfolding_every_section_lays_out_every_item_it_builds_in_one_pass() {
         items.with(|items| items.get(slot.index).copied())
     });
     let built = Rc::default();
-    let (tree, _) = mount_virtual(
-        &group,
-        Reactive::of(move || items.get()),
-        &built,
-        |key| match heads(key) {
-            true => 60.0,
-            false => 23.0,
-        },
-    );
+    let (tree, _) =
+        mount_virtual(
+            &group,
+            Reactive::of(move || items.get()),
+            &built,
+            |key| match heads(key) {
+                true => 60.0,
+                false => 23.0,
+            },
+        );
     telar::relayout_if_dirty();
 
     folded.set(false);

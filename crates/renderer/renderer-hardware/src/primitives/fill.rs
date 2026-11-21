@@ -1,6 +1,6 @@
 //! The fill encoding every instanced pipeline shares, solid and gradient alike.
 
-/// Intermediate fill encoding parameterised over the gradient stop count: rect and text consume 4 slots, paths 8. Not a GPU type: its fields are copied into the `#[repr(C)]` instance structs. A gradient is sampled at `q = M·(p − grad_origin)`, where `grad_map` holds the rows of `M`: a linear ramp reads `q.x`, a radial one `|q|`, so either reaches its last stop at 1.
+/// Intermediate fill encoding parameterized over the gradient stop count: rect and text consume 4 slots, paths 8. Not a GPU type: its fields are copied into the `#[repr(C)]` instance structs. A gradient is sampled at `q = M·(p − grad_origin)`, where `grad_map` holds the rows of `M`: a linear ramp reads `q.x`, a radial one `|q|`, so either reaches its last stop at 1.
 pub(crate) struct EncodedFill<const N: usize> {
     pub fill_type: u32,
     pub fill_color: [f32; 4],

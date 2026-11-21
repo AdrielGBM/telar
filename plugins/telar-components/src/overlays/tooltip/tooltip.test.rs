@@ -633,7 +633,7 @@ fn a_bubble_at_the_start_or_the_end_takes_the_side_the_surface_reads_it_on() {
 }
 
 #[test]
-fn a_bubble_given_a_transparent_colour_is_drawn_transparent() {
+fn a_bubble_given_a_transparent_color_is_drawn_transparent() {
     let tree = hovered(Some(Color::TRANSPARENT), None);
     assert_eq!(
         bubble(&tree).0.fill,
@@ -739,9 +739,9 @@ fn a_bubble_is_the_theme_s_inverse_surface_under_its_inverse_ink() {
     assert_eq!(ink, theme.inverse_ink());
 }
 
-/// A bubble given a colour of its own is inked in whichever ink reads on that colour.
+/// A bubble given a color of its own is inked in whichever ink reads on that color.
 #[test]
-fn a_bubble_in_a_colour_of_its_own_is_inked_to_read_on_it() {
+fn a_bubble_in_a_color_of_its_own_is_inked_to_read_on_it() {
     telar::set_theme(Themed { tooltips: None });
     let pale = Color::rgba(0.95, 0.9, 0.6, 1.0);
     let tree = hovered(Some(pale), None);

@@ -52,7 +52,7 @@ fn drawn(width: f32, height: f32, root: Box<dyn LayoutItem>) -> ComponentList {
 }
 
 #[test]
-fn a_stretched_line_is_centred_in_a_taller_box_by_whole_rows() {
+fn a_stretched_line_is_centered_in_a_taller_box_by_whole_rows() {
     let text = label("Setup", LayoutStyle::new().width(160.0).height(80.0));
     let tree = drawn(160.0, 80.0, box_item(text));
     let tops: Vec<f32> = lines(&tree).iter().map(|line| line.y).collect();
@@ -84,7 +84,7 @@ fn a_row_of_labels_shares_one_row_whatever_letters_they_have() {
 }
 
 #[test]
-fn several_lines_are_centred_as_one_block_of_rows() {
+fn several_lines_are_centered_as_one_block_of_rows() {
     let text = label(
         "the quick brown fox",
         LayoutStyle::new().width(80.0).height(64.0),

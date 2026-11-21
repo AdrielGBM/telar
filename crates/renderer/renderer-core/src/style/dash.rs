@@ -14,7 +14,7 @@ const MAX_CURVE_PIECES: u32 = 1024;
 
 /// A dash pattern: lengths that alternate drawn and skipped along a stroke, starting with a drawn one, and how far into the pattern the stroke begins.
 ///
-/// Normalised when built, so every backend reads the same pattern: an odd list is repeated into an even one, as SVG and canvas do, and the offset is wrapped into a single period. Fixed-size, like [`GradientStops`](crate::GradientStops), so a [`Stroke`](crate::Stroke) stays `Copy`.
+/// Normalized when built, so every backend reads the same pattern: an odd list is repeated into an even one, as SVG and canvas do, and the offset is wrapped into a single period. Fixed-size, like [`GradientStops`](crate::GradientStops), so a [`Stroke`](crate::Stroke) stays `Copy`.
 #[derive(Debug, Clone, Copy)]
 pub struct Dash {
     lengths: [f32; Dash::CAPACITY],
@@ -144,10 +144,10 @@ impl Dash {
         let segments = points.windows(2).map(|w| (w[0], w[1])).chain(closing);
         for (a, b) in segments {
             let length = distance(a, b);
-            let mut travelled = 0.0;
-            while remaining <= length - travelled {
-                travelled += remaining;
-                let at = lerp(a, b, travelled, length);
+            let mut traveled = 0.0;
+            while remaining <= length - traveled {
+                traveled += remaining;
+                let at = lerp(a, b, traveled, length);
                 if index % 2 == 0 {
                     push_distinct(&mut dash, at);
                     if dash.len() == 1 {
@@ -168,7 +168,7 @@ impl Dash {
                     dash.push(at);
                 }
             }
-            remaining -= length - travelled;
+            remaining -= length - traveled;
             if index % 2 == 0 {
                 push_distinct(&mut dash, b);
             }
@@ -303,11 +303,11 @@ fn distance(a: Point, b: Point) -> f32 {
     (b.x - a.x).hypot(b.y - a.y)
 }
 
-fn lerp(a: Point, b: Point, travelled: f32, length: f32) -> Point {
+fn lerp(a: Point, b: Point, traveled: f32, length: f32) -> Point {
     if length <= 0.0 {
         return a;
     }
-    let t = (travelled / length).clamp(0.0, 1.0);
+    let t = (traveled / length).clamp(0.0, 1.0);
     Point::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
 }
 

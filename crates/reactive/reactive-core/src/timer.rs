@@ -147,8 +147,8 @@ impl Timer {
 impl Drop for Timer {
     fn drop(&mut self) {
         // Taken out of the registry before it is dropped: the callback's captured state may schedule or cancel timers from its own `Drop`, which would re-enter this borrow.
-        let cancelled = TIMERS.with(|t| t.borrow_mut().pending.remove(&self.id));
-        drop(cancelled);
+        let canceled = TIMERS.with(|t| t.borrow_mut().pending.remove(&self.id));
+        drop(canceled);
     }
 }
 
@@ -212,7 +212,7 @@ pub fn fire_timers() {
     }
     crate::batch(|| {
         for (_, id) in due {
-            // Re-checked one by one, because a callback that ran before this one may have cancelled or paused it.
+            // Re-checked one by one, because a callback that ran before this one may have canceled or paused it.
             let timer = TIMERS.with(|t| {
                 let mut registry = t.borrow_mut();
                 match registry.pending.get(&id)?.clock {
@@ -259,7 +259,7 @@ pub fn advance_timer_clock(by: Duration) {
 
 /// Cancels every timer scheduled while `surface` was the active one. A surface's teardown calls this, so a wait started for it cannot write into the world it left.
 pub fn cancel_timers_for(surface: SurfaceHandle) {
-    let cancelled: Vec<PendingTimer> = TIMERS.with(|t| {
+    let canceled: Vec<PendingTimer> = TIMERS.with(|t| {
         let mut registry = t.borrow_mut();
         let ids: Vec<TimerId> = registry
             .pending
@@ -271,7 +271,7 @@ pub fn cancel_timers_for(surface: SurfaceHandle) {
             .filter_map(|id| registry.pending.remove(id))
             .collect()
     });
-    drop(cancelled);
+    drop(canceled);
 }
 
 /// Drops every pending callback. Called before a hot-reload dylib is closed: the callbacks are made of code that is about to be unmapped.

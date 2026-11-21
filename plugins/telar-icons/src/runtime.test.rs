@@ -15,7 +15,7 @@ use telar_icons::{IconProps, RuntimeIcons, SvgDir, icon};
 const SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h20v20H2z"/></svg>"#;
 const LOGO: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#1877f2" d="M2 2h20v20H2z"/></svg>"##;
 
-/// The text colour the icon is laid out under, which a tinted icon takes.
+/// The text color the icon is laid out under, which a tinted icon takes.
 const INK: Color = Color::RED;
 
 fn laid_out(name: &'static str) -> ComponentList {
@@ -142,7 +142,7 @@ fn a_provider_is_asked_for_set_and_name() {
 }
 
 #[test]
-fn a_provider_icon_in_fixed_colours_keeps_them() {
+fn a_provider_icon_in_fixed_colors_keeps_them() {
     reset_layout_runtime();
     let (base, _) = serve(LOGO);
     RuntimeIcons::provider(&base).without_cache().install();
@@ -199,7 +199,7 @@ fn a_default_set_outside_iconify_naming_is_ignored() {
 }
 
 #[test]
-fn a_palette_sets_one_colour_logo_keeps_its_colour_at_run_time() {
+fn a_palette_sets_one_color_logo_keeps_its_color_at_run_time() {
     reset_layout_runtime();
     let root = svg_dir(
         "palette",

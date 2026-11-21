@@ -6,7 +6,7 @@ use telar::{
 
 use super::*;
 
-/// A bar in a region that declared its own ink writes the tabs that are not selected in a quieter shade of *that*, rather than in a grey no theme and no declaration can move.
+/// A bar in a region that declared its own ink writes the tabs that are not selected in a quieter shade of *that*, rather than in a gray no theme and no declaration can move.
 #[test]
 fn an_inactive_tab_fades_the_ink_of_the_region_around_it() {
     crate::test_support::fresh_layout_runtime();
@@ -401,7 +401,7 @@ fn the_corner_is_the_theme_s_control_role_until_the_tabs_tokens_name_one() {
 /// `@class` and the `style` prop amend the finished paint of every tab, so they reach the selected tab, the others, and a tab under the pointer.
 #[test]
 fn a_style_amendment_reshapes_every_tab_in_every_state() {
-    use telar::testing::{centre, moved};
+    use telar::testing::{center, moved};
 
     let flat: SurfaceAmendment = Rc::new(|s: RectStyle| s.with_radius(BorderRadius::all(0.0)));
     let mut tree = mounted(
@@ -414,7 +414,7 @@ fn a_style_amendment_reshapes_every_tab_in_every_state() {
     assert!(selected.fill.is_some(), "the selected tab is filled");
     assert_eq!(selected.radius, BorderRadius::all(0.0));
     assert_eq!(tab_at(&tree, 1).radius, BorderRadius::all(0.0));
-    let (x, y) = centre(crate::test_support::drawn(Role::Tab)[1]);
+    let (x, y) = center(crate::test_support::drawn(Role::Tab)[1]);
     route(&mut tree, &moved(x, y));
     let hovered = tab_at(&tree, 1);
     assert_eq!(
@@ -618,7 +618,7 @@ fn the_tab_chosen_stands_in_the_middle_of_the_strip() {
     let middle = strip.x + strip.width / 2.0;
     assert!(
         (chosen.x + chosen.width / 2.0 - middle).abs() < 1.0,
-        "{chosen:?} centred in {strip:?}"
+        "{chosen:?} centered in {strip:?}"
     );
 }
 

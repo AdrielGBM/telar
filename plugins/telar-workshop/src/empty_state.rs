@@ -60,7 +60,7 @@ impl EmptyState {
         self
     }
 
-    /// Centred in the panel while it fits, and scrolled from the top once it does not.
+    /// Centered in the panel while it fits, and scrolled from the top once it does not.
     pub(crate) fn build(self) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let Self {
             title,
@@ -81,7 +81,7 @@ impl EmptyState {
                 LayoutStyle::new(),
                 |text| workbench_muted(text).with_text_align(TextAlign::Center),
             )?;
-            // A text always stretches across its parent, so the measure it keeps to is a box of its own, which the column centres.
+            // A text always stretches across its parent, so the measure it keeps to is a box of its own, which the column centers.
             let measure = Container::new(
                 LayoutStyle::column().max_width(ABOUT_MAX_WIDTH),
                 children![text],
@@ -110,12 +110,12 @@ impl EmptyState {
             LayoutStyle::new().flex_shrink(1.0).min_height(0.0),
             box_item(content),
         )?;
-        let centred = Container::new(
+        let centered = Container::new(
             workbench_fill().justify_content(JustifyContent::CENTER),
             children![scroll],
         )?
         .role(Role::Status);
-        Ok(box_item(centred))
+        Ok(box_item(centered))
     }
 }
 

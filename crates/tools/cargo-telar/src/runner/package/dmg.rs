@@ -30,7 +30,7 @@ fn info_plist(name: &str, version: &str) -> String {
     )
 }
 
-/// The `<name>.app` bundle `hdiutil` puts in the image: `Info.plist`, the binary under `Contents/MacOS`, and the icon licence notice under `Contents/Resources`, where a bundle keeps every file that is not code.
+/// The `<name>.app` bundle `hdiutil` puts in the image: `Info.plist`, the binary under `Contents/MacOS`, and the icon license notice under `Contents/Resources`, where a bundle keeps every file that is not code.
 fn stage_app_bundle(
     staging: &Path,
     bin_path: &Path,

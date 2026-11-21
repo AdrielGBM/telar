@@ -23,7 +23,7 @@ fn transparent_source_leaves_destination() {
 }
 
 #[test]
-fn greys_land_on_the_grey_ramp() {
+fn grays_land_on_the_gray_ramp() {
     assert_eq!(
         to_ansi256(Rgb {
             r: 128,

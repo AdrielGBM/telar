@@ -1,13 +1,13 @@
 //! The `linear(…)` / `radial(…)` value a `fill:` may take.
 //!
-//! One value rather than separate keys for the shape, the colours, their positions and the radius, since none of those means anything without the others.
+//! One value rather than separate keys for the shape, the colors, their positions and the radius, since none of those means anything without the others.
 //!
-//! The shape is CSS's: an optional leading modifier, then the stops. `linear(a, b)` runs top to bottom the way `linear-gradient` does; `linear(horizontal, a, b)` names the axis; `radial(70, a, b)` names the radius. A stop is a colour, or a colour and where it sits — `linear(a, b 0.3, c)` — and a stop with no position of its own takes its share of the run.
+//! The shape is CSS's: an optional leading modifier, then the stops. `linear(a, b)` runs top to bottom the way `linear-gradient` does; `linear(horizontal, a, b)` names the axis; `radial(70, a, b)` names the radius. A stop is a color, or a color and where it sits — `linear(a, b 0.3, c)` — and a stop with no position of its own takes its share of the run.
 
-/// A gradient value, resolved but for its colours: the caller still has to put each stop's colour through `color_expr`, which is the one thing this module cannot do without the view's scope.
+/// A gradient value, resolved but for its colors: the caller still has to put each stop's color through `color_expr`, which is the one thing this module cannot do without the view's scope.
 pub(crate) struct Gradient<'a> {
     pub(crate) shape: Shape,
-    /// `(position, the colour as written)`, in order.
+    /// `(position, the color as written)`, in order.
     pub(crate) stops: Vec<(f32, &'a str)>,
 }
 
@@ -18,7 +18,7 @@ pub(crate) enum Shape {
     Radial(String),
 }
 
-/// Splits `linear(…)` or `radial(…)` into its name and its argument text, or `None` for anything else — a plain colour, or a call that is the author's own Rust.
+/// Splits `linear(…)` or `radial(…)` into its name and its argument text, or `None` for anything else — a plain color, or a call that is the author's own Rust.
 pub(crate) fn split_call(value: &str) -> Option<(&str, &str)> {
     let v = value.trim();
     let open = v.find('(')?;
@@ -77,7 +77,7 @@ pub(crate) fn parse<'a>(kind: &str, args: &'a str) -> Option<Gradient<'a>> {
 const VERTICAL: &str =
     "Point::new(r.x + r.width * 0.5, r.y), Point::new(r.x + r.width * 0.5, r.y + r.height)";
 
-/// Each stop's colour and where it sits. A stop that names no position of its own takes an even share of the run, which is what two colours at 0 and 1 — or three at 0, 0.5 and 1 — always were.
+/// Each stop's color and where it sits. A stop that names no position of its own takes an even share of the run, which is what two colors at 0 and 1 — or three at 0, 0.5 and 1 — always were.
 fn stops<'a>(parts: &[&'a str]) -> Option<Vec<(f32, &'a str)>> {
     let last = parts.len() - 1;
     parts
@@ -90,7 +90,7 @@ fn stops<'a>(parts: &[&'a str]) -> Option<Vec<(f32, &'a str)>> {
         .collect()
 }
 
-/// A stop's trailing position, when it has one. The space it splits on has to be outside any parentheses, or a colour that is itself a call — `chip(a, b)` — would be read as a colour and a position.
+/// A stop's trailing position, when it has one. The space it splits on has to be outside any parentheses, or a color that is itself a call — `chip(a, b)` — would be read as a color and a position.
 fn position(stop: &str) -> Option<(&str, f32)> {
     let (color, pos) = stop.rsplit_once(' ')?;
     let balanced =

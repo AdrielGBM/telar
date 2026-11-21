@@ -51,16 +51,16 @@ fn to_rgba8_clamps_below_zero() {
     assert_eq!(color.to_rgba8(), [0, 0, 0, 0]);
 }
 
-/// Truncating threw away a whole channel step, and only the backends that write a colour as text went through here — so a document drew a theme one step darker than the same theme rasterised.
+/// Truncating threw away a whole channel step, and only the backends that write a color as text went through here — so a document drew a theme one step darker than the same theme rasterized.
 #[test]
 fn to_rgba8_rounds_to_the_nearest_channel() {
     let color = Color::rgba(0.5, 0.47, 0.98, 0.1);
     assert_eq!(color.to_rgba8(), [128, 120, 250, 26]);
 }
 
-/// A colour written as hex is the bytes it was written with, whichever way it has been round-tripped.
+/// A color written as hex is the bytes it was written with, whichever way it has been round-tripped.
 #[test]
-fn to_rgba8_returns_the_bytes_a_hex_colour_was_written_with() {
+fn to_rgba8_returns_the_bytes_a_hex_color_was_written_with() {
     for hex in ["#0e1017", "#3b5bdb", "#5b7cfa", "#f2b53c", "#e2e5ee"] {
         let color = Color::from_hex(hex).unwrap();
         let [r, g, b, _] = color.to_rgba8();
@@ -137,7 +137,7 @@ fn from_hex_four_digits_reads_alpha() {
 fn from_hex_rejects_invalid() {
     assert!(
         Color::from_hex("#gggggg").is_none(),
-        "non-hex digits are not a colour"
+        "non-hex digits are not a color"
     );
     assert!(
         Color::from_hex("12345").is_none(),
@@ -145,7 +145,7 @@ fn from_hex_rejects_invalid() {
     );
     assert!(
         Color::from_hex("").is_none(),
-        "an empty string is not a colour"
+        "an empty string is not a color"
     );
 }
 
@@ -246,26 +246,26 @@ fn contrast_ratio_extremes_and_identity() {
     );
     assert!(
         (Color::RED.contrast_ratio(Color::RED) - 1.0).abs() < 1e-6,
-        "a colour against itself is 1:1: {}",
+        "a color against itself is 1:1: {}",
         Color::RED.contrast_ratio(Color::RED)
     );
 }
 
 #[test]
-fn a_translucent_colour_over_an_opaque_one_is_the_opaque_blend() {
+fn a_translucent_color_over_an_opaque_one_is_the_opaque_blend() {
     let washed = Color::rgba(0.0, 0.0, 0.0, 0.25).over(Color::WHITE);
     assert_rgb(washed, 0.75, 0.75, 0.75, 1e-6);
     assert_eq!(washed.a, 1.0);
 }
 
 #[test]
-fn an_opaque_colour_over_anything_is_itself_and_a_clear_one_shows_what_is_under() {
+fn an_opaque_color_over_anything_is_itself_and_a_clear_one_shows_what_is_under() {
     assert_eq!(Color::RED.over(Color::BLUE), Color::RED);
     assert_eq!(Color::TRANSPARENT.over(Color::BLUE), Color::BLUE);
 }
 
 #[test]
-fn two_translucent_colours_compose_to_their_combined_coverage() {
+fn two_translucent_colors_compose_to_their_combined_coverage() {
     let both = Color::rgba(1.0, 0.0, 0.0, 0.5).over(Color::rgba(0.0, 0.0, 1.0, 0.5));
     assert!((both.a - 0.75).abs() < 1e-6, "{both:?}");
     assert_rgb(both, 2.0 / 3.0, 0.0, 1.0 / 3.0, 1e-6);
@@ -321,7 +321,7 @@ fn mix_achromatic_endpoint_carries_the_other_hue() {
     let (_, _, red_hue, _) = Color::RED.to_oklcha();
     assert!(
         chroma > ACHROMATIC_CHROMA,
-        "an achromatic endpoint must take the other end's hue, not grey out: {chroma}"
+        "an achromatic endpoint must take the other end's hue, not gray out: {chroma}"
     );
     assert!(
         (hue - red_hue).abs() < 1.0,
@@ -351,7 +351,7 @@ fn parse_hex_accepts_every_length_and_case() {
 }
 
 #[test]
-fn parse_hex_rejects_what_is_not_a_colour() {
+fn parse_hex_rejects_what_is_not_a_color() {
     let cases = [
         "",
         "#",

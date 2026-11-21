@@ -1,6 +1,6 @@
 //! The end-to-end proof that a `[telar] library` builds from the package it publishes: `plugins/telar-rsx-fixture` passes `cargo telar package --check`, is packaged by cargo, unpacked read-only, and compiled as a dependency of a generated application that the CLI transpiles while never running on the library.
 //!
-//! The application overrides one of the library's strings from a catalog it never installs by hand, names a theme of its own, ships the licence notice of the icons the library baked, draws the library's `.rsx` component headlessly and the icon its Rust names with `telar_icons::icon!`, once with the Plain flavour and once with the features `cargo telar dev` and `cargo telar preview` turn on, under which the library's `.rsx` previews, wired from the same Plain artifact, reach the application and build. Afterwards the unpacked library has to be byte-for-byte what cargo packaged.
+//! The application overrides one of the library's strings from a catalog it never installs by hand, names a theme of its own, ships the license notice of the icons the library baked, draws the library's `.rsx` component headlessly and the icon its Rust names with `telar_icons::icon!`, once with the Plain flavor and once with the features `cargo telar dev` and `cargo telar preview` turn on, under which the library's `.rsx` previews, wired from the same Plain artifact, reach the application and build. Afterwards the unpacked library has to be byte-for-byte what cargo packaged.
 //!
 //! It compiles a few hundred crates into its own target directory under `target/tmp`, so it is ignored by default: run it with `cargo test -p cargo-telar --test rsx_library -- --ignored`. Every cargo it starts runs offline, so the registry has to hold what `Cargo.lock` names first (`cargo fetch`).
 
@@ -58,7 +58,7 @@ fn assert_notice_credits_the_library(consumer: &Path) {
         "{notice}"
     );
     assert!(notice.contains("fixture — Fixture Icons\n"), "{notice}");
-    assert!(notice.contains("  Licence: MIT"), "{notice}");
+    assert!(notice.contains("  License: MIT"), "{notice}");
     assert!(notice.contains("  Icons: dot, square\n"), "{notice}");
 }
 
@@ -304,24 +304,24 @@ impl ConsumerTheme {
     pub const PRIMARY: Color = Color::rgba(0.8, 0.1, 0.5, 1.0);
 
     pub fn new() -> Self {
-        let grey = Color::rgba(0.5, 0.5, 0.5, 1.0);
+        let gray = Color::rgba(0.5, 0.5, 0.5, 1.0);
         Self {
             primary: Self::PRIMARY,
             on_primary: Color::WHITE,
             surface: Color::WHITE,
-            surface_alt: grey,
-            border: grey,
+            surface_alt: gray,
+            border: gray,
             ink: Color::BLACK,
-            muted: grey,
-            scrollbar: grey,
-            success: grey,
-            warning: grey,
-            error: grey,
+            muted: gray,
+            scrollbar: gray,
+            success: gray,
+            warning: gray,
+            error: gray,
             on_error: Color::WHITE,
-            info: grey,
-            highlight_low: grey,
-            highlight_med: grey,
-            highlight_high: grey,
+            info: gray,
+            highlight_low: gray,
+            highlight_med: gray,
+            highlight_high: gray,
             radius: 6.0,
             spacing: 8.0,
             icon_size: 16.0,

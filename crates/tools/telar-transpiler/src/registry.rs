@@ -325,7 +325,7 @@ pub fn color_keywords() -> &'static [&'static str] {
     &["transparent"]
 }
 
-/// The RGBA the one keyword colour resolves to, matching the `Color::TRANSPARENT` constant `color_expr` emits (see `view/interp.rs`). `None` for anything outside [`color_keywords`].
+/// The RGBA the one keyword color resolves to, matching the `Color::TRANSPARENT` constant `color_expr` emits (see `view/interp.rs`). `None` for anything outside [`color_keywords`].
 ///
 /// It is kept because it says something no literal can: `#00000000` reads as opaque black at a glance. `white` and `black` went with the rest of a palette the language never had — there was no `red` — and in a themed toolkit a literal `white` is the mistake the theme exists to prevent: the value wanted is `surface` or `ink`. An application with a palette of its own declares it on its theme type.
 pub fn keyword_color_rgba(name: &str) -> Option<[u8; 4]> {
@@ -546,7 +546,7 @@ pub const STROKE_CAP_VALUES: &[(&str, &str)] = &[
 
 /// `cursor:` — the pointer's shape over a box, one spelling per `Cursor` variant.
 ///
-/// A closed set **or** an expression, which is why it is not a [`ValueKind::Keywords`]: that would refuse every expression, and a cursor is as often picked as it is written — `cursor:col_resize` on one strip and `cursor:along(axis)` on the strip that could run either way. A name in this table is the variant it names, and anything else is the Rust expression the author wrote, which is the ladder a colour keyword already takes.
+/// A closed set **or** an expression, which is why it is not a [`ValueKind::Keywords`]: that would refuse every expression, and a cursor is as often picked as it is written — `cursor:col_resize` on one strip and `cursor:along(axis)` on the strip that could run either way. A name in this table is the variant it names, and anything else is the Rust expression the author wrote, which is the ladder a color keyword already takes.
 ///
 /// Read once, when the box is built: a cursor is a value the widget keeps, not a style it re-resolves.
 pub const CURSOR_VALUES: &[(&str, &str)] = &[
@@ -618,7 +618,7 @@ pub const FONT_FAMILY_VALUES: &[(&str, &str)] = &[
 
 /// `font_style:` — the slant of the face.
 ///
-/// Three-valued where the markup had a bare `italic` flag, because the shaper has modelled oblique all along and nothing could ask for it.
+/// Three-valued where the markup had a bare `italic` flag, because the shaper has modeled oblique all along and nothing could ask for it.
 pub const FONT_STYLE_VALUES: &[(&str, &str)] = &[
     ("normal", "FontStyle::Normal"),
     ("italic", "FontStyle::Italic"),
@@ -649,7 +649,6 @@ pub const TEXT_ALIGN_VALUES: &[(&str, &str)] = &[
     ("start", "TextAlign::Start"),
     ("left", "TextAlign::Start"),
     ("center", "TextAlign::Center"),
-    ("centre", "TextAlign::Center"),
     ("end", "TextAlign::End"),
     ("right", "TextAlign::End"),
     ("justify", "TextAlign::Justify"),
@@ -663,7 +662,7 @@ pub const TEXT_ALIGN_VALUES: &[(&str, &str)] = &[
 pub enum ValueKind {
     /// A closed set of spellings, each paired with the Rust name it generates. Also the completion list.
     Keywords(&'static [(&'static str, &'static str)]),
-    /// A closed set of spellings *or* a number, for the one axis that is genuinely both: an OpenType weight *is* a number, and the names are the nine steps of it everyone actually writes. Like a [`Number`](Self::Number), the number may be any Rust expression that yields one (`$theme.font_weight_strong`, a constant, a parenthesised expression), but a bare lowercase word is always a spelling.
+    /// A closed set of spellings *or* a number, for the one axis that is genuinely both: an OpenType weight *is* a number, and the names are the nine steps of it everyone actually writes. Like a [`Number`](Self::Number), the number may be any Rust expression that yields one (`$theme.font_weight_strong`, a constant, a parenthesized expression), but a bare lowercase word is always a spelling.
     KeywordsOrNumber(&'static [(&'static str, &'static str)]),
     /// A closed set of spellings, or any Rust expression yielding the value they name, for a value a component works out from its props: `role:(Role::Heading(level))`. A bare lowercase word is always a spelling.
     KeywordsOrExpression(&'static [(&'static str, &'static str)]),
@@ -673,7 +672,7 @@ pub enum ValueKind {
     Boolean,
     /// One number per edge: a single value, or the CSS 2/3/4-value shorthand.
     Edges,
-    /// A colour: a hex literal, `transparent`, a `$signal`, or any Rust expression that yields one.
+    /// A color: a hex literal, `transparent`, a `$signal`, or any Rust expression that yields one.
     Color,
 }
 
@@ -778,7 +777,7 @@ pub fn attr_spec(tag: &str, key: &str) -> Option<AttrSpec> {
 
 /// The value schema of `tag`'s `key`, or `None` when the key takes a free-form value.
 ///
-/// Tag-aware because one name is still two properties: `stroke` is a colour on a box and a *width* on an `svg`, and the four edges a box collects are one plain number on a `path`. That distinction lives in the per-tag tables rather than here, so a key and its schema cannot be added in different places.
+/// Tag-aware because one name is still two properties: `stroke` is a color on a box and a *width* on an `svg`, and the four edges a box collects are one plain number on a `path`. That distinction lives in the per-tag tables rather than here, so a key and its schema cannot be added in different places.
 pub fn value_kind(tag: &str, key: &str) -> Option<ValueKind> {
     attr_spec(tag, key).and_then(|spec| spec.kind)
 }
@@ -814,7 +813,7 @@ pub fn keyword(
 /// The text properties that flow down the tree. See [`is_inheritable_text_attr`].
 const INHERITABLE_TEXT_ATTRS: &[AttrSpec] = &[
     AttrSpec::num("font_size").doc(
-        "The size of the text: pixels (`24`), a multiple of the inherited size (`1.5em`) or a fraction of the surface (`22sw`, `10sh`, `5smin`, `5smax`), the number before a unit also written as a parenthesised expression (`(scale)em`). On a `text`, `fit(60%)` instead sets its one line to a width: a percentage of the box holding it, a length (`fit(480)`, `fit(40sw)`) or an expression yielding a `FitWidth`, with an optional cap, `fit(60%, max_height:56sh)`. The line scales whole, tracking in `em` included, and never wraps; see docs/surface-size.md.",
+        "The size of the text: pixels (`24`), a multiple of the inherited size (`1.5em`) or a fraction of the surface (`22sw`, `10sh`, `5smin`, `5smax`), the number before a unit also written as a parenthesized expression (`(scale)em`). On a `text`, `fit(60%)` instead sets its one line to a width: a percentage of the box holding it, a length (`fit(480)`, `fit(40sw)`) or an expression yielding a `FitWidth`, with an optional cap, `fit(60%, max_height:56sh)`. The line scales whole, tracking in `em` included, and never wraps; see docs/surface-size.md.",
     ),
     AttrSpec::free("font_family").doc(
         "A generic (sans_serif|serif|monospace|system_ui|cursive|fantasy, bare or quoted), a quoted face (\"Inter\"), a quoted comma list for an ordered fallback (\"Inter, sans_serif\"), or any expression yielding a FontFamily.",
@@ -837,7 +836,7 @@ const INHERITABLE_TEXT_ATTRS: &[AttrSpec] = &[
         "The case the text is shown in, whatever case it is written in: `upper`, `lower`, `capitalize` (each word's first letter) or `none`. Mapped by the rules of the text's `lang:` (Turkish dots its capital İ), measured as shown on every target, and read out as written. An `input` keeps the case it was typed in.",
     ),
     AttrSpec::boolean("underline").doc(
-        "Draws a line under the glyphs: bare, `true`/`false`, or a `$`-reading expression, so `underline:$hovered` follows the pointer. Its offset, thickness and colour are the font's own and the text's unless `underline_offset`, `underline_thickness` and `underline_color` say otherwise.",
+        "Draws a line under the glyphs: bare, `true`/`false`, or a `$`-reading expression, so `underline:$hovered` follows the pointer. Its offset, thickness and color are the font's own and the text's unless `underline_offset`, `underline_thickness` and `underline_color` say otherwise.",
     ),
     AttrSpec::num("underline_offset").doc(
         "How far below the baseline the underline's top edge sits, as CSS `text-underline-offset`: pixels, `em` of the text's size (`0.18em`) or a fraction of the surface.",
@@ -846,7 +845,7 @@ const INHERITABLE_TEXT_ATTRS: &[AttrSpec] = &[
         "How thick the underline is: pixels, `em` of the text's size or a fraction of the surface; never thinner than a device pixel.",
     ),
     AttrSpec::color("underline_color")
-        .doc("The underline's colour; the text's own when it names none."),
+        .doc("The underline's color; the text's own when it names none."),
 ];
 
 /// The transform attributes, appended to every container's key set. See [`is_transform_attr`].
@@ -979,7 +978,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
             specs
         }
-        // A width here, where every other tag means a colour by the same name.
+        // A width here, where every other tag means a color by the same name.
         "svg" => with(&[
             AttrSpec::free("src"),
             AttrSpec::color("color"),
@@ -994,11 +993,11 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "The shape, as SVG path data: `M`, `L`, `H`, `V`, `C`, `Q`, `A` and `Z`, absolute in capitals and relative in lower case. Read when the view is built, so a command it does not know is a build error on this line.",
             ),
             AttrSpec::free("view_box").doc(
-                "The rectangle of `d`'s coordinates that is drawn, as `\"min_x min_y width height\"`: it is scaled, keeping its proportions, to the largest size that fits the path's box and centred in it, so `view_box:\"0 0 24 24\"` draws an icon at whatever size the box is. The box is the view box's size unless `width` or `height` says otherwise. Without it, `d` is drawn in the box's own pixels and the box takes the size the shape reaches.",
+                "The rectangle of `d`'s coordinates that is drawn, as `\"min_x min_y width height\"`: it is scaled, keeping its proportions, to the largest size that fits the path's box and centered in it, so `view_box:\"0 0 24 24\"` draws an icon at whatever size the box is. The box is the view box's size unless `width` or `height` says otherwise. Without it, `d` is drawn in the box's own pixels and the box takes the size the shape reaches.",
             ),
             AttrSpec::color("fill"),
             AttrSpec::free("stroke").doc(
-                "The colour the outline is drawn in. `$text.ink` is the ink of the text around the path, so a drawn mark follows a region that declares its own.",
+                "The color the outline is drawn in. `$text.ink` is the ink of the text around the path, so a drawn mark follows a region that declares its own.",
             ),
             AttrSpec::num("stroke_width").doc(
                 "How wide the `stroke` is, in pixels whatever the `view_box` scale. Without it, the theme's strong border width, the width a checkbox's frame takes.",

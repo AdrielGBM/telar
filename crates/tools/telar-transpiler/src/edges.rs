@@ -15,7 +15,7 @@ pub enum EdgeTarget {
     Slots(&'static [usize]),
     /// The edge the text comes from, resolved against the writing direction at paint time.
     Start,
-    /// The edge the text runs towards.
+    /// The edge the text runs toward.
     End,
 }
 
@@ -135,7 +135,7 @@ pub fn expand_shorthand(value: &str) -> Option<[&str; 4]> {
     }
 }
 
-/// Reads one property's edges out of an element's attributes: the bare shorthand under `base`, then every `prefix`-suffixed name `target` recognises, applied most-general first. A `radius` corner also takes `full`.
+/// Reads one property's edges out of an element's attributes: the bare shorthand under `base`, then every `prefix`-suffixed name `target` recognizes, applied most-general first. A `radius` corner also takes `full`.
 pub fn collect(
     attrs: &[Attr],
     base: &str,

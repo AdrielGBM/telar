@@ -13,7 +13,7 @@ fn apply(m: Transform, x: f32, y: f32) -> (f32, f32) {
 }
 
 #[test]
-fn the_default_origin_is_the_centre_and_matches_box_transform() {
+fn the_default_origin_is_the_center_and_matches_box_transform() {
     set_direction(Direction::Ltr);
     assert_eq!(TransformOrigin::default(), TransformOrigin::CENTER);
     assert_eq!(

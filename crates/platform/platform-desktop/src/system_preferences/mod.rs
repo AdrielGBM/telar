@@ -1,6 +1,6 @@
 //! The desktop's [`SystemPreferences`]: read from each OS's own source, and kept current as one snapshot the runners deliver whole.
 //!
-//! | OS | Colour scheme | Reduced motion | High contrast | Locales | Text scale | Changes |
+//! | OS | Color scheme | Reduced motion | High contrast | Locales | Text scale | Changes |
 //! | --- | --- | --- | --- | --- | --- | --- |
 //! | Linux | settings portal | portal `reduced-motion` | portal `contrast` | `LANGUAGE`/`LC_*`/`LANG` | portal `org.gnome.desktop.interface` `text-scaling-factor`, where the desktop publishes it | portal `SettingChanged` |
 //! | Windows | winit | `SPI_GETCLIENTAREAANIMATION` | `SPI_GETHIGHCONTRAST` | `GetUserPreferredUILanguages` | `HKCU\Software\Microsoft\Accessibility` `TextScaleFactor` | `WM_SETTINGCHANGE` to a hidden listener window, winit theme change |

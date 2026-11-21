@@ -1,8 +1,8 @@
 //! The user's system preferences as reactive state: written by the runner from `Event::SystemPreferencesChanged`, read by anything that should follow them. Beside them, the reduced-motion and high-contrast choices an app makes for itself, which win over the system's while they are set, and the high-contrast choice a surface makes for itself, which wins over both on that surface.
 //!
-//! One signal per field, so a view that reads only the locales does not re-render when the colour scheme flips.
+//! One signal per field, so a view that reads only the locales does not re-render when the color scheme flips.
 //!
-//! Its own crate so the consumers below the facade can follow it without the facade: `theme-core` drives `follow_system` from the colour scheme, `motion-core` reads reduced motion on every frame, and `telar-embed` writes a guest's copy across the embedding boundary. It sits on `platform-core` for the snapshot type and on `reactive-core` for the signals; `platform-core` stays clear of the reactive runtime, so the store cannot live there.
+//! Its own crate so the consumers below the facade can follow it without the facade: `theme-core` drives `follow_system` from the color scheme, `motion-core` reads reduced motion on every frame, and `telar-embed` writes a guest's copy across the embedding boundary. It sits on `platform-core` for the snapshot type and on `reactive-core` for the signals; `platform-core` stays clear of the reactive runtime, so the store cannot live there.
 
 #![warn(rustdoc::broken_intra_doc_links)]
 

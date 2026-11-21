@@ -66,7 +66,7 @@ struct Bound<W: 'static> {
 impl Binding {
     /// A signal for an editor to show and edit, kept in step with the arg both ways: an edit sets the arg, and the arg moving for any other reason — a reset, the preview writing a live arg — moves the editor.
     ///
-    /// `read` answers `None` for a value the editor cannot show, and `write` for one it cannot set yet, such as a colour half typed. Only edits are written back, so an editor that shows a value inexactly, like an `f64` on an `f32` slider, never marks its arg edited by being shown.
+    /// `read` answers `None` for a value the editor cannot show, and `write` for one it cannot set yet, such as a color half typed. Only edits are written back, so an editor that shows a value inexactly, like an `f64` on an `f32` slider, never marks its arg edited by being shown.
     fn bind<W: Clone + PartialEq + 'static>(
         &self,
         fallback: W,
@@ -303,7 +303,7 @@ fn color_editor(binding: &Binding) -> Result<Editor, LayoutError> {
     })
 }
 
-/// A colour in any form an arg's text takes, with or without its leading `#`.
+/// A color in any form an arg's text takes, with or without its leading `#`.
 fn color_value(text: &str) -> Option<ArgValue> {
     let text = text.trim();
     let value: ArgValue = text

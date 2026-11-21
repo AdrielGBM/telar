@@ -34,7 +34,7 @@ pub fn make_checker(width: u32, height: u32, cell: u32) -> ImageData {
     ImageData::new(pixels, width, height).expect("the pixels fill the image")
 }
 
-/// A radial fade from opaque centre to transparent edge.
+/// A radial fade from opaque center to transparent edge.
 pub fn make_radial_alpha(width: u32, height: u32) -> ImageData {
     let cx = width as f32 / 2.0;
     let cy = height as f32 / 2.0;

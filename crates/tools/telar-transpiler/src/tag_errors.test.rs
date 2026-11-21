@@ -22,7 +22,7 @@ fn prelude(entries: &[&str]) -> Vec<PreludeEntry> {
         .collect()
 }
 
-/// Real transpiler output for `view`, against `entries` as the prelude, so the recogniser is tested against what the emitter writes today rather than against a copy of it.
+/// Real transpiler output for `view`, against `entries` as the prelude, so the recognizer is tested against what the emitter writes today rather than against a copy of it.
 fn generated(view: &str, entries: &[&str]) -> String {
     let prelude = prelude(entries);
     crate::transpile_buffer(
@@ -34,7 +34,7 @@ fn generated(view: &str, entries: &[&str]) -> String {
             assets: None,
             prelude: &prelude,
             library: false,
-            flavour: telar_project::BuildFlavour::Plain,
+            flavor: telar_project::BuildFlavor::Plain,
         },
     )
     .unwrap()
@@ -67,7 +67,7 @@ fn a_span_on_a_calls_tag_or_props_type_is_that_tag() {
 
 /// A call with children is emitted without a `let`, inside the block that builds them.
 #[test]
-fn a_call_with_children_is_recognised_too() {
+fn a_call_with_children_is_recognized_too() {
     let code = generated("panel\n    text \"inside\"", &[]);
     let (start, end) = span_of(&code, "PanelProps");
     assert_eq!(
@@ -103,7 +103,7 @@ fn a_span_elsewhere_on_the_call_line_is_not_the_tag() {
 }
 
 #[test]
-fn the_glob_imports_are_recognised_by_path() {
+fn the_glob_imports_are_recognized_by_path() {
     let code = generated("text \"x\"", &["telar-components", "my_plugin::prelude"]);
     for path in ["telar", "telar_components", "my_plugin::prelude", "crate"] {
         let (start, end) = span_of(&code, &format!("{path}::*"));

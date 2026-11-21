@@ -16,7 +16,7 @@ use telar_project::naming::to_pascal_case;
 use telar_transpiler::PreviewOption;
 use telar_transpiler::{color_attr_keys, color_keywords, is_builtin_tag, is_control_flow_keyword};
 
-/// What may be written at the cursor: an element name, an attribute key, a colour, a class, a signal, the name after `$theme.`, or a preview header's option, its value, or an inline matrix's axis or value.
+/// What may be written at the cursor: an element name, an attribute key, a color, a class, a signal, the name after `$theme.`, or a preview header's option, its value, or an inline matrix's axis or value.
 #[derive(Debug, PartialEq, Eq)]
 pub enum CompletionKind {
     ElementName,
@@ -285,7 +285,7 @@ pub fn attribute_key_items(tag: &str) -> Vec<CompletionItem> {
     attribute_items(&telar_transpiler::tag_attr_specs(tag))
 }
 
-/// The colour keywords, plus the project theme's own tokens.
+/// The color keywords, plus the project theme's own tokens.
 pub fn color_items(project: Option<&ProjectInfo>) -> Vec<CompletionItem> {
     let mut seen: HashSet<String> = HashSet::new();
     let mut items: Vec<CompletionItem> = Vec::new();

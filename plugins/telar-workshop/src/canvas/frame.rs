@@ -1,4 +1,4 @@
-//! The stage a canvas sits on: centred in its pane inside a viewport frame, or a device's bezel, at the size the toolbar, the handles or the preview ask for or else filling the pane, zoomed as the toolbar asks, with handles that resize it; or, for a fullscreen preview, edge to edge with no frame.
+//! The stage a canvas sits on: centered in its pane inside a viewport frame, or a device's bezel, at the size the toolbar, the handles or the preview ask for or else filling the pane, zoomed as the toolbar asks, with handles that resize it; or, for a fullscreen preview, edge to edge with no frame.
 
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
@@ -329,7 +329,7 @@ impl Resize {
     }
 }
 
-/// A handle on `edge` of the centred frame, in the canvas's logical px whatever the zoom. A cancelled drag puts back the settings it started from, a preset or the preview's own size included.
+/// A handle on `edge` of the centered frame, in the canvas's logical px whatever the zoom. A canceled drag puts back the settings it started from, a preset or the preview's own size included.
 fn handle(edge: ResizeEdge, resize: &Resize) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let settings = resize.settings;
     let before: Rc<RefCell<Option<CanvasSettings>>> = Rc::default();
@@ -340,7 +340,7 @@ fn handle(edge: ResizeEdge, resize: &Resize) -> Result<Box<dyn LayoutItem>, Layo
         .on_resize(move |size| resized.set(size))
         .min(Size::new(VIEWPORT_MIN, VIEWPORT_MIN))
         .max(Reactive::of(move || bounded.room()))
-        .growth(ResizeGrowth::Centred)
+        .growth(ResizeGrowth::Centered)
         .scale(resize.scale)
         .step(KEY_STEP)
         .thickness(HANDLE)

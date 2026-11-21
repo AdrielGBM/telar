@@ -73,7 +73,7 @@ fn a_frame_and_a_shadow_are_declared_apart() {
 }
 
 #[test]
-fn forced_colors_paint_frames_in_the_text_colour() {
+fn forced_colors_paint_frames_in_the_text_color() {
     let sheet = forced_colors();
     assert!(
         sheet.contains(
@@ -119,7 +119,7 @@ fn forced_colors_paint_a_focused_element_as_a_highlight() {
 }
 
 #[test]
-fn the_sheet_adjusts_no_colours_itself() {
+fn the_sheet_adjusts_no_colors_itself() {
     assert!(!forced_colors().contains("forced-color-adjust"));
 }
 
@@ -193,11 +193,11 @@ fn a_gradient_fill_is_measured_from_where_it_points() {
 }
 
 #[test]
-fn a_transparent_colour_keeps_its_alpha() {
+fn a_transparent_color_keeps_its_alpha() {
     assert_eq!(color(Color::rgba(0.0, 0.0, 0.0, 0.5)), "rgba(0,0,0,0.5)");
 }
 
-/// The whole point of telling the browser which scheme a surface is: the two are told apart by how bright the colour looks, not by which channel happens to be largest.
+/// The whole point of telling the browser which scheme a surface is: the two are told apart by how bright the color looks, not by which channel happens to be largest.
 #[test]
 fn a_surface_is_the_scheme_its_own_brightness_makes_it() {
     assert_eq!(scheme_of(Color::from_hex("#0e1017").unwrap()), "dark");
@@ -207,7 +207,7 @@ fn a_surface_is_the_scheme_its_own_brightness_makes_it() {
     assert_eq!(scheme_of(Color::rgba(1.0, 1.0, 0.0, 1.0)), "light");
 }
 
-/// A gradient is not a colour an `outline` takes, so the frame is a background layer and the outline it leaves is transparent, which forced colours can still repaint.
+/// A gradient is not a color an `outline` takes, so the frame is a background layer and the outline it leaves is transparent, which forced colors can still repaint.
 #[test]
 fn a_gradient_frame_is_a_layer_with_a_transparent_outline_beside_the_drop_shadow() {
     let gradient = Gradient::linear(
@@ -236,11 +236,11 @@ fn a_gradient_frame_is_a_layer_with_a_transparent_outline_beside_the_drop_shadow
     );
     assert!(
         css.contains("outline:2px solid rgba(0,0,0,0);"),
-        "forced colours still find a frame to repaint: {css}"
+        "forced colors still find a frame to repaint: {css}"
     );
 }
 
-/// A frame over a fill, in one property — and the colour last, which is the only layer it may be.
+/// A frame over a fill, in one property — and the color last, which is the only layer it may be.
 #[test]
 fn a_gradient_frame_is_a_layer_over_the_fill() {
     let gradient = Gradient::linear(
@@ -261,7 +261,7 @@ fn a_gradient_frame_is_a_layer_over_the_fill() {
     assert!(background.ends_with(",#ffffff"), "{background}");
 }
 
-/// `#` starts a fragment and `<` is not a character a URL carries; a colour or a tag written raw ended the picture early and the frame did not draw at all.
+/// `#` starts a fragment and `<` is not a character a URL carries; a color or a tag written raw ended the picture early and the frame did not draw at all.
 #[test]
 fn a_picture_is_escaped_where_a_url_cannot_carry_it() {
     let uri = data_uri("<svg fill=\"#abc\"/>");

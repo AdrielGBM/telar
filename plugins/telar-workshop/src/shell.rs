@@ -4,7 +4,7 @@
 //!
 //! The workspace — the canvas area and the panels, each a region of it — is the main landmark, and it holds both splitters: the one between it and the sidebar too, so a reader finds nothing between the landmarks.
 //!
-//! Each region is an area: a framed surface over the backdrop, set a gap apart from its neighbours and from the window's edges. The gap between two areas is the splitter that resizes them.
+//! Each region is an area: a framed surface over the backdrop, set a gap apart from its neighbors and from the window's edges. The gap between two areas is the splitter that resizes them.
 
 use telar::ControlSize;
 use telar::{

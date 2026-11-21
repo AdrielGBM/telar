@@ -790,7 +790,7 @@ fn a_drag_a_guest_starts_is_dropped_in_another_program() {
 
 #[test]
 #[ignore = "builds two cdylibs against this checkout: run it with `cargo test -p telar --features dev,shaper --test guest_contract -- --ignored`"]
-fn a_drag_a_guest_starts_that_leaves_for_where_nothing_takes_it_ends_cancelled() {
+fn a_drag_a_guest_starts_that_leaves_for_where_nothing_takes_it_ends_canceled() {
     let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
     let library = build("embed-guest");
     telar::font_families();
@@ -801,6 +801,6 @@ fn a_drag_a_guest_starts_that_leaves_for_where_nothing_takes_it_ends_cancelled()
     run_two_guests(&library, &seat, &told);
     assert_eq!(
         sorted(&told),
-        [format!("left ended {:?}", telar::DragOutcome::Cancelled)]
+        [format!("left ended {:?}", telar::DragOutcome::Canceled)]
     );
 }

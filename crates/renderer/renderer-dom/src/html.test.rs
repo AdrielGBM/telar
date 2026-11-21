@@ -138,7 +138,7 @@ fn a_layout_root_is_placed_against_the_host_at_its_computed_size() {
 }
 
 #[test]
-fn the_host_is_marked_as_the_apps_and_carries_the_surface_colour() {
+fn the_host_is_marked_as_the_apps_and_carries_the_surface_color() {
     let written = prerender(&page(), Some(Color::rgb(0.0, 0.0, 0.0)));
     assert_eq!(
         written.host_attributes,
@@ -157,7 +157,7 @@ fn the_host_is_marked_as_the_apps_and_carries_the_surface_colour() {
 }
 
 #[test]
-fn a_transparent_surface_names_no_colour() {
+fn a_transparent_surface_names_no_color() {
     let written = prerender(&page(), Some(Color::rgba(1.0, 1.0, 1.0, 0.0)));
     assert_eq!(written.host_attributes[1].1, "position:relative;");
 }

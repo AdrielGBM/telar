@@ -104,7 +104,7 @@ fn set_lum(c: vec3<f32>, l: f32) -> vec3<f32> {
     return c + vec3<f32>(l - lum(c));
 }
 
-// Kept as tiny-skia has it, the first test included, since matching it is the point. Except where it divides zero by zero: a grey has its lightness at both extremes, and tiny-skia lets that NaN fall to 0 or not depending on how its last bit rounded, where the grey itself is the answer.
+// Kept as tiny-skia has it, the first test included, since matching it is the point. Except where it divides zero by zero: a gray has its lightness at both extremes, and tiny-skia lets that NaN fall to 0 or not depending on how its last bit rounded, where the gray itself is the answer.
 fn clip_color(c: vec3<f32>, a: f32) -> vec3<f32> {
     let mn = min(c.r, min(c.g, c.b));
     let mx = max(c.r, max(c.g, c.b));

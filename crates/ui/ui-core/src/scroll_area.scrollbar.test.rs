@@ -63,7 +63,7 @@ fn the_thumb_is_grabbed_where_it_was_taken_hold_of() {
 }
 
 #[test]
-fn a_press_on_the_track_pages_towards_it() {
+fn a_press_on_the_track_pages_toward_it() {
     let mut sa = tall();
     sa.on_event(&moved(396.0, 200.0));
     sa.on_event(&press(396.0, 200.0));
@@ -182,7 +182,7 @@ fn on_a_cell_grid_the_thumb_is_whole_cells_wherever_it_is() {
     .unwrap();
     assert_eq!(
         unit.length, 90.0,
-        "a surface that does not quantise keeps the exact length"
+        "a surface that does not quantize keeps the exact length"
     );
 }
 

@@ -37,7 +37,7 @@ impl Prerendered {
     }
 }
 
-/// The stylesheet a document needs in its `<head>` for the boxes inside the host to look as they will once the app is running, as a `<style>` the running app recognises as its own and does not add again.
+/// The stylesheet a document needs in its `<head>` for the boxes inside the host to look as they will once the app is running, as a `<style>` the running app recognizes as its own and does not add again.
 pub fn reset_stylesheet() -> String {
     format!("<style id=\"{RESET_ID}\">{RESET}</style>")
 }

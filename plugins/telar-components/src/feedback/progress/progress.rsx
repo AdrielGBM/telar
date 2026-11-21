@@ -31,13 +31,13 @@ impl ProgressTokens {
 pub struct Props {
     /// Progress, normalized to 0.0..=1.0 (out-of-range inputs are clamped on read, not here).
     ///
-    /// A closure rather than a signal: a bar *reports* a reading, it never writes one, and a caller whose reading is derived from two services has no signal to hand over. Insisting on one is what makes a shell reimplement this widget next to the catalogue.
+    /// A closure rather than a signal: a bar *reports* a reading, it never writes one, and a caller whose reading is derived from two services has no signal to hand over. Insisting on one is what makes a shell reimplement this widget next to the catalog.
     #[props(into, default, control = range(0, 1))]
     pub value: Reactive<f32>,
     /// How large the bar is drawn: its thickness and the width it takes where nothing narrower holds it, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
-    /// What the bar's colour says: a named tone, or a colour of the caller's (`tone:$theme.brand`). The fill carries it whole and the track a wash of it, as a soft surface does.
+    /// What the bar's color says: a named tone, or a color of the caller's (`tone:$theme.brand`). The fill carries it whole and the track a wash of it, as a soft surface does.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
     /// Amends the paint of the fill, the part of the track the reading has reached: `fill_style:@class` on the call.

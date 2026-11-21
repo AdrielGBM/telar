@@ -84,7 +84,7 @@ jobs:
           generate_release_notes: true
 
   # Without this the crates users compile against stay on whatever version was last published by hand,
-  # while the analyzer shipped in the VSIX tracks the tag — the editor then analyses a different
+  # while the analyzer shipped in the VSIX tracks the tag — the editor then analyzes a different
   # transpiler output than the macro produces. The script reconciles against crates.io, so a partial
   # upload is resumed rather than silently left half-done.
   publish-crates:

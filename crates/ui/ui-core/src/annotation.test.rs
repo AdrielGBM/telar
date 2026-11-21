@@ -150,9 +150,9 @@ fn a_said_role_makes_a_group_a_region_and_leaves_a_control_alone() {
 }
 
 #[test]
-fn a_box_said_to_be_colour_content_reaches_a_document_as_one_and_another_does_not() {
+fn a_box_said_to_be_color_content_reaches_a_document_as_one_and_another_does_not() {
     reset_layout_runtime();
-    let swatch = letter("A").colour_content();
+    let swatch = letter("A").color_content();
     let plain = letter("B");
     let kept = as_document(|| captured(&swatch.view()));
     let adjusted = as_document(|| captured(&plain.view()));

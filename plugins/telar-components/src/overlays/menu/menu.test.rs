@@ -461,7 +461,7 @@ fn a_typed_letter_moves_the_cursor_to_the_row_it_names() {
     assert_eq!(typed_pick("d"), Some(1), "`d` lands on Duplicate");
 }
 
-/// Refining holds still. `de` after `d` narrows towards a row rather than asking for the next one, which is why a multi-character query does not skip where the cursor already is.
+/// Refining holds still. `de` after `d` narrows toward a row rather than asking for the next one, which is why a multi-character query does not skip where the cursor already is.
 #[test]
 fn a_longer_query_narrows_instead_of_advancing() {
     assert_eq!(typed_pick("de"), Some(2), "`de` narrows past Duplicate");
@@ -699,7 +699,7 @@ fn a_trigger_without_a_caret_pads_its_drawn_label_evenly_on_both_sides() {
     assert!((after - pad).abs() <= 0.5, "{before} {after}");
 }
 
-/// The workshop's "Settings" trigger read `[ Settings   ]`: with no caret its label was the only child of a `SPACE_BETWEEN` row, which puts a lone child at the start, so every pixel the trigger had beyond its label fell after it. Without a caret the label is the whole face, and stands centred in it as a button's does.
+/// The workshop's "Settings" trigger read `[ Settings   ]`: with no caret its label was the only child of a `SPACE_BETWEEN` row, which puts a lone child at the start, so every pixel the trigger had beyond its label fell after it. Without a caret the label is the whole face, and stands centered in it as a button's does.
 #[test]
 fn a_trigger_without_a_caret_pads_its_label_evenly_on_both_sides() {
     let tree = laid_out_menu(true);
@@ -716,7 +716,7 @@ fn a_trigger_without_a_caret_pads_its_label_evenly_on_both_sides() {
     let (before, after) = insets(&tree);
     assert!(
         (before - after).abs() < 0.5,
-        "a fixed-width trigger centres it too: {before} {after}"
+        "a fixed-width trigger centers it too: {before} {after}"
     );
     assert!(
         before > crate::shared::control_pad_x(telar::ControlSize::Regular),
@@ -833,7 +833,7 @@ fn rows(labels: &'static [&'static str]) -> Children {
 
 /// The shape of a trigger is the caller's call, not the component's.
 ///
-/// The default splits them by what they are — a menu is a button, a select is a field — but a menu dropped into a row of inputs wants to match them, and there has to be a way to say so that is not editing the catalogue. Guards the props rather than the pixels: what matters is that they *reach* the trigger's paint at all.
+/// The default splits them by what they are — a menu is a button, a select is a field — but a menu dropped into a row of inputs wants to match them, and there has to be a way to say so that is not editing the catalog. Guards the props rather than the pixels: what matters is that they *reach* the trigger's paint at all.
 #[test]
 fn a_menu_can_be_asked_for_a_field_and_for_no_caret() {
     use telar::DrawCommand;
@@ -889,9 +889,9 @@ fn a_menu_can_be_asked_for_a_field_and_for_no_caret() {
     assert_eq!(no_caret, 0, "and one that wants no caret gets none");
 }
 
-/// A caller can restyle the surface without editing the catalogue.
+/// A caller can restyle the surface without editing the catalog.
 ///
-/// The pressure this relieves is real: an app wanted its menu trigger squared off, and the only lever the catalogue offered was the theme's radius — which moves every rounded thing in the application. Editing `dropdown.rs` to hold one app's opinion is how a shared component stops being shared.
+/// The pressure this relieves is real: an app wanted its menu trigger squared off, and the only lever the catalog offered was the theme's radius — which moves every rounded thing in the application. Editing `dropdown.rs` to hold one app's opinion is how a shared component stops being shared.
 ///
 /// The amendment must *compose*, not replace: the component still decides that a bordered trigger wears a stroke, and the caller only says what they came to say.
 #[test]
@@ -993,7 +993,7 @@ fn a_fitted_menu_takes_the_width_of_its_label_rather_than_the_fixed_one() {
 #[test]
 fn a_menu_trigger_is_washed_while_the_pointer_rests_on_it() {
     use telar::DrawCommand;
-    use telar::testing::{centre, moved, route};
+    use telar::testing::{center, moved, route};
 
     let mut tree = laid_out_menu(true);
     let filled = |tree: &telar::ComponentList| {
@@ -1003,7 +1003,7 @@ fn a_menu_trigger_is_washed_while_the_pointer_rests_on_it() {
             .count()
     };
     assert_eq!(filled(&tree), 0);
-    let (x, y) = centre(crate::test_support::drawn(telar::focus::Role::Button)[0]);
+    let (x, y) = center(crate::test_support::drawn(telar::focus::Role::Button)[0]);
     route(&mut tree, &moved(x, y));
     assert_eq!(filled(&tree), 1);
     route(&mut tree, &moved(390.0, 79.0));

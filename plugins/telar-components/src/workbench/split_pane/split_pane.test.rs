@@ -6,7 +6,7 @@ use super::*;
 const WIDTH: f32 = 600.0;
 const HEIGHT: f32 = 300.0;
 
-fn labelled(label: &'static str) -> Children {
+fn labeled(label: &'static str) -> Children {
     Children::one(move || {
         let text = Text::declaring(move || label.to_string(), LayoutStyle::new(), |t| t)?;
         Ok(box_item(text))
@@ -23,7 +23,7 @@ struct Split {
 
 impl Split {
     fn build(props: SplitPaneProps) -> Self {
-        Self::holding(props, [labelled("first"), labelled("second")])
+        Self::holding(props, [labeled("first"), labeled("second")])
     }
 
     fn holding(props: SplitPaneProps, [first, second]: [Children; 2]) -> Self {
@@ -57,7 +57,7 @@ impl Split {
             .map_or(f32::NAN, |value| value.now() as f32)
     }
 
-    fn bar_centre(&self) -> (f64, f64) {
+    fn bar_center(&self) -> (f64, f64) {
         let root = self.root.get();
         let along = match self.sized {
             SizedPane::First => self.applied() + self.bar / 2.0,
@@ -70,7 +70,7 @@ impl Split {
     }
 
     fn across(&self, offset: f64) -> (f64, f64) {
-        let (x, y) = self.bar_centre();
+        let (x, y) = self.bar_center();
         match self.direction {
             SplitDirection::Row => (x + offset, y),
             SplitDirection::Column => (x, y + offset),
@@ -173,7 +173,7 @@ fn limits_that_no_pane_can_keep_to_are_refused() {
 fn escape_during_a_drag_restores_the_size() {
     let size = signal(200.0f32);
     let split = Split::build(props(size));
-    let (x, y) = split.bar_centre();
+    let (x, y) = split.bar_center();
     let mut tree = telar::ComponentList::new(split.item);
     telar::testing::route(&mut tree, &press(x, y));
     telar::testing::route(&mut tree, &moved(x + 40.0, y));
@@ -192,7 +192,7 @@ fn a_double_click_collapses_and_restores_the_first_pane() {
             .collapsed(collapsed)
             .build(),
     );
-    let (x, y) = split.bar_centre();
+    let (x, y) = split.bar_center();
     for _ in 0..2 {
         split.item.on_event(&press(x, y));
         split.item.on_event(&release(x, y));
@@ -218,7 +218,7 @@ fn a_collapsible_off_pane_ignores_double_clicks() {
             .collapsible(false)
             .build(),
     );
-    let (x, y) = split.bar_centre();
+    let (x, y) = split.bar_center();
     for _ in 0..2 {
         split.item.on_event(&press(x, y));
         split.item.on_event(&release(x, y));
@@ -321,7 +321,7 @@ fn a_stacked_split_drags_along_the_vertical_axis() {
             .size(size)
             .build(),
     );
-    let (x, y) = split.bar_centre();
+    let (x, y) = split.bar_center();
     split.item.on_event(&press(x, y));
     split.item.on_event(&moved(x, y + 30.0));
     split.item.on_event(&release(x, y + 30.0));
@@ -645,7 +645,7 @@ fn a_drag_lights_a_rule_in_the_middle_of_the_gap() {
                 .divider(divider)
                 .build(),
         );
-        let (x, y) = split.bar_centre();
+        let (x, y) = split.bar_center();
         let mut tree = telar::ComponentList::new(split.item);
         let at_rest = divider.then(|| shared::border().into());
         assert_eq!(rule_fill(&tree), at_rest, "at rest");

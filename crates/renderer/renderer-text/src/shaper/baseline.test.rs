@@ -3,7 +3,7 @@ use renderer_core::{Color, FontAsset, FontFamily, Raster};
 
 const TALL: &str = "Agjpy bdfhkl";
 
-/// Faces that declare more ascent and descent than a line holds, so centring what they declare puts ink outside the line: one hangs its descenders out of the bottom, one lifts its ascenders out of the top.
+/// Faces that declare more ascent and descent than a line holds, so centering what they declare puts ink outside the line: one hangs its descenders out of the bottom, one lifts its ascenders out of the top.
 const OVERFLOWING: [(&str, &[u8]); 2] = [
     (
         "Telar Test High Ascent",

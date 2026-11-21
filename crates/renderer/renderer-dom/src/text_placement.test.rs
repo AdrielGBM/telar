@@ -332,7 +332,7 @@ fn a_row_of_labels_shares_one_baseline_whatever_letters_they_have() {
 }
 
 #[wasm_bindgen_test]
-fn several_lines_centre_the_span_from_the_first_cap_height_to_the_last_baseline() {
+fn several_lines_center_the_span_from_the_first_cap_height_to_the_last_baseline() {
     let paragraph = with_page(|page| page.paragraph);
     render();
     let (_, line, style) = drawn(paragraph);

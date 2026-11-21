@@ -1,4 +1,4 @@
-//! The catalogue's own plays and accessibility checks, mounted the way the workshop mounts them.
+//! The catalog's own plays and accessibility checks, mounted the way the workshop mounts them.
 
 use telar::preview::Play;
 use telar::preview::a11y::Severity;

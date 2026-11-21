@@ -49,7 +49,7 @@ pub fn install_console_logging() {
     console_error_panic_hook::set_once();
     let _ = tracing_subscriber::fmt()
         .with_writer(MakeConsoleWriter)
-        // A browser console stamps its own times, and ANSI colour codes print as escape sequences there.
+        // A browser console stamps its own times, and ANSI color codes print as escape sequences there.
         .without_time()
         .with_ansi(false)
         .try_init();

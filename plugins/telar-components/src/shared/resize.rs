@@ -1,4 +1,4 @@
-//! The arithmetic every resize drag in the catalogue shares: the size a drag took hold of, and how far the pointer has travelled since the press.
+//! The arithmetic every resize drag in the catalog shares: the size a drag took hold of, and how far the pointer has traveled since the press.
 
 use std::cell::Cell;
 

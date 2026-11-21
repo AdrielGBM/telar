@@ -1,4 +1,4 @@
-//! The widget catalogue's foundation: the primitives every component is built from, and the ambient state they share — focus, pointer, overlays, the cascade and the per-surface worlds all of it lives in.
+//! The widget catalog's foundation: the primitives every component is built from, and the ambient state they share — focus, pointer, overlays, the cascade and the per-surface worlds all of it lives in.
 
 #![warn(rustdoc::broken_intra_doc_links)]
 
@@ -234,11 +234,11 @@ pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
         _ => None,
     };
     drag::follow_held(event);
-    let cancelled_drag = match event {
+    let canceled_drag = match event {
         Event::PointerPressed { button, .. } => drag::cancel_live_by(button),
         _ => key == Some(&NamedKey::Escape) && drag::cancel_live(),
     };
-    if cancelled_drag {
+    if canceled_drag {
         return EventResult::Handled;
     }
     // A focused editor gets first refusal on Escape and blurs itself, so a second press closes the dialog: dismissing first would make Escape unable to leave a field without tearing down its form. No other control keeps Escape, so one holding focus — a slider just dragged — does not stand between it and the dialog. Enter goes past focus only where the focused control has no use for it: a button, a field or a spin button acts on it itself.

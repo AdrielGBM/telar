@@ -312,19 +312,19 @@ fn a_play_reads_the_value_and_the_expanded_state_a_reader_hears() {
 }
 
 fn grip(_: &PreviewCtx) -> Built {
-    let travelled = signal(None::<(f32, f32)>);
+    let traveled = signal(None::<(f32, f32)>);
     let grip = StyledContainer::new(
         LayoutStyle::new().width(40.0).height(40.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("Grip"))],
     )?
     .control(Role::Button)
-    .on_drag_end(move |x, y| travelled.set(Some((x, y))));
+    .on_drag_end(move |x, y| traveled.set(Some((x, y))));
     Ok(box_item(Container::new(
         LayoutStyle::new().flex_column().gap(8.0),
         vec![
             box_item(grip),
-            label(move || match travelled.get() {
+            label(move || match traveled.get() {
                 Some((x, _)) => format!("Let go at {x:.0}"),
                 None => String::from("Resting"),
             }),

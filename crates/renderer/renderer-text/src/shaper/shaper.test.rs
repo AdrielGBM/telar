@@ -384,10 +384,7 @@ fn pixel_raster_leaves_no_partial_coverage() {
         .iter()
         .filter(|px| **px == [255, 255, 255, 255])
         .count();
-    assert!(
-        inked > 0,
-        "the pixel raster must ink the text in its colour"
-    );
+    assert!(inked > 0, "the pixel raster must ink the text in its color");
     assert_eq!(
         partial(&pixel),
         0,
@@ -973,7 +970,7 @@ fn an_underline_sits_its_offset_below_the_baseline_across_the_glyphs() {
     assert_eq!(stroke.rect.y, (20.0 + baseline + 4.0).round());
     assert_eq!(
         stroke.paint, style.color,
-        "no colour of its own takes the text's"
+        "no color of its own takes the text's"
     );
 }
 
@@ -1015,7 +1012,7 @@ fn a_wrapped_underline_draws_one_line_per_line() {
 }
 
 #[test]
-fn a_span_underlines_only_its_own_glyphs_in_its_own_colour() {
+fn a_span_underlines_only_its_own_glyphs_in_its_own_color() {
     let mut sh = TextShaper::new();
     let accent = Color::rgb(0.9, 0.2, 0.1);
     let text = "read the docs";

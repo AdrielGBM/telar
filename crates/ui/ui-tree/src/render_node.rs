@@ -78,7 +78,7 @@ pub enum RenderNode {
         mask: renderer_core::LayerMask,
         children: NodeVec,
     },
-    /// A rasteriser draws straight through it, since the commands inside are already positioned, and pairs one frame with the last by its identity.
+    /// A rasterizer draws straight through it, since the commands inside are already positioned, and pairs one frame with the last by its identity.
     Element {
         element: std::sync::Arc<renderer_core::Element>,
         children: NodeVec,

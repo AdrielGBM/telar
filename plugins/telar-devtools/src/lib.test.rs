@@ -44,7 +44,7 @@ fn draws(dev: &mut DevTools, text: &str) -> bool {
     texts(dev).iter().any(|drawn| drawn == text)
 }
 
-fn centre_of(dev: &mut DevTools, needle: &str) -> (f32, f32) {
+fn center_of(dev: &mut DevTools, needle: &str) -> (f32, f32) {
     let (_, rect) = drawn(dev)
         .into_iter()
         .find(|(text, _)| text == needle)
@@ -227,9 +227,9 @@ fn the_inspector_lists_the_mounted_components_nested() {
     for name in ["AppRoot", "Column", "SaveButton", "Caption", "4 components"] {
         assert!(text.iter().any(|t| t == name), "{name} is listed: {text:?}");
     }
-    let (_, column) = centre_of(&mut dev, "Column");
-    let (_, button) = centre_of(&mut dev, "SaveButton");
-    let (_, caption) = centre_of(&mut dev, "Caption");
+    let (_, column) = center_of(&mut dev, "Column");
+    let (_, button) = center_of(&mut dev, "SaveButton");
+    let (_, caption) = center_of(&mut dev, "Caption");
     assert!(
         column < button && button < caption,
         "in walk order, every branch open"
@@ -245,7 +245,7 @@ fn choosing_a_component_shows_its_box_and_marks_it_over_the_app() {
     let mut dev = devtools();
     dev.on_tree(&walk());
     dev.on_event(&chord('i'));
-    let (x, y) = centre_of(&mut dev, "SaveButton");
+    let (x, y) = center_of(&mut dev, "SaveButton");
     assert!(dev.on_event(&press(x, y)).consumed);
     dev.on_event(&release(x, y));
 
@@ -269,7 +269,7 @@ fn a_press_on_the_badge_is_the_overlays_and_one_elsewhere_is_the_apps() {
         OverlayResponse::IGNORED
     );
 
-    let (x, y) = centre_of(&mut dev, "DEV");
+    let (x, y) = center_of(&mut dev, "DEV");
     let badge = dev.on_event(&press(x, y));
     assert!(badge.consumed, "the badge press is the overlay's");
     assert_eq!(badge.action, Some(DevAction::Redraw));
@@ -279,7 +279,7 @@ fn a_press_on_the_badge_is_the_overlays_and_one_elsewhere_is_the_apps() {
     );
     assert!(shows(&mut dev, "Telar devtools"), "and it opens the panel");
 
-    let (x, y) = centre_of(&mut dev, "Telar devtools");
+    let (x, y) = center_of(&mut dev, "Telar devtools");
     assert!(
         dev.on_event(&press(x, y)).consumed,
         "a press on the panel too"
@@ -294,7 +294,7 @@ fn the_inspector_takes_presses_on_its_drawer_and_leaves_the_rest_of_the_window()
     let mut dev = devtools();
     dev.on_tree(&walk());
     dev.on_event(&chord('i'));
-    let (x, y) = centre_of(&mut dev, "4 components");
+    let (x, y) = center_of(&mut dev, "4 components");
     assert!(dev.on_event(&press(x, y)).consumed, "over the drawer");
     dev.on_event(&release(x, y));
     assert!(
@@ -314,7 +314,7 @@ fn the_keyboard_reaches_the_overlay_only_while_a_panel_holds_focus() {
         "nothing of the overlay's is focused"
     );
 
-    let (x, y) = centre_of(&mut dev, "Column");
+    let (x, y) = center_of(&mut dev, "Column");
     dev.on_event(&press(x, y));
     dev.on_event(&release(x, y));
     drawn(&mut dev);
@@ -393,7 +393,7 @@ fn the_banner_and_the_inspector_drawer_share_the_window_without_covering_each_ot
     let mut dev = devtools();
     dev.on_tree(&walk());
     dev.set_build_outcome(BuildOutcome::Failed(ERROR.to_owned()));
-    let (alone, _) = centre_of(&mut dev, "Build failed");
+    let (alone, _) = center_of(&mut dev, "Build failed");
 
     dev.on_event(&chord('i'));
     let found = drawn(&mut dev);
@@ -424,7 +424,7 @@ fn the_banner_and_the_inspector_drawer_share_the_window_without_covering_each_ot
     );
 
     dev.on_event(&chord('i'));
-    let (back, _) = centre_of(&mut dev, "Build failed");
+    let (back, _) = center_of(&mut dev, "Build failed");
     assert_eq!(
         back, alone,
         "closing the inspector gives the banner its width back"
@@ -482,7 +482,7 @@ fn the_accessibility_tab_asks_for_the_windows_audit_and_shows_it() {
     drawn(&mut dev);
     assert!(!dev.wants_access(), "the components tab reads no audit");
 
-    let (x, y) = centre_of(&mut dev, "Accessibility");
+    let (x, y) = center_of(&mut dev, "Accessibility");
     dev.on_event(&press(x, y));
     dev.on_event(&release(x, y));
     assert!(
@@ -551,7 +551,7 @@ fn a_secondary_press_on_a_component_offers_to_open_or_shut_the_tree() {
     let mut dev = devtools();
     dev.on_tree(&walk());
     dev.on_event(&chord('i'));
-    let (x, y) = centre_of(&mut dev, "Column");
+    let (x, y) = center_of(&mut dev, "Column");
     let button = telar::PointerButton::Secondary;
     let source = telar::PointerSource::Mouse;
     let (x, y) = (x as f64, y as f64);
@@ -571,7 +571,7 @@ fn a_secondary_press_on_a_component_offers_to_open_or_shut_the_tree() {
     for row in ["Expand", "Collapse", "Expand all", "Collapse all"] {
         assert!(text.iter().any(|t| t == row), "{row} is offered: {text:?}");
     }
-    let (x, y) = centre_of(&mut dev, "Collapse all");
+    let (x, y) = center_of(&mut dev, "Collapse all");
     dev.on_event(&press(x, y));
     dev.on_event(&release(x, y));
     let text = texts(&mut dev);
@@ -605,13 +605,13 @@ fn a_press_on_the_drawer_away_from_its_controls_hands_the_keyboard_back() {
     dev.on_tree(&walk());
     dev.on_event(&chord('i'));
     let down = named(telar::NamedKey::ArrowDown);
-    let (x, y) = centre_of(&mut dev, "Column");
+    let (x, y) = center_of(&mut dev, "Column");
     dev.on_event(&press(x, y));
     dev.on_event(&release(x, y));
     drawn(&mut dev);
     assert!(dev.on_event(&down).consumed, "the tree holds the keyboard");
 
-    let (x, y) = centre_of(&mut dev, "4 components");
+    let (x, y) = center_of(&mut dev, "4 components");
     let pressed = dev.on_event(&press(x, y));
     dev.on_event(&release(x, y));
     drawn(&mut dev);

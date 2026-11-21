@@ -167,9 +167,9 @@ fn a_point_is_inside_a_filled_polygon_and_outside_past_its_edges() {
 
 #[test]
 fn the_fill_rule_decides_the_hole_of_two_nested_squares_wound_the_same_way() {
-    let centre = Point::new(20.0, 20.0);
-    assert!(ring().contains(centre, FillRule::Winding));
-    assert!(!ring().contains(centre, FillRule::EvenOdd));
+    let center = Point::new(20.0, 20.0);
+    assert!(ring().contains(center, FillRule::Winding));
+    assert!(!ring().contains(center, FillRule::EvenOdd));
     assert!(ring().contains(Point::new(5.0, 20.0), FillRule::EvenOdd));
 }
 
@@ -221,7 +221,7 @@ fn a_fitted_path_scales_its_view_box_to_fill_the_box() {
 }
 
 #[test]
-fn a_fitted_path_keeps_its_aspect_and_is_centred_on_the_longer_side() {
+fn a_fitted_path_keeps_its_aspect_and_is_centered_on_the_longer_side() {
     let line = PathData::new()
         .move_to(Point::new(10.0, 10.0))
         .line_to(Point::new(20.0, 20.0));
@@ -232,7 +232,7 @@ fn a_fitted_path_keeps_its_aspect_and_is_centred_on_the_longer_side() {
     assert_eq!(
         corners(&fitted),
         vec![Point::new(10.0, 0.0), Point::new(30.0, 20.0)],
-        "scaled by the shorter side and centred along the longer one"
+        "scaled by the shorter side and centered along the longer one"
     );
 }
 

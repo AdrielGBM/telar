@@ -37,7 +37,7 @@ It also checks that focus landing on a link inside a paragraph clears the box Te
 what Telar draws no ring for keeps the browser's `:focus-visible` outline.
 
 The [axe-core](https://github.com/dequelabs/axe-core) audit of the document real widgets render to through this
-backend lives with the catalogue, in `plugins/telar-components/src/audit.test.rs`: any WCAG 2.2 A/AA or
+backend lives with the catalog, in `plugins/telar-components/src/audit.test.rs`: any WCAG 2.2 A/AA or
 best-practice violation fails it. The script comes from the dev shell, which names it in `TELAR_AXE_CORE` (a
 pinned npm tarball fetched by the flake), so run it inside `nix develop`. See
 [docs/accessibility.md](https://github.com/AdrielGBM/telar/blob/main/docs/accessibility.md#audits).
@@ -91,7 +91,7 @@ it, and takes the browser's Tab one step at a time: the walk runs through the fr
 for the frame itself, as Telar's own Tab does on a desktop, and the app's focus follows each step into the
 frame and out of it again.
 `src/text_placement.test.rs` mounts a bar's title cut at its ends and a button's label, both stretched across
-a row that centres what it holds: the browser lays each line out where the frame drew it, in the middle of
+a row that centers what it holds: the browser lays each line out where the frame drew it, in the middle of
 its box, rather than at the top of the element. That takes the canvas measurer answering `ink_bounds` with
 where the glyphs are on their baseline, and a box whose own text is drawn inside it taking that rect as its
 content box.

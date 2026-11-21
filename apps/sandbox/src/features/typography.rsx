@@ -83,9 +83,9 @@ col gap:20
             heading text:"A heading is a real title"
             section title:"A section wraps a heading above its own content"
                 text "The heading sits above these children in a small-gap column." font_size:13 color:$theme.muted
-                text "Use it to group a labelled block without hand-building the column." font_size:13 color:$theme.muted
+                text "Use it to group a labeled block without hand-building the column." font_size:13 color:$theme.muted
         code_line code:"heading 'Title'      section 'Title' > …children…"
-    example title:"t! — a catalogue lookup is Rust, so it goes where any value goes"
+    example title:"t! — a catalog lookup is Rust, so it goes where any value goes"
         card gap:10
             row gap:12 align:center
                 button label:t!("nav.overview") variant:ghost

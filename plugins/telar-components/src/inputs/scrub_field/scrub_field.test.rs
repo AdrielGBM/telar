@@ -281,7 +281,7 @@ fn a_style_amendment_reshapes_the_handle() {
 
 /// With no label there is no caption to space the value from, so the handle is the value and its padding, with no gap opened before it, at every size.
 #[test]
-fn an_unlabelled_handle_holds_only_its_value_and_its_padding() {
+fn an_unlabeled_handle_holds_only_its_value_and_its_padding() {
     for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
         fresh();
         let widget = scrub_field(
@@ -326,9 +326,9 @@ fn drawn_alone_in(height: f32, text: &'static str, style: fn(TextStyle) -> TextS
     rect_of(&reference, text).expect("the lone leaf is drawn")
 }
 
-/// Showing or hiding the label and the value must not restyle them: as text leaves they fill the handle's height and are optically centred there, where dropped to the row's centre line they sat a pixel off.
+/// Showing or hiding the label and the value must not restyle them: as text leaves they fill the handle's height and are optically centered there, where dropped to the row's center line they sat a pixel off.
 #[test]
-fn the_label_and_the_value_are_centred_in_the_handle_as_lone_text_leaves_of_its_height_are() {
+fn the_label_and_the_value_are_centered_in_the_handle_as_lone_text_leaves_of_its_height_are() {
     let tree = mounted(
         ScrubFieldProps::props()
             .label("Width")

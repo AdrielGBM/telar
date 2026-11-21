@@ -13,7 +13,7 @@ use telar::{
 use crate::shared;
 use crate::test_support::{find_text, first_painted, fresh_layout_runtime, painted_at};
 use crate::{TagProps, TagTokens, tag};
-use telar::testing::{centre, moved, press};
+use telar::testing::{center, moved, press};
 use telar::{ControlSize, Tone, Variant};
 
 const TONES: [Tone; 6] = [
@@ -115,7 +115,7 @@ fn in_scheme(scheme: ColorScheme) {
 
 fn played(build: fn(&PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError>) -> Play {
     fresh_layout_runtime();
-    let entry = PreviewEntry::new("test--tag--behaviour", "tag", "behaviour", build)
+    let entry = PreviewEntry::new("test--tag--behavior", "tag", "behavior", build)
         .locale(const { &telar::locale_tag!("en") });
     Play::mount(&entry).unwrap_or_else(|error| panic!("the tag mounts: {error}"))
 }
@@ -430,7 +430,7 @@ fn in_a_row_node(node: telar::NodeId) {
 }
 
 #[test]
-fn a_tag_with_none_of_the_behaviours_is_text_and_no_tab_stop() {
+fn a_tag_with_none_of_the_behaviors_is_text_and_no_tab_stop() {
     let mut play = played(static_tag);
     assert!(play.find(&by_text("Saved")).is_ok(), "the label is read");
     assert_eq!(buttons(&play), [], "nothing to operate");
@@ -543,7 +543,7 @@ fn an_unselected_filter_is_drawn_neutral_and_a_selected_one_in_its_tone() {
 }
 
 #[test]
-fn a_colour_is_a_tone_of_its_own() {
+fn a_color_is_a_tone_of_its_own() {
     let violet = Color::rgba(0.4, 0.2, 0.7, 1.0);
     let (tree, _) = mounted(
         TagProps::props()
@@ -556,9 +556,9 @@ fn a_colour_is_a_tone_of_its_own() {
     assert!(contrast(&tree) >= 4.5);
 }
 
-/// A colour worked out from state, as `tone:$theme.brand` is, re-colours the tag when that state changes.
+/// A color worked out from state, as `tone:$theme.brand` is, re-colors the tag when that state changes.
 #[test]
-fn a_colour_read_from_state_is_followed() {
+fn a_color_read_from_state_is_followed() {
     let violet = Color::rgba(0.4, 0.2, 0.7, 1.0);
     let teal = Color::rgba(0.1, 0.5, 0.5, 1.0);
     let brand = telar::signal(violet);
@@ -574,13 +574,13 @@ fn a_colour_read_from_state_is_followed() {
     assert_eq!(solid(first_painted(&tree).fill), teal);
 }
 
-/// A caller's colour is worked out as a named tone is, in every variant and every state of a filter.
+/// A caller's color is worked out as a named tone is, in every variant and every state of a filter.
 #[test]
-fn a_colour_tone_derives_every_state_and_a_legible_ink() {
+fn a_color_tone_derives_every_state_and_a_legible_ink() {
     let pale = Color::rgb(0.98, 0.85, 0.3);
     for scheme in [ColorScheme::Light, ColorScheme::Dark] {
         for variant in VARIANTS {
-            for (does, props) in behaviours(Tone::from(pale), variant) {
+            for (does, props) in behaviors(Tone::from(pale), variant) {
                 in_scheme(scheme);
                 let (ink, grounds) = ink_and_grounds(props);
                 for ground in grounds {
@@ -607,7 +607,7 @@ fn a_colour_tone_derives_every_state_and_a_legible_ink() {
     }
 }
 
-/// `transparent` is a colour like any other, not a way of saying "unset": nothing is painted, and the label still reads on what shows through.
+/// `transparent` is a color like any other, not a way of saying "unset": nothing is painted, and the label still reads on what shows through.
 #[test]
 fn a_transparent_tone_paints_nothing_and_keeps_its_label_legible() {
     for variant in VARIANTS {
@@ -632,7 +632,7 @@ fn every_tone_and_variant_reads_at_4_5_to_1_in_light_and_dark_in_every_state() {
     for scheme in [ColorScheme::Light, ColorScheme::Dark] {
         for tone in TONES {
             for variant in VARIANTS {
-                for (does, props) in behaviours(tone, variant) {
+                for (does, props) in behaviors(tone, variant) {
                     in_scheme(scheme);
                     let (ink, grounds) = ink_and_grounds(props);
                     for (state, ground) in ["rest", "hovered", "pressed"].iter().zip(grounds) {
@@ -650,8 +650,8 @@ fn every_tone_and_variant_reads_at_4_5_to_1_in_light_and_dark_in_every_state() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// A tag of `tone` and `variant` as each behaviour makes it: static, a filter on and off, one with an action.
-fn behaviours(tone: Tone, variant: Variant) -> Vec<(&'static str, TagProps)> {
+/// A tag of `tone` and `variant` as each behavior makes it: static, a filter on and off, one with an action.
+fn behaviors(tone: Tone, variant: Variant) -> Vec<(&'static str, TagProps)> {
     let tag = || TagProps::props().label("Tag").tone(tone).variant(variant);
     vec![
         ("static", tag().build()),
@@ -671,7 +671,7 @@ fn ink_and_grounds(props: TagProps) -> (Color, Vec<Color>) {
     let ink = ink(&tree);
     let mut grounds = vec![rest];
     if let Some(part) = crate::test_support::drawn(Role::Button).first().copied() {
-        let (x, y) = centre(part);
+        let (x, y) = center(part);
         tree.on_event(&moved(x, y));
         grounds.push(solid(painted_at(&tree, part).fill).over(rest));
         tree.on_event(&press(x, y));
@@ -686,7 +686,7 @@ fn part_paint(props: TagProps) -> [Option<Paint>; 3] {
     in_a_row_node(item.layout_node());
     let mut tree = ComponentList::new(item);
     let part = crate::test_support::drawn(Role::Button)[0];
-    let (x, y) = centre(part);
+    let (x, y) = center(part);
     let rest = painted_at(&tree, part).fill;
     tree.on_event(&moved(x, y));
     let hovered = painted_at(&tree, part).fill;
@@ -697,11 +697,7 @@ fn part_paint(props: TagProps) -> [Option<Paint>; 3] {
 #[test]
 fn a_filter_answers_the_pointer_in_every_variant() {
     for variant in VARIANTS {
-        for (does, props) in behaviours(Tone::Accent, variant)
-            .into_iter()
-            .skip(1)
-            .take(2)
-        {
+        for (does, props) in behaviors(Tone::Accent, variant).into_iter().skip(1).take(2) {
             let [rest, hovered, pressed] = part_paint(props);
             assert_ne!(rest, hovered, "{variant:?} {does}: a hover shows");
             assert_ne!(hovered, pressed, "{variant:?} {does}: a press shows");
@@ -718,7 +714,7 @@ fn a_static_tag_never_reacts_to_the_pointer() {
         in_a_row_node(item.layout_node());
         let mut tree = ComponentList::new(item);
         let at_rest = format!("{:?}", tree.commands());
-        let (x, y) = centre(rect.get());
+        let (x, y) = center(rect.get());
         tree.on_event(&moved(x, y));
         assert_eq!(
             format!("{:?}", tree.commands()),

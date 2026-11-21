@@ -96,7 +96,7 @@ fn exit_code(cargo_code: Option<i32>, report_has_errors: bool) -> i32 {
 impl diagnostics::Report {
     /// The `.rsx` checks the language server runs, over every source in the workspace.
     ///
-    /// Here rather than only in the editor because the two disagreed: an undeclared style class or an i18n key the catalogue does not hold was underlined in VS Code and compiled clean from a terminal, so a project could pass its own check and still be wrong on the screen of whoever opened it.
+    /// Here rather than only in the editor because the two disagreed: an undeclared style class or an i18n key the catalog does not hold was underlined in VS Code and compiled clean from a terminal, so a project could pass its own check and still be wrong on the screen of whoever opened it.
     ///
     /// They are markup checks, not type checks — cargo answers for the Rust — so they run whether or not cargo found anything.
     fn add_all_semantic(&mut self) {

@@ -68,18 +68,18 @@ fn the_gpu_is_held_awake_for_whoever_is_there_to_notice() {
     );
 }
 
-/// A software renderer has no GPU to hold awake, so re-rasterising an unchanged frame buys nothing.
+/// A software renderer has no GPU to hold awake, so re-rasterizing an unchanged frame buys nothing.
 #[test]
-fn the_rasteriser_never_asks_for_an_idle_frame() {
+fn the_rasterizer_never_asks_for_an_idle_frame() {
     let mut handler = handler();
     handler.pacer.renderer_keepalive = false;
     assert!(
         !handler.keepalive_due(),
-        "a rasterising run draws on demand, never on a timer"
+        "a rasterizing run draws on demand, never on a timer"
     );
 }
 
-/// An app whose one rectangle takes its colour from a signal: the smallest thing that can change without anything animating, which is the case the generation got wrong.
+/// An app whose one rectangle takes its color from a signal: the smallest thing that can change without anything animating, which is the case the generation got wrong.
 struct Tinted(reactive_core::RwSignal<f32>);
 
 impl App for Tinted {
@@ -526,7 +526,7 @@ impl App for Stateful {
             },
         )
         .expect("a rectangle builds");
-        // Drawn in a colour that does not show, so a blinking caret cannot make two frames of the same state differ.
+        // Drawn in a color that does not show, so a blinking caret cannot make two frames of the same state differ.
         let field = ui_core::Input::new(
             reactive_core::signal(String::new()),
             layout_core::LayoutStyle::new().width(40.0).height(16.0),
@@ -717,7 +717,7 @@ fn a_suspended_window_keeps_its_tree_and_presents_it_whole_on_resume() {
     );
     assert!(
         freed_memory_returns() > returned_before_suspend,
-        "the rasteriser's pages go back to the system once nothing is kept warm"
+        "the rasterizer's pages go back to the system once nothing is kept warm"
     );
 
     held.set(0.5);
@@ -1144,9 +1144,9 @@ fn a_runtime_swapped_in_by_a_reload_is_handed_the_loop_wake() {
 }
 
 /// An app of one `text` naming no family, as `.rsx` writes one.
-struct Labelled;
+struct Labeled;
 
-impl App for Labelled {
+impl App for Labeled {
     fn root(&self) -> Box<dyn ui_core::LayoutItem> {
         ui_core::reset_layout_runtime();
         Box::new(
@@ -1178,7 +1178,7 @@ fn drawn_family(handler: &AppHandler<HeadlessWindow, ()>) -> renderer_core::Font
 fn a_surface_opens_in_its_configured_family_and_follows_a_new_one() {
     crate::open_default_text_metrics();
     let mut handler = build_app_handler::<HeadlessWindow, ()>(
-        Box::new(LocalApp(Labelled)),
+        Box::new(LocalApp(Labeled)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup {
             faces: Vec::new(),
@@ -1394,7 +1394,7 @@ impl DevOverlay for Repainting {
     }
 }
 
-/// A renderer re-presents a frame whose generation it already drew, so an overlay that changed over a still app has to move the number, and its change must not wait for a keepalive that a rasterising run never takes.
+/// A renderer re-presents a frame whose generation it already drew, so an overlay that changed over a still app has to move the number, and its change must not wait for a keepalive that a rasterizing run never takes.
 #[test]
 fn an_overlay_that_changed_is_drawn_at_once_under_a_new_generation() {
     let window = HeadlessWindow::new(120, 80);
@@ -1460,7 +1460,7 @@ impl<A: App> AppRuntime for Counted<A> {
 
 fn counted(snapshots: &Rc<Cell<u32>>) -> Box<dyn AppRuntime> {
     Box::new(Counted {
-        app: LocalApp(Labelled),
+        app: LocalApp(Labeled),
         snapshots: Rc::clone(snapshots),
     })
 }
@@ -1541,14 +1541,14 @@ impl<const WANTS: bool> DevOverlay for Rooted<WANTS> {
 fn the_component_tree_is_walked_only_for_an_overlay_that_asks() {
     crate::open_default_text_metrics();
     let window = HeadlessWindow::new(200, 40);
-    let mut quiet = overlaid::<Rooted<false>>(Box::new(LocalApp(Labelled)));
+    let mut quiet = overlaid::<Rooted<false>>(Box::new(LocalApp(Labeled)));
     quiet.new_events();
     assert!(quiet.on_resume(&window));
     run_a_pass(&mut quiet, &window);
     assert_eq!(quiet.dev.trees, 0);
     drop(quiet);
 
-    let mut asking = overlaid::<Rooted<true>>(Box::new(LocalApp(Labelled)));
+    let mut asking = overlaid::<Rooted<true>>(Box::new(LocalApp(Labeled)));
     asking.new_events();
     assert!(asking.on_resume(&window));
     run_a_pass(&mut asking, &window);
@@ -1600,7 +1600,7 @@ impl DevOverlay for Inspecting {
 fn an_overlay_reads_the_apps_frame_with_what_the_checks_found_and_not_its_own() {
     crate::open_default_text_metrics();
     let window = HeadlessWindow::new(200, 40);
-    let mut handler = overlaid::<Inspecting>(Box::new(LocalApp(Labelled)));
+    let mut handler = overlaid::<Inspecting>(Box::new(LocalApp(Labeled)));
     handler.new_events();
     assert!(handler.on_resume(&window));
     run_a_pass(&mut handler, &window);
@@ -2623,7 +2623,7 @@ fn a_renderer_is_built_with_the_debug_settings_its_surface_was_started_with() {
     assert_eq!(seen.get(), Some(settings));
 }
 
-/// A window on screen, which the runner starts a renderer for rather than rasterising offscreen.
+/// A window on screen, which the runner starts a renderer for rather than rasterizing offscreen.
 #[derive(Clone)]
 struct OnScreen;
 
@@ -2641,11 +2641,11 @@ impl platform_core::Window for OnScreen {
 
 /// An overlay that builds a surface of its own with a label on it as soon as it hears which renderer is up, as the dev overlay builds its stats corner.
 #[derive(Default)]
-struct Labelling {
+struct Labeling {
     canvas: Option<ui_core::SurfaceCanvas>,
 }
 
-impl DevOverlay for Labelling {
+impl DevOverlay for Labeling {
     fn on_frame<'a>(
         &mut self,
         base: &'a [renderer_core::DrawCommand],
@@ -2675,7 +2675,7 @@ impl DevOverlay for Labelling {
 /// A renderer started in place, as the software one is, tells the dev overlay it is up before the app's tree is built, and the overlay builds its own surface right then. That surface measures its text with the measurer of the surface it is built in, so the window's has to be open by then: the software backend panicked at startup where the hardware one, built in the background, did not.
 #[test]
 fn an_overlay_built_as_the_renderer_starts_measures_its_text() {
-    let mut handler = build_app_handler::<OnScreen, Labelling>(
+    let mut handler = build_app_handler::<OnScreen, Labeling>(
         Box::new(LocalApp(Unchanging)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),

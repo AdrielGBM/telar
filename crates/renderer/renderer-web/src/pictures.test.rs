@@ -63,7 +63,7 @@ async fn a_linked_picture_is_left_out_until_it_arrives_then_drawn_from_its_pixel
     let [red, green, blue, alpha] = data.pixels() else {
         panic!("one pixel: {:?}", data.pixels());
     };
-    // Within a step: a browser decodes through its own colour management.
+    // Within a step: a browser decodes through its own color management.
     assert!(
         *red >= 250 && *green <= 5 && *blue <= 5 && *alpha == 255,
         "{:?}",

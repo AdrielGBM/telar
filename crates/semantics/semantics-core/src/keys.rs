@@ -89,7 +89,7 @@ impl ConsumedKeys {
             .join(" ")
     }
 
-    /// The set [`to_names`](Self::to_names) wrote, or an author spelled. A name it does not know is skipped rather than failing the rest, so an older reader still honours the keys it understands.
+    /// The set [`to_names`](Self::to_names) wrote, or an author spelled. A name it does not know is skipped rather than failing the rest, so an older reader still honors the keys it understands.
     pub fn from_names(names: &str) -> Self {
         names
             .split_ascii_whitespace()

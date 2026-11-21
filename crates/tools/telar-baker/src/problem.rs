@@ -96,7 +96,7 @@ pub enum ProblemKind {
         set: String,
         message: String,
     },
-    /// Its icons are left out of the package's licence notice.
+    /// Its icons are left out of the package's license notice.
     DependencyIconsUnread {
         dependency: String,
         library: bool,
@@ -308,7 +308,7 @@ impl fmt::Display for BakeProblem {
                 ..
             } => write!(
                 f,
-                "`{dependency}`, which this package is built with, ships icons this package's licence policy has not accepted: {message}"
+                "`{dependency}`, which this package is built with, ships icons this package's license policy has not accepted: {message}"
             ),
             ProblemKind::DependencyIconsUnread {
                 dependency,
@@ -316,7 +316,7 @@ impl fmt::Display for BakeProblem {
                 problem,
             } => write!(
                 f,
-                "the icons `{dependency}` draws are left out of this package's licence notice: in {file}, {problem}. {}",
+                "the icons `{dependency}` draws are left out of this package's license notice: in {file}, {problem}. {}",
                 if *library {
                     "A library has to be packaged with a `cargo telar` that ships its icon record"
                 } else {

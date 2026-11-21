@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::testing::{centre, lay_out, named, press, release, route};
+use telar::testing::{center, lay_out, named, press, release, route};
 use telar::{
     AccessNode, ComponentList, DrawCommand, Link, Location, Role, anchor, external, focus,
     relayout_if_dirty, signal,
@@ -46,7 +46,7 @@ fn draws_a_mark(tree: &ComponentList) -> bool {
 }
 
 #[test]
-fn a_link_is_a_link_named_by_its_words_and_told_apart_by_more_than_colour() {
+fn a_link_is_a_link_named_by_its_words_and_told_apart_by_more_than_color() {
     let tree = mounted(
         LinkProps::props()
             .label("Guide")
@@ -134,7 +134,7 @@ fn a_press_runs_its_handler_and_the_keyboard_reaches_it() {
             .on_press(move || sink.set(sink.get() + 1))
             .build(),
     );
-    let at = centre(the_link(&tree).rect);
+    let at = center(the_link(&tree).rect);
     route(&mut tree, &press(at.0, at.1));
     route(&mut tree, &release(at.0, at.1));
     assert_eq!(pressed.get(), 1);
@@ -162,7 +162,7 @@ fn a_link_with_nowhere_to_go_points_a_reader_nowhere() {
 }
 
 #[test]
-fn a_named_tone_colours_the_words_and_ink_leaves_them_as_the_text_around() {
+fn a_named_tone_colors_the_words_and_ink_leaves_them_as_the_text_around() {
     let danger = drawn_style(
         &mounted(
             LinkProps::props()

@@ -267,10 +267,10 @@ where
     )?
     .wheel_sideways();
     let viewport = held.expect("a scroll area builds its content before it returns");
-    let centring = stepping.clone();
+    let centering = stepping.clone();
     // Follows where the chosen tab stands and how wide the view is, never the offset, so scrolling the strip by hand is left alone until another tab is chosen.
     effect(move || {
-        let Some(tab) = centring.chosen_node().and_then(track_layout) else {
+        let Some(tab) = centering.chosen_node().and_then(track_layout) else {
             return;
         };
         let (tab, view) = (tab.get(), viewport.rect().get());

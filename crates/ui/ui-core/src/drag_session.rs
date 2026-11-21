@@ -295,7 +295,7 @@ impl<P: Clone + 'static> DragSession<P> {
         let node = container.layout_node();
         let item = Rc::new(item);
         let stroke = self.0.stroke;
-        // One pick-up per press: a stroke cancelled with the button still down goes on reporting moves through the box, and must not pick the payload up again.
+        // One pick-up per press: a stroke canceled with the button still down goes on reporting moves through the box, and must not pick the payload up again.
         let picked = Rc::new(Cell::new(false));
         container
             .cursor(Reactive::of(move || {
@@ -425,7 +425,7 @@ impl<P: Clone + 'static> Session<P> {
                 }
             }
             Held::Released(at) => self.land(at),
-            Held::Cancelled => self.end(),
+            Held::Canceled => self.end(),
         }
     }
 
@@ -663,7 +663,7 @@ impl<P: Clone + 'static> Session<P> {
         self.update(stroke);
     }
 
-    /// The scroll area an area of the session sits in that the pointer at `at` holds near an edge it can still scroll towards, innermost first, and how fast it scrolls across and down.
+    /// The scroll area an area of the session sits in that the pointer at `at` holds near an edge it can still scroll toward, innermost first, and how fast it scrolls across and down.
     fn scroll_at(&self, at: (f32, f32)) -> Option<(ScrollViewport, (f32, f32))> {
         let mut seen: Vec<NodeId> = Vec::new();
         for (_, area) in self.areas_inside_out() {
@@ -705,7 +705,7 @@ impl<P: Clone + 'static> Session<P> {
     }
 }
 
-/// How fast a scroll area `extent` long, scrolled to `offset` of `range`, scrolls along one axis with the pointer `from_start` past its start and `from_end` short of its end: back towards the start near the start, on towards the end near the end, faster the closer to the edge.
+/// How fast a scroll area `extent` long, scrolled to `offset` of `range`, scrolls along one axis with the pointer `from_start` past its start and `from_end` short of its end: back toward the start near the start, on toward the end near the end, faster the closer to the edge.
 fn edge_speed(from_start: f32, from_end: f32, extent: f32, offset: f32, range: f32) -> f32 {
     let band = SCROLL_EDGE.min(extent / 4.0);
     if band <= 0.0 {

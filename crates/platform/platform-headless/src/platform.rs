@@ -22,7 +22,7 @@ const SEAT_PATIENCE: u32 = 600;
 /// A shared slot the platform writes the final frame's pixels into. `Platform::run` yields no value, so a caller that wants the rendered pixels passes one of these via [`HeadlessPlatform::capture_into`] and reads it after `run` returns.
 pub type FrameSink = Arc<Mutex<Option<Vec<u8>>>>;
 
-/// The multi-surface analogue of [`FrameSink`]: each surface's final frame keyed by its [`SurfaceId`]. Passed via [`HeadlessPlatform::capture_surfaces_into`] and read after [`MultiSurfacePlatform::run_surfaces`] returns.
+/// The multi-surface analog of [`FrameSink`]: each surface's final frame keyed by its [`SurfaceId`]. Passed via [`HeadlessPlatform::capture_surfaces_into`] and read after [`MultiSurfacePlatform::run_surfaces`] returns.
 pub type SurfaceFrameSink = Arc<Mutex<HashMap<SurfaceId, Vec<u8>>>>;
 
 /// A first-class, windowless [`Platform`] backend: it drives the exact same [`EventHandler`] seam as the winit backend (`on_resume` → `on_redraw`s → `on_suspend`) against a [`HeadlessWindow`], with no event loop, GPU swapchain, or display server. Because the handler builds an offscreen renderer for a headless window, this routes a *real* app end-to-end (reactive → layout → render → pixels) and is both the reference `Platform` impl and a deterministic integration-test harness.

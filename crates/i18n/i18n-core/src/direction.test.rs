@@ -5,7 +5,7 @@ fn direction(tag: &str) -> Direction {
 }
 
 #[test]
-fn right_to_left_languages_are_recognised_with_and_without_a_region() {
+fn right_to_left_languages_are_recognized_with_and_without_a_region() {
     for tag in ["ar", "ar-EG", "he_IL", "fa", "ur-PK", "HE"] {
         assert_eq!(direction(tag), Direction::Rtl, "{tag}");
     }

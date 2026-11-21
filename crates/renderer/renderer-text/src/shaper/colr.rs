@@ -1,4 +1,4 @@
-//! COLR glyphs: the colour-font path swash cannot rasterize, and the flag that skips looking for one.
+//! COLR glyphs: the color-font path swash cannot rasterize, and the flag that skips looking for one.
 
 use super::TextShaper;
 use super::cache::{hash_text, line_snapped_height, text_style_bits, visible_lines};

@@ -1,6 +1,6 @@
 //! What a sandbox frame costs on the terminal against what it costs on the desktop.
 //!
-//! The frontends share everything above the backend seam: the same components, the same layout pass, the same `DrawCommand` stream. What differs is who consumes that stream — a rasteriser filling a million-pixel `Pixmap`, or a painter filling a few thousand character cells — and what a string measures to, since the terminal installs `CellMetrics` in place of the shaper.
+//! The frontends share everything above the backend seam: the same components, the same layout pass, the same `DrawCommand` stream. What differs is who consumes that stream — a rasterizer filling a million-pixel `Pixmap`, or a painter filling a few thousand character cells — and what a string measures to, since the terminal installs `CellMetrics` in place of the shaper.
 //!
 //! So the comparison is made three ways, because no one of them answers the question honestly on its own:
 //!
@@ -31,7 +31,7 @@ const CLEAR: Color = Color {
     b: 0.09,
     a: 1.0,
 };
-/// A second clear colour, alternated with [`CLEAR`], so neither backend's "this frame equals the last" fast path turns the benchmark into a no-op.
+/// A second clear color, alternated with [`CLEAR`], so neither backend's "this frame equals the last" fast path turns the benchmark into a no-op.
 const CLEAR_ALT: Color = Color {
     r: 0.062,
     g: 0.06,
@@ -107,7 +107,7 @@ fn tui(sink: CountingSink) -> TuiRenderer {
     TuiRenderer::new(
         TuiConfig {
             cell: CellSize::default(),
-            // Pinned rather than detected: a benchmark run under a pipe would otherwise quantise to a different palette than a benchmark run in a terminal, and truecolor is both the common case and the most expensive one to encode.
+            // Pinned rather than detected: a benchmark run under a pipe would otherwise quantize to a different palette than a benchmark run in a terminal, and truecolor is both the common case and the most expensive one to encode.
             depth: ColorDepth::TrueColor,
             ..TuiConfig::default()
         },
@@ -115,7 +115,7 @@ fn tui(sink: CountingSink) -> TuiRenderer {
     )
 }
 
-/// One frame through a backend, with the clear colour alternated so no unchanged-frame shortcut is taken.
+/// One frame through a backend, with the clear color alternated so no unchanged-frame shortcut is taken.
 fn paint(backend: &mut dyn RenderBackend, cmds: &[DrawCommand], w: u32, h: u32, toggle: &mut bool) {
     let clear = if *toggle { CLEAR } else { CLEAR_ALT };
     *toggle = !*toggle;

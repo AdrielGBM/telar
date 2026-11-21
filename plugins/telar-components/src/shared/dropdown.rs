@@ -45,7 +45,7 @@ pub(crate) struct Face {
     pub label: Reactive<String>,
     /// The size of the control the trigger is.
     pub size: ControlSize,
-    /// The colour a bordered trigger is framed in.
+    /// The color a bordered trigger is framed in.
     pub color: Option<Reactive<Color>>,
     pub bordered: bool,
     pub caret: bool,
@@ -103,7 +103,7 @@ pub(crate) fn trigger(
     )
 }
 
-/// Builds `build`'s overlay while `open` holds, and nothing while it does not: modelled exactly like a reactive `if $open`. Building it lazily is what lets it portal correctly, since the page has been laid out by then.
+/// Builds `build`'s overlay while `open` holds, and nothing while it does not: modeled exactly like a reactive `if $open`. Building it lazily is what lets it portal correctly, since the page has been laid out by then.
 pub(crate) fn while_open(
     open: RwSignal<bool>,
     build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
@@ -389,7 +389,7 @@ pub(crate) fn dropdown(props: Dropdown) -> Result<Box<dyn LayoutItem>, LayoutErr
 ///
 /// A trigger sized by its root is as wide as the root column by cross-axis stretch, which a fitted root takes from the label. Growing it would grow it along that column's main axis, which is its height.
 ///
-/// With a caret, `SPACE_BETWEEN` rather than a growing spacer: a spacer takes the free space before the label has claimed its own, and `File` came out wrapped to two letters a line. Without one the label is the whole face and stands centred, as a button's does: alone in a `SPACE_BETWEEN` row it sat at the start, and every pixel the trigger had beyond it showed as a gap after the label and none before.
+/// With a caret, `SPACE_BETWEEN` rather than a growing spacer: a spacer takes the free space before the label has claimed its own, and `File` came out wrapped to two letters a line. Without one the label is the whole face and stands centered, as a button's does: alone in a `SPACE_BETWEEN` row it sat at the start, and every pixel the trigger had beyond it showed as a gap after the label and none before.
 fn trigger_layout(size: ControlSize, geometry: Geometry, with_caret: bool) -> LayoutStyle {
     let justify = if with_caret {
         JustifyContent::SPACE_BETWEEN

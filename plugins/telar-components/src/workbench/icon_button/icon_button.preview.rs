@@ -48,7 +48,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             icon_button(
                 IconButtonProps::props()
                     .icon(Glyph::Star.icon())
-                    .label("Favourite")
+                    .label("Favorite")
                     .pressed(pressed)
                     .on_press(move || pressed.update(|on| *on = !*on))
                     .build(),
@@ -58,11 +58,11 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
         .layout(Layout::Centered)
         .tags(&["stateful"])
         .play(|canvas| {
-            let favourite = by_role(Role::Button).named("Favourite");
-            canvas.click(favourite.clone())?;
-            canvas.expect_toggled(favourite.clone(), true)?;
-            canvas.click(favourite.clone())?;
-            canvas.expect_toggled(favourite, false)
+            let favorite = by_role(Role::Button).named("Favorite");
+            canvas.click(favorite.clone())?;
+            canvas.expect_toggled(favorite.clone(), true)?;
+            canvas.click(favorite.clone())?;
+            canvas.expect_toggled(favorite, false)
         }),
     ]
 }

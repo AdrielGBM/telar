@@ -262,7 +262,7 @@ pub struct PngCheck {
     pub golden: PathBuf,
     /// The picture captured, written beside the diffs whenever the snapshot does not match, so accepting it is a copy.
     pub actual: Option<PathBuf>,
-    /// Where it differs, in a loud colour over a faded copy: only when it drifted past the tolerance.
+    /// Where it differs, in a loud color over a faded copy: only when it drifted past the tolerance.
     pub diff: Option<PathBuf>,
     /// Width and height of the picture captured, in pixels.
     pub size: [u32; 2],

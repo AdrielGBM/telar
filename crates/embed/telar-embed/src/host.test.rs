@@ -670,13 +670,13 @@ fn a_drag_the_guest_starts_is_started_by_the_hosts_surface() {
 fn only_the_guest_that_started_a_drag_hears_it_end_and_only_once() {
     let embed = pads();
     assert!(
-        !embed.on_event(&ended(DragOutcome::Cancelled)),
+        !embed.on_event(&ended(DragOutcome::Canceled)),
         "a drag it never started"
     );
     embed.on_event(&press_at(ON_SOURCE.0, ON_SOURCE.1));
     embed.on_event(&moved_to(ON_SOURCE.0 + 40.0, ON_SOURCE.1));
     embed.on_event(&ended(DragOutcome::Dropped(DropAction::Copy)));
-    embed.on_event(&ended(DragOutcome::Cancelled));
+    embed.on_event(&ended(DragOutcome::Canceled));
     assert_eq!(
         told(&embed),
         [format!(

@@ -1,4 +1,4 @@
-//! The catalogue, from a keyboard and from a screen reader.
+//! The catalog, from a keyboard and from a screen reader.
 //!
 //! Every one of these widgets shipped answering the mouse and nothing else. There was no failing test to notice it, because each component's own tests tapped it with a synthetic pointer — which is exactly what a test written from the inside will do. This one asks the question from outside: can you get there, can you work it, and can something be told what it is.
 
@@ -34,7 +34,7 @@ fn mount(items: Vec<Box<dyn LayoutItem>>) -> ComponentList {
     list
 }
 
-/// The plain case, and the one that was false for every button in the catalogue: Tab arrives, Enter fires.
+/// The plain case, and the one that was false for every button in the catalog: Tab arrives, Enter fires.
 #[test]
 fn a_button_can_be_reached_and_pressed_without_a_mouse() {
     telar::testing::install_test_face();
@@ -123,7 +123,7 @@ fn a_checked_box_is_announced_as_checked() {
 
 /// And what a reader is told. The role is the part no amount of pointer testing would have caught: a checkbox that announced itself as a button would be operable and still wrong.
 #[test]
-fn the_catalogue_says_what_each_control_is() {
+fn the_catalog_says_what_each_control_is() {
     telar::testing::install_test_face();
     telar::reset_layout_runtime();
     focus::clear();

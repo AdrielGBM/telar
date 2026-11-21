@@ -40,7 +40,7 @@ pub fn scroll_timeline(props: ScrollTimelineProps) -> Result<Box<dyn LayoutItem>
     let stage_scale = memo(move || 0.6 + 0.4 * scene_rsx_mv.get());
 
     let __col_0 = {
-        let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Scroll timelines").desc("How far a box has travelled through the view of the scroll it sits in, as a progress from 0 to 1 that a Timeline samples. Computed from Telar's own layout and the scroll's offset, so every target plays it the same: the document's scroll on the web, a scroll area anywhere else.").build())?;
+        let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Scroll timelines").desc("How far a box has traveled through the view of the scroll it sits in, as a progress from 0 to 1 that a Timeline samples. Computed from Telar's own layout and the scroll's offset, so every target plays it the same: the document's scroll on the web, a scroll area anywhere else.").build())?;
         let __node_1 = {
             let __recipe_children = Children::new(
                 {

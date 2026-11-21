@@ -17,7 +17,7 @@ fn has_ancestor_with_role(nodes: &[AccessNode], mut at: Option<usize>, role: Rol
     false
 }
 
-/// The centre of the contents-rail button titled `title`, in window coordinates, read from the access snapshot so a press lands wherever layout puts the button.
+/// The center of the contents-rail button titled `title`, in window coordinates, read from the access snapshot so a press lands wherever layout puts the button.
 pub fn nav_button_center(tree: &ComponentList, title: &str) -> (f64, f64) {
     let nodes = telar::inspect::snapshot(&tree.commands());
     let button = nodes

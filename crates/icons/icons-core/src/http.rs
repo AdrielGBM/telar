@@ -10,9 +10,9 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 
 /// An Iconify-compatible API at `base`: the public one, or the same server self-hosted.
 ///
-/// It asks for a set's icons with `GET {base}/{set}.json?icons=a,b`, one request per set however many of its icons are wanted, and for the set's licence with `GET {base}/collections?prefixes={set}`.
+/// It asks for a set's icons with `GET {base}/{set}.json?icons=a,b`, one request per set however many of its icons are wanted, and for the set's license with `GET {base}/collections?prefixes={set}`.
 ///
-/// Only a 404 from `/collections`, or no entry for the set in it, leaves the licence unknown; any other failure fails the set's icons, so a bake never proceeds on a licence it could not check.
+/// Only a 404 from `/collections`, or no entry for the set in it, leaves the license unknown; any other failure fails the set's icons, so a bake never proceeds on a license it could not check.
 ///
 /// Blocking. It is meant for the baker, on the host; an application resolving ids while it runs fetches through `telar-dynamic`'s transport instead, which has a body for the browser too.
 pub struct HttpProvider {

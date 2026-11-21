@@ -28,7 +28,7 @@ let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![box_item(bar)
 The `layer` itself is a box the size of the surface, at its origin, laid out as a layout root of its own
 (`layout_reactive::lay_out_against_surface`). It is a column, like an `overlay`, so `align`, `justify` and
 `pad` on the layer, and the sizes of its children, place its boxes: `layer justify:end align:center pad:24`
-puts a toolbar at the bottom centre. Percentages and `sw`/`sh` resolve against the surface.
+puts a toolbar at the bottom center. Percentages and `sw`/`sh` resolve against the surface.
 
 - **From the first frame.** The layer is laid out at the surface's size on every pass, whether or not
   anything else has been laid out yet, so a bar that is part of the first frame is in place on it.

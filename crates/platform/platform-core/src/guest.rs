@@ -23,7 +23,7 @@
 //!
 //! What a guest draws crosses as a draw list (`renderer_core::wire`), with two limits by design: a link whose scheme the host's URI policy refuses arrives as no link while its box still draws, and an image held in a GPU texture the guest made arrives as an image of its size with no pixels.
 //!
-//! One limit the contract cannot lift: app code, or a crate it links, that calls `std::thread::spawn` itself from a thread of the host's still spawns with the guest's std, and keeps that build mapped until the thread exits, then until the next `dlclose` of a guest; on the UI thread, for the rest of the session. App code starts its threads with `telar::threads::spawn` instead, which goes through the host, until std's `Builder::no_hooks` (rust-lang/rust#132951) stabilises and lets a guest's own spawns skip the hooks.
+//! One limit the contract cannot lift: app code, or a crate it links, that calls `std::thread::spawn` itself from a thread of the host's still spawns with the guest's std, and keeps that build mapped until the thread exits, then until the next `dlclose` of a guest; on the UI thread, for the rest of the session. App code starts its threads with `telar::threads::spawn` instead, which goes through the host, until std's `Builder::no_hooks` (rust-lang/rust#132951) stabilizes and lets a guest's own spawns skip the hooks.
 
 mod clock;
 mod contract;

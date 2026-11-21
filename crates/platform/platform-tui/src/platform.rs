@@ -22,7 +22,7 @@ const IDLE_POLL: Duration = Duration::from_millis(30);
 pub const READING_ENV: &str = "TELAR_TUI_READING";
 
 #[derive(Clone, Debug)]
-/// How the terminal surface is sized and coloured.
+/// How the terminal surface is sized and colored.
 pub struct TuiPlatformConfig {
     /// How many logical pixels one cell stands for. Must match what the renderer was built with, or the window reports a size the frames do not fill.
     pub cell: CellSize,
@@ -55,7 +55,7 @@ pub struct TuiPlatform {
 }
 
 impl TuiPlatform {
-    /// A platform sized and coloured by `config`.
+    /// A platform sized and colored by `config`.
     pub fn new(config: TuiPlatformConfig) -> Self {
         Self { config }
     }

@@ -1,4 +1,4 @@
-//! The launcher calculator's behaviour, which `calculate` replaces: every case of the evaluator it supersedes, plus what that one left unsaid.
+//! The launcher calculator's behavior, which `calculate` replaces: every case of the evaluator it supersedes, plus what that one left unsaid.
 
 use super::*;
 

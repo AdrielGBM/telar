@@ -22,7 +22,7 @@ fn baked_in_palette(source: &str) -> IconName {
     IconName::from(("demo:glyph", svg(source), false))
 }
 
-/// `item` laid out in a row that declares `ink` as its text colour, with the icon's own box tracked.
+/// `item` laid out in a row that declares `ink` as its text color, with the icon's own box tracked.
 struct Laid {
     tree: ComponentList,
     rect: Rect,
@@ -65,7 +65,7 @@ fn path_fills(commands: &[DrawCommand]) -> Vec<Paint> {
 }
 
 #[test]
-fn a_baked_icon_draws_its_path_in_the_text_colour_around_it() {
+fn a_baked_icon_draws_its_path_in_the_text_color_around_it() {
     reset_layout_runtime();
     let item = icon(IconProps::props().name(baked(MONOTONE)).size(24.0).build()).unwrap();
     let laid = lay_out(item, Color::RED);
@@ -77,7 +77,7 @@ fn a_baked_icon_draws_its_path_in_the_text_colour_around_it() {
 }
 
 #[test]
-fn a_colour_given_wins_over_the_text_colour() {
+fn a_color_given_wins_over_the_text_color() {
     reset_layout_runtime();
     let item = icon(
         IconProps::props()
@@ -94,7 +94,7 @@ fn a_colour_given_wins_over_the_text_colour() {
 }
 
 #[test]
-fn a_multicolour_icon_keeps_its_colours() {
+fn a_multicolor_icon_keeps_its_colors() {
     reset_layout_runtime();
     let item = icon(IconProps::props().name(baked_in_palette(PALETTE)).build()).unwrap();
     let fills = path_fills(&lay_out(item, Color::GREEN).tree.commands());
@@ -157,7 +157,7 @@ fn brand_blue() -> Color {
 }
 
 #[test]
-fn a_one_colour_logo_of_a_palette_set_keeps_its_colour() {
+fn a_one_color_logo_of_a_palette_set_keeps_its_color() {
     reset_layout_runtime();
     let item = icon(
         IconProps::props()
@@ -176,7 +176,7 @@ fn a_one_colour_logo_of_a_palette_set_keeps_its_colour() {
 }
 
 #[test]
-fn a_monochrome_icon_is_tinted_whatever_colour_it_is_drawn_in() {
+fn a_monochrome_icon_is_tinted_whatever_color_it_is_drawn_in() {
     reset_layout_runtime();
     let item = icon(IconProps::props().name(baked(BRAND)).size(24.0).build()).unwrap();
     assert_eq!(
@@ -186,7 +186,7 @@ fn a_monochrome_icon_is_tinted_whatever_colour_it_is_drawn_in() {
 }
 
 #[test]
-fn a_colour_given_tints_even_a_palette_icon() {
+fn a_color_given_tints_even_a_palette_icon() {
     reset_layout_runtime();
     let item = icon(
         IconProps::props()

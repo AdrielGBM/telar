@@ -1,4 +1,4 @@
-//! Progress driven by scrolling: how far a box has travelled through the view of the scroll it sits in, as a reactive `0.0..=1.0` a [`Timeline`](motion_core::Timeline) samples.
+//! Progress driven by scrolling: how far a box has traveled through the view of the scroll it sits in, as a reactive `0.0..=1.0` a [`Timeline`](motion_core::Timeline) samples.
 //!
 //! The same numbers on every target, because they are computed from Telar's own layout and the scroll's offset, which every target keeps: the document's scroll on web-dom, a scroll area drawn at its offset everywhere else.
 

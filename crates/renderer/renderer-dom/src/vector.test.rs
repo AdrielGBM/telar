@@ -304,7 +304,7 @@ fn a_collapsed_rect_draws_nothing() {
     assert_eq!(d.finish(), "");
 }
 
-/// The ring the rasterising backends fill, as a picture that can be laid over the box: outer outline, inner outline, even-odd. Drawn in the box's own corner, and the gradient moved to meet it — measured where the widget drew it, the colours would have started off the left edge of the picture.
+/// The ring the rasterizing backends fill, as a picture that can be laid over the box: outer outline, inner outline, even-odd. Drawn in the box's own corner, and the gradient moved to meet it — measured where the widget drew it, the colors would have started off the left edge of the picture.
 #[test]
 fn a_gradient_frame_is_a_ring_drawn_in_the_box_s_own_corner() {
     let svg = frame_svg(

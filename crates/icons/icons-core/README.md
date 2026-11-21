@@ -1,7 +1,7 @@
 # telar-icons-core
 
 Iconify icon sets for Telar: icon ids, the Iconify JSON format, the icon sources the baker and the runtime both
-resolve through, and the licence policy over them.
+resolve through, and the license policy over them.
 
 Part of [Telar](https://github.com/AdrielGBM/telar), a modular Rust UI framework with its own template
 language, reactive signals and a self-contained renderer.
