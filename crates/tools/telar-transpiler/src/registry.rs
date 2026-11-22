@@ -130,7 +130,7 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
 /// What any built-in tag may say about itself: to assistive technology (see [`A11Y_VALUES`]), and as a place on the page a link reaches.
 const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
     AttrSpec::free(A11Y_LABEL_ATTR).doc(
-        "The name assistive technology reads for the box: a quoted string (interpolating `{…}` as text does), `t!(…)`, or an expression reading `$state`. On a box with no role of its own it replaces what the box draws, so a counter showing \"3\" named \"3 unread comments\" is read as its name alone, while a control inside keeps its own name and stays reachable; a box with a role of its own (a dialog, a list) holds what it draws under the name. An `img` or `svg` without one is decoration. `label` is always a component's visible text, never this.",
+        "The name assistive technology reads for the box: a quoted string (interpolating `{…}` as text does), `t!(…)`, or an expression reading `$state`. On a box with no role of its own it replaces what the box draws, so a counter showing \"3\" named \"3 unread comments\" is read as its name alone, while a control inside keeps its own name and stays reachable; a box with a role of its own (a dialog, a list) holds what it draws under the name. An `img` or `svg` needs one, or `a11y:hidden` where it only decorates: the accessibility check reports one with neither as an unnamed picture. `label` is always a component's visible text, never this.",
     ),
     AttrSpec::free(LANG_ATTR).doc(
         "The language of the box and everything under it, as a BCP 47 tag (`\"ja\"`, `\"es-CL\"`); the nearest one wins. It decides how the text is shaped, broken and cased, and what language a reader speaks it in.",

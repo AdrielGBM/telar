@@ -67,16 +67,20 @@ on a role a call could not say (`Role::is_annotatable`).
 
 ## Pictures
 
-An `img` or `svg` without `a11y_label` is decoration and is hidden from assistive technology. With one, it is
-an image with that name.
+Whether an `img` or `svg` says something or only decorates is for whoever places it to say, so each one says
+which: with `a11y_label:` it is an image by that name, and with `a11y:hidden` it is decoration, skipped by
+assistive technology. One that says neither is not read out either, since no reader is helped by "image" with no
+name, but the [accessibility check](previews.md#accessibility-checks) reports it as `unnamed-picture` until it
+says which.
 
 ```text
-svg src:icon                            // decoration
+svg src:icon a11y:hidden                // decoration
 svg src:icon a11y_label:"Telar logo"    // "Telar logo, image"
+svg src:icon                            // reported: unnamed-picture
 ```
 
-`telar-icons`' `icon` is the same: decoration until its call names it with `a11y_label:`, which makes it a
-picture by that name. It has no `label` of its own, since `label` is always text that is seen.
+`telar-icons`' `icon` says it already: an icon is decoration until its call names it with `a11y_label:`, which
+makes it a picture by that name. It has no `label` of its own, since `label` is always text that is seen.
 
 ```text
 icon name:"lucide:x"                         // decoration
@@ -84,8 +88,8 @@ icon name:"lucide:x" a11y_label:"Remove"     // "Remove, image"
 ```
 
 From Rust, a component that draws artwork only to decorate unless its caller names it marks its root
-`.a11y_decorative()`: hidden from assistive technology while it goes by no name, a picture once
-`.a11y_label(…)` gives it one.
+`.a11y_decorative()`, as `icon` does: hidden from assistive technology while it goes by no name, a picture once
+`.a11y_label(…)` gives it one. Artwork that only decorates whatever its caller says is `.a11y_hidden()`.
 
 ## Split letters
 

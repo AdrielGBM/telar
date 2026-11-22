@@ -122,6 +122,7 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
                                             move || ObjectFit::Contain,
                                         )?
                                     };
+                                    let __svg_0 = __svg_0.a11y_hidden();
                                     let __svg_1 = {
                                         let __src = Reactive::follow({ let demo_icon = demo_icon.clone(); move || demo_icon.clone() });
                                         Svg::new(
@@ -149,13 +150,13 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
                         card(CardProps::props().children(__recipe_children).build())?
                     };
                     __children.push(box_item(__node_6));
-                    let __node_7 = code_line(CodeLineProps::props().code("svg src:demo_icon a11y_label:'Telar logo'").build())?;
+                    let __node_7 = code_line(CodeLineProps::props().code("svg src:demo_icon a11y:hidden  ·  svg src:demo_icon a11y_label:'Telar logo'").build())?;
                     __children.push(box_item(__node_7));
                     Ok(__children)
                 }
                 }
             );
-            example(ExampleProps::props().title("A picture is decoration until it is named").children(__recipe_children).build())?
+            example(ExampleProps::props().title("A picture is named, or hidden as decoration").children(__recipe_children).build())?
         };
         let __node_8 = {
             let __recipe_children = Children::new(
@@ -291,7 +292,7 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
                 move || {
                     let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                     let __col_2 = {
-                        let __node_19 = prop_row(PropRowProps::props().name("a11y_label").values("text · t!(…) · $state expr").about("The name assistive technology reads. On img and svg it is what makes a picture more than decoration.").build())?;
+                        let __node_19 = prop_row(PropRowProps::props().name("a11y_label").values("text · t!(…) · $state expr").about("The name assistive technology reads. An img or svg takes one, or a11y:hidden where it only decorates.").build())?;
                         let __node_20 = prop_row(PropRowProps::props().name("lang").values("BCP 47 tag").about("The language of the box and everything under it; the nearest one wins.").build())?;
                         let __node_21 = prop_row(PropRowProps::props().name("a11y").values("hidden").about("Skipped by assistive technology, with its whole subtree. Still drawn and still pressable.").build())?;
                         let __node_22 = prop_row(PropRowProps::props().name("role").values("landmark · article · h1–h6 · status · log · listitem · group").about("On a component call: what the item it returns is, where the component left it a plain box or a region. A control keeps its own role.").build())?;

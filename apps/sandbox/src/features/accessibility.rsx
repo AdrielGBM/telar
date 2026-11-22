@@ -19,13 +19,13 @@ col gap:20
                 for letter in letters.clone()
                     text "{letter}" a11y:hidden font_size:32 font_weight:bold color:$theme.primary
         code_line code:"row a11y_label:'Telar'  ·  text '{{letter}}' a11y:hidden"
-    example title:"A picture is decoration until it is named"
+    example title:"A picture is named, or hidden as decoration"
         card
             row gap:20 align:center
-                svg src:demo_icon width:40 height:40
+                svg src:demo_icon a11y:hidden width:40 height:40
                 svg src:demo_icon a11y_label:"Telar logo" color:$theme.primary width:40 height:40
                 text "the first is skipped, the second is read as “Telar logo, image”" font_size:12 color:$theme.muted
-        code_line code:"svg src:demo_icon a11y_label:'Telar logo'"
+        code_line code:"svg src:demo_icon a11y:hidden  ·  svg src:demo_icon a11y_label:'Telar logo'"
     example title:"Language of a subtree"
         card
             col gap:6
@@ -46,7 +46,7 @@ col gap:20
         code_line code:"card role:article a11y_label:'Release notes'"
     example title:"Attributes"
         col gap:6
-            prop_row name:"a11y_label" values:"text · t!(…) · $state expr" about:"The name assistive technology reads. On img and svg it is what makes a picture more than decoration."
+            prop_row name:"a11y_label" values:"text · t!(…) · $state expr" about:"The name assistive technology reads. An img or svg takes one, or a11y:hidden where it only decorates."
             prop_row name:"lang" values:"BCP 47 tag" about:"The language of the box and everything under it; the nearest one wins."
             prop_row name:"a11y" values:"hidden" about:"Skipped by assistive technology, with its whole subtree. Still drawn and still pressable."
             prop_row name:"role" values:"landmark · article · h1–h6 · status · log · listitem · group" about:"On a component call: what the item it returns is, where the component left it a plain box or a region. A control keeps its own role."
