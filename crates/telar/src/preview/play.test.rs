@@ -1,5 +1,8 @@
 use super::*;
-use crate::preview::{BuildFn, Layout, by_role, by_text};
+use crate::preview::host::PAGE_PADDING;
+use crate::preview::{
+    Axis, BuildFn, Layout, Matrices, Matrix, PreviewSurface, by_role, by_text,
+};
 use crate::{Accessible, Container, Input, RectStyle, Role, StyledContainer, box_item, signal};
 
 type Built = Result<Box<dyn LayoutItem>, LayoutError>;
@@ -465,4 +468,50 @@ fn a_click_on_nothing_focusable_lets_the_field_go() {
         !play.canvas().holds_focus(),
         "a click on a run of text clears focus in the canvas"
     );
+}
+
+fn window(layout: Layout) -> PreviewEntry {
+    entry(two_buttons)
+        .layout(layout)
+        .surface(PreviewSurface::new(960.0, 640.0))
+}
+
+#[test]
+fn a_surface_preview_is_mounted_on_a_canvas_that_shows_the_surface_whole() {
+    let centered = Play::mount(&window(Layout::Centered)).unwrap();
+    assert_eq!(centered.frame().size, Size::new(960.0, 640.0));
+    let padding = 2.0 * PAGE_PADDING;
+    let padded = Play::mount(&window(Layout::Padded)).unwrap();
+    assert_eq!(
+        padded.frame().size,
+        Size::new(960.0 + padding, 640.0 + padding),
+        "the page's padding is room around the surface, not cut from it"
+    );
+}
+
+#[test]
+fn a_matrix_cell_of_a_surface_preview_is_mounted_at_the_surface_s_size() {
+    let entry = window(Layout::Centered);
+    let cell = Matrix::expand(
+        &[Axis::Dir(&[crate::Direction::Rtl])],
+        &entry,
+        &Matrices::default(),
+    )
+    .unwrap()
+    .remove(0);
+    let ctx = cell.ctx(&entry).unwrap();
+    let play = Play::mount_with(&entry, ctx, Play::DEFAULT_VIEWPORT).unwrap();
+    assert_eq!(play.frame().size, Size::new(960.0, 640.0));
+}
+
+#[test]
+fn a_viewport_the_preview_names_wins_over_its_surface() {
+    let play = Play::mount(&window(Layout::Centered).viewport(400.0, 300.0)).unwrap();
+    assert_eq!(play.frame().size, Size::new(400.0, 300.0));
+}
+
+#[test]
+fn a_preview_that_declares_no_size_is_mounted_at_the_default() {
+    let play = Play::mount(&entry(two_buttons)).unwrap();
+    assert_eq!(play.frame().size, Play::DEFAULT_VIEWPORT);
 }

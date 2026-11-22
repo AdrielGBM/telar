@@ -22,7 +22,7 @@ pub(super) fn canvas(
 ) -> Result<Rc<NestedCanvas>, LayoutError> {
     resolved_canvas(
         state,
-        entry.env,
+        entry.canvas_env(),
         entry.layout != Layout::Fullscreen,
         globals,
         Some(custom_room),

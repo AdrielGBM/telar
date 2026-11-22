@@ -124,7 +124,7 @@ pub(crate) struct HeaderTools {
 impl HeaderTools {
     pub(crate) fn new(state: &WorkshopState, entry: &PreviewEntry, framed: bool) -> Self {
         let settings = state.canvas_settings();
-        let asked = entry.env.viewport;
+        let asked = entry.canvas_env().viewport;
         let project = Matrices::installed().viewports();
         let mut frame: Vec<Box<dyn Setting>> = Vec::new();
         let mut marks: Vec<Box<dyn Setting>> = Vec::new();

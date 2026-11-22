@@ -66,7 +66,7 @@ fn mount(state: &WorkshopState, entry: PreviewEntry) -> Result<Box<dyn LayoutIte
     let globals = ctx.globals();
     let drawn = signal(MIN_HEIGHT);
     let failing = state.clone();
-    let surface = env::canvas_unframed(state, &entry.env, globals, move || {
+    let surface = env::canvas_unframed(state, &entry.canvas_env(), globals, move || {
         mount_preview(
             &entry,
             ctx,
@@ -83,7 +83,7 @@ fn mount(state: &WorkshopState, entry: PreviewEntry) -> Result<Box<dyn LayoutIte
     )?;
     let fixed = (entry.layout == Layout::Fullscreen).then(|| {
         entry
-            .env
+            .canvas_env()
             .viewport
             .map_or(FULLSCREEN_HEIGHT, |size| size.height)
     });

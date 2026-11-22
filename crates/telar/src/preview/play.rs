@@ -108,10 +108,10 @@ const VALUE_TOLERANCE: f64 = 1e-4;
 const DRAG_STEPS: u32 = 8;
 
 impl Play {
-    /// The canvas size a preview that names no viewport is mounted at.
+    /// The canvas size a preview that declares none, by a viewport or a surface, is mounted at.
     pub const DEFAULT_VIEWPORT: Size = Size::new(800.0, 600.0);
 
-    /// Mounts `entry` with its args at their defaults, held in memory only, so a play starts from the same canvas whatever ran before it; at its viewport, or [`DEFAULT_VIEWPORT`](Self::DEFAULT_VIEWPORT).
+    /// Mounts `entry` with its args at their defaults, held in memory only, so a play starts from the same canvas whatever ran before it; at the size its [`canvas_env`](PreviewEntry::canvas_env) declares, or [`DEFAULT_VIEWPORT`](Self::DEFAULT_VIEWPORT).
     pub fn mount(entry: &PreviewEntry) -> Result<Self, PlayError> {
         Self::mount_in_owner(entry, Self::DEFAULT_VIEWPORT, || {
             PreviewCtx::for_entry_with(entry, Args::in_memory_for(entry))

@@ -823,7 +823,7 @@ fn a_cell_is_set_up_in_the_toolbar_settings_under_its_own() {
         background: Background::Dark,
         ..CanvasSettings::default()
     };
-    let globals = Globals::seeded(&entry.env).unwrap();
+    let globals = Globals::seeded(&entry.canvas_env()).unwrap();
     seed(&globals, &settings, ColorScheme::Light, &entry, &cell);
     assert_eq!(globals.mode().peek(), Some(night));
     assert_eq!(

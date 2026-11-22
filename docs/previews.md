@@ -55,7 +55,7 @@ own line, which lists the keys it takes.
 | Option | Value | Sets |
 | --- | --- | --- |
 | `layout` | `padded`, `centered`, `fullscreen` | How the canvas places the preview: top-start with padding (the default), centered at its own size, or edge to edge with no frame |
-| `viewport` | `390x844` | The canvas size, in logical px |
+| `viewport` | `390x844` | The canvas size, in logical px; without it, the size that shows a `surface` whole, and otherwise 800x600 in `cargo telar test`, the snapshots and the Matrix view, where the workshop's canvas fills its stage |
 | `bg` | `#202020` | The canvas background |
 | `mode` | a registered mode's name | The theme mode the preview opens in; a name no mode is registered under fails the preview, saying so |
 | `locale` | a BCP 47 tag, checked when the `.rsx` is transpiled | The language the preview opens in |
@@ -64,7 +64,7 @@ own line, which lists the keys it takes.
 | `matrix` | `themes` or `(…)` | The cells the preview is also rendered across; see [Matrices](#matrices) |
 | `decorator` | a Rust path | A fn wrapping the preview's root, for a provider or a frame every variant needs |
 | `fixture` | a Rust path | A fn called before the preview is built, to seed state |
-| `surface`, `animate` | `360x240`, a bare flag | Mount the preview as a window of that size, playing its enter transition with `animate`, instead of as a tree |
+| `surface`, `animate` | `360x240`, a bare flag | Mount the preview as a window of that size, playing its enter transition with `animate`, instead of as a tree, on a canvas that shows it whole: its size, with the page padding around it under `layout:padded` |
 | `snapshot` | `end`, `start`, `both` | Which moments of the play its snapshots keep: as the play leaves the canvas (the default), as it opens, or both; see [Snapshots](#snapshots) |
 | `args` | `none` | Keep the root's literal attributes fixed; see [Args](#args-and-controls) |
 

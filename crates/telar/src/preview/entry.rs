@@ -24,14 +24,14 @@ pub struct PreviewCtx {
 }
 
 impl PreviewCtx {
-    /// The canvas `entry` mounts in: its args persisted under its id, a fresh action log, and globals seeded from its [`PreviewEnv`], or why it cannot be: the env names a mode the application has not registered.
+    /// The canvas `entry` mounts in: its args persisted under its id, a fresh action log, and globals seeded from its [`canvas_env`](PreviewEntry::canvas_env), or why it cannot be: the env names a mode the application has not registered.
     pub fn for_entry(entry: &PreviewEntry) -> Result<Self, UnknownMode> {
         Self::for_entry_with(entry, Args::for_entry(entry))
     }
 
-    /// The canvas `entry` mounts in with `args`: a fresh action log, and globals seeded from its [`PreviewEnv`], or why it cannot be, as [`Self::for_entry`] says.
+    /// The canvas `entry` mounts in with `args`: a fresh action log, and globals seeded from its [`canvas_env`](PreviewEntry::canvas_env), or why it cannot be, as [`Self::for_entry`] says.
     pub fn for_entry_with(entry: &PreviewEntry, args: Args) -> Result<Self, UnknownMode> {
-        Ok(Self::from(args).with_globals(Globals::seeded(&entry.env)?))
+        Ok(Self::from(args).with_globals(Globals::seeded(&entry.canvas_env())?))
     }
 
     /// What `entry` mounts in as another canvas: the values of these args and globals on signals of their own, and an action log of its own, so what runs on the one cannot be seen from the other.
@@ -142,6 +142,15 @@ impl PreviewSurface {
             animate: true,
             ..self
         }
+    }
+
+    /// The canvas a page placing the surface as `layout` asks needs to show it whole: the surface, with the page's padding around it where the layout pads.
+    fn canvas(self, layout: Layout) -> Size {
+        let padding = match layout {
+            Layout::Padded => 2.0 * super::host::PAGE_PADDING,
+            Layout::Centered | Layout::Fullscreen => 0.0,
+        };
+        Size::new(self.width + padding, self.height + padding)
     }
 
     /// `content` given the two things a compositor would give a surface: a definite size, which it fills as a window's content fills the window (see [`App::root`](crate::App::root)), and the enter transition it plays.
@@ -289,9 +298,9 @@ pub struct PreviewEntry {
     pub tags: &'static [&'static str],
     /// How the canvas places the preview.
     pub layout: Layout,
-    /// The environment the preview asks its canvas for.
+    /// The environment the preview declares. A host reads it through [`Self::canvas_env`], which sizes the canvas for the surface too.
     pub env: PreviewEnv,
-    /// Mount the preview the way a runner mounts a surface rather than as a tree.
+    /// Mount the preview the way a runner mounts a surface rather than as a tree, on a canvas that shows the surface whole unless [`Self::env`] names a viewport.
     pub surface: Option<PreviewSurface>,
     /// The matrix the preview is rendered across, once per cell, when it has one.
     pub matrix: Option<Matrix>,
@@ -483,6 +492,15 @@ impl PreviewEntry {
         Self {
             decorator: Some(decorator),
             ..self
+        }
+    }
+
+    /// The environment the preview asks its canvas for: [`Self::env`], sized to show its [`surface`](Self::surface) whole where the env names no viewport. What every host, the workshop, `cargo telar test` and the snapshots alike, gives the canvas it mounts the preview on.
+    pub fn canvas_env(&self) -> PreviewEnv {
+        let surface = self.surface.map(|surface| surface.canvas(self.layout));
+        PreviewEnv {
+            viewport: self.env.viewport.or(surface),
+            ..self.env
         }
     }
 

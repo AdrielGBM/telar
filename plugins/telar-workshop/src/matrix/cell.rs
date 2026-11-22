@@ -139,12 +139,12 @@ pub(crate) fn seed(
     }
 }
 
-/// The canvas a cell mounts on, and how far it is shrunk for display; where nothing names a viewport it is the size `cargo telar test` runs a preview at, so a live result is the one the report holds.
+/// The canvas a cell mounts on, and how far it is shrunk for display; where nothing declares a size it is the size `cargo telar test` runs a preview at, so a live result is the one the report holds.
 pub(super) fn sizing(entry: &PreviewEntry, cell: &MatrixCell) -> (Size, f32) {
     let viewport = cell
         .globals
         .viewport
-        .or(entry.env.viewport)
+        .or(entry.canvas_env().viewport)
         .unwrap_or(Play::DEFAULT_VIEWPORT);
     let scale = (CELL_WIDTH / viewport.width)
         .min(CELL_MAX_HEIGHT / viewport.height)

@@ -559,7 +559,7 @@ impl MatrixCell {
         }
     }
 
-    /// The canvas this cell mounts `entry` in: args held in memory only, linked to its props and with its declared args listed, then set to the cell's; globals seeded from its [`PreviewEnv`](super::PreviewEnv), then from the cell.
+    /// The canvas this cell mounts `entry` in: args held in memory only, linked to its props and with its declared args listed, then set to the cell's; globals seeded from its [`canvas_env`](PreviewEntry::canvas_env), then from the cell.
     pub fn ctx(&self, entry: &PreviewEntry) -> Result<PreviewCtx, CellError> {
         let args = Args::new();
         if let Some(props) = entry.props {
@@ -569,7 +569,7 @@ impl MatrixCell {
         for (name, value) in &self.args {
             args.set(name, value.clone())?;
         }
-        let globals = Globals::seeded(&entry.env)?;
+        let globals = Globals::seeded(&entry.canvas_env())?;
         self.seed(&globals);
         Ok(PreviewCtx::from(args).with_globals(globals))
     }

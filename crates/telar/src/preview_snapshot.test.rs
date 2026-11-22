@@ -11,7 +11,8 @@ use telar::preview::snapshot::{
     SnapshotStatus, Snapshots, Tolerance,
 };
 use telar::preview::{
-    Axis, Matrices, Matrix, Play, PlayResult, PreviewCtx, PreviewEntry, SnapshotAt, by_role,
+    Axis, Layout, Matrices, Matrix, Play, PlayResult, PreviewCtx, PreviewEntry, PreviewSurface,
+    SnapshotAt, by_role,
 };
 use telar::{
     AppConfig, Color, Direction, FontAsset, LayoutError, LayoutItem, LayoutStyle, RectStyle, Role,
@@ -128,6 +129,27 @@ fn a_snapshot_matches_the_goldens_an_update_wrote() {
     assert!(
         json.contains(&format!("\"version\": {}", SnapshotReport::VERSION)),
         "{json}"
+    );
+}
+
+#[test]
+fn a_snapshot_is_taken_at_the_size_the_preview_declares_and_at_the_default_without_one() {
+    let dirs = Dirs::new("declared_size");
+    let paths = dirs.paths();
+    let window = PreviewEntry::new("snapshots--window--default", "window", "default", padded_8)
+        .layout(Layout::Centered)
+        .surface(PreviewSurface::new(960.0, 640.0));
+    run(&dirs, SnapshotMode::Update, &window);
+    let draw = read(&paths.golden_draw(window.id));
+    assert!(draw.starts_with("frame 960x640\n"), "{draw}");
+
+    let bare = PreviewEntry::new("snapshots--bare--default", "bare", "default", padded_8);
+    run(&dirs, SnapshotMode::Update, &bare);
+    let draw = read(&paths.golden_draw(bare.id));
+    let default = Play::DEFAULT_VIEWPORT;
+    assert!(
+        draw.starts_with(&format!("frame {}x{}\n", default.width, default.height)),
+        "{draw}"
     );
 }
 
