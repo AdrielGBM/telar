@@ -606,13 +606,80 @@ fn a_field_needs_an_edge_or_a_fill_that_stands_out_from_the_page() {
     assert_eq!(found(&report(dark_fill), Rule::BoundaryContrast), 0);
 }
 
+/// A field that draws nothing itself, 8 px inside a frame of `edge`: 48 px tall in all.
+fn frame_around_field(edge: Color) -> Box<dyn LayoutItem> {
+    box_item(
+        StyledContainer::new(
+            LayoutStyle::new().padding_all(8.0),
+            move |_| RectStyle::default().with_border(Border::uniform(edge, 1.0)),
+            vec![field(RectStyle::default)],
+        )
+        .unwrap(),
+    )
+}
+
 fn framed(edge: Color) -> Built {
-    let frame = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
-        move |_| RectStyle::default().with_border(Border::uniform(edge, 1.0)),
-        vec![field(RectStyle::default)],
+    column(vec![frame_around_field(edge)])
+}
+
+/// `content` under `above` px of empty room in a scroll area 200 px tall, which opens scrolled to its top.
+fn below_in_a_scroll(above: f32, content: Box<dyn LayoutItem>) -> Built {
+    let room = box_item(Container::new(
+        LayoutStyle::new().width(180.0).height(above),
+        vec![],
+    )?);
+    let scroll = crate::LayoutScrollArea::new(
+        LayoutStyle::new().width(200.0).height(200.0),
+        row(LayoutStyle::new().flex_column(), vec![room, content])?,
     )?;
-    column(vec![box_item(frame)])
+    Ok(box_item(scroll))
+}
+
+fn dark_edged_field() -> Box<dyn LayoutItem> {
+    field(|| RectStyle::default().with_border(Border::uniform(INK, 1.0)))
+}
+
+#[test]
+fn a_field_scrolled_out_of_view_is_not_judged() {
+    fn dark_edge(_: &PreviewCtx) -> Built {
+        below_in_a_scroll(600.0, dark_edged_field())
+    }
+    fn no_edge(_: &PreviewCtx) -> Built {
+        below_in_a_scroll(600.0, field(RectStyle::default))
+    }
+    let dark = report(dark_edge);
+    assert_eq!(found(&dark, Rule::BoundaryContrast), 0, "{dark}");
+    let bare = report(no_edge);
+    assert_eq!(found(&bare, Rule::BoundaryContrast), 0, "{bare}");
+}
+
+#[test]
+fn a_field_in_view_of_a_scroll_that_shows_no_edge_is_reported() {
+    fn no_edge(_: &PreviewCtx) -> Built {
+        below_in_a_scroll(0.0, field(RectStyle::default))
+    }
+    fn dark_edge(_: &PreviewCtx) -> Built {
+        below_in_a_scroll(0.0, dark_edged_field())
+    }
+    let bare = report(no_edge);
+    let violations: Vec<&Violation> = bare.of(Rule::BoundaryContrast).collect();
+    assert_eq!(violations.len(), 1, "{bare}");
+    assert!(violations[0].message.contains("\"Name\""), "{bare}");
+    assert_eq!(found(&report(dark_edge), Rule::BoundaryContrast), 0);
+}
+
+#[test]
+fn a_field_half_in_view_is_judged_by_the_part_that_shows() {
+    fn dark_frame(_: &PreviewCtx) -> Built {
+        below_in_a_scroll(176.0, frame_around_field(INK))
+    }
+    fn faint_frame(_: &PreviewCtx) -> Built {
+        below_in_a_scroll(176.0, frame_around_field(FAINT))
+    }
+    let dark = report(dark_frame);
+    assert_eq!(found(&dark, Rule::BoundaryContrast), 0, "{dark}");
+    let faint = report(faint_frame);
+    assert_eq!(found(&faint, Rule::BoundaryContrast), 1, "{faint}");
 }
 
 #[test]
@@ -709,6 +776,44 @@ fn a_stop_out_of_view_is_judged_by_the_ring_it_wears_in_view() {
         8,
         "every stop that shows nothing is still found"
     );
+}
+
+/// A dark-ringed stop under `above` px of empty room in a box 40 px tall that clips what it holds and does not scroll, so focus cannot bring what it hides into view.
+fn below_in_a_clip(above: f32) -> Built {
+    let room = box_item(Container::new(
+        LayoutStyle::new().width(80.0).height(above).flex_shrink(0.0),
+        vec![],
+    )?);
+    let stop = row(
+        LayoutStyle::new().flex_shrink(0.0),
+        vec![ringed(|_| {
+            RectStyle::default().with_border(Border::uniform(INK, 3.0))
+        })],
+    )?;
+    let held = Container::new(
+        LayoutStyle::new().flex_column().width(200.0).height(40.0),
+        vec![room, stop],
+    )?;
+    column(vec![box_item(crate::ClippedItem::new(
+        box_item(held),
+        crate::Clip::both(),
+    ))])
+}
+
+#[test]
+fn a_stop_focus_leaves_out_of_view_shows_nothing_and_one_partly_in_view_is_judged_by_what_shows() {
+    fn hidden(_: &PreviewCtx) -> Built {
+        below_in_a_clip(120.0)
+    }
+    fn half_shown(_: &PreviewCtx) -> Built {
+        below_in_a_clip(24.0)
+    }
+    let hidden = report(hidden);
+    let violations: Vec<&Violation> = hidden.of(Rule::FocusIndicator).collect();
+    assert_eq!(violations.len(), 1, "{hidden}");
+    assert!(violations[0].message.contains("out of view"), "{hidden}");
+    let half = report(half_shown);
+    assert_eq!(found(&half, Rule::FocusIndicator), 0, "{half}");
 }
 
 #[test]

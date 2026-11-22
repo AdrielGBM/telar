@@ -859,11 +859,13 @@ pub struct Artwork {
 pub struct FrameReading {
     boxes: FxHashMap<NodeId, BoxReading>,
     artwork: Vec<Artwork>,
+    controls: FxHashMap<focus::FocusId, NodeId>,
 }
 
 impl FrameReading {
     pub fn of(commands: &[DrawCommand]) -> Self {
-        let controls: FxHashSet<NodeId> = focus::exposed()
+        let exposed = focus::exposed();
+        let controls: FxHashSet<NodeId> = exposed
             .iter()
             .map(|e| e.node)
             .chain(focus::control_nodes())
@@ -897,7 +899,16 @@ impl FrameReading {
                     .map(|named| Arc::clone(&named.label)),
             })
             .collect();
-        Self { boxes, artwork }
+        Self {
+            boxes,
+            artwork,
+            controls: exposed.iter().map(|e| (e.id, e.node)).collect(),
+        }
+    }
+
+    /// The box the frame draws the control `id` as. `None` for an id no control of the surface holds.
+    pub fn box_of(&self, id: focus::FocusId) -> Option<NodeId> {
+        self.controls.get(&id).copied()
     }
 
     /// What a reader makes of `node`, or `None` for a box the frame does not draw.

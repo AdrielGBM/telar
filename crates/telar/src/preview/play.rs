@@ -319,8 +319,17 @@ impl Play {
             .collect();
         let placed = |id: focus::FocusId| {
             let mut node = told.get(&platform_core::AccessId::own(id))?.clone();
-            node.rect = canvas.with_entered(|| ui_core::accessibility::control_rect(id))?;
-            Some(node)
+            let (rect, drawn_as) = canvas.with_entered(|| {
+                (
+                    ui_core::accessibility::control_rect(id),
+                    focus::node_of(id),
+                )
+            });
+            node.rect = rect?;
+            Some(a11y::DrawnNode {
+                node,
+                drawn_as: drawn_as?,
+            })
         };
         let mut report = a11y::Report::default();
         for stop in order {
@@ -334,13 +343,13 @@ impl Play {
             let node = holder.and_then(&placed);
             canvas.with_entered(focus::clear);
             self.settle_now();
-            let Some(mut node) = node else {
+            let Some(mut held) = node else {
                 continue;
             };
-            node.focused = true;
-            node.active_descendant = cursor.as_ref().and_then(|item| item.id);
+            held.node.focused = true;
+            held.node.active_descendant = cursor.as_ref().and_then(|item| item.node.id);
             let stop = a11y::FocusedStop {
-                node,
+                stop: held,
                 cursor,
                 focused,
                 unfocused: Frame::drawn(canvas),

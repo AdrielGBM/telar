@@ -101,7 +101,7 @@ impl fmt::Display for Report {
 /// - **Unnamed widgets:** a list box, a tree, a grid, a tab list, a radio group, a dialog or a progress bar whose name is empty.
 /// - **Symbol-only names:** a control activated by pressing it whose name has no letter or number in it, such as "×" or "⋯".
 /// - **Contrast:** each run of text against the nearest opaque fill behind its center, a filled path included where its shape covers that point, with the translucent fills between them composited over it, below [`BODY_TEXT_CONTRAST`](geometry_core::BODY_TEXT_CONTRAST), or [`LARGE_TEXT_CONTRAST`](geometry_core::LARGE_TEXT_CONTRAST) for large text. Text over a picture or a gradient, and text in a disabled control, is not judged.
-/// - **Boundary contrast:** an enabled field, box to tick, switch, slider or select none of whose fills and edges stands the [`ContrastUse::ControlBoundary`] minimum from what it is drawn on, so nothing shows where it is. A control that draws nothing inside its own box is judged by the innermost box drawn around it, as a field by its frame. One drawn over a picture or a gradient is not judged.
+/// - **Boundary contrast:** an enabled field, box to tick, switch, slider or select none of whose fills and edges stands the [`ContrastUse::ControlBoundary`] minimum from what it is drawn on, so nothing shows where it is. A control that draws nothing inside its own box is judged by the innermost box drawn around it, as a field by its frame. One drawn over a picture or a gradient is not judged, nor, as with text, one a scroll or a clip keeps out of view; one partly in view is judged by the part that shows.
 /// - **Target size:** an enabled control smaller than [`MIN_TARGET`] on a side whose 24 px circle reaches another target or another small target's circle.
 /// - **Hidden focusables:** a Tab stop a reader is not told about, or one collapsed to no size.
 /// - **Focus order:** a Tab stop, in the order Tab walks them, that reads before the previous one — on an earlier line and not in a later column, or earlier on the same line.
@@ -131,7 +131,7 @@ pub(crate) fn check_over(
     symbol_only_names(snapshot, &mut violations);
     unnamed_pictures(reading, &walk, &mut violations);
     contrast(snapshot, &walk, behind, &mut violations);
-    boundary_contrast(snapshot, &walk, behind, &mut violations);
+    boundary_contrast(snapshot, reading, &walk, behind, &mut violations);
     target_sizes(snapshot, &mut violations);
     let stops = tab_stops(tab_order, snapshot, &walk);
     hidden_focusables(&stops, &mut violations);
@@ -140,17 +140,33 @@ pub(crate) fn check_over(
     Report { violations }
 }
 
+/// What a reader is told about a control, with the box the frames draw it as.
+#[derive(Clone, Debug)]
+pub struct DrawnNode {
+    /// The control as a reader is told about it.
+    pub node: AccessNode,
+    /// The box the frames draw it as.
+    pub drawn_as: NodeId,
+}
+
 /// A Tab stop as the keyboard reaches it: what a reader is told about it then, the item its cursor rests on, and the canvas around it with the keyboard on it and with the keyboard gone, at the same scroll.
 #[derive(Clone, Debug)]
 pub struct FocusedStop {
     /// The stop as a reader is told about it while it holds focus.
-    pub node: AccessNode,
+    pub stop: DrawnNode,
     /// The item the stop's cursor rests on while it holds focus, as a menu's or a tree's does; `None` for a stop that keeps no cursor.
-    pub cursor: Option<AccessNode>,
+    pub cursor: Option<DrawnNode>,
     /// The canvas while the stop holds focus.
     pub focused: Frame,
     /// The canvas with nothing focused, scrolled as it is while the stop holds focus.
     pub unfocused: Frame,
+}
+
+impl FocusedStop {
+    /// What has to show where the keyboard is: the item the cursor rests on, or the stop itself.
+    fn marked(&self) -> &DrawnNode {
+        self.cursor.as_ref().unwrap_or(&self.stop)
+    }
 }
 
 /// How far around a stop's box its frames are read: room for a ring drawn outside the box and the color just outside the ring.
@@ -162,17 +178,21 @@ const AROUND_STOP: f32 = 48.0;
 ///
 /// A stop whose cursor rests on one of its items shows the keyboard on that item: what is judged is what focus changes there.
 ///
+/// What is judged is the part of the stop's box that the focused frame shows, as a clip leaves it. A stop that stays scrolled or clipped out of view with the keyboard on it shows nothing at all.
+///
 /// Only the part of the two frames around the stop is read, so checking every stop of a long canvas costs each stop its own neighborhood rather than the whole canvas.
 pub fn check_focus(stop: &FocusedStop) -> Report {
-    let area = stop
-        .cursor
-        .as_ref()
-        .map_or(stop.node.rect, |item| item.rect);
-    let mut region = grow(area, AROUND_STOP);
+    let marked = stop.marked();
+    let mut region = grow(marked.node.rect, AROUND_STOP);
     loop {
         let read = FocusRead {
             before: Walk::around(&stop.unfocused, region),
             after: Walk::around(&stop.focused, region),
+        };
+        let Some(area) = read.after.shown(marked.drawn_as, marked.node.rect) else {
+            return Report {
+                violations: vec![out_of_view(stop)],
+            };
         };
         match read.indicator(stop, area) {
             Judged::Reached(violation) => {
@@ -183,6 +203,21 @@ pub fn check_focus(stop: &FocusedStop) -> Report {
             Judged::Wider(ring) => region = grow(ring, AROUND_STOP),
         }
     }
+}
+
+fn out_of_view(stop: &FocusedStop) -> Violation {
+    let message = match &stop.cursor {
+        Some(item) => format!(
+            "{}, which the cursor of {} rests on, stays out of view, so nothing shows where the keyboard is",
+            describe(&item.node),
+            describe(&stop.stop.node)
+        ),
+        None => format!(
+            "{} stays out of view with the keyboard on it, so nothing shows where focus is",
+            describe(&stop.stop.node)
+        ),
+    };
+    Violation::new(Rule::FocusIndicator, message, Some(stop.marked().node.rect))
 }
 
 /// The two frames of a stop, read around it.
@@ -220,12 +255,12 @@ impl FocusRead {
             return violation(match &stop.cursor {
                 Some(item) => format!(
                     "nothing marks {}, which the cursor of {} rests on",
-                    describe(item),
-                    describe(&stop.node)
+                    describe(&item.node),
+                    describe(&stop.stop.node)
                 ),
                 None => format!(
                     "{} looks the same with the keyboard on it: nothing shows where focus is",
-                    describe(&stop.node)
+                    describe(&stop.stop.node)
                 ),
             });
         }
@@ -257,7 +292,7 @@ impl FocusRead {
                     Rule::FocusIndicator,
                     format!(
                         "{} shows focus only by a change of fill {best:.2}:1 from what was there; it needs {needed}:1",
-                        describe(&stop.node)
+                        describe(&stop.stop.node)
                     ),
                     Some(area),
                 )
@@ -306,7 +341,7 @@ impl FocusRead {
         };
         violation(format!(
             "the ring {} wears with the keyboard on it is {ratio:.2}:1 against {what} at best; it needs {needed}:1",
-            describe(&stop.node)
+            describe(&stop.stop.node)
         ))
     }
 }
@@ -493,18 +528,27 @@ fn found_by_edges(role: &Role) -> bool {
 
 fn boundary_contrast(
     snapshot: &[AccessNode],
+    reading: &FrameReading,
     walk: &Walk,
     behind: &dyn Fn(f32, f32) -> Option<Color>,
     out: &mut Vec<Violation>,
 ) {
     let needed = ContrastUse::ControlBoundary.minimum(ContrastLevel::Standard);
     for node in snapshot {
-        if node.id.is_none() || !node.enabled || !found_by_edges(&node.role) {
+        if !node.enabled || !found_by_edges(&node.role) {
             continue;
         }
+        let Some(shown) = node
+            .id
+            .filter(|id| id.surface.is_none())
+            .and_then(|id| reading.box_of(id.id))
+            .and_then(|drawn_as| walk.shown(drawn_as, node.rect))
+        else {
+            continue;
+        };
         let mut best = 0.0f32;
         let mut unknown = false;
-        for shape in edges_of(walk, node.rect) {
+        for shape in edges_of(walk, shown) {
             let (x, y) = center(shape.rect);
             let Some(under) = walk.backdrop(x, y, shape.under, behind(x, y)) else {
                 unknown |= walk.obscured(x, y, shape.under);
@@ -721,6 +765,8 @@ struct Walk {
     text: Vec<Run>,
     art: Vec<Art>,
     boxes: HashMap<NodeId, Rect>,
+    /// The clip in force where the frame draws each box, for a box whose layer shows at all: the part of the canvas it can be seen in.
+    views: HashMap<NodeId, Rect>,
 }
 
 enum Fill {
@@ -900,6 +946,7 @@ impl Walk {
             text: Vec::new(),
             art: Vec::new(),
             boxes: HashMap::new(),
+            views: HashMap::new(),
         };
         let unbounded = Rect::new(
             -f32::MAX / 4.0,
@@ -935,17 +982,20 @@ impl Walk {
                 opacity: 1.0,
                 hidden: false,
             });
+            let shows = !layer.hidden && layer.opacity > 0.0;
             let placed = |rect: Rect| {
                 transform_clip_rect(matrix, rect)
                     .intersect(clip)
-                    .filter(|_| !layer.hidden && layer.opacity > 0.0)
+                    .filter(|_| shows)
                     .filter(|placed| region.is_none_or(|region| placed.overlaps(region)))
             };
             match command {
                 DrawCommand::PushElement { element } => {
-                    walk.boxes
-                        .entry(NodeId::from(element.id.0))
-                        .or_insert(element.rect);
+                    let node = NodeId::from(element.id.0);
+                    walk.boxes.entry(node).or_insert(element.rect);
+                    if shows {
+                        walk.views.entry(node).or_insert(clip);
+                    }
                 }
                 DrawCommand::PushClip { rect, .. } => {
                     let placed = transform_clip_rect(matrix, *rect)
@@ -1065,6 +1115,11 @@ impl Walk {
                 upto: self.fills.len(),
             });
         }
+    }
+
+    /// The part of `rect`, where a reader is told the box `node` stands, that the frame shows. `None` for a box scrolled or clipped out of view, or not drawn at all.
+    fn shown(&self, node: NodeId, rect: Rect) -> Option<Rect> {
+        self.views.get(&node).and_then(|view| rect.intersect(*view))
     }
 
     /// Whether something whose color is unknown is painted at (`x`, `y`) under the first `under` fills, rather than nothing at all.
