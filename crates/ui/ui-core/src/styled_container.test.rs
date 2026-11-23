@@ -3044,3 +3044,129 @@ fn a_box_that_paints_nothing_draws_nothing_and_declares_its_frame_to_a_document(
     );
     assert_eq!(own_element(&hovered).unpainted_frame, None);
 }
+
+fn projects() -> platform_core::Location {
+    platform_core::Location::root().segment("projects")
+}
+
+fn link_to_projects() -> renderer_core::Role {
+    renderer_core::Role::Link(renderer_core::Link::to(Destination::Route(projects())))
+}
+
+fn shown_from_the_root() {
+    focus::clear();
+    platform_core::receive_location_history(vec![platform_core::Location::root()]);
+}
+
+/// A destination handed as an `Option` decides when the box is built whether it is a link: `None` leaves the control it was, and a target makes it a link over the role it was given, followed as one.
+#[test]
+fn a_control_handed_no_target_stays_one_and_one_handed_a_target_is_a_link() {
+    shown_from_the_root();
+    let mut button = laid_out_box()
+        .control(focus::Role::Button)
+        .maybe_to(None::<LinkTarget>);
+    settle(&mut button);
+    assert_eq!(semantics_of(&button).role, focus::Role::Button);
+
+    let mut link = laid_out_box()
+        .control(focus::Role::Button)
+        .maybe_to(LinkTarget::from(projects()));
+    settle(&mut link);
+    assert_eq!(semantics_of(&link).role, link_to_projects());
+    assert_eq!(
+        semantics_of(&link).focusable.map(|f| f.tab_stop),
+        Some(true)
+    );
+    let id = link.focus_id().expect("a link takes focus");
+    assert!(focus::perform(id, focus::AccessAction::Activate));
+    assert_eq!(
+        platform_core::location_history(),
+        vec![platform_core::Location::root(), projects()]
+    );
+}
+
+#[test]
+fn a_target_with_nowhere_to_go_is_a_link_that_cannot_be_followed() {
+    shown_from_the_root();
+    let mut link = laid_out_box()
+        .control(focus::Role::Button)
+        .maybe_to(Some(LinkTarget::of(|| None::<platform_core::Location>)));
+    settle(&mut link);
+    let said = semantics_of(&link);
+    assert_eq!(
+        said.role,
+        renderer_core::Role::Link(renderer_core::Link::default())
+    );
+    assert!(said.disabled);
+}
+
+#[test]
+fn a_box_with_a_destination_stays_a_link_whatever_role_it_is_declared_after() {
+    shown_from_the_root();
+    let mut link = laid_out_box()
+        .to(|| Destination::Route(projects()))
+        .control(focus::Role::Button);
+    settle(&mut link);
+    assert_eq!(semantics_of(&link).role, link_to_projects());
+    assert_eq!(
+        link.declared_role().and_then(|role| role.link()),
+        Some(&renderer_core::Link::default())
+    );
+}
+
+/// An owner's item that is a link is reached through the owner, announced as a link and followed when activated, whichever of `presented` and `to` the box is given first.
+#[test]
+fn a_presented_link_is_its_owner_s_item_in_either_order() {
+    for link_first in [true, false] {
+        shown_from_the_root();
+        let reached = Rc::new(Cell::new(false));
+        let sink = reached.clone();
+        let reach = move || sink.set(true);
+        let item = laid_out_box();
+        let mut item = match link_first {
+            true => item
+                .maybe_to(LinkTarget::from(projects()))
+                .presented(focus::Role::Button, reach),
+            false => item
+                .presented(focus::Role::Button, reach)
+                .maybe_to(LinkTarget::from(projects())),
+        };
+        settle(&mut item);
+
+        let said = semantics_of(&item);
+        assert_eq!(said.role, link_to_projects(), "link first: {link_first}");
+        assert_eq!(
+            said.focusable.map(|f| f.tab_stop),
+            Some(false),
+            "link first: {link_first}"
+        );
+        let id = item.focus_id().expect("a presented item has an id");
+        let exposed = focus::exposed();
+        let entry = exposed
+            .iter()
+            .find(|entry| entry.id == id)
+            .expect("a presented item is exposed");
+        assert!(entry.role.link().is_some(), "link first: {link_first}");
+
+        focus::focus_next();
+        assert_eq!(focus::current(), None, "link first: {link_first}");
+        focus::request(id);
+        assert!(reached.get(), "link first: {link_first}");
+        assert_eq!(focus::current(), None, "link first: {link_first}");
+
+        assert!(focus::perform(id, focus::AccessAction::Activate));
+        assert_eq!(
+            platform_core::location_history(),
+            vec![platform_core::Location::root(), projects()],
+            "link first: {link_first}"
+        );
+        item.on_event(&press(50.0, 50.0, PointerSource::Mouse));
+        item.on_event(&release(50.0, 50.0, PointerSource::Mouse));
+        assert_eq!(
+            platform_core::location_history(),
+            vec![platform_core::Location::root(), projects(), projects()],
+            "a tap follows it too: link first: {link_first}"
+        );
+        assert_eq!(focus::current(), None, "link first: {link_first}");
+    }
+}

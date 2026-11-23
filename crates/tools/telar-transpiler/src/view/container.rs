@@ -81,11 +81,14 @@ pub(super) fn answers_pointer(el: &Element) -> bool {
         || role_of(el).is_some_and(|(_, role)| role.is_control())
 }
 
-/// What a role cannot be said together with, or what cannot be said without one, as compile errors: a destination, which makes the box a link whatever else it claimed, an on/off state on a role that has none to carry it in, a control's state or shortcut on a box no one operates, a presented item without the role it is announced with, and a focus id on a box that never takes focus.
+/// What a role cannot be said together with, or what cannot be said without one, as compile errors: a destination the box always reads, which makes it a link whatever else it claimed, an on/off state on a role that has none to carry it in, a control's state or shortcut on a box no one operates, a presented item without the role it is announced with, and a focus id on a box that never takes focus.
+///
+/// `hands_target` is a `to:` written as a bare handle: a target the box may not be handed, so a control role says what the box is without one.
 fn role_contradictions(
     el: &Element,
     role: Option<(&'static str, semantics_core::Role)>,
     computed: bool,
+    hands_target: bool,
 ) -> Vec<String> {
     let has = |key: &str| el.attributes.iter().any(|a| a.key == key);
     let role = role.map(|(_, role)| role);
@@ -116,9 +119,10 @@ fn role_contradictions(
         && role.is_control()
         && role.link().is_none()
         && has("to")
+        && !hands_target
     {
         errors.push(format!(
-            "`role:{}` cannot be combined with `to:`: a box with a destination is a link",
+            "`role:{}` cannot be combined with a `to:` destination the box always has: a box with a destination is a link. A target handed bare, `to:target`, makes it a link only when it is handed one",
             role.as_str()
         ));
     }
@@ -144,12 +148,6 @@ fn role_contradictions(
     if has("reached_by") && !has("role") {
         errors.push(
             "`reached_by:` announces the box as an item its owner's cursor reaches: it needs the `role:` it is announced with"
-                .to_string(),
-        );
-    }
-    if has("reached_by") && has("to") {
-        errors.push(
-            "`reached_by:` cannot be combined with `to:`: a box with a destination is a link, a Tab stop of its own"
                 .to_string(),
         );
     }
@@ -320,7 +318,12 @@ impl ViewGen<'_> {
         }
         let role = role_of(el);
         let computed = computed_role(el, self.theme_access);
-        errors.extend(role_contradictions(el, role.clone(), computed.is_some()));
+        errors.extend(role_contradictions(
+            el,
+            role.clone(),
+            computed.is_some(),
+            self.hands_target(el),
+        ));
         let operated = role.as_ref().is_some_and(|(_, role)| role.is_control());
         // A described role is emitted on a plain `Container` too, so calling a `col` the navigation does not turn it into a styled box.
         let (role_value, role_call) = match role {
@@ -626,16 +629,7 @@ impl ViewGen<'_> {
             .attributes
             .iter()
             .find(|a| a.key == "toggled")
-            .filter(|attr| !attr.value.is_flag() && !attr.value.text().contains('$'))
-            .and_then(|attr| {
-                let text = attr.value.text().trim();
-                let (offset, inner) = match super::redundant_parens(text) {
-                    Some(inner) => (1, inner),
-                    None => (0, text),
-                };
-                let marker = expr_marker(attr.value_start + offset, inner.len());
-                self.by_value(inner, format!("{marker}{inner}"))
-            });
+            .and_then(|attr| self.bare_handle(attr));
         match handle {
             Some(handle) => format!(".maybe_toggled({handle})"),
             None => self.predicate_call(el, "toggled"),
@@ -701,16 +695,27 @@ impl ViewGen<'_> {
         ))
     }
 
-    /// `to:` as `.to(move || …)`: a closure, so a destination built from `$state` follows it. An `external("…")` literal the URI policy refuses is a build error here rather than a link that goes nowhere.
+    /// `to:` as `.to(move || …)`: a closure, so a destination built from `$state` follows it. A handle written bare (`to:target`, `to:props.to`) is `.maybe_to(…)` instead, whose `IntoLinkTarget` argument takes a `LinkTarget` or an `Option` of one whose `None` leaves the box what its role makes it, decided when it is built. An `external("…")` literal the URI policy refuses is a build error here rather than a link that goes nowhere.
     fn destination_call(&self, el: &Element, errors: &mut Vec<String>) -> String {
         let Some(attr) = el.attributes.iter().find(|a| a.key == "to") else {
             return String::new();
         };
+        if let Some(handle) = self.bare_handle(attr) {
+            return format!(".maybe_to({handle})");
+        }
         let value = attr.value.text().trim();
         let value = super::redundant_parens(value).unwrap_or(value);
         errors.extend(refused_external(value));
         let read = substitute_reads(value, self.theme_access);
         format!(".to({})", self.owning(&[value], &format!("move || {read}")))
+    }
+
+    /// Whether `to:` is written as a bare handle, which hands the box a target it may not have rather than a destination it always reads.
+    fn hands_target(&self, el: &Element) -> bool {
+        el.attributes
+            .iter()
+            .find(|a| a.key == "to")
+            .is_some_and(|attr| self.bare_handle(attr).is_some())
     }
 
     /// Builds a trailing `.{event}(...)` from an event attribute (`on_press`, `on_hover`, `on_drag`, …), or an empty string when the attribute is absent: a closure as `.{event}(move …)`, with `$name` signals cloned in and a `$`-free closure keeping its source span, and anything else as `.maybe_{event}(…)` through `IntoHandler`, so a forwarded closure binding, `Handler` or `Option<Handler>` each type-check without the markup saying which it is, and one left unset leaves the box untouched.
@@ -738,16 +743,23 @@ impl ViewGen<'_> {
         format!(".maybe_on_key({})", self.forwarded_handler(attr))
     }
 
+    /// The handle an attribute names bare: a binding or a `props` place, with no `$` and with or without redundant parentheses, marked so a cursor on it maps to the generated code and cloned where it is still needed after. `None` for anything else, which is read as it changes.
+    fn bare_handle(&self, attr: &Attr) -> Option<String> {
+        if attr.value.is_flag() || attr.value.text().contains('$') {
+            return None;
+        }
+        let (inner, offset) = unparenthesized(attr);
+        let marker = expr_marker(attr.value_start + offset, inner.len());
+        self.by_value(inner, format!("{marker}{inner}"))
+    }
+
     /// The expression a non-closure event attribute forwards, marked so a cursor on it maps to the generated code, and cloned where it is still needed after.
     fn forwarded_handler(&self, attr: &Attr) -> String {
-        let text = attr.value.text().trim();
-        let (offset, inner) = match super::redundant_parens(text) {
-            Some(inner) => (1, inner),
-            None => (0, text),
-        };
-        let marker = expr_marker(attr.value_start + offset, inner.len());
-        let written = format!("{marker}{inner}");
-        self.by_value(inner, written.clone()).unwrap_or(written)
+        self.bare_handle(attr).unwrap_or_else(|| {
+            let (inner, offset) = unparenthesized(attr);
+            let marker = expr_marker(attr.value_start + offset, inner.len());
+            format!("{marker}{inner}")
+        })
     }
 
     /// Desugars a closure-valued attribute into a `move` closure: what it reads with `$` is read where it runs and cloned in, a handle it writes is named bare, and a `$`-free closure keeps its source span (so LSP completion works inside it). Shared by `event_call` (element event attrs) and the component closure-prop arm, which hand the result to `.method(..)` and to the prop's setter respectively.
@@ -1008,3 +1020,11 @@ fn origin_expr(value: &str, theme: ThemeAccess) -> String {
 #[cfg(test)]
 #[path = "container.test.rs"]
 mod tests;
+
+fn unparenthesized(attr: &Attr) -> (&str, usize) {
+    let text = attr.value.text().trim();
+    match super::redundant_parens(text) {
+        Some(inner) => (inner, 1),
+        None => (text, 0),
+    }
+}

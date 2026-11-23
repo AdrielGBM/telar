@@ -2,36 +2,18 @@ use std::cell::Cell;
 
 use super::*;
 use crate::button;
+use crate::test_support::{docs, followed};
 use telar::testing::named;
 use telar::{AvailableSpace, ComponentList, Container, compute_layout};
 
 struct Bar {
     tree: ComponentList,
-    fired: Rc<[Cell<u32>; 3]>,
+    fired: Rc<[Cell<u32>]>,
 }
 
-fn bar(disabled: [bool; 3]) -> Bar {
+fn bar(fired: Rc<[Cell<u32>]>, children: Children) -> Bar {
     crate::test_support::fresh_layout_runtime();
     focus::clear();
-    let fired: Rc<[Cell<u32>; 3]> = Rc::new(Default::default());
-    let items = fired.clone();
-    let children = Children::new(move || {
-        let mut built = Vec::new();
-        for (index, off) in disabled.into_iter().enumerate() {
-            let sink = items.clone();
-            let item = button(
-                crate::test_support::ghost_ink_button()
-                    .icon("lucide:search")
-                    .label(format!("Item {index}"))
-                    .disabled(off)
-                    .on_press(move || sink[index].set(sink[index].get() + 1))
-                    .build(),
-            )
-            .unwrap();
-            built.push(item);
-        }
-        Ok(built)
-    });
     let bar = toolbar(
         ToolbarProps::props()
             .label("Tools")
@@ -55,6 +37,29 @@ fn bar(disabled: [bool; 3]) -> Bar {
     Bar { tree, fired }
 }
 
+fn counting_bar(disabled: [bool; 3]) -> Bar {
+    let fired: Rc<[Cell<u32>]> = (0..3).map(|_| Cell::new(0)).collect();
+    let items = fired.clone();
+    let children = Children::new(move || {
+        let mut built = Vec::new();
+        for (index, off) in disabled.into_iter().enumerate() {
+            let sink = items.clone();
+            let item = button(
+                crate::test_support::ghost_ink_button()
+                    .icon("lucide:search")
+                    .label(format!("Item {index}"))
+                    .disabled(off)
+                    .on_press(move || sink[index].set(sink[index].get() + 1))
+                    .build(),
+            )
+            .unwrap();
+            built.push(item);
+        }
+        Ok(built)
+    });
+    bar(fired, children)
+}
+
 impl Bar {
     fn press(&mut self, key: NamedKey) {
         self.tree.on_event(&named(key));
@@ -66,106 +71,7 @@ impl Bar {
         self.fired.iter().for_each(|count| count.set(0));
         at.expect("an item fired")
     }
-}
 
-#[test]
-fn the_whole_toolbar_is_one_tab_stop() {
-    let _bar = bar([false; 3]);
-
-    focus::focus_next();
-    let entered = focus::current().expect("Tab enters the toolbar");
-    focus::focus_next();
-    assert_eq!(
-        focus::current(),
-        Some(entered),
-        "and there is no second stop to reach"
-    );
-}
-
-#[test]
-fn the_toolbar_is_exposed_once_with_its_axis() {
-    let _bar = bar([false; 3]);
-
-    let toolbars: Vec<_> = focus::exposed()
-        .into_iter()
-        .filter(|exposed| exposed.role == Role::Toolbar)
-        .collect();
-    assert_eq!(toolbars.len(), 1);
-    assert_eq!(toolbars[0].orientation, Some(Orientation::Horizontal));
-}
-
-#[test]
-fn enter_presses_the_first_item_on_arrival() {
-    let mut bar = bar([false; 3]);
-
-    focus::focus_next();
-    assert_eq!(bar.activated(), 0);
-}
-
-#[test]
-fn the_arrows_move_between_items_and_wrap() {
-    let mut bar = bar([false; 3]);
-    focus::focus_next();
-
-    bar.press(NamedKey::ArrowRight);
-    assert_eq!(bar.activated(), 1);
-    bar.press(NamedKey::ArrowRight);
-    bar.press(NamedKey::ArrowRight);
-    assert_eq!(bar.activated(), 0);
-    bar.press(NamedKey::ArrowLeft);
-    assert_eq!(bar.activated(), 2);
-}
-
-#[test]
-fn home_and_end_jump_to_the_ends() {
-    let mut bar = bar([false; 3]);
-    focus::focus_next();
-
-    bar.press(NamedKey::End);
-    assert_eq!(bar.activated(), 2);
-    bar.press(NamedKey::Home);
-    assert_eq!(bar.activated(), 0);
-}
-
-#[test]
-fn a_disabled_item_is_stepped_over() {
-    let mut bar = bar([false, true, false]);
-    focus::focus_next();
-
-    bar.press(NamedKey::ArrowRight);
-    assert_eq!(bar.activated(), 2);
-}
-
-#[test]
-fn a_disabled_first_item_hands_the_cursor_to_the_first_enabled_one() {
-    let mut bar = bar([true, false, false]);
-    focus::focus_next();
-
-    assert_eq!(bar.activated(), 1);
-    bar.press(NamedKey::Home);
-    assert_eq!(bar.activated(), 1);
-}
-
-#[test]
-fn space_presses_the_current_item_like_enter() {
-    let mut bar = bar([false; 3]);
-    focus::focus_next();
-
-    bar.press(NamedKey::ArrowRight);
-    bar.press(NamedKey::Space);
-    assert_eq!(bar.fired[1].get(), 1);
-}
-
-#[test]
-fn keys_the_toolbar_does_not_keep_are_left_alone() {
-    let mut bar = bar([false; 3]);
-    focus::focus_next();
-
-    bar.press(NamedKey::ArrowDown);
-    assert!(bar.fired.iter().all(|count| count.get() == 0));
-}
-
-impl Bar {
     /// The name of the item a focused toolbar points a reader at, or `None` when it points at none.
     fn pointed(&self) -> Option<String> {
         let nodes = telar::inspect::snapshot(&self.tree.commands());
@@ -181,8 +87,105 @@ impl Bar {
 }
 
 #[test]
+fn the_whole_toolbar_is_one_tab_stop() {
+    let _bar = counting_bar([false; 3]);
+
+    focus::focus_next();
+    let entered = focus::current().expect("Tab enters the toolbar");
+    focus::focus_next();
+    assert_eq!(
+        focus::current(),
+        Some(entered),
+        "and there is no second stop to reach"
+    );
+}
+
+#[test]
+fn the_toolbar_is_exposed_once_with_its_axis() {
+    let _bar = counting_bar([false; 3]);
+
+    let toolbars: Vec<_> = focus::exposed()
+        .into_iter()
+        .filter(|exposed| exposed.role == Role::Toolbar)
+        .collect();
+    assert_eq!(toolbars.len(), 1);
+    assert_eq!(toolbars[0].orientation, Some(Orientation::Horizontal));
+}
+
+#[test]
+fn enter_presses_the_first_item_on_arrival() {
+    let mut bar = counting_bar([false; 3]);
+
+    focus::focus_next();
+    assert_eq!(bar.activated(), 0);
+}
+
+#[test]
+fn the_arrows_move_between_items_and_wrap() {
+    let mut bar = counting_bar([false; 3]);
+    focus::focus_next();
+
+    bar.press(NamedKey::ArrowRight);
+    assert_eq!(bar.activated(), 1);
+    bar.press(NamedKey::ArrowRight);
+    bar.press(NamedKey::ArrowRight);
+    assert_eq!(bar.activated(), 0);
+    bar.press(NamedKey::ArrowLeft);
+    assert_eq!(bar.activated(), 2);
+}
+
+#[test]
+fn home_and_end_jump_to_the_ends() {
+    let mut bar = counting_bar([false; 3]);
+    focus::focus_next();
+
+    bar.press(NamedKey::End);
+    assert_eq!(bar.activated(), 2);
+    bar.press(NamedKey::Home);
+    assert_eq!(bar.activated(), 0);
+}
+
+#[test]
+fn a_disabled_item_is_stepped_over() {
+    let mut bar = counting_bar([false, true, false]);
+    focus::focus_next();
+
+    bar.press(NamedKey::ArrowRight);
+    assert_eq!(bar.activated(), 2);
+}
+
+#[test]
+fn a_disabled_first_item_hands_the_cursor_to_the_first_enabled_one() {
+    let mut bar = counting_bar([true, false, false]);
+    focus::focus_next();
+
+    assert_eq!(bar.activated(), 1);
+    bar.press(NamedKey::Home);
+    assert_eq!(bar.activated(), 1);
+}
+
+#[test]
+fn space_presses_the_current_item_like_enter() {
+    let mut bar = counting_bar([false; 3]);
+    focus::focus_next();
+
+    bar.press(NamedKey::ArrowRight);
+    bar.press(NamedKey::Space);
+    assert_eq!(bar.fired[1].get(), 1);
+}
+
+#[test]
+fn keys_the_toolbar_does_not_keep_are_left_alone() {
+    let mut bar = counting_bar([false; 3]);
+    focus::focus_next();
+
+    bar.press(NamedKey::ArrowDown);
+    assert!(bar.fired.iter().all(|count| count.get() == 0));
+}
+
+#[test]
 fn a_reader_is_pointed_at_the_item_the_cursor_is_on() {
-    let mut bar = bar([false, true, false]);
+    let mut bar = counting_bar([false, true, false]);
     focus::focus_next();
 
     assert_eq!(bar.pointed().as_deref(), Some("Item 0"));
@@ -198,7 +201,7 @@ fn a_reader_is_pointed_at_the_item_the_cursor_is_on() {
 
 #[test]
 fn an_item_is_announced_as_a_button_and_is_no_tab_stop_of_its_own() {
-    let _bar = bar([false; 3]);
+    let _bar = counting_bar([false; 3]);
 
     let items: Vec<_> = focus::exposed()
         .into_iter()
@@ -213,7 +216,7 @@ fn an_item_is_announced_as_a_button_and_is_no_tab_stop_of_its_own() {
 
 #[test]
 fn right_to_left_swaps_which_arrow_moves_forward() {
-    let mut bar = bar([false; 3]);
+    let mut bar = counting_bar([false; 3]);
     focus::focus_next();
 
     telar::set_direction(Direction::Rtl);
@@ -269,4 +272,92 @@ fn a_vertical_toolbar_keeps_up_and_down_whatever_the_direction() {
     tree.on_event(&named(NamedKey::Enter));
     telar::set_direction(Direction::Ltr);
     assert_eq!(fired[1].get(), 1, "down still moves forward");
+}
+
+/// A toolbar whose first item is a button and whose second is a button that goes to [`docs`], each counting its presses, with Tab already on the toolbar.
+fn bar_with_a_link() -> Bar {
+    let pressed: Rc<[Cell<u32>]> = (0..2).map(|_| Cell::new(0)).collect();
+    let sink = pressed.clone();
+    let children = Children::new(move || {
+        let (bold, docs_press) = (sink.clone(), sink.clone());
+        Ok(vec![
+            button(
+                crate::test_support::ghost_ink_button()
+                    .icon("lucide:bold")
+                    .label("Bold")
+                    .on_press(move || bold[0].set(bold[0].get() + 1))
+                    .build(),
+            )?,
+            button(
+                crate::test_support::ghost_ink_button()
+                    .icon("lucide:book")
+                    .label("Docs")
+                    .to(docs())
+                    .on_press(move || docs_press[1].set(docs_press[1].get() + 1))
+                    .build(),
+            )?,
+        ])
+    });
+    let bar = bar(pressed, children);
+    telar::receive_location_history(vec![telar::Location::root()]);
+    focus::focus_next();
+    bar
+}
+
+/// A button with a destination is one of the toolbar's items announced as a link: no Tab stop of its own, reached with the arrows, and followed by Enter once its press has run.
+#[test]
+fn an_item_that_goes_somewhere_is_reached_with_the_arrows_and_followed_on_enter() {
+    let mut bar = bar_with_a_link();
+    let toolbar = focus::current().expect("Tab enters the toolbar");
+
+    let links = focus::exposed()
+        .into_iter()
+        .filter(|exposed| exposed.role.link().is_some())
+        .count();
+    assert_eq!(links, 1);
+    focus::focus_next();
+    assert_eq!(focus::current(), Some(toolbar), "the link is no Tab stop");
+
+    bar.press(NamedKey::ArrowRight);
+    assert_eq!(bar.pointed().as_deref(), Some("Docs"));
+    bar.press(NamedKey::Enter);
+    assert_eq!(followed(), 1);
+    assert_eq!(bar.fired[1].get(), 1);
+    assert_eq!(bar.fired[0].get(), 0);
+}
+
+/// Space presses a button item but leaves a link item alone, as it leaves a link.
+#[test]
+fn space_presses_a_button_item_and_leaves_a_link_item_alone() {
+    let mut bar = bar_with_a_link();
+
+    bar.press(NamedKey::Space);
+    assert_eq!(bar.fired[0].get(), 1);
+    bar.press(NamedKey::ArrowRight);
+    bar.press(NamedKey::Space);
+    assert_eq!(followed(), 0);
+    assert_eq!(bar.fired[1].get(), 0);
+}
+
+/// The toolbar keeps Space from its host only while its cursor is on an item Space presses, so on a link it is left to scroll the page, and keeps Enter on every item.
+#[test]
+fn the_toolbar_keeps_space_only_while_its_cursor_is_on_an_item_space_presses() {
+    let kept = |steps: usize| {
+        let keys = crate::test_support::declared_keys(Role::Toolbar, || {
+            let mut bar = bar_with_a_link();
+            for _ in 0..steps {
+                bar.press(NamedKey::ArrowRight);
+            }
+            bar.tree
+        });
+        keys[0]
+    };
+    let on_button = kept(0);
+    assert!(
+        on_button.contains(ConsumedKeys::ACTIVATION),
+        "{on_button:?}"
+    );
+    let on_link = kept(1);
+    assert!(on_link.contains(ConsumedKeys::ENTER), "{on_link:?}");
+    assert!(!on_link.contains(ConsumedKeys::SPACE), "{on_link:?}");
 }

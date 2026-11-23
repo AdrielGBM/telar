@@ -35,7 +35,8 @@ State adjusts it (`ui_core::focus::focusable_of`):
 - A control inside a modal that holds focus also keeps Tab, because stepping inside the trap is Telar's.
 - A widget whose keys depend on its own state declares them with `StyledContainer::consumes_keys(|| ...)`,
   re-read every render. The dropdown keeps only Down, Space and Enter while closed, and walks rows with
-  Up/Down, Home and End while open.
+  Up/Down, Home and End while open. The toolbar keeps Enter for every item and Space only while its cursor
+  rests on an item whose role keeps it (`focus::keeps`), so on an item that is a link Space scrolls the page.
 
 A control that answers a key it did not declare fights the host for that key on web-dom. That is the rule to
 remember when writing a custom control with `on_focused_key`. Telar keeps to it for the press: a control is

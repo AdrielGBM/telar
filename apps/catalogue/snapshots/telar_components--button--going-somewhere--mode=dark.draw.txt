@@ -1,0 +1,33 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element link
+            rect 262,284 123x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,274,284
+                text 0,8 99.42x16.8 "Read the guide" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+              end
+            end
+          end
+          element link
+            rect 393,284 145x32 fill=#00000000 border=1.5 border-color=#99a1b8ff radius=10
+            element group
+              matrix 1,0,0,1,405,284
+                text 0,8 107x16.8 "View the source" size=14 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+              end
+            end
+            element group
+              matrix 1,0,0,1,516,295
+                path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#99a1b8ff
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

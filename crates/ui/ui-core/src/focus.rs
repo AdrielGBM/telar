@@ -742,6 +742,15 @@ pub fn register_presented(id: FocusId, node: NodeId, role: Role, reach: impl Int
     });
 }
 
+/// Changes what the control `id` is announced as and leaves how the keyboard reaches it as it was: a [presented](register_presented) control that turns out to be a link is still reached through its owner.
+pub(crate) fn announce_as(id: FocusId, role: Role) {
+    with_focus(|s| {
+        if let Some(entry) = s.entry_mut(id) {
+            entry.role = role;
+        }
+    });
+}
+
 /// Makes the control `id` an item of a roving group, a Tab stop only while `is_stop` reads true. It still takes focus whenever focus is given it, as a press or a reader moving to it does, and `is_stop` must then read true for it, so Tab leaves the group from the item that holds focus.
 pub(crate) fn rove(id: FocusId, is_stop: impl Fn() -> bool + 'static) {
     let is_stop: Rc<dyn Fn() -> bool> = Rc::new(is_stop);
@@ -1106,7 +1115,8 @@ pub fn focused_keeps(keys: ConsumedKeys) -> bool {
     keeps(id, keys)
 }
 
-fn keeps(id: FocusId, keys: ConsumedKeys) -> bool {
+/// Whether the control `id` keeps `keys` for itself, as a control of its role uses them: a button keeps Space, a link does not. What an owner that holds the keyboard for a [presented](register_presented) control asks before it takes a key on that control's behalf.
+pub fn keeps(id: FocusId, keys: ConsumedKeys) -> bool {
     delegated(id).and_then(|keyboard| keyboard.keeps(keys)) == Some(true)
         || with_focus_ref(|s| {
             s.entry(id)

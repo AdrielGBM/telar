@@ -107,7 +107,7 @@ pub use layout::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use layout::section::section::{SectionProps, section};
 pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
 pub use layout::virtual_list::virtual_list::{ListRow, RowBuilder, VirtualListProps, virtual_list};
-pub use navigation::link::link::{LinkProps, LinkTarget, LinkTokens, link};
+pub use navigation::link::link::{LinkProps, LinkTokens, link};
 pub use navigation::tabs::tab_panel::{TabPanelLink, TabPanelProps, tab_panel};
 pub use navigation::tabs::tabs::{Tab, TabsProps, TabsTokens, tab_list, tabs};
 pub use overlays::command_palette::command_palette::{

@@ -1,10 +1,10 @@
 [logic]
 use crate::look::ToneLook;
-use crate::shared::{self, PictureProps, picture};
+use crate::shared::{self, GlyphProps, Mark, PictureProps, glyph, picture};
 use crate::layout::toolbar::toolbar::ToolbarContext;
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
-use telar::{Binding, ControlSize, Handler, IconName, KeySequence, Tone, Variant, use_context};
+use telar::{Binding, ControlSize, Handler, IconName, KeySequence, LinkTarget, Tone, Variant, use_context};
 
 /// A button's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -27,6 +27,8 @@ pub struct ButtonTokens {
 /// Drawn in its tone and variant: a solid one is filled and steps its fill away from its ink under the pointer, a soft or outline one deepens a wash of its color, and a ghost one has no surface until the pointer rests on it. The label never wraps: a button names one action, so the layout around it gives way instead. It has no vertical padding, its line centered in the control height of its size, so it stands level with a field beside it.
 ///
 /// With an `icon` it is drawn as the icon in place of its words, in a square as tall as the button, and a tooltip shows the label, which stays its name. A `shortcut` is shown in that tooltip, or in a tooltip of its own on a button drawn as words, and announced. `selected` or `on_toggle` makes it a toggle button, as they make a `tag` a filter.
+///
+/// With `to` it goes somewhere when pressed, as a [`link`](crate::link) does, and is drawn as a button all the same: a call to action that leaves this view. A reader hears a link named by the label, and one that leaves the application is named an external link and drawn with an arrow after its label, as a `link` is, a web page gets a link it can open in a new tab, and Ctrl, Cmd or Shift on the press ask for a view beside this one.
 ///
 /// While `loading`, a spinner takes the place of what `leading` holds, a press does nothing, and a reader hears it busy; it keeps its focus, so the person who pressed it is not moved.
 ///
@@ -65,6 +67,9 @@ pub struct Props {
     /// Whether the button is at work on its last press: a spinner in place of `leading`, no press taken, and a reader told it is busy.
     #[props(into, default)]
     pub loading: Reactive<bool>,
+    /// Makes the button a link to where it goes, followed on a press or on Enter once `on_press` has run, and not on Space, which does not follow a link. Cannot be set with `selected`, `on_toggle` or `loading`: a link has no on/off state, and goes where it points rather than waiting on its press.
+    #[props(some, into, default, excludes(selected, on_toggle, loading))]
+    pub to: Option<LinkTarget>,
     /// Whether the button is unavailable. While true it takes no pointer, key or assistive press, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -98,23 +103,10 @@ let variant = props.variant;
 let icon = props.icon.clone();
 let square = icon.is_some();
 let toggle = shared::toggle_state(&props.selected, &props.on_toggle);
-let activate = {
-    let (loading, press, on_toggle, toggle) = (props.loading.clone(), props.on_press.clone(), props.on_toggle.clone(), toggle.clone());
-    Handler::from(move || {
-        if loading.get() {
-            return;
-        }
-        if let Some(selected) = &toggle {
-            shared::flip(selected, on_toggle.as_ref());
-        }
-        press.run();
-    })
-};
 let held: RwSignal<Option<FocusId>> = signal(None);
 let item = use_context::<ToolbarContext>().map(|toolbar| {
     let disabled = props.disabled.clone();
-    let index = toolbar.claim(move || !disabled.get(), activate.clone());
-    toolbar.present(index, held);
+    let index = toolbar.claim(move || !disabled.get(), held);
     (toolbar, index)
 });
 let reach = item.clone().map(|(toolbar, index)| Handler::from(move || toolbar.reach(index)));
@@ -122,11 +114,20 @@ let at_cursor = {
     let item = item.clone();
     move || item.as_ref().is_some_and(|(toolbar, index)| toolbar.shows_cursor_at(*index))
 };
-let press = move || {
-    if let Some((toolbar, index)) = &item {
-        toolbar.select(*index);
+let press = {
+    let (loading, on_press, on_toggle, toggle) = (props.loading.clone(), props.on_press.clone(), props.on_toggle.clone(), toggle.clone());
+    move || {
+        if let Some((toolbar, index)) = &item {
+            toolbar.select(*index);
+        }
+        if loading.get() {
+            return;
+        }
+        if let Some(selected) = &toggle {
+            shared::flip(selected, on_toggle.as_ref());
+        }
+        on_press.run();
     }
-    activate.run();
 };
 let hint = square.then(|| props.label.clone());
 let chord = props.shortcut.as_ref().and_then(KeySequence::chord).cloned();
@@ -135,6 +136,10 @@ let look = ToneLook {
     variant,
     selected: toggle.clone(),
     interactive: true,
+};
+let leaves = {
+    let to = props.to.clone();
+    move || to.as_ref().is_some_and(LinkTarget::leaves)
 };
 let tokens = memo(ButtonTokens::current);
 let face = memo(move || shared::face(size, square, tokens.get().pad_x(size)));
@@ -149,8 +154,8 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
             disabled_style(fill:(disabled_fill(variant)) stroke:(disabled_frame(variant)))
             role:button disabled:$props.disabled busy:$props.loading toggled:toggle surface:props.style
             reached_by:reach keyboard_cursor:((at_cursor() && !$props.disabled).then(shared::focus_ring))
-            keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:"{$props.label}"
-            on_press:press
+            keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
+            to:props.to on_press:press
         if $props.loading
             spinner size:size a11y:hidden
         else
@@ -160,3 +165,5 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
         else
             text "{$props.label}"
         children props.trailing
+        if leaves() && !square
+            glyph shape:Mark::External

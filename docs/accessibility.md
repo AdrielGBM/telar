@@ -171,12 +171,21 @@ followed as `toggled:$x` is; `None` leaves the box with no on/off state at all, 
 (`StyledContainer::maybe_toggled`, through `IntoToggled`). So one markup is a plain button or a toggle button as
 its caller says.
 
+A component that is a link only when it is handed a destination writes that handle bare too:
+`role:button to:props.to`, where `props.to` is an `Option<LinkTarget>` (or a `LinkTarget`). `Some` makes the box
+a link over its role, announced and followed as one and re-reading where it goes as any `to:` does; `None` leaves
+the box the control its role makes it, decided when it is built (`StyledContainer::maybe_to`, through
+`IntoLinkTarget`). So one markup is a button or a link as its caller says. A handle is a binding or a `props` place with no `$`, in redundant parentheses or not. Any other `to:`, such as a
+call, a method, a path, an operator expression or one that reads `$state`, is read as it changes and is a
+destination the box always has. With a role that is statically a control, the bare `to:` leaves the role unless the
+handle holds a target, and a plain `LinkTarget` handle always makes a link.
+
 Two combinations are build errors: `toggled:` on a box whose role carries no on/off state (no role, a region,
-a slider), and an operated role other than `link` together with `to:`, since a box with a destination is a
-link whatever else it said. `busy:` and `keyboard_shortcut:` (see [Shortcuts](#shortcuts)) need a role a
-person operates. A box that also has `on_key:` hears its keys first: an Enter or Space the handler
-takes is the handler's, and one it leaves presses the box. A box with `consumes_keys:` is pressed only by the
-Enter or Space it declares.
+a slider), and an operated role other than `link` together with a `to:` destination the box always has, since a
+box with a destination is a link whatever else it said. `busy:` and `keyboard_shortcut:` (see
+[Shortcuts](#shortcuts)) need a role a person operates. A box that also has `on_key:` hears its keys first: an
+Enter or Space the handler takes is the handler's, and one it leaves presses the box. A box with
+`consumes_keys:` is pressed only by the Enter or Space it declares.
 
 From Rust, the same box is `StyledContainer::control(role)` followed by `.toggled(|| …)`; the disclosure in
 the catalog's accordion uses the same flag for expanded.
@@ -214,13 +223,17 @@ its owner reaches it, as an event takes its handler: a closure, a `Handler`, or 
 leave unset, decided when the box is built. `Some` presents the box with its role, the handler being what `Focus`
 on it runs; `None` leaves it what its role makes it, a control and its own Tab stop, or a box its role only
 describes. So one markup serves a button that is an item of a toolbar inside one and a Tab stop of its own
-anywhere else. `toggled:`, `busy:`, `disabled:` and `keyboard_shortcut:` apply either way. The owner draws its
-cursor on the row it reached with `keyboard_cursor:`, an `Option<FocusRing>` re-read when what it reads changes
-(`StyledContainer::keyboard_cursor`), and learns the row's id with `focus_id:`, which writes the `Option<FocusId>`
-the box holds focus by into a signal each time the box is built and withdraws it with the box, as `focus_id:` on
-an `input` does; a box built again, as a tooltip builds what it wraps, writes its new id. `reached_by:` without a
-`role:` or together with `to:`, and `focus_id:` on a box that never takes focus (no role a person operates, no
-`reached_by:`, `to:` or `focus_style`), are build errors.
+anywhere else. `toggled:`, `busy:`, `disabled:` and `keyboard_shortcut:` apply either way. A row with `to:` is a
+link its owner presents: no Tab stop of its own, walked to with the owner's keys, announced as a link, and
+followed when it is activated, as a link that is its own Tab stop is on Enter; from Rust, `presented` and `to`
+make it in either order. An owner must press the row under its cursor through that same activation, Enter as
+`focus::perform(id, AccessAction::Activate)`, and let Space press it only where `focus::keeps(id, ConsumedKeys::SPACE)`,
+so a row that is a link is followed on Enter alone, as the catalog's `toolbar` does. The owner draws its cursor on the row it reached with `keyboard_cursor:`, an
+`Option<FocusRing>` re-read when what it reads changes (`StyledContainer::keyboard_cursor`), and learns the row's
+id with `focus_id:`, which writes the `Option<FocusId>` the box holds focus by into a signal each time the box is
+built and withdraws it with the box, as `focus_id:` on an `input` does; a box built again, as a tooltip builds
+what it wraps, writes its new id. `reached_by:` without a `role:`, and `focus_id:` on a box that never takes
+focus (no role a person operates, no `reached_by:`, `to:` or `focus_style`), are build errors.
 
 ```text
 box role:button reached_by:(props.reach.clone()) keyboard_cursor:(at_cursor().then(focus_ring)) focus_id:held on_press:(props.on_press.clone())

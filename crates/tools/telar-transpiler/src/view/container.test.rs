@@ -632,6 +632,7 @@ fn a_role_is_worked_out_by_what_the_value_spells_not_by_its_characters() {
 fn a_role_worked_out_cannot_be_combined_with_what_decides_the_box_without_it() {
     for attribute in [
         "to:anchor(\"top\")",
+        "to:props.to",
         "reached_by:reach",
         "input_transparent",
     ] {
@@ -679,7 +680,7 @@ fn a_reach_with_a_role_worked_out_is_a_build_error() {
 }
 
 #[test]
-fn a_reach_without_a_role_or_with_a_destination_is_a_build_error() {
+fn a_reach_without_a_role_is_a_build_error() {
     let code = transpiled("box reached_by:reach on_press:(|| ())\n    text \"x\"\n");
     assert!(
         code.contains("`reached_by:` announces the box as an item"),
@@ -689,13 +690,96 @@ fn a_reach_without_a_role_or_with_a_destination_is_a_build_error() {
     let code = transpiled("box role:buton reached_by:reach on_press:(|| ())\n    text \"x\"\n");
     assert!(code.contains("compile_error!"), "{code}");
     assert!(!code.contains(".presented("), "{code}");
-    let code = transpiled("box role:link to:anchor(\"top\") reached_by:reach\n    text \"x\"\n");
-    assert!(
-        code.contains("`reached_by:` cannot be combined with `to:`"),
-        "{code}"
-    );
     let code = transpiled("box role:button reached_by\n    text \"x\"\n");
     assert!(code.contains("`reached_by:` needs the way"), "{code}");
+}
+
+/// A presented item can be a link, whether its destination is always there or handed to it: it is presented with its role and becomes a link after.
+#[test]
+fn a_presented_item_can_be_a_link() {
+    for view in [
+        "box role:link to:anchor(\"top\") reached_by:reach\n    text \"x\"\n",
+        "box role:button to:props.to reached_by:reach on_press:(|| ())\n    text \"x\"\n",
+    ] {
+        let code = transpiled(view);
+        assert!(!code.contains("compile_error!"), "{view}: {code}");
+        let link = code
+            .find("__presented.to(")
+            .or_else(|| code.find("__presented.maybe_to("))
+            .unwrap_or_else(|| panic!("a link: {view}: {code}"));
+        assert!(position(&code, ".presented(") < link, "{view}: {code}");
+    }
+}
+
+fn transpiled_with_target(view: &str) -> String {
+    let src = format!("[logic]\nlet target = LinkTarget::from(anchor(\"top\"));\n[view]\n{view}");
+    crate::transpile_source(&src, "demo", None, None)
+        .unwrap()
+        .rust_code
+}
+
+/// A handle written bare is a target the box may not have been handed, decided when it is built, so `maybe_to` takes it after the role: the box is the control its role makes it unless handed a target.
+#[test]
+fn a_bare_target_handle_is_a_destination_the_box_may_lack() {
+    let code = transpiled("box role:button to:props.to on_press:(|| ())\n    text \"B\"\n");
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(
+        code.contains(".control(::telar::Role::Button).maybe_to(props.to)"),
+        "{code}"
+    );
+    let code = transpiled_with_target("row to:target\n    text \"B\"\n");
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(code.contains("StyledContainer::new("), "{code}");
+    assert!(code.contains(".maybe_to(target)"), "{code}");
+    assert!(!code.contains(".to(move ||"), "{code}");
+}
+
+#[test]
+fn a_target_handle_read_by_two_boxes_is_copied_for_each() {
+    let code = transpiled_with_target(
+        "col\n    box to:target\n        text \"a\"\n    box to:target\n        text \"b\"\n",
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(
+        code.contains(".maybe_to(::core::clone::Clone::clone(&target))"),
+        "{code}"
+    );
+}
+
+/// Only a handle written bare is handed: a destination read with `$`, built by a call or named by a path that is no binding is read as it changes.
+#[test]
+fn every_other_destination_is_read_as_it_changes() {
+    for to in [
+        "target.read()",
+        "Page::Home",
+        "anchor(\"top\")",
+        "external(\"https://example.com\")",
+    ] {
+        let code = transpiled_with_target(&format!("box to:{to}\n    text \"x\"\n"));
+        assert!(code.contains(".to(move ||"), "{to}: {code}");
+        assert!(!code.contains(".maybe_to("), "{to}: {code}");
+    }
+    let code = transpiled("box to:$open\n    text \"x\"\n");
+    assert!(code.contains(".to("), "{code}");
+    assert!(code.contains("open.get()"), "{code}");
+    assert!(!code.contains(".maybe_to("), "{code}");
+}
+
+/// A control's states apply to the control a box is when it is handed no target, and a link's current state to the link it is when it is.
+#[test]
+fn a_control_handed_a_target_keeps_its_states() {
+    let code = transpiled(
+        "box role:button to:props.to toggled:props.selected busy:$loading keyboard_shortcut:(chord()) current:$here focus_id:held on_press:(|| ())\n    text \"x\"\n",
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+    let to = position(&code, ".maybe_to(props.to)");
+    assert!(
+        position(&code, ".control(::telar::Role::Button)") < to,
+        "{code}"
+    );
+    assert!(to < position(&code, ".current("), "{code}");
+    let code = transpiled("box to:props.to focus_id:held\n    text \"x\"\n");
+    assert!(!code.contains("compile_error!"), "{code}");
 }
 
 #[test]
@@ -781,4 +865,13 @@ fn a_bare_toggled_handle_is_a_state_the_box_may_lack() {
         "{code}"
     );
     assert!(!code.contains("maybe_toggled"), "{code}");
+}
+
+#[test]
+fn a_handle_in_redundant_parentheses_is_handed_like_a_bare_one() {
+    let to = "(target)";
+    let code = transpiled_with_target(&format!("box to:{to}\n    text \"x\"\n"));
+    assert!(!code.contains("compile_error!"), "{to}: {code}");
+    assert!(code.contains(".maybe_to("), "{to}: {code}");
+    assert!(!code.contains(".to(move ||"), "{to}: {code}");
 }

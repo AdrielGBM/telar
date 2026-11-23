@@ -1,10 +1,10 @@
 [logic]
 use crate::shared::{self, GlyphProps, Mark, glyph};
 use telar::preview::by_role;
-use telar::{Color, ControlSize, Key, NamedKey, Role};
+use telar::{Color, ControlSize, Key, Link, Location, NamedKey, Role, external};
 
 [previews "Inputs/Button" layout:centered]
-A button acts here: it saves, duplicates, opens a dialog. Use a `link` for what goes somewhere else instead.
+A button acts here: it saves, duplicates, opens a dialog. One handed `to` goes somewhere instead, a call to action drawn as a button; words that go somewhere are a `link`.
 
 [preview "Default" matrix:themes]
 button label:"Button" tone:accent variant:solid size:regular
@@ -122,3 +122,12 @@ button label:"Rename layer" shortcut:"F2" variant:soft
 canvas.hover(by_role(Role::Button).named("Rename layer"))?;
 canvas.advance(std::time::Duration::from_secs(1))?;
 canvas.expect_text("F2")?;
+
+[preview "Going somewhere" matrix:themes]
+row align:center gap:(shared::gap_md(ControlSize::Regular))
+    button label:"Read the guide" variant:solid to:(Location::root().segment("guide"))
+    button label:"View the source" variant:outline tone:neutral to:(external("https://example.com/telar"))
+
+[play]
+canvas.expect(by_role(Role::Link(Link::default())).named("Read the guide"))?;
+canvas.expect(by_role(Role::Link(Link::default())).named("View the source (external link)"))?;

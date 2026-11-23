@@ -326,10 +326,17 @@ pub(crate) fn keyboard(convention: telar::KeyboardConvention) {
 }
 
 /// A button in the look a toolbar's and a tag's action's are written in, ghost in the ink around it, waiting for the rest of its props.
-pub(crate) fn ghost_ink_button() -> crate::inputs::button::button::ButtonPropsBuilder<
-    crate::inputs::button::button::ButtonPropsMissingLabel,
-> {
+pub(crate) fn ghost_ink_button() -> crate::inputs::button::button::ButtonPropsStart {
     crate::ButtonProps::props()
         .variant(telar::Variant::Ghost)
         .tone(telar::Tone::Ink)
+}
+
+pub(crate) fn docs() -> telar::Location {
+    telar::Location::root().segment("docs")
+}
+
+/// How many views a press has pushed onto the history since the one it started on.
+pub(crate) fn followed() -> usize {
+    telar::location_history().len() - 1
 }

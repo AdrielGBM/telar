@@ -4,8 +4,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, Children, ConsumedKeys, Direction, Handler, Key, LayoutError,
-    LayoutItem, LayoutStyle, NamedKey, NodeId, Orientation, Props, Reactive, RectStyle, RwSignal,
+    Accessible, AlignItems, Children, ConsumedKeys, Direction, Key, LayoutError, LayoutItem,
+    LayoutStyle, NamedKey, NodeId, Orientation, Props, Reactive, RectStyle, RwSignal,
     StyledContainer, box_item, current_direction,
     focus::{self, FocusId, Role},
     signal,
@@ -30,8 +30,15 @@ struct State {
 
 struct Item {
     enabled: Rc<dyn Fn() -> bool>,
-    activate: Handler,
-    focus_id: Option<RwSignal<Option<FocusId>>>,
+    focus_id: RwSignal<Option<FocusId>>,
+}
+
+/// The activation keys that press `item`: Enter presses every item, and Space only one whose role keeps it, so a link is followed on Enter alone.
+fn keys_pressing(item: FocusId) -> ConsumedKeys {
+    match focus::keeps(item, ConsumedKeys::SPACE) {
+        true => ConsumedKeys::ACTIVATION,
+        false => ConsumedKeys::ENTER,
+    }
 }
 
 impl ToolbarContext {
@@ -45,21 +52,18 @@ impl ToolbarContext {
         }))
     }
 
-    pub(crate) fn claim(&self, enabled: impl Fn() -> bool + 'static, activate: Handler) -> usize {
+    /// Makes the next item the presented control whose focus id is written into `focus_id`, available while `enabled` reads true: a reader is pointed at it while the cursor rests on it, and the toolbar's keys press it through its own activation, so a link is followed as a tap on it follows it. A control the item builds again writes its new id there.
+    pub(crate) fn claim(
+        &self,
+        enabled: impl Fn() -> bool + 'static,
+        focus_id: RwSignal<Option<FocusId>>,
+    ) -> usize {
         let mut items = self.0.items.borrow_mut();
         items.push(Item {
             enabled: Rc::new(enabled),
-            activate,
-            focus_id: None,
+            focus_id,
         });
         items.len() - 1
-    }
-
-    /// Names the presented control that stands for item `index` by the signal its focus id is written into, which a reader is pointed at while the cursor rests on it: a control the item builds again writes its new id there.
-    pub(crate) fn present(&self, index: usize, focus_id: RwSignal<Option<FocusId>>) {
-        if let Some(item) = self.0.items.borrow_mut().get_mut(index) {
-            item.focus_id = Some(focus_id);
-        }
     }
 
     pub(crate) fn shows_cursor_at(&self, index: usize) -> bool {
@@ -105,7 +109,7 @@ impl ToolbarContext {
 
     fn cursor_item(&self) -> Option<FocusId> {
         let at = self.resolved_cursor()?;
-        let held = self.0.items.borrow().get(at).and_then(|item| item.focus_id);
+        let held = self.0.items.borrow().get(at).map(|item| item.focus_id);
         held.and_then(|held| held.get())
     }
 
@@ -138,20 +142,16 @@ impl ToolbarContext {
         self.move_to(target)
     }
 
-    fn activate(&self) -> bool {
-        let Some(at) = self.resolved_cursor() else {
+    fn pressing_keys(&self) -> ConsumedKeys {
+        self.cursor_item()
+            .map_or(ConsumedKeys::ENTER, keys_pressing)
+    }
+
+    fn press(&self, key: ConsumedKeys) -> bool {
+        let Some(id) = self.cursor_item() else {
             return false;
         };
-        let activate = self
-            .0
-            .items
-            .borrow()
-            .get(at)
-            .map(|item| item.activate.clone());
-        activate.is_some_and(|activate| {
-            activate.run();
-            true
-        })
+        keys_pressing(id).contains(key) && focus::perform(id, focus::AccessAction::Activate)
     }
 
     fn on_key(&self, key: &Key, vertical: bool) -> bool {
@@ -166,7 +166,8 @@ impl ToolbarContext {
             named if *named == back => self.step(-1),
             NamedKey::Home => self.move_to((0..self.len()).find(|&i| self.enabled_at(i))),
             NamedKey::End => self.move_to((0..self.len()).rev().find(|&i| self.enabled_at(i))),
-            NamedKey::Enter | NamedKey::Space => self.activate(),
+            NamedKey::Enter => self.press(ConsumedKeys::ENTER),
+            NamedKey::Space => self.press(ConsumedKeys::SPACE),
             _ => false,
         }
     }
@@ -186,9 +187,9 @@ pub struct ToolbarProps {
     pub children: Children,
 }
 
-/// One tab stop for all its items: Tab enters and leaves, the arrows walk the items, Home and End jump to the first and last, Enter and Space press the current one.
+/// One tab stop for all its items: Tab enters and leaves, the arrows walk the items, Home and End jump to the first and last, Enter and Space press the current one, and Enter alone follows one that is a link.
 ///
-/// Every [`button`](crate::button) inside it is one of its items, whether drawn as words or as an icon. A disabled item is skipped.
+/// Every [`button`](crate::button) inside it is one of its items, whether drawn as words or as an icon, and one with a `to` is announced as a link. A disabled item is skipped.
 pub fn toolbar(props: ToolbarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ToolbarProps {
         label,
@@ -213,9 +214,9 @@ pub fn toolbar(props: ToolbarProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     } else {
         ConsumedKeys::HORIZONTAL_ARROWS
     }
-    .with(ConsumedKeys::EDGES)
-    .with(ConsumedKeys::ACTIVATION);
+    .with(ConsumedKeys::EDGES);
 
+    let keys_context = context.clone();
     let on_key_context = context.clone();
     let on_focus_context = context.clone();
     let cursor_context = context.clone();
@@ -228,7 +229,7 @@ pub fn toolbar(props: ToolbarProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
             Orientation::Horizontal
         })
         .focus_style(|_| RectStyle::default())
-        .consumes_keys(move || keys)
+        .consumes_keys(move || keys.with(keys_context.pressing_keys()))
         .active_descendant(move || cursor_context.cursor_item())
         .on_focused_key(move |key| on_key_context.on_key(key, vertical))
         .on_focus(move |focused| {

@@ -1,10 +1,7 @@
 [logic]
-use std::rc::Rc;
-
 use crate::look::ToneLook;
 use crate::shared::{self, GlyphProps, Mark, glyph};
-use crate::strings;
-use telar::{ControlSize, Destination, Handler, IntoDestination, Tone, Variant};
+use telar::{ControlSize, Handler, LinkTarget, Tone, Variant};
 
 /// A link's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -14,31 +11,6 @@ pub struct LinkTokens {
     /// Corner of the wash a pointer resting on the link lays behind it. `None` is the theme's `radius_item`.
     #[token(or = shared::radius_item)]
     pub radius: Option<f32>,
-}
-
-/// Where a [`link`] goes, re-read whenever what it reads changes: anything a box's `to:` takes — a typed route, a [`Location`](telar::Location), an [`anchor`](telar::anchor) or an [`external`](telar::external) address — or an `Option` of one, `None` being nowhere to go right now.
-#[derive(Clone)]
-pub struct LinkTarget(Rc<dyn Fn() -> Option<Destination>>);
-
-impl LinkTarget {
-    /// A destination worked out from what `read` reads, so the link follows a signal.
-    pub fn of<D: IntoDestination>(read: impl Fn() -> D + 'static) -> Self {
-        Self(Rc::new(move || read().into_destination()))
-    }
-
-    fn read(&self) -> Option<Destination> {
-        (self.0)()
-    }
-
-    fn leaves(&self) -> bool {
-        matches!(self.read(), Some(Destination::External(_)))
-    }
-}
-
-impl<D: IntoDestination + Clone + 'static> From<D> for LinkTarget {
-    fn from(destination: D) -> Self {
-        Self::of(move || destination.clone())
-    }
 }
 
 /// Words that go somewhere when pressed, or when Enter is pressed on them: a route is pushed onto the application's history, an anchor is scrolled to, and an address outside the application is handed to the system.
@@ -73,13 +45,6 @@ pub struct Props {
     pub style: Option<SurfaceAmendment>,
 }
 
-fn heard(label: String, leaves: bool) -> String {
-    match leaves {
-        true => strings::text_with(strings::EXTERNAL_LINK, &[("label", &label)]),
-        false => label,
-    }
-}
-
 let to = props.to.clone();
 let look = ToneLook {
     tone: props.tone.clone(),
@@ -92,8 +57,8 @@ let tokens = memo(LinkTokens::current);
 [view]
 row align:center text_wrap:nowrap radius:($tokens.radius()) surface:props.style
         color:(look.ink($text.ink)) hover_style(fill:(look.hovered($text.ink)))
-        to:to.read() current:$props.current on_press:props.on_press
-        a11y_label:(heard($props.label, to.leaves()))
+        to:props.to current:$props.current on_press:props.on_press
+        a11y_label:(shared::link_name($props.label, to.leaves()))
     row align:center gap:(shared::gap_sm(ControlSize::Regular))
         children props.leading
         text "{$props.label}" underline font_weight:(if $props.current { Some($theme.font_weight_strong) } else { None })

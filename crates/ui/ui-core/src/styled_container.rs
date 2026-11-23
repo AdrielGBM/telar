@@ -121,6 +121,56 @@ impl<T: IntoToggled> IntoToggled for Option<T> {
     }
 }
 
+/// Where a link goes, re-read whenever what it reads changes: anything [`StyledContainer::to`] takes — a typed route, a [`Location`](platform_core::Location), an [`anchor`](platform_core::anchor) or an [`external`](platform_core::external) address — or an `Option` of one, `None` being nowhere to go right now. What a component takes for its destination and hands a box's `to:`.
+#[derive(Clone)]
+pub struct LinkTarget(Rc<dyn Fn() -> Option<Destination>>);
+
+impl LinkTarget {
+    /// A destination worked out from what `read` reads, so the link follows a signal.
+    pub fn of<D: IntoDestination>(read: impl Fn() -> D + 'static) -> Self {
+        Self(Rc::new(move || read().into_destination()))
+    }
+
+    /// Where the link goes now, `None` while it has nowhere to go.
+    pub fn read(&self) -> Option<Destination> {
+        (self.0)()
+    }
+
+    /// Whether the link goes outside the application now: an [`external`](platform_core::external) address, which a link says it leaves for.
+    pub fn leaves(&self) -> bool {
+        matches!(self.read(), Some(Destination::External(_)))
+    }
+}
+
+impl<D: IntoDestination + Clone + 'static> From<D> for LinkTarget {
+    fn from(destination: D) -> Self {
+        Self::of(move || destination.clone())
+    }
+}
+
+/// What markup hands `to:` as a handle written bare, `to:target`: a destination a component may or may not have been handed, decided when the box is built. A [`LinkTarget`] makes the box a link, and `None` leaves it what it was, for [`StyledContainer::maybe_to`].
+#[diagnostic::on_unimplemented(
+    message = "`to:` written bare hands a `LinkTarget` or an `Option<LinkTarget>`, and `{Self}` is neither",
+    label = "not a `LinkTarget` or an `Option<LinkTarget>`",
+    note = "a destination read as it changes is written as an expression, such as `to:page.clone()` or `to:Page::Home`, or made a `LinkTarget` first"
+)]
+pub trait IntoLinkTarget {
+    /// The destination to make the box a link to, `None` for a box that is no link.
+    fn into_link_target(self) -> Option<LinkTarget>;
+}
+
+impl IntoLinkTarget for LinkTarget {
+    fn into_link_target(self) -> Option<LinkTarget> {
+        Some(self)
+    }
+}
+
+impl IntoLinkTarget for Option<LinkTarget> {
+    fn into_link_target(self) -> Option<LinkTarget> {
+        self
+    }
+}
+
 /// Lays `place` over the style `node` declares, now, whenever the node declares another, and whenever what `place` reads changes: how a caller sizes and positions an item it places (`width:`, `grow:`, `self:` on a component call), over what the item says about itself, the caller's winning.
 pub fn place_item(node: NodeId, place: impl Fn(LayoutStyle) -> LayoutStyle + 'static) {
     let place: std::rc::Rc<dyn Fn(LayoutStyle) -> LayoutStyle> = std::rc::Rc::new(place);
@@ -712,7 +762,10 @@ impl StyledContainer {
     /// The keys are offered to the box's own [`on_key`](Self::on_key) first, and press it only when that leaves them: a dropdown trigger takes Enter to confirm its highlighted row, and is pressed by it while its list is shut. Only the ones it keeps press it — those of its role, or of [`consumes_keys`](Self::consumes_keys) — so a slider is not pressed by Space, and a link only by Enter. Assistive technology activating it runs the same press, through [`focus::perform`].
     ///
     /// Deliberately not implied by [`on_press`](Self::on_press): a scrim, a click-away backdrop and a drag surface all take presses and none of them is a place the keyboard should stop.
+    ///
+    /// A box with a destination stays a link whatever role it is declared after [`to`](Self::to).
     pub fn control(mut self, role: focus::Role) -> Self {
+        let role = self.announced(role);
         self.role = Some(role.clone());
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_with_role(id, focus::FocusKind::Widget, self.node, role);
@@ -730,6 +783,8 @@ impl StyledContainer {
     /// A destination that reads `None` right now still makes the box a link — it just makes it a disabled one: no `href`, not followed by a tap, Enter or assistive activation, and nothing for a screen reader or a terminal to point at. It becomes live again as soon as what it reads becomes `Some`. An external URI whose scheme the surface's [`UriSchemes`](platform_core::UriSchemes) refuse reads as `None` (see [`set_surface_uri_schemes`](crate::set_surface_uri_schemes)).
     ///
     /// A surface that follows links by itself — a document, whose `<a>` answers the click — is left to: it reports the activation back rather than having it followed twice.
+    ///
+    /// The link wins over a role the box was declared, and on a box [presented](Self::presented) by an owner it stays that owner's item: no Tab stop of its own, reached with the owner's keys and followed when the owner activates it.
     pub fn to<D: IntoDestination>(mut self, destination: impl Fn() -> D + 'static) -> Self {
         let read: Rc<dyn Fn() -> Option<Destination>> =
             Rc::new(move || crate::link::admitted(destination().into_destination()));
@@ -742,7 +797,32 @@ impl StyledContainer {
                 crate::link::follow_pressed(&destination, crate::modifiers());
             }
         }));
-        self.control(renderer_core::Role::Link(renderer_core::Link::default()))
+        let link = renderer_core::Role::Link(renderer_core::Link::default());
+        match self.focusable.id.filter(|_| self.focusable.presented) {
+            Some(id) => {
+                self.role = Some(link.clone());
+                focus::announce_as(id, link);
+                self.mark_interactive();
+                self
+            }
+            None => self.control(link),
+        }
+    }
+
+    /// [`to`](Self::to) for a destination the caller may not have, decided when the box is built: `Some` makes the box a link as `to` does, over any role it was given, and `None` leaves it what it was, so a control that is a link only when handed a destination is written once. See [`IntoLinkTarget`].
+    pub fn maybe_to(self, target: impl IntoLinkTarget) -> Self {
+        match target.into_link_target() {
+            Some(target) => self.to(move || target.read()),
+            None => self,
+        }
+    }
+
+    /// `role` as the box is announced: a link's role once the box has a destination, whatever else it is declared.
+    fn announced(&self, role: focus::Role) -> focus::Role {
+        match self.link {
+            Some(_) => renderer_core::Role::Link(renderer_core::Link::default()),
+            None => role,
+        }
     }
 
     /// Marks the link as the current one of its set while `current` reads true: the page being shown, or the place on the page the reader is at, as its destination says. Re-read whenever what it read changes, so a link can follow [`use_anchor_at`](crate::use_anchor_at) or the location.
@@ -778,7 +858,10 @@ impl StyledContainer {
     /// Announces the box as a control of `role` that something else drives: the rows of a tree, walked with the arrows while the tree holds focus. It is no Tab stop, and a tap on it leaves focus where it is, but it carries [`toggled`](Self::toggled), [`expanded`](Self::expanded) and [`positioned`](Self::positioned) like any control.
     ///
     /// `reach` is the owner's way to it: it moves the owner's cursor onto this box, and is what a reader moving to the box runs (see [`focus::register_presented`]). A reader activating the box runs its press, and focus stays with the owner.
+    ///
+    /// A box with a destination is presented as a link, whichever of this and [`to`](Self::to) comes first: reached through its owner, announced as a link, and followed as one when it is activated.
     pub fn presented(mut self, role: focus::Role, reach: impl Fn() + 'static) -> Self {
+        let role = self.announced(role);
         self.role = Some(role.clone());
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_presented(id, self.node, role, reach);

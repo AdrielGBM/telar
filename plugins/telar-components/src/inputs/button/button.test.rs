@@ -8,6 +8,7 @@ use telar::{
 };
 
 use crate::shared;
+use crate::test_support::{docs, followed};
 use crate::{ButtonProps, ButtonTokens, button};
 
 /// A ghost button in `ink` paints no surface, so its label is a word on the page like any other and takes the ink the page is written in, as a toolbar's buttons do in a region that declared its own color.
@@ -950,4 +951,196 @@ fn a_ghost_toggle_is_held_in_the_theme_s_wash_while_on_and_plain_while_off() {
             "{variant:?} off"
         );
     }
+}
+
+fn shown_from_the_root() {
+    telar::receive_location_history(vec![telar::Location::root()]);
+}
+
+fn heard_link(tree: &ComponentList) -> telar::AccessNode {
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role.link().is_some())
+        .expect("the button is heard as a link")
+}
+
+fn exposed_link() -> telar::focus::Exposed {
+    telar::focus::exposed()
+        .into_iter()
+        .find(|exposed| exposed.role.link().is_some())
+        .expect("the button is exposed as a link")
+}
+
+/// A button handed `to` is a link a reader hears named by its label, drawn exactly as the same button handed none, which is a button.
+#[test]
+fn a_button_that_goes_somewhere_is_a_link_drawn_as_a_button() {
+    let props = || {
+        ButtonProps::props()
+            .label("Read the docs")
+            .variant(Variant::Soft)
+    };
+    let plain = mounted(props().build());
+    assert_eq!(heard_button(&plain).name, "Read the docs");
+    let plain_box = box_style(&plain);
+    let plain_texts = drawn_texts(&plain);
+    let plain_ink = label_ink(&plain);
+    drop(plain);
+
+    let link = mounted(props().to(docs()).build());
+    let heard = heard_link(&link);
+    assert_eq!(heard.name, "Read the docs");
+    assert_eq!(heard.role, Role::Link(telar::Link::to(docs().into())));
+    assert!(
+        telar::focus::exposed()
+            .iter()
+            .all(|exposed| exposed.role != Role::Button),
+        "it is no button to a reader"
+    );
+    assert_eq!(box_style(&link), plain_box);
+    assert_eq!(drawn_texts(&link), plain_texts);
+    assert_eq!(label_ink(&link), plain_ink);
+}
+
+fn marks_drawn(tree: &ComponentList) -> usize {
+    tree.commands()
+        .iter()
+        .filter(|command| matches!(command, DrawCommand::Path { .. }))
+        .count()
+}
+
+fn draws_a_mark(tree: &ComponentList) -> bool {
+    marks_drawn(tree) > 0
+}
+
+/// A button that goes outside the application is heard and drawn as a link that does: named an external link, with an arrow after its words.
+#[test]
+fn a_button_that_leaves_the_application_is_named_an_external_link_and_draws_an_arrow() {
+    let tree = mounted(
+        ButtonProps::props()
+            .label("View the source")
+            .to(telar::external("https://example.com/telar"))
+            .build(),
+    );
+    assert_eq!(heard_link(&tree).name, "View the source (external link)");
+    assert!(draws_a_mark(&tree), "an arrow follows the words");
+}
+
+#[test]
+fn a_button_that_goes_to_a_route_is_named_by_its_label_and_draws_no_arrow() {
+    let tree = mounted(
+        ButtonProps::props()
+            .label("Read the docs")
+            .to(docs())
+            .build(),
+    );
+    assert_eq!(heard_link(&tree).name, "Read the docs");
+    assert!(!draws_a_mark(&tree));
+}
+
+/// Drawn as an icon the button stays a square with nothing after it, and its name still says where it goes.
+#[test]
+fn an_icon_button_that_leaves_the_application_is_named_an_external_link_and_draws_no_arrow() {
+    let props = || ButtonProps::props().label("Source").icon("lucide:search");
+    let plain = mounted(props().build());
+    let plain_marks = marks_drawn(&plain);
+    drop(plain);
+
+    let tree = mounted(
+        props()
+            .to(telar::external("https://example.com/telar"))
+            .build(),
+    );
+    assert_eq!(heard_link(&tree).name, "Source (external link)");
+    assert_eq!(marks_drawn(&tree), plain_marks, "no arrow is added");
+}
+
+/// A press or Enter follows the button's link once its `on_press` has run, as a link's does.
+#[test]
+fn a_press_or_enter_runs_on_press_and_then_follows() {
+    shown_from_the_root();
+    let seen_before_following = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let sink = seen_before_following.clone();
+    let mut tree = mounted(
+        ButtonProps::props()
+            .label("Docs")
+            .to(docs())
+            .on_press(move || sink.borrow_mut().push(followed()))
+            .build(),
+    );
+    let rect = telar::visible_rect(exposed_link().node).expect("the button is drawn");
+    press_and_release(&mut tree, rect);
+    assert_eq!(followed(), 1, "a tap follows it");
+
+    telar::focus::focus_next();
+    assert!(
+        telar::focus::is_focused(exposed_link().id),
+        "Tab reaches it"
+    );
+    tree.on_event(&enter());
+    assert_eq!(followed(), 2, "and Enter follows it");
+    assert_eq!(
+        *seen_before_following.borrow(),
+        [0, 1],
+        "on_press runs before each follow"
+    );
+}
+
+/// Space presses a button but does not follow a link, so a button that is one is left alone by it, on_press and all.
+#[test]
+fn space_does_not_follow_a_button_that_is_a_link() {
+    shown_from_the_root();
+    let pressed = Rc::new(Cell::new(0));
+    let sink = pressed.clone();
+    let mut tree = mounted(
+        ButtonProps::props()
+            .label("Docs")
+            .to(docs())
+            .on_press(move || sink.set(sink.get() + 1))
+            .build(),
+    );
+    telar::focus::focus_next();
+    tree.on_event(&telar::testing::named(telar::NamedKey::Space));
+    assert_eq!(followed(), 0);
+    assert_eq!(pressed.get(), 0);
+}
+
+/// A disabled button that is a link is announced unavailable and followed by neither a tap, Enter nor a reader.
+#[test]
+fn a_disabled_button_that_is_a_link_is_not_followed() {
+    shown_from_the_root();
+    let mut tree = mounted(
+        ButtonProps::props()
+            .label("Docs")
+            .to(docs())
+            .disabled(true)
+            .build(),
+    );
+    let exposed = exposed_link();
+    assert!(!exposed.enabled);
+    let rect = telar::visible_rect(exposed.node).expect("the button is drawn");
+    press_and_release(&mut tree, rect);
+    telar::focus::focus_next();
+    tree.on_event(&enter());
+    assert!(!telar::focus::perform(
+        exposed.id,
+        telar::focus::AccessAction::Activate
+    ));
+    assert_eq!(followed(), 0);
+}
+
+/// A button drawn as an icon that goes somewhere is a link named by its label, which its tooltip still shows.
+#[test]
+fn a_button_drawn_as_an_icon_that_goes_somewhere_is_a_link_named_by_its_label() {
+    let tree = mounted(
+        ButtonProps::props()
+            .label("Search the docs")
+            .icon(telar::icon!("lucide:search"))
+            .to(docs())
+            .build(),
+    );
+    assert!(draws_icon(&tree, telar::icon!("lucide:search")));
+    assert_eq!(heard_link(&tree).name, "Search the docs");
+    telar::focus::request(exposed_link().id);
+    telar::relayout_if_dirty();
+    assert!(drawn_texts(&tree).contains(&"Search the docs".to_string()));
 }

@@ -3,12 +3,12 @@ use std::rc::Rc;
 
 use telar::testing::{center, lay_out, named, press, release, route};
 use telar::{
-    AccessNode, ComponentList, DrawCommand, Link, Location, Role, anchor, external, focus,
-    relayout_if_dirty, signal,
+    AccessNode, ComponentList, DrawCommand, Link, LinkTarget, Location, Role, anchor, external,
+    focus, relayout_if_dirty, signal,
 };
 
 use crate::shared;
-use crate::{LinkProps, LinkTarget, link};
+use crate::{LinkProps, link};
 
 fn mounted(props: LinkProps) -> ComponentList {
     crate::test_support::fresh_layout_runtime();

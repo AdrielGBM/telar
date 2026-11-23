@@ -107,6 +107,15 @@ setter, `.hint("Saves the file")`, and an `Option` held already through `maybe_h
 `None`: `.maybe_hint(props.hint)`. A call in a `[view]` that names a value hands it either one, so `hint:hint` sets the
 prop when `hint` holds a `Reactive<String>` and leaves it unset when it holds a `None`.
 
+Two optional props that make no sense together say so with `excludes`, written on one of them and holding both ways:
+`#[props(some, into, default, excludes(selected, on_toggle, loading))] to: Option<LinkTarget>`, on `telar-components`'
+`button`, is a link, which has no on/off state and does not wait on its press. Setting one side and then the other is a
+compile error, in either order, in a builder chain and in a `[view]` call alike,
+and rustc names both sides: ``the method `selected` exists for struct `ButtonPropsBuilder<…, ButtonPropsToExcludesSelectedAndOnToggleAndLoading>`,
+but its trait bounds were not satisfied``. Props on the same side still combine freely. Every way of setting a prop takes its place,
+including `maybe_to(None)`: whether the `Option` holds a value is not known when the call is compiled, so a component that hands
+on `props.to` and `props.selected` together is refused as well, and picks one before it does. Both sides need a default.
+
 A callback prop holds a `Handler` named by what it is called with, `Handler<fn(bool)>`, and has a default: `#[props(some, default)]`
 on an `Option` of one, unset until a caller sets it, or `#[props(default = Handler::from(…))]`. Its setter takes a closure,
 whose argument types Rust reads from the handler, so `TagProps::props().on_toggle(|on| …)` needs no `on: bool`. A

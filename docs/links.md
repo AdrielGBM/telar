@@ -18,6 +18,23 @@ accepts text that is a `Uri`, and the link goes there only on a surface whose [U
 allow its scheme. A runtime string it refuses, or a scheme the surface does not allow, leaves the box a link
 but a disabled one that goes nowhere, and a warning names the address and why.
 
+A component that goes somewhere only when its caller says where takes a `LinkTarget`, what a destination becomes
+through `into` (or `LinkTarget::of(|| …)` for one that follows a signal), and hands it on bare: `to:props.to`, a
+binding or a `props` place with no `$`. A plain `LinkTarget` handle always makes the box a link, and an
+`Option<LinkTarget>` that holds `None` leaves it what it was, decided when the box is built
+(`StyledContainer::maybe_to`, through `IntoLinkTarget`). So `role:button to:props.to` is a button unless it is
+handed a target, and a link when it is: the link wins over the role. Every other destination, a `$` read, a call,
+a method, a path or an operator expression, is read as it changes.
+
+```rsx
+box role:button to:props.to on_press:props.on_press
+    text "{$props.label}"
+```
+
+`telar-components`' `button` takes `to` this way, for a call to action that goes somewhere: drawn as the same
+button, announced and followed as a link, its `on_press` run first, and in a `toolbar` one of the toolbar's items
+followed on Enter. It cannot be set with `selected`, `on_toggle` or `loading`.
+
 ## Which URIs open
 
 Every external address is a `Uri`. A `Uri` names no scheme any app is refused and holds nothing that could
@@ -76,6 +93,7 @@ on a surface whose app allows it.
 | `Uri`, `UriError` | An external address that names no scheme any app is refused, and why text is not one. |
 | `UriSchemes` | The [schemes an app goes to](#which-uris-open), as a value: `AppConfig::uri_schemes`, `SurfaceEnv::uri_schemes`, `set_surface_uri_schemes` and `surface_uri_schemes` for a surface, and the second argument of `open_uri`. |
 | `RouteAddress` | A route's address, as `UriOpener::open_beside` takes it: parsed from the text `address_of` writes, and refused when it names a scheme or another host, so a custom `LocationFormat` cannot turn the second view into a way around the URI schemes. |
+| `LinkTarget`, `IntoLinkTarget` | A destination a component takes and hands on, re-read whenever what it reads changes (`LinkTarget::read`, and `LinkTarget::leaves` for one outside the app), and what `maybe_to` accepts: a `LinkTarget`, or an `Option` of one whose `None` leaves the box no link. |
 | `IntoDestination` | What `to` accepts: a `Destination`, a `Location`, or any `Route`, and an `Option` of one or the `Result` of `external`. `Route` lives in `platform-core` and is re-exported by `telar` (and by the `telar-navigate` plugin, as the same item), so this works without a navigator. |
 | `anchor`, `in_locale`, `external` | The constructors `.rsx` names. `in_locale(locale_tag!("en"))` is a language switch that keeps the page and the anchor; see [docs/location.md](location.md#the-locale-in-the-location). |
 | `address_of` | A destination as the text a target writes where an address goes: a route in the app's `location_format()` and in the locale its address carries (`/en/projects`), an anchor as the current location with that fragment, an external URI as itself. |
@@ -89,7 +107,9 @@ A link is a control: it joins the tab order with the `link` role, follows on a t
 which scrolls the page a link sits on), keeps no keys from a host page, and is announced with its address. An
 `on_press` on the same box still runs, before the link is followed. A disabled link goes nowhere. Only `box` is a
 link host in Rust (`StyledContainer::to`); a `col`, `row` or `grid` with `to:` is built as one, since a link has
-to be focusable and show a focus ring.
+to be focusable and show a focus ring. An item its owner presents (`reached_by:`, `StyledContainer::presented`)
+can be a link too: it stays no Tab stop of its own, is walked to with the owner's keys, and is announced and
+followed as a link.
 
 ## Anchors
 
