@@ -17,6 +17,8 @@ pub struct Prop {
     /// `#[props(into)]`: the setter takes `impl Into<T>` rather than `T`.
     pub into: bool,
     /// `#[props(some)]`: the field is `Option<Inner>` and the setter takes the `Inner`, wrapping it. What makes "this prop was given" the callee's business rather than the caller's.
+    ///
+    /// Its `maybe_<name>` and a `.rsx` call naming a value take the `Option` too, so a component hands on one it holds without deciding for the callee whether it was given.
     pub some: bool,
     /// `#[props(doc = …)]`, or else the field's doc comment.
     pub doc: TokenStream2,
@@ -104,10 +106,45 @@ impl Prop {
         }
     }
 
-    /// `maybe_<name>`, on a callback prop only: what a handler held already is handed on with, as an `Option`, the way a component hands its own callback prop to one it calls. `None` leaves the prop as it was, which is why a callback prop always has a default.
+    /// What an optional prop that is no callback holds, the `T` of its `Option<T>`, and the [`prop_kind`](telar::prop_kind) its own setter takes a value as, decided in the order [`setter_param`](Self::setter_param) decides it. `None` for a callback or a prop that is not `some`.
+    fn optional_value(&self) -> Option<(Type, TokenStream2)> {
+        if self.callback.is_some() {
+            return None;
+        }
+        let inner = self.some.then(|| option_inner(&self.ty)).flatten()?;
+        let kind = match (
+            reactive_inner(&inner).is_some(),
+            self.into,
+            is_number(&inner),
+        ) {
+            (true, _, _) => quote! { Reading },
+            (false, true, _) => quote! { Converted },
+            (false, false, true) => quote! { Numeric },
+            (false, false, false) => quote! { Exact },
+        };
+        Some((inner, quote! { ::telar::prop_kind::#kind }))
+    }
+
+    /// `maybe_<name>`, on every optional `some` prop and every callback prop: what a value held already is handed on with, as an `Option`, the way a component hands its own prop to one it calls. `None` leaves the prop as it was, which is why a callback prop always has a default.
     fn maybe_setter(&self) -> TokenStream2 {
         let Some(callback) = &self.callback else {
-            return quote! {};
+            let Some((inner, _)) = self.optional_value() else {
+                return quote! {};
+            };
+            let name = &self.name;
+            let maybe = format_ident!("maybe_{}", name.unraw());
+            let doc = format!(
+                "[`{name}`](Self::{name}) for a value held already as an `Option`, such as a component's own prop handed on: `None` leaves the prop as it was."
+            );
+            return quote! {
+                #[doc = #doc]
+                pub fn #maybe(mut self, value: ::core::option::Option<#inner>) -> Self {
+                    if let ::core::option::Option::Some(value) = value {
+                        self.#name = ::core::option::Option::Some(value);
+                    }
+                    self
+                }
+            };
         };
         let (name, handler) = (&self.name, &callback.handler);
         let maybe = format_ident!("maybe_{}", name.unraw());
@@ -129,10 +166,25 @@ impl Prop {
         }
     }
 
-    /// `__forward_<name>`: what a `.rsx` call hands a value it names to — a binding, a `props` place, a path — since the markup cannot say what the name holds. The prop's own setter takes it, except on a callback prop, whose setter takes only a closure: there it may also be a [`Handler`](telar::Handler) or an `Option` of one ([`IntoHandler`](telar::IntoHandler)), handed to `maybe_<name>`. `returns` is what the prop's own setter returns.
-    fn forward_setter(&self, returns: &TokenStream2) -> TokenStream2 {
+    /// `__forward_<name>`: what a `.rsx` call hands a value it names to — a binding, a `props` place, a path — since the markup cannot say what the name holds. The prop's own setter takes it; a `some` prop also the `Option` a caller holds already ([`PropOption`](telar::PropOption)), and a callback prop, whose setter takes only a closure, a [`Handler`](telar::Handler) or an `Option` of one ([`IntoHandler`](telar::IntoHandler)), each handed to `maybe_<name>`. `returns` is what the prop's own setter returns. A required `some` prop has no `maybe_<name>`: `required` builds what it returns from `value`, the prop's `Option`.
+    fn forward_setter(
+        &self,
+        returns: &TokenStream2,
+        required: Option<TokenStream2>,
+    ) -> TokenStream2 {
         let name = &self.name;
         let forward = format_ident!("__forward_{}", name.unraw());
+        if let Some((inner, kind)) = self.optional_value() {
+            let maybe = format_ident!("maybe_{}", name.unraw());
+            let store = required.unwrap_or_else(|| quote! { self.#maybe(value) });
+            return quote! {
+                #[doc(hidden)]
+                pub fn #forward<S>(self, value: impl ::telar::PropOption<#inner, #kind, S>) -> #returns {
+                    let value = ::telar::PropOption::into_option(value);
+                    #store
+                }
+            };
+        }
         let Some(callback) = &self.callback else {
             let (param, _) = self.setter_param();
             return quote! {
@@ -152,7 +204,7 @@ impl Prop {
         }
     }
 
-    /// `__follow_<name>`: what a `.rsx` call hands a worked-out value to, as a closure, so the prop's type decides what becomes of it. A `Reactive<T>` prop follows what the value read ([`Reactive::follow`](telar::Reactive::follow)), the value being anything that reads as a `T` ([`IntoReading`](telar::IntoReading)), as a color does as a `Tone`; any other takes the value worked out once, a callback prop anything `__forward_<name>` takes, and panics if working it out read state, since it would never hear that state change: the one case only the run can see. `returns` is what the prop's own setter returns.
+    /// `__follow_<name>`: what a `.rsx` call hands a worked-out value to, as a closure, so the prop's type decides what becomes of it. A `Reactive<T>` prop follows what the value read ([`Reactive::follow`](telar::Reactive::follow)), the value being anything that reads as a `T` ([`IntoReading`](telar::IntoReading)), as a color does as a `Tone`; any other takes the value worked out once, a `some` or callback prop anything `__forward_<name>` takes, and panics if working it out read state, since it would never hear that state change: the one case only the run can see. `returns` is what the prop's own setter returns.
     fn follow_setter(&self, props: &Ident, returns: &TokenStream2) -> TokenStream2 {
         let name = &self.name;
         let follow = format_ident!("__follow_{}", name.unraw());
@@ -171,11 +223,16 @@ impl Prop {
                 }
             };
         }
-        let setter = match self.callback {
-            Some(_) => format_ident!("__forward_{}", name.unraw()),
-            None => name.clone(),
+        let optional = self.optional_value();
+        let setter = match (&self.callback, &optional) {
+            (None, None) => name.clone(),
+            _ => format_ident!("__forward_{}", name.unraw()),
         };
         let (generics, value) = match (&self.callback, self.into, is_number(&target)) {
+            (None, _, _) if let Some((inner, kind)) = &optional => (
+                quote! { <V: ::telar::PropOption<#inner, #kind, S>, S> },
+                quote! { V },
+            ),
             (Some(callback), _, _) => {
                 let signature = callback.signature();
                 (
@@ -425,7 +482,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         let name = &p.name;
         let (param, stored) = p.setter_param();
         let maybe = p.maybe_setter();
-        let forward = p.forward_setter(&quote! { Self });
+        let forward = p.forward_setter(&quote! { Self }, None);
         let follow = p.follow_setter(&input.ident, &quote! { Self });
         quote! {
             pub fn #name(mut self, value: #param) -> Self {
@@ -466,15 +523,25 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         };
         let (before, after) = (render(false), render(true));
         let (param, stored) = target.setter_param();
-        let forward = target.forward_setter(&quote! { #builder #after });
+        let carrying = |set: &TokenStream2| -> Vec<TokenStream2> {
+            props
+                .iter()
+                .map(|p| {
+                    let field = &p.name;
+                    match p.name == target.name {
+                        true => quote! { #field: #set },
+                        false => quote! { #field: self.#field },
+                    }
+                })
+                .collect()
+        };
+        let carried = carrying(&stored);
+        let given = carrying(&quote! { value });
+        let forward = target.forward_setter(
+            &quote! { #builder #after },
+            Some(quote! { #builder { #(#given),* } }),
+        );
         let follow = target.follow_setter(&input.ident, &quote! { #builder #after });
-        let carried = props.iter().map(|p| {
-            let field = &p.name;
-            match p.name == target.name {
-                true => quote! { #field: #stored },
-                false => quote! { #field: self.#field },
-            }
-        });
         let others = with_own(true, others);
         quote! {
             impl #others #builder #before #where_clause {

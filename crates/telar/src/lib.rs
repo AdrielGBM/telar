@@ -84,8 +84,10 @@ pub mod preview;
 pub mod kw;
 mod markup_declared;
 mod markup_number;
+mod markup_option;
 pub use markup_declared::{DeclaringIf, Handed, HandsItself};
 pub use markup_number::{Float, Int, PropNumber};
+pub use markup_option::{PropOption, prop_kind, prop_shape};
 
 /// Keeps items that exist only for previews — preview tables, props metadata, preview-only builder methods — in a crate's source while compiling them only when `telar/previews` is on, so a dependency carries its previews to an app that asks for them and costs every other build nothing.
 #[cfg(feature = "previews")]
@@ -225,12 +227,12 @@ pub use platform_core::{
 pub use platform_desktop::DesktopPathsProvider;
 #[cfg(feature = "runtime")]
 pub use reactive_core::{
-    Emitter, IntoReading, Memo, OwnerGuard, OwnerId, Reactive, ReadSignal, RwSignal, Source, Task,
-    Timer, Transaction, TransactionError, advance_timer_clock, after_settle, batch, current_owner,
-    derive, derive_pair, detached, dispose_owner, drain_tasks, dropless_thread_local, effect,
-    fire_timers, memo, on_cleanup, owner_scope, reads_state, released_static, reset_runtime,
-    reset_tasks, reset_timers, run_after, set_task_waker, signal, spawn_stream, spawn_task,
-    threads, timer_now, until_next_timer, untrack, with_owner,
+    Binding, Emitter, IntoReading, Memo, OwnerGuard, OwnerId, Reactive, ReadSignal, RwSignal,
+    Source, Task, Timer, Transaction, TransactionError, advance_timer_clock, after_settle, batch,
+    current_owner, derive, derive_pair, detached, dispose_owner, drain_tasks,
+    dropless_thread_local, effect, fire_timers, memo, on_cleanup, owner_scope, reads_state,
+    released_static, reset_runtime, reset_tasks, reset_timers, run_after, set_task_waker, signal,
+    spawn_stream, spawn_task, threads, timer_now, until_next_timer, untrack, with_owner,
 };
 #[cfg(all(feature = "runtime", feature = "svg"))]
 pub use renderer_assets::{SvgData, SvgError, VectorCommand};
@@ -400,19 +402,19 @@ pub use ui_core::{
     Component, ComponentList, Container, DOUBLE_CLICK, DismissRegistration, DragAxis, DragItem,
     DragSession, DragStart, DropArea, DropAreaId, DropPlace, DropTarget, Edge, ErrorBoundary,
     EventResult, FINE_STEP, FixedLayer, FocusRing, Handler, HandlerSignature, HeightIndex, Image,
-    Inherited, Input, IntoClip, IntoHandler, IntoRubyReading, KeyAnswer, KeyNav, KeyNavMove,
-    LayoutItem, LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy, Look, Mask, NodeId, NodeVec,
-    Overlay, OverlayControl, OverlayName, PasteAnswer, PasteRequest, Path, PointerButtons,
-    Presence, ReactiveList, Rectangle, RelayoutHook, RenderNode, RovingAxis, RovingGroup,
-    ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle, Side, StyledContainer,
-    SurfaceFade, SurfaceScaffold, SurfaceTransition, TabKey, Text, TextArea, TextRun,
-    TransformOrigin, Transition, Underline, VirtualList, VirtualRows, WindowRoot, absolute_rect,
-    anchor_rect, animate_layout, apply_move, box_item, box_transform, box_transform_about,
-    branch_cell, chord_pressed, close_overlay, compute_layout, confirm_top, current_direction,
-    declare, dismiss_depth, dismiss_top, drag_start, drag_travel, exits_in_flight, focus,
-    focus_ring, follow_theme, fragment, fragment_branches, fragment_keyed, fragment_positional,
-    inherited_text_style, insertion_index, interactive_rects, is_hidden, kept, key_held,
-    key_nav_apply, key_nav_apply_grid, key_pressed, line_box, logical_border_radius,
+    Inherited, Input, IntoClip, IntoHandler, IntoRole, IntoRubyReading, IntoToggled, KeyAnswer,
+    KeyNav, KeyNavMove, LayoutItem, LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy, Look,
+    Mask, NodeId, NodeVec, Overlay, OverlayControl, OverlayName, PasteAnswer, PasteRequest, Path,
+    PointerButtons, Presence, ReactiveList, Rectangle, RelayoutHook, RenderNode, RovingAxis,
+    RovingGroup, ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle, Side,
+    StyledContainer, SurfaceFade, SurfaceScaffold, SurfaceTransition, TabKey, Text, TextArea,
+    TextRun, TransformOrigin, Transition, Underline, VirtualList, VirtualRows, WindowRoot,
+    absolute_rect, anchor_rect, animate_layout, apply_move, box_item, box_transform,
+    box_transform_about, branch_cell, chord_pressed, close_overlay, compute_layout, confirm_top,
+    current_direction, declare, dismiss_depth, dismiss_top, drag_start, drag_travel,
+    exits_in_flight, focus, focus_ring, follow_theme, fragment, fragment_branches, fragment_keyed,
+    fragment_positional, inherited_text_style, insertion_index, interactive_rects, is_hidden, kept,
+    key_held, key_nav_apply, key_nav_apply_grid, key_pressed, line_box, logical_border_radius,
     logical_border_widths, mark_dirty, modifiers, new_container, new_leaf, observe_keyboard,
     observe_pointer, on_relayout, open_overlay, overlay_state, overlay_viewport, place_item,
     pointer_buttons, pointer_position, provide_theme, register_transaction,

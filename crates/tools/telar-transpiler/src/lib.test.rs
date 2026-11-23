@@ -1190,7 +1190,7 @@ fn track_rect_mirrors_a_node_into_a_signal_and_keeps_the_effect() {
     let out = transpile_source(src, "demo", None, None).unwrap();
     let code = &out.rust_code;
     assert!(
-        code.contains("track_layout(__tracked.layout_node())"),
+        code.contains("track_layout(__built.layout_node())"),
         "the node's own rect signal is the source:\n{code}"
     );
     assert!(
@@ -1370,12 +1370,13 @@ fn a_field_can_open_focused_say_so_and_be_given_up() {
         "escape is answerable, with its own copy of the signal `value:` reads too:\n{code}"
     );
     assert!(
-        code.contains("holds.set(Some(__field.focus_id()));"),
+        code.contains("let __focus_id = Some(__field.focus_id());")
+            && code.contains("holds.set(__focus_id);"),
         "and it publishes the id it holds the keyboard under:\n{code}"
     );
     assert!(
-        code.contains("on_cleanup(move || holds.set(None));"),
-        "withdrawn when the field goes:\n{code}"
+        code.contains("on_cleanup(move || if holds.peek() == __focus_id { holds.set(None); });"),
+        "withdrawn when the field goes, unless a field built since holds it:\n{code}"
     );
 }
 

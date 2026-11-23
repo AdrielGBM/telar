@@ -125,8 +125,23 @@ AccessKit, Android, the canvas tree and the terminal's reading all take that tex
 `radio`, `tab`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `option`, `slider`, `spinbutton`, `link` —
 also makes the box a control, as `StyledContainer::control` does from Rust: a Tab stop that wears the
 theme's focus ring when the keyboard reaches it, pressed by the Enter and Space its role keeps the way a tap
-presses it (Enter only for a link, neither for a slider), and announced with that role. A plain `col` or `row` with such a role becomes a styled box,
-since only a styled box can be one.
+presses it (Enter only for a link, neither for a slider), and announced with that role. A plain `col` or `row`
+with such a role becomes a styled box, since only a styled box can be one.
+
+A role a component works out from its props is written as an expression, `role:(Role::Heading(level))`, yielding a
+`Role` or an `Option` of one, and is decided when the box is built (`StyledContainer::maybe_role`, through
+`IntoRole`): a role a person operates makes the box a control just as its name does, any other describes it, and
+`None` leaves the box with no role and nothing to operate. One markup is then a static label or a button as its
+caller says: `row role:(props.filter.then_some(Role::Button)) toggled:props.selected`.
+
+Only what a box declares to answer the pointer belongs to the control and applies only while it is one: pointer
+handlers other than `on_press`, state styles, `cursor:` and `hit_outset:`. So do `toggled:`, `busy:`,
+`keyboard_shortcut:` and `focus_id:`, which a box with no control role has nothing to carry. Everything else applies
+either way: what the box paints and lays out, so a `fill:` or `radius:` survives a role that is `None`, and
+`on_press:`, `on_key:`, `on_focus:`, `consumes_keys:`, `valued:`, `inert:`, `disabled:`, `keyboard_cursor:` and
+`input_opaque`. `to:`, `reached_by:` and `input_transparent` are build errors with such a role: a destination makes a
+link whatever the role says, a presented item is announced with a role known when the box is built, and a box that
+lets the pointer through cannot be one that answers it.
 
 `toggled:` gives the control an on/off state, re-read whenever what it reads changes. One flag, and the role
 says what it means, the way AccessKit models it:
@@ -150,9 +165,16 @@ box role:button toggled:$bold a11y_label:"Bold" on_press:(|| bold.set(!bold.get(
     text "B"
 ```
 
+A component that toggles only when it is handed a state writes the handle bare: `toggled:selected`, where
+`selected` is an `Option<Binding<bool>>` (or a signal, a `Binding`, a `Reactive<bool>`, or an `Option` of one). `Some` is
+followed as `toggled:$x` is; `None` leaves the box with no on/off state at all, decided when it is built
+(`StyledContainer::maybe_toggled`, through `IntoToggled`). So one markup is a plain button or a toggle button as
+its caller says.
+
 Two combinations are build errors: `toggled:` on a box whose role carries no on/off state (no role, a region,
 a slider), and an operated role other than `link` together with `to:`, since a box with a destination is a
-link whatever else it said. A box that also has `on_key:` hears its keys first: an Enter or Space the handler
+link whatever else it said. `busy:` and `keyboard_shortcut:` (see [Shortcuts](#shortcuts)) need a role a
+person operates. A box that also has `on_key:` hears its keys first: an Enter or Space the handler
 takes is the handler's, and one it leaves presses the box. A box with `consumes_keys:` is pressed only by the
 Enter or Space it declares.
 
@@ -186,6 +208,24 @@ selection, counted in the characters it shows. A row that a list, tree, table, m
 with a cursor while it keeps the keyboard (`StyledContainer::presented`) never takes focus: `Focus` on it moves
 its owner's cursor onto it and the owner keeps the keyboard, and `Activate` runs the row's press, so the next
 arrow key carries on from that row.
+
+In a view, `reached_by:` on a `box`, `col`, `row` or `grid` with a `role:` makes it such a row. It takes the way
+its owner reaches it, as an event takes its handler: a closure, a `Handler`, or an `Option<Handler>` a caller may
+leave unset, decided when the box is built. `Some` presents the box with its role, the handler being what `Focus`
+on it runs; `None` leaves it what its role makes it, a control and its own Tab stop, or a box its role only
+describes. So one markup serves a button that is an item of a toolbar inside one and a Tab stop of its own
+anywhere else. `toggled:`, `busy:`, `disabled:` and `keyboard_shortcut:` apply either way. The owner draws its
+cursor on the row it reached with `keyboard_cursor:`, an `Option<FocusRing>` re-read when what it reads changes
+(`StyledContainer::keyboard_cursor`), and learns the row's id with `focus_id:`, which writes the `Option<FocusId>`
+the box holds focus by into a signal each time the box is built and withdraws it with the box, as `focus_id:` on
+an `input` does; a box built again, as a tooltip builds what it wraps, writes its new id. `reached_by:` without a
+`role:` or together with `to:`, and `focus_id:` on a box that never takes focus (no role a person operates, no
+`reached_by:`, `to:` or `focus_style`), are build errors.
+
+```text
+box role:button reached_by:(props.reach.clone()) keyboard_cursor:(at_cursor().then(focus_ring)) focus_id:held on_press:(props.on_press.clone())
+    icon name:"lucide:bold"
+```
 
 A link has one state of its own: `current:` marks it as the current one of its set, the page being shown or
 the place on the page the reader is at. It is `aria-current` in a document, AccessKit's `aria_current` on the
@@ -411,7 +451,8 @@ has no way to make a `scroll` one, so there `a11y_label:` always means the stop'
 
 A control that runs the same command as a key says which, so a reader can tell the key before it is used:
 from Rust `StyledContainer::keyboard_shortcut(move || Some(redo.clone()))` on the control the key activates
-(never on a tooltip, which only describes it), where `redo` is the `Chord` parsed from `"Mod+Shift+Z"` where
+(never on a tooltip, which only describes it), and in a view `keyboard_shortcut:(Some(redo.clone()))` on a box
+whose role a person operates (on any other box it is a build error), where `redo` is the `Chord` parsed from `"Mod+Shift+Z"` where
 it was declared, its parse error reported there. The reader is told
 `Chord::aria` of it under the keyboard convention in force: the ARIA `aria-keyshortcuts` grammar with every
 key spelled as UI Events names it, so `Mod+Shift+Z` is `Control+Shift+Z` on a PC and `Shift+Meta+Z` on a

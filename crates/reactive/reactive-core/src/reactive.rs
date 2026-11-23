@@ -96,6 +96,12 @@ impl<T: Clone + 'static> IntoReading<T> for Memo<T> {
     }
 }
 
+impl<T: 'static> IntoReading<T> for crate::Binding<T> {
+    fn into_reading(self) -> Reactive<T> {
+        Reactive::of(move || self.get())
+    }
+}
+
 /// The literal a call site actually writes. Without it every `label:"Save"` would need a `.to_string()`.
 impl IntoReading<String> for &'static str {
     fn into_reading(self) -> Reactive<String> {

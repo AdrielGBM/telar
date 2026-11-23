@@ -1,5 +1,7 @@
 //! Reading a value that may or may not be a signal.
 
+use std::rc::Rc;
+
 use crate::{Memo, ReadSignal, RwSignal, memo};
 
 /// Anything a derivation — or a widget — can read reactively: either handle on a signal, or a value already derived once.
@@ -72,6 +74,76 @@ where
     U: PartialEq + 'static,
 {
     memo(move || map(first.read(), second.read()))
+}
+
+/// A value a control reads and writes without owning it: a signal, or a part of a value a signal holds ([`RwSignal::bind`]), so a toggle flips one field of a settings struct as it would a signal of its own.
+///
+/// Reads are tracked as the source's are, and a write goes through the source, so everything reading the source, or another binding of it, runs again. It holds no value of its own, so there is nothing to keep in step.
+pub struct Binding<T: 'static> {
+    read: Rc<dyn Fn() -> T>,
+    peek: Rc<dyn Fn() -> T>,
+    write: Rc<dyn Fn(T)>,
+}
+
+impl<T: 'static> Clone for Binding<T> {
+    fn clone(&self) -> Self {
+        Self {
+            read: Rc::clone(&self.read),
+            peek: Rc::clone(&self.peek),
+            write: Rc::clone(&self.write),
+        }
+    }
+}
+
+impl<T: 'static> Binding<T> {
+    /// The value now, subscribing the caller to the source.
+    pub fn get(&self) -> T {
+        (self.read)()
+    }
+
+    /// The value now, without subscribing the caller.
+    pub fn peek(&self) -> T {
+        (self.peek)()
+    }
+
+    /// Writes `value` through to the source.
+    pub fn set(&self, value: T) {
+        (self.write)(value)
+    }
+}
+
+impl<T: Clone + 'static> From<RwSignal<T>> for Binding<T> {
+    fn from(signal: RwSignal<T>) -> Self {
+        Self {
+            read: Rc::new(move || signal.get()),
+            peek: Rc::new(move || signal.peek()),
+            write: Rc::new(move |value| signal.set(value)),
+        }
+    }
+}
+
+impl<T: 'static> Source for Binding<T> {
+    type Value = T;
+    fn read(&self) -> T {
+        self.get()
+    }
+}
+
+impl<T: 'static> RwSignal<T> {
+    /// A part of the value, or a value worked out of it, that can be written back: `read` takes it from the value and `write` puts a new one into it, as `settings.bind(|s| s.grid, |s, on| s.grid = on)` binds one field. Reading it reads this signal, and writing it updates this signal in place.
+    pub fn bind<U: 'static>(
+        self,
+        read: impl Fn(&T) -> U + 'static,
+        write: impl Fn(&mut T, U) + 'static,
+    ) -> Binding<U> {
+        let read = Rc::new(read);
+        let peeked = Rc::clone(&read);
+        Binding {
+            read: Rc::new(move || self.with(|value| read(value))),
+            peek: Rc::new(move || self.peek_with(|value| peeked(value))),
+            write: Rc::new(move |part| self.update(|value| write(value, part))),
+        }
+    }
 }
 
 #[cfg(test)]

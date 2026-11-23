@@ -27,6 +27,44 @@ macro_rules! numbers {
 
 numbers!(i8, i16, i32, i64, isize, u8, u16, u32, u64, usize, f32, f64);
 
+pub mod prop_kind {
+    pub struct Converted;
+    pub struct Numeric;
+    pub struct Exact;
+}
+
+pub struct Given;
+pub struct Optional;
+
+/// Stands in for the runtime's, as far as these props take it.
+pub trait PropOption<T, Kind, Shape> {
+    fn into_option(self) -> Option<T>;
+}
+
+impl<T, Kind> PropOption<T, Kind, Optional> for Option<T> {
+    fn into_option(self) -> Option<T> {
+        self
+    }
+}
+
+impl<T, V: Into<T>> PropOption<T, prop_kind::Converted, Given> for V {
+    fn into_option(self) -> Option<T> {
+        Some(self.into())
+    }
+}
+
+impl<T, V: PropNumber<T>> PropOption<T, prop_kind::Numeric, Given> for V {
+    fn into_option(self) -> Option<T> {
+        Some(self.into_prop())
+    }
+}
+
+impl<T> PropOption<T, prop_kind::Exact, Given> for T {
+    fn into_option(self) -> Option<T> {
+        Some(self)
+    }
+}
+
 /// Stands in for the runtime's: nothing here is state, so nothing is ever read.
 pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) {
     (read(), false)
@@ -156,4 +194,57 @@ fn a_generic_props_struct_infers_its_parameter_from_the_props_set() {
     assert_eq!(props.chosen, Some(Fruit::Pear));
     assert_eq!(props.clone().options, vec![Fruit::Apple, Fruit::Pear]);
     const { assert!(PickProps::IN_FLOW) };
+}
+
+#[derive(Props)]
+pub struct HintProps {
+    #[props(some)]
+    pub name: Option<String>,
+    #[props(some, into, default)]
+    pub text: Option<String>,
+    #[props(some, default)]
+    pub weight: Option<f32>,
+    #[props(some, default)]
+    pub open: Option<bool>,
+}
+
+/// An optional prop's `maybe_` setter takes an `Option` held already: `Some` sets the prop, and `None` leaves it as it was.
+#[test]
+fn an_optional_prop_takes_an_option_held_already() {
+    let props = HintProps::props()
+        .name("Save".to_string())
+        .text("Saves")
+        .maybe_text(None)
+        .maybe_weight(Some(2.0))
+        .build();
+    assert_eq!(props.text.as_deref(), Some("Saves"));
+    assert_eq!(props.weight, Some(2.0));
+    assert_eq!(props.open, None);
+}
+
+/// What a `.rsx` call naming a value hands an optional prop is either what its setter takes or the `Option` itself, whichever the name holds; a required one is given `None` as plainly as a value.
+#[test]
+fn a_named_value_reaches_an_optional_prop_as_a_value_or_an_option() {
+    let held: Option<String> = None;
+    let props = HintProps::props()
+        .__forward_name(held.clone())
+        .__forward_text("Saves")
+        .__forward_weight(Some(3.0f32))
+        .__forward_open(true)
+        .build();
+    assert_eq!(props.name, None);
+    assert_eq!(props.text.as_deref(), Some("Saves"));
+    assert_eq!(props.weight, Some(3.0));
+    assert_eq!(props.open, Some(true));
+
+    let props = HintProps::props()
+        .__forward_name("Find".to_string())
+        .__forward_text(held)
+        .__follow_open(|| None::<bool>)
+        .__follow_weight(|| 4.0f32)
+        .build();
+    assert_eq!(props.name.as_deref(), Some("Find"));
+    assert_eq!(props.text, None);
+    assert_eq!(props.open, None);
+    assert_eq!(props.weight, Some(4.0));
 }

@@ -386,3 +386,399 @@ fn a_forwarded_press_is_handed_over_whatever_it_holds() {
         .1;
     assert!(call.split_once(')').unwrap().0.ends_with("add"), "{code}");
 }
+
+fn position(code: &str, needle: &str) -> usize {
+    code.find(needle)
+        .unwrap_or_else(|| panic!("`{needle}` is emitted: {code}"))
+}
+
+#[test]
+fn a_shortcut_is_declared_once_the_box_is_a_control_and_follows_what_it_reads() {
+    let code = transpiled(
+        "box role:button keyboard_shortcut:(if $open { None } else { Some(Chord::ctrl('s')) }) on_press:(|| ())\n    text \"Save\"\n",
+    );
+    let control = position(&code, ".control(::telar::Role::Button)");
+    let shortcut = position(&code, ".keyboard_shortcut(");
+    assert!(
+        control < shortcut,
+        "a shortcut is kept only by a box already registered as a control: {code}"
+    );
+    assert!(code.contains("move || if open.get() {"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn a_shortcut_on_a_box_no_one_operates_is_a_build_error() {
+    for view in [
+        "box keyboard_shortcut:(chord.clone())\n    text \"x\"\n",
+        "col role:navigation keyboard_shortcut:(chord.clone())\n    text \"x\"\n",
+    ] {
+        let code = transpiled(view);
+        assert!(
+            code.contains("`keyboard_shortcut:` names the chord"),
+            "{view}: {code}"
+        );
+    }
+}
+
+#[test]
+fn a_shortcut_or_a_cursor_written_bare_is_a_build_error() {
+    let code = transpiled("box role:button keyboard_shortcut keyboard_cursor\n    text \"x\"\n");
+    assert!(
+        code.contains("`keyboard_shortcut:` needs the chord"),
+        "{code}"
+    );
+    assert!(code.contains("`keyboard_cursor:` needs the ring"), "{code}");
+}
+
+#[test]
+fn a_keyboard_cursor_makes_a_plain_row_a_styled_box_that_follows_what_it_reads() {
+    let code = transpiled("row keyboard_cursor:($open.then(focus_ring))\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::new("), "{code}");
+    assert!(
+        code.contains(
+            ".keyboard_cursor({ let open = open.clone(); move || open.get().then(focus_ring) })"
+        ),
+        "{code}"
+    );
+}
+
+#[test]
+fn a_box_with_a_reach_is_presented_and_one_without_stays_a_control() {
+    let code = transpiled(
+        "box role:button reached_by:reach toggled:$open busy:$open disabled:$open keyboard_shortcut:(chord.clone()) on_press:(|| ())\n    text \"B\"\n",
+    );
+    assert!(
+        code.contains(
+            "let __presented = match ::telar::IntoHandler::<fn()>::into_handler(reach) {"
+        ),
+        "{code}"
+    );
+    let presented = position(
+        &code,
+        "::core::option::Option::Some(__reach) => __presented.presented(::telar::Role::Button, move || __reach.run()),",
+    );
+    let control = position(
+        &code,
+        "::core::option::Option::None => __presented.control(::telar::Role::Button),",
+    );
+    let disabled = position(&code, ".disabled(");
+    assert!(disabled < presented, "{code}");
+    for state in [".toggled(", ".busy(", ".keyboard_shortcut("] {
+        let at = position(&code, state);
+        assert!(
+            presented < at && control < at,
+            "`{state}` is kept by the box however it was registered: {code}"
+        );
+    }
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn a_reach_written_in_place_is_a_closure_handed_over_as_one() {
+    let code = transpiled("box role:option reached_by:(|| open.set(true))\n    text \"x\"\n");
+    assert!(
+        code.contains("::telar::IntoHandler::<fn()>::into_handler(move || open.set(true))"),
+        "{code}"
+    );
+    assert!(
+        code.contains("__presented.presented(::telar::Role::Option, move || __reach.run())"),
+        "{code}"
+    );
+}
+
+#[test]
+fn a_described_box_with_a_reach_is_presented_or_stays_described() {
+    let code = transpiled("col role:tabpanel reached_by:reach\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::new("), "{code}");
+    assert!(
+        code.contains("__presented.presented(::telar::Role::TabPanel, move || __reach.run())"),
+        "{code}"
+    );
+    assert!(
+        code.contains("::core::option::Option::None => __presented.role(::telar::Role::TabPanel),"),
+        "{code}"
+    );
+}
+
+/// The two cases of a box whose role is worked out: what is built when the role is a control, then what is built when it is not.
+fn role_arms(code: &str) -> (&str, &str) {
+    code.split_once("false => {")
+        .expect("a box with a computed role is built for each case")
+}
+
+/// A box's role worked out from state is decided when the box is built: a control's role makes it a control and any other only describes it, so no attribute of a control is refused on it.
+#[test]
+fn a_box_role_given_as_an_expression_is_decided_when_the_box_is_built() {
+    let code = transpiled(
+        "box role:(props.filter.then_some(Role::Button)) toggled:props.selected busy:$loading keyboard_shortcut:(chord()) cursor:pointer\n    text \"x\"\n",
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(
+        code.contains("::telar::IntoRole::into_role(props.filter.then_some(Role::Button))"),
+        "{code}"
+    );
+    let (controlled, uncontrolled) = role_arms(&code);
+    assert!(controlled.contains("StyledContainer::"), "{code}");
+    assert!(
+        uncontrolled.contains("StyledContainer::"),
+        "a box is painted whatever its role: {code}"
+    );
+    for state in [".maybe_toggled(", ".busy(", ".keyboard_shortcut("] {
+        assert!(controlled.contains(state), "{state}: {code}");
+        assert!(!uncontrolled.contains(state), "{state}: {code}");
+    }
+    assert!(!code.contains(".control("), "{code}");
+}
+
+#[test]
+fn what_a_box_declares_to_paint_applies_whether_or_not_its_role_is_a_control() {
+    let code = transpiled(
+        "row role:(props.filter.then_some(Role::Button)) fill:#112233 radius:4 on_press:(|| ()) cursor:pointer hover_style(fill:#445566)\n    text \"x\"\n",
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+    let (controlled, uncontrolled) = role_arms(&code);
+    assert!(
+        uncontrolled.contains(".with_fill(Color::rgba(17.0"),
+        "its fill: {code}"
+    );
+    assert!(uncontrolled.contains(".with_radius("), "its corner: {code}");
+    assert!(uncontrolled.contains(".on_press("), "{code}");
+    assert!(
+        !uncontrolled.contains(".hover_style(") && !uncontrolled.contains(".cursor("),
+        "what answers the pointer is the control's: {code}"
+    );
+    assert!(controlled.contains(".with_fill(Color::rgba(17.0"), "{code}");
+    assert!(
+        controlled.contains(".hover_style(") && controlled.contains(".cursor("),
+        "{code}"
+    );
+}
+
+/// Only what a box declares to answer the pointer is a control's; what else it says is the box's whether or not its role is a control.
+#[test]
+fn what_is_not_the_pointer_s_applies_whether_or_not_the_role_is_a_control() {
+    let code = transpiled(
+        "col role:(props.filter.then_some(Role::Button)) valued:(value()) inert:$away disabled:$off consumes_keys:(keys()) on_key:(|_| true) on_focus:(|_| ()) keyboard_cursor:(ring()) input_opaque on_hover:(|_| ()) hit_outset:2\n    text \"x\"\n",
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+    let (controlled, uncontrolled) = role_arms(&code);
+    for call in [
+        ".valued(",
+        ".inert(",
+        ".disabled(",
+        ".consumes_keys(",
+        ".on_key(",
+        ".on_focus(",
+        ".keyboard_cursor(",
+        ".input_opaque()",
+    ] {
+        assert!(controlled.contains(call), "{call}: {code}");
+        assert!(uncontrolled.contains(call), "{call}: {code}");
+    }
+    for call in [".on_hover(", ".hit_outset("] {
+        assert!(controlled.contains(call), "{call}: {code}");
+        assert!(!uncontrolled.contains(call), "{call}: {code}");
+    }
+}
+
+#[test]
+fn a_box_with_nothing_to_paint_stays_a_plain_container_whatever_its_role() {
+    let code = transpiled("col role:(props.region.then_some(Role::Navigation))\n    text \"x\"\n");
+    assert!(!code.contains("compile_error!"), "{code}");
+    let (_, uncontrolled) = role_arms(&code);
+    assert!(uncontrolled.contains("Container::"), "{code}");
+    assert!(!uncontrolled.contains("StyledContainer::"), "{code}");
+    assert!(uncontrolled.contains(".maybe_described_role("), "{code}");
+}
+
+#[test]
+fn a_role_written_by_name_and_one_worked_out_share_one_attribute() {
+    let named = transpiled("box role:button\n    text \"x\"\n");
+    assert!(named.contains(".control(::telar::Role::Button)"), "{named}");
+    assert!(!named.contains("IntoRole"), "{named}");
+    let computed = transpiled("box role:(Role::Heading(level))\n    text \"x\"\n");
+    assert!(
+        computed.contains("IntoRole::into_role(Role::Heading(level))"),
+        "{computed}"
+    );
+    assert!(!computed.contains("compile_error!"), "{computed}");
+}
+
+#[test]
+fn a_control_attribute_still_needs_a_role_when_none_is_written() {
+    for attribute in ["toggled:on", "busy:$loading", "keyboard_shortcut:(chord())"] {
+        let code = transpiled(&format!("box {attribute}\n    text \"x\"\n"));
+        assert!(code.contains("compile_error!"), "{attribute}: {code}");
+    }
+}
+
+/// A role is worked out whatever its spelling: parentheses or none, spaces inside, a path.
+#[test]
+fn a_role_is_worked_out_by_what_the_value_spells_not_by_its_characters() {
+    for role in [
+        "(Role::Heading(level))",
+        "Role::Navigation",
+        "(maybe_role())",
+    ] {
+        let code = transpiled(&format!("col role:{role}\n    text \"x\"\n"));
+        assert!(code.contains("IntoRole::into_role("), "{role}: {code}");
+        assert!(!code.contains("compile_error!"), "{role}: {code}");
+    }
+}
+
+/// What the runtime makes a control or a link whatever the role turns out to be cannot be said with a role worked out.
+#[test]
+fn a_role_worked_out_cannot_be_combined_with_what_decides_the_box_without_it() {
+    for attribute in [
+        "to:anchor(\"top\")",
+        "reached_by:reach",
+        "input_transparent",
+    ] {
+        let code = transpiled(&format!(
+            "box role:(props.role()) {attribute}\n    text \"x\"\n"
+        ));
+        assert!(
+            code.contains(&format!(
+                "`role:` worked out when the box is built cannot be combined with `{}:`",
+                attribute.split(':').next().unwrap()
+            )),
+            "{attribute}: {code}"
+        );
+    }
+}
+
+/// A focus id and a tracked rect are written from the box as built in each case; only a control has an id to write.
+#[test]
+fn a_role_worked_out_writes_a_focus_id_from_the_control_and_a_rect_from_either() {
+    let code = transpiled(
+        "box role:(props.role()) focus_id:held track_rect:rect fill:#112233\n    text \"x\"\n",
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+    let (controlled, uncontrolled) = role_arms(&code);
+    assert!(controlled.contains("held.set(__focus_id);"), "{code}");
+    assert!(!uncontrolled.contains("held.set("), "{code}");
+    for arm in [controlled, uncontrolled] {
+        assert!(
+            arm.contains("track_layout(__built.layout_node())"),
+            "{code}"
+        );
+        assert!(arm.contains("box_item(__built)"), "{code}");
+    }
+}
+
+#[test]
+fn a_reach_with_a_role_worked_out_is_a_build_error() {
+    let code = transpiled("box role:(cell_role(at)) reached_by:reach\n    text \"x\"\n");
+    assert!(
+        code.contains(
+            "`role:` worked out when the box is built cannot be combined with `reached_by:`"
+        ),
+        "{code}"
+    );
+}
+
+#[test]
+fn a_reach_without_a_role_or_with_a_destination_is_a_build_error() {
+    let code = transpiled("box reached_by:reach on_press:(|| ())\n    text \"x\"\n");
+    assert!(
+        code.contains("`reached_by:` announces the box as an item"),
+        "{code}"
+    );
+    assert!(!code.contains(".presented("), "{code}");
+    let code = transpiled("box role:buton reached_by:reach on_press:(|| ())\n    text \"x\"\n");
+    assert!(code.contains("compile_error!"), "{code}");
+    assert!(!code.contains(".presented("), "{code}");
+    let code = transpiled("box role:link to:anchor(\"top\") reached_by:reach\n    text \"x\"\n");
+    assert!(
+        code.contains("`reached_by:` cannot be combined with `to:`"),
+        "{code}"
+    );
+    let code = transpiled("box role:button reached_by\n    text \"x\"\n");
+    assert!(code.contains("`reached_by:` needs the way"), "{code}");
+}
+
+#[test]
+fn a_focus_id_is_written_from_the_built_box_and_withdrawn_with_it() {
+    let code = transpiled("box role:button focus_id:held on_press:(|| ())\n    text \"x\"\n");
+    let built = position(&code, "let __built = StyledContainer::new(");
+    let read = position(&code, "let __focus_id = __built.focus_id();");
+    let written = position(&code, "held.set(__focus_id);");
+    assert!(built < read && read < written, "{code}");
+    assert!(
+        code.contains("on_cleanup(move || if held.peek() == __focus_id { held.set(None); });"),
+        "{code}"
+    );
+    assert!(
+        written < position(&code, "\n        __built\n"),
+        "the box is what the block yields: {code}"
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn a_presented_box_writes_the_focus_id_it_was_given() {
+    let code = transpiled("box role:treeitem reached_by:reach focus_id:held\n    text \"x\"\n");
+    let presented = position(&code, "let __presented = match");
+    let built = position(&code, "let __built = __presented");
+    let written = position(&code, "held.set(__focus_id);");
+    assert!(presented < built && built < written, "{code}");
+}
+
+#[test]
+fn a_focus_id_and_a_tracked_rect_read_the_same_built_box() {
+    let code = transpiled(
+        "box role:button focus_id:held track_rect:rect on_press:(|| ())\n    text \"x\"\n",
+    );
+    assert_eq!(code.matches("let __built = ").count(), 1, "{code}");
+    assert!(
+        code.contains("track_layout(__built.layout_node())"),
+        "{code}"
+    );
+    assert!(
+        code.contains("let __focus_id = __built.focus_id();"),
+        "{code}"
+    );
+}
+
+#[test]
+fn a_focus_id_the_box_cannot_have_or_one_read_with_a_dollar_is_a_build_error() {
+    for view in [
+        "box focus_id:held\n    text \"x\"\n",
+        "col role:navigation focus_id:held\n    text \"x\"\n",
+    ] {
+        let code = transpiled(view);
+        assert!(
+            code.contains("`focus_id:` writes the id the box holds focus by"),
+            "{view}: {code}"
+        );
+    }
+    let code = transpiled("box role:button focus_id:$open on_press:(|| ())\n    text \"x\"\n");
+    assert!(
+        code.contains("`focus_id` writes to the signal itself"),
+        "{code}"
+    );
+    for view in [
+        "box focus_style(fill:#ffffff) focus_id:held\n    text \"x\"\n",
+        "box to:anchor(\"top\") focus_id:held\n    text \"x\"\n",
+    ] {
+        let code = transpiled(view);
+        assert!(!code.contains("compile_error!"), "{view}: {code}");
+    }
+}
+
+/// A handle written bare is a state the box may not have been handed, decided when it is built, so `maybe_toggled` takes it; a `$` read is followed as it always was.
+#[test]
+fn a_bare_toggled_handle_is_a_state_the_box_may_lack() {
+    let code = transpiled("box role:button toggled:open on_press:(|| ())\n    text \"B\"\n");
+    assert!(
+        code.contains(".control(::telar::Role::Button).maybe_toggled(open)"),
+        "{code}"
+    );
+    let code = transpiled("box role:button toggled:$open on_press:(|| ())\n    text \"B\"\n");
+    assert!(
+        code.contains(".toggled({ let open = open.clone(); move || open.get() })"),
+        "{code}"
+    );
+    assert!(!code.contains("maybe_toggled"), "{code}");
+}

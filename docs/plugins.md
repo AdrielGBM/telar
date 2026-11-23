@@ -102,6 +102,11 @@ The tag is the function name, and its props type is that name in PascalCase plus
 `pill(PillProps::props()….build())`, so the two have to be spelled that way. Properties are `#[props(…)]` attributes on the fields: `default`, `into` (accepts anything
 convertible, which is how a plain string reaches a `Reactive<String>`) and `some` (stores an `Option`).
 
+An optional `some` prop, `#[props(some, into, default)] hint: Option<Reactive<String>>`, takes what it holds through its
+setter, `.hint("Saves the file")`, and an `Option` held already through `maybe_hint`, which leaves the prop as it was for
+`None`: `.maybe_hint(props.hint)`. A call in a `[view]` that names a value hands it either one, so `hint:hint` sets the
+prop when `hint` holds a `Reactive<String>` and leaves it unset when it holds a `None`.
+
 A callback prop holds a `Handler` named by what it is called with, `Handler<fn(bool)>`, and has a default: `#[props(some, default)]`
 on an `Option` of one, unset until a caller sets it, or `#[props(default = Handler::from(…))]`. Its setter takes a closure,
 whose argument types Rust reads from the handler, so `TagProps::props().on_toggle(|on| …)` needs no `on: bool`. A

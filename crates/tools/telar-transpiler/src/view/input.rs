@@ -125,7 +125,7 @@ impl ViewGen<'_> {
         if el.attributes.iter().any(|a| a.key == "autofocus") {
             tail.push_str(".autofocus()");
         }
-        // Published by the field itself, because the answer exists only once the widget does. Withdrawn with the field: an id outliving its widget would read as "still typing".
+        // Published by the field itself, because the answer exists only once the widget does.
         let held = el
             .attributes
             .iter()
@@ -142,11 +142,14 @@ impl ViewGen<'_> {
             Some(Ok(target)) => format!(
                 "{pad}let {var} = {{\n\
                  {pad}    let __field = Input::declaring({value_expr}, {layout_style}, {style})?{tail};\n\
-                 {pad}    let {target} = {target}.clone();\n\
-                 {pad}    {target}.set(Some(__field.focus_id()));\n\
-                 {pad}    on_cleanup(move || {target}.set(None));\n\
+                 {}\
                  {pad}    __field\n\
-                 {pad}}};"
+                 {pad}}};",
+                super::signals::publish_focus_id(
+                    &target,
+                    "Some(__field.focus_id())",
+                    &format!("{pad}    ")
+                )
             ),
         };
         ChildEmit::Simple { name: var, code }

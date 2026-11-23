@@ -419,16 +419,16 @@
 418	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-2555..2568	11045	`|| tab.set(0)`
-2739..2752	13112	`|| tab.set(1)`
-3455..3490	17496	`|x, y| { at_x.set(x); at_y.set(y) }`
-3514..3518	17891	`at_x`
-3535..3539	17911	`at_y`
-3920..3939	20571	`|x, _y| at_x.set(x)`
-3954..3999	20644	`|x, y| settled.set(format!("{x:.0}, {y:.0}"))`
-4032..4039	21027	`settled`
-4451..4470	23940	`|x, _y| at_x.set(x)`
-4889..4926	26775	`|_dx, dy| wheel.set(wheel.get() + dy)`
-4942..4981	26859	`|button| alt.set(format!("{button:?}"))`
-5145..5150	27267	`wheel`
-5219..5222	27810	`alt`
+2555..2568	11043	`|| tab.set(0)`
+2739..2752	13106	`|| tab.set(1)`
+3455..3490	17490	`|x, y| { at_x.set(x); at_y.set(y) }`
+3514..3518	17885	`at_x`
+3535..3539	17905	`at_y`
+3920..3939	20565	`|x, _y| at_x.set(x)`
+3954..3999	20638	`|x, y| settled.set(format!("{x:.0}, {y:.0}"))`
+4032..4039	21021	`settled`
+4451..4470	23934	`|x, _y| at_x.set(x)`
+4889..4926	26769	`|_dx, dy| wheel.set(wheel.get() + dy)`
+4942..4981	26853	`|button| alt.set(format!("{button:?}"))`
+5145..5150	27261	`wheel`
+5219..5222	27804	`alt`

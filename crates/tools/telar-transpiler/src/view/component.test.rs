@@ -130,3 +130,14 @@ fn a_worked_out_callback_reaches_the_prop_through_its_follow_setter() {
         out.rust_code
     );
 }
+
+const OPTIONAL: &str = "[logic]\npub struct Props {\n    #[props(some, into, default)]\n    pub hint: Option<Reactive<String>>,\n}\n\nlet shown: Option<Reactive<String>> = None;\n\n[view]\ncol\n    tooltip text:shown\n        text \"A\"\n    tooltip text:props.hint\n        text \"B\"\n";
+
+/// A name handed to an optional prop may hold the value or an `Option` of it, which the markup cannot tell apart either, so it goes through `__forward_` too, where the prop takes both.
+#[test]
+fn a_named_option_reaches_an_optional_prop_through_its_forward_setter() {
+    let out = transpiled(OPTIONAL);
+    for call in [".__forward_text(shown", ".__forward_text(props.hint"] {
+        assert!(out.rust_code.contains(call), "{call}:\n{}", out.rust_code);
+    }
+}

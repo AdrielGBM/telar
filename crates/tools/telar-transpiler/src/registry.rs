@@ -403,13 +403,25 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::num("drag_threshold")
         .doc("How far a press must travel before it is a drag rather than a click."),
     AttrSpec::keywords_or_expression("role", ROLE_VALUES).doc(
-        "What the box is, beyond a box: a region, a list, a heading. A role a person operates (`button`, `switch`, `checkbox`, `radio`, `tab`, `slider`…) also makes the box a control: a Tab stop with the theme's focus ring, pressed by Enter and Space the way `on_press` is by a tap. An expression yielding a `Role` (`role:(Role::Heading(level))`) only describes the box, so a control's role is written by name.",
+        "What the box is, beyond a box: a region, a list, a heading. A role a person operates (`button`, `switch`, `checkbox`, `radio`, `tab`, `slider`…) also makes the box a control: a Tab stop with the theme's focus ring, pressed by Enter and Space the way `on_press` is by a tap. A role worked out when the box is built is written as an expression yielding a `Role` or an `Option` of one (`role:(Role::Heading(level))`, `role:(props.filter.then_some(Role::Button))`): a role a person operates makes the box a control as its name would, any other describes it, and `None` leaves the box with no role and no control. What the box declares to answer the pointer (handlers other than `on_press`, state styles, `cursor:`, `hit_outset:`) and `toggled:`, `busy:`, `keyboard_shortcut:` and `focus_id:` apply only while it is a control; what it paints and lays out, `on_press:`, `on_key:`, `on_focus:`, `consumes_keys:`, `valued:`, `inert:`, `disabled:`, `keyboard_cursor:` and `input_opaque` apply either way. `to:`, `reached_by:` and `input_transparent` cannot be combined with it.",
     ),
     AttrSpec::free("toggled").doc(
-        "The on/off state of a control, re-read when what it reads changes: `toggled:$on`, a `bool` or a `Toggle` (`Off`, `On`, `Mixed`). Checked on `role:switch`/`checkbox`/`radio`, pressed on `role:button` (a toggle button), selected on `role:tab`.",
+        "The on/off state of a control, re-read when what it reads changes: `toggled:$on`, a `bool` or a `Toggle` (`Off`, `On`, `Mixed`). A handle written bare, `toggled:selected`, is a signal, a `Binding` or a reading the box follows, or an `Option` of one a component may not have been handed: `None` leaves the box with no on/off state, decided when it is built. Checked on `role:switch`/`checkbox`/`radio`, pressed on `role:button` (a toggle button), selected on `role:tab`.",
     ),
     AttrSpec::free("busy").doc(
         "Says a control is at work on what it was last asked while it reads true, re-read when what it reads changes: `busy:$saving` on a `role:button` showing a spinner. A reader hears it busy (`aria-busy` in a document), and it still holds focus; what it ignores meanwhile is its handler's to decide.",
+    ),
+    AttrSpec::free("keyboard_shortcut").doc(
+        "The chord that runs the control's command without the control, re-read when what it reads changes: an expression yielding an `Option<Chord>`, `None` while no chord runs it. A reader is told the keys in the form its platform takes (`aria-keyshortcuts` in a document); the name still carries the shortcut it shows. Needs a role a person operates, such as `role:button`.",
+    ),
+    AttrSpec::free("keyboard_cursor").doc(
+        "The ring drawn round the box while it reads `Some`, re-read when what it reads changes: an expression yielding an `Option<FocusRing>`, for the item a list, a tree or a toolbar moves its cursor over while focus stays with the owner. Drawn as a focused control's ring is; while the box itself shows focus, its focus ring is drawn instead.",
+    ),
+    AttrSpec::free("reached_by").doc(
+        "Makes the box an item its owner presents rather than a Tab stop of its own, when it holds a way to reach it: a closure, a `Handler` or an `Option<Handler>`, decided when the box is built. `Some` announces the box with its `role:` and runs the handler when a reader moves to it, which moves the owner's cursor there, while focus stays with the owner; `None` leaves the box what its role makes it, a control or a described box. `toggled:`, `busy:`, `disabled:` and `keyboard_shortcut:` apply either way. Needs `role:`, named rather than worked out.",
+    ),
+    AttrSpec::free("focus_id").doc(
+        "Writes the id the box holds focus by into a signal of `Option<FocusId>`, named bare (`focus_id:held`), each time the box is built, and withdraws it with the box: what a presented part, a tooltip or an owner's cursor names the box by. Needs a box that takes focus: a role a person operates, `reached_by:`, `to:` or `focus_style`.",
     ),
     AttrSpec::free("valued").doc(
         "The value the box carries for a reader, re-read when what it reads changes: an expression yielding an `Option` of a `NumericValue` or a `Value`, `None` while there is nothing to say. `valued:(NumericValue::new(0.0..=100.0, $done).ok())` on a `role:progressbar` says how far the bar has filled. Any box may carry one, a control or not.",

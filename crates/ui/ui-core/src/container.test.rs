@@ -322,3 +322,34 @@ fn a_box_s_ink_is_the_one_around_it_and_not_its_own() {
         .declaring(|| Declared::default().with_color(Color::rgb(1.0, 0.0, 0.0)));
     assert_eq!(text.get().ink, Color::rgb(1.0, 0.0, 0.0));
 }
+
+fn role_of_plain_box(role: impl crate::IntoRole) -> renderer_core::Role {
+    reset_layout_runtime();
+    let was = ui_tree::set_element_capture(true);
+    let view = Container::new(LayoutStyle::new(), vec![])
+        .unwrap()
+        .maybe_described_role(role)
+        .view();
+    ui_tree::set_element_capture(was);
+    match view {
+        RenderNode::Element { element, .. } => element.semantics.role.clone(),
+        _ => panic!("expected the box's element"),
+    }
+}
+
+/// A plain box is never a control: a role a person operates only describes it, and `None` leaves it as it was.
+#[test]
+fn a_plain_box_only_describes_the_role_it_is_handed() {
+    assert_eq!(
+        role_of_plain_box(Some(renderer_core::Role::Navigation)),
+        renderer_core::Role::Navigation
+    );
+    assert_eq!(
+        role_of_plain_box(renderer_core::Role::Button),
+        renderer_core::Role::Button
+    );
+    assert_eq!(
+        role_of_plain_box(None::<renderer_core::Role>),
+        renderer_core::Semantics::default().role
+    );
+}

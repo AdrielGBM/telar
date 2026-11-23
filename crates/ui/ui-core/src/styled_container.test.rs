@@ -2940,6 +2940,51 @@ fn a_placement_follows_what_it_reads() {
     assert_eq!(width_in_a_row(node), 120.0);
 }
 
+/// A state handed as an `Option` decides when the box is built whether it toggles at all: `None` says no on/off state, and `Some` is followed.
+#[test]
+fn a_box_handed_no_toggle_state_has_none_and_one_handed_a_state_follows_it() {
+    focus::clear();
+    let mut plain = laid_out_box()
+        .control(focus::Role::Button)
+        .maybe_toggled(None::<RwSignal<bool>>);
+    settle(&mut plain);
+    assert_eq!(semantics_of(&plain).toggled, None);
+
+    let on = reactive_core::signal(false);
+    let mut toggle = laid_out_box()
+        .control(focus::Role::Button)
+        .maybe_toggled(Some(on));
+    settle(&mut toggle);
+    assert_eq!(semantics_of(&toggle).toggled, Some(Toggle::Off));
+    on.set(true);
+    assert_eq!(semantics_of(&toggle).toggled, Some(Toggle::On));
+}
+
+/// A role handed as an `Option` decides when the box is built what it is: a role a person operates makes it a control, any other describes it, and `None` leaves it with no role and no Tab stop.
+#[test]
+fn a_box_handed_a_role_is_a_control_only_for_a_role_a_person_operates() {
+    focus::clear();
+    let mut none = laid_out_box().maybe_role(None::<renderer_core::Role>);
+    settle(&mut none);
+    assert_eq!(none.focus_id(), None);
+    assert_eq!(none.declared_role(), None);
+
+    let mut region = laid_out_box().maybe_role(Some(renderer_core::Role::Navigation));
+    settle(&mut region);
+    assert_eq!(region.focus_id(), None);
+    assert_eq!(
+        region.declared_role(),
+        Some(&renderer_core::Role::Navigation)
+    );
+
+    let mut button = laid_out_box()
+        .maybe_role(Some(focus::Role::Button))
+        .maybe_toggled(Some(reactive_core::signal(true)));
+    settle(&mut button);
+    assert!(button.focus_id().is_some());
+    assert_eq!(semantics_of(&button).toggled, Some(Toggle::On));
+}
+
 fn own_element(node: &RenderNode) -> std::sync::Arc<renderer_core::Element> {
     match node {
         RenderNode::Element { element, .. } => element.clone(),

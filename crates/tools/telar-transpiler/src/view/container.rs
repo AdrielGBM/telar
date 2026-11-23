@@ -59,6 +59,20 @@ fn role_of(el: &Element) -> Option<(&'static str, semantics_core::Role)> {
     ))
 }
 
+/// The expression `role:` is when it is one, rather than a name: what it yields, a role or an `Option` of one, decides when the box is built whether it is a control.
+fn computed_role(el: &Element, theme: ThemeAccess) -> Option<String> {
+    let attr = el.attributes.iter().find(|a| a.key == "role")?;
+    match crate::style::keyword_or_expression(
+        "role",
+        attr.value.text(),
+        crate::registry::ROLE_VALUES,
+        theme,
+    ) {
+        Ok(crate::style::Spelled::Expression(role)) => Some(role),
+        _ => None,
+    }
+}
+
 /// Whether the box answers the pointer through what it says: a handler, a state style, a cursor, a destination, or a role a person operates.
 pub(super) fn answers_pointer(el: &Element) -> bool {
     el.attributes
@@ -67,14 +81,37 @@ pub(super) fn answers_pointer(el: &Element) -> bool {
         || role_of(el).is_some_and(|(_, role)| role.is_control())
 }
 
-/// What a role cannot be said together with, as compile errors: a destination, which makes the box a link whatever else it claimed, and an on/off state on a role that has none to carry it in.
+/// What a role cannot be said together with, or what cannot be said without one, as compile errors: a destination, which makes the box a link whatever else it claimed, an on/off state on a role that has none to carry it in, a control's state or shortcut on a box no one operates, a presented item without the role it is announced with, and a focus id on a box that never takes focus.
 fn role_contradictions(
     el: &Element,
     role: Option<(&'static str, semantics_core::Role)>,
+    computed: bool,
 ) -> Vec<String> {
     let has = |key: &str| el.attributes.iter().any(|a| a.key == key);
     let role = role.map(|(_, role)| role);
     let mut errors = Vec::new();
+    if computed {
+        for (key, why) in [
+            (
+                "to",
+                "a box with a destination is a link whatever the role says",
+            ),
+            (
+                "reached_by",
+                "a presented item is announced with a role known when the box is built: name it",
+            ),
+            (
+                "input_transparent",
+                "the role may be one a person operates, which answers the pointer and claims its rect",
+            ),
+        ] {
+            if has(key) {
+                errors.push(format!(
+                    "`role:` worked out when the box is built cannot be combined with `{key}:`: {why}"
+                ));
+            }
+        }
+    }
     if let Some(role) = &role
         && role.is_control()
         && role.link().is_none()
@@ -85,19 +122,68 @@ fn role_contradictions(
             role.as_str()
         ));
     }
-    if has("toggled") && role.as_ref().and_then(|role| role.toggle_kind()).is_none() {
+    if has("toggled") && !computed && role.as_ref().and_then(|role| role.toggle_kind()).is_none() {
         errors.push(
             "`toggled:` needs a role with an on/off state: `role:switch`, `role:checkbox` or `role:radio` (checked), `role:button` (pressed) or `role:tab` (selected)"
                 .to_string(),
         );
     }
-    if has("busy") && !role.as_ref().is_some_and(|role| role.is_control()) {
+    if has("busy") && !computed && !role.as_ref().is_some_and(|role| role.is_control()) {
         errors.push(
             "`busy:` says a control is at work on what it was last asked: it needs a role a person operates, such as `role:button`"
                 .to_string(),
         );
     }
+    if has("keyboard_shortcut") && !computed && !role.as_ref().is_some_and(|role| role.is_control())
+    {
+        errors.push(
+            "`keyboard_shortcut:` names the chord that runs a control's command: it needs a role a person operates, such as `role:button`"
+                .to_string(),
+        );
+    }
+    if has("reached_by") && !has("role") {
+        errors.push(
+            "`reached_by:` announces the box as an item its owner's cursor reaches: it needs the `role:` it is announced with"
+                .to_string(),
+        );
+    }
+    if has("reached_by") && has("to") {
+        errors.push(
+            "`reached_by:` cannot be combined with `to:`: a box with a destination is a link, a Tab stop of its own"
+                .to_string(),
+        );
+    }
+    if has("focus_id")
+        && !computed
+        && !role.as_ref().is_some_and(|role| role.is_control())
+        && !["reached_by", "to", "focus_style"].into_iter().any(has)
+    {
+        errors.push(
+            "`focus_id:` writes the id the box holds focus by: it needs a box that takes focus, through a role a person operates, `reached_by:`, `to:` or `focus_style`"
+                .to_string(),
+        );
+    }
     errors
+}
+
+/// The signal `focus_id:` writes the box's focus id into, `None` without one; written with `$` it would read the signal rather than name it, which is a build error.
+fn focus_id_target(el: &Element, errors: &mut Vec<String>) -> Option<String> {
+    let attr = el.attributes.iter().find(|a| a.key == "focus_id")?;
+    if attr.value.is_flag() {
+        errors.push(
+            "`focus_id:` needs the signal it writes the id into, named bare: `focus_id:held`"
+                .to_string(),
+        );
+        return None;
+    }
+    match super::signals::written_handle("focus_id", attr.value.text()) {
+        Ok(target) if target.is_empty() => None,
+        Ok(target) => Some(target),
+        Err(message) => {
+            errors.push(message);
+            None
+        }
+    }
 }
 
 /// The string an `external("…")` destination is written with, when it is a plain literal.
@@ -233,27 +319,46 @@ impl ViewGen<'_> {
             );
         }
         let role = role_of(el);
-        errors.extend(role_contradictions(el, role.clone()));
+        let computed = computed_role(el, self.theme_access);
+        errors.extend(role_contradictions(el, role.clone(), computed.is_some()));
         let operated = role.as_ref().is_some_and(|(_, role)| role.is_control());
         // A described role is emitted on a plain `Container` too, so calling a `col` the navigation does not turn it into a styled box.
-        let role_call = match role {
-            Some((variant, _)) if operated => format!(".control(::telar::Role::{variant})"),
-            Some((variant, _)) => format!(".role(::telar::Role::{variant})"),
-            None => match el.attributes.iter().find(|a| a.key == "role").map(|a| {
-                crate::style::keyword_or_expression(
-                    "role",
-                    a.value.text(),
-                    crate::registry::ROLE_VALUES,
-                    self.theme_access,
-                )
-            }) {
-                Some(Ok(crate::style::Spelled::Expression(role))) => format!(".role({role})"),
-                _ => String::new(),
-            },
+        let (role_value, role_call) = match role {
+            Some((variant, _)) => {
+                let value = format!("::telar::Role::{variant}");
+                let call = match operated {
+                    true => format!(".control({value})"),
+                    false => format!(".role({value})"),
+                };
+                (value, call)
+            }
+            None => (String::new(), String::new()),
         };
-        let toggled = self.predicate_call(el, "toggled");
+        // A missing or misspelled role is a build error of its own, and leaves nothing to present the box as.
+        let reach = self
+            .reach_handler(el, &mut errors)
+            .filter(|_| !role_value.is_empty());
+        let toggled = self.toggled_call(el);
         let busy = self.predicate_call(el, "busy");
-        let valued = self.value_call(el, &mut errors);
+        let keyboard_shortcut = self.reading_call(
+            el,
+            "keyboard_shortcut",
+            "the chord to read: an expression yielding an `Option<Chord>`",
+            &mut errors,
+        );
+        let keyboard_cursor = self.reading_call(
+            el,
+            "keyboard_cursor",
+            "the ring to read: an expression yielding an `Option<FocusRing>`",
+            &mut errors,
+        );
+        let valued = self.reading_call(
+            el,
+            "valued",
+            "the value to read: an expression yielding an `Option` of a `NumericValue` or a `Value`",
+            &mut errors,
+        );
+        let focus_target = focus_id_target(el, &mut errors);
         let hit_outset = self.hit_outset_call(el, &mut errors);
         let holds_stroke = el
             .attributes
@@ -287,14 +392,18 @@ impl ViewGen<'_> {
         // What the container says about the text below it: `col font_size:11` draws no text, it names the size everything under it starts from.
         let declaring = self.declaring_call(attrs, &transitions, &mut hoists);
 
-        // Any of these forces the StyledContainer upgrade. `on_press` is excluded because a plain Container answers it in either form, and `operated` is a role only a StyledContainer can make a control.
+        // `on_press` is excluded because a plain Container answers it in either form; `operated`, a role worked out and `reach` make a control or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{disabled}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{disabled}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}"
         );
+        let painted =
+            always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
         let pieces = if always_style
             || has_paint(attrs)
             || !styling.is_empty()
             || operated
+            || computed.is_some()
+            || reach.is_some()
             || surface.is_some()
         {
             Some(self.rect_style_pieces(attrs, &transitions, &mut hoists, surface))
@@ -326,14 +435,18 @@ impl ViewGen<'_> {
             "new"
         };
         emit_transition_prelude(&mut code, &inner_pad, &errors, &hoists);
-        // `track_rect:sig` needs the node, which exists only once the widget is built, so its effect is emitted after the constructor.
-        let track = self.track_rect_tail(el, &inner_pad);
-        let bind = if track.is_empty() {
-            ""
-        } else {
-            "let __tracked = "
+        // `track_rect:sig` and `focus_id:sig` need the built widget, so what they write is emitted after the constructor.
+        let rect_tail = self.track_rect_tail(el, &inner_pad);
+        let focus_tail = focus_target
+            .map(|target| {
+                super::signals::publish_focus_id(&target, "__built.focus_id()", &inner_pad)
+            })
+            .unwrap_or_default();
+        let tail = format!("{rect_tail}{focus_tail}");
+        let (bind, terminator) = match tail.is_empty() {
+            true => ("", ""),
+            false => ("let __built = ", ";"),
         };
-        let terminator = if track.is_empty() { "" } else { ";" };
         if reads_text {
             let _ = writeln!(
                 code,
@@ -343,10 +456,70 @@ impl ViewGen<'_> {
         }
         match pieces {
             Some((closure, layer_calls)) => {
-                let _ = writeln!(
-                    code,
-                    "{inner_pad}{bind}StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{disabled}{on_press}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{role_call}{toggled}{busy}{valued}{to}{current}{styled_by}{declaring}{terminator}"
+                let built = format!(
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{disabled}{on_press}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
                 );
+                let states = format!(
+                    "{toggled}{busy}{keyboard_shortcut}{valued}{to}{current}{styled_by}{declaring}"
+                );
+                match reach {
+                    None if let Some(computed_role) = &computed => {
+                        let kept = format!(
+                            "{keyboard_cursor}{disabled}{on_key}{on_focus}{input}{inert}{consumes_keys}"
+                        );
+                        let styled_kept = [
+                            &keyboard_cursor,
+                            &disabled,
+                            &on_key,
+                            &on_focus,
+                            &input,
+                            &inert,
+                            &consumes_keys,
+                            &holds_stroke,
+                        ]
+                        .iter()
+                        .any(|call| !call.is_empty());
+                        let uncontrolled = match painted || styled_kept {
+                            true => format!(
+                                "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{transform_call}{kept}{holds_stroke}{on_press}.maybe_role(__role)"
+                            ),
+                            false => format!(
+                                "Container::{ctor}({style}, {children})?{on_press}.maybe_described_role(__role)"
+                            ),
+                        };
+                        let _ = writeln!(
+                            code,
+                            "{inner_pad}let __role = ::telar::IntoRole::into_role({computed_role});\n\
+                             {inner_pad}match __role.as_ref().is_some_and(|__role| __role.is_control()) {{\n\
+                             {inner_pad}    true => {{\n\
+                             {inner_pad}        let __built = {built}.maybe_role(__role){states};\n\
+                             {tail}{inner_pad}        box_item(__built)\n\
+                             {inner_pad}    }}\n\
+                             {inner_pad}    false => {{\n\
+                             {inner_pad}        let __built = {uncontrolled}{valued}{styled_by}{declaring};\n\
+                             {rect_tail}{inner_pad}        box_item(__built)\n\
+                             {inner_pad}    }}\n\
+                             {inner_pad}}}"
+                        );
+                    }
+                    None => {
+                        let _ = writeln!(
+                            code,
+                            "{inner_pad}{bind}{built}{role_call}{states}{terminator}"
+                        );
+                    }
+                    Some(reach) => {
+                        let _ = writeln!(
+                            code,
+                            "{inner_pad}let __presented = {built};\n\
+                             {inner_pad}let __presented = match {reach} {{\n\
+                             {inner_pad}    ::core::option::Option::Some(__reach) => __presented.presented({role_value}, move || __reach.run()),\n\
+                             {inner_pad}    ::core::option::Option::None => __presented{role_call},\n\
+                             {inner_pad}}};\n\
+                             {inner_pad}{bind}__presented{states}{terminator}"
+                        );
+                    }
+                }
             }
             None => {
                 let _ = writeln!(
@@ -355,7 +528,9 @@ impl ViewGen<'_> {
                 );
             }
         }
-        code.push_str(&track);
+        if !tail.is_empty() && computed.is_none() {
+            let _ = writeln!(code, "{tail}{inner_pad}__built");
+        }
 
         let _ = write!(code, "{pad}}};");
         ChildEmit::Simple { name: var, code }
@@ -445,6 +620,28 @@ impl ViewGen<'_> {
         )
     }
 
+    /// `toggled:` as the reading `predicate_call` makes of it, or, for a handle written bare (`toggled:selected`, `toggled:props.selected`), as `.maybe_toggled(…)`, whose `IntoToggled` argument takes a signal or a reading the box follows, or an `Option` of one whose `None` leaves the box with no on/off state, decided when it is built.
+    fn toggled_call(&self, el: &Element) -> String {
+        let handle = el
+            .attributes
+            .iter()
+            .find(|a| a.key == "toggled")
+            .filter(|attr| !attr.value.is_flag() && !attr.value.text().contains('$'))
+            .and_then(|attr| {
+                let text = attr.value.text().trim();
+                let (offset, inner) = match super::redundant_parens(text) {
+                    Some(inner) => (1, inner),
+                    None => (0, text),
+                };
+                let marker = expr_marker(attr.value_start + offset, inner.len());
+                self.by_value(inner, format!("{marker}{inner}"))
+            });
+        match handle {
+            Some(handle) => format!(".maybe_toggled({handle})"),
+            None => self.predicate_call(el, "toggled"),
+        }
+    }
+
     fn predicate_call(&self, el: &Element, key: &str) -> String {
         let Some(attr) = el.attributes.iter().find(|a| a.key == key) else {
             return String::new();
@@ -461,25 +658,47 @@ impl ViewGen<'_> {
         )
     }
 
-    /// `valued:` as `.valued(move || …)`: a closure, so a reading built from `$state` follows it. Written bare it reads nothing, which is a build error.
-    fn value_call(&self, el: &Element, errors: &mut Vec<String>) -> String {
-        let Some(attr) = el.attributes.iter().find(|a| a.key == "valued") else {
+    /// `key:` as `.key(move || …)`, for `valued:`, `keyboard_shortcut:` and `keyboard_cursor:`: a closure, so a reading built from `$state` follows it. Written bare it reads nothing, which is a build error saying what it `needs`.
+    fn reading_call(
+        &self,
+        el: &Element,
+        key: &str,
+        needs: &str,
+        errors: &mut Vec<String>,
+    ) -> String {
+        let Some(attr) = el.attributes.iter().find(|a| a.key == key) else {
             return String::new();
         };
         if attr.value.is_flag() {
-            errors.push(
-                "`valued:` needs the value to read: an expression yielding an `Option` of a `NumericValue` or a `Value`"
-                    .to_string(),
-            );
+            errors.push(format!("`{key}:` needs {needs}"));
             return String::new();
         }
         let value = attr.value.text().trim();
         let value = super::redundant_parens(value).unwrap_or(value);
         let read = substitute_reads(value, self.theme_access);
         format!(
-            ".valued({})",
+            ".{key}({})",
             self.owning(&[value], &format!("move || {read}"))
         )
+    }
+
+    /// The `Option<Handler>` a `reached_by:` hands over, through `IntoHandler` as an event is: a closure written in place, a `Handler`, or an `Option` of one a caller may have left unset. `None` without the attribute.
+    fn reach_handler(&self, el: &Element, errors: &mut Vec<String>) -> Option<String> {
+        let attr = el.attributes.iter().find(|a| a.key == "reached_by")?;
+        if attr.value.is_flag() {
+            errors.push(
+                "`reached_by:` needs the way its owner reaches the box: a closure, a `Handler` or an `Option<Handler>`"
+                    .to_string(),
+            );
+            return None;
+        }
+        let reach = match attr.value.is_closure() {
+            true => self.emit_closure_value(attr),
+            false => self.forwarded_handler(attr),
+        };
+        Some(format!(
+            "::telar::IntoHandler::<fn()>::into_handler({reach})"
+        ))
     }
 
     /// `to:` as `.to(move || …)`: a closure, so a destination built from `$state` follows it. An `external("…")` literal the URI policy refuses is a build error here rather than a link that goes nowhere.
@@ -558,7 +777,7 @@ impl ViewGen<'_> {
             Err(message) => return format!("{pad}compile_error!({message:?});\n"),
         };
         format!(
-            "{pad}let __rect = track_layout(__tracked.layout_node()).expect(\"a container registers its rect\");\n\
+            "{pad}let __rect = track_layout(__built.layout_node()).expect(\"a container registers its rect\");\n\
              {pad}let {target} = {target}.clone();\n\
              {pad}effect(move || {{\n\
              {pad}    let __now = __rect.get();\n\
@@ -568,8 +787,7 @@ impl ViewGen<'_> {
              {pad}    if {target}.peek() != __now {{\n\
              {pad}        {target}.set(__now);\n\
              {pad}    }}\n\
-             {pad}}});\n\
-             {pad}__tracked\n"
+             {pad}}});\n"
         )
     }
 

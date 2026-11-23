@@ -2168,17 +2168,6 @@ fn a_text_refuses_a_role_that_is_not_a_heading() {
     assert!(code.contains("is not a value of `role`"), "{code}");
 }
 
-/// A box's role worked out from state only describes the box: a control's role is written by name, where the build can check what goes with it.
-#[test]
-fn a_box_role_given_as_an_expression_describes_the_box() {
-    let src = "[logic]\nlet level = HeadingLevel::Two;\n[view]\ncol role:(Role::Heading(level))\n    text \"x\"\n";
-    let code = crate::transpile_source(src, "demo", None, None)
-        .unwrap()
-        .rust_code;
-    assert!(code.contains(".role(Role::Heading(level))"), "{code}");
-    assert!(!code.contains(".control("), "{code}");
-}
-
 /// A length's number may be worked out: written before the unit in parentheses, it means what the literal there would.
 #[test]
 fn a_text_length_takes_a_worked_out_number_before_its_unit() {

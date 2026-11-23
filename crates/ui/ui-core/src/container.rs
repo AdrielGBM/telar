@@ -108,6 +108,14 @@ impl Container {
         self
     }
 
+    /// [`role`](Self::role) for a role worked out when the box is built: `None` leaves the box with no role. It only describes, whatever the role: a plain box is never a control, which is what [`StyledContainer::maybe_role`](crate::StyledContainer::maybe_role) makes of a role a person operates. See [`IntoRole`](crate::IntoRole).
+    pub fn maybe_described_role(mut self, role: impl crate::IntoRole) -> Self {
+        if let Some(role) = role.into_role() {
+            self.role = Some(role);
+        }
+        self
+    }
+
     /// Make the container itself pressable. The callback fires on a tap (release, not press) inside it; a child widget that handles the press wins, and a scroll gesture started on it does not fire it.
     pub fn on_press(self, on_press: impl Into<Handler>) -> Self {
         self.maybe_on_press(Some(on_press.into()))

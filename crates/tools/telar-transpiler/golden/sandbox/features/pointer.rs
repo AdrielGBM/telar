@@ -147,8 +147,8 @@ pub fn pointer(props: PointerProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().ink) },
                                                 )?
                                             };
-                                            let __tracked = StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(16.0).padding_vertical(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_5])?.on_press({ let tab = tab.clone(); move || tab.set(0) }).cursor(Cursor::Pointer);
-                                            let __rect = track_layout(__tracked.layout_node()).expect("a container registers its rect");
+                                            let __built = StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(16.0).padding_vertical(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_5])?.on_press({ let tab = tab.clone(); move || tab.set(0) }).cursor(Cursor::Pointer);
+                                            let __rect = track_layout(__built.layout_node()).expect("a container registers its rect");
                                             let handle = handle.clone();
                                             effect(move || {
                                                 let __now = __rect.get();
@@ -159,7 +159,7 @@ pub fn pointer(props: PointerProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                                     handle.set(__now);
                                                 }
                                             });
-                                            __tracked
+                                            __built
                                         };
                                         let __sbox_6 = {
                                             let __text_6 = {

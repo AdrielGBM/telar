@@ -73,6 +73,54 @@ pub fn style_follows(node: NodeId, style: impl Fn() -> LayoutStyle + 'static) {
     });
 }
 
+/// What markup hands `role:` when it is an expression, `role:(Role::Heading(level))` or `role:(props.filter.then_some(Role::Button))`: a role, or an `Option` of one whose `None` leaves the box with no role at all, for [`StyledContainer::maybe_role`].
+pub trait IntoRole {
+    /// The role to give, `None` for a box with none.
+    fn into_role(self) -> Option<renderer_core::Role>;
+}
+
+impl IntoRole for renderer_core::Role {
+    fn into_role(self) -> Option<renderer_core::Role> {
+        Some(self)
+    }
+}
+
+impl IntoRole for Option<renderer_core::Role> {
+    fn into_role(self) -> Option<renderer_core::Role> {
+        self
+    }
+}
+
+/// What markup hands `toggled:` as a handle written bare, `toggled:selected`: a state a component may or may not have been handed, decided by the value's type as an event's handler is. A signal, a binding or a reading is the state, and `None` is no state at all, for [`StyledContainer::maybe_toggled`].
+pub trait IntoToggled {
+    /// The state to follow, `None` for a box with no on/off state.
+    fn into_toggled(self) -> Option<Reactive<bool>>;
+}
+
+impl IntoToggled for RwSignal<bool> {
+    fn into_toggled(self) -> Option<Reactive<bool>> {
+        Some(self.into_reading())
+    }
+}
+
+impl IntoToggled for reactive_core::Binding<bool> {
+    fn into_toggled(self) -> Option<Reactive<bool>> {
+        Some(self.into_reading())
+    }
+}
+
+impl IntoToggled for Reactive<bool> {
+    fn into_toggled(self) -> Option<Reactive<bool>> {
+        Some(self)
+    }
+}
+
+impl<T: IntoToggled> IntoToggled for Option<T> {
+    fn into_toggled(self) -> Option<Reactive<bool>> {
+        self.and_then(IntoToggled::into_toggled)
+    }
+}
+
 /// Lays `place` over the style `node` declares, now, whenever the node declares another, and whenever what `place` reads changes: how a caller sizes and positions an item it places (`width:`, `grow:`, `self:` on a component call), over what the item says about itself, the caller's winning.
 pub fn place_item(node: NodeId, place: impl Fn(LayoutStyle) -> LayoutStyle + 'static) {
     let place: std::rc::Rc<dyn Fn(LayoutStyle) -> LayoutStyle> = std::rc::Rc::new(place);
@@ -713,6 +761,15 @@ impl StyledContainer {
         self
     }
 
+    /// [`control`](Self::control) or [`role`](Self::role), by what the role is, for a role the caller works out when the box is built: a role a person operates makes the box a control, any other describes it, and `None` leaves the box with no role, so a box that is a control only for some callers is written once. See [`IntoRole`].
+    pub fn maybe_role(self, role: impl IntoRole) -> Self {
+        match role.into_role() {
+            Some(role) if role.is_control() => self.control(role),
+            Some(role) => self.role(role),
+            None => self,
+        }
+    }
+
     /// The role given by [`role`](Self::role), [`control`](Self::control) or [`presented`](Self::presented); `None` while the box has none and its role is still derived from what it answers.
     pub fn declared_role(&self) -> Option<&renderer_core::Role> {
         self.role.as_ref()
@@ -754,6 +811,14 @@ impl StyledContainer {
             focus::set_toggled(id, state);
         }
         self
+    }
+
+    /// [`toggled`](Self::toggled) for a state the caller may not have, decided when the box is built: `Some` is followed as `toggled` follows it, and `None` leaves the box with no on/off state at all, so a control that toggles only when handed a state is written once. See [`IntoToggled`].
+    pub fn maybe_toggled(self, state: impl IntoToggled) -> Self {
+        match state.into_toggled() {
+            Some(state) => self.toggled(move || state.get()),
+            None => self,
+        }
     }
 
     /// Declares the value this box carries, so a reader says where a slider stands, what a field holds or how far a bar has filled, and not only that it is one: a [`NumericValue`](platform_core::NumericValue) or a [`Value`]. The counterpart of [`toggled`](Self::toggled) for a box whose state is a value.

@@ -57,3 +57,63 @@ fn a_derivation_is_itself_a_source() {
     source.set(4);
     assert_eq!(twice.get(), 10);
 }
+
+#[derive(Clone, Default, PartialEq)]
+struct Settings {
+    grid: bool,
+    contrast: Option<bool>,
+}
+
+/// A field bound out of a signal reads as the field does now and writes into the signal, so whatever reads the signal runs again.
+#[test]
+fn a_bound_field_reads_the_field_and_writes_the_source() {
+    reset_runtime();
+    let settings = signal(Settings::default());
+    let grid = settings.bind(|s| s.grid, |s, on| s.grid = on);
+    assert!(!grid.get());
+    settings.update(|s| s.grid = true);
+    assert!(grid.get(), "the read follows the field");
+    grid.set(false);
+    assert!(!settings.get().grid, "the write lands in the source");
+}
+
+/// Something that read a binding runs again when the source moves, from the binding or from anywhere else.
+#[test]
+fn what_reads_a_binding_runs_again_when_its_source_moves() {
+    reset_runtime();
+    let settings = signal(Settings::default());
+    let grid = settings.bind(|s| s.grid, |s, on| s.grid = on);
+    let seen = derive(grid.clone(), |on| on);
+    assert!(!seen.get());
+    grid.set(true);
+    assert!(seen.get(), "a write through the binding");
+    settings.update(|s| s.grid = false);
+    assert!(!seen.get(), "a write to the source");
+}
+
+/// A binding may map: an `Option<bool>` that is on only as `Some(true)` reads and writes as a plain flag.
+#[test]
+fn a_binding_may_map_the_part_it_binds() {
+    reset_runtime();
+    let settings = signal(Settings::default());
+    let contrast = settings.bind(
+        |s| s.contrast == Some(true),
+        |s, on| s.contrast = on.then_some(true),
+    );
+    contrast.set(true);
+    assert_eq!(settings.get().contrast, Some(true));
+    contrast.set(false);
+    assert_eq!(settings.get().contrast, None);
+    assert!(!contrast.get());
+}
+
+/// A signal is a binding of the whole of itself.
+#[test]
+fn a_signal_binds_as_itself() {
+    reset_runtime();
+    let on = signal(false);
+    let bound = Binding::from(on);
+    bound.set(true);
+    assert!(on.get());
+    assert!(bound.peek());
+}

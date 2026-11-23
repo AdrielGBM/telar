@@ -33,7 +33,7 @@ pub use runtime::{
     set_panic_catch, set_surface_enter_hook, with_context, with_current_surface, with_owner,
 };
 pub use signal::{ReadSignal, RwSignal, signal};
-pub use source::{Source, derive, derive_pair};
+pub use source::{Binding, Source, derive, derive_pair};
 pub use surface_scoped::SurfaceScoped;
 pub use task::{
     Emitter, Task, cancel_tasks_for, drain_tasks, reset_tasks, set_task_waker, spawn_stream,
