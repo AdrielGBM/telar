@@ -12,7 +12,6 @@ element group
               matrix 1,0,0,1,243,284
                 element tablist
                   element tab
-                    rect 0,0 87x32 radius=10
                     element group
                       matrix 1,0,0,1,12,0
                         text 0,8 63x16.8 "Overview" size=14 family=sans-serif weight=400 color=#171a2eb3 lang=en
@@ -20,7 +19,6 @@ element group
                     end
                   end
                   element tab
-                    rect 91,0 73x32 radius=10
                     element group
                       matrix 1,0,0,1,103,0
                         text 0,8 49.61x16.8 "Activity" size=14 family=sans-serif weight=400 color=#171a2eb3 lang=en
@@ -36,7 +34,6 @@ element group
                     end
                   end
                   element tab
-                    rect 250,0 64x32 radius=10
                     element group
                       matrix 1,0,0,1,262,0
                         text 0,8 40x16.8 "Billing" size=14 family=sans-serif weight=400 color=#171a2eb3 lang=en

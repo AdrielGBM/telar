@@ -2,8 +2,9 @@ use super::*;
 use crate::culling;
 use crate::dirty_scenarios::{self, Plan, Scenario};
 use crate::{
-    BlendMode, Border, BorderRadius, Color, Element, ElementId, FontMetrics, Gradient, ImageData,
-    ImageFill, Paint, Raster, RectStyle, Semantics, Shadow, ShapeStyle, TextStyle,
+    BackdropBlur, BlendMode, Border, BorderRadius, Color, Element, ElementId, FontMetrics,
+    Gradient, ImageData, ImageFill, Paint, Raster, RectStyle, Semantics, Shadow, ShapeStyle,
+    TextStyle,
 };
 use geometry_core::{Point, Rect, Transform};
 use std::sync::Arc;
@@ -47,13 +48,17 @@ fn translate(x: f32, y: f32) -> DrawCommand {
     }
 }
 
-fn layer(opacity: f32, backdrop_blur: f32) -> DrawCommand {
+fn layer(opacity: f32, backdrop_blur: Option<BackdropBlur>) -> DrawCommand {
     DrawCommand::PushLayer {
         opacity,
         backdrop_blur,
         blend: BlendMode::Normal,
         mask: crate::LayerMask::None,
     }
+}
+
+fn blur(radius: f32, area: Rect) -> Option<BackdropBlur> {
+    Some(BackdropBlur { radius, area })
 }
 
 fn visual_rect(cmd: &DrawCommand, matrix: Transform) -> Option<Rect> {
@@ -64,7 +69,7 @@ fn change(new: &[DrawCommand], old: &[DrawCommand]) -> FrameChange {
     FrameDiff::default().compare(new, old, visual_rect)
 }
 
-fn dirty(new: &[DrawCommand], old: &[DrawCommand]) -> Option<DirtyRects> {
+fn dirty(new: &[DrawCommand], old: &[DrawCommand]) -> DirtyRects {
     change(new, old).damage
 }
 
@@ -114,7 +119,7 @@ fn assert_planned(scenario: &Scenario, change: &FrameChange) {
     match &scenario.plan {
         Plan::Damage(rects) => {
             assert!(change.scroll.is_none(), "{name}: nothing scrolled");
-            let damage = change.damage.as_deref().expect("a bounded change");
+            let damage = &change.damage;
             assert_same_rects(damage, rects, name);
         }
         Plan::Scroll {
@@ -136,10 +141,7 @@ fn assert_planned(scenario: &Scenario, change: &FrameChange) {
 }
 
 fn assert_same_change(a: &FrameChange, b: &FrameChange, what: &str) {
-    match (&a.damage, &b.damage) {
-        (Some(a), Some(b)) => assert_same_rects(a, b, what),
-        (a, b) => assert_eq!(a.is_none(), b.is_none(), "{what}"),
-    }
+    assert_same_rects(&a.damage, &b.damage, what);
     match (&a.scroll, &b.scroll) {
         (Some(a), Some(b)) => {
             assert_eq!(a.scroll_clip, b.scroll_clip, "{what}");
@@ -200,14 +202,14 @@ fn an_unchanged_fill_and_blend_dirty_nothing() {
     let frame = vec![
         DrawCommand::PushLayer {
             opacity: 1.0,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend: BlendMode::Multiply,
             mask: crate::LayerMask::None,
         },
         tiled,
         DrawCommand::PopLayer,
     ];
-    let damage = dirty(&frame, &frame.clone()).expect("bounded");
+    let damage = dirty(&frame, &frame.clone());
     assert!(damage.is_empty(), "nothing changed, got {damage:?}");
 }
 
@@ -282,12 +284,18 @@ fn one_frame_diff_compares_frame_after_frame_like_a_fresh_one() {
 
 #[test]
 fn an_animating_layer_in_a_4k_frame_never_dirties_more_than_its_bounds_and_blur() {
-    let frame = |opacity: f32, backdrop_blur: f32| {
+    let frame = |opacity: f32, backdrop_blur: Option<f32>| {
         let mut commands = vec![
             open(1),
             rect_cmd(0.0, 0.0, 3840.0, 2160.0),
             open(2),
-            layer(opacity, backdrop_blur),
+            layer(
+                opacity,
+                backdrop_blur.map(|radius| BackdropBlur {
+                    radius,
+                    area: Rect::new(1900.0, 1060.0, 40.0, 40.0),
+                }),
+            ),
             rect_cmd(1900.0, 1060.0, 40.0, 40.0),
             DrawCommand::PopLayer,
             close(),
@@ -305,14 +313,11 @@ fn an_animating_layer_in_a_4k_frame_never_dirties_more_than_its_bounds_and_blur(
         40.0 + margin * 2.0,
     );
     let mut diff = FrameDiff::default();
-    let mut previous = frame(0.0, 0.0);
+    let mut previous = frame(0.0, None);
     for step in 1..=30 {
         let t = step as f32 / 30.0;
-        let next = frame(t, max_blur * t);
-        let planned = diff
-            .compare(&next, &previous, visual_rect)
-            .damage
-            .expect("a layer animation is always bounded");
+        let next = frame(t, Some(max_blur * t));
+        let planned = diff.compare(&next, &previous, visual_rect).damage;
         assert!(!planned.is_empty(), "frame {step} changed the layer");
         let damage = union(&planned);
         assert!(
@@ -343,7 +348,7 @@ fn text_changing_inside_an_unchanged_rounded_clip_dirties_only_the_text() {
     };
     let old = frame("hello", 40.0);
     let new = frame("hello there", 90.0);
-    let planned = dirty(&new, &old).expect("bounded");
+    let planned = dirty(&new, &old);
     let identity = Transform::IDENTITY;
     let text_rect = visual_rect(&old[3], identity)
         .unwrap()
@@ -368,8 +373,8 @@ fn text_changing_inside_an_unchanged_rounded_clip_dirties_only_the_text() {
 fn an_unchanged_list_dirties_nothing() {
     let a = vec![rect_cmd(0.0, 0.0, 10.0, 10.0)];
     assert_eq!(
-        dirty(&a, &a).map(|d| d.len()),
-        Some(0),
+        dirty(&a, &a).len(),
+        0,
         "an unchanged list dirties nothing, and says so rather than asking for a full repaint"
     );
 }
@@ -385,7 +390,7 @@ fn a_shorter_list_dirties_only_what_it_lost() {
         rect_cmd(0.0, 0.0, 10.0, 10.0),
         rect_cmd(200.0, 200.0, 10.0, 10.0),
     ];
-    let planned = dirty(&new, &old).expect("bounded");
+    let planned = dirty(&new, &old);
     assert_same_rects(
         &planned,
         &[Rect::new(100.0, 100.0, 10.0, 10.0)],
@@ -397,7 +402,7 @@ fn a_shorter_list_dirties_only_what_it_lost() {
 fn a_moved_command_dirties_both_edges_of_its_change() {
     let old = vec![rect_cmd(0.0, 0.0, 10.0, 10.0)];
     let new = vec![rect_cmd(5.0, 0.0, 10.0, 10.0)];
-    let damage = union(&dirty(&new, &old).unwrap());
+    let damage = union(&dirty(&new, &old));
     assert!(
         damage.x <= 0.0 && damage.x + damage.width >= 15.0,
         "the dirty rect must reach both edges of the change: {damage:?}"
@@ -414,7 +419,7 @@ fn disjoint_changes_stay_separate_rects() {
         rect_cmd(0.0, 0.0, 20.0, 20.0),
         rect_cmd(500.0, 500.0, 20.0, 20.0),
     ];
-    let rects = dirty(&new, &old).unwrap();
+    let rects = dirty(&new, &old);
     assert_eq!(rects.len(), 2);
     for r in &rects {
         assert!(
@@ -434,7 +439,7 @@ fn five_distant_changes_stay_bounded_with_area_close_to_their_sum() {
     let xs = [0.0, 1000.0, 2000.0, 3000.0, 1030.0];
     let old: Vec<_> = xs.iter().map(|&x| rect_cmd(x, 0.0, 10.0, 10.0)).collect();
     let new: Vec<_> = xs.iter().map(|&x| rect_cmd(x, 0.0, 20.0, 20.0)).collect();
-    let rects = dirty(&new, &old).unwrap();
+    let rects = dirty(&new, &old);
     assert_eq!(
         rects.len(),
         MAX_DIRTY_RECTS,
@@ -461,7 +466,7 @@ fn stacked_cards_arriving_damage_no_more_than_a_single_union_would() {
     for (i, &y) in ys.iter().enumerate() {
         new.extend(boxed(i as u64 + 1, 300.0, y, 200.0, 40.0));
     }
-    let rects = dirty(&new, &old).unwrap();
+    let rects = dirty(&new, &old);
     assert!(
         rects.len() <= MAX_DIRTY_RECTS,
         "the bound must still hold: {rects:?}"
@@ -558,7 +563,7 @@ fn a_translated_command_dirties_where_it_was_and_went() {
         rect_cmd(0.0, 0.0, 10.0, 10.0),
         DrawCommand::PopMatrix,
     ];
-    let damage = union(&dirty(&new, &old).unwrap());
+    let damage = union(&dirty(&new, &old));
     assert!(
         contains(damage, Rect::new(0.0, 0.0, 15.0, 15.0)),
         "a translated command dirties where it was and where it went: {damage:?}"
@@ -576,7 +581,7 @@ fn a_change_under_a_nested_matrix_dirties_both_positions() {
             DrawCommand::PopMatrix,
         ]
     };
-    let damage = union(&dirty(&make(50.0), &make(0.0)).unwrap());
+    let damage = union(&dirty(&make(50.0), &make(0.0)));
     assert!(
         damage.y <= 10.0 && damage.y + damage.height >= 70.0,
         "a change under a nested matrix dirties both composed positions: {damage:?}"
@@ -601,7 +606,7 @@ fn a_matrix_that_keeps_the_bounds_but_flips_the_content_still_dirties() {
         DrawCommand::PopMatrix,
     ];
     let new = vec![flip, rect_cmd(5.0, 0.0, 10.0, 10.0), DrawCommand::PopMatrix];
-    let planned = dirty(&new, &old).unwrap();
+    let planned = dirty(&new, &old);
     assert!(
         !planned.is_empty(),
         "the same bounds drawn mirrored still differ"
@@ -621,7 +626,7 @@ fn commands_outside_any_element_diff_around_an_insertion() {
         .chain(boxed(2, 0.0, 120.0, 50.0, 10.0))
         .chain([close(), rect_cmd(0.0, 500.0, 50.0, 10.0)])
         .collect();
-    let planned = dirty(&new, &old).expect("bounded");
+    let planned = dirty(&new, &old);
     assert_same_rects(
         &planned,
         &[
@@ -647,7 +652,7 @@ fn a_change_inside_a_nested_element_dirties_only_that_element() {
         commands.extend([close(), close()]);
         commands
     };
-    let planned = dirty(&frame(true), &frame(false)).expect("bounded");
+    let planned = dirty(&frame(true), &frame(false));
     assert_same_rects(
         &planned,
         &[Rect::new(200.0, 30.0, 100.0, 20.0)],
@@ -667,7 +672,7 @@ fn a_box_moved_to_another_parent_dirties_where_it_was_and_where_it_is() {
         .chain(boxed(3, 50.0, 0.0, 10.0, 10.0))
         .chain([close()])
         .collect();
-    let planned = dirty(&new, &old).expect("bounded");
+    let planned = dirty(&new, &old);
     assert_same_rects(
         &planned,
         &[
@@ -685,7 +690,7 @@ fn a_box_sent_to_the_back_dirties_only_itself() {
     let c = boxed(3, 50.0, 50.0, 100.0, 100.0);
     let old: Vec<_> = a.iter().chain(&b).chain(&c).cloned().collect();
     let new: Vec<_> = c.iter().chain(&a).chain(&b).cloned().collect();
-    let planned = dirty(&new, &old).expect("bounded");
+    let planned = dirty(&new, &old);
     assert_same_rects(
         &planned,
         &[Rect::new(50.0, 50.0, 100.0, 100.0)],
@@ -704,7 +709,7 @@ fn boxes_sharing_an_id_in_one_frame_still_dirty_what_moved() {
         .chain(boxed(2, 0.0, 50.0, 60.0, 10.0))
         .chain(boxed(1, 0.0, 100.0, 50.0, 10.0))
         .collect();
-    let planned = dirty(&new, &old).expect("bounded");
+    let planned = dirty(&new, &old);
     for (x, y) in [(25.0, 55.0), (55.0, 55.0), (25.0, 105.0)] {
         assert!(
             covers(&planned, x, y),
@@ -723,7 +728,7 @@ fn a_clip_that_appears_dirties_what_it_now_hides() {
         DrawCommand::PopClip,
         close(),
     ];
-    let damage = union(&dirty(&new, &old).expect("bounded"));
+    let damage = union(&dirty(&new, &old));
     assert!(
         contains(damage, Rect::new(0.0, 0.0, 400.0, 50.0)),
         "{damage:?}"
@@ -743,7 +748,7 @@ fn content_moving_under_a_clip_is_clamped_to_it() {
             close(),
         ]
     };
-    let planned = dirty(&frame(100.0), &frame(130.0)).expect("bounded");
+    let planned = dirty(&frame(100.0), &frame(130.0));
     assert_same_rects(
         &planned,
         &[Rect::new(0.0, 100.0, 200.0, 200.0)],
@@ -756,13 +761,13 @@ fn a_layer_under_a_clip_dirties_only_what_the_clip_shows_of_it() {
     let frame = |opacity: f32| {
         vec![
             clip(0.0, 0.0, 100.0, 100.0, 0.0),
-            layer(opacity, 0.0),
+            layer(opacity, None),
             rect_cmd(50.0, 50.0, 500.0, 500.0),
             DrawCommand::PopLayer,
             DrawCommand::PopClip,
         ]
     };
-    let planned = dirty(&frame(0.3), &frame(0.4)).expect("bounded");
+    let planned = dirty(&frame(0.3), &frame(0.4));
     assert_same_rects(
         &planned,
         &[Rect::new(50.0, 50.0, 50.0, 50.0)],
@@ -775,13 +780,13 @@ fn content_moving_inside_a_layer_is_clamped_by_the_clip_around_it() {
     let frame = |x: f32| {
         vec![
             clip(0.0, 0.0, 100.0, 100.0, 0.0),
-            layer(0.5, 0.0),
+            layer(0.5, None),
             rect_cmd(x, 50.0, 100.0, 10.0),
             DrawCommand::PopLayer,
             DrawCommand::PopClip,
         ]
     };
-    let planned = dirty(&frame(60.0), &frame(40.0)).expect("bounded");
+    let planned = dirty(&frame(60.0), &frame(40.0));
     assert_same_rects(
         &planned,
         &[Rect::new(40.0, 50.0, 60.0, 10.0)],
@@ -794,12 +799,12 @@ fn an_unchanged_backdrop_blur_repaints_when_what_is_beneath_it_changes() {
     let frame = |beneath_x: f32| {
         vec![
             rect_cmd(beneath_x, 0.0, 20.0, 20.0),
-            layer(1.0, 4.0),
+            layer(1.0, blur(4.0, Rect::new(0.0, 0.0, 200.0, 200.0))),
             rect_cmd(0.0, 0.0, 200.0, 200.0),
             DrawCommand::PopLayer,
         ]
     };
-    let damage = union(&dirty(&frame(10.0), &frame(0.0)).expect("bounded"));
+    let damage = union(&dirty(&frame(10.0), &frame(0.0)));
     assert!(
         contains(damage, Rect::new(0.0, 0.0, 200.0, 200.0)),
         "the blur samples what moved beneath it: {damage:?}"
@@ -807,16 +812,34 @@ fn an_unchanged_backdrop_blur_repaints_when_what_is_beneath_it_changes() {
 }
 
 #[test]
-fn a_backdrop_blur_with_nothing_in_it_reaches_the_whole_surface() {
+fn a_backdrop_blur_with_nothing_in_it_repaints_its_own_area_and_nothing_else() {
+    let area = Rect::new(100.0, 100.0, 50.0, 50.0);
     let frame = |x: f32| {
         vec![
-            rect_cmd(x, 0.0, 20.0, 20.0),
-            layer(1.0, 4.0),
+            rect_cmd(x, 100.0, 20.0, 20.0),
+            layer(1.0, blur(4.0, area)),
             DrawCommand::PopLayer,
         ]
     };
-    assert!(dirty(&frame(10.0), &frame(0.0)).is_none());
-    assert_eq!(dirty(&frame(0.0), &frame(0.0)).map(|d| d.len()), Some(0));
+    assert_eq!(
+        union(&dirty(&frame(10.0), &frame(0.0))),
+        Rect::new(0.0, 100.0, 30.0, 20.0),
+        "a change clear of the blur leaves it alone"
+    );
+    let damage = union(&dirty(&frame(90.0), &frame(0.0)));
+    assert!(
+        contains(damage, area),
+        "a change beneath the blur repaints all of it: {damage:?}"
+    );
+    let margin = blur_padding(blur_sigma(4.0)) as f32;
+    assert!(
+        contains(
+            Rect::new(0.0, 100.0 - margin, 150.0 + margin, 50.0 + margin * 2.0),
+            damage
+        ),
+        "and nothing past its area and the margin it samples: {damage:?}"
+    );
+    assert!(dirty(&frame(0.0), &frame(0.0)).is_empty());
 }
 
 #[test]
@@ -833,7 +856,7 @@ fn scopes_left_open_or_closed_twice_still_dirty_what_changed() {
         clip(0.0, 0.0, 100.0, 100.0, 8.0),
         rect_cmd(0.0, 0.0, 50.0, 50.0),
     ];
-    let damage = union(&dirty(&new, &old).expect("bounded"));
+    let damage = union(&dirty(&new, &old));
     assert!(
         contains(damage, Rect::new(0.0, 0.0, 50.0, 50.0)),
         "a clip never closed still damages what it covers: {damage:?}"
@@ -949,7 +972,7 @@ fn a_backdrop_blur_over_a_blit_repaints_all_of_itself() {
             rect_cmd(0.0, 0.0, 200.0, 800.0),
             DrawCommand::PopMatrix,
             DrawCommand::PopClip,
-            layer(1.0, 4.0),
+            layer(1.0, blur(4.0, Rect::new(150.0, 0.0, 100.0, 50.0))),
             rect_cmd(150.0, 0.0, 100.0, 50.0),
             DrawCommand::PopLayer,
         ]
@@ -996,7 +1019,7 @@ fn a_nested_scroll_blits_the_inner_clip_when_only_it_scrolled() {
 fn a_nested_scroll_is_no_blit_when_both_scrolled() {
     let change = change(&nested_scroll(10.0, 20.0), &nested_scroll(0.0, 0.0));
     assert!(change.scroll.is_none());
-    let damage = union(&change.damage.expect("bounded"));
+    let damage = union(&change.damage);
     assert!(
         contains(damage, Rect::new(0.0, 0.0, 400.0, 300.0)),
         "{damage:?}"

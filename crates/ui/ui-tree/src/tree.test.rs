@@ -55,3 +55,32 @@ fn tree_reactive_update() {
     signal.set(0);
     assert_eq!(tree.commands().len(), 0);
 }
+
+struct Swatch {
+    fill: reactive_core::RwSignal<Color>,
+}
+
+impl Component for Swatch {
+    fn view(&self) -> RenderNode {
+        RenderNode::rect(
+            Rect::new(0.0, 0.0, 10.0, 10.0),
+            RectStyle::filled(self.fill.get(), 4.0),
+        )
+    }
+}
+
+#[test]
+fn a_box_that_paints_nothing_is_not_drawn_until_it_paints() {
+    let fill = signal(Color::TRANSPARENT);
+    let tree = ComponentList::new(Swatch { fill });
+    assert!(tree.commands().is_empty());
+
+    fill.set(Color::BLACK);
+    assert!(matches!(
+        tree.commands().as_slice(),
+        [DrawCommand::Rect { style, .. }] if style.fill == Some(Color::BLACK.into())
+    ));
+
+    fill.set(Color::BLACK.with_alpha(0.0));
+    assert!(tree.commands().is_empty());
+}

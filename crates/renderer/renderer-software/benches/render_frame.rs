@@ -61,7 +61,7 @@ fn dense_ui() -> Vec<DrawCommand> {
 
     cmds.push(DrawCommand::PushLayer {
         opacity: 0.96,
-        backdrop_blur: 0.0,
+        backdrop_blur: None,
         blend: BlendMode::Normal,
         mask: renderer_core::LayerMask::None,
     });
@@ -109,7 +109,7 @@ fn dense_ui() -> Vec<DrawCommand> {
             if layered {
                 cmds.push(DrawCommand::PushLayer {
                     opacity: 0.85,
-                    backdrop_blur: 0.0,
+                    backdrop_blur: None,
                     blend: BlendMode::Normal,
                     mask: renderer_core::LayerMask::None,
                 });

@@ -17,6 +17,13 @@ pub(super) type PixelBounds = (u32, u32, u32, u32);
 
 pub(super) type LayerBox = (i32, i32, u32, u32);
 
+#[derive(Clone, Copy)]
+pub(super) struct LayerBounds {
+    pub(super) layer: LayerBox,
+    /// Where on the surface, inside `layer`, its backdrop blur lands, and how far it blurs.
+    pub(super) backdrop: Option<(LayerBox, f32)>,
+}
+
 pub(super) fn clamp_to_pixels(rect: Rect, width: u32, height: u32) -> Option<PixelBounds> {
     let x0 = rect.x.floor().max(0.0) as i64;
     let y0 = rect.y.floor().max(0.0) as i64;
@@ -73,17 +80,23 @@ pub(super) fn fill_region(
     }
 }
 
-// `None` for a layer that paints nothing.
+fn pixel_union(a: PixelBounds, b: PixelBounds) -> PixelBounds {
+    (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3))
+}
+
+fn layer_box((x0, y0, x1, y1): PixelBounds) -> LayerBox {
+    (x0 as i32, y0 as i32, x1 - x0, y1 - y0)
+}
+
 pub(super) fn compute_layer_bounds(
     commands: &[DrawCommand],
     window_w: u32,
     window_h: u32,
     font_metrics: &FontMetrics,
-) -> Vec<Option<LayerBox>> {
+) -> Vec<Option<LayerBounds>> {
     let mut boxes = vec![None; commands.len()];
     let mut state = DrawState::new();
     let mut layers = PaintBounds::new();
-    let surface = Rect::new(0.0, 0.0, window_w as f32, window_h as f32);
     for (index, cmd) in commands.iter().enumerate() {
         match cmd {
             DrawCommand::PushMatrix { transform } => state.push_matrix(*transform),
@@ -95,19 +108,31 @@ pub(super) fn compute_layer_bounds(
                 state.pop_clip();
             }
             DrawCommand::PushLayer { backdrop_blur, .. } => {
-                layers.open((index, *backdrop_blur > 0.0));
+                let backdrop = backdrop_blur.and_then(|blur| {
+                    let area = transform_clip_rect(state.cumulative_matrix, blur.area);
+                    state
+                        .current_clip()
+                        .map_or(Some(area), |clip| clip.intersect(area))
+                        .and_then(|area| clamp_to_pixels(area, window_w, window_h))
+                        .map(|area| (area, blur.radius))
+                });
+                layers.open((index, backdrop));
             }
             DrawCommand::PopLayer => {
-                let Some(((opened, blurs_backdrop), painted)) = layers.close() else {
+                let Some(((opened, backdrop), painted)) = layers.close() else {
                     continue;
                 };
-                let footprint = match painted {
-                    Some(bounds) => clamp_to_pixels(bounds, window_w, window_h),
-                    None if blurs_backdrop => clamp_to_pixels(surface, window_w, window_h),
-                    None => None,
+                let painted =
+                    painted.and_then(|bounds| clamp_to_pixels(bounds, window_w, window_h));
+                let footprint = match (painted, backdrop) {
+                    (Some(painted), Some((blurred, _))) => Some(pixel_union(painted, blurred)),
+                    (painted, backdrop) => painted.or(backdrop.map(|(blurred, _)| blurred)),
                 };
                 if let Some((x0, y0, x1, y1)) = footprint {
-                    boxes[opened] = Some((x0 as i32, y0 as i32, x1 - x0, y1 - y0));
+                    boxes[opened] = Some(LayerBounds {
+                        layer: layer_box((x0, y0, x1, y1)),
+                        backdrop: backdrop.map(|(blurred, radius)| (layer_box(blurred), radius)),
+                    });
                     layers.include(Rect::new(
                         x0 as f32,
                         y0 as f32,

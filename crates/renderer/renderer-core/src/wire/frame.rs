@@ -11,8 +11,8 @@ use wire_core::{
 use super::intern::{Interner, Slots};
 use super::{FrameError, WIRE_VERSION};
 use crate::{
-    BlendMode, DrawCommand, Element, ImageData, ImageFill, LayerMask, Linked, PathData, PathStyle,
-    Raster, RectStyle, Span, Stroke, TextStyle,
+    BackdropBlur, BlendMode, DrawCommand, Element, ImageData, ImageFill, LayerMask, Linked,
+    PathData, PathStyle, Raster, RectStyle, Span, Stroke, TextStyle,
 };
 
 const MAGIC: [u8; 4] = *b"TLDL";
@@ -534,7 +534,7 @@ fn take_command(
         POP_MATRIX => DrawCommand::PopMatrix,
         PUSH_LAYER => {
             let opacity = f32::take(r)?;
-            let backdrop_blur = f32::take(r)?;
+            let backdrop_blur = <Option<BackdropBlur> as Wire>::take(r)?;
             let blend = BlendMode::take(r)?;
             let mask = LayerMask::take(r)?;
             DrawCommand::PushLayer {

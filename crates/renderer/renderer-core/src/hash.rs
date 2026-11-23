@@ -102,7 +102,14 @@ pub fn hash_draw_commands_into<H: Hasher>(cmds: &[DrawCommand], h: &mut H) {
             } => {
                 9u8.hash(h);
                 opacity.to_bits().hash(h);
-                backdrop_blur.to_bits().hash(h);
+                backdrop_blur.is_some().hash(h);
+                if let Some(blur) = backdrop_blur {
+                    blur.radius.to_bits().hash(h);
+                    let area = blur.area;
+                    for v in [area.x, area.y, area.width, area.height] {
+                        v.to_bits().hash(h);
+                    }
+                }
                 blend.hash(h);
                 mask.hash(h);
             }

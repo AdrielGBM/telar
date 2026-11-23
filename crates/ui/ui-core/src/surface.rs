@@ -83,7 +83,7 @@ pub(crate) fn slide_matrix(edge: Edge, distance: f32) -> Transform {
 
 pub(crate) fn apply_enter(node: RenderNode, matrix: Transform, opacity: f32) -> RenderNode {
     let faded = if opacity < 1.0 {
-        RenderNode::layer(opacity, 0.0, [node])
+        RenderNode::layer(opacity, [node])
     } else {
         node
     };

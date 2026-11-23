@@ -126,7 +126,10 @@ impl telar::ThemeTokens for Plain {
     }
 }
 
-fn header_paint(style: Option<SurfaceAmendment>, hovered: bool) -> (telar::Rect, f32, RectStyle) {
+fn header_paint(
+    style: Option<SurfaceAmendment>,
+    hovered: bool,
+) -> (telar::Rect, f32, Option<RectStyle>) {
     header_paint_at(ControlSize::Regular, style, hovered)
 }
 
@@ -134,7 +137,7 @@ fn header_paint_at(
     size: ControlSize,
     style: Option<SurfaceAmendment>,
     hovered: bool,
-) -> (telar::Rect, f32, RectStyle) {
+) -> (telar::Rect, f32, Option<RectStyle>) {
     use telar::testing::{center, moved, route};
 
     crate::test_support::fresh_layout_runtime();
@@ -155,13 +158,10 @@ fn header_paint_at(
         route(&mut tree, &moved(x, y));
     }
     let commands = tree.commands();
-    let style = commands
-        .iter()
-        .find_map(|command| match command {
-            telar::DrawCommand::Rect { rect, style } if *rect == header => Some(**style),
-            _ => None,
-        })
-        .unwrap_or_default();
+    let style = commands.iter().find_map(|command| match command {
+        telar::DrawCommand::Rect { rect, style } if *rect == header => Some(**style),
+        _ => None,
+    });
     let mut shift = 0.0;
     let title = commands
         .iter()
@@ -225,8 +225,10 @@ fn the_header_scales_with_the_accordion_s_size() {
 fn a_hovered_header_takes_the_theme_s_wash_on_the_amended_shape() {
     telar::set_theme(Plain::default());
     let (_, _, rest) = header_paint(None, false);
-    assert_eq!(rest.radius, telar::BorderRadius::all(6.0));
+    assert_eq!(rest, None, "a header at rest paints nothing");
     let (_, _, hovered) = header_paint(None, true);
+    let hovered = hovered.expect("a hovered header is drawn");
+    assert_eq!(hovered.radius, telar::BorderRadius::all(6.0));
     assert_eq!(
         hovered.fill.map(|f| f.solid_color()),
         Some(crate::metrics::hover_wash())
@@ -235,6 +237,7 @@ fn a_hovered_header_takes_the_theme_s_wash_on_the_amended_shape() {
     let square: SurfaceAmendment =
         std::rc::Rc::new(|s: RectStyle| s.with_radius(telar::BorderRadius::all(0.0)));
     let (_, _, hovered) = header_paint(Some(square), true);
+    let hovered = hovered.expect("a hovered header is drawn");
     assert!(hovered.fill.is_some());
     assert_eq!(hovered.radius, telar::BorderRadius::all(0.0));
 }

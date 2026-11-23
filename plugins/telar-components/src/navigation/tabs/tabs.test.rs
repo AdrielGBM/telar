@@ -413,7 +413,11 @@ fn a_style_amendment_reshapes_every_tab_in_every_state() {
     let selected = tab_at(&tree, 0);
     assert!(selected.fill.is_some(), "the selected tab is filled");
     assert_eq!(selected.radius, BorderRadius::all(0.0));
-    assert_eq!(tab_at(&tree, 1).radius, BorderRadius::all(0.0));
+    assert_eq!(
+        crate::test_support::drawn_at(&tree, crate::test_support::drawn(Role::Tab)[1]),
+        None,
+        "a tab neither selected nor hovered paints nothing"
+    );
     let (x, y) = center(crate::test_support::drawn(Role::Tab)[1]);
     route(&mut tree, &moved(x, y));
     let hovered = tab_at(&tree, 1);

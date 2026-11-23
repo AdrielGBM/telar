@@ -315,14 +315,16 @@ fn laid_out(props: ButtonProps) -> ComponentList {
     ComponentList::new(btn)
 }
 
+/// The box the button paints, `None` where it paints none, as a ghost at rest does.
+fn painted_box(tree: &ComponentList) -> Option<RectStyle> {
+    tree.commands().iter().find_map(|c| match c {
+        DrawCommand::Rect { style, .. } => Some(**style),
+        _ => None,
+    })
+}
+
 fn box_style(tree: &ComponentList) -> RectStyle {
-    tree.commands()
-        .iter()
-        .find_map(|c| match c {
-            DrawCommand::Rect { style, .. } => Some(**style),
-            _ => None,
-        })
-        .expect("the button paints its box")
+    painted_box(tree).expect("the button paints its box")
 }
 
 #[test]
@@ -418,7 +420,7 @@ fn a_style_amendment_reshapes_every_state() {
             .style(square)
             .build(),
     );
-    assert_eq!(box_style(&tree).radius, BorderRadius::all(0.0));
+    assert_eq!(painted_box(&tree), None, "a ghost at rest paints no box");
     let (x, y) = center(crate::test_support::drawn(telar::focus::Role::Button)[0]);
     route(&mut tree, &moved(x, y));
     let hovered = box_style(&tree);

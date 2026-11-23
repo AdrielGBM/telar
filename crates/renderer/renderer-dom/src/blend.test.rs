@@ -51,7 +51,7 @@ fn commands(blend: BlendMode) -> Vec<DrawCommand> {
         },
         DrawCommand::PushLayer {
             opacity: 1.0,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend,
             mask: renderer_core::LayerMask::None,
         },
@@ -126,7 +126,7 @@ fn a_blended_layout_root_isolates_the_host() {
         },
         DrawCommand::PushLayer {
             opacity: 1.0,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend: BlendMode::Screen,
             mask: renderer_core::LayerMask::None,
         },

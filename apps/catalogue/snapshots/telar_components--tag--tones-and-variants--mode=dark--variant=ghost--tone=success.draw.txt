@@ -5,7 +5,6 @@ element group
     element group
       element group
         element group
-          rect 42,12 36x24 fill=#00000000 border=1 border-color=#00000000 radius=6
           element group
             element group
               matrix 1,0,0,1,50,12

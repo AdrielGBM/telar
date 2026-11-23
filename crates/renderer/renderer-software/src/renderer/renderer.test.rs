@@ -6,8 +6,8 @@ use platform_headless::HeadlessWindow;
 use renderer_core::dirty::FrameDiff;
 use renderer_core::dirty_scenarios::{self, Plan, Scenario};
 use renderer_core::{
-    BlendMode, BorderRadius, Color, DrawCommand, Element, ElementId, FontMetrics, PathData,
-    PathStyle, RectStyle, RenderBackend, Semantics, Shadow, ShapeStyle, Stroke,
+    BackdropBlur, BlendMode, BorderRadius, Color, DrawCommand, Element, ElementId, FontMetrics,
+    PathData, PathStyle, RectStyle, RenderBackend, Semantics, Shadow, ShapeStyle, Stroke,
 };
 
 use super::SoftwareRenderer;
@@ -120,7 +120,7 @@ fn diffed(old: &[DrawCommand], new: &[DrawCommand]) -> (Vec<Rect>, Vec<Rect>) {
         renderer_core::culling::command_visual_rect(cmd, matrix, &FontMetrics::default())
     });
     assert!(change.scroll.is_none(), "these frames do not scroll");
-    let damage = change.damage.expect("a bounded change").to_vec();
+    let damage = change.damage.to_vec();
     (damage.clone(), damage)
 }
 
@@ -352,7 +352,10 @@ fn a_change_beneath_a_backdrop_blur_repaints_the_whole_blur_exactly() {
             open(2),
             DrawCommand::PushLayer {
                 opacity: 1.0,
-                backdrop_blur: 8.0,
+                backdrop_blur: Some(BackdropBlur {
+                    radius: 8.0,
+                    area: Rect::new(260.0, 150.0, 200.0, 120.0),
+                }),
                 blend: BlendMode::Normal,
                 mask: renderer_core::LayerMask::None,
             },
@@ -548,57 +551,125 @@ fn cropped(pixels: &[u8], width: u32, (x, y, w, h): (u32, u32, u32, u32)) -> Vec
     out
 }
 
-#[test]
-fn a_backdrop_blur_spreads_by_the_sigma_its_radius_converts_to() {
-    const RADIUS: f32 = 12.0;
-    let size = (192u32, 128u32);
-    let layer_box = (48u32, 24u32, 96u32, 80u32);
-    let (x, y, w, h) = layer_box;
-    // Half the surface white against the clear color, so the blur has one hard edge to spread.
-    let backdrop = vec![boxed(
+const FROSTED: (u32, u32, u32, u32) = (48, 24, 96, 80);
+
+fn half_white() -> Vec<DrawCommand> {
+    vec![boxed(
         0.0,
         0.0,
         96.0,
         128.0,
         RectStyle::filled(Color::WHITE, 0.0),
-    )];
-    let mut over = backdrop.clone();
-    over.extend([
-        DrawCommand::PushLayer {
-            opacity: 1.0,
-            backdrop_blur: RADIUS,
-            blend: BlendMode::Normal,
-            mask: renderer_core::LayerMask::None,
-        },
-        // Neither filled nor framed, so it draws nothing and only sizes the layer: what lands in the box is the blurred backdrop alone.
-        boxed(x as f32, y as f32, w as f32, h as f32, RectStyle::default()),
-        DrawCommand::PopLayer,
-    ]);
+    )]
+}
 
-    let plain = draw(size, &[&backdrop], false);
-    let blurred = draw(size, &[&over], false);
+fn frosted(radius: f32, inside: &[DrawCommand]) -> Vec<DrawCommand> {
+    let (x, y, w, h) = FROSTED;
+    let mut commands = half_white();
+    commands.push(DrawCommand::PushLayer {
+        opacity: 1.0,
+        backdrop_blur: Some(BackdropBlur {
+            radius,
+            area: Rect::new(x as f32, y as f32, w as f32, h as f32),
+        }),
+        blend: BlendMode::Normal,
+        mask: renderer_core::LayerMask::None,
+    });
+    commands.extend_from_slice(inside);
+    commands.push(DrawCommand::PopLayer);
+    commands
+}
 
-    let mut scratch = Vec::new();
-    let mut by_radius = cropped(&plain.pixels, size.0, layer_box);
-    crate::primitives::gaussian_blur(
-        &mut by_radius,
-        w,
-        h,
+fn blurred_crop(pixels: &[u8], width: u32, area: (u32, u32, u32, u32), sigma: f32) -> Vec<u8> {
+    let mut crop = cropped(pixels, width, area);
+    crate::primitives::gaussian_blur(&mut crop, area.2, area.3, sigma, &mut Vec::new());
+    crop
+}
+
+#[test]
+fn a_backdrop_blur_spreads_by_the_sigma_its_radius_converts_to() {
+    const RADIUS: f32 = 12.0;
+    let size = (192u32, 128u32);
+    let plain = draw(size, &[&half_white()], false);
+    let blurred = draw(size, &[&frosted(RADIUS, &[])], false);
+
+    let by_radius = blurred_crop(
+        &plain.pixels,
+        size.0,
+        FROSTED,
         renderer_core::blur_sigma(RADIUS),
-        &mut scratch,
     );
-    let mut as_sigma = cropped(&plain.pixels, size.0, layer_box);
-    crate::primitives::gaussian_blur(&mut as_sigma, w, h, RADIUS, &mut scratch);
-
+    let as_sigma = blurred_crop(&plain.pixels, size.0, FROSTED, RADIUS);
     assert_ne!(
         by_radius, as_sigma,
         "a radius and a deviation blur by visibly different amounts, so this case can tell them apart"
     );
     assert_eq!(
-        cropped(&blurred.pixels, size.0, layer_box),
+        cropped(&blurred.pixels, size.0, FROSTED),
         by_radius,
         "a backdrop blurs by what the shared conversion makes of its radius, as shadows and the hardware backend do"
     );
+}
+
+#[test]
+fn a_backdrop_blur_covers_exactly_the_area_its_box_declares_whatever_the_layer_paints() {
+    const RADIUS: f32 = 12.0;
+    let size = (192u32, 128u32);
+    let (x, y, w, h) = FROSTED;
+    let outside = (150u32, 100u32, 20u32, 20u32);
+    let red = Color::from_rgb_u8(220, 40, 40);
+    let plain = draw(size, &[&half_white()], false);
+    let expected_blur = blurred_crop(
+        &plain.pixels,
+        size.0,
+        FROSTED,
+        renderer_core::blur_sigma(RADIUS),
+    );
+    let in_area = |px: u32, py: u32| px >= x && px < x + w && py >= y && py < y + h;
+    let in_outside = |px: u32, py: u32| {
+        px >= outside.0
+            && px < outside.0 + outside.2
+            && py >= outside.1
+            && py < outside.1 + outside.3
+    };
+
+    for (what, inside) in [
+        ("a layer that paints nothing", vec![]),
+        (
+            "a layer that paints only outside the area",
+            vec![boxed(
+                outside.0 as f32,
+                outside.1 as f32,
+                outside.2 as f32,
+                outside.3 as f32,
+                RectStyle::filled(red, 0.0),
+            )],
+        ),
+    ] {
+        let drawn = draw(size, &[&frosted(RADIUS, &inside)], false);
+        assert_eq!(
+            cropped(&drawn.pixels, size.0, FROSTED),
+            expected_blur,
+            "{what}: the declared area is the backdrop blurred"
+        );
+        for py in 0..size.1 {
+            for px in 0..size.0 {
+                if in_area(px, py) {
+                    continue;
+                }
+                let expected = if !inside.is_empty() && in_outside(px, py) {
+                    [220, 40, 40, 255]
+                } else {
+                    pixel(&plain, size.0, px, py)
+                };
+                assert_eq!(
+                    pixel(&drawn, size.0, px, py),
+                    expected,
+                    "{what}: ({px}, {py}) lies outside the area, so nothing blurs it"
+                );
+            }
+        }
+    }
 }
 
 #[test]
@@ -1031,7 +1102,7 @@ mod in_place {
 fn masked(source: Vec<DrawCommand>, content: Vec<DrawCommand>) -> Vec<DrawCommand> {
     let layer = |mask| DrawCommand::PushLayer {
         opacity: 1.0,
-        backdrop_blur: 0.0,
+        backdrop_blur: None,
         blend: BlendMode::Normal,
         mask,
     };

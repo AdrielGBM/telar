@@ -34,7 +34,7 @@ fn strip() -> Strip {
             .item(Rc::new(|_| {
                 Ok(box_item(StyledContainer::new(
                     LayoutStyle::new().width(ITEM).height(40.0),
-                    |_| RectStyle::default(),
+                    |_| RectStyle::filled(telar::Color::BLACK, 0.0),
                     vec![],
                 )?))
             }))
@@ -403,7 +403,7 @@ fn a_pill_dragged_leftwards_follows_the_pointer_and_not_the_gap() {
 
     let carried = drawn_at(&tree);
     assert_eq!(
-        carried[4] - resting[4],
+        carried[2] - resting[2],
         -210.0,
         "the pill did not follow the pointer leftwards: {resting:?} → {carried:?}"
     );

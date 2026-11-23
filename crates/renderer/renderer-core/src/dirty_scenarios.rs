@@ -67,7 +67,7 @@ fn layer(opacity: f32) -> Vec<DrawCommand> {
         open(1),
         DrawCommand::PushLayer {
             opacity,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend: BlendMode::Normal,
             mask: crate::LayerMask::None,
         },
@@ -83,7 +83,7 @@ fn blended_layer(blend: BlendMode) -> Vec<DrawCommand> {
         open(1),
         DrawCommand::PushLayer {
             opacity: 1.0,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend,
             mask: crate::LayerMask::None,
         },
@@ -177,7 +177,7 @@ fn spilling_layer(opacity: f32) -> Vec<DrawCommand> {
         clip(600.0, 600.0, 200.0, 100.0, 0.0),
         DrawCommand::PushLayer {
             opacity,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend: BlendMode::Normal,
             mask: crate::LayerMask::None,
         },
@@ -194,14 +194,14 @@ fn nested_layers(opacity: f32) -> Vec<DrawCommand> {
         clip(900.0, 200.0, 200.0, 120.0, 24.0),
         DrawCommand::PushLayer {
             opacity,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend: BlendMode::Normal,
             mask: crate::LayerMask::None,
         },
         filled(880.0, 180.0, 240.0, 160.0),
         DrawCommand::PushLayer {
             opacity: 0.8,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend: BlendMode::Normal,
             mask: crate::LayerMask::None,
         },

@@ -5,7 +5,6 @@ element group
     element group
       element group
         element link
-          rect 316,292 168x16 radius=6
           element group
             element group
               matrix 1,0,0,1,316,292

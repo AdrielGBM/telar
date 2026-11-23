@@ -2296,3 +2296,196 @@ fn a_frame_drawn_inside_a_box_after_the_box_s_own_paint_is_kept_inside_it() {
     assert_eq!(pieces.len(), 1, "a box painted twice keeps the first");
     assert!(pieces[0].style.contains("#ffffff"), "{}", pieces[0].style);
 }
+
+fn framed_without_paint(id: u64, rect: Rect, widths: [f32; 4]) -> DrawCommand {
+    DrawCommand::PushElement {
+        element: Arc::new(
+            Element::new(ElementId(id), Semantics::group(), "", rect).with_unpainted_frame(Some(
+                renderer_core::UnpaintedFrame {
+                    widths,
+                    kind: renderer_core::BorderKind::Frame,
+                    radius: renderer_core::BorderRadius::all(6.0),
+                },
+            )),
+        ),
+    }
+}
+
+/// Nothing draws a frame its box paints in no color, yet a reader's forced colors still repaint it: the element declares the line, in no color, on the corners the box has.
+#[test]
+fn a_box_that_paints_nothing_still_declares_its_frame_for_forced_colors() {
+    let frame = describe_frame(
+        &[
+            framed_without_paint(1, Rect::new(10.0, 10.0, 80.0, 32.0), [1.5; 4]),
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let node = only_box(&frame);
+    assert!(
+        node.style
+            .contains("border-radius:6px;outline:1.5px solid rgba(0,0,0,0);outline-offset:-1.5px;"),
+        "{}",
+        node.style
+    );
+    assert!(!node.style.contains("background"), "{}", node.style);
+}
+
+/// An uneven frame takes room from no content box, so it is laid over the box as a piece of its own, as it is for a box whose fill shows.
+#[test]
+fn an_uneven_frame_a_box_does_not_paint_is_laid_over_it() {
+    let frame = describe_frame(
+        &[
+            framed_without_paint(1, Rect::new(10.0, 10.0, 80.0, 32.0), [0.0, 0.0, 1.0, 0.0]),
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let node = only_box(&frame);
+    let Content::Children { pieces, .. } = &node.content else {
+        panic!("the box holds pieces");
+    };
+    assert!(
+        matches!(pieces.as_slice(), [piece] if piece.style.contains("border-width:0px 0px 1px 0px;")),
+        "{:?}",
+        pieces.iter().map(|piece| &piece.style).collect::<Vec<_>>()
+    );
+}
+
+/// A box that paints nothing of its own leaves no frame to say its matrix is its own: the boxes and the paint inside it are each moved by it instead, which puts them where moving the box would.
+#[test]
+fn a_matrix_around_a_box_that_paints_nothing_moves_what_is_inside_it() {
+    let at = Rect::new(100.0, 40.0, 80.0, 40.0);
+    let spin = Transform {
+        a: 0.0,
+        b: 1.0,
+        c: -1.0,
+        d: 0.0,
+        e: 200.0,
+        f: -80.0,
+    };
+    let frame = describe_frame(
+        &[
+            open_at(1, Semantics::group(), at),
+            DrawCommand::PushMatrix { transform: spin },
+            filled(Rect::new(104.0, 44.0, 72.0, 32.0)),
+            open_at(2, Semantics::group(), Rect::new(120.0, 50.0, 20.0, 20.0)),
+            DrawCommand::PopElement,
+            DrawCommand::PopMatrix,
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let node = only_box(&frame);
+    assert!(!node.style.contains("transform:"), "{}", node.style);
+    let Content::Children { children, pieces } = &node.content else {
+        panic!("the box holds a box and a piece");
+    };
+    let inner = match children.as_slice() {
+        [Node::Box(inner)] => inner,
+        _ => panic!("one box inside"),
+    };
+    let moved = |x: f32, y: f32| format!("transform:{};", paint::matrix(spin, x, y));
+    assert!(inner.style.contains(&moved(120.0, 50.0)), "{}", inner.style);
+    assert!(
+        matches!(pieces.as_slice(), [piece] if piece.style.contains(&moved(104.0, 44.0))),
+        "{:?}",
+        pieces.iter().map(|piece| &piece.style).collect::<Vec<_>>()
+    );
+}
+
+/// Inside a drawing, a matrix around the boxes inside a box is on the surface, as the boxes are, whether or not the box paints a frame of its own.
+#[test]
+fn a_box_inside_a_drawing_that_paints_nothing_still_transforms_where_it_stands() {
+    let at = Rect::new(56.0, 428.0, 200.0, 80.0);
+    let markup = drawn(&[
+        open_at(1, Semantics::drawing(), Rect::new(0.0, 300.0, 400.0, 200.0)),
+        open_at(2, Semantics::group(), at),
+        DrawCommand::PushMatrix {
+            transform: Transform {
+                a: 1.5,
+                b: 0.0,
+                c: 0.0,
+                d: 1.5,
+                e: -28.0,
+                f: -234.0,
+            },
+        },
+        open_at(3, Semantics::group(), at),
+        filled(at),
+        DrawCommand::PopElement,
+        DrawCommand::PopMatrix,
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+    ]);
+    assert!(
+        markup.contains("<g transform=\"matrix(1.5,0,0,1.5,0,-20)\">"),
+        "{markup}"
+    );
+}
+
+fn frosted(area: Rect) -> Vec<DrawCommand> {
+    vec![
+        open(1, Semantics::group()),
+        DrawCommand::PushLayer {
+            opacity: 1.0,
+            backdrop_blur: Some(renderer_core::BackdropBlur { radius: 20.0, area }),
+            blend: renderer_core::BlendMode::Normal,
+            mask: renderer_core::LayerMask::None,
+        },
+        DrawCommand::PopLayer,
+        DrawCommand::PopElement,
+    ]
+}
+
+#[test]
+fn a_box_that_paints_nothing_blurs_what_is_behind_its_own_area() {
+    let frame = describe_frame(
+        &frosted(Rect::new(0.0, 0.0, 50.0, 20.0)),
+        None,
+        &mut Fixed,
+        false,
+    );
+    let node = only_box(&frame);
+    assert!(
+        node.style.contains("backdrop-filter:blur(10px);"),
+        "{}",
+        node.style
+    );
+}
+
+#[test]
+fn a_blur_over_an_area_other_than_the_box_is_a_piece_over_that_area() {
+    let frame = describe_frame(
+        &frosted(Rect::new(10.0, 4.0, 20.0, 8.0)),
+        None,
+        &mut Fixed,
+        false,
+    );
+    let node = only_box(&frame);
+    assert!(!node.style.contains("backdrop-filter"), "{}", node.style);
+    let Content::Children { pieces, .. } = &node.content else {
+        panic!("the box holds the blurred piece");
+    };
+    let [piece] = pieces.as_slice() else {
+        panic!("one piece, not {}", pieces.len());
+    };
+    assert!(
+        piece
+            .style
+            .starts_with("position:absolute;left:10px;top:4px;width:20px;height:8px;"),
+        "{}",
+        piece.style
+    );
+    assert!(
+        piece.style.contains("backdrop-filter:blur(10px);"),
+        "{}",
+        piece.style
+    );
+}

@@ -15,7 +15,6 @@ element group
                         element row
                           rect 0,36 420x36 fill=#00000014 radius=6
                           element gridcell
-                            rect 0,36 136x36 radius=6
                             element group
                               clip 8,36 69x36
                                 matrix 1,0,0,1,8,36
@@ -25,7 +24,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,36 164x36 radius=6
                             element group
                               clip 144,36 29x36
                                 matrix 1,0,0,1,144,36
@@ -35,7 +33,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,36 112x36 radius=6
                             element group
                               clip 390,36 14x36
                                 matrix 1,0,0,1,390,36
@@ -46,9 +43,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,72 420x36 radius=6
                           element gridcell
-                            rect 0,72 136x36 radius=6
                             element group
                               clip 8,72 79x36
                                 matrix 1,0,0,1,8,72
@@ -58,7 +53,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,72 164x36 radius=6
                             element group
                               clip 144,72 41x36
                                 matrix 1,0,0,1,144,72
@@ -68,7 +62,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,72 112x36 radius=6
                             element group
                               clip 372,72 32x36
                                 matrix 1,0,0,1,372,72
@@ -79,9 +72,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,108 420x36 radius=6
                           element gridcell
-                            rect 0,108 136x36 radius=6
                             element group
                               clip 8,108 85x36
                                 matrix 1,0,0,1,8,108
@@ -91,7 +82,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,108 164x36 radius=6
                             element group
                               clip 144,108 57x36
                                 matrix 1,0,0,1,144,108
@@ -101,7 +91,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,108 112x36 radius=6
                             element group
                               clip 369,108 35x36
                                 matrix 1,0,0,1,369,108
@@ -112,9 +101,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,144 420x36 radius=6
                           element gridcell
-                            rect 0,144 136x36 radius=6
                             element group
                               clip 8,144 76x36
                                 matrix 1,0,0,1,8,144
@@ -124,7 +111,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,144 164x36 radius=6
                             element group
                               clip 144,144 32x36
                                 matrix 1,0,0,1,144,144
@@ -134,7 +120,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,144 112x36 radius=6
                             element group
                               clip 370,144 34x36
                                 matrix 1,0,0,1,370,144
@@ -145,9 +130,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,180 420x36 radius=6
                           element gridcell
-                            rect 0,180 136x36 radius=6
                             element group
                               clip 8,180 77x36
                                 matrix 1,0,0,1,8,180
@@ -157,7 +140,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,180 164x36 radius=6
                             element group
                               clip 144,180 70x36
                                 matrix 1,0,0,1,144,180
@@ -167,7 +149,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,180 112x36 radius=6
                             element group
                               clip 369,180 35x36
                                 matrix 1,0,0,1,369,180
@@ -178,9 +159,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,216 420x36 radius=6
                           element gridcell
-                            rect 0,216 136x36 radius=6
                             element group
                               clip 8,216 68x36
                                 matrix 1,0,0,1,8,216
@@ -190,7 +169,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,216 164x36 radius=6
                             element group
                               clip 144,216 29x36
                                 matrix 1,0,0,1,144,216
@@ -200,7 +178,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,216 112x36 radius=6
                             element group
                               clip 372,216 32x36
                                 matrix 1,0,0,1,372,216
@@ -211,9 +188,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,252 420x36 radius=6
                           element gridcell
-                            rect 0,252 136x36 radius=6
                             element group
                               clip 8,252 81x36
                                 matrix 1,0,0,1,8,252
@@ -223,7 +198,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,252 164x36 radius=6
                             element group
                               clip 144,252 41x36
                                 matrix 1,0,0,1,144,252
@@ -233,7 +207,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,252 112x36 radius=6
                             element group
                               clip 369,252 35x36
                                 matrix 1,0,0,1,369,252
@@ -244,9 +217,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,288 420x36 radius=6
                           element gridcell
-                            rect 0,288 136x36 radius=6
                             element group
                               clip 8,288 82x36
                                 matrix 1,0,0,1,8,288
@@ -256,7 +227,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,288 164x36 radius=6
                             element group
                               clip 144,288 57x36
                                 matrix 1,0,0,1,144,288
@@ -266,7 +236,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,288 112x36 radius=6
                             element group
                               clip 373,288 31x36
                                 matrix 1,0,0,1,373,288
@@ -277,9 +246,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,324 420x36 radius=6
                           element gridcell
-                            rect 0,324 136x36 radius=6
                             element group
                               clip 8,324 76x36
                                 matrix 1,0,0,1,8,324
@@ -289,7 +256,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,324 164x36 radius=6
                             element group
                               clip 144,324 32x36
                                 matrix 1,0,0,1,144,324
@@ -299,7 +265,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,324 112x36 radius=6
                             element group
                               clip 369,324 35x36
                                 matrix 1,0,0,1,369,324
@@ -310,9 +275,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,360 420x36 radius=6
                           element gridcell
-                            rect 0,360 136x36 radius=6
                             element group
                               clip 8,360 77x36
                                 matrix 1,0,0,1,8,360
@@ -322,7 +285,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,360 164x36 radius=6
                             element group
                               clip 144,360 70x36
                                 matrix 1,0,0,1,144,360
@@ -332,7 +294,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,360 112x36 radius=6
                             element group
                               clip 376,360 28x36
                                 matrix 1,0,0,1,376,360
@@ -343,9 +304,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,396 420x36 radius=6
                           element gridcell
-                            rect 0,396 136x36 radius=6
                             element group
                               clip 8,396 66x36
                                 matrix 1,0,0,1,8,396
@@ -355,7 +314,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,396 164x36 radius=6
                             element group
                               clip 144,396 29x36
                                 matrix 1,0,0,1,144,396
@@ -365,7 +323,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,396 112x36 radius=6
                             element group
                               clip 370,396 34x36
                                 matrix 1,0,0,1,370,396
@@ -376,9 +333,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,432 420x36 radius=6
                           element gridcell
-                            rect 0,432 136x36 radius=6
                             element group
                               clip 8,432 76x36
                                 matrix 1,0,0,1,8,432
@@ -388,7 +343,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,432 164x36 radius=6
                             element group
                               clip 144,432 41x36
                                 matrix 1,0,0,1,144,432
@@ -398,7 +352,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,432 112x36 radius=6
                             element group
                               clip 370,432 34x36
                                 matrix 1,0,0,1,370,432
@@ -409,9 +362,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,468 420x36 radius=6
                           element gridcell
-                            rect 0,468 136x36 radius=6
                             element group
                               clip 8,468 81x36
                                 matrix 1,0,0,1,8,468
@@ -421,7 +372,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,468 164x36 radius=6
                             element group
                               clip 144,468 57x36
                                 matrix 1,0,0,1,144,468
@@ -431,7 +381,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,468 112x36 radius=6
                             element group
                               clip 371,468 33x36
                                 matrix 1,0,0,1,371,468
@@ -442,9 +391,7 @@ element group
                           end
                         end
                         element row
-                          rect 0,504 420x36 radius=6
                           element gridcell
-                            rect 0,504 136x36 radius=6
                             element group
                               clip 8,504 73x36
                                 matrix 1,0,0,1,8,504
@@ -454,7 +401,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 136,504 164x36 radius=6
                             element group
                               clip 144,504 32x36
                                 matrix 1,0,0,1,144,504
@@ -464,7 +410,6 @@ element group
                             end
                           end
                           element gridcell
-                            rect 300,504 112x36 radius=6
                             element group
                               clip 378,504 26x36
                                 matrix 1,0,0,1,378,504
@@ -475,13 +420,11 @@ element group
                           end
                         end
                         element group
-                          rect 0,540 420x17496
                         end
                       end
                       element row
                         rect 0,0 420x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
                         element columnheader
-                          rect 0,0 136x36 radius=6
                           element group
                             clip 8,0 40x36
                               matrix 1,0,0,1,8,0
@@ -506,7 +449,6 @@ element group
                           end
                         end
                         element columnheader
-                          rect 136,0 164x36 radius=6
                           element group
                             clip 144,0 31x36
                               matrix 1,0,0,1,144,0
@@ -518,7 +460,6 @@ element group
                           end
                         end
                         element columnheader
-                          rect 300,0 112x36 radius=6
                           element group
                             clip 375,0 29x36
                               matrix 1,0,0,1,375,0
@@ -530,7 +471,6 @@ element group
                           end
                           element group
                             element separator
-                              rect 404,0 8x36
                             end
                           end
                         end

@@ -26,10 +26,8 @@ element group
                 element list
                   element group
                     element group
-                      rect 16,74 768x73299
                     end
                     element listitem
-                      rect 16,73374 768x29
                       element group
                         rect 16,73374 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -44,7 +42,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73402 768x29
                       element group
                         rect 16,73402 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -59,7 +56,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73431 768x29
                       element group
                         rect 16,73431 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -74,7 +70,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73460 768x28
                       element group
                         rect 16,73460 768x28 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -89,7 +84,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73489 768x29
                       element group
                         rect 16,73489 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -104,7 +98,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73518 768x29
                       element group
                         rect 16,73518 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -119,7 +112,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73546 768x29
                       element group
                         rect 16,73546 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -134,7 +126,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73575 768x48
                       element group
                         element group
                           element group
@@ -158,7 +149,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73623 768x29
                       element group
                         rect 16,73623 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -173,7 +163,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73652 768x28
                       element group
                         rect 16,73652 768x28 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -188,7 +177,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73681 768x29
                       element group
                         rect 16,73681 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -203,7 +191,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73710 768x29
                       element group
                         rect 16,73710 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -218,7 +205,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73738 768x29
                       element group
                         rect 16,73738 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -233,7 +219,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73767 768x29
                       element group
                         rect 16,73767 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -248,7 +233,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73796 768x28
                       element group
                         rect 16,73796 768x28 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -263,7 +247,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73825 768x29
                       element group
                         rect 16,73825 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -278,7 +261,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73854 768x29
                       element group
                         rect 16,73854 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -293,7 +275,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73882 768x29
                       element group
                         rect 16,73882 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -308,7 +289,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73911 768x29
                       element group
                         rect 16,73911 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -323,7 +303,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73940 768x28
                       element group
                         rect 16,73940 768x28 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -338,7 +317,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73969 768x29
                       element group
                         rect 16,73969 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -353,7 +331,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,73998 768x29
                       element group
                         rect 16,73998 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -368,7 +345,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74026 768x29
                       element group
                         rect 16,74026 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -383,7 +359,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74055 768x29
                       element group
                         rect 16,74055 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -398,7 +373,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74084 768x28
                       element group
                         rect 16,74084 768x28 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -413,7 +387,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74113 768x29
                       element group
                         rect 16,74113 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -428,7 +401,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74142 768x29
                       element group
                         rect 16,74142 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -443,7 +415,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74170 768x29
                       element group
                         rect 16,74170 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -458,7 +429,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74199 768x29
                       element group
                         rect 16,74199 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -473,7 +443,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74228 768x28
                       element group
                         rect 16,74228 768x28 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -488,7 +457,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74257 768x29
                       element group
                         rect 16,74257 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -503,7 +471,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74286 768x29
                       element group
                         rect 16,74286 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -518,7 +485,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74314 768x29
                       element group
                         rect 16,74314 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -533,7 +499,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74343 768x29
                       element group
                         rect 16,74343 768x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -548,7 +513,6 @@ element group
                       end
                     end
                     element listitem
-                      rect 16,74372 768x28
                       element group
                         rect 16,74372 768x28 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                         element group
@@ -563,11 +527,9 @@ element group
                       end
                     end
                     element group
-                      rect 16,74401 768x17760
                     end
                   end
                   element group
-                    rect 16,74 768x2
                   end
                 end
               end

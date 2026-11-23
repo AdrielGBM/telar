@@ -1,6 +1,6 @@
 //! The guardrails that hold the catalog to one set of proportions at every size: every single-line control is [`metrics::control_height`] tall and rounds by `radius_control`; every selection control stands a control height tall round a box scaled to the size; every list, menu, select, tree and context menu stands its rows at [`metrics::row_height`]; and every floating panel rounds by its role, `radius_surface` for a popup, a tooltip, a toast, a context menu or a code block and `radius_dialog` for a modal, a drawer or the command palette.
 
-use telar::testing::{Scoped, scoped};
+use telar::testing::{Scoped, center, moved, route, scoped};
 use telar::{
     AvailableSpace, BorderRadius, Children, ComponentList, DrawCommand, LayoutError, LayoutItem,
     LayoutStyle, Rect, RwSignal, ThemeTokens, compute_layout, focus::Role, relayout_if_dirty,
@@ -202,11 +202,16 @@ fn in_a_row(
 }
 
 fn measure(probe: &Probe, size: ControlSize) -> Measured {
-    let built = in_a_row(size, probe.build);
-    let (rect, tree) = &*built;
-    let commands = tree.commands();
+    let mut built = in_a_row(size, probe.build);
+    let (rect, tree) = &mut *built;
     let root = rect.get();
-    let surface = probe.surface.located(root, &commands);
+    let surface = probe.surface.located(root, &tree.commands());
+    // A ghost control paints its shape only under the pointer, so every corner is read there.
+    if let Some(surface) = surface {
+        let (x, y) = center(surface);
+        route(tree, &moved(x, y));
+    }
+    let commands = tree.commands();
     let radius = surface.and_then(|surface| {
         commands.iter().rev().find_map(|command| match command {
             DrawCommand::Rect { rect, style, .. } if same(*rect, surface) => Some(style.radius),

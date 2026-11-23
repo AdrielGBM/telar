@@ -10,11 +10,12 @@ use semantics_core::{
 
 use super::*;
 use crate::{
-    BlendMode, Border, BorderRadius, Color, Declared, Editing, Element, ElementId, ExternalTexture,
-    FillRule, Focusable, FontFamily, FontFeatures, FontStyle, FontTag, FontVariations, Gradient,
-    ImageData, ImageFill, ImageSlice, Insets, LayerMask, LineCap, LineJoin, Linked, Paint,
-    PathData, PathStyle, Picture, PictureFit, Raster, RectStyle, Role, Semantics, Shadow,
-    ShapeStyle, Span, Stroke, SurfaceKey, TextAlign, TextCase, TextLength, TextStyle, TextWrap,
+    BackdropBlur, BlendMode, Border, BorderKind, BorderRadius, Color, Declared, Editing, Element,
+    ElementId, ExternalTexture, FillRule, Focusable, FontFamily, FontFeatures, FontStyle, FontTag,
+    FontVariations, Gradient, ImageData, ImageFill, ImageSlice, Insets, LayerMask, LineCap,
+    LineJoin, Linked, Paint, PathData, PathStyle, Picture, PictureFit, Raster, RectStyle, Role,
+    Semantics, Shadow, ShapeStyle, Span, Stroke, SurfaceKey, TextAlign, TextCase, TextLength,
+    TextStyle, TextWrap, UnpaintedFrame,
 };
 
 const RED: Color = Color {
@@ -197,6 +198,11 @@ fn element() -> Element {
         Rect::new(4.0, 2.0, 1.0, 16.0),
         false,
     )))
+    .with_unpainted_frame(Some(UnpaintedFrame {
+        widths: [1.5, 1.5, 2.0, 1.5],
+        kind: BorderKind::FocusRing,
+        radius: BorderRadius::all(6.0),
+    }))
 }
 
 fn pixels() -> Arc<ImageData> {
@@ -273,7 +279,10 @@ fn every_command() -> Vec<DrawCommand> {
         },
         DrawCommand::PushLayer {
             opacity: 0.75,
-            backdrop_blur: 6.0,
+            backdrop_blur: Some(BackdropBlur {
+                radius: 6.0,
+                area: Rect::new(10.0, 10.0, 100.0, 50.0),
+            }),
             blend: BlendMode::SoftLight,
             mask: LayerMask::Source,
         },

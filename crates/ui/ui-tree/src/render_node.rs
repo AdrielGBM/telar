@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use geometry_core::{Rect, Transform};
 use renderer_core::{
-    BlendMode, BorderRadius, DrawCommand, PathData, PathStyle, RectStyle, Span, TextStyle,
+    BackdropBlur, BlendMode, BorderRadius, DrawCommand, PathData, PathStyle, RectStyle, Span,
+    TextStyle,
 };
 
 reactive_core::dropless_thread_local! {
@@ -73,7 +74,7 @@ pub enum RenderNode {
     },
     Layer {
         opacity: f32,
-        backdrop_blur: f32,
+        backdrop_blur: Option<BackdropBlur>,
         blend: BlendMode,
         mask: renderer_core::LayerMask,
         children: NodeVec,
@@ -104,8 +105,11 @@ impl RenderNode {
         }
     }
 
-    /// A box painted with `style`, its corners fitted to `rect` so every backend draws the same shape, a [`BorderRadius::FULL`] corner included.
+    /// A box painted with `style`, its corners fitted to `rect` so every backend draws the same shape, a [`BorderRadius::FULL`] corner included. A style that [paints nothing](RectStyle::paints) is no command at all, so nothing reads a box that is not drawn as one that is.
     pub fn rect(rect: Rect, mut style: RectStyle) -> Self {
+        if !style.paints() {
+            return Self::Empty;
+        }
         style.radius = style.radius.fitted(rect.width, rect.height);
         Self::Primitive(DrawCommand::Rect {
             rect,
@@ -175,24 +179,20 @@ impl RenderNode {
         }
     }
 
-    pub fn layer(
-        opacity: f32,
-        backdrop_blur: f32,
-        children: impl IntoIterator<Item = RenderNode>,
-    ) -> Self {
+    pub fn layer(opacity: f32, children: impl IntoIterator<Item = RenderNode>) -> Self {
         Self::Layer {
             opacity,
-            backdrop_blur,
+            backdrop_blur: None,
             blend: BlendMode::Normal,
             mask: renderer_core::LayerMask::None,
             children: NodeVec::collect(children),
         }
     }
 
-    /// A layer that starts from what is beneath it blurred `backdrop_blur` px across (`0` blurs nothing), then combines with it by `blend` as well as by `opacity`.
+    /// A layer that starts from what is beneath it, blurred over the area `backdrop_blur` names when it names one, then combines with it by `blend` as well as by `opacity`.
     pub fn composite(
         opacity: f32,
-        backdrop_blur: f32,
+        backdrop_blur: Option<BackdropBlur>,
         blend: BlendMode,
         children: impl IntoIterator<Item = RenderNode>,
     ) -> Self {
@@ -209,7 +209,7 @@ impl RenderNode {
     pub fn masked(mask: RenderNode, content: RenderNode) -> Self {
         let layer = |role, child| Self::Layer {
             opacity: 1.0,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend: BlendMode::Normal,
             mask: role,
             children: NodeVec::collect([child]),

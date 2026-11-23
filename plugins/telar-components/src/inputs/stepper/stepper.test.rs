@@ -211,7 +211,10 @@ fn a_range_whose_start_lies_past_its_end_or_a_step_that_moves_nothing_is_refused
 fn the_buttons_take_the_color_given_even_a_transparent_one_and_the_accent_when_none_is() {
     let fill = |tree: &telar::ComponentList| buttons(tree)[0].fill.map(|paint| paint.solid_color());
     let tree = mounted(StepperProps::props().color(Color::TRANSPARENT).build());
-    assert_eq!(fill(&tree), Some(Color::TRANSPARENT));
+    assert!(
+        buttons(&tree).is_empty(),
+        "a transparent color is taken rather than the accent, and paints no button"
+    );
     drop(tree);
     let tree = mounted(StepperProps::props().build());
     assert_eq!(fill(&tree), Some(shared::accent()));

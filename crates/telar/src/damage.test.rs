@@ -59,13 +59,13 @@ fn a_change_to_one_box_damages_that_box_and_nothing_beside_it() {
     let before = frame(&tree);
     assert_eq!(
         damage(&before, &before),
-        Some(Vec::new()),
+        Vec::new(),
         "the same frame repaints nothing"
     );
 
     left.set(Color::from_rgb_u8(200, 30, 30));
     let after = frame(&tree);
-    let damaged = damage(&after, &before).expect("a change a region bounds");
+    let damaged = damage(&after, &before);
     let own = Rect::new(0.0, 0.0, 100.0, 80.0);
     assert!(covers(&damaged, own), "the box is repainted: {damaged:?}");
     assert!(
@@ -94,7 +94,7 @@ fn a_box_whose_paint_goes_away_damages_what_it_covered() {
     let before = frame(&tree);
     shown.set(false);
     let after = frame(&tree);
-    let damaged = damage(&after, &before).expect("a change a region bounds");
+    let damaged = damage(&after, &before);
     let covered = Rect::new(200.0, 0.0, 100.0, 80.0);
     assert!(
         covers(&damaged, covered),

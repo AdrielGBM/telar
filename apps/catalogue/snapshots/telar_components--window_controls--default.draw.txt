@@ -7,9 +7,7 @@ element group
         element group
           element group
             element group
-              rect 361,288 26x24
               element button
-                rect 361,288 26x24
                 element group
                   matrix 1,0,0,1,369,295
                     path M0,5 L10,5 stroke=1.5 stroke-color=#171a2eff
@@ -24,9 +22,7 @@ element group
           end
           element group
             element group
-              rect 387,288 26x24
               element button
-                rect 387,288 26x24
                 element group
                   matrix 1,0,0,1,395,295
                     path M0,0 L10,0 L10,10 L0,10 Z stroke=1.5 stroke-color=#171a2eff
@@ -41,7 +37,6 @@ element group
           end
           element group
             element group
-              rect 413,288 26x24
               element button
                 rect 413,288 26x24 fill=#0000000a
                 element group

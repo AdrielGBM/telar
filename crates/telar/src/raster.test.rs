@@ -160,7 +160,7 @@ fn a_blended_layer_lands_the_formula_on_known_pixels() {
             },
             DrawCommand::PushLayer {
                 opacity: 1.0,
-                backdrop_blur: 0.0,
+                backdrop_blur: None,
                 blend,
                 mask: renderer_core::LayerMask::None,
             },

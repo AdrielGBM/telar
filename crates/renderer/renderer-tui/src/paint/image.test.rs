@@ -187,7 +187,7 @@ fn a_layer_fades_the_picture() {
         &[
             DrawCommand::PushLayer {
                 opacity: 0.5,
-                backdrop_blur: 0.0,
+                backdrop_blur: None,
                 blend: BlendMode::Normal,
                 mask: renderer_core::LayerMask::None,
             },

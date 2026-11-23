@@ -271,7 +271,7 @@ fn a_chord_with_a_step_that_names_no_keys_is_refused_where_it_is_declared() {
     KbdProps::props().chord("Mod+Shift+P a+a");
 }
 
-/// A cap is painted as its tone in its variant works out in the ink of the place the chord sits in: its fill, its frame and the ink of its key, in every variant, whether the tone is the place's own ink or the theme's.
+/// A cap is painted as its tone in its variant works out in the ink of the place the chord sits in: its fill, its frame and the ink of its key, in every variant, whether the tone is the place's own ink or the theme's. A cap whose fill and frame are both clear, as a ghost one is, is not drawn at all.
 #[test]
 fn a_cap_is_painted_as_its_tone_in_its_variant_looks() {
     let around = telar::Color::rgb(0.95, 0.95, 0.97);
@@ -300,7 +300,9 @@ fn a_cap_is_painted_as_its_tone_in_its_variant_looks() {
             .unwrap();
             let tree = ComponentList::new(box_item(place));
             let look = ToneLook::shown(Reactive::Const(tone), variant);
-            let cap = caps(&tree)[0];
+            let cap = caps(&tree)
+                .first()
+                .map(|cap| (cap.fill, cap.border.map(|border| border.paint)));
             let ink = tree
                 .commands()
                 .iter()
@@ -309,13 +311,15 @@ fn a_cap_is_painted_as_its_tone_in_its_variant_looks() {
                     _ => None,
                 })
                 .expect("the key is drawn");
+            let (fill, frame) = (
+                Paint::Solid(look.fill(around)),
+                Paint::Solid(look.frame(around)),
+            );
+            let painted =
+                (!fill.is_clear() || !frame.is_clear()).then_some((Some(fill), Some(frame)));
             assert_eq!(
-                (cap.fill, cap.border.map(|border| border.paint), ink),
-                (
-                    Some(Paint::Solid(look.fill(around))),
-                    Some(Paint::Solid(look.frame(around))),
-                    Paint::Solid(look.ink(around)),
-                ),
+                (cap, ink),
+                (painted, Paint::Solid(look.ink(around))),
                 "{tone:?} {variant:?}"
             );
         }

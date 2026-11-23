@@ -49,7 +49,7 @@ impl NavTransition {
         let p = progress.clamp(0.0, 1.0);
         match self {
             NavTransition::None => child,
-            NavTransition::Fade => RenderNode::layer(p, 0.0, [child]),
+            NavTransition::Fade => RenderNode::layer(p, [child]),
             NavTransition::SlideHorizontal => {
                 let dir = if forward { 1.0 } else { -1.0 };
                 let dx = dir * width * (1.0 - p);

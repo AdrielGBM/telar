@@ -6,7 +6,9 @@ use geometry_core::Transform;
 use rustc_hash::FxHashMap;
 
 use crate::style::Scale;
-use crate::{Color, DrawCommand, Paint, PathData, PathStyle, RectStyle, Span, TextStyle};
+use crate::{
+    BackdropBlur, Color, DrawCommand, Paint, PathData, PathStyle, RectStyle, Span, TextStyle,
+};
 
 fn fill_layer_alpha(style: &RectStyle) -> Option<f32> {
     // Skip when a shadow is present: shadow.color.a controls shadow opacity independently and would be incorrectly scaled inside a fill-alpha layer.
@@ -45,7 +47,7 @@ pub fn expand_fill_layers(commands: &[DrawCommand]) -> Option<Vec<DrawCommand>> 
             }
             result.push(DrawCommand::PushLayer {
                 opacity: alpha,
-                backdrop_blur: 0.0,
+                backdrop_blur: None,
                 blend: crate::BlendMode::Normal,
                 mask: crate::LayerMask::None,
             });
@@ -154,7 +156,10 @@ fn scale_command(cmd: &DrawCommand, sf: f32) -> DrawCommand {
             mask,
         } => DrawCommand::PushLayer {
             opacity: *opacity,
-            backdrop_blur: backdrop_blur * sf,
+            backdrop_blur: backdrop_blur.map(|blur| BackdropBlur {
+                radius: blur.radius * sf,
+                area: blur.area.scale(sf),
+            }),
             blend: *blend,
             mask: *mask,
         },

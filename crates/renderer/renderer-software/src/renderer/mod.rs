@@ -24,7 +24,7 @@ use tiny_skia::{Pixmap, PixmapMut};
 
 use clip::{ClipMask, ClipShape};
 use frame::{Layer, Regions};
-use pixels::{LayerBox, PixelFormat};
+use pixels::{LayerBounds, PixelFormat};
 use present::{FrameOp, PresentLog, SurfaceDamage, declared_damage, note_damage};
 #[cfg(target_os = "android")]
 use present::{extract_native_window, present_to_native_window};
@@ -73,7 +73,7 @@ pub struct SoftwareRenderer<D: HasDisplayHandle, W: HasWindowHandle> {
     // Cache for expand_fill_layers: avoids re-expanding on idle frames where commands didn't change.
     expanded_commands_cache: Option<(u64, Vec<DrawCommand>)>,
     // Cache for compute_layer_bounds: avoids re-traversing commands when input and dimensions are unchanged.
-    layer_bounds_cache: Option<(u64, Vec<Option<LayerBox>>)>,
+    layer_bounds_cache: Option<(u64, Vec<Option<LayerBounds>>)>,
     present_log: PresentLog,
     present_owed: bool,
     // Used to present without softbuffer's swizzle and copy. softbuffer still owns surface creation and buffer geometry; this is a second acquired reference used only at present time.

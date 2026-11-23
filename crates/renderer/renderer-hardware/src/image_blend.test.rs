@@ -109,7 +109,7 @@ fn filled(rect: Rect, color: Color) -> DrawCommand {
 fn layer(opacity: f32, blend: BlendMode) -> DrawCommand {
     DrawCommand::PushLayer {
         opacity,
-        backdrop_blur: 0.0,
+        backdrop_blur: None,
         blend,
         mask: renderer_core::LayerMask::None,
     }
@@ -375,7 +375,7 @@ fn every_blend_mode_matches_the_software_backend() {
 fn masked(source: Vec<DrawCommand>, content: Vec<DrawCommand>) -> Vec<DrawCommand> {
     let layer = |mask| DrawCommand::PushLayer {
         opacity: 1.0,
-        backdrop_blur: 0.0,
+        backdrop_blur: None,
         blend: BlendMode::Normal,
         mask,
     };

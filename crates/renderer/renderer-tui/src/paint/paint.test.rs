@@ -199,7 +199,7 @@ fn a_layer_fades_what_it_holds() {
         &[
             DrawCommand::PushLayer {
                 opacity: 0.5,
-                backdrop_blur: 0.0,
+                backdrop_blur: None,
                 blend: BlendMode::Normal,
                 mask: renderer_core::LayerMask::None,
             },
@@ -393,7 +393,7 @@ fn a_route_link_has_nothing_a_terminal_can_open() {
 fn a_mask_source_is_never_drawn_and_its_content_is() {
     let layer = |mask| DrawCommand::PushLayer {
         opacity: 1.0,
-        backdrop_blur: 0.0,
+        backdrop_blur: None,
         blend: BlendMode::Normal,
         mask,
     };

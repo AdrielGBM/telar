@@ -21,7 +21,6 @@ element group
   end
 end
 element group
-  rect 0,0 800x600
   element group
     matrix 1,0,0,1,24,64
       rect 0,0 182x157 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
@@ -30,7 +29,6 @@ element group
           matrix 1,0,0,1,4,4
             element group
               element menuitem
-                rect 0,0 174x36 radius=6
                 element group
                 end
                 element group
@@ -45,7 +43,6 @@ element group
                 end
               end
               element menuitem
-                rect 0,36 174x36 radius=6
                 element group
                 end
                 element group
@@ -60,7 +57,6 @@ element group
                 end
               end
               element menuitem
-                rect 0,72 174x36 radius=6
                 element group
                 end
                 element group
@@ -78,7 +74,6 @@ element group
                 rect 0,110 174x1 fill=#3d4252ff
               end
               element menuitem
-                rect 0,113 174x36 radius=6
                 element group
                 end
                 element group

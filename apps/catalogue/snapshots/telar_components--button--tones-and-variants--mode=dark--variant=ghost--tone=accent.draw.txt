@@ -5,7 +5,6 @@ element group
     element group
       element group
         element button
-          rect 36,12 68x32 fill=#00000000 border=1.5 border-color=#00000000 radius=10
           element group
             matrix 1,0,0,1,48,12
               text 0,8 44x16.8 "Button" size=14 family=sans-serif weight=400 color=#96b0feff wrap=none lang=en

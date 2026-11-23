@@ -585,21 +585,16 @@ fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_selection_wash() 
     let options = crate::test_support::drawn(telar::focus::Role::Option);
     assert_eq!(options.len(), 3);
     assert!(options.iter().all(|row| row.height == 40.0), "{options:?}");
-    let rows: Vec<telar::RectStyle> = tree
-        .commands()
-        .iter()
-        .filter_map(|c| match c {
-            telar::DrawCommand::Rect { rect, style }
-                if rect.width == options[0].width && rect.height == options[0].height =>
-            {
-                Some(**style)
-            }
-            _ => None,
-        })
-        .collect();
-    assert_eq!(rows.len(), 3, "{rows:?}");
-    assert_eq!(rows[1].fill, Some(Paint::Solid(crate::shared::held_wash())));
-    assert_eq!(rows[2].fill, None);
+    let chosen = crate::test_support::drawn_at(&tree, options[1]);
+    assert_eq!(
+        chosen.and_then(|row| row.fill),
+        Some(Paint::Solid(crate::shared::held_wash()))
+    );
+    assert_eq!(
+        crate::test_support::drawn_at(&tree, options[2]),
+        None,
+        "a row neither chosen nor under the cursor paints nothing"
+    );
 }
 
 #[test]

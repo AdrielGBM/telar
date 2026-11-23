@@ -654,11 +654,18 @@ fn a_bubble_at_the_start_or_the_end_takes_the_side_the_surface_reads_it_on() {
 }
 
 #[test]
-fn a_bubble_given_a_transparent_color_is_drawn_transparent() {
+fn a_bubble_given_a_transparent_color_paints_no_chip_and_still_says_its_name() {
     let tree = hovered(Some(Color::TRANSPARENT), None);
-    assert_eq!(
-        bubble(&tree).0.fill,
-        Some(telar::Paint::Solid(Color::TRANSPARENT))
+    let commands = tree.commands();
+    assert!(
+        !commands
+            .iter()
+            .any(|c| matches!(c, DrawCommand::Rect { .. })),
+        "a transparent chip is not drawn"
+    );
+    assert!(
+        find_text(&commands, "Move"),
+        "the bubble still says its name"
     );
 }
 

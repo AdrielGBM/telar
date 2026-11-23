@@ -2321,9 +2321,9 @@ fn a_normal_opaque_box_needs_no_layer() {
     assert_eq!(layer_of(&normal.view()), None);
 }
 
-fn backdrop_blur_of(node: &RenderNode) -> Option<f32> {
+fn backdrop_blur_of(node: &RenderNode) -> Option<BackdropBlur> {
     match node {
-        RenderNode::Layer { backdrop_blur, .. } => Some(*backdrop_blur),
+        RenderNode::Layer { backdrop_blur, .. } => *backdrop_blur,
         RenderNode::Element { children, .. }
         | RenderNode::Group { children }
         | RenderNode::Transform { children, .. }
@@ -2333,16 +2333,24 @@ fn backdrop_blur_of(node: &RenderNode) -> Option<f32> {
     }
 }
 
-/// A frosted box is a layer over a blurred copy of what the surface drew beneath it, at the radius it reads now, keeping its opacity and blend; a radius of nothing asks for no layer at all.
+/// A frosted box is a layer over a blurred copy of what the surface drew beneath its own laid-out rect, though its own style paints nothing there, at the radius it reads now, keeping its opacity and blend; a radius of nothing asks for no layer at all.
 #[test]
 fn a_backdrop_blur_puts_the_box_in_a_layer_that_blurs_what_is_beneath_it() {
     reset_layout_runtime();
     let radius = reactive_core::signal(12.0_f32);
-    let frosted = plain_box()
-        .with_opacity(|| 0.8)
-        .with_blend(|| BlendMode::Screen)
-        .with_backdrop_blur(move || radius.get());
-    assert_eq!(backdrop_blur_of(&frosted.view()), Some(12.0));
+    let frosted = laid_out(
+        plain_box()
+            .with_opacity(|| 0.8)
+            .with_blend(|| BlendMode::Screen)
+            .with_backdrop_blur(move || radius.get()),
+    );
+    assert_eq!(
+        backdrop_blur_of(&frosted.view()),
+        Some(BackdropBlur {
+            radius: 12.0,
+            area: Rect::new(0.0, 0.0, 40.0, 40.0),
+        })
+    );
     assert_eq!(layer_of(&frosted.view()), Some((0.8, BlendMode::Screen)));
 
     let clear = plain_box().with_backdrop_blur(move || radius.get());
@@ -2930,4 +2938,64 @@ fn a_placement_follows_what_it_reads() {
     place_item(node, move |style| style.width(wide.get()));
     wide.set(120.0);
     assert_eq!(width_in_a_row(node), 120.0);
+}
+
+fn own_element(node: &RenderNode) -> std::sync::Arc<renderer_core::Element> {
+    match node {
+        RenderNode::Element { element, .. } => element.clone(),
+        _ => panic!("a box is an element first"),
+    }
+}
+
+/// A ghost box at rest paints nothing, so it draws nothing, and a document is still told the frame it declares in no color, for a reader's forced colors to repaint; under the pointer its wash is drawn, on the same frame.
+#[test]
+fn a_box_that_paints_nothing_draws_nothing_and_declares_its_frame_to_a_document() {
+    reset_layout_runtime();
+    let ghost = |wash: Color| {
+        RectStyle::filled(wash, 6.0).with_border(Border::uniform(Color::TRANSPARENT, 1.5))
+    };
+    let mut card = StyledContainer::new(
+        LayoutStyle::new().width(80.0).height(32.0),
+        move |_| ghost(Color::TRANSPARENT),
+        vec![],
+    )
+    .unwrap()
+    .hover_style(move |_| ghost(Color::BLACK.with_alpha(0.1)))
+    .on_press(|| {});
+    compute_layout(
+        card.layout_node(),
+        AvailableSpace::Definite(80.0),
+        AvailableSpace::Definite(32.0),
+    )
+    .unwrap();
+
+    let was = ui_tree::set_element_capture(true);
+    let resting = card.view();
+    ui_tree::set_element_capture(was);
+    assert!(drawn_rects(&resting).is_empty());
+    assert_eq!(
+        own_element(&resting).unpainted_frame,
+        Some(renderer_core::UnpaintedFrame {
+            widths: [1.5; 4],
+            kind: renderer_core::BorderKind::Frame,
+            radius: BorderRadius::all(6.0),
+        })
+    );
+
+    card.on_event(&Event::PointerMoved {
+        x: 40.0,
+        y: 16.0,
+        source: PointerSource::Mouse,
+    });
+    let was = ui_tree::set_element_capture(true);
+    let hovered = card.view();
+    ui_tree::set_element_capture(was);
+    assert_eq!(
+        drawn_rects(&hovered),
+        [(
+            Rect::new(0.0, 0.0, 80.0, 32.0),
+            ghost(Color::BLACK.with_alpha(0.1))
+        )]
+    );
+    assert_eq!(own_element(&hovered).unpainted_frame, None);
 }

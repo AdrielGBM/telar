@@ -13,7 +13,6 @@ element group
             end
           end
           element button
-            rect 16,34 240x36
             element group
             end
             element group
@@ -28,7 +27,6 @@ element group
             end
           end
           element button
-            rect 16,70 240x36
             element group
             end
             element group
@@ -53,7 +51,6 @@ element group
             end
           end
           element button
-            rect 16,130 240x36
             element group
             end
             element group
@@ -68,7 +65,6 @@ element group
             end
           end
           element button
-            rect 16,166 240x36
             element group
             end
             element group

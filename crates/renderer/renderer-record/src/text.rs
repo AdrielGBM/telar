@@ -177,8 +177,13 @@ fn write_command(out: &mut String, command: &DrawCommand) {
             if *opacity != 1.0 {
                 let _ = write!(out, " opacity={}", num(*opacity));
             }
-            if *backdrop_blur != 0.0 {
-                let _ = write!(out, " backdrop-blur={}", num(*backdrop_blur));
+            if let Some(blur) = backdrop_blur {
+                let _ = write!(
+                    out,
+                    " backdrop-blur={} over {}",
+                    num(blur.radius),
+                    rect(blur.area)
+                );
             }
             if *blend != renderer_core::BlendMode::Normal {
                 let _ = write!(out, " blend={}", blend.css_name());

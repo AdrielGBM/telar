@@ -72,8 +72,6 @@ pub enum VectorCommand {
     PushLayer {
         /// How opaque the finished group is drawn, from 0 to 1.
         opacity: f32,
-        /// Handed to [`DrawCommand::PushLayer`](renderer_core::DrawCommand::PushLayer) as it is; an SVG asks for no backdrop blur, so the parser leaves it 0.
-        backdrop_blur: f32,
     },
     /// Ends the group the last unmatched [`PushLayer`](Self::PushLayer) opened.
     PopLayer,
@@ -87,12 +85,9 @@ impl VectorCommand {
                 data: Arc::clone(data),
                 style: Arc::clone(style),
             },
-            VectorCommand::PushLayer {
-                opacity,
-                backdrop_blur,
-            } => DrawCommand::PushLayer {
+            VectorCommand::PushLayer { opacity } => DrawCommand::PushLayer {
                 opacity: *opacity,
-                backdrop_blur: *backdrop_blur,
+                backdrop_blur: None,
                 blend: BlendMode::Normal,
                 mask: renderer_core::LayerMask::None,
             },
@@ -325,13 +320,9 @@ fn hash_command<H: Hasher>(cmd: &VectorCommand, h: &mut H) {
             }
             hash_path_style(style).hash(h);
         }
-        VectorCommand::PushLayer {
-            opacity,
-            backdrop_blur,
-        } => {
+        VectorCommand::PushLayer { opacity } => {
             1u8.hash(h);
             opacity.to_bits().hash(h);
-            backdrop_blur.to_bits().hash(h);
         }
         VectorCommand::PopLayer => 2u8.hash(h),
     }

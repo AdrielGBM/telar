@@ -20,6 +20,16 @@ pub enum LayerMask {
     Apply,
 }
 
+/// What a layer blurs of whatever was drawn behind it, before its own content draws over it.
+///
+/// `area` is set by the box that asks for the blur, from where it was laid out, in the coordinates in force at the [`PushLayer`](DrawCommand::PushLayer) as a clip's rect is: the blur covers that rectangle and nothing else, whatever the layer goes on to paint inside or outside it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BackdropBlur {
+    /// How far it blurs, as a radius in the same units as [`Shadow::blur_radius`](crate::Shadow::blur_radius): a backend turns it into a deviation with [`blur_sigma`](crate::blur_sigma), and the dirty margin around the area is measured from that same conversion.
+    pub radius: f32,
+    pub area: Rect,
+}
+
 #[derive(Debug, Clone)]
 /// One instruction in a frame: something painted, or a change to the clip, matrix or layer stack.
 pub enum DrawCommand {
@@ -64,8 +74,8 @@ pub enum DrawCommand {
     PopMatrix,
     PushLayer {
         opacity: f32,
-        /// How far what is drawn behind this layer is blurred before it shows through, as a radius in the same units as [`Shadow::blur_radius`](crate::Shadow::blur_radius): a backend turns it into a deviation with [`blur_sigma`](crate::blur_sigma), and the dirty margin around the layer is measured from that same conversion. Spelled out because nothing said so, and a number read as a radius in one place and as the deviation itself in another is two different blurs.
-        backdrop_blur: f32,
+        /// What of the frame behind this layer is blurred before the layer's content draws over it; `None` blurs nothing.
+        backdrop_blur: Option<BackdropBlur>,
         blend: BlendMode,
         /// Whether this layer is a mask: see [`LayerMask`].
         mask: LayerMask,

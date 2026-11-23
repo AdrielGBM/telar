@@ -12,10 +12,8 @@ element group
                   matrix 1,0,0,1,260,-71540
                     element group
                       element group
-                        rect 0,0 280x71532
                       end
                       element option
-                        rect 0,71532 280x36 radius=6
                         element group
                           clip 8,71532 222x36
                             matrix 1,0,0,1,8,71532
@@ -30,7 +28,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,71568 280x36 radius=6
                         element group
                           clip 8,71568 222x36
                             matrix 1,0,0,1,8,71568
@@ -45,7 +42,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,71604 280x36 radius=6
                         element group
                           clip 8,71604 222x36
                             matrix 1,0,0,1,8,71604
@@ -60,7 +56,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,71640 280x36 radius=6
                         element group
                           clip 8,71640 221x36
                             matrix 1,0,0,1,8,71640
@@ -75,7 +70,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,71676 280x36 radius=6
                         element group
                           clip 8,71676 224x36
                             matrix 1,0,0,1,8,71676
@@ -90,7 +84,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,71712 280x36 radius=6
                         element group
                           clip 8,71712 222x36
                             matrix 1,0,0,1,8,71712
@@ -105,7 +98,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,71748 280x36 radius=6
                         element group
                           clip 8,71748 222x36
                             matrix 1,0,0,1,8,71748
@@ -120,7 +112,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,71784 280x36 radius=6
                         element group
                           clip 8,71784 221x36
                             matrix 1,0,0,1,8,71784
@@ -135,7 +126,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,71820 280x36 radius=6
                         element group
                           clip 8,71820 222x36
                             matrix 1,0,0,1,8,71820
@@ -150,7 +140,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,71856 280x36 radius=6
                         element group
                           clip 8,71856 221x36
                             matrix 1,0,0,1,8,71856
@@ -165,7 +154,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,71892 280x36 radius=6
                         element group
                           clip 8,71892 222x36
                             matrix 1,0,0,1,8,71892
@@ -180,7 +168,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,71928 280x36 radius=6
                         element group
                           clip 8,71928 222x36
                             matrix 1,0,0,1,8,71928

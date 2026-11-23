@@ -82,3 +82,128 @@ fn a_border_thicker_than_its_box_leaves_no_interior() {
         "and neither do borders taller than it"
     );
 }
+
+fn clear_gradient() -> Paint {
+    Paint::Gradient(crate::Gradient::linear(
+        geometry_core::Point::new(0.0, 0.0),
+        geometry_core::Point::new(1.0, 0.0),
+        &[
+            (0.0, Color::TRANSPARENT),
+            (1.0, Color::BLACK.with_alpha(0.0)),
+        ],
+    ))
+}
+
+#[test]
+fn a_box_with_nothing_set_paints_nothing() {
+    assert!(!RectStyle::default().paints());
+}
+
+#[test]
+fn a_corner_radius_alone_paints_nothing() {
+    assert!(
+        !RectStyle::default()
+            .with_radius(BorderRadius::all(6.0))
+            .paints()
+    );
+}
+
+#[test]
+fn a_clear_fill_and_a_clear_frame_paint_nothing() {
+    let style = RectStyle::filled(Color::TRANSPARENT, 10.0)
+        .with_border(Border::uniform(Color::TRANSPARENT, 1.5));
+    assert!(!style.paints());
+}
+
+#[test]
+fn a_gradient_with_no_opaque_stop_paints_nothing() {
+    let style = RectStyle::default().with_fill(clear_gradient());
+    assert!(!style.paints());
+}
+
+#[test]
+fn a_frame_with_no_thickness_paints_nothing_whatever_its_color() {
+    let style = RectStyle::default().with_border(Border::uniform(Color::BLACK, 0.0));
+    assert!(!style.paints());
+}
+
+#[test]
+fn a_shadow_in_a_clear_color_paints_nothing() {
+    let style = RectStyle::default().with_shadow(Shadow::new(0.0, 2.0, 8.0, Color::TRANSPARENT));
+    assert!(!style.paints());
+}
+
+#[test]
+fn a_fill_with_any_alpha_paints() {
+    assert!(RectStyle::filled(Color::BLACK.with_alpha(0.01), 0.0).paints());
+}
+
+#[test]
+fn a_gradient_with_one_stop_that_shows_paints() {
+    let style = RectStyle::default().with_fill(Paint::Gradient(crate::Gradient::linear(
+        geometry_core::Point::new(0.0, 0.0),
+        geometry_core::Point::new(1.0, 0.0),
+        &[(0.0, Color::TRANSPARENT), (1.0, Color::BLACK)],
+    )));
+    assert!(style.paints());
+}
+
+#[test]
+fn a_frame_that_shows_paints_over_a_clear_fill() {
+    let style = RectStyle::filled(Color::TRANSPARENT, 6.0).with_border(Border::per_side(
+        Color::BLACK,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+    ));
+    assert!(style.paints());
+}
+
+#[test]
+fn a_shadow_that_shows_paints_under_a_clear_fill() {
+    let style = RectStyle::filled(Color::TRANSPARENT, 6.0).with_shadow(Shadow::new(
+        0.0,
+        2.0,
+        8.0,
+        Color::BLACK.with_alpha(0.2),
+    ));
+    assert!(style.paints());
+}
+
+/// A clear frame keeps its thickness, which is what a document still declares for a reader's forced colors to repaint.
+#[test]
+fn a_clear_frame_has_a_thickness_but_paints_nothing() {
+    let border = Border::uniform(Color::TRANSPARENT, 1.0);
+    assert!(border.is_visible());
+    assert!(!border.paints());
+}
+
+#[test]
+fn a_box_that_paints_nothing_declares_its_clear_frame_on_corners_fitted_to_it() {
+    let style = RectStyle::filled(Color::TRANSPARENT, BorderRadius::FULL)
+        .with_border(Border::uniform(Color::TRANSPARENT, 1.5).as_focus_ring());
+    assert_eq!(
+        style.unpainted_frame(Rect::new(0.0, 0.0, 80.0, 32.0)),
+        Some(UnpaintedFrame {
+            widths: [1.5; 4],
+            kind: BorderKind::FocusRing,
+            radius: BorderRadius::all(16.0),
+        })
+    );
+}
+
+/// A box whose fill shows is drawn, and its frame, clear or not, is drawn with it.
+#[test]
+fn a_box_that_paints_carries_its_frame_in_its_paint_rather_than_apart() {
+    let style =
+        RectStyle::filled(Color::BLACK, 6.0).with_border(Border::uniform(Color::TRANSPARENT, 1.0));
+    assert_eq!(style.unpainted_frame(box_100()), None);
+}
+
+#[test]
+fn a_box_that_paints_nothing_and_has_no_frame_declares_none() {
+    let style = RectStyle::filled(Color::TRANSPARENT, 6.0)
+        .with_border(Border::uniform(Color::TRANSPARENT, 0.0));
+    assert_eq!(style.unpainted_frame(box_100()), None);
+}

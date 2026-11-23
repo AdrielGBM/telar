@@ -5,7 +5,7 @@
 use geometry_core::{Point, Rect, Transform};
 use renderer_core::{
     Border, BorderKind, BorderRadius, Color, Gradient, GradientStops, Paint, RectStyle,
-    ResolvedGradient, Shadow, TextStyle,
+    ResolvedGradient, Shadow, TextStyle, UnpaintedFrame,
 };
 
 /// The custom property a forced-colors document reads a frame's color from: set on the frames that mark where the keyboard is, so the sheet can give them the highlight instead of the text color.
@@ -226,6 +226,24 @@ pub fn own_box_style(style: &RectStyle, rect: Rect, out: &mut String) -> Option<
     }
     border(frame, &mut css);
     Some(css)
+}
+
+/// [`own_box_style`] for the frame of a box that paints nothing: the line alone, in no color, for a reader's forced colors to repaint.
+pub fn unpainted_frame_style(
+    frame: UnpaintedFrame,
+    rect: Rect,
+    out: &mut String,
+) -> Option<String> {
+    let style = RectStyle {
+        border: Some(Border {
+            paint: Paint::Solid(Color::TRANSPARENT),
+            widths: frame.widths,
+            kind: frame.kind,
+        }),
+        radius: frame.radius,
+        ..RectStyle::default()
+    };
+    own_box_style(&style, rect, out)
 }
 
 fn declarations(style: &RectStyle, rect: Rect, out: &mut String, framed: bool) {

@@ -6,7 +6,7 @@ use super::pool::{bucket_size, return_pooled_texture, take_layer_textures, take_
 use super::shadow::{ShadowCacheKind, ShadowKind};
 use super::steps::{Boundary, LayerAccum, MaskSource};
 use crate::composite::MaskParams;
-use renderer_core::LayerMask;
+use renderer_core::{BackdropBlur, LayerMask};
 
 // Built from the steps every frame; boxing `Boundary` would put a heap allocation on every layer boundary in the hot path.
 #[allow(clippy::large_enum_variant)]
@@ -362,9 +362,15 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBacken
         );
         let _frame_span = renderer_core::perf::span(renderer_core::perf::Phase::Frame);
         // Direct-to-swapchain: when the frame clears and nothing samples the top-level target, render straight into the swapchain and drop the offscreen plus its full-screen copy. MSAA needs the offscreen to resolve, and a backdrop-blur layer needs a sampleable parent, so both fall back.
-        let frame_has_backdrop_blur = commands.iter().any(
-            |c| matches!(c, DrawCommand::PushLayer { backdrop_blur, .. } if *backdrop_blur > 0.0),
-        );
+        let frame_has_backdrop_blur = commands.iter().any(|c| {
+            matches!(
+                c,
+                DrawCommand::PushLayer {
+                    backdrop_blur: Some(_),
+                    ..
+                }
+            )
+        });
         // A layer blending in shader copies the target it composites into, and a swapchain image is not a texture it can copy.
         let frame_copies_target = commands.iter().any(|c| {
             matches!(c, DrawCommand::PushLayer { blend, .. } if crate::composite::blend_shader_mode(*blend).is_some())
@@ -618,7 +624,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 return current_scissor;
             }
             // A fully culled opacity layer composites nothing, so emit no layer passes rather than an empty full-screen texture plus render, resolve and composite passes. Emptiness is judged by "produced no draw steps"; backdrop-blur layers are kept, since they sample the framebuffer without content of their own.
-            if self.pending_steps.len() == accum.begin_step_index && accum.backdrop_blur == 0.0 {
+            if self.pending_steps.len() == accum.begin_step_index && accum.backdrop_blur.is_none() {
                 self.pending_instances
                     .truncate(accum.instance_start as usize);
                 self.pending_text_instances
@@ -666,7 +672,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             }
             // Never cached: a backdrop-blur layer reads framebuffer content, and what one layer of a mask shows depends on the other.
             let layer_hash: Option<u64> =
-                if accum.backdrop_blur == 0.0 && accum.mask == LayerMask::None {
+                if accum.backdrop_blur.is_none() && accum.mask == LayerMask::None {
                     use std::hash::{Hash, Hasher};
                     let base =
                         renderer_core::hash_draw_commands(&commands[accum.command_start..cmd_idx]);
@@ -794,8 +800,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         viewport_bind_group: layer_vp_bg,
                         width: bucket_w,
                         height: bucket_h,
-                        offset_x,
-                        offset_y,
                         backdrop_blur: accum.backdrop_blur,
                     }),
                 );
@@ -951,9 +955,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 viewport_bind_group: layer_vp_bg,
                 width: bucket_w,
                 height: bucket_h,
-                offset_x: ox,
-                offset_y: oy,
-                backdrop_blur: 0.0,
+                backdrop_blur: None,
             }));
         // Pool return for clip layer textures is handled by the `EndLayerComposite` path.
         clip_stack.push(ClipEntry::Layer {
@@ -1454,12 +1456,19 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     // Disable frustum culling inside the layer, to avoid incorrect culling by an outer `PushClip`.
                     scissor_layer_stack.push(current_scissor);
                     current_scissor = None;
+                    let backdrop_blur = backdrop_blur.map(|blur| BackdropBlur {
+                        area: renderer_core::transform_clip_rect(
+                            self.draw_state.cumulative_matrix,
+                            blur.area,
+                        ),
+                        ..blur
+                    });
                     layer_accum_stack.push(LayerAccum {
                         opacity: *opacity,
-                        backdrop_blur: *backdrop_blur,
+                        backdrop_blur,
                         blend: *blend,
                         begin_step_index: self.pending_steps.len(),
-                        bounds: None,
+                        bounds: backdrop_blur.map(|blur| blur.area),
                         command_start: cmd_idx + 1,
                         instance_start: self.pending_instances.len() as u32,
                         text_instance_start: self.pending_text_instances.len() as u32,
@@ -2117,7 +2126,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         }
     }
 
-    /// Fills a layer's texture with the blurred framebuffer behind it, before its own content draws over it.
+    /// Fills the part of a layer's texture under its backdrop blur's area with the framebuffer behind that area blurred, before the layer's own content draws over it.
     ///
     /// Always sampled from the root MSAA, never from whatever layer is currently on the stack: a rounded-clip mini-layer above this point is transparent at this moment, so blurring it would yield nothing.
     #[allow(clippy::too_many_arguments)]
@@ -2127,16 +2136,22 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         encoder: &mut wgpu::CommandEncoder,
         msaa_view: &wgpu::TextureView,
         resolve_view: &wgpu::TextureView,
-        offset_x: f32,
-        offset_y: f32,
-        width: u32,
-        height: u32,
-        backdrop_blur: f32,
+        blur: BackdropBlur,
         layer_msaa_view: &wgpu::TextureView,
         viewport_bind_group: &wgpu::BindGroup,
     ) {
         // Always from the root MSAA: layers above this point are transparent right now, so blurring their content would yield nothing, while the root holds the fully rendered app content.
         let (parent_w, parent_h) = (self.width, self.height);
+        let sf = self.scale_factor;
+        let area = blur.area;
+        let x0 = ((area.x * sf).floor().max(0.0) as u32).min(parent_w);
+        let y0 = ((area.y * sf).floor().max(0.0) as u32).min(parent_h);
+        let x1 = (((area.x + area.width) * sf).ceil().max(0.0) as u32).min(parent_w);
+        let y1 = (((area.y + area.height) * sf).ceil().max(0.0) as u32).min(parent_h);
+        let (crop_w, crop_h) = (x1.saturating_sub(x0), y1.saturating_sub(y0));
+        if crop_w == 0 || crop_h == 0 {
+            return;
+        }
         let parent_msaa_view: &wgpu::TextureView = msaa_view;
 
         // Superset usage, so any pooled texture of this size and format can serve as either the resolve target or the crop destination.
@@ -2190,16 +2205,11 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             );
         }
 
-        let ox_px = offset_x.floor().max(0.0) as u32;
-        let oy_px = offset_y.floor().max(0.0) as u32;
-        let crop_w = width.min(parent_w.saturating_sub(ox_px));
-        let crop_h = height.min(parent_h.saturating_sub(oy_px));
-
         let cropped_entry = take_pooled_texture(
             &self.device,
             &mut self.texture_pool,
-            crop_w.max(1),
-            crop_h.max(1),
+            crop_w,
+            crop_h,
             self.surface_format,
             "telar-backdrop-crop",
             scratch_usage,
@@ -2207,47 +2217,46 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         let cropped = &cropped_entry.3;
         let cropped_view = &cropped_entry.4;
 
-        if crop_w > 0 && crop_h > 0 {
-            encoder.copy_texture_to_texture(
-                wgpu::TexelCopyTextureInfo {
-                    texture: temp_resolve,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d {
-                        x: ox_px,
-                        y: oy_px,
-                        z: 0,
-                    },
-                    aspect: wgpu::TextureAspect::All,
-                },
-                wgpu::TexelCopyTextureInfo {
-                    texture: cropped,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d::ZERO,
-                    aspect: wgpu::TextureAspect::All,
-                },
-                wgpu::Extent3d {
-                    width: crop_w,
-                    height: crop_h,
-                    depth_or_array_layers: 1,
-                },
-            );
-        }
+        encoder.copy_texture_to_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: temp_resolve,
+                mip_level: 0,
+                origin: wgpu::Origin3d { x: x0, y: y0, z: 0 },
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyTextureInfo {
+                texture: cropped,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::Extent3d {
+                width: crop_w,
+                height: crop_h,
+                depth_or_array_layers: 1,
+            },
+        );
 
-        // `backdrop_blur` is a CSS blur radius, which the blur pass takes as a sigma; the damage padding around a backdrop layer is derived from the same conversion, so a raw radius here would paint a spread wider than the region that was repainted for it.
+        // `blur.radius` is a CSS blur radius, which the blur pass takes as a sigma; the damage padding around a backdrop layer is derived from the same conversion, so a raw radius here would paint a spread wider than the region that was repainted for it.
         let (_blurred_tex, blurred_view) = self.blur_pipeline.apply(
             &self.device,
             &mut *encoder,
             cropped_view,
-            crop_w.max(1),
-            crop_h.max(1),
-            renderer_core::blur_sigma(backdrop_blur),
+            crop_w,
+            crop_h,
+            renderer_core::blur_sigma(blur.radius),
         );
 
         let backdrop_bg = self.composite_pipeline.create_bind_group(
             &self.device,
             &self.queue,
             &blurred_view,
-            CompositeParams::blit([offset_x, offset_y, crop_w as f32, crop_h as f32]),
+            CompositeParams::blit([
+                x0 as f32 / sf,
+                y0 as f32 / sf,
+                crop_w as f32 / sf,
+                crop_h as f32 / sf,
+            ]),
         );
         {
             let backdrop_target = if self.msaa_samples > 1 {
@@ -2629,8 +2638,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     viewport_bind_group,
                     width,
                     height,
-                    offset_x,
-                    offset_y,
                     backdrop_blur,
                 }) => {
                     {
@@ -2656,17 +2663,13 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         );
                     }
 
-                    if backdrop_blur > 0.0 {
+                    if let Some(blur) = backdrop_blur {
                         self.fill_layer_backdrop(
                             ctx,
                             encoder,
                             &msaa_view,
                             &resolve_view,
-                            offset_x,
-                            offset_y,
-                            width,
-                            height,
-                            backdrop_blur,
+                            blur,
                             &layer_msaa_view,
                             &viewport_bind_group,
                         );
@@ -2990,8 +2993,9 @@ fn plan_frame(
     }
     let dirty_scissor = change
         .damage
-        .as_ref()
-        .and_then(|rects| rects.iter().copied().reduce(Rect::union))
+        .iter()
+        .copied()
+        .reduce(Rect::union)
         .filter(|scissor| {
             (reuse.damage_with_clear || reuse.damage_transparent) && worth_priming(scissor)
         });

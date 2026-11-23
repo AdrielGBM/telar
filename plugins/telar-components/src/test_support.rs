@@ -121,6 +121,11 @@ pub(crate) fn first_painted(tree: &telar::ComponentList) -> telar::RectStyle {
 
 /// The paint of the last box `tree` draws exactly at `at`: a principal surface found where it is laid out, such as a control's own [`drawn`] rect.
 pub(crate) fn painted_at(tree: &telar::ComponentList, at: telar::Rect) -> telar::RectStyle {
+    drawn_at(tree, at).expect("a box is drawn there")
+}
+
+/// [`painted_at`], or `None` where no box is drawn at `at`, as none is for a surface that paints nothing.
+pub(crate) fn drawn_at(tree: &telar::ComponentList, at: telar::Rect) -> Option<telar::RectStyle> {
     let same = |rect: telar::Rect| {
         [
             rect.x - at.x,
@@ -139,7 +144,7 @@ pub(crate) fn painted_at(tree: &telar::ComponentList, at: telar::Rect) -> telar:
             painted = Some(**style);
         }
     });
-    painted.expect("a box is drawn there")
+    painted
 }
 
 /// The corner role a floating panel is rounded by.

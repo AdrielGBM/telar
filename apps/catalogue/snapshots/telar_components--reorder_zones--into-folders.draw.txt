@@ -7,7 +7,6 @@ element group
         element list
           element group
             element listitem
-              rect 358,249 84x29
               element group
                 rect 358,249 84x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                 element group
@@ -22,7 +21,6 @@ element group
               end
             end
             element listitem
-              rect 358,286 84x28
               element group
                 rect 358,286 84x28 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                 element group
@@ -37,7 +35,6 @@ element group
               end
             end
             element listitem
-              rect 358,323 84x29
               element group
                 rect 358,323 84x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                 element group
@@ -53,7 +50,6 @@ element group
             end
           end
           element group
-            rect 358,249 84x2
           end
         end
       end

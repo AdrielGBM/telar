@@ -111,13 +111,9 @@ fn ser_command(cmd: &VectorCommand) -> String {
             ser_path_data(data),
             ser_path_style(style),
         ),
-        VectorCommand::PushLayer {
-            opacity,
-            backdrop_blur,
-        } => format!(
-            "VectorCommand::PushLayer {{ opacity: {}, backdrop_blur: {} }}",
+        VectorCommand::PushLayer { opacity } => format!(
+            "VectorCommand::PushLayer {{ opacity: {} }}",
             fmt_f32(*opacity),
-            fmt_f32(*backdrop_blur),
         ),
         VectorCommand::PopLayer => "VectorCommand::PopLayer".to_string(),
     }

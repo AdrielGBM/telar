@@ -30,6 +30,18 @@ impl Paint {
         }
     }
 
+    /// Whether this paint leaves everything it covers as it was: a color with no alpha, or a gradient whose every stop has none.
+    pub fn is_clear(&self) -> bool {
+        match self {
+            Paint::Solid(color) => color.a <= 0.0,
+            Paint::Gradient(gradient) => gradient
+                .stops
+                .active()
+                .iter()
+                .all(|stop| stop.color.a <= 0.0),
+        }
+    }
+
     /// The same paint at a fraction of the opacity it already had.
     ///
     /// Scales the alpha rather than setting one, so quieting something already quiet makes it quieter rather than louder — which is what a caller means when the paint is one it was handed rather than one it chose.
@@ -133,6 +145,11 @@ impl Shadow {
     pub fn with_spread(mut self, spread: f32) -> Self {
         self.spread = spread;
         self
+    }
+
+    /// Whether this shadow darkens anything: one cast in a color with no alpha does not.
+    pub fn paints(&self) -> bool {
+        self.color.a > 0.0
     }
 }
 

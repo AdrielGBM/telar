@@ -70,10 +70,26 @@ impl Border {
         Self::new(paint, [top, right, bottom, left])
     }
 
-    /// Whether this frame puts anything on screen at all — every side at zero draws nothing.
+    /// Whether this frame has any thickness — every side at zero draws nothing. A frame in a clear paint still has one, which a reader's forced colors repaint in their own; [`paints`](Self::paints) is whether it shows otherwise.
     pub fn is_visible(&self) -> bool {
         self.widths.iter().any(|w| *w > 0.0)
     }
+
+    /// Whether this frame changes a pixel: it has a thickness, and a paint that is not clear.
+    pub fn paints(&self) -> bool {
+        self.is_visible() && !self.paint.is_clear()
+    }
+}
+
+/// A frame a box declares in no color it shows: its thicknesses, what it is for and the corners it follows.
+///
+/// A reader's forced colors repaint every frame in their own, so a document draws this one too, as a line they can repaint, though nothing else draws it. See [`RectStyle::unpainted_frame`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct UnpaintedFrame {
+    /// Thicknesses in `[top, right, bottom, left]` order.
+    pub widths: [f32; 4],
+    pub kind: BorderKind,
+    pub radius: BorderRadius,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -103,6 +119,23 @@ impl RectStyle {
     pub fn with_border(mut self, border: Border) -> Self {
         self.border = Some(border);
         self
+    }
+
+    /// Whether this style changes a pixel: its fill, its frame or its shadow does. A corner radius alone shapes nothing that shows, so a box whose every part is absent or clear paints nothing.
+    pub fn paints(&self) -> bool {
+        self.fill.as_ref().is_some_and(|fill| !fill.is_clear())
+            || self.border.as_ref().is_some_and(Border::paints)
+            || self.shadow.as_ref().is_some_and(Shadow::paints)
+    }
+
+    /// The frame of a style that [paints nothing](Self::paints) but still has a thickness, on a box of `rect` with its corners fitted to it as a drawn box's are: no raster target draws it, and a document still declares it. `None` for a style that paints, whose frame travels with its paint, and for one with no frame.
+    pub fn unpainted_frame(&self, rect: Rect) -> Option<UnpaintedFrame> {
+        let border = self.border.filter(Border::is_visible)?;
+        (!self.paints()).then_some(UnpaintedFrame {
+            widths: border.widths,
+            kind: border.kind,
+            radius: self.radius.fitted(rect.width, rect.height),
+        })
     }
 
     /// The border this style actually paints: its paint, and the four thicknesses in `[top, right, bottom, left]` order. `None` when there is nothing to draw.

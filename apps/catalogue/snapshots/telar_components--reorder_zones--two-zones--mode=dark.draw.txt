@@ -8,7 +8,6 @@ element group
           element list
             element group
               element listitem
-                rect 317,230 72x29
                 element group
                   rect 317,230 72x29 fill=#12141cff border=1 border-color=#3d4252ff radius=10
                   element group
@@ -20,13 +19,11 @@ element group
               end
             end
             element group
-              rect 317,230 72x2
             end
           end
           element list
             element group
               element listitem
-                rect 412,230 70x29
                 element group
                   rect 412,230 70x29 fill=#12141cff border=1 border-color=#3d4252ff radius=10
                   element group
@@ -37,7 +34,6 @@ element group
                 end
               end
               element listitem
-                rect 412,267 70x29
                 element group
                   rect 412,267 70x29 fill=#12141cff border=1 border-color=#3d4252ff radius=10
                   element group
@@ -48,7 +44,6 @@ element group
                 end
               end
               element listitem
-                rect 412,304 70x29
                 element group
                   rect 412,304 70x29 fill=#12141cff border=1 border-color=#3d4252ff radius=10
                   element group
@@ -59,7 +54,6 @@ element group
                 end
               end
               element listitem
-                rect 412,340 70x29
                 element group
                   rect 412,340 70x29 fill=#12141cff border=1 border-color=#3d4252ff radius=10
                   element group
@@ -71,7 +65,6 @@ element group
               end
             end
             element group
-              rect 412,230 70x2
             end
           end
         end

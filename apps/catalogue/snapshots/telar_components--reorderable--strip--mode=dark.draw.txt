@@ -7,7 +7,6 @@ element group
         element list
           element group
             element listitem
-              rect 262,286 64x28
               element group
                 rect 262,286 64x28 fill=#12141cff border=1 border-color=#3d4252ff radius=10
                 element group
@@ -18,7 +17,6 @@ element group
               end
             end
             element listitem
-              rect 334,286 60x28
               element group
                 rect 334,286 60x28 fill=#12141cff border=1 border-color=#3d4252ff radius=10
                 element group
@@ -29,7 +27,6 @@ element group
               end
             end
             element listitem
-              rect 402,286 74x28
               element group
                 rect 402,286 74x28 fill=#12141cff border=1 border-color=#3d4252ff radius=10
                 element group
@@ -40,7 +37,6 @@ element group
               end
             end
             element listitem
-              rect 484,286 54x28
               element group
                 rect 484,286 54x28 fill=#12141cff border=1 border-color=#3d4252ff radius=10
                 element group
@@ -52,7 +48,6 @@ element group
             end
           end
           element group
-            rect 262,286 2x28
           end
         end
       end

@@ -29,7 +29,9 @@ pub use font_settings::{FontFeatures, FontTag, FontVariations};
 pub use gradient::{Gradient, GradientKind, GradientStop, GradientStops, ResolvedGradient};
 pub use paint::{FillRule, LineCap, LineJoin, Paint, Shadow, Stroke};
 pub use ruby::{RubyFit, RubyStyle, WORD_JOINER, ruby_inline};
-pub use shape::{Border, BorderKind, PathStyle, RectStyle, ShapeStyle, border_inner_shape};
+pub use shape::{
+    Border, BorderKind, PathStyle, RectStyle, ShapeStyle, UnpaintedFrame, border_inner_shape,
+};
 pub use span_segments::{Segment, span_segments};
 pub use text_case::{CasedText, TextCase, case_text};
 pub use text_length::TextLength;

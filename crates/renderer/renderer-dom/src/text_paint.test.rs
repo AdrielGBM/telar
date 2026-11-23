@@ -160,7 +160,10 @@ fn a_backdrop_blur_is_a_backdrop_filter_on_the_box_itself() {
                 },
                 DrawCommand::PushLayer {
                     opacity: 1.0,
-                    backdrop_blur: 20.0,
+                    backdrop_blur: Some(renderer_core::BackdropBlur {
+                        radius: 20.0,
+                        area: Rect::new(0.0, 0.0, 50.0, 50.0),
+                    }),
                     blend: renderer_core::BlendMode::Normal,
                     mask: renderer_core::LayerMask::None,
                 },
@@ -185,5 +188,41 @@ fn a_backdrop_blur_is_a_backdrop_filter_on_the_box_itself() {
         computed(&outer, "backdrop-filter") == "none",
         "only the box that asked for it blurs"
     );
+    host.remove();
+}
+
+#[wasm_bindgen_test]
+fn a_box_that_paints_nothing_still_blurs_behind_its_own_area() {
+    let host = host();
+    let mut renderer = DomRenderer::new(host.clone()).expect("a renderer on the host");
+    renderer
+        .render_frame(
+            &[
+                DrawCommand::PushElement {
+                    element: element(1, Rect::new(0.0, 0.0, 100.0, 100.0)),
+                },
+                DrawCommand::PushElement {
+                    element: element(2, Rect::new(10.0, 10.0, 50.0, 50.0)),
+                },
+                DrawCommand::PushLayer {
+                    opacity: 1.0,
+                    backdrop_blur: Some(renderer_core::BackdropBlur {
+                        radius: 20.0,
+                        area: Rect::new(10.0, 10.0, 50.0, 50.0),
+                    }),
+                    blend: renderer_core::BlendMode::Normal,
+                    mask: renderer_core::LayerMask::None,
+                },
+                DrawCommand::PopLayer,
+                DrawCommand::PopElement,
+                DrawCommand::PopElement,
+            ],
+            None,
+        )
+        .expect("the frame reconciled");
+
+    let outer = host.first_element_child().expect("the outer box");
+    let frosted = outer.first_element_child().expect("the frosted box");
+    assert_eq!(computed(&frosted, "backdrop-filter"), "blur(10px)");
     host.remove();
 }

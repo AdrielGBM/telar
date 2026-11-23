@@ -12,7 +12,6 @@ element group
               end
             end
             element link
-              rect 354,277 118x14 radius=6
               element group
                 element group
                   matrix 1,0,0,1,354,277
@@ -29,7 +28,6 @@ element group
               end
             end
             element link
-              rect 421,299 87x24 radius=6
               element group
                 element group
                   matrix 1,0,0,1,421,299

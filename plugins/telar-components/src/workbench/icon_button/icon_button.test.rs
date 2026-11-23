@@ -196,11 +196,21 @@ fn square(tree: &ComponentList) -> RectStyle {
     crate::test_support::painted_at(tree, crate::test_support::drawn(Role::Button)[0])
 }
 
+/// Mounted with the pointer over it, where a square that paints nothing at rest shows its shape.
+fn hovered(props: IconButtonProps) -> ComponentList {
+    use telar::testing::{center, moved, route};
+
+    let mut tree = mounted(props);
+    let (x, y) = center(crate::test_support::drawn(Role::Button)[0]);
+    route(&mut tree, &moved(x, y));
+    tree
+}
+
 #[test]
 fn the_corner_is_the_theme_s_control_role_until_the_icon_button_tokens_name_one() {
     crate::test_support::assert_corner_follows_the_role_until_the_tokens_name_one(
         || {
-            mounted(
+            hovered(
                 IconButtonProps::props()
                     .icon("lucide:search")
                     .label("Search")
@@ -243,8 +253,13 @@ fn a_style_amendment_reshapes_every_state() {
             .style(flat)
             .build(),
     );
-    assert_eq!(square(&tree).radius, BorderRadius::all(0.0));
-    let (x, y) = center(crate::test_support::drawn(Role::Button)[0]);
+    let at = crate::test_support::drawn(Role::Button)[0];
+    assert_eq!(
+        crate::test_support::drawn_at(&tree, at),
+        None,
+        "a square at rest paints nothing"
+    );
+    let (x, y) = center(at);
     route(&mut tree, &moved(x, y));
     let hovered = square(&tree);
     assert_eq!(
@@ -354,7 +369,7 @@ fn sized(size: ControlSize, run: telar::Handler) -> ComponentList {
     centered(
         icon_button(
             IconButtonProps::props()
-                .icon("lucide:x")
+                .icon(telar::icon!("lucide:x"))
                 .label("Remove")
                 .size(size)
                 .maybe_on_press(Some(run))
@@ -384,13 +399,20 @@ fn the_square_and_its_icon_follow_the_size() {
 
 #[cfg(feature = "icons")]
 fn draws_its_icon_at(tree: &ComponentList, size: ControlSize) -> bool {
-    let icon = crate::metrics::icon_size(size);
-    tree.commands().iter().any(|command| match command {
-        telar::DrawCommand::Rect { rect, .. } => {
-            (rect.width - icon).abs() < 0.5 && (rect.height - icon).abs() < 0.5
-        }
-        _ => false,
-    })
+    let paths = |tree: &ComponentList| -> Vec<telar::PathData> {
+        tree.commands()
+            .iter()
+            .filter_map(|command| match command {
+                telar::DrawCommand::Path { data, .. } => Some((**data).clone()),
+                _ => None,
+            })
+            .collect()
+    };
+    let alone = paths(&centered(
+        picture(telar::icon!("lucide:x"), size, || None).unwrap(),
+    ));
+    let drawn = paths(tree);
+    !alone.is_empty() && alone.iter().all(|path| drawn.contains(path))
 }
 
 #[cfg(not(feature = "icons"))]

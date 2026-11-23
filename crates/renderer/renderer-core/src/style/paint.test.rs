@@ -95,3 +95,28 @@ fn scaling_a_stroke_scales_its_dash() {
         .scale(2.0);
     assert_eq!(s.dash, Dash::new(&[2.0, 8.0], 2.0));
 }
+
+#[test]
+fn a_color_with_no_alpha_is_clear_whatever_its_channels() {
+    assert!(Paint::Solid(Color::WHITE.with_alpha(0.0)).is_clear());
+    assert!(!Paint::Solid(Color::WHITE.with_alpha(0.004)).is_clear());
+}
+
+#[test]
+fn a_gradient_is_clear_only_when_every_stop_is() {
+    let gradient = |end: Color| {
+        Paint::Gradient(super::super::gradient::Gradient::radial(
+            geometry_core::Point::new(0.0, 0.0),
+            4.0,
+            &[(0.0, Color::TRANSPARENT), (1.0, end)],
+        ))
+    };
+    assert!(gradient(Color::TRANSPARENT).is_clear());
+    assert!(!gradient(Color::BLACK).is_clear());
+}
+
+#[test]
+fn a_shadow_in_a_color_with_no_alpha_paints_nothing() {
+    assert!(!Shadow::new(0.0, 4.0, 12.0, Color::TRANSPARENT).paints());
+    assert!(Shadow::new(0.0, 4.0, 12.0, Color::BLACK.with_alpha(0.1)).paints());
+}

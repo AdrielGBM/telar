@@ -31,10 +31,7 @@ pub(super) fn convert_group(
     let opacity = group.opacity().get();
     let layered = opacity < 1.0;
     if layered {
-        out.push(VectorCommand::PushLayer {
-            opacity,
-            backdrop_blur: 0.0,
-        });
+        out.push(VectorCommand::PushLayer { opacity });
     }
 
     for node in group.children() {

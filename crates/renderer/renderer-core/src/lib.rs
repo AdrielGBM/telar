@@ -35,7 +35,7 @@ pub mod wire;
 pub const BEZIER_CIRCLE_K: f32 = 0.552_284_8;
 
 pub use blend::BlendMode;
-pub use command::{DrawCommand, LayerMask};
+pub use command::{BackdropBlur, DrawCommand, LayerMask};
 pub use culling::{FontMetrics, extend_bounds};
 pub use debug_settings::{DebugFlag, DebugSettings};
 #[doc(hidden)]
@@ -66,8 +66,8 @@ pub use style::{
     FontVariations, Gradient, GradientKind, GradientStop, GradientStops, LineCap, LineHeight,
     LineJoin, Paint, PathStyle, Raster, RectStyle, ResolvedGradient, RubyFit, RubyStyle, Scale,
     Segment, Shadow, ShapeStyle, Span, Stroke, TextAlign, TextCase, TextDecoration, TextLength,
-    TextShadow, TextStyle, TextWrap, WORD_JOINER, border_inner_shape, case_text, css_string,
-    link_at, ruby_inline, span_segments,
+    TextShadow, TextStyle, TextWrap, UnpaintedFrame, WORD_JOINER, border_inner_shape, case_text,
+    css_string, link_at, ruby_inline, span_segments,
 };
 pub use style_pool::{hash_declared, hash_path_style};
 pub use text_lines::{PlacedGlyph, TextCluster, TextLine};

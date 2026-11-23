@@ -1,5 +1,6 @@
 //! Diffing two frames into the regions that actually changed, and recognizing a scroll as a blit.
 
+use std::convert::Infallible;
 use std::ops::ControlFlow;
 
 use geometry_core::{Rect, Transform};
@@ -198,7 +199,8 @@ struct ClipScope {
 
 struct LayerScope {
     damaged: bool,
-    backdrop_blur: f32,
+    /// What the layer's backdrop blur reads, on the surface: its area and the margin the blur spreads across.
+    sampled: Option<Rect>,
     parent_clip: Option<Rect>,
 }
 
@@ -206,8 +208,6 @@ enum Covered {
     Nothing,
     Region(Rect),
     Backdrop(Rect),
-    // A backdrop blur with nothing drawn in it is sized to the whole surface by both backends.
-    Surface,
 }
 
 struct Closed {
@@ -224,7 +224,7 @@ impl Closed {
     }
 
     fn samples_backdrop(&self) -> bool {
-        matches!(self.covered, Covered::Backdrop(_) | Covered::Surface)
+        matches!(self.covered, Covered::Backdrop(_))
     }
 }
 
@@ -278,7 +278,12 @@ impl Replay {
             }
             DrawCommand::PushLayer { backdrop_blur, .. } => self.layers.open(LayerScope {
                 damaged: false,
-                backdrop_blur: *backdrop_blur,
+                sampled: backdrop_blur.map(|blur| {
+                    inflate(
+                        transform_clip_rect(self.state.cumulative_matrix, blur.area),
+                        blur_padding(blur_sigma(blur.radius)) as f32,
+                    )
+                }),
                 parent_clip: self.state.current_clip(),
             }),
             DrawCommand::PopLayer => closed = self.close_layer(),
@@ -334,15 +339,14 @@ impl Replay {
 
     fn close_layer(&mut self) -> Option<Closed> {
         let (scope, bounds) = self.layers.close()?;
-        let covered = match bounds {
-            Some(content) if scope.backdrop_blur > 0.0 => {
-                let margin = blur_padding(blur_sigma(scope.backdrop_blur)) as f32;
-                within(scope.parent_clip, inflate(content, margin))
-                    .map_or(Covered::Nothing, Covered::Backdrop)
-            }
-            Some(content) => Covered::Region(content),
-            None if scope.backdrop_blur > 0.0 => Covered::Surface,
-            None => Covered::Nothing,
+        let covered = match (scope.sampled, bounds) {
+            (Some(sampled), content) => within(
+                scope.parent_clip,
+                content.map_or(sampled, |content| content.union(sampled)),
+            )
+            .map_or(Covered::Nothing, Covered::Backdrop),
+            (None, Some(content)) => Covered::Region(content),
+            (None, None) => Covered::Nothing,
         };
         if let Covered::Region(rect) | Covered::Backdrop(rect) = covered {
             self.include(rect);
@@ -354,17 +358,13 @@ impl Replay {
     }
 
     // A list may end with clips or layers still open; they close at its end.
-    fn close_open_scopes<B>(
-        &mut self,
-        mut visit: impl FnMut(Visit) -> ControlFlow<B>,
-    ) -> ControlFlow<B> {
+    fn close_open_scopes(&mut self, mut visit: impl FnMut(Visit)) {
         while let Some(closed) = self.close_clip() {
-            visit(self.closing(closed))?;
+            visit(self.closing(closed));
         }
         while let Some(closed) = self.close_layer() {
-            visit(self.closing(closed))?;
+            visit(self.closing(closed));
         }
-        ControlFlow::Continue(())
     }
 
     fn closing(&self, closed: Closed) -> Visit {
@@ -382,7 +382,6 @@ struct Damage {
     rects: DirtyRects,
     // An unchanged backdrop repaints only once something beneath or inside it does.
     backdrops: SmallVec<[Rect; 4]>,
-    samples_surface: bool,
 }
 
 impl Damage {
@@ -392,24 +391,21 @@ impl Damage {
         }
     }
 
-    fn settle(&mut self, closed: &Option<Closed>) -> ControlFlow<()> {
+    fn settle(&mut self, closed: &Option<Closed>) {
         let Some(closed) = closed else {
-            return ControlFlow::Continue(());
+            return;
         };
         match closed.covered {
-            Covered::Surface if closed.damaged => return ControlFlow::Break(()),
-            Covered::Surface => self.samples_surface = true,
             Covered::Region(rect) | Covered::Backdrop(rect) if closed.damaged => {
                 push_dirty_rect(&mut self.rects, rect)
             }
             Covered::Backdrop(rect) => self.backdrops.push(rect),
             Covered::Region(_) | Covered::Nothing => {}
         }
-        ControlFlow::Continue(())
     }
 
     // A backdrop blur samples `repainted` too, so it can turn a pending backdrop into damage.
-    fn finish(mut self, repainted: &[Rect]) -> Option<DirtyRects> {
+    fn finish(mut self, repainted: &[Rect]) -> DirtyRects {
         loop {
             let before = self.backdrops.len();
             let rects = &mut self.rects;
@@ -427,8 +423,7 @@ impl Damage {
                 break;
             }
         }
-        let untouched = self.rects.is_empty() && repainted.is_empty();
-        (!self.samples_surface || untouched).then_some(self.rects)
+        self.rects
     }
 }
 
@@ -563,13 +558,7 @@ struct Walk<'a> {
 }
 
 impl Walk<'_> {
-    fn step(
-        &mut self,
-        new: Option<Visit>,
-        old: Option<Visit>,
-        same: bool,
-        new_matrices: usize,
-    ) -> ControlFlow<()> {
+    fn step(&mut self, new: Option<Visit>, old: Option<Visit>, same: bool, new_matrices: usize) {
         let (new_side, old_side) = (Painted::of(new.as_ref()), Painted::of(old.as_ref()));
         let (new_paint, old_paint) = (new_side.rect, old_side.rect);
         let moved = !same
@@ -581,8 +570,8 @@ impl Walk<'_> {
             self.damage.add(new_paint);
             self.damage.add(old_paint);
         }
-        self.damage.settle(&new_closed)?;
-        self.damage.settle(&old_closed)?;
+        self.damage.settle(&new_closed);
+        self.damage.settle(&old_closed);
 
         match self.search {
             Search::Inside(scroll) => {
@@ -598,22 +587,20 @@ impl Walk<'_> {
                     }
                     self.search = Search::Found(scroll);
                 }
-                ControlFlow::Continue(())
             }
-            Search::Refused => ControlFlow::Continue(()),
+            Search::Refused => {}
             Search::Looking | Search::Found(_) => {
                 if moved {
                     self.outside.add(new_paint);
                     self.outside.add(old_paint);
                 }
-                self.outside.settle(&new_closed)?;
-                self.outside.settle(&old_closed)?;
+                self.outside.settle(&new_closed);
+                self.outside.settle(&old_closed);
                 self.displace(new_side, old_side);
                 self.displace(
                     Painted::resampled(new_closed.as_ref().and_then(Closed::backdrop)),
                     Painted::resampled(old_closed.as_ref().and_then(Closed::backdrop)),
                 );
-                ControlFlow::Continue(())
             }
         }
     }
@@ -632,15 +619,13 @@ impl Walk<'_> {
         let scroll = match self.search {
             Search::Found(scroll) => {
                 let exposed_band = scroll.exposed_band();
-                self.outside
-                    .finish(&[exposed_band])
-                    .map(|extra_dirty| ScrollBlit {
-                        scroll_clip: scroll.clip,
-                        delta_x: scroll.delta_x,
-                        delta_y: scroll.delta_y,
-                        exposed_band,
-                        extra_dirty,
-                    })
+                Some(ScrollBlit {
+                    scroll_clip: scroll.clip,
+                    delta_x: scroll.delta_x,
+                    delta_y: scroll.delta_y,
+                    exposed_band,
+                    extra_dirty: self.outside.finish(&[exposed_band]),
+                })
             }
             _ => None,
         };
@@ -652,8 +637,8 @@ impl Walk<'_> {
 }
 
 pub struct FrameChange {
-    /// The regions to repaint over the previous frame left where it is: empty when nothing visible changed, and `None` only when the change reaches the whole surface, which is a backdrop blur with nothing drawn in it.
-    pub damage: Option<DirtyRects>,
+    /// The regions to repaint over the previous frame left where it is: empty when nothing visible changed.
+    pub damage: DirtyRects,
     /// The same change as a blit, when the content inside a clip only scrolled.
     pub scroll: Option<ScrollBlit>,
 }
@@ -690,51 +675,42 @@ impl FrameDiff {
             before_scroll,
         };
 
-        let flow = aligner.align(new_cmds, old_cmds, |step| match step {
-            Step::Both(i, j) => {
-                let (new_cmd, old_cmd) = (&new_cmds[i], &old_cmds[j]);
-                let (n, o) = (
-                    new.visit(new_cmd, &visual_rect),
-                    old.visit(old_cmd, &visual_rect),
-                );
-                let same = new_cmd == old_cmd;
-                if !same {
-                    if matches!(walk.search, Search::Looking)
-                        && let Some(scroll) = Scroll::between(new_cmd, old_cmd, new, old)
-                    {
-                        walk.search = Search::Inside(scroll);
-                        return ControlFlow::Continue(());
+        let ControlFlow::Continue(()) = aligner.align::<Infallible>(new_cmds, old_cmds, |step| {
+            match step {
+                Step::Both(i, j) => {
+                    let (new_cmd, old_cmd) = (&new_cmds[i], &old_cmds[j]);
+                    let (n, o) = (
+                        new.visit(new_cmd, &visual_rect),
+                        old.visit(old_cmd, &visual_rect),
+                    );
+                    let same = new_cmd == old_cmd;
+                    if !same {
+                        if matches!(walk.search, Search::Looking)
+                            && let Some(scroll) = Scroll::between(new_cmd, old_cmd, new, old)
+                        {
+                            walk.search = Search::Inside(scroll);
+                            return ControlFlow::Continue(());
+                        }
+                        new.damage_opened(new_cmd);
+                        old.damage_opened(old_cmd);
                     }
-                    new.damage_opened(new_cmd);
-                    old.damage_opened(old_cmd);
+                    walk.step(Some(n), Some(o), same, new.matrices)
                 }
-                walk.step(Some(n), Some(o), same, new.matrices)
+                Step::New(i) => {
+                    let n = new.visit(&new_cmds[i], &visual_rect);
+                    new.damage_opened(&new_cmds[i]);
+                    walk.step(Some(n), None, false, new.matrices)
+                }
+                Step::Old(j) => {
+                    let o = old.visit(&old_cmds[j], &visual_rect);
+                    old.damage_opened(&old_cmds[j]);
+                    walk.step(None, Some(o), false, new.matrices)
+                }
             }
-            Step::New(i) => {
-                let n = new.visit(&new_cmds[i], &visual_rect);
-                new.damage_opened(&new_cmds[i]);
-                walk.step(Some(n), None, false, new.matrices)
-            }
-            Step::Old(j) => {
-                let o = old.visit(&old_cmds[j], &visual_rect);
-                old.damage_opened(&old_cmds[j]);
-                walk.step(None, Some(o), false, new.matrices)
-            }
+            ControlFlow::Continue(())
         });
-        let unbounded = FrameChange {
-            damage: None,
-            scroll: None,
-        };
-        if flow.is_break()
-            || new
-                .close_open_scopes(|visit| walk.step(Some(visit), None, false, usize::MAX))
-                .is_break()
-            || old
-                .close_open_scopes(|visit| walk.step(None, Some(visit), false, usize::MAX))
-                .is_break()
-        {
-            return unbounded;
-        }
+        new.close_open_scopes(|visit| walk.step(Some(visit), None, false, usize::MAX));
+        old.close_open_scopes(|visit| walk.step(None, Some(visit), false, usize::MAX));
         walk.finish()
     }
 }

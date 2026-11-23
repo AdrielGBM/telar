@@ -9,7 +9,6 @@ element group
             element progressbar
               element group
                 matrix 1,0,0,1,0,0
-                  rect 309,275 16x16
                   element group
                     matrix 1,0,0,1,310,276
                       path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#171a2eff
@@ -29,7 +28,6 @@ element group
             element progressbar
               element group
                 matrix 1,0,0,1,0,0
-                  rect 317,304 16x16
                   element group
                     matrix 1,0,0,1,318,305
                       path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#ffffffff

@@ -7,8 +7,8 @@ use std::sync::Arc;
 use geometry_core::{Point, Rect, Transform};
 use platform_headless::HeadlessWindow;
 use renderer_core::{
-    BlendMode, Color, DrawCommand, Gradient, Paint, PathData, PathStyle, RectStyle, RenderBackend,
-    Shadow, ShapeStyle, Stroke, TextShadow, TextStyle,
+    BackdropBlur, BlendMode, Color, DrawCommand, Gradient, Paint, PathData, PathStyle, RectStyle,
+    RenderBackend, Shadow, ShapeStyle, Stroke, TextShadow, TextStyle,
 };
 use renderer_text::TextShaperConfig;
 use telar_renderer_hardware::HardwareRenderer;
@@ -441,7 +441,7 @@ fn opacity_layer_scene(indicator: Color) -> Vec<DrawCommand> {
         },
         DrawCommand::PushLayer {
             opacity: 0.6,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend: BlendMode::Normal,
             mask: renderer_core::LayerMask::None,
         },
@@ -599,7 +599,10 @@ fn dashboard_scene() -> Vec<DrawCommand> {
 
     cmds.push(DrawCommand::PushLayer {
         opacity: 0.85,
-        backdrop_blur: 12.0,
+        backdrop_blur: Some(BackdropBlur {
+            radius: 12.0,
+            area: Rect::new(320.0, 240.0, 640.0, 320.0),
+        }),
         blend: BlendMode::Normal,
         mask: renderer_core::LayerMask::None,
     });
@@ -712,7 +715,7 @@ fn clip_below_a_layers_bounds_stays_in_the_attachment() {
     let cmds = vec![
         DrawCommand::PushLayer {
             opacity: 0.5,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend: BlendMode::Normal,
             mask: renderer_core::LayerMask::None,
         },
@@ -933,7 +936,7 @@ fn a_rounded_clip_cuts_the_corners_of_a_layer_composited_inside_it() {
         },
         DrawCommand::PushLayer {
             opacity: 1.0,
-            backdrop_blur: 0.0,
+            backdrop_blur: None,
             blend: BlendMode::Normal,
             mask: renderer_core::LayerMask::None,
         },
@@ -970,7 +973,7 @@ fn a_rounded_clip_cuts_the_corners_of_a_layer_composited_inside_it() {
 
 /// `PushLayer::backdrop_blur` is a CSS blur radius and the blur pass takes a sigma, so the backdrop path has to convert between them — as the shadow path already does inside `ShadowLayout::compute`, and as the damage padding around a backdrop layer does in `renderer-core`. Painting the raw radius as a sigma spread the blur twice as far as the region repainted for it.
 ///
-/// An empty backdrop layer blurs the whole framebuffer and composites it back at full opacity, so the frame becomes its own blur and a hard white/black edge turns into the blur's step response. The thresholds bracket a sigma of 12 — radius 24 converted — against the 24 a raw radius would give: a Gaussian step edge reads `0.5 * erfc(d / (sigma * sqrt(2)))` at distance `d`, which is ~94/255 four pixels in either way, and ~0/255 thirty-six pixels in at sigma 12 against ~17/255 at sigma 24.
+/// An empty backdrop layer over the whole surface blurs the whole framebuffer and composites it back at full opacity, so the frame becomes its own blur and a hard white/black edge turns into the blur's step response. The thresholds bracket a sigma of 12 — radius 24 converted — against the 24 a raw radius would give: a Gaussian step edge reads `0.5 * erfc(d / (sigma * sqrt(2)))` at distance `d`, which is ~94/255 four pixels in either way, and ~0/255 thirty-six pixels in at sigma 12 against ~17/255 at sigma 24.
 #[test]
 fn a_backdrop_blur_spreads_by_its_radius_converted_to_a_sigma() {
     const W: u32 = 160;
@@ -984,7 +987,10 @@ fn a_backdrop_blur_spreads_by_its_radius_converted_to_a_sigma() {
         filled(0.0, 0.0, EDGE as f32, H as f32, Color::WHITE),
         DrawCommand::PushLayer {
             opacity: 1.0,
-            backdrop_blur: 24.0,
+            backdrop_blur: Some(BackdropBlur {
+                radius: 24.0,
+                area: Rect::new(0.0, 0.0, W as f32, H as f32),
+            }),
             blend: BlendMode::Normal,
             mask: renderer_core::LayerMask::None,
         },
@@ -1007,6 +1013,49 @@ fn a_backdrop_blur_spreads_by_its_radius_converted_to_a_sigma() {
         white_at(EDGE + 36) < 8,
         "and spreads by the converted sigma, not the raw radius, got {}",
         white_at(EDGE + 36)
+    );
+}
+
+/// A box whose own style paints nothing draws no rect at all, so its blur covers the area it declares and no more: a white edge inside that area is blurred, and one just outside it keeps its hard step.
+#[test]
+fn a_backdrop_blur_covers_exactly_the_area_its_box_declares() {
+    const W: u32 = 160;
+    const H: u32 = 64;
+    let Some(mut renderer) = headless(W, H) else {
+        return;
+    };
+
+    let cmds = vec![
+        filled(0.0, 0.0, 80.0, H as f32, Color::WHITE),
+        filled(140.0, 0.0, 20.0, H as f32, Color::WHITE),
+        DrawCommand::PushLayer {
+            opacity: 1.0,
+            backdrop_blur: Some(BackdropBlur {
+                radius: 24.0,
+                area: Rect::new(40.0, 0.0, 80.0, H as f32),
+            }),
+            blend: BlendMode::Normal,
+            mask: renderer_core::LayerMask::None,
+        },
+        DrawCommand::PopLayer,
+    ];
+
+    renderer.begin_frame(W, H, 1.0, 1).expect("begin_frame");
+    renderer
+        .render_frame(&cmds, Some(Color::BLACK))
+        .expect("render_frame");
+    let pixels = renderer.read_rgba().expect("read_rgba");
+    let white_at = |x: u32| pixels[((H / 2 * W) + x) as usize * 4];
+
+    assert!(
+        white_at(84) > 30,
+        "the edge inside the area is blurred, got {}",
+        white_at(84)
+    );
+    assert!(
+        white_at(136) < 8,
+        "the edge outside the area is not, got {}",
+        white_at(136)
     );
 }
 
@@ -1212,7 +1261,7 @@ fn a_layer_in_a_clip_beside_the_damage_composites_nothing() {
             card_clip(),
             DrawCommand::PushLayer {
                 opacity: 0.9,
-                backdrop_blur: 0.0,
+                backdrop_blur: None,
                 blend: BlendMode::Normal,
                 mask: renderer_core::LayerMask::None,
             },

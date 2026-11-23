@@ -27,7 +27,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,36 280x58 radius=6
                         element group
                           clip 8,40 233x50
                             matrix 1,0,0,1,8,40
@@ -42,7 +41,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,94 280x42 radius=6
                         element group
                           clip 8,98 230x34
                             matrix 1,0,0,1,8,98
@@ -73,7 +71,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,228 280x36 radius=6
                         element group
                           clip 8,232 230x28
                             matrix 1,0,0,1,8,232
@@ -88,7 +85,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,264 280x36 radius=6
                         element group
                           clip 8,268 231x28
                             matrix 1,0,0,1,8,268
@@ -103,7 +99,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,300 280x58 radius=6
                         element group
                           clip 8,304 230x50
                             matrix 1,0,0,1,8,304
@@ -118,7 +113,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,358 280x42 radius=6
                         element group
                           clip 8,362 231x34
                             matrix 1,0,0,1,8,362
@@ -133,7 +127,6 @@ element group
                         end
                       end
                       element option
-                        rect 0,400 280x92 radius=6
                         element group
                           clip 8,404 230x84
                             matrix 1,0,0,1,8,404
@@ -148,7 +141,6 @@ element group
                         end
                       end
                       element group
-                        rect 0,492 280x25009
                       end
                     end
                   end

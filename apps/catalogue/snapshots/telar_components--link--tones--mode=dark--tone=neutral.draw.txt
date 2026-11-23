@@ -5,7 +5,6 @@ element group
     element group
       element group
         element link
-          rect 30,16 100x16 radius=6
           element group
             element group
               matrix 1,0,0,1,30,16

@@ -17,12 +17,10 @@ element group
             element group
               element group
                 element group
-                  rect 379,288 24x24
                   element button
                     rect 379,288 24x24 border=2 border-color=#ebedf5ff radius=10
                     rect 381,290 20x20 border=1 border-color=#1c1f29ff radius=8
                     element group
-                      rect 385,294 12x12
                       element group
                         matrix 1,0,0,1,385,294
                           path M9,3 L3,9 M3,3 L9,9 stroke=1 stroke-color=#0d0f1fff cap=round join=round
@@ -48,11 +46,9 @@ element group
             element group
               element group
                 element group
-                  rect 455,288 24x24
                   element button
                     rect 455,288 24x24 fill=#ffffff0d radius=10
                     element group
-                      rect 461,294 12x12
                       element group
                         matrix 1,0,0,1,461,294
                           path M9,3 L3,9 M3,3 L9,9 stroke=1 stroke-color=#0d0f1fff cap=round join=round

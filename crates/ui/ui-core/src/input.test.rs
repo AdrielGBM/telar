@@ -168,8 +168,8 @@ fn aligned_input(initial: &str, align: TextAlign) -> Input {
     input
 }
 
-/// Where the caret was drawn, and how lit it was.
-fn caret_of(input: &Input) -> (Rect, f32) {
+/// Where the caret was drawn, and how lit it was; `None` while it is out, when it paints nothing and is not drawn.
+fn drawn_caret(input: &Input) -> Option<(Rect, f32)> {
     fn walk(node: &RenderNode, found: &mut Option<(Rect, f32)>) {
         match node {
             RenderNode::Primitive(DrawCommand::Rect { rect, style })
@@ -196,7 +196,16 @@ fn caret_of(input: &Input) -> (Rect, f32) {
     let view = input.view();
     let mut found = None;
     walk(&view, &mut found);
-    found.expect("a focused field draws its caret")
+    found
+}
+
+fn caret_of(input: &Input) -> (Rect, f32) {
+    drawn_caret(input).expect("a focused field draws its caret")
+}
+
+/// How lit the caret is, out when it is not drawn at all.
+fn caret_lit(input: &Input) -> f32 {
+    drawn_caret(input).map_or(0.0, |(_, lit)| lit)
 }
 
 /// **The caret goes where the letters went.** A field inherits its alignment from the region around it — a centered column of chrome hands one down — and the text is placed by the shaper while the caret is placed here, so the two have to answer the same question. They did not: the letters sat in the middle of the box and the caret against its left edge, a whole field's width away from the text it was in.
@@ -225,9 +234,9 @@ fn the_caret_blinks_while_the_field_holds_the_keyboard() {
 
     let start = web_time::Instant::now();
     motion_core::tick(start);
-    let lit = caret_of(&input).1;
+    let lit = caret_lit(&input);
     motion_core::tick(start + Duration::from_millis(700));
-    let out = caret_of(&input).1;
+    let out = caret_lit(&input);
 
     assert!(lit > 0.9, "el cursor empieza encendido, no en {lit}");
     assert!(out < 0.1, "y se apaga a la mitad del ciclo, no en {out}");
@@ -242,12 +251,12 @@ fn typing_lights_the_caret_again() {
     let start = web_time::Instant::now();
     motion_core::tick(start);
     motion_core::tick(start + Duration::from_millis(700));
-    assert!(caret_of(&input).1 < 0.1, "el cursor debería estar apagado");
+    assert!(caret_lit(&input) < 0.1, "el cursor debería estar apagado");
 
     input.on_event(&key(Key::Char('x')));
 
     assert!(
-        caret_of(&input).1 > 0.9,
+        caret_lit(&input) > 0.9,
         "la tecla no volvió a encender el cursor"
     );
 }

@@ -10,7 +10,7 @@ use platform_core::{
     NamedKey, Orientation, OutgoingDrag, PointerButton, PointerSource, Toggle, Value,
 };
 use reactive_core::{IntoReading, Reactive, RwSignal, effect, signal};
-use renderer_core::{BlendMode, Border, Declared, RectStyle};
+use renderer_core::{BackdropBlur, BlendMode, Border, Declared, RectStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode};
 
@@ -304,7 +304,7 @@ impl StyledContainer {
     /// This box, for a backend whose output is a document: what it is, and what it asked layout for.
     ///
     /// The role is derived rather than declared — a box a press activates *is* a button whether or not anybody said so, and one that declines pointer events is one the document should let events through.
-    fn element(&self) -> std::sync::Arc<renderer_core::Element> {
+    fn element(&self, painted: &RectStyle) -> std::sync::Arc<renderer_core::Element> {
         let mut semantics = renderer_core::Semantics::of(crate::element::role_of(
             self.role.as_ref(),
             self.press.activates(),
@@ -329,7 +329,11 @@ impl StyledContainer {
                 current: self.is_current(),
             });
         }
-        crate::element::with_semantics(self.node, semantics)
+        crate::element::framed_without_paint(
+            self.node,
+            semantics,
+            painted.unpainted_frame(self.rect.get()),
+        )
     }
 
     fn is_current(&self) -> bool {
@@ -588,7 +592,7 @@ impl StyledContainer {
         self
     }
 
-    /// Draws the box over a copy of what is beneath it in the same surface, blurred `radius` px across: a frosted panel over a picture the same window draws. A radius, as a shadow's blur is, so CSS `backdrop-filter: blur(10px)`, which names the deviation, is a radius of 20. What lies beneath the surface itself is the compositor's to blur, not this.
+    /// Draws the box over a copy of what is beneath its own rect in the same surface, blurred `radius` px across, whatever the box itself paints: a frosted panel over a picture the same window draws. A radius, as a shadow's blur is, so CSS `backdrop-filter: blur(10px)`, which names the deviation, is a radius of 20. What lies beneath the surface itself is the compositor's to blur, not this.
     pub fn with_backdrop_blur(mut self, radius: impl Fn() -> f32 + 'static) -> Self {
         self.backdrop_blur = Some(Box::new(radius));
         self
@@ -1349,6 +1353,7 @@ impl Component for StyledContainer {
                 None => (base, Vec::new()),
             },
         };
+        let element = self.target_element(&painted);
         let background = std::iter::once(RenderNode::rect(r, painted)).chain(inside);
         let content = match &self.dyn_host {
             Some(host) => RenderNode::group(background.chain(host.child_boundaries())),
@@ -1362,8 +1367,13 @@ impl Component for StyledContainer {
         };
         let opacity = self.opacity.as_ref().map_or(1.0, |o| o());
         let blend = self.blend.as_ref().map_or(BlendMode::Normal, |b| b());
-        let blur = self.backdrop_blur.as_ref().map_or(0.0, |b| b().max(0.0));
-        let composed = if opacity < 1.0 || blend != BlendMode::Normal || blur > 0.0 {
+        let blur = self
+            .backdrop_blur
+            .as_ref()
+            .map(|radius| radius())
+            .filter(|radius| *radius > 0.0)
+            .map(|radius| BackdropBlur { radius, area: r });
+        let composed = if opacity < 1.0 || blend != BlendMode::Normal || blur.is_some() {
             RenderNode::composite(opacity, blur, blend, [content])
         } else {
             content
@@ -1373,7 +1383,7 @@ impl Component for StyledContainer {
             None => composed,
         };
         // The element wraps everything, so a document backend folds the transform and the layer into the box's own style rather than inventing a wrapper for each.
-        RenderNode::element(self.target_element(), [placed])
+        RenderNode::element(element, [placed])
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {
@@ -1391,7 +1401,7 @@ impl Component for StyledContainer {
 
 impl StyledContainer {
     /// A terminal marks a link's cells with where it goes, so a link box says so even where nothing reads the rest of what it is. A disabled link (nowhere to go right now) carries no destination here, so it gets no OSC 8 and no accessibility URL.
-    fn target_element(&self) -> std::sync::Arc<renderer_core::Element> {
+    fn target_element(&self, painted: &RectStyle) -> std::sync::Arc<renderer_core::Element> {
         match &self.link {
             Some(link) if !ui_tree::element_capture() => match link() {
                 Some(destination) => {
@@ -1407,7 +1417,7 @@ impl StyledContainer {
                     value: self.value.as_ref().and_then(|read| read()),
                     ..semantics
                 },
-                || self.element(),
+                || self.element(painted),
             ),
         }
     }

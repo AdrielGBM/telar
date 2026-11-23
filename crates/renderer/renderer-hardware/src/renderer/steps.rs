@@ -2,7 +2,7 @@
 
 use geometry_core::Rect;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
-use renderer_core::{BlendMode, Raster};
+use renderer_core::{BackdropBlur, BlendMode, Raster};
 
 use crate::primitives::image::Wrap;
 
@@ -64,9 +64,8 @@ pub(super) enum Boundary {
         viewport_bind_group: wgpu::BindGroup,
         width: u32,
         height: u32,
-        offset_x: f32,
-        offset_y: f32,
-        backdrop_blur: f32,
+        /// Its area already on the surface, in logical pixels.
+        backdrop_blur: Option<BackdropBlur>,
     },
     EndLayerComposite {
         /// `None` for a mask source, which is kept rather than composited: the layer it applies to reads it.
@@ -101,7 +100,8 @@ pub(super) enum MaskSource {
 
 pub(super) struct LayerAccum {
     pub(super) opacity: f32,
-    pub(super) backdrop_blur: f32,
+    /// Its area already on the surface, in logical pixels.
+    pub(super) backdrop_blur: Option<BackdropBlur>,
     pub(super) blend: BlendMode,
     pub(super) begin_step_index: usize,
     pub(super) bounds: Option<Rect>,

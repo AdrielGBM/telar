@@ -74,7 +74,10 @@ fn dense_ui() -> Vec<DrawCommand> {
 
     cmds.push(DrawCommand::PushLayer {
         opacity: 0.85,
-        backdrop_blur: 12.0,
+        backdrop_blur: Some(renderer_core::BackdropBlur {
+            radius: 12.0,
+            area: Rect::new(320.0, 240.0, 640.0, 320.0),
+        }),
         blend: BlendMode::Normal,
         mask: renderer_core::LayerMask::None,
     });

@@ -42,7 +42,6 @@ element group
             end
           end
           element group
-            rect 461,288 50x24 fill=#00000000 border=1 border-color=#00000000 radius=6
             element group
               element group
                 matrix 1,0,0,1,469,288

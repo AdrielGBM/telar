@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 use geometry_core::{Insets, Rect};
 
+use crate::UnpaintedFrame;
+
 /// What a box *is* and what to call it. Shared with the platform layer rather than defined here: the desktop announcing a checkbox and a document drawing one are describing the same box, and two vocabularies for that is how they came to disagree.
 pub use semantics_core::{
     Annotation, ConsumedKeys, CurrentKind, Destination, ElementId, Focusable, ForcedColors,
@@ -47,6 +49,8 @@ pub struct Element {
     pub editing: Option<Editing>,
     /// Whether a document keeps the colors this box and everything under it was drawn in when its reader forces their own: set on color content, such as a swatch or the area a color is picked on. A picture keeps its colors whatever this says. Every other target ignores it.
     pub forced_colors: ForcedColors,
+    /// The frame of a box whose own paint shows nothing, which is therefore never drawn: a document still declares it, in no color, so a reader's forced colors have a line to repaint, as they do for a box whose fill shows and whose frame is clear. Every other target ignores it. See [`UnpaintedFrame`].
+    pub unpainted_frame: Option<UnpaintedFrame>,
 }
 
 /// A field that holds the keyboard, as a document mirrors it in the element a browser types into.
@@ -169,12 +173,19 @@ impl Element {
             fixed_in_place_of: None,
             editing: None,
             forced_colors: ForcedColors::Adjust,
+            unpainted_frame: None,
         }
     }
 
     /// Says whether the box is color content; see [`Element::forced_colors`].
     pub fn with_forced_colors(mut self, forced_colors: ForcedColors) -> Self {
         self.forced_colors = forced_colors;
+        self
+    }
+
+    /// Says what frame the box declares without painting it; see [`Element::unpainted_frame`].
+    pub fn with_unpainted_frame(mut self, frame: Option<UnpaintedFrame>) -> Self {
+        self.unpainted_frame = frame;
         self
     }
 

@@ -20,7 +20,6 @@ element group
             end
           end
           element group
-            rect 359,284 0x0
             element group
               matrix 1,0,0,1,359,284
                 clip 0,0 0x0

@@ -6,7 +6,6 @@ element group
       element group
         element navigation
           element link
-            rect 301,292 47x16 radius=6
             element group
               element group
                 matrix 1,0,0,1,301,292
@@ -16,7 +15,6 @@ element group
             end
           end
           element link
-            rect 360,292 65x16 radius=6
             element group
               element group
                 matrix 1,0,0,1,360,292
@@ -26,7 +24,6 @@ element group
             end
           end
           element link
-            rect 437,292 62x16 radius=6
             element group
               element group
                 matrix 1,0,0,1,437,292

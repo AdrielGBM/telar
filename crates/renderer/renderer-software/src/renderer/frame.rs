@@ -16,8 +16,8 @@ use tiny_skia::{Mask, Pixmap, PixmapMut, PixmapRef};
 use super::SoftwareRenderer;
 use super::clip::{ClipMask, ClipShape};
 use super::pixels::{
-    LayerBox, apply_scroll_blit, clamp_to_pixels, compute_layer_bounds, cull_bounds, fill_region,
-    hash_commands_with_dimensions,
+    LayerBounds, apply_scroll_blit, clamp_to_pixels, compute_layer_bounds, cull_bounds,
+    fill_region, hash_commands_with_dimensions,
 };
 use super::present::FrameOp;
 
@@ -149,7 +149,7 @@ where
                     renderer_core::culling::command_visual_rect(c, m, fm)
                 })
         });
-        let (damage, maybe_scroll) = change.map_or((None, None), |c| (c.damage, c.scroll));
+        let (damage, maybe_scroll) = change.map_or((None, None), |c| (Some(c.damage), c.scroll));
 
         let input_hash = renderer_core::hash_draw_commands(commands);
         if input_hash != self.prev_commands_hash {
@@ -194,7 +194,7 @@ where
                 let damage = on_pixels(rects.into_iter().chain(arrived()), width, height);
                 (damage.clone(), damage, None)
             }
-            // A change the diff cannot bound, whatever else arrived inside it.
+            // No frame before this one to diff against.
             (None, None) => return full,
         };
         if changed.is_empty() {
@@ -385,20 +385,24 @@ where
         })
     }
 
-    fn open_layer(
-        &mut self,
-        (x, y, width, height): LayerBox,
-        opacity: f32,
-        backdrop_blur: f32,
-        blend: BlendMode,
-    ) -> Option<Layer> {
-        let mut pixmap = self
+    fn take_pixmap(&mut self, width: u32, height: u32) -> Option<Pixmap> {
+        let mut pixmap = match self
             .pixmap_pool
-            .pop()
-            .filter(|p| p.width() == width && p.height() == height)
-            .or_else(|| Pixmap::new(width, height))?;
+            .iter()
+            .position(|p| p.width() == width && p.height() == height)
+        {
+            Some(at) => self.pixmap_pool.swap_remove(at),
+            None => Pixmap::new(width, height)?,
+        };
         pixmap.fill(tiny_skia::Color::TRANSPARENT);
-        if backdrop_blur > 0.0 {
+        Some(pixmap)
+    }
+
+    fn open_layer(&mut self, bounds: LayerBounds, opacity: f32, blend: BlendMode) -> Option<Layer> {
+        let (x, y, width, height) = bounds.layer;
+        let mut pixmap = self.take_pixmap(width, height)?;
+        if let Some(((bx, by, bw, bh), radius)) = bounds.backdrop {
+            let mut blurred = self.take_pixmap(bw, bh)?;
             let top;
             let (parent, (parent_x, parent_y)): (PixmapRef<'_>, _) = match self.layer_stack.last() {
                 Some(parent) => (parent.pixmap.as_ref(), parent.origin),
@@ -407,26 +411,36 @@ where
                     (top.as_ref(), (0, 0))
                 }
             };
-            pixmap.draw_pixmap(
-                parent_x - x,
-                parent_y - y,
+            let copy = tiny_skia::PixmapPaint {
+                opacity: 1.0,
+                blend_mode: tiny_skia::BlendMode::Source,
+                quality: tiny_skia::FilterQuality::Nearest,
+            };
+            blurred.draw_pixmap(
+                parent_x - bx,
+                parent_y - by,
                 parent,
-                &tiny_skia::PixmapPaint {
-                    opacity: 1.0,
-                    blend_mode: tiny_skia::BlendMode::Source,
-                    quality: tiny_skia::FilterQuality::Nearest,
-                },
+                &copy,
                 tiny_skia::Transform::identity(),
                 None,
             );
             // A radius, as `Shadow::blur_radius` is and as the margin the dirty tracker reserves around this layer already assumes, both of them measured through this same conversion. Handed straight over as the deviation, one number meant two different blurs.
             crate::primitives::gaussian_blur(
-                pixmap.data_mut(),
-                width,
-                height,
-                renderer_core::blur_sigma(backdrop_blur),
+                blurred.data_mut(),
+                bw,
+                bh,
+                renderer_core::blur_sigma(radius),
                 &mut self.blur_scratch,
             );
+            pixmap.draw_pixmap(
+                bx - x,
+                by - y,
+                blurred.as_ref(),
+                &copy,
+                tiny_skia::Transform::identity(),
+                None,
+            );
+            self.pixmap_pool.push(blurred);
         }
         Some(Layer {
             pixmap,
@@ -473,7 +487,7 @@ where
         &mut self,
         commands: &[DrawCommand],
         damage: Option<&[Rect]>,
-        layer_boxes: &[Option<LayerBox>],
+        layer_boxes: &[Option<LayerBounds>],
     ) {
         let mut skipped_layers: usize = 0;
         let synchronous_shadows = self.config.synchronous_shadows;
@@ -637,9 +651,9 @@ where
                 DrawCommand::PopMatrix => self.draw_state.pop_matrix(),
                 DrawCommand::PushLayer {
                     opacity,
-                    backdrop_blur,
                     blend,
                     mask,
+                    ..
                 } => {
                     let source = match mask {
                         LayerMask::Apply => self.pending_mask.take(),
@@ -650,16 +664,15 @@ where
                         continue;
                     }
                     let opened = layer_boxes[index]
-                        .filter(|&(x, y, width, height)| {
+                        .filter(|bounds| {
+                            let (x, y, width, height) = bounds.layer;
                             !self.layer_stack.is_empty()
                                 || repaints(
                                     damage,
                                     Rect::new(x as f32, y as f32, width as f32, height as f32),
                                 )
                         })
-                        .and_then(|layer_box| {
-                            self.open_layer(layer_box, *opacity, *backdrop_blur, *blend)
-                        });
+                        .and_then(|bounds| self.open_layer(bounds, *opacity, *blend));
                     match opened {
                         Some(mut layer) => {
                             layer.role = *mask;

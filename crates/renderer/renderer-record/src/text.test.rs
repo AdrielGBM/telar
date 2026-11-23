@@ -2,8 +2,9 @@ use std::sync::Arc;
 
 use geometry_core::{Point, Rect};
 use renderer_core::{
-    Border, BorderRadius, Color, Declared, DrawCommand, Element, ElementId, PathData, PathStyle,
-    RectStyle, Role, Semantics, Shadow, ShapeStyle, Span, Stroke, TextStyle,
+    BackdropBlur, BlendMode, Border, BorderRadius, Color, Declared, DrawCommand, Element,
+    ElementId, LayerMask, PathData, PathStyle, RectStyle, Role, Semantics, Shadow, ShapeStyle,
+    Span, Stroke, TextStyle,
 };
 
 use super::*;
@@ -138,4 +139,24 @@ fn an_element_laid_out_by_its_parent_names_only_its_role() {
         DrawCommand::PopElement,
     ];
     assert_eq!(draw_text(&commands), "element group\nend\n");
+}
+
+#[test]
+fn a_backdrop_blur_names_the_area_it_blurs() {
+    let commands = [
+        DrawCommand::PushLayer {
+            opacity: 1.0,
+            backdrop_blur: Some(BackdropBlur {
+                radius: 20.0,
+                area: Rect::new(40.0, 30.0, 220.0, 100.0),
+            }),
+            blend: BlendMode::Normal,
+            mask: LayerMask::None,
+        },
+        DrawCommand::PopLayer,
+    ];
+    assert_eq!(
+        draw_text(&commands),
+        "layer backdrop-blur=20 over 40,30 220x100\nend\n"
+    );
 }

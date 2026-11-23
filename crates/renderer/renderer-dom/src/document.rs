@@ -1063,24 +1063,15 @@ impl Walk<'_> {
                     }
                     open.painted = true;
                     // A matrix this box's own paint sits inside is the box's own transform, and now it is known to be: the boxes it also wraps are moved by moving the box. It is written in the same coordinates as the frame, the surface's or the box's own.
-                    if let Some(matrix) = open.moved.take() {
-                        paint::declare(&mut open.style, "transform-origin", "0 0");
-                        paint::declare(
-                            &mut open.style,
-                            "transform",
-                            &paint::matrix(matrix, rect.x, rect.y),
-                        );
-                    }
-                    open.frame = paint::own_box_style(style, *rect, &mut open.style).map(|css| {
-                        Painted::Rect {
-                            rect: Rect::new(0.0, 0.0, rect.width, rect.height),
-                            style: format!("pointer-events:none;{css}"),
-                        }
-                    });
+                    moved_with(open.moved.take(), *rect, &mut open.style);
+                    open.frame = paint::own_box_style(style, *rect, &mut open.style)
+                        .map(|css| frame_over(css, *rect));
                     return;
                 }
                 let mut css = String::new();
                 paint::rect_style(style, *rect, &mut css);
+                // Moved as the boxes it wraps are, since a box whose own paint shows nothing leaves no frame to claim the matrix.
+                moved_with(open.moved, *rect, &mut css);
                 open.pieces.push(Painted::Rect {
                     rect: *rect,
                     style: css,
@@ -1123,10 +1114,18 @@ impl Walk<'_> {
                 if *opacity < 1.0 {
                     paint::declare(&mut open.style, "opacity", &paint::round(*opacity));
                 }
-                if *backdrop_blur > 0.0 {
-                    let filter = paint::backdrop_filter(*backdrop_blur);
-                    paint::declare(&mut open.style, "-webkit-backdrop-filter", &filter);
-                    paint::declare(&mut open.style, "backdrop-filter", &filter);
+                if let Some(blur) = backdrop_blur {
+                    if is_own_box(blur.area, open.box_rect) {
+                        blur_backdrop(blur.radius, &mut open.style);
+                    } else {
+                        let mut css = String::new();
+                        blur_backdrop(blur.radius, &mut css);
+                        moved_with(open.moved, blur.area, &mut css);
+                        open.pieces.push(Painted::Rect {
+                            rect: blur.area,
+                            style: css,
+                        });
+                    }
                 }
                 if *blend != BlendMode::Normal {
                     paint::declare(&mut open.style, "mix-blend-mode", blend.css_name());
@@ -1237,11 +1236,15 @@ impl Walk<'_> {
             paint::declare(&mut style, "pointer-events", "none");
         }
         // A transform its parent is still holding wraps this box rather than the parent: a scroll area moves its content, and moving the viewport instead takes the panel off the page.
-        if let Some(matrix) = self.open.last().and_then(|parent| parent.moved) {
-            let at = element.rect;
-            paint::declare(&mut style, "transform-origin", "0 0");
-            paint::declare(&mut style, "transform", &paint::matrix(matrix, at.x, at.y));
-        }
+        moved_with(
+            self.open.last().and_then(|parent| parent.moved),
+            element.rect,
+            &mut style,
+        );
+        let frame = element
+            .unpainted_frame
+            .and_then(|frame| paint::unpainted_frame_style(frame, element.rect, &mut style))
+            .map(|css| frame_over(css, element.rect));
         let mut node = BoxNode {
             key,
             tag,
@@ -1274,7 +1277,7 @@ impl Walk<'_> {
             painted: false,
             children: Vec::new(),
             pieces: Vec::new(),
-            frame: None,
+            frame,
             moved: None,
             scrolls,
             primary,
@@ -1890,7 +1893,7 @@ fn is_where_laid_out(rect: Rect, box_rect: Rect) -> bool {
         && same(rect.height, box_rect.height)
 }
 
-/// Whether the matrix or clip that `rest` follows is the box's own transform or cut, around a frame the box draws where it is on the surface, which puts them on the surface too. One opened inside a leaf's artwork is in the leaf's own coordinates, like the artwork.
+/// Whether the matrix or clip that `rest` follows is the box's own transform or cut, around a frame the box draws where it is on the surface, or around the boxes inside it, which are placed on the surface too: either puts them on the surface. One opened inside a leaf's artwork is in the leaf's own coordinates, like the artwork.
 fn opens_onto_own_frame(rest: &[DrawCommand], box_rect: Rect) -> bool {
     rest.iter()
         .find(|command| {
@@ -1901,9 +1904,35 @@ fn opens_onto_own_frame(rest: &[DrawCommand], box_rect: Rect) -> bool {
                     | DrawCommand::PushLayer { .. }
             )
         })
-        .is_some_and(|command| {
-            matches!(command, DrawCommand::Rect { rect, .. } if is_where_laid_out(*rect, box_rect))
+        .is_some_and(|command| match command {
+            DrawCommand::Rect { rect, .. } => is_where_laid_out(*rect, box_rect),
+            DrawCommand::PushElement { .. } => true,
+            _ => false,
         })
+}
+
+/// Declares the CSS that blurs what is behind the element by `radius`.
+fn blur_backdrop(radius: f32, css: &mut String) {
+    let filter = paint::backdrop_filter(radius);
+    paint::declare(css, "-webkit-backdrop-filter", &filter);
+    paint::declare(css, "backdrop-filter", &filter);
+}
+
+/// Declares `moved`, a matrix on the surface or in whatever coordinates `rect` is in, as the CSS transform of what is placed at `rect`.
+fn moved_with(moved: Option<Transform>, rect: Rect, css: &mut String) {
+    let Some(matrix) = moved else {
+        return;
+    };
+    paint::declare(css, "transform-origin", "0 0");
+    paint::declare(css, "transform", &paint::matrix(matrix, rect.x, rect.y));
+}
+
+/// A frame uneven on its sides, laid over the box drawn at `rect` as a piece of its own: see [`paint::own_box_style`].
+fn frame_over(css: String, rect: Rect) -> Painted {
+    Painted::Rect {
+        rect: Rect::new(0.0, 0.0, rect.width, rect.height),
+        style: format!("pointer-events:none;{css}"),
+    }
 }
 
 /// What one command adds to the picture an element is drawing; `rest` is what the frame draws after it.

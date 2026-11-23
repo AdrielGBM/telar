@@ -11,7 +11,7 @@ use telar::{
 };
 
 use crate::shared;
-use crate::test_support::{find_text, first_painted, fresh_layout_runtime, painted_at};
+use crate::test_support::{drawn_at, find_text, first_painted, fresh_layout_runtime};
 use crate::{TagProps, TagTokens, tag};
 use telar::testing::{center, moved, press};
 use telar::{ControlSize, Tone, Variant};
@@ -97,10 +97,14 @@ fn frame(style: &RectStyle) -> Color {
     solid(style.border.map(|border| border.paint))
 }
 
-/// The contrast the label has over the tag's fill laid on the surface.
-fn contrast(tree: &ComponentList) -> f32 {
-    let fill = solid(first_painted(tree).fill);
-    ink(tree).contrast_ratio(fill.over(shared::surface()))
+/// The fill the tag laid out at `rect` shows there, clear where it paints no box at all.
+fn shown_fill(tree: &ComponentList, rect: Rect) -> Color {
+    solid(drawn_at(tree, rect).and_then(|style| style.fill))
+}
+
+/// The contrast the label has over the fill of the tag laid out at `rect`, laid on the surface.
+fn contrast(tree: &ComponentList, rect: Rect) -> f32 {
+    ink(tree).contrast_ratio(shown_fill(tree, rect).over(shared::surface()))
 }
 
 fn in_scheme(scheme: ColorScheme) {
@@ -545,7 +549,7 @@ fn an_unselected_filter_is_drawn_neutral_and_a_selected_one_in_its_tone() {
 #[test]
 fn a_color_is_a_tone_of_its_own() {
     let violet = Color::rgba(0.4, 0.2, 0.7, 1.0);
-    let (tree, _) = mounted(
+    let (tree, rect) = mounted(
         TagProps::props()
             .label("Beta")
             .tone(Tone::from(violet))
@@ -553,7 +557,7 @@ fn a_color_is_a_tone_of_its_own() {
             .build(),
     );
     assert_eq!(solid(first_painted(&tree).fill), violet);
-    assert!(contrast(&tree) >= 4.5);
+    assert!(contrast(&tree, rect) >= 4.5);
 }
 
 /// A color worked out from state, as `tone:$theme.brand` is, re-colors the tag when that state changes.
@@ -611,17 +615,19 @@ fn a_color_tone_derives_every_state_and_a_legible_ink() {
 #[test]
 fn a_transparent_tone_paints_nothing_and_keeps_its_label_legible() {
     for variant in VARIANTS {
-        let (tree, _) = mounted(
+        let (tree, rect) = mounted(
             TagProps::props()
                 .label("Beta")
                 .variant(variant)
                 .tone(Tone::from(Color::TRANSPARENT))
                 .build(),
         );
-        let painted = first_painted(&tree);
-        assert_eq!(solid(painted.fill).a, 0.0, "{variant:?} fills nothing");
-        assert_eq!(frame(&painted).a, 0.0, "{variant:?} frames nothing");
-        let contrast = contrast(&tree);
+        assert_eq!(
+            drawn_at(&tree, rect),
+            None,
+            "{variant:?} neither fills nor frames, so draws no box"
+        );
+        let contrast = contrast(&tree, rect);
         assert!(contrast >= 4.5, "{variant:?}: {contrast}");
     }
 }
@@ -665,17 +671,18 @@ fn behaviors(tone: Tone, variant: Variant) -> Vec<(&'static str, TagProps)> {
 fn ink_and_grounds(props: TagProps) -> (Color, Vec<Color>) {
     fresh_layout_runtime();
     let item = tag(props).unwrap();
+    let rect = track_layout(item.layout_node()).unwrap();
     in_a_row_node(item.layout_node());
     let mut tree = ComponentList::new(item);
-    let rest = solid(first_painted(&tree).fill).over(shared::surface());
+    let rest = shown_fill(&tree, rect.get()).over(shared::surface());
     let ink = ink(&tree);
     let mut grounds = vec![rest];
     if let Some(part) = crate::test_support::drawn(Role::Button).first().copied() {
         let (x, y) = center(part);
         tree.on_event(&moved(x, y));
-        grounds.push(solid(painted_at(&tree, part).fill).over(rest));
+        grounds.push(shown_fill(&tree, part).over(rest));
         tree.on_event(&press(x, y));
-        grounds.push(solid(painted_at(&tree, part).fill).over(rest));
+        grounds.push(shown_fill(&tree, part).over(rest));
     }
     (ink, grounds)
 }
@@ -687,11 +694,12 @@ fn part_paint(props: TagProps) -> [Option<Paint>; 3] {
     let mut tree = ComponentList::new(item);
     let part = crate::test_support::drawn(Role::Button)[0];
     let (x, y) = center(part);
-    let rest = painted_at(&tree, part).fill;
+    let fill = |tree: &ComponentList| drawn_at(tree, part).and_then(|style| style.fill);
+    let rest = fill(&tree);
     tree.on_event(&moved(x, y));
-    let hovered = painted_at(&tree, part).fill;
+    let hovered = fill(&tree);
     tree.on_event(&press(x, y));
-    [rest, hovered, painted_at(&tree, part).fill]
+    [rest, hovered, fill(&tree)]
 }
 
 #[test]

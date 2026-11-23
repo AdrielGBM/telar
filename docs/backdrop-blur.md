@@ -16,6 +16,8 @@ The value is a radius in pixels, as `shadow_blur` is: the width of the whole fal
 takes the Gaussian's deviation. CSS `backdrop-filter: blur(10px)` is `backdrop_blur:20`. A value reading `$`
 state is re-read when the state changes, `transition(backdrop_blur …)` animates it, and a radius of zero or less
 blurs nothing and costs nothing. Like `opacity` and `blend`, the box and everything in it become one layer.
+What is blurred is the box's own laid-out rect, whatever the box paints inside or outside it, so a box with no
+fill of its own still frosts exactly its area.
 
 ## On each target
 

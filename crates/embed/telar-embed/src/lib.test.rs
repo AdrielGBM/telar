@@ -5,7 +5,7 @@ use layout_core::LayoutStyle;
 use platform_core::guest::Lifecycle;
 use platform_core::guest::{CWaker, HostServices};
 use platform_core::{Key, ModifiersState};
-use renderer_core::RectStyle;
+use renderer_core::{Color, RectStyle};
 #[cfg(all(feature = "host", not(target_arch = "wasm32")))]
 use services_core::guest::UpperTable;
 
@@ -33,7 +33,10 @@ impl EmbeddedApp for Stub {
         self.node.expect("build ran first")
     }
     fn view(&self) -> RenderNode {
-        RenderNode::rect(Rect::new(0.0, 0.0, 40.0, 20.0), RectStyle::default())
+        RenderNode::rect(
+            Rect::new(0.0, 0.0, 40.0, 20.0),
+            RectStyle::filled(Color::WHITE, 0.0),
+        )
     }
     fn on_event(&mut self, _event: &Event) -> EventResult {
         self.seen += 1;
@@ -325,7 +328,10 @@ impl EmbeddedApp for Waiting {
         self.node.expect("build ran first")
     }
     fn view(&self) -> RenderNode {
-        RenderNode::rect(Rect::new(0.0, 0.0, 40.0, 20.0), RectStyle::default())
+        RenderNode::rect(
+            Rect::new(0.0, 0.0, 40.0, 20.0),
+            RectStyle::filled(Color::WHITE, 0.0),
+        )
     }
     fn on_event(&mut self, event: &Event) -> EventResult {
         if matches!(event, Event::PointerMoved { .. }) {

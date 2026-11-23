@@ -7,12 +7,12 @@ use wire_core::{
 };
 
 use crate::{
-    BlendMode, Border, BorderKind, Clamp, Color, Dash, Declared, DecorationLength, DecorationLine,
-    DecorationMetric, Editing, Element, FillRule, FontFamily, FontFeatures, FontStyle, FontTag,
-    FontVariations, Gradient, GradientKind, GradientStops, ImageFill, ImageSlice, LayerMask,
-    LineCap, LineHeight, LineJoin, Linked, Paint, PathData, PathStyle, PathVerb, Picture,
-    PictureFit, Raster, RectStyle, RubyStyle, Shadow, Span, Stroke, TextAlign, TextCase,
-    TextDecoration, TextLength, TextShadow, TextStyle, TextWrap,
+    BackdropBlur, BlendMode, Border, BorderKind, Clamp, Color, Dash, Declared, DecorationLength,
+    DecorationLine, DecorationMetric, Editing, Element, FillRule, FontFamily, FontFeatures,
+    FontStyle, FontTag, FontVariations, Gradient, GradientKind, GradientStops, ImageFill,
+    ImageSlice, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint, PathData, PathStyle,
+    PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, Shadow, Span, Stroke, TextAlign,
+    TextCase, TextDecoration, TextLength, TextShadow, TextStyle, TextWrap, UnpaintedFrame,
 };
 
 wire_enum!(TextAlign {
@@ -121,6 +121,7 @@ wire_enum!(LayerMask {
     Apply = 2
 });
 
+wire_struct!(BackdropBlur { radius, area });
 wire_struct!(Shadow {
     offset_x,
     offset_y,
@@ -142,6 +143,11 @@ wire_struct!(RectStyle {
     fill,
     border,
     shadow,
+    radius
+});
+wire_struct!(UnpaintedFrame {
+    widths,
+    kind,
     radius
 });
 wire_struct!(Stroke {
@@ -420,6 +426,7 @@ wire_struct!(Element {
     fixed_in_place_of,
     editing,
     forced_colors,
+    unpainted_frame,
 });
 
 impl Shaped for Editing {

@@ -457,8 +457,7 @@ fn an_arg_change_builds_the_preview_again_inside_the_same_canvas() {
         frame.width + 2.0 * BORDER + HANDLE,
         frame.height + 2.0 * BORDER + HANDLE,
     );
-    let repainted = damage(&tree.commands(), &before)
-        .expect("the change repaints part of the window, not all of it");
+    let repainted = damage(&tree.commands(), &before);
     assert!(
         repainted.iter().all(|rect| inside(*rect, framed)),
         "only the viewport frame repaints: {repainted:?} reaches outside {framed:?}"

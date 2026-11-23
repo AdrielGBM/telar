@@ -30,7 +30,6 @@ element group
             end
           end
           element button
-            rect 479,284 67x32 radius=10
             element group
               matrix 1,0,0,1,491,284
                 text 0,8 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en

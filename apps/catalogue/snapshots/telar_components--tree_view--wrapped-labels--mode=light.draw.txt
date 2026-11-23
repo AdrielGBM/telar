@@ -29,7 +29,6 @@ element group
                       end
                     end
                     element treeitem
-                      rect 4,36 252x36 radius=6
                       element group
                         element group
                           matrix 1,0,0,1,14,51
@@ -58,7 +57,6 @@ element group
                       end
                     end
                     element treeitem
-                      rect 4,108 252x58 radius=6
                       element group
                       end
                       element group
@@ -70,7 +68,6 @@ element group
                       end
                     end
                     element treeitem
-                      rect 4,166 252x59 radius=6
                       element group
                       end
                       element group
@@ -82,7 +79,6 @@ element group
                       end
                     end
                     element treeitem
-                      rect 4,225 252x36 radius=6
                       element group
                       end
                       element group
