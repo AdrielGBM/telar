@@ -7,7 +7,7 @@ use telar::{
     Color, Container, DragSession, Key, LayoutError, LayoutStyle, NamedKey, Role, RwSignal, signal,
 };
 
-use crate::workbench::icon_button::icon_button::picture;
+use crate::shared::{PictureProps, picture};
 use crate::workbench::tree_view::tree_drag::{TreeDrag, TreeTarget};
 use crate::workbench::tree_view::tree_view::{TreeNode, TreeViewProps, tree_view};
 use telar::ControlSize;
@@ -246,7 +246,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                             Shelf::Folder(_) => telar::icon!("lucide:folder"),
                             Shelf::Text(_) => telar::icon!("lucide:file-text"),
                         };
-                        picture(icon, size, || None)
+                        picture(PictureProps::props().icon(icon).size(size).build())
                     }))
                     .on_key(Rc::new(move |key: &Key, node: Option<&TreeNode<Shelf>>| {
                         let (Key::Named(NamedKey::Delete), Some(node)) = (key, node) else {

@@ -13,15 +13,14 @@ use telar::{
     TextWrap, box_item, children, memo, signal, style_follows, track_layout,
 };
 use telar_components::metrics::{control_height, control_pad_x, radius_control};
-use telar_components::{
-    IconButtonProps, TitleBarOptions, WindowControlsProps, icon_button, title_bar,
-};
+use telar_components::{ButtonProps, TitleBarOptions, WindowControlsProps, title_bar};
 use telar_devtools::WORKBENCH_GRID;
 
 use crate::arrangement::FindPlacement;
 use crate::keymap::{Action, Keymap};
 use crate::state::WorkshopState;
 use crate::strings::{self, FIND_IN, PREVIEW, PREVIEWS, WORKSHOP};
+use crate::tool_button::tool_button;
 use crate::{canvas_toolbar, view_switch};
 use find_field::{FindFieldProps, find_field};
 
@@ -199,8 +198,8 @@ fn preview_label() -> Result<Box<dyn LayoutItem>, LayoutError> {
 /// Opens the sidebar's drawer, as its shortcut does.
 fn sidebar_opener(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let drawer = state.sidebar_drawer();
-    icon_button(
-        IconButtonProps::props()
+    tool_button(
+        ButtonProps::props()
             .icon(telar_icons::icon!("lucide:panel-left"))
             .label(strings::reactive(PREVIEWS))
             .shortcut(Action::ToggleSidebar.chords()[0])
@@ -295,8 +294,8 @@ fn find_button(
     project: Rc<dyn Fn() -> String>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let keymap = keymap.clone();
-    icon_button(
-        IconButtonProps::props()
+    tool_button(
+        ButtonProps::props()
             .icon(telar_icons::icon!("lucide:search"))
             .label(Reactive::of(move || {
                 strings::text_with(FIND_IN, &project())

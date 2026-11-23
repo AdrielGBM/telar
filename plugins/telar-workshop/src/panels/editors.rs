@@ -166,7 +166,7 @@ fn switch(binding: &Binding) -> Result<Editor, LayoutError> {
         |on| Some(ArgValue::Bool(*on)),
     );
     let name = binding.name;
-    let item = toggle(ToggleProps::props().checked(bound.shown).build())?.a11y_label(move || name);
+    let item = toggle(ToggleProps::props().selected(bound.shown).build())?.a11y_label(move || name);
     Ok(Editor {
         item,
         current: bound.current,
@@ -381,7 +381,7 @@ fn optional_editor(binding: &Binding, inner: ControlKind) -> Result<Editor, Layo
     let name = binding.name;
     let switch = toggle(
         ToggleProps::props()
-            .checked(unset.shown)
+            .selected(unset.shown)
             .label(Reactive::of(|| strings::text(UNSET)))
             .build(),
     )?

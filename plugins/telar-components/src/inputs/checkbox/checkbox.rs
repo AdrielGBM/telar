@@ -1,8 +1,8 @@
 //! [`checkbox`]: a box and its label, toggling a bound boolean.
 
 use telar::{
-    AlignItems, Border, BorderRadius, Color, Handler, JustifyContent, LayoutError, LayoutItem,
-    LayoutStyle, Props, Reactive, RectStyle, RwSignal, ShapeStyle, StyledContainer,
+    AlignItems, Binding, Border, BorderRadius, Color, Handler, JustifyContent, LayoutError,
+    LayoutItem, LayoutStyle, Props, Reactive, RectStyle, ShapeStyle, StyledContainer,
     SurfaceAmendment, amend_surface, box_item, children, focus::Role, signal,
 };
 
@@ -44,12 +44,12 @@ fn mark_style(size: ControlSize) -> LayoutStyle {
     LayoutStyle::new().width(side).height(side)
 }
 
-/// A labeled checkbox: a box that fills with the accent and shows a mark while its bound `checked` signal is on; tapping the row toggles it (and fires `on_toggle`). High-level sugar over the primitives (`box` + `on_press` + a reactive fill); lives in `telar-components`, not the kernel, so an app can drop it. `checked` is `Option` so `Props` can derive `Default`: `None` is uncontrolled (the widget owns its own signal), `Some` is caller-bound.
+/// A labeled checkbox: a box that fills with the accent and shows a mark while its bound `selected` state is on; tapping the row toggles it (and fires `on_toggle`). High-level sugar over the primitives (`box` + `on_press` + a reactive fill); lives in `telar-components`, not the kernel, so an app can drop it.
 #[derive(Props)]
 pub struct CheckboxProps {
-    /// Bound checked state. `None` (the default) is uncontrolled — the widget makes its own `signal(false)`.
+    /// Binds the checkbox to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: its box filled and marked while on. `None` (the default) is a checkbox that keeps its own state, starting off.
     #[props(some, into, default)]
-    pub checked: Option<RwSignal<bool>>,
+    pub selected: Option<Binding<bool>>,
     #[props(into, default)]
     pub label: Reactive<String>,
     /// How large the checkbox is drawn: its box, mark and label, and the control height its row stands at, as [`ControlSize`] works them out.
@@ -69,22 +69,22 @@ pub struct CheckboxProps {
 /// A box and its label, toggling a bound boolean.
 pub fn checkbox(props: CheckboxProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let CheckboxProps {
-        checked,
+        selected,
         label,
         size,
         color,
         on_toggle,
         style,
     } = props;
-    let checked = checked.unwrap_or_else(|| signal(false));
+    let selected = selected.unwrap_or_else(|| signal(false).into());
 
     // The mark only paints while checked, so toggling never reflows; its ink is read off the box's own fill, since a fixed white vanished on the near-white `primary` of a neutral palette.
-    let mark_checked = checked;
+    let mark_selected = selected.clone();
     let mark_color = color.clone();
     let mark = StyledContainer::new(
         mark_style(size),
         move |_r| {
-            let fill = if mark_checked.get() {
+            let fill = if mark_selected.get() {
                 shared::ink_on(shared::resolve(&mark_color, shared::accent))
             } else {
                 Color::TRANSPARENT
@@ -98,12 +98,12 @@ pub fn checkbox(props: CheckboxProps) -> Result<Box<dyn LayoutItem>, LayoutError
     )?
     .styled_by(move || mark_style(size));
 
-    let box_checked = checked;
+    let box_selected = selected.clone();
     let control = StyledContainer::new(
         box_style(size),
         move |_r| {
             let tokens = CheckboxTokens::current();
-            let (fill, frame) = if box_checked.get() {
+            let (fill, frame) = if box_selected.get() {
                 let accent = shared::resolve(&color, shared::accent);
                 (accent, accent)
             } else {
@@ -119,21 +119,15 @@ pub fn checkbox(props: CheckboxProps) -> Result<Box<dyn LayoutItem>, LayoutError
     )?
     .styled_by(move || box_style(size));
 
-    let toggle_checked = checked;
-    let announced = checked;
+    let flipped = selected.clone();
+    let announced = selected;
     shared::labeled_control(
         size,
         box_item(control),
         label,
         Role::CheckBox,
         move || announced.get(),
-        move || {
-            let next = !toggle_checked.get();
-            toggle_checked.set(next);
-            if let Some(cb) = &on_toggle {
-                cb.run(next);
-            }
-        },
+        move || shared::flip(&flipped, on_toggle.as_ref()),
     )
     .map(box_item)
 }

@@ -73,7 +73,7 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 
 | Role | For | Default |
 | --- | --- | --- |
-| `radius_control` | buttons, fields, select and menu triggers, tabs, icon buttons, steppers | `radius` |
+| `radius_control` | buttons, fields, select and menu triggers, tabs, steppers | `radius` |
 | `radius_surface` | popups and menus, tooltips, toasts, context menus, code blocks | `radius × 1.5` |
 | `radius_dialog` | modals, the command palette, drawers | `radius × 3` |
 | `radius_item` | rows, options and items inside a surface; key caps and tags | `radius_sm` |
@@ -158,8 +158,8 @@ row gap:8
     button label:"Cancel"
 ```
 
-Nothing inherits a size. A box, a theme or a surface has none to hand down, and a control inside another, such as an
-`icon_button` in a `tag`'s `action`, is sized where it is written, so a form of `large` controls beside a toolbar of
+Nothing inherits a size. A box, a theme or a surface has none to hand down, and a control inside another, such as a
+`button` in a `tag`'s `action`, is sized where it is written, so a form of `large` controls beside a toolbar of
 `regular` ones is each control saying so. A text-like component (`heading`, `text`) takes no `size`: its size is its
 text's.
 
@@ -171,7 +171,7 @@ text's.
 `pressed_wash`, `hovered_fill`/`pressed_fill`, `thumb_on`, `strong_weight`, `control_text`, `ink_on` and
 `mark`. Each length takes the `ControlSize` it is for, and the heights and `measure` are in whole pixels. `focus_ring` is the
 theme's `FocusRing`, which a control of an application's own draws on the item its keyboard cursor rests on with
-`StyledContainer::keyboard_cursor`, the way a list, a tree and a toolbar do; a list or a tree that scrolls wears the
+`StyledContainer::keyboard_cursor` (`keyboard_cursor:` in a view), the way a list, a tree and a toolbar do; a list or a tree that scrolls wears the
 same ring itself with `LayoutScrollArea::focus_ring` while it has no row for the cursor to rest on. A control of an
 application's own draws its boundary at rest in the theme's `control_border`. Every single-line control is
 `control_height` tall and centers its line in it, so a button, a field, a select, a tab and a stepper stand level
@@ -248,7 +248,6 @@ box radius:$tokens.radius() { … }
 | `DataTableTokens` | `row_height` (the header's too) → `row_height`; `pad_x` → `gap_md`; `radius` (a row's wash and the cursor's ring) → `radius_item` |
 | `DrawerTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `extent` (its width at the start or the end, its height above or below) → `measure(20)` |
 | `HandleTokens` | `size` → a slider's thumb less `gap_sm`; `ring` → `border_width_strong` |
-| `IconButtonTokens` | `radius` → `radius_control` |
 | `ImageTokens` | `radius` (the picture and its placeholder; an image's own `radius` wins) → `radius_item` |
 | `KbdTokens` | `radius` → `radius_item`; `border_width` → `border_width` |
 | `LinkTokens` | `radius` (the wash under the pointer) → `radius_item` |

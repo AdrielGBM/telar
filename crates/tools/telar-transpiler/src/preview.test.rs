@@ -120,7 +120,7 @@ fn a_root_that_is_no_component_call_reads_no_literals() {
 
 #[test]
 fn declared_args_are_live_signals_the_body_reads() {
-    let previews = "[preview \"Bound\" args(agree:false label:\"I agree\" tint:#102030 count:3u32 items:Vec::<u8>::new())]\ncol gap:8\n    checkbox checked:agree label:label\n    text \"agree · {$agree}\"\n";
+    let previews = "[preview \"Bound\" args(agree:false label:\"I agree\" tint:#102030 count:3u32 items:Vec::<u8>::new())]\ncol gap:8\n    checkbox selected:agree label:label\n    text \"agree · {$agree}\"\n";
     let out = transpiled(previews);
     let code = &out.rust_code;
     for (name, default) in [
@@ -139,7 +139,7 @@ fn declared_args_are_live_signals_the_body_reads() {
     }
     assert!(
         code.contains(
-            ".__forward_checked(::core::clone::Clone::clone(&agree)).__forward_label(label)"
+            ".__forward_selected(::core::clone::Clone::clone(&agree)).__forward_label(label)"
         ),
         "the args are the handles the body names bare:\n{code}"
     );
@@ -154,7 +154,7 @@ fn declared_args_are_live_signals_the_body_reads() {
 
 #[test]
 fn declared_values_are_read_once_per_build() {
-    let previews = "[preview \"Valued\" values(agree:false size:Size::Large) args(open:true)]\ncol gap:8\n    checkbox checked:agree size:size on_change:(move |on| actions.log(\"on_change\", vec![on.to_string()]))\n";
+    let previews = "[preview \"Valued\" values(agree:false size:Size::Large) args(open:true)]\ncol gap:8\n    checkbox selected:agree size:size on_change:(move |on| actions.log(\"on_change\", vec![on.to_string()]))\n";
     let out = transpiled(previews);
     let code = &out.rust_code;
     for line in [
@@ -279,7 +279,7 @@ fn the_meta_section_titles_every_variant_and_sets_what_they_share() {
 #[test]
 fn a_matrix_is_named_or_written_out() {
     let code = code(
-        "[preview \"Themes\" matrix:themes]\ncheckbox\n\n[preview \"Grid\" args(agree:false) matrix:(mode:[light dark] locale:[en \"ar\"] dir:[ltr rtl] viewport:[390x844 phone] size:[12 16] label:[\"Save\" Primary] agree:[true false])]\ncheckbox size:12 label:\"Save\" checked:$agree\n",
+        "[preview \"Themes\" matrix:themes]\ncheckbox\n\n[preview \"Grid\" args(agree:false) matrix:(mode:[light dark] locale:[en \"ar\"] dir:[ltr rtl] viewport:[390x844 phone] size:[12 16] label:[\"Save\" Primary] agree:[true false])]\ncheckbox size:12 label:\"Save\" selected:$agree\n",
     );
     assert!(
         code.contains(".matrix(::telar::preview::Matrix::Named(\"themes\"))"),
@@ -295,7 +295,7 @@ fn a_matrix_is_named_or_written_out() {
 #[test]
 fn an_axis_written_alone_takes_every_value_it_has() {
     let code = code(
-        "[preview \"Every\" args(agree:false) matrix:(mode locale dir viewport size agree)]\ncheckbox size:regular checked:$agree\n",
+        "[preview \"Every\" args(agree:false) matrix:(mode locale dir viewport size agree)]\ncheckbox size:regular selected:$agree\n",
     );
     assert!(
         code.contains(".matrix(::telar::preview::Matrix::Axes(&[::telar::preview::Axis::RegisteredModes, ::telar::preview::Axis::CatalogLocales, ::telar::preview::Axis::Dir(&[::telar::Direction::Ltr, ::telar::Direction::Rtl]), ::telar::preview::Axis::ProjectViewports, ::telar::preview::Axis::ArgValues(\"size\"), ::telar::preview::Axis::ArgValues(\"agree\")]))"),

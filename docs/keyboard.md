@@ -242,7 +242,7 @@ of one step however it is spaced, so `"Ctrl + +"` is one step. A single chord is
 parted by a space.
 
 The components that show a shortcut take a `KeySequence` and show it the platform's way: `item`'s
-`shortcut`, `kbd`'s `chord`, `tooltip`'s and `icon_button`'s `shortcut` and a tab's `.shortcut(…)`. A
+`shortcut`, `kbd`'s `chord`, `tooltip`'s and `button`'s `shortcut` and a tab's `.shortcut(…)`. A
 reader hears the same text the row shows, a sequence step after step (`Ctrl+K, then S`). A string literal
 converts to one where the prop is declared, and text that names no sequence panics there, naming the step
 that names no chord; text read at run time goes through `KeySequence::parse`. A command palette entry's

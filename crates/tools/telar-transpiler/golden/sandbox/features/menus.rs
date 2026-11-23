@@ -182,8 +182,8 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 };
                                 __children.push(box_item(__node_16));
                                 let __row_0 = {
-                                    let __node_23 = toggle(ToggleProps::props().__forward_checked(::core::clone::Clone::clone(&cant_redo)).label("Disable Redo").build())?;
-                                    let __node_24 = toggle(ToggleProps::props().__forward_checked(::core::clone::Clone::clone(&ruler)).label("Ruler").build())?;
+                                    let __node_23 = toggle(ToggleProps::props().__forward_selected(::core::clone::Clone::clone(&cant_redo)).label("Disable Redo").build())?;
+                                    let __node_24 = toggle(ToggleProps::props().__forward_selected(::core::clone::Clone::clone(&ruler)).label("Ruler").build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER), children![__node_23, __node_24])?
                                 };
                                 __children.push(box_item(__row_0));

@@ -43,8 +43,8 @@ col gap:20
                 item label:"Cut" shortcut:"Mod+X"
                 item label:"Show ruler" checked:ruler on_press:(|| ruler.set(!ruler.get()))
             row gap:10 align:center
-                toggle checked:cant_redo label:"Disable Redo"
-                toggle checked:ruler label:"Ruler"
+                toggle selected:cant_redo label:"Disable Redo"
+                toggle selected:ruler label:"Ruler"
         code_line code:"item label:'Redo' shortcut:'Mod+Shift+Z' disabled:x   ·   separator   ·   group label:'…'   ·   item checked:on"
     example title:"A row can open a submenu — its rows are its children"
         card gap:10

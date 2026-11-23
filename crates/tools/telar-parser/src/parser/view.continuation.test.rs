@@ -124,11 +124,11 @@ fn continuation_lines_work_inside_if_for_and_match_bodies() {
 
 #[test]
 fn a_preview_body_continues_its_component_call() {
-    let doc = parse("[preview \"Default\"]\nCheckbox label:\"I agree\"\n        checked:true\n")
+    let doc = parse("[preview \"Default\"]\nCheckbox label:\"I agree\"\n        selected:true\n")
         .expect("the preview parses");
     let call = element(&doc.previews[0].body[0]);
     let keys: Vec<&str> = call.attributes.iter().map(|a| a.key.as_str()).collect();
-    assert_eq!(keys, ["label", "checked"]);
+    assert_eq!(keys, ["label", "selected"]);
 }
 
 #[test]

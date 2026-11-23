@@ -90,3 +90,35 @@ canvas.expect_focused(by_role(Role::Button).named("Duplicate"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_text("Copies of Frame 1: 2")?;
 canvas.click_outside(by_role(Role::Button))?;
+
+[preview "Icon" matrix:themes]
+row align:center gap:(shared::gap_md(ControlSize::Regular))
+    button label:"Search layers" icon:"lucide:search" shortcut:"Mod+K" variant:ghost tone:ink
+    button label:"Duplicate" icon:"lucide:copy" variant:soft
+    button label:"Group selection" icon:"lucide:plus" size:small variant:outline tone:neutral
+
+[play]
+canvas.click(by_role(Role::Button).named("Search layers"))?;
+canvas.expect_action("on_press", 1)?;
+canvas.click_outside(by_role(Role::Button).named("Search layers"))?;
+
+[preview "Toggle" args(snapping:false rulers:true) tags:[stateful]]
+row align:center gap:(shared::gap_md(ControlSize::Regular))
+    button label:"Snap to grid" icon:"lucide:grid-3x3" variant:ghost tone:ink selected:snapping
+    button label:"Show rulers" variant:outline tone:neutral selected:rulers
+
+[play]
+let snap = by_role(Role::Button).named("Snap to grid");
+canvas.click(snap.clone())?;
+canvas.expect_toggled(snap.clone(), true)?;
+canvas.click(snap.clone())?;
+canvas.expect_toggled(snap, false)?;
+canvas.expect_action("on_press", 2)?;
+
+[preview "Shortcut"]
+button label:"Rename layer" shortcut:"F2" variant:soft
+
+[play]
+canvas.hover(by_role(Role::Button).named("Rename layer"))?;
+canvas.advance(std::time::Duration::from_secs(1))?;
+canvas.expect_text("F2")?;

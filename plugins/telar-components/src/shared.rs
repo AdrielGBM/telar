@@ -13,8 +13,8 @@ pub(crate) mod selection;
 pub(crate) mod type_ahead;
 
 use telar::{
-    Accessible, AlignItems, BODY_TEXT_CONTRAST, BorderRadius, Color, Container, Handler,
-    KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
+    Accessible, AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, Color, Container, Handler,
+    IconName, KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
     RectStyle, StyledContainer, Text, TextStyle, box_item, children, focus::Role, style_follows,
     use_theme_tokens,
 };
@@ -226,6 +226,31 @@ pub(crate) fn target_reach(laid: Rect) -> telar::Insets {
 /// The space between a single-line control's edge and its label or value.
 pub fn control_pad_x(size: ControlSize) -> f32 {
     gap_lg(size)
+}
+/// How a single-line control lays out what it shows, from [`face`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Face {
+    pub pad_x: f32,
+    pub pad_y: f32,
+    pub min_width: f32,
+    pub font_scale: f32,
+}
+/// How a control of `size` lays out its face: an icon fills a square [`control_height`] across at the icon's own size, and words sit `words_pad_x` from its edges at the size's text scale, their line centered in the control's height.
+pub(crate) fn face(size: ControlSize, icon: bool, words_pad_x: f32) -> Face {
+    match icon {
+        true => Face {
+            pad_x: icon_pad(size),
+            pad_y: icon_pad(size),
+            min_width: control_height(size),
+            font_scale: 1.0,
+        },
+        false => Face {
+            pad_x: words_pad_x,
+            pad_y: 0.0,
+            min_width: 0.0,
+            font_scale: size.text_scale(),
+        },
+    }
 }
 /// The padding around an icon that is the whole face of a control, so every such control of one size is the same square, [`control_height`] across.
 pub fn icon_pad(size: ControlSize) -> f32 {
@@ -649,6 +674,117 @@ pub(crate) fn glyph(props: GlyphProps) -> Result<Box<dyn LayoutItem>, LayoutErro
     mark(size, move || shape, |text| text.color)
 }
 
+/// What [`picture`] draws.
+#[derive(telar::Props)]
+pub(crate) struct PictureProps {
+    /// The icon, `set:name`. Under the `icons` feature `telar-icons` draws it; without it, a Unicode glyph read from its name alone stands in ([`glyph_for`]).
+    #[props(into)]
+    pub icon: IconName,
+    #[props(default)]
+    pub size: ControlSize,
+}
+
+/// An icon as a control of `size` draws one, at the theme's icon size, in the ink of the text around it: what a button or a tab shows in place of its words. Hidden from readers: the control it sits in has the name.
+pub(crate) fn picture(props: PictureProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let PictureProps { icon, size } = props;
+    drawn(icon, size)
+}
+
+#[cfg(feature = "icons")]
+fn drawn(icon: IconName, size: ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    use telar_icons::{IconProps, icon as draw};
+
+    draw(IconProps::props().name(icon).size(icon_size(size)).build())
+}
+
+#[cfg(not(feature = "icons"))]
+fn drawn(icon: IconName, size: ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    use telar::{JustifyContent, TextWrap};
+
+    let side = icon_size(size);
+    let glyph = Text::declaring(
+        move || glyph_for(&icon.id()).to_string(),
+        LayoutStyle::new(),
+        move |t| control_text(size, t, 1.0).with_text_wrap(TextWrap::NoWrap),
+    )?;
+    let frame = Container::new(
+        LayoutStyle::row()
+            .align_items(AlignItems::CENTER)
+            .justify_content(JustifyContent::CENTER)
+            .width(side)
+            .height(side)
+            .flex_shrink(0.0),
+        children![glyph],
+    )?
+    .a11y_hidden();
+    Ok(box_item(frame))
+}
+
+/// The Unicode stand-in for an icon id, read by its name alone so any set's `search` draws the same glyph. A name with no stand-in draws a dot rather than nothing, so the control still has a body.
+#[cfg(any(test, not(feature = "icons")))]
+pub(crate) fn glyph_for(icon: &str) -> &'static str {
+    let name = icon.rsplit(':').next().unwrap_or(icon);
+    match name {
+        "search" | "magnifying-glass" | "zoom" => "⚲",
+        "close" | "x" | "cross" => "✕",
+        "plus" | "add" => "+",
+        "minus" | "remove" => "−",
+        "check" | "done" => "✓",
+        "settings" | "cog" | "gear" => "⚙",
+        "menu" => "☰",
+        "ellipsis" | "more-horizontal" | "dots-horizontal" => "…",
+        "ellipsis-vertical" | "more-vertical" | "dots-vertical" => "⋮",
+        "play" => "▶",
+        "pause" => "‖",
+        "stop" | "square" => "■",
+        "circle" => "●",
+        "refresh" | "rotate-cw" | "reload" => "↻",
+        "undo" | "rotate-ccw" => "↺",
+        "chevron-left" => "‹",
+        "chevron-right" => "›",
+        "chevron-up" => "˄",
+        "chevron-down" => "˅",
+        "arrow-left" => "←",
+        "arrow-right" => "→",
+        "arrow-up" => "↑",
+        "arrow-down" => "↓",
+        "external-link" | "square-arrow-out-up-right" | "arrow-up-right" | "open-in-new" => "↗",
+        "link" => "⚯",
+        "home" | "house" => "⌂",
+        "pencil" | "edit" => "✎",
+        "alert" | "warning" | "triangle-alert" => "⚠",
+        "panel-left" | "sidebar" => "◧",
+        "star" => "★",
+        "info" => "ℹ",
+        "copy" => "❐",
+        "grid" | "layout-grid" | "grid-3x3" => "▦",
+        "sun" => "☀",
+        "moon" => "☾",
+        _ => "•",
+    }
+}
+
+/// The state a control is bound to when `selected` or `on_toggle` makes it a toggle: the caller's `selected`, or a state of its own that starts off. `None` while neither is given, for a control that does not toggle.
+pub(crate) fn toggle_state(
+    selected: &Option<Binding<bool>>,
+    on_toggle: &Option<Handler<fn(bool)>>,
+) -> Option<Binding<bool>> {
+    (selected.is_some() || on_toggle.is_some()).then(|| {
+        selected
+            .clone()
+            .unwrap_or_else(|| telar::signal(false).into())
+    })
+}
+
+/// What a press on a toggle does: flips `selected` and hands the new state to `on_toggle`.
+pub(crate) fn flip(selected: &Binding<bool>, on_toggle: Option<&Handler<fn(bool)>>) {
+    let next = !selected.get();
+    selected.set(next);
+    if let Some(on_toggle) = on_toggle {
+        on_toggle.run(next);
+    }
+}
+
 /// What `build` makes while `show` reads true, and nothing at all while it reads false: a mark only some states draw, a button only a filled field needs. Laid out in a box of `style` that is empty and takes no room while there is nothing in it, so whatever spaces it from its neighbors belongs in what `build` makes.
 pub(crate) fn shown_while(
     show: impl Fn() -> bool + 'static,
@@ -664,21 +800,22 @@ pub(crate) fn shown_while(
     Ok(box_item(list))
 }
 
-/// What `build` makes, under a tooltip of `size` showing `text` and `shortcut`, if any: a control that is only a picture, or one whose binding is worth showing, already called `text` by a reader. A recipe because the tooltip builds its trigger where it places it, and again whenever it places it again, so whatever `build` draws from has to outlive one build: a `#[derive(Clone)]` struct of the parts with a `build(&self)`, moved in as `move || parts.build()`.
+/// What `build` makes, under a tooltip of `size` showing `text` and `shortcut`, and as it is built where neither is given: `text` is the name of a control that is only a picture, which a reader already calls it by, and `shortcut` the binding worth showing on any control. A recipe because the tooltip builds its trigger where it places it, and again whenever it places it again, so whatever `build` draws from has to outlive one build: a `#[derive(Clone)]` struct of the parts with a `build(&self)`, moved in as `move || parts.build()`.
 pub(crate) fn hinted(
     build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     size: ControlSize,
-    text: Reactive<String>,
+    text: Option<Reactive<String>>,
     shortcut: Option<KeySequence>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let mut props = crate::TooltipProps::props()
-        .size(size)
-        .text(text)
-        .names_trigger(true)
-        .children(telar::Children::one(build))
-        .build();
-    props.shortcut = shortcut;
-    crate::tooltip(props)
+    crate::tooltip(
+        crate::TooltipProps::props()
+            .size(size)
+            .names_trigger(true)
+            .maybe_text(text)
+            .maybe_shortcut(shortcut)
+            .children(telar::Children::one(build))
+            .build(),
+    )
 }
 
 /// `sequence` the way the platform writes it, `⇧⌘Z` on a Mac and `Ctrl+Shift+Z` elsewhere, step after step (`Ctrl+K, then S`): what a hint shows and a reader hears.
@@ -692,3 +829,7 @@ pub(crate) fn shown_chord(sequence: &KeySequence) -> String {
         })
         .unwrap_or_default()
 }
+
+#[cfg(test)]
+#[path = "shared.test.rs"]
+mod tests;

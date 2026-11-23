@@ -1,7 +1,10 @@
 [logic]
 use crate::look::ToneLook;
-use crate::shared;
-use telar::{ControlSize, Handler, Tone, Variant};
+use crate::shared::{self, PictureProps, picture};
+use crate::layout::toolbar::toolbar::ToolbarContext;
+use crate::{TooltipProps, tooltip};
+use telar::focus::FocusId;
+use telar::{Binding, ControlSize, Handler, IconName, KeySequence, Tone, Variant, use_context};
 
 /// A button's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -19,19 +22,29 @@ pub struct ButtonTokens {
     pub border_width: Option<f32>,
 }
 
-/// A labeled control that acts when pressed, by pointer, by Enter or Space, or by a reader.
+/// A control that acts when pressed, by pointer, by Enter or Space, or by a reader, named by its `label`.
 ///
 /// Drawn in its tone and variant: a solid one is filled and steps its fill away from its ink under the pointer, a soft or outline one deepens a wash of its color, and a ghost one has no surface until the pointer rests on it. The label never wraps: a button names one action, so the layout around it gives way instead. It has no vertical padding, its line centered in the control height of its size, so it stands level with a field beside it.
 ///
+/// With an `icon` it is drawn as the icon in place of its words, in a square as tall as the button, and a tooltip shows the label, which stays its name. A `shortcut` is shown in that tooltip, or in a tooltip of its own on a button drawn as words, and announced. `selected` or `on_toggle` makes it a toggle button, as they make a `tag` a filter.
+///
 /// While `loading`, a spinner takes the place of what `leading` holds, a press does nothing, and a reader hears it busy; it keeps its focus, so the person who pressed it is not moved.
+///
+/// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own.
 pub struct Props {
-    /// The words on the button, which also name it to assistive technology.
-    #[props(into, default)]
+    /// What the button is called: the words drawn on it, or with an `icon` the words its tooltip shows, and always its name to assistive technology.
+    #[props(into)]
     pub label: Reactive<String>,
+    /// Drawn in place of the label, `set:name` (`icon:"lucide:search"`), in a square button. Under the `icons` feature `telar-icons` draws it; without it, a Unicode glyph read from its name alone stands in.
+    #[props(some, into, default)]
+    pub icon: Option<IconName>,
+    /// The key binding that runs the same command, written portably as [`KeySequence`] reads it (`"Mod+S"`), shown in the button's tooltip as the platform writes it and announced with it.
+    #[props(some, into, default)]
+    pub shortcut: Option<KeySequence>,
     /// What the button's color says: a named tone, or a color of the caller's (`tone:$theme.brand`, `tone:#ff8800`), from which every state and the ink are worked out alike. `ink` is the ink of the text around it, for a button that reads as part of what it sits in, as a toolbar's do.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
-    /// How large the button is drawn: its height, padding, gaps and label, as [`ControlSize`] works them out.
+    /// How large the button is drawn: its height, padding, gaps and label, as [`ControlSize`] works them out. A small one drawn as an icon is the smallest pointer target, so it fits a tag's `action` without making the tag taller.
     #[props(default)]
     pub size: ControlSize,
     /// How the button carries its color.
@@ -43,6 +56,12 @@ pub struct Props {
     /// What sits after the label, in the label's ink: an `icon`, a `kbd`.
     #[props(default)]
     pub trailing: Children,
+    /// Makes the button a toggle button bound to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: drawn in its variant and tone while on, and in a neutral frame while off; a ghost one has no frame, and is held in the theme's wash while on. `None` with an `on_toggle` is a toggle that keeps its own state, starting off.
+    #[props(some, into, default)]
+    pub selected: Option<Binding<bool>>,
+    /// Makes the button a toggle button too, and fires with the new state on every press.
+    #[props(some, default)]
+    pub on_toggle: Option<Handler<fn(bool)>>,
     /// Whether the button is at work on its last press: a spinner in place of `leading`, no press taken, and a reader told it is busy.
     #[props(into, default)]
     pub loading: Reactive<bool>,
@@ -76,27 +95,68 @@ fn disabled_frame(variant: Variant) -> Option<Color> {
 
 let size = props.size;
 let variant = props.variant;
-let loading = props.loading.clone();
-let press = props.on_press.clone();
+let icon = props.icon.clone();
+let square = icon.is_some();
+let toggle = shared::toggle_state(&props.selected, &props.on_toggle);
+let activate = {
+    let (loading, press, on_toggle, toggle) = (props.loading.clone(), props.on_press.clone(), props.on_toggle.clone(), toggle.clone());
+    Handler::from(move || {
+        if loading.get() {
+            return;
+        }
+        if let Some(selected) = &toggle {
+            shared::flip(selected, on_toggle.as_ref());
+        }
+        press.run();
+    })
+};
+let held: RwSignal<Option<FocusId>> = signal(None);
+let item = use_context::<ToolbarContext>().map(|toolbar| {
+    let disabled = props.disabled.clone();
+    let index = toolbar.claim(move || !disabled.get(), activate.clone());
+    toolbar.present(index, held);
+    (toolbar, index)
+});
+let reach = item.clone().map(|(toolbar, index)| Handler::from(move || toolbar.reach(index)));
+let at_cursor = {
+    let item = item.clone();
+    move || item.as_ref().is_some_and(|(toolbar, index)| toolbar.shows_cursor_at(*index))
+};
+let press = move || {
+    if let Some((toolbar, index)) = &item {
+        toolbar.select(*index);
+    }
+    activate.run();
+};
+let hint = square.then(|| props.label.clone());
+let chord = props.shortcut.as_ref().and_then(KeySequence::chord).cloned();
 let look = ToneLook {
     tone: props.tone.clone(),
     variant,
-    selected: None,
+    selected: toggle.clone(),
     interactive: true,
 };
 let tokens = memo(ButtonTokens::current);
+let face = memo(move || shared::face(size, square, tokens.get().pad_x(size)));
 
 [view]
-row align:center justify:center gap:(shared::gap_sm(size)) pad_x:($tokens.pad_x(size)) min_height:(shared::control_height(size))
-        text_wrap:nowrap font_size:(size.text_scale())em
-        look:look radius:($tokens.radius()) stroke_width:($tokens.border_width())
-        color:(if $props.disabled { shared::muted() } else { look.ink($text.ink) })
-        disabled_style(fill:(disabled_fill(variant)) stroke:(disabled_frame(variant)))
-        role:button disabled:$props.disabled busy:$props.loading surface:props.style
-        on_press:(move || if !loading.get() { press.run() })
-    if $props.loading
-        spinner size:size a11y:hidden
-    else
-        children props.leading
-    text "{$props.label}"
-    children props.trailing
+tooltip text:hint shortcut:props.shortcut names_trigger size:size
+    row align:center justify:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
+            pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
+            text_wrap:nowrap font_size:($face.font_scale)em
+            look:look radius:($tokens.radius()) stroke_width:($tokens.border_width())
+            color:(if $props.disabled { shared::muted() } else { look.ink($text.ink) })
+            disabled_style(fill:(disabled_fill(variant)) stroke:(disabled_frame(variant)))
+            role:button disabled:$props.disabled busy:$props.loading toggled:toggle surface:props.style
+            reached_by:reach keyboard_cursor:((at_cursor() && !$props.disabled).then(shared::focus_ring))
+            keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:"{$props.label}"
+            on_press:press
+        if $props.loading
+            spinner size:size a11y:hidden
+        else
+            children props.leading
+        if let Some(icon) = icon.clone()
+            picture icon:icon size:size
+        else
+            text "{$props.label}"
+        children props.trailing

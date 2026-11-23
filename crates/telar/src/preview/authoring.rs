@@ -6,7 +6,7 @@ use crate::{LayoutError, LayoutItem, box_item};
 #[diagnostic::on_unimplemented(
     message = "a preview's body returns `{Self}`, which is not a tree",
     label = "expected `Result<impl LayoutItem, LayoutError>`",
-    note = "a component call returns one: `tag(TagProps::props().build())`"
+    note = "a component call returns one: `tag(TagProps::props().label(\"Saved\").build())`"
 )]
 pub trait IntoPreviewRoot {
     /// Boxes this value as the canvas's root, or passes on the error that stopped it being built.

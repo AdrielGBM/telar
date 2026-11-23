@@ -108,8 +108,8 @@ fn switching_theme_re_spaces_the_button() {
 
     crate::test_support::fresh_layout_runtime();
     set_theme(Spaced(8.0));
-    // Measured with no label, so the width is the padding alone: what a font system makes of the text is a different question from whether the box followed the theme.
-    let btn = button(ButtonProps::props().build()).unwrap();
+    // Measured with an empty label, so the width is the padding alone: what a font system makes of the text is a different question from whether the box followed the theme.
+    let btn = button(ButtonProps::props().label("").build()).unwrap();
     let node = btn.layout_node();
     let rect = track_layout(node).unwrap();
     compute_layout(node, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
@@ -144,7 +144,7 @@ fn the_size_scales_the_padding_through_the_button_s_own_proportions() {
     let width_at = |size: ControlSize| {
         crate::test_support::fresh_layout_runtime();
         set_theme(Plain);
-        let btn = button(ButtonProps::props().size(size).build()).unwrap();
+        let btn = button(ButtonProps::props().label("").size(size).build()).unwrap();
         let node = btn.layout_node();
         let rect = track_layout(node).unwrap();
         compute_layout(node, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
@@ -670,4 +670,284 @@ fn a_color_the_call_authors_is_the_label_s() {
     )
     .unwrap();
     assert_eq!(label_ink(&ComponentList::new(btn)), authored);
+}
+
+/// Lays `item` out alone in the middle of a 200×80 window, with room around it for a pointer to land past its edges.
+fn centered(item: Box<dyn LayoutItem>) -> ComponentList {
+    let root = telar::Container::new(
+        LayoutStyle::row()
+            .width(200.0)
+            .height(80.0)
+            .align_items(AlignItems::CENTER)
+            .justify_content(telar::JustifyContent::CENTER),
+        vec![item],
+    )
+    .unwrap();
+    compute_layout(
+        root.layout_node(),
+        AvailableSpace::Definite(200.0),
+        AvailableSpace::Definite(80.0),
+    )
+    .unwrap();
+    let tree = ComponentList::new(telar::box_item(root));
+    let _ = tree.commands();
+    tree
+}
+
+fn mounted(props: ButtonProps) -> ComponentList {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    centered(button(props).unwrap())
+}
+
+fn drawn_texts(tree: &ComponentList) -> Vec<String> {
+    tree.commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Text { text, .. } => Some(text.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn heard_button(tree: &ComponentList) -> telar::AccessNode {
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == Role::Button)
+        .expect("the button is heard as a button")
+}
+
+/// What is drawn once the keyboard is on the button, the tooltip it raises included.
+fn drawn_with_the_keyboard_on(tree: &ComponentList) -> Vec<String> {
+    telar::focus::request(exposed_button().id);
+    telar::relayout_if_dirty();
+    drawn_texts(tree)
+}
+
+#[derive(Debug, PartialEq)]
+enum Drawn {
+    Path(std::sync::Arc<telar::PathData>),
+    Glyph(String),
+}
+
+/// The paths and words `tree` draws, wherever it draws them.
+fn drawn_marks(tree: &ComponentList) -> Vec<Drawn> {
+    tree.commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Path { data, .. } => Some(Drawn::Path(data.clone())),
+            DrawCommand::Text { text, .. } => Some(Drawn::Glyph(text.to_string())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether `tree` draws what the picture of `icon` draws alone: its paths under the `icons` feature, its stand-in glyph without it.
+fn draws_icon(tree: &ComponentList, icon: impl Into<telar::IconName>) -> bool {
+    let alone =
+        centered(shared::picture(shared::PictureProps::props().icon(icon).build()).unwrap());
+    let expected = drawn_marks(&alone);
+    let drawn = drawn_marks(tree);
+    !expected.is_empty() && expected.iter().all(|mark| drawn.contains(mark))
+}
+
+/// An icon stands in for the words: the button draws the icon and not its label, and is still heard by the label.
+#[test]
+fn an_icon_is_drawn_in_place_of_the_label_which_stays_the_name() {
+    let tree = mounted(
+        ButtonProps::props()
+            .label("Search")
+            .icon(telar::icon!("lucide:search"))
+            .build(),
+    );
+    assert!(draws_icon(&tree, telar::icon!("lucide:search")));
+    assert!(!draws_icon(&tree, telar::icon!("lucide:x")));
+    assert!(!drawn_texts(&tree).contains(&"Search".to_string()));
+    assert_eq!(heard_button(&tree).name, "Search");
+}
+
+/// `button icon:"lucide:x"` in a package that bakes icons hands the prop the artifact's triple, which the one prop type takes whether or not `telar-icons` is in the build.
+#[test]
+fn the_triple_a_baked_rsx_literal_becomes_draws_in_every_build() {
+    let tree = mounted(
+        ButtonProps::props()
+            .label("Remove")
+            .icon(telar::__baked_id!(icon, "lucide:x", telar))
+            .build(),
+    );
+    assert!(draws_icon(&tree, telar::icon!("lucide:x")));
+}
+
+/// A button drawn as an icon is a square as tall as a button of its size, the smallest pointer target at its least.
+#[test]
+fn a_button_drawn_as_an_icon_is_a_square_as_tall_as_its_size() {
+    for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
+        let _tree = mounted(
+            ButtonProps::props()
+                .label("Remove")
+                .icon(telar::icon!("lucide:x"))
+                .size(size)
+                .build(),
+        );
+        let face = crate::test_support::drawn(Role::Button)[0];
+        let side = shared::control_height(size);
+        assert_eq!((face.width, face.height), (side, side), "{size:?}");
+    }
+}
+
+/// The label of a button drawn as an icon is what its tooltip shows, beside its shortcut; a button drawn as words shows them already, so its tooltip is the shortcut alone, and without a shortcut it has none.
+#[test]
+fn the_tooltip_shows_what_the_button_does_not_draw() {
+    let tree = mounted(
+        ButtonProps::props()
+            .label("Search")
+            .icon(telar::icon!("lucide:search"))
+            .shortcut("Mod+K")
+            .build(),
+    );
+    let drawn = drawn_with_the_keyboard_on(&tree);
+    assert!(
+        drawn.ends_with(&["Search".to_string(), "Ctrl+K".to_string()]),
+        "{drawn:?}"
+    );
+    assert_eq!(heard_button(&tree).description, None);
+    drop(tree);
+
+    let tree = mounted(
+        ButtonProps::props()
+            .label("Duplicate")
+            .shortcut("Mod+D")
+            .build(),
+    );
+    assert_eq!(drawn_with_the_keyboard_on(&tree), ["Duplicate", "Ctrl+D"]);
+    drop(tree);
+
+    let tree = mounted(ButtonProps::props().label("Duplicate").build());
+    assert_eq!(drawn_with_the_keyboard_on(&tree), ["Duplicate"]);
+}
+
+/// The key binding a button's tooltip shows belongs to the button it activates, and is told to a reader in the form it takes.
+#[test]
+fn the_shortcut_is_announced_by_the_button() {
+    let tree = mounted(
+        ButtonProps::props()
+            .label("Search")
+            .icon(telar::icon!("lucide:search"))
+            .shortcut("Mod+K")
+            .build(),
+    );
+    assert_eq!(
+        exposed_button().keyboard_shortcut.as_deref(),
+        Some("Control+K")
+    );
+    drop(tree);
+
+    let _tree = mounted(ButtonProps::props().label("Search").build());
+    assert_eq!(exposed_button().keyboard_shortcut, None);
+}
+
+/// A button handed no state says nothing about being pressed; one handed `selected` is a toggle button that a press flips and that reports the new state to `on_toggle`.
+#[test]
+fn selected_makes_a_toggle_button_that_a_press_flips() {
+    let _tree = mounted(ButtonProps::props().label("Snap to grid").build());
+    assert_eq!(exposed_button().toggled, None);
+
+    let snapping = telar::signal(false);
+    let told = Rc::new(Cell::new(None));
+    let sink = told.clone();
+    let mut tree = mounted(
+        ButtonProps::props()
+            .label("Snap to grid")
+            .icon(telar::icon!("lucide:star"))
+            .selected(snapping)
+            .on_toggle(move |on| sink.set(Some(on)))
+            .build(),
+    );
+    assert_eq!(exposed_button().toggled, Some(telar::Toggle::Off));
+    telar::focus::focus_next();
+    tree.on_event(&enter());
+    assert!(snapping.get());
+    assert_eq!(told.get(), Some(true));
+    assert_eq!(exposed_button().toggled, Some(telar::Toggle::On));
+}
+
+/// An `on_toggle` alone makes a toggle that keeps its own state, starting off.
+#[test]
+fn on_toggle_alone_makes_a_toggle_that_keeps_its_own_state() {
+    let told = Rc::new(Cell::new(None));
+    let sink = told.clone();
+    let mut tree = mounted(
+        ButtonProps::props()
+            .label("Bold")
+            .on_toggle(move |on| sink.set(Some(on)))
+            .build(),
+    );
+    assert_eq!(exposed_button().toggled, Some(telar::Toggle::Off));
+    telar::focus::focus_next();
+    tree.on_event(&enter());
+    assert_eq!(told.get(), Some(true));
+    assert_eq!(exposed_button().toggled, Some(telar::Toggle::On));
+}
+
+#[test]
+fn a_disabled_button_drawn_as_an_icon_draws_it_muted_and_an_enabled_one_in_the_ink_around_it() {
+    for disabled in [false, true] {
+        let tree = mounted(
+            ButtonProps::props()
+                .label("Search")
+                .icon(telar::icon!("lucide:search"))
+                .variant(Variant::Ghost)
+                .tone(Tone::Ink)
+                .disabled(disabled)
+                .build(),
+        );
+        let inks = crate::test_support::icon_inks(&tree.commands());
+        let muted = telar::Paint::Solid(shared::muted());
+        assert!(!inks.is_empty(), "the icon is drawn");
+        assert_eq!(
+            inks.iter().all(|ink| *ink == muted),
+            disabled,
+            "disabled: {disabled}, inks: {inks:?}"
+        );
+    }
+}
+
+fn toggle_paint(variant: Variant, on: bool) -> (Color, Color) {
+    let tree = laid_out(
+        ButtonProps::props()
+            .label("Run")
+            .variant(variant)
+            .tone(Tone::Ink)
+            .selected(telar::signal(on))
+            .build(),
+    );
+    let style = painted_box(&tree).unwrap_or_default();
+    (
+        style
+            .fill
+            .map_or(Color::TRANSPARENT, |paint| paint.solid_color()),
+        style
+            .border
+            .map_or(Color::TRANSPARENT, |border| border.paint.solid_color()),
+    )
+}
+
+/// A ghost toggle that is on is held in the theme's wash and one that is off is a plain ghost, while every other variant frames an off toggle in the neutral boundary.
+#[test]
+fn a_ghost_toggle_is_held_in_the_theme_s_wash_while_on_and_plain_while_off() {
+    assert_eq!(
+        toggle_paint(Variant::Ghost, true),
+        (shared::held_wash(), Color::TRANSPARENT)
+    );
+    assert_eq!(
+        toggle_paint(Variant::Ghost, false),
+        (Color::TRANSPARENT, Color::TRANSPARENT)
+    );
+    for variant in [Variant::Solid, Variant::Soft, Variant::Outline] {
+        assert_eq!(
+            toggle_paint(variant, false).1,
+            shared::control_border(),
+            "{variant:?} off"
+        );
+    }
 }

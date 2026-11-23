@@ -31,7 +31,7 @@ struct State {
 struct Item {
     enabled: Rc<dyn Fn() -> bool>,
     activate: Handler,
-    focus_id: Option<FocusId>,
+    focus_id: Option<RwSignal<Option<FocusId>>>,
 }
 
 impl ToolbarContext {
@@ -55,10 +55,10 @@ impl ToolbarContext {
         items.len() - 1
     }
 
-    /// Names the presented control that stands for item `index`, which a reader is pointed at while the cursor rests on it.
-    pub(crate) fn present(&self, index: usize, focus_id: Option<FocusId>) {
+    /// Names the presented control that stands for item `index` by the signal its focus id is written into, which a reader is pointed at while the cursor rests on it: a control the item builds again writes its new id there.
+    pub(crate) fn present(&self, index: usize, focus_id: RwSignal<Option<FocusId>>) {
         if let Some(item) = self.0.items.borrow_mut().get_mut(index) {
-            item.focus_id = focus_id;
+            item.focus_id = Some(focus_id);
         }
     }
 
@@ -105,7 +105,8 @@ impl ToolbarContext {
 
     fn cursor_item(&self) -> Option<FocusId> {
         let at = self.resolved_cursor()?;
-        self.0.items.borrow().get(at).and_then(|item| item.focus_id)
+        let held = self.0.items.borrow().get(at).and_then(|item| item.focus_id);
+        held.and_then(|held| held.get())
     }
 
     fn len(&self) -> usize {
@@ -171,7 +172,7 @@ impl ToolbarContext {
     }
 }
 
-/// A group of icon buttons laid out along one axis.
+/// A group of buttons laid out along one axis.
 #[derive(Props)]
 pub struct ToolbarProps {
     /// What the toolbar is for, for a screen reader: "Formatting", "Canvas".
@@ -187,7 +188,7 @@ pub struct ToolbarProps {
 
 /// One tab stop for all its items: Tab enters and leaves, the arrows walk the items, Home and End jump to the first and last, Enter and Space press the current one.
 ///
-/// Only [`icon_button`](crate::icon_button) takes part. A disabled item is skipped.
+/// Every [`button`](crate::button) inside it is one of its items, whether drawn as words or as an icon. A disabled item is skipped.
 pub fn toolbar(props: ToolbarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ToolbarProps {
         label,

@@ -9,16 +9,15 @@ mod editors;
 use std::cell::Cell;
 use std::collections::HashMap;
 
+use telar::ControlSize;
 use telar::preview::PreviewEntry;
 use telar::{
     AlignItems, Children, Container, LayoutError, LayoutItem, LayoutStyle, Memo, Reactive,
     ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, box_item, effect, memo,
     signal, track_layout,
 };
-use telar::{ControlSize, Tone, Variant};
 use telar_components::{
-    ButtonProps, IconButtonProps, ItemProps, Tab, TabPanelLink, TabPanelProps, button, icon_button,
-    item, metrics, tab_list, tab_panel,
+    ButtonProps, ItemProps, Tab, TabPanelLink, TabPanelProps, item, metrics, tab_list, tab_panel,
 };
 use telar_devtools::{
     WORKBENCH_GRID, accessibility_panel, inspection_toggles, inspector_panel, use_workbench_tokens,
@@ -35,6 +34,7 @@ use crate::strings::{
     LAYOUT, MEASURE, MORE_PANEL_TOOLS, OUTLINE, PANELS, REPLAY, RESET_ALL, RUN_ON_MOUNT, SNAPSHOT,
     UNFOLD_PANELS,
 };
+use crate::tool_button::tool_button;
 use crate::{interactions, snapshot};
 
 const TABS: [PanelTab; 6] = [
@@ -123,8 +123,8 @@ fn fold_button(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError
                 (PanelPosition::Bottom, false) => (icon!("lucide:chevron-down"), FOLD_PANELS),
                 (PanelPosition::Bottom, true) => (icon!("lucide:chevron-up"), UNFOLD_PANELS),
             };
-            icon_button(
-                IconButtonProps::props()
+            tool_button(
+                ButtonProps::props()
                     .icon(icon)
                     .label(Reactive::of(move || strings::text(label)))
                     .on_press(move || collapsed.update(|folded| *folded = !*folded))
@@ -353,11 +353,9 @@ fn reset_all(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> 
         move |entry| {
             let args = state.args(&entry);
             let on_press = move || args.reset();
-            button(
+            tool_button(
                 ButtonProps::props()
                     .label(Reactive::of(|| strings::text(RESET_ALL)))
-                    .variant(Variant::Ghost)
-                    .tone(Tone::Ink)
                     .on_press(on_press)
                     .build(),
             )

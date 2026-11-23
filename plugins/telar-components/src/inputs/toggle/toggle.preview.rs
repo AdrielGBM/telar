@@ -11,7 +11,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             toggle(
                 ToggleProps::props()
                     .on_toggle(|_| {})
-                    .checked(p.signal("checked", true))
+                    .selected(p.signal("selected", true))
                     .label(p.arg("label", "Notifications"))
                     .size(p.arg("size", ControlSize::Regular))
                     .given(p.arg("color", None::<Color>), |props, color| props.color(color))

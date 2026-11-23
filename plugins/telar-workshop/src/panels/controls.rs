@@ -9,8 +9,7 @@ use telar::{
     LayoutScrollArea, LayoutStyle, Reactive, ReactiveList, RectStyle, StyledContainer,
     TemplateTrack, Text, box_item, children, fragment_keyed, place_item,
 };
-use telar::{Tone, Variant};
-use telar_components::{ButtonProps, TagProps, TooltipProps, button, tag, tooltip};
+use telar_components::{ButtonProps, TagProps, TooltipProps, tag, tooltip};
 use telar_devtools::{
     WORKBENCH_GRID, use_workbench_tokens, workbench_fill, workbench_mono, workbench_muted,
 };
@@ -22,6 +21,7 @@ use crate::strings::{
     self, COLUMN_DEFAULT, COLUMN_DESCRIPTION, COLUMN_NAME, COLUMN_VALUE, CONTROLS, NO_ARGS,
     NO_ARGS_HINT, NOTHING_SELECTED, RESET, RESET_ARG,
 };
+use crate::tool_button::tool_button;
 
 const DOC_MIN_WIDTH: f32 = 160.0;
 const DOC_LINES: NonZeroU16 = NonZeroU16::new(2).unwrap();
@@ -339,11 +339,9 @@ fn reset_button(binding: &Binding) -> Result<Box<dyn LayoutItem>, LayoutError> {
             let _ = binding.args.set(binding.name, default);
         }
     };
-    let button = button(
+    let button = tool_button(
         ButtonProps::props()
             .label(Reactive::of(|| strings::text(RESET)))
-            .variant(Variant::Ghost)
-            .tone(Tone::Ink)
             .on_press(on_press)
             .build(),
     )?

@@ -397,7 +397,7 @@ pub fn declared_signals(source: &str) -> Vec<String> {
         .collect()
 }
 
-/// The byte span of every bare handle in `line` that names one of `signals`: what a view writes when it hands a signal on or writes to it, `checked:agree`, `on_press:(|| count.set(1))`.
+/// The byte span of every bare handle in `line` that names one of `signals`: what a view writes when it hands a signal on or writes to it, `selected:agree`, `on_press:(|| count.set(1))`.
 pub(super) fn bare_handles(line: &str, signals: &[String]) -> Vec<(usize, usize)> {
     signal_mentions(line)
         .into_iter()

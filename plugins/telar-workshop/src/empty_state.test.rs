@@ -113,7 +113,7 @@ fn blocks(width: f32) -> (telar::Rect, telar::Rect) {
     let mut frames = Vec::new();
     for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let DrawCommand::Rect { rect, style } = command
-            && style.border.is_some()
+            && style.border.is_some_and(|border| border.paints())
         {
             frames.push(transform_clip_rect(matrix, *rect));
         }
@@ -152,7 +152,7 @@ fn code_wider_than_the_panel_keeps_its_block_inside_it() {
     let mut frames = Vec::new();
     for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let DrawCommand::Rect { rect, style } = command
-            && style.border.is_some()
+            && style.border.is_some_and(|border| border.paints())
         {
             frames.push(transform_clip_rect(matrix, *rect));
         }

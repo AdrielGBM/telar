@@ -105,6 +105,7 @@ pub use layout::reorder_zones::reorder_zones::{
 };
 pub use layout::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use layout::section::section::{SectionProps, section};
+pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
 pub use layout::virtual_list::virtual_list::{ListRow, RowBuilder, VirtualListProps, virtual_list};
 pub use navigation::link::link::{LinkProps, LinkTarget, LinkTokens, link};
 pub use navigation::tabs::tab_panel::{TabPanelLink, TabPanelProps, tab_panel};
@@ -134,7 +135,6 @@ pub use workbench::code_view::code_view::{
 pub use workbench::color_picker::color_picker::{
     ColorPickerProps, ColorPickerTokens, color_picker,
 };
-pub use workbench::icon_button::icon_button::{IconButtonProps, IconButtonTokens, icon_button};
 pub use workbench::line_gutter::line_gutter::LineGutter;
 pub use workbench::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
 pub use workbench::resizable::resizable::{
@@ -143,7 +143,6 @@ pub use workbench::resizable::resizable::{
 pub use workbench::split_pane::split_pane::{
     PaneLimit, SizedPane, SplitDirection, SplitPaneProps, SplitPaneTokens, SplitRegion, split_pane,
 };
-pub use workbench::toolbar::toolbar::{ToolbarProps, toolbar};
 pub use workbench::tree_view::tree_drag::{TreeDrag, TreeTarget};
 pub use workbench::tree_view::tree_view::{
     TreeContext, TreeKeyHandler, TreeNode, TreeRowBuilder, TreeViewProps, TreeViewTokens, tree_view,

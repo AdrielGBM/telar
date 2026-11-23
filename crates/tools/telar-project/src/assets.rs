@@ -159,7 +159,7 @@ impl AssetKind {
                 tag: "icon",
                 section: "icons",
                 carriers: &[IdProp {
-                    tag: "icon_button",
+                    tag: "button",
                     prop: "icon",
                 }],
             }),
@@ -175,9 +175,9 @@ pub struct ComponentAsset {
     pub tag: &'static str,
     /// The `[telar.<section>]` table that configures this kind, as a message names it.
     pub section: &'static str,
-    /// The props of other components that take an id of this kind and draw it through [`Self::tag`], such as `icon_button icon:"lucide:x"`. Listed here because the bake reads `.rsx` before anything is compiled, so a prop's type cannot say it; one left out reaches its component as the bare id, which a baked-only package cannot draw.
+    /// The props of other components that take an id of this kind and draw it through [`Self::tag`], such as `button icon:"lucide:x"`. Listed here because the bake reads `.rsx` before anything is compiled, so a prop's type cannot say it; one left out reaches its component as the bare id, which a baked-only package cannot draw.
     ///
-    /// Only a literal given to a carrier is an id: anything else is left as written, because a carrier also takes what the component's own macro builds, `icon_button icon:icon!("lucide:x")`, whose id the bake reads from the Rust.
+    /// Only a literal given to a carrier is an id: anything else is left as written, because a carrier also takes what the component's own macro builds, `button icon:icon!("lucide:x")`, whose id the bake reads from the Rust.
     pub carriers: &'static [IdProp],
 }
 

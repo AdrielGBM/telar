@@ -311,14 +311,14 @@ fn a_select_s_rows_are_options_that_say_which_one_is_chosen() {
 
 #[test]
 fn controls_of_every_kind_standing_in_a_row_are_drawn_at_one_height() {
-    use crate::{ButtonProps, IconButtonProps, MenuProps, button, icon_button, menu};
+    use crate::{ButtonProps, MenuProps, button, menu};
     use telar::focus::Role;
 
     fresh_layout_runtime();
     let items = vec![
         button(ButtonProps::props().label("Open").build()).unwrap(),
-        icon_button(
-            IconButtonProps::props()
+        button(
+            crate::test_support::ghost_ink_button()
                 .icon("lucide:search")
                 .label("Find")
                 .build(),

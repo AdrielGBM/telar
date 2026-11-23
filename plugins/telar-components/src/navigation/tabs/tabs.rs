@@ -3,16 +3,15 @@
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, BorderRadius, Children, Color, Container, IconName, IntoReading,
-    JustifyContent, KeySequence, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, NodeId,
-    Props, Reactive, RectStyle, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer,
-    SurfaceAmendment, Text, TextStyle, amend_surface, box_item, effect, focus::Role, signal,
-    track_layout,
+    Accessible, AlignItems, AuthoredText, BorderRadius, Children, Color, Container, Declared,
+    IconName, IntoReading, JustifyContent, KeySequence, LayoutError, LayoutItem, LayoutScrollArea,
+    LayoutStyle, NodeId, Props, Reactive, RectStyle, RovingAxis, RovingGroup, RwSignal, ShapeStyle,
+    StyledContainer, SurfaceAmendment, Text, TextStyle, amend_surface, box_item, effect,
+    focus::Role, signal, track_layout,
 };
 
 use crate::navigation::tabs::tab_panel::TabPanelLink;
 use crate::shared;
-use crate::workbench::icon_button::icon_button::picture;
 use telar::ControlSize;
 
 /// The tabs' own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -407,13 +406,13 @@ fn tab<T>(button: TabButton<T>) -> Result<Box<dyn LayoutItem>, LayoutError>
 where
     T: Copy + PartialEq + 'static,
 {
-    let hint = (button.entry.icon.is_some() || button.entry.shortcut.is_some())
-        .then(|| (button.entry.label.clone(), button.entry.shortcut.clone()));
-    let size = button.size;
-    if let Some((text, shortcut)) = hint {
-        return shared::hinted(move || button.build(), size, text, shortcut);
-    }
-    button.build()
+    let text = button
+        .entry
+        .icon
+        .is_some()
+        .then(|| button.entry.label.clone());
+    let (size, shortcut) = (button.size, button.entry.shortcut.clone());
+    shared::hinted(move || button.build(), size, text, shortcut)
 }
 
 /// Everything one tab is built from, so a tooltip wrapping it can build it wherever and however often it places it.
@@ -515,9 +514,13 @@ fn pictured<T>(
 where
     T: Copy + PartialEq + 'static,
 {
-    picture(icon, size, move || {
-        (selected.get() == value).then(shared::on_accent)
-    })
+    let picture = shared::picture(shared::PictureProps::props().icon(icon).size(size).build())?;
+    Ok(
+        picture.authored_text(move || match selected.get() == value {
+            true => Declared::default().with_color(shared::on_accent()),
+            false => Declared::default(),
+        }),
+    )
 }
 
 /// Which of its paints a tab is showing.

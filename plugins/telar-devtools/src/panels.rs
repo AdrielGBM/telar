@@ -40,7 +40,7 @@ pub fn inspection_toggles(inspection: Inspection) -> Result<Box<dyn LayoutItem>,
 fn switch(on: RwSignal<bool>, label: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
     toggle(
         ToggleProps::props()
-            .checked(on)
+            .selected(on)
             .label(Reactive::of(move || strings::text(label)))
             .build(),
     )

@@ -18,8 +18,6 @@ mod data_table;
 mod drawer;
 #[path = "../inputs/handle/handle.preview.rs"]
 mod handle;
-#[path = "../workbench/icon_button/icon_button.preview.rs"]
-mod icon_button;
 #[path = "../display/image/image.preview.rs"]
 mod image;
 #[path = "../workbench/line_gutter/line_gutter.preview.rs"]
@@ -63,7 +61,7 @@ mod text_field;
 mod toast;
 #[path = "../inputs/toggle/toggle.preview.rs"]
 mod toggle;
-#[path = "../workbench/toolbar/toolbar.preview.rs"]
+#[path = "../layout/toolbar/toolbar.preview.rs"]
 mod toolbar;
 #[path = "../overlays/tooltip/tooltip.preview.rs"]
 mod tooltip;
@@ -111,7 +109,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(tooltip::previews());
     entries.extend(command_palette::previews());
     entries.extend(toast::previews());
-    entries.extend(icon_button::previews());
     entries.extend(toolbar::previews());
     entries.extend(split_pane::previews());
     entries.extend(resizable::previews());

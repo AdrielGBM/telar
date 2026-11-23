@@ -1,7 +1,7 @@
 use std::cell::Cell;
 
 use super::*;
-use crate::{IconButtonProps, icon_button};
+use crate::button;
 use telar::testing::named;
 use telar::{AvailableSpace, ComponentList, Container, compute_layout};
 
@@ -19,8 +19,8 @@ fn bar(disabled: [bool; 3]) -> Bar {
         let mut built = Vec::new();
         for (index, off) in disabled.into_iter().enumerate() {
             let sink = items.clone();
-            let item = icon_button(
-                IconButtonProps::props()
+            let item = button(
+                crate::test_support::ghost_ink_button()
                     .icon("lucide:search")
                     .label(format!("Item {index}"))
                     .disabled(off)
@@ -239,8 +239,8 @@ fn a_vertical_toolbar_keeps_up_and_down_whatever_the_direction() {
         let mut built = Vec::new();
         for index in 0..2 {
             let sink = items.clone();
-            let item = icon_button(
-                IconButtonProps::props()
+            let item = button(
+                crate::test_support::ghost_ink_button()
                     .icon("lucide:search")
                     .label(format!("Item {index}"))
                     .on_press(move || sink[index].set(sink[index].get() + 1))

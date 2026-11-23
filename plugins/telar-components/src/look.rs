@@ -1,6 +1,6 @@
 //! [`ToneLook`]: what a component's `tone` and `variant` paint, in every state, worked out once for every component that has both.
 
-use telar::{Color, Look, Reactive, RwSignal, Tone, Variant};
+use telar::{Binding, Color, Look, Reactive, Tone, Variant};
 
 use crate::shared;
 
@@ -11,8 +11,8 @@ use crate::shared;
 pub(crate) struct ToneLook {
     pub tone: Reactive<Tone>,
     pub variant: Variant,
-    /// A toggle's state: off draws a neutral frame instead of the tone. `None` is always on.
-    pub selected: Option<RwSignal<bool>>,
+    /// A toggle's state. Off draws a neutral frame instead of the tone, except for a ghost, which is then plain; a ghost that is on is held in the theme's wash instead of the tone's. `None` is always on, with no toggle to hold.
+    pub selected: Option<Binding<bool>>,
     /// Whether a part answers the pointer: only then does the pointer change its paint, and the ink has to read on its hover and press washes too.
     pub interactive: bool,
 }
@@ -33,10 +33,14 @@ impl ToneLook {
     }
 
     fn lit(&self) -> bool {
-        self.selected.is_none_or(|on| on.get())
+        self.selected.as_ref().is_none_or(|on| on.get())
     }
 
-    /// What a part the pointer operates lays over the component while the pointer rests on it, or while it is pressed: a filled one's fill stepped away from its ink, a wash of the color over a soft or outline one, and the theme's own wash where it has no surface of its own, which is how a ghost's surface appears.
+    fn held(&self) -> bool {
+        self.variant == Variant::Ghost && self.selected.is_some() && self.lit()
+    }
+
+    /// What a part the pointer operates lays over the component while the pointer rests on it, or while it is pressed: a filled one's fill stepped away from its ink, a wash of the color over a soft or outline one, and the theme's own wash where it has no surface of its own, which is how a ghost's surface appears, laid over its held wash where a ghost toggle is on.
     fn state(&self, around: Color, pressed: bool) -> Color {
         let hue = self.hue(around);
         let wash = match pressed {
@@ -52,6 +56,7 @@ impl ToneLook {
                 }
             }
             (true, Variant::Soft | Variant::Outline) => hue.with_alpha(hue.a * wash.a),
+            (true, Variant::Ghost) if self.held() => wash.over(shared::held_wash()),
             _ => wash,
         }
     }
@@ -71,12 +76,14 @@ impl Look for ToneLook {
             (true, Variant::Solid) => hue,
             // Scaled by the color's own alpha, so a transparent color washes nothing in.
             (true, Variant::Soft) => hue.with_alpha(hue.a * shared::held_wash().a),
+            _ if self.held() => shared::held_wash(),
             _ => Color::TRANSPARENT,
         }
     }
 
     fn frame(&self, around: Color) -> Color {
         match (self.lit(), self.variant) {
+            (false, Variant::Ghost) => Color::TRANSPARENT,
             (false, _) => shared::control_border(),
             (true, Variant::Outline) => self.hue(around),
             (true, _) => Color::TRANSPARENT,

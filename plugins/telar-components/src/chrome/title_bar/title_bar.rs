@@ -108,7 +108,7 @@ fn control_button(
         look,
         press,
     };
-    shared::hinted(move || button.build(), size, name, None)
+    shared::hinted(move || button.build(), size, Some(name), None)
 }
 
 /// Everything one window-control button is built from, so the tooltip naming it can build it wherever and however often it places it.

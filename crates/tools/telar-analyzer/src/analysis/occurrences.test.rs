@@ -100,21 +100,21 @@ fn a_read_of_an_undeclared_name_is_not_a_signal() {
 
 #[test]
 fn a_signal_counts_its_reads_and_its_bare_handles() {
-    let src = "[logic]\nlet agree = signal(false);\n[view]\ncol\n    checkbox checked:agree on_toggle:(|| agree.set(true))\n    text \"{$agree} agree\"\n    box agree:1 label.agree\n";
+    let src = "[logic]\nlet agree = signal(false);\n[view]\ncol\n    checkbox selected:agree on_toggle:(|| agree.set(true))\n    text \"{$agree} agree\"\n    box agree:1 label.agree\n";
     let signal = signal_at(src, 1, 5).unwrap();
     let ranges = signal_occurrences(src, &signal);
     assert_eq!(lines(&ranges), vec![1, 4, 4, 5]);
-    assert_eq!(ranges[1].start.character, 21);
-    assert_eq!(signal_at(src, 4, 22), Some(signal.clone()));
+    assert_eq!(ranges[1].start.character, 22);
+    assert_eq!(signal_at(src, 4, 23), Some(signal.clone()));
     assert_eq!(signal_at(src, 6, 9), None);
 }
 
 #[test]
 fn a_bare_handle_opening_a_continuation_line_is_an_occurrence() {
-    let src = "[logic]\nlet agree = signal(false);\n[view]\ncheckbox label:\"x\"\n        checked:agree\n";
+    let src = "[logic]\nlet agree = signal(false);\n[view]\ncheckbox label:\"x\"\n        selected:agree\n";
     let signal = signal_at(src, 1, 5).unwrap();
     let ranges = signal_occurrences(src, &signal);
     assert_eq!(lines(&ranges), vec![1, 4]);
-    assert_eq!(ranges[1].start.character, 16);
-    assert_eq!(signal_at(src, 4, 18), Some(signal));
+    assert_eq!(ranges[1].start.character, 17);
+    assert_eq!(signal_at(src, 4, 19), Some(signal));
 }

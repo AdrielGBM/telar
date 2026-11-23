@@ -67,8 +67,8 @@ col gap:20
     example title:"sticky:$on and clip:$on — the same box, switched by state"
         card gap:12
             row gap:16
-                toggle checked:pinned label:"stage sticks"
-                toggle checked:cut label:"strip clips"
+                toggle selected:pinned label:"stage sticks"
+                toggle selected:cut label:"strip clips"
             scroll height:200 width:100%
                 col width:100% gap:12
                     text "Switched off, the stage stays where the flow put it; its inset waits for it to stick again." font_size:12 color:$theme.muted

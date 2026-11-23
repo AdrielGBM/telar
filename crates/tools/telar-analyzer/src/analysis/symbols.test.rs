@@ -20,7 +20,7 @@ fn outlines_classes_and_previews_in_order() {
     assert_eq!(card.kind, SymbolKind::CLASS);
 }
 
-const PREVIEWS: &str = "[view]\ncol\n\n[previews \"Forms/Checkbox\" layout:centered]\nA checkbox.\n\n[preview \"Default\"]\ncheckbox\n\n[preview \"Bound\" args(agree:false)]\ncheckbox checked:$agree\n\n[play]\ncanvas.click(by_role(Role::CheckBox))?;\n";
+const PREVIEWS: &str = "[view]\ncol\n\n[previews \"Forms/Checkbox\" layout:centered]\nA checkbox.\n\n[preview \"Default\"]\ncheckbox\n\n[preview \"Bound\" args(agree:false)]\ncheckbox selected:$agree\n\n[play]\ncanvas.click(by_role(Role::CheckBox))?;\n";
 
 #[test]
 fn the_meta_section_is_listed_by_its_title_over_its_prose() {

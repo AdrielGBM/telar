@@ -22,7 +22,8 @@ fn a_call_by_its_own_name_or_a_path_is_found_on_its_line() {
 
 #[test]
 fn a_call_nested_in_a_builder_is_found() {
-    let source = "icon_button(IconButtonProps::props()\n    .icon(telar_icons::icon!(\"lucide:x\"))\n    .build())";
+    let source =
+        "button(ButtonProps::props()\n    .icon(telar_icons::icon!(\"lucide:x\"))\n    .build())";
     assert_eq!(ids(source), [("lucide:x".to_string(), 2)]);
 }
 

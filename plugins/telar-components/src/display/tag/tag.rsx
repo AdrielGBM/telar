@@ -1,7 +1,7 @@
 [logic]
 use crate::look::ToneLook;
 use crate::shared::{self, GlyphProps, Mark, glyph};
-use telar::{ControlSize, Tone, Variant};
+use telar::{Binding, ControlSize, Tone, Variant};
 
 /// A tag's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -28,12 +28,12 @@ pub struct TagTokens {
 /// A ghost tag has no surface: its label, and what sits beside it, carry the tone alone, in an ink that reads on the surface under it; its toggle shows a surface only under the pointer.
 pub struct Props {
     /// The words on the tag, which also name it to assistive technology.
-    #[props(into, default)]
+    #[props(into)]
     pub label: Reactive<String>,
     /// What the tag's color says: a named tone, or a color of the caller's (`tone:$theme.brand`, `tone:#ff8800`), from which every state and the ink are worked out alike. `transparent` is transparent.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
-    /// How large the tag is drawn: its height, text, padding and gaps, as [`ControlSize`] works them out. A control in `action` is sized where it is written: a small icon button is as tall as a regular tag, and as a small tag round an action.
+    /// How large the tag is drawn: its height, text, padding and gaps, as [`ControlSize`] works them out. A control in `action` is sized where it is written: a small button drawn as an icon is as tall as a regular tag, and as a small tag round an action.
     #[props(default)]
     pub size: ControlSize,
     /// How the tag carries its color.
@@ -48,9 +48,9 @@ pub struct Props {
     /// A control the caller acts on the tag with, at its end: a remove button, an "Open in a new tab" one. It is outside the toggle when the tag is a filter, a Tab stop of its own; it brings its own name, behavior and pointer target, which the tag keeps clear of the toggle beside it.
     #[props(default)]
     pub action: Children,
-    /// Makes the tag a filter bound to this state, which a press flips: a toggle button, drawn in its variant and tone and ticked while on, and in a neutral frame while off. `None` with an `on_toggle` is a filter that keeps its own state, starting off.
+    /// Makes the tag a filter bound to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: a toggle button, drawn in its variant and tone and ticked while on, and in a neutral frame while off; a ghost one has no frame, and is held in the theme's wash while on. `None` with an `on_toggle` is a filter that keeps its own state, starting off.
     #[props(some, into, default)]
-    pub selected: Option<RwSignal<bool>>,
+    pub selected: Option<Binding<bool>>,
     /// Makes the tag a filter too, and fires with the new state on every press.
     #[props(some, default)]
     pub on_toggle: Option<Handler<fn(bool)>>,
@@ -69,25 +69,20 @@ fn body_height(size: ControlSize, filter: bool) -> f32 {
     }
 }
 
-fn flip(selected: RwSignal<bool>, on_toggle: Option<&Handler<fn(bool)>>) {
-    let next = !selected.get();
-    selected.set(next);
-    if let Some(on_toggle) = on_toggle {
-        on_toggle.run(next);
-    }
-}
-
-let filter = (props.selected.is_some() || props.on_toggle.is_some())
-    .then(|| props.selected.unwrap_or_else(|| signal(false)));
+let filter = shared::toggle_state(&props.selected, &props.on_toggle);
 let size = props.size;
 let on_toggle = props.on_toggle.clone();
 let look = ToneLook {
     tone: props.tone.clone(),
     variant: props.variant,
-    selected: filter,
+    selected: filter.clone(),
     interactive: filter.is_some(),
 };
 let tokens = memo(TagTokens::current);
+let press = filter
+    .clone()
+    .map(|selected| Handler::from(move || shared::flip(&selected, on_toggle.as_ref())));
+let min_width = if filter.is_some() { shared::MIN_TARGET } else { 0.0 };
 
 [style]
 @body
@@ -100,21 +95,16 @@ let tokens = memo(TagTokens::current);
 row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_wrap:nowrap surface:props.style
         fill:(look.fill($text.ink)) stroke:(look.frame($text.ink))
         radius:($tokens.radius()) stroke_width:($tokens.border_width())
-    if let Some(selected) = filter
-        row @body role:button toggled:$selected cursor:pointer on_press:(move || flip(selected, on_toggle.as_ref()))
-                min_height:(body_height(size, true)) min_width:(shared::MIN_TARGET)
-                radius:($tokens.radius()) fill:transparent
-                hover_style(fill:(look.hovered($text.ink))) active_style(fill:(look.pressed($text.ink)))
+    row @body role:(filter.is_some().then_some(Role::Button)) toggled:filter cursor:pointer on_press:(press.clone())
+            min_height:(body_height(size, filter.is_some())) min_width:(min_width)
+            radius:($tokens.radius()) fill:transparent
+            hover_style(fill:(look.hovered($text.ink))) active_style(fill:(look.pressed($text.ink)))
+        if let Some(selected) = filter.clone()
             row shown:$selected
                 glyph shape:Mark::Check size:size
-            children props.leading
-            text "{$props.label}"
-            children props.trailing
-    else
-        row @body min_height:(body_height(size, false))
-            children props.leading
-            text "{$props.label}"
-            children props.trailing
+        children props.leading
+        text "{$props.label}"
+        children props.trailing
     // The ink is declared on each part rather than on the tag, so every part reads the ink of the place the tag sits in rather than the one it works out from it.
     row align:center color:(look.ink($text.ink))
         children props.action

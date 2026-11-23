@@ -16,7 +16,7 @@ fn tap_toggles_bound_signal() {
     let checked = signal(false);
     let mut widget = checkbox(
         CheckboxProps::props()
-            .checked(checked)
+            .selected(checked)
             .label("Agree")
             .build(),
     )
@@ -92,7 +92,7 @@ fn box_and_mark(item: Box<dyn LayoutItem>) -> Vec<(telar::Rect, RectStyle)> {
 
 fn checked(on: bool) -> CheckboxProps {
     CheckboxProps::props()
-        .checked(signal(on))
+        .selected(signal(on))
         .label("Agree")
         .build()
 }
@@ -197,4 +197,33 @@ fn a_style_amendment_reshapes_the_box_checked_and_unchecked() {
         let (_, style) = box_and_mark(built(props))[0];
         assert_eq!(style.radius, BorderRadius::all(5.0), "checked {on}");
     }
+}
+
+/// A checkbox bound to one field of a value a signal holds flips that field, and leaves the rest of the value as it was.
+#[test]
+fn tap_toggles_a_bound_field() {
+    #[derive(Clone, Default)]
+    struct Export {
+        transparent: bool,
+        scale: u8,
+    }
+
+    crate::test_support::fresh_layout_runtime();
+    let export = signal(Export {
+        transparent: false,
+        scale: 2,
+    });
+    let mut widget = checkbox(
+        CheckboxProps::props()
+            .selected(export.bind(|e| e.transparent, |e, on| e.transparent = on))
+            .label("Transparent background")
+            .build(),
+    )
+    .unwrap();
+    let (cx, cy) = lay_out(widget.layout_node());
+
+    widget.on_event(&press(cx, cy));
+    widget.on_event(&release(cx, cy));
+    assert!(export.get().transparent);
+    assert_eq!(export.get().scale, 2);
 }

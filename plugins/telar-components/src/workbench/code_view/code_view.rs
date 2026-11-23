@@ -16,7 +16,7 @@ use telar::{
 use crate::shared;
 use crate::strings;
 use crate::workbench::line_gutter::line_gutter::LineGutter;
-use crate::{IconButtonProps, icon_button};
+use crate::{ButtonProps, button};
 use telar::ControlSize;
 
 const TAB_WIDTH: usize = 4;
@@ -346,8 +346,10 @@ fn copy_button(
         copied.set(true);
         *reset.borrow_mut() = Some(run_after(COPIED_FOR, move || copied.set(false)));
     };
-    let button = icon_button(
-        IconButtonProps::props()
+    let button = button(
+        ButtonProps::props()
+            .variant(telar::Variant::Ghost)
+            .tone(telar::Tone::Ink)
             .icon(telar::icon!("lucide:copy"))
             .label(Reactive::of(move || {
                 strings::text(if copied.get() {

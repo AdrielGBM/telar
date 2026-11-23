@@ -517,7 +517,7 @@ fn the_preview_label_is_inset_and_centered_like_a_control_label() {
 
 /// The sidebar's opener on a narrow window is an icon, named for what it opens.
 #[test]
-fn the_sidebar_opener_is_an_icon_button_named_previews() {
+fn the_sidebar_opener_is_a_button_drawn_as_an_icon_named_previews() {
     let mut workshop = Workshop::open(Frame::Host, 800);
     let opener = workshop.control(Role::Button, "Previews").rect;
     assert_eq!(opener.width, opener.height, "{opener:?}");

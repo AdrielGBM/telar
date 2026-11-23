@@ -3,38 +3,46 @@ use std::time::Duration;
 use telar::preview::{Layout, Matrix, PreviewEntry, by_role, preview};
 use telar::{Children, Role, signal};
 
-use crate::workbench::icon_button::icon_button::{IconButtonProps, icon_button};
-use crate::workbench::toolbar::toolbar::{ToolbarProps, toolbar};
+use crate::inputs::button::button::{ButtonProps, button};
+use crate::layout::toolbar::toolbar::{ToolbarProps, toolbar};
 
 fn tools() -> Children {
     Children::new(|| {
         let playing = signal(false);
         Ok(vec![
-            icon_button(
-                IconButtonProps::props()
+            button(
+                ButtonProps::props()
+                    .variant(telar::Variant::Ghost)
+                    .tone(telar::Tone::Ink)
                     .icon(telar::icon!("lucide:play"))
                     .label("Run")
                     .shortcut("F5")
-                    .pressed(playing)
+                    .selected(playing)
                     .on_press(move || playing.set(true))
                     .build(),
             )?,
-            icon_button(
-                IconButtonProps::props()
+            button(
+                ButtonProps::props()
+                    .variant(telar::Variant::Ghost)
+                    .tone(telar::Tone::Ink)
                     .icon(telar::icon!("lucide:square"))
                     .label("Stop")
                     .shortcut("Shift+F5")
                     .on_press(move || playing.set(false))
                     .build(),
             )?,
-            icon_button(
-                IconButtonProps::props()
+            button(
+                ButtonProps::props()
+                    .variant(telar::Variant::Ghost)
+                    .tone(telar::Tone::Ink)
                     .icon(telar::icon!("lucide:rotate-cw"))
                     .label("Restart")
                     .build(),
             )?,
-            icon_button(
-                IconButtonProps::props()
+            button(
+                ButtonProps::props()
+                    .variant(telar::Variant::Ghost)
+                    .tone(telar::Tone::Ink)
                     .icon(telar::icon!("lucide:settings"))
                     .label("Settings")
                     .disabled(true)
@@ -55,7 +63,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                     .build(),
             )
         })
-        .title("Workbench/Toolbar")
+        .title("Layout/Toolbar")
         .layout(Layout::Centered)
         .matrix(Matrix::Named("themes"))
         .play(|canvas| {

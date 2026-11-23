@@ -19,7 +19,7 @@ col gap:20
     doc_header kicker:"FOUNDATIONS" title:"Fixed layer" desc:"A layer stands against the surface over the page, out of its flow and its scroll: the page scrolls under it and its sticky boxes never cover it. It is not a modal. It takes the pointer only over its own boxes, so the rest of the surface still reaches the page, and its controls keep their place in the Tab order, where the layer is declared."
     example title:"layer — a bar fixed over the surface"
         card gap:12
-            toggle checked:shown label:"show the bar"
+            toggle selected:shown label:"show the bar"
             text "Taps on the bar: {$taps}" font_size:13 color:$theme.muted
             text "Scroll this section, or click beside the bar: the page under it still answers. Tab from the toggle reaches the bar's button next." font_size:12 color:$theme.muted
             if $shown

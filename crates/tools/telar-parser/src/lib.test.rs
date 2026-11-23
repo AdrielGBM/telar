@@ -657,7 +657,7 @@ checkbox label:"I agree to the terms"
 
 [preview "Bound" args(agree:false)]
 col gap:8
-    checkbox checked:$agree label:"I agree"
+    checkbox selected:$agree label:"I agree"
     text "agree · {$agree}"
 
 [play]

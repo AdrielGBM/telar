@@ -119,7 +119,7 @@ pub(crate) fn tools(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layout
     )?;
     let auto_run = toggle(
         ToggleProps::props()
-            .checked(state.interactions().auto_run())
+            .selected(state.interactions().auto_run())
             .label(Reactive::of(|| strings::text(RUN_ON_MOUNT)))
             .build(),
     )?;

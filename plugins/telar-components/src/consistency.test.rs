@@ -133,10 +133,10 @@ fn probes() -> Vec<Probe> {
         },
     ];
     probes.push(Probe {
-        name: "icon_button",
+        name: "button with an icon",
         build: |size| {
-            crate::icon_button(
-                crate::IconButtonProps::props()
+            crate::button(
+                crate::test_support::ghost_ink_button()
                     .icon("lucide:search")
                     .label("Find")
                     .size(size)

@@ -305,7 +305,7 @@ fn a_reactive_label_follows_what_it_reads() {
 }
 
 #[test]
-fn an_icon_tab_is_the_same_square_as_an_icon_button() {
+fn an_icon_tab_is_the_same_square_as_a_button_drawn_as_an_icon() {
     crate::test_support::fresh_layout_runtime();
     let tab_list = tab_list(
         signal(0usize),
@@ -316,15 +316,19 @@ fn an_icon_tab_is_the_same_square_as_an_icon_button() {
         ControlSize::Regular,
     )
     .unwrap();
-    let button = crate::icon_button(
-        crate::IconButtonProps::props()
+    let button = crate::button(
+        crate::test_support::ghost_ink_button()
             .icon(telar::icon!("lucide:square"))
             .label("Two")
             .build(),
     )
     .unwrap();
     let root = telar::Container::new(
-        LayoutStyle::new().flex_row().width(400.0).height(100.0),
+        LayoutStyle::new()
+            .flex_row()
+            .align_items(telar::AlignItems::START)
+            .width(400.0)
+            .height(100.0),
         vec![tab_list, button],
     )
     .unwrap();
@@ -749,5 +753,51 @@ fn every_tab_keeps_the_arrows_the_edges_and_its_activation_keys() {
     assert_eq!(
         keys,
         vec![ConsumedKeys::HORIZONTAL_ARROWS | ConsumedKeys::EDGES | ConsumedKeys::ACTIVATION; 3],
+    );
+}
+
+/// Every text drawn while the keyboard is on the only tab, `tab`.
+fn drawn_with_the_keyboard_on(tab: Tab<Page>) -> Vec<String> {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let item = tab_list(
+        signal(Page::First),
+        vec![tab],
+        None,
+        None,
+        None,
+        ControlSize::Regular,
+    )
+    .unwrap();
+    let node = item.layout_node();
+    lay_out(node);
+    let tree = ComponentList::new(item);
+    telar::focus::focus_next();
+    lay_out(node);
+    let drawn = tree
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Text { text, .. } => Some(text.to_string()),
+            _ => None,
+        })
+        .collect();
+    telar::focus::clear();
+    drawn
+}
+
+/// A tab drawn as its words shows them already, so its hint is the shortcut alone; one drawn as an icon is named by its hint too.
+#[test]
+fn a_tab_s_hint_names_it_only_where_its_words_are_not_drawn() {
+    let worded = drawn_with_the_keyboard_on(Tab::new(Page::First, "First").shortcut("Alt+1"));
+    assert_eq!(worded, ["First", "Alt+1"]);
+    let pictured = drawn_with_the_keyboard_on(
+        Tab::new(Page::First, "First")
+            .icon(telar::icon!("lucide:square"))
+            .shortcut("Alt+1"),
+    );
+    assert!(
+        pictured.ends_with(&["First".to_string(), "Alt+1".to_string()]),
+        "{pictured:?}"
     );
 }

@@ -16,7 +16,7 @@ fn tap_toggles_bound_signal() {
     let on = signal(false);
     let mut widget = toggle(
         ToggleProps::props()
-            .checked(on)
+            .selected(on)
             .label("Notifications")
             .build(),
     )
@@ -105,7 +105,7 @@ fn track_and_knob(
 }
 
 fn switch(on: bool) -> Box<dyn LayoutItem> {
-    toggle(ToggleProps::props().checked(signal(on)).build()).unwrap()
+    toggle(ToggleProps::props().selected(signal(on)).build()).unwrap()
 }
 
 fn solid(style: &RectStyle) -> Color {
@@ -201,7 +201,7 @@ fn the_switch_scales_with_its_size() {
         let ((track, _), _) = track_and_knob(|| {
             toggle(
                 ToggleProps::props()
-                    .checked(signal(false))
+                    .selected(signal(false))
                     .size(size)
                     .build(),
             )
@@ -225,7 +225,7 @@ fn a_style_amendment_reshapes_the_track_on_and_off() {
         let ((_, track), (_, knob)) = track_and_knob(|| {
             toggle(
                 ToggleProps::props()
-                    .checked(signal(on))
+                    .selected(signal(on))
                     .style(square.clone())
                     .build(),
             )

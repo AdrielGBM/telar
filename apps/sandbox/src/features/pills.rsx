@@ -23,6 +23,6 @@ col gap:20
                 tag label:"design"
                 tag label:"rust" selected:rust
                 tag label:"removable"
-                    icon_button icon:"lucide:x" label:"Remove removable" size:small on_press:(|| { tags.update(|n| if *n > 0 { *n -= 1 }) }) slot:"action"
+                    button icon:"lucide:x" label:"Remove removable" size:small variant:ghost tone:ink on_press:(|| { tags.update(|n| if *n > 0 { *n -= 1 }) }) slot:"action"
             text "tags · {$tags}" font_size:13 color:$theme.muted
-        code_line code:"tag label:'removable' / icon_button icon:'lucide:x' size:small slot:'action'"
+        code_line code:"tag label:'removable' / button icon:'lucide:x' label:'Remove' size:small variant:ghost tone:ink slot:'action'"

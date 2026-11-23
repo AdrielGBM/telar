@@ -213,7 +213,7 @@ fn a_tag_draws_its_label() {
 #[test]
 fn an_empty_label_builds_without_panic() {
     fresh_layout_runtime();
-    let tree = in_a_row(tag(TagProps::props().build()).unwrap());
+    let tree = in_a_row(tag(TagProps::props().label("").build()).unwrap());
     let _ = tree.commands();
 }
 
@@ -304,8 +304,8 @@ fn a_named_padding_scales_with_the_size() {
 
 fn small_remove(name: &'static str, run: telar::Handler) -> telar::Children {
     telar::Children::one(move || {
-        crate::icon_button(
-            crate::IconButtonProps::props()
+        crate::button(
+            crate::test_support::ghost_ink_button()
                 .icon("lucide:x")
                 .label(name)
                 .size(ControlSize::Small)
@@ -315,9 +315,9 @@ fn small_remove(name: &'static str, run: telar::Handler) -> telar::Children {
     })
 }
 
-/// A small icon button is as tall as a regular tag and as a small one round an action, so removing a tag never makes it taller than a filter of its size.
+/// A small button drawn as an icon is as tall as a regular tag and as a small one round an action, so removing a tag never makes it taller than a filter of its size.
 #[test]
-fn a_small_icon_button_in_the_action_keeps_the_tag_at_its_own_height() {
+fn a_small_button_drawn_as_an_icon_in_the_action_keeps_the_tag_at_its_own_height() {
     for (size, height) in [
         (ControlSize::Small, 24.0),
         (ControlSize::Regular, 24.0),
@@ -830,7 +830,7 @@ fn a_spinner_leading_a_tag_turns() {
 
 #[test]
 fn solid_is_the_default_variant_and_accent_the_default_tone() {
-    let props = TagProps::props().build();
+    let props = TagProps::props().label("Saved").build();
     assert_eq!(
         (props.variant, props.tone.get()),
         (Variant::Solid, Tone::Accent)

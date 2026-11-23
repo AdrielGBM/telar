@@ -136,7 +136,7 @@ fn a_literal_id_given_to_a_component_that_carries_icons_is_baked() {
     let root = package(
         "carried",
         "baked",
-        "[logic]\nlet which = signal(String::new());\n\n[view]\ncol\n    icon_button icon:\"demo:home\" label:\"Home\"\n    icon_button icon:$which label:\"Which\"\n    icon_button icon:icon!(\"demo:gear\") label:\"Gear\"\n\n[preview \"Starred\"]\nicon_button icon:\"demo:star\" label:\"Star\"\n",
+        "[logic]\nlet which = signal(String::new());\n\n[view]\ncol\n    button icon:\"demo:home\" label:\"Home\"\n    button icon:$which label:\"Which\"\n    button icon:icon!(\"demo:gear\") label:\"Gear\"\n\n[preview \"Starred\"]\nbutton icon:\"demo:star\" label:\"Star\"\n",
     );
     let report = bake_package(&root, "test", VERSION).unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);

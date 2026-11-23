@@ -54,10 +54,15 @@ const SHORTCUT_RATIO: f32 = BUBBLE_RATIO * 0.9;
 const DESCRIPTION_RATIO: f32 = BUBBLE_RATIO * 0.92;
 
 /// A hint: wraps its `children` (the trigger) and shows a small `text` bubble anchored beside it while the pointer is over the trigger or the bubble, and while the keyboard is on a control inside the trigger. Escape hides it without moving focus, Enter goes past it to the dialog it is raised over, and the keyboard moving to another control hides one the pointer raised, so the hint of the control just reached is not drawn over by it; either way it comes back once the pointer and the keyboard have left and return. What it says is the description a reader hears on the controls inside the trigger. Built on the `overlay` primitive's anchored variant (the bubble is portalled to the top layer and translated to the trigger's rect, so it escapes clipping and only itself blocks). High-level sugar; lives in `telar-components`, not the kernel.
+///
+/// A hint with nothing to say, no `text`, `shortcut` or `description`, is its trigger alone: no bubble, no pointer tracking, nothing a reader hears. So a control that has a hint only sometimes is written once, inside a tooltip.
+///
+/// Where a call places the tooltip (`width:`, `grow:`, `self:stretch`) is where its trigger is laid out: the trigger fills the box the call gives it, as it would placed without a hint.
 #[derive(Props)]
 pub struct TooltipProps {
-    #[props(into, default)]
-    pub text: Reactive<String>,
+    /// The bubble's first line, naming what the trigger does. `None` (the default) names nothing, for a hint that is only a shortcut or a sentence.
+    #[props(some, into, default)]
+    pub text: Option<Reactive<String>>,
     /// Whether `text` is already what a reader calls the trigger, as on a control that is only a picture named by the same words, so only [`description`](Self::description) is said as the trigger's description. Off by default: the trigger is described by `text`, then by `description`.
     #[props(default = false)]
     pub names_trigger: bool,
@@ -99,18 +104,21 @@ pub fn tooltip(props: TooltipProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
         style,
         children,
     } = props;
+    let trigger_content = children.build()?;
+    if text.is_none() && shortcut.is_none() && description.is_none() {
+        return one_item(trigger_content);
+    }
     let said = Rc::new(described_as(
         text.clone(),
         description.clone(),
         names_trigger,
     ));
     let shortcut = shortcut.map(|shortcut| Reactive::of(move || shown_chord(&shortcut)));
-    let trigger_content = children.build()?;
 
     let trigger = StyledContainer::new(
-        LayoutStyle::row(),
+        filled_by_trigger(),
         |_r| RectStyle::default(),
-        trigger_content,
+        vec![one_item(trigger_content)?],
     )?;
     let trigger_node = trigger.layout_node();
     let pointer = Pointer::new(trigger_node);
@@ -197,17 +205,32 @@ pub fn tooltip(props: TooltipProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     )?))
 }
 
-/// What a reader hears after the trigger's name: `text` unless it already is that name, then `description`, a line each. `None` for a hint that names its trigger and has no `description`.
+/// The box the trigger is laid out in: it grows along the tooltip's column, and is a grid of one cell the trigger stretches across, so the size a call places the tooltip at reaches the trigger on both axes, where a flex box would hand it on along one only.
+fn filled_by_trigger() -> LayoutStyle {
+    LayoutStyle::new().display_grid().flex_grow(1.0)
+}
+
+/// `items` as one item: the only one, or a row of them.
+fn one_item(mut items: Vec<Box<dyn LayoutItem>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    match items.len() {
+        1 => Ok(items.remove(0)),
+        _ => Ok(box_item(Container::new(LayoutStyle::row(), items)?)),
+    }
+}
+
+/// What a reader hears after the trigger's name: `text` unless it already is that name, then `description`, a line each. `None` when that leaves nothing to say.
 fn described_as(
-    text: Reactive<String>,
+    text: Option<Reactive<String>>,
     description: Option<Reactive<String>>,
     names_trigger: bool,
 ) -> impl Fn() -> Option<String> {
     move || {
-        let lines: Vec<String> = (!names_trigger)
-            .then(|| text.get())
+        let lines: Vec<String> = text
+            .as_ref()
+            .filter(|_| !names_trigger)
             .into_iter()
-            .chain(description.as_ref().map(Reactive::get))
+            .chain(description.as_ref())
+            .map(Reactive::get)
             .collect();
         (!lines.is_empty()).then(|| lines.join("\n"))
     }
@@ -328,13 +351,13 @@ fn build_bubble(
 
 /// What the bubble says, in the one shape every hint in an application takes.
 struct Content {
-    text: Reactive<String>,
+    text: Option<Reactive<String>>,
     shortcut: Option<Reactive<String>>,
     description: Option<Reactive<String>>,
 }
 
 impl Content {
-    /// The name line, with its shortcut pushed to the far edge, over an optional sentence.
+    /// The name line, with its shortcut pushed to the far edge, over an optional sentence. With no name, the first line is the shortcut alone.
     fn rows(
         self,
         size: ControlSize,
@@ -349,14 +372,18 @@ impl Content {
             let color = color.clone();
             move |t: TextStyle| bubble_text(size, t, ratio, line_ink(&color, strength))
         };
-        let name = Text::declaring(move || text.get(), LayoutStyle::new(), {
-            let line = line(BUBBLE_RATIO, 1.0);
-            move |t| line(t).with_text_wrap(TextWrap::NoWrap)
-        })?;
         let key = optional_line(shortcut, {
             let line = line(SHORTCUT_RATIO, 0.6);
             move |t| line(t).with_text_wrap(TextWrap::NoWrap)
         })?;
+        let first_line = match text {
+            Some(text) => {
+                let line = line(BUBBLE_RATIO, 1.0);
+                let name = line_of(text, move |t| line(t).with_text_wrap(TextWrap::NoWrap))?;
+                children![name, key]
+            }
+            None => vec![key],
+        };
         // `SPACE_BETWEEN` rather than a growing spacer: a spacer wants all the width there is, so the bubble took its 240px maximum whatever it said. This way the row stretches to the column and the key lands on its edge.
         let title_box = move || {
             LayoutStyle::row()
@@ -365,7 +392,7 @@ impl Content {
                 .align_self_stretch()
                 .gap(shared::gap_lg(size))
         };
-        let title = Container::new(title_box(), children![name, key])?.styled_by(title_box);
+        let title = Container::new(title_box(), first_line)?.styled_by(title_box);
         // The only line in a bubble that wraps, so the only one whose leading is set: at the shaper's default 1.2 a two-line hint reads as squashed text rather than short leading.
         let body = optional_line(description, {
             let line = line(DESCRIPTION_RATIO, 0.72);
@@ -381,16 +408,23 @@ fn optional_line(
     style: impl Fn(TextStyle) -> TextStyle + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     match text {
-        Some(text) => Ok(box_item(Text::declaring(
-            move || text.get(),
-            LayoutStyle::new(),
-            style,
-        )?)),
+        Some(text) => line_of(text, style),
         None => Ok(box_item(Container::new(
             LayoutStyle::new().width(0.0).height(0.0),
             vec![],
         )?)),
     }
+}
+
+fn line_of(
+    text: Reactive<String>,
+    style: impl Fn(TextStyle) -> TextStyle + 'static,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    Ok(box_item(Text::declaring(
+        move || text.get(),
+        LayoutStyle::new(),
+        style,
+    )?))
 }
 
 /// The bubble's surface: the theme's inverse surface, or the color the caller chose.

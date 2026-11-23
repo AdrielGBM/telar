@@ -1,9 +1,9 @@
 //! [`toggle`]: a switch flipping a bound boolean.
 
 use telar::{
-    AlignItems, Border, BorderRadius, Color, Handler, LayoutError, LayoutItem, LayoutStyle, Props,
-    Reactive, RectStyle, RwSignal, ShapeStyle, StyledContainer, SurfaceAmendment, amend_surface,
-    box_item, box_transform, children, focus::Role, signal,
+    AlignItems, Binding, Border, BorderRadius, Color, Handler, LayoutError, LayoutItem,
+    LayoutStyle, Props, Reactive, RectStyle, ShapeStyle, StyledContainer, SurfaceAmendment,
+    amend_surface, box_item, box_transform, children, focus::Role, signal,
 };
 
 use crate::shared;
@@ -141,12 +141,12 @@ pub(crate) fn switch_track(
     .styled_by(move || track_box(size())))
 }
 
-/// A labeled switch: a pill track whose knob sits at the start (off) or the end (on) and whose track fills with the accent while on; tapping the row toggles its bound `checked` signal (and fires `on_toggle`). High-level sugar over the primitives (`box` + `on_press` + a reactive fill + a `translate`); lives in `telar-components`, not the kernel. `checked` is `Option` so `Props` can derive `Default`: `None` is uncontrolled (the widget owns its own signal), `Some` is caller-bound.
+/// A labeled switch: a pill track whose knob sits at the start (off) or the end (on) and whose track fills with the accent while on; tapping the row toggles its bound `selected` state (and fires `on_toggle`). High-level sugar over the primitives (`box` + `on_press` + a reactive fill + a `translate`); lives in `telar-components`, not the kernel.
 #[derive(Props)]
 pub struct ToggleProps {
-    /// Bound on/off state. `None` (the default) is uncontrolled — the widget makes its own `signal(false)`.
+    /// Binds the switch to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: its knob at the end and its track filled while on. `None` (the default) is a switch that keeps its own state, starting off.
     #[props(some, into, default)]
-    pub checked: Option<RwSignal<bool>>,
+    pub selected: Option<Binding<bool>>,
     #[props(into, default)]
     pub label: Reactive<String>,
     /// How large the switch is drawn: its knob, track, row and label, as [`ControlSize`] works them out.
@@ -166,37 +166,34 @@ pub struct ToggleProps {
 /// A switch flipping a bound boolean.
 pub fn toggle(props: ToggleProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ToggleProps {
-        checked,
+        selected,
         label,
         size,
         color,
         on_toggle,
         style,
     } = props;
-    let checked = checked.unwrap_or_else(|| signal(false));
+    let selected = selected.unwrap_or_else(|| signal(false).into());
 
     let track = switch_track(
-        move || checked.get(),
+        {
+            let selected = selected.clone();
+            move || selected.get()
+        },
         color,
         style,
         move || SwitchSize::control(size),
     )?;
 
-    let toggle_on = checked;
-    let announced = checked;
+    let flipped = selected.clone();
+    let announced = selected;
     shared::labeled_control(
         size,
         box_item(track),
         label,
         Role::Switch,
         move || announced.get(),
-        move || {
-            let next = !toggle_on.get();
-            toggle_on.set(next);
-            if let Some(cb) = &on_toggle {
-                cb.run(next);
-            }
-        },
+        move || shared::flip(&flipped, on_toggle.as_ref()),
     )
     .map(box_item)
 }

@@ -84,7 +84,7 @@ fn enter_toggles_a_focused_checkbox() {
     let checked = signal(false);
     let item = checkbox(
         CheckboxProps::props()
-            .checked(checked)
+            .selected(checked)
             .label("Wireframe")
             .build(),
     )
@@ -105,7 +105,7 @@ fn a_checked_box_is_announced_as_checked() {
     let checked = signal(true);
     let item = checkbox(
         CheckboxProps::props()
-            .checked(checked)
+            .selected(checked)
             .label("Wireframe")
             .build(),
     )

@@ -4,10 +4,11 @@ use telar::{
     Children, Container, LayoutError, LayoutItem, LayoutStyle, NodeId, Reactive, absolute_rect,
     box_item, signal,
 };
-use telar_components::{IconButtonProps, MenuPlace, icon_button, menu_layer};
+use telar_components::{ButtonProps, MenuPlace, menu_layer};
 use telar_icons::icon;
 
 use crate::strings;
+use crate::tool_button::tool_button;
 
 /// A ⋯ button named by the string `label` names, and the menu of `rows` it opens under itself.
 pub(crate) fn more_button(
@@ -16,8 +17,8 @@ pub(crate) fn more_button(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let open = signal(None::<MenuPlace>);
     let anchor = signal(None::<NodeId>);
-    let button = icon_button(
-        IconButtonProps::props()
+    let button = tool_button(
+        ButtonProps::props()
             .icon(icon!("lucide:ellipsis"))
             .label(Reactive::of(move || strings::text(label)))
             .on_press(move || {

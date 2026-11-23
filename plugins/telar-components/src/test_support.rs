@@ -308,8 +308,7 @@ pub(crate) fn icon_inks(cmds: &[telar::DrawCommand]) -> Vec<telar::Paint> {
     cmds.iter()
         .filter_map(|c| match c {
             telar::DrawCommand::Text { text, style, .. }
-                if text.as_ref()
-                    == crate::workbench::icon_button::icon_button::glyph_for("lucide:search") =>
+                if text.as_ref() == crate::shared::glyph_for("lucide:search") =>
             {
                 Some(style.color)
             }
@@ -324,4 +323,13 @@ pub(crate) fn keyboard(convention: telar::KeyboardConvention) {
         keyboard: convention,
         ..telar::SurfaceConventions::default()
     });
+}
+
+/// A button in the look a toolbar's and a tag's action's are written in, ghost in the ink around it, waiting for the rest of its props.
+pub(crate) fn ghost_ink_button() -> crate::inputs::button::button::ButtonPropsBuilder<
+    crate::inputs::button::button::ButtonPropsMissingLabel,
+> {
+    crate::ButtonProps::props()
+        .variant(telar::Variant::Ghost)
+        .tone(telar::Tone::Ink)
 }

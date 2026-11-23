@@ -124,7 +124,7 @@ fn the_rust_an_rsx_writes_names_icons_too() {
     write(
         &root,
         "src/panel.rsx",
-        "[logic]\nfn gear() -> telar_icons::IconName {\n    icon!(\"demo:gear\")\n}\n\n[view]\ncol\n    let home = icon!(\"demo:home\")\n    icon_button icon:icon!(\"demo:star\") label:\"Star\"\n",
+        "[logic]\nfn gear() -> telar_icons::IconName {\n    icon!(\"demo:gear\")\n}\n\n[view]\ncol\n    let home = icon!(\"demo:home\")\n    button icon:icon!(\"demo:star\") label:\"Star\"\n",
     );
     let report = bake_package(&root, "test", VERSION).unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);

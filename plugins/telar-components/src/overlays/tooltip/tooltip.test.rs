@@ -252,6 +252,110 @@ fn a_hint_that_names_its_trigger_describes_it_only_with_its_sentence() {
     );
 }
 
+/// What a reader is told about the tree, and every text it draws, once the pointer rests on the trigger and the keyboard is on it.
+fn heard_and_drawn_over_the_trigger(props: TooltipProps) -> (Vec<telar::AccessNode>, Vec<String>) {
+    let mut tree = mounted_with(props);
+    tree.on_event(&moved(20.0, 10.0));
+    telar::focus::request(the_save_button().id);
+    relayout_if_dirty();
+    let commands = tree.commands();
+    let drawn = commands
+        .iter()
+        .filter_map(|c| match c {
+            DrawCommand::Text { text, .. } => Some(text.to_string()),
+            _ => None,
+        })
+        .collect();
+    (telar::inspect::snapshot(&commands), drawn)
+}
+
+/// A hint with nothing to say is its trigger alone: hovered or focused it raises no bubble, and the control is heard by its own name with nothing said after it.
+#[test]
+fn a_hint_with_nothing_to_say_is_its_trigger_alone() {
+    let (heard, drawn) =
+        heard_and_drawn_over_the_trigger(TooltipProps::props().children(save_button()).build());
+    assert_eq!(drawn, ["Save"], "no bubble is drawn");
+    let save = heard
+        .iter()
+        .find(|node| node.role == telar::Role::Button)
+        .expect("the trigger is still a button");
+    assert_eq!(save.name, "Save");
+    assert_eq!(save.description, None);
+}
+
+/// A hint that is only a shortcut shows the shortcut and describes the control with nothing, since the keys are announced by the control itself.
+#[test]
+fn a_hint_with_only_a_shortcut_shows_the_shortcut_alone() {
+    let props = TooltipProps::props()
+        .shortcut("Ctrl+S")
+        .children(save_button())
+        .build();
+    let (heard, drawn) = heard_and_drawn_over_the_trigger(props);
+    assert_eq!(drawn, ["Save", "Ctrl+S"]);
+    let save = heard
+        .iter()
+        .find(|node| node.role == telar::Role::Button)
+        .expect("the trigger is still a button");
+    assert_eq!(save.description, None);
+}
+
+/// The size a button is drawn at, laid out alone in `parent` and placed there by `place`, under a hint when `hinted`.
+fn placed_button(
+    hinted: bool,
+    parent: LayoutStyle,
+    place: fn(LayoutStyle) -> LayoutStyle,
+) -> (f32, f32) {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let tree = telar::testing::scoped(|| {
+        let item = match hinted {
+            true => tooltip(
+                TooltipProps::props()
+                    .text("Writes the file")
+                    .children(save_button())
+                    .build(),
+            ),
+            false => crate::button(crate::ButtonProps::props().label("Save").build()),
+        }
+        .unwrap();
+        telar::place_item(item.layout_node(), place);
+        let root = new_container(parent.width(300.0).height(100.0), &[item.layout_node()]).unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(300.0),
+            AvailableSpace::Definite(100.0),
+        )
+        .unwrap();
+        ComponentList::new(item)
+    });
+    let _ = tree.commands();
+    relayout_if_dirty();
+    let _ = tree.commands();
+    let drawn = crate::test_support::drawn(telar::Role::Button);
+    let [button] = drawn.as_slice() else {
+        panic!("one button is drawn, got {drawn:?}");
+    };
+    (button.width, button.height)
+}
+
+/// Where a call places a control is where the control is laid out, under a hint or not: stretched, grown or sized, a hinted button takes the box an unhinted one does.
+#[test]
+fn a_hinted_trigger_is_placed_as_it_would_be_without_the_hint() {
+    let start = || LayoutStyle::column().align_items(telar::AlignItems::START);
+    let placements: [(LayoutStyle, fn(LayoutStyle) -> LayoutStyle); 3] = [
+        (start(), |style| style.align_self_stretch()),
+        (LayoutStyle::row(), |style| style.flex_grow(1.0)),
+        (start(), |style| style.width(200.0).height(60.0)),
+    ];
+    for (parent, place) in placements {
+        let bare = placed_button(false, parent.clone(), place);
+        let hinted = placed_button(true, parent.clone(), place);
+        let natural = placed_button(false, parent, |style| style);
+        assert_ne!(bare, natural, "the placement sizes the button");
+        assert_eq!(hinted, bare);
+    }
+}
+
 /// Where the bubble draws `text`, on the surface.
 fn drawn_at(tree: &ComponentList, text: &str) -> telar::Rect {
     let mut shifts = vec![(0.0f32, 0.0f32)];
@@ -944,57 +1048,4 @@ fn the_size_pads_and_sizes_the_bubble() {
             "{size:?}: {font_size}"
         );
     }
-}
-
-/// The tooltip wraps its trigger in a node of its own, so the width its call places it at has to reach the trigger: two tooltips growing in a row split it, and what each trigger holds can fill its half.
-#[test]
-fn the_trigger_takes_the_width_the_call_places_the_tooltip_at() {
-    crate::test_support::fresh_layout_runtime();
-    let filled = || {
-        Children::one(|| {
-            let fill = StyledContainer::new(
-                LayoutStyle::new().flex_grow(1.0).height(30.0),
-                |_r| RectStyle::default().with_fill(Color::rgba(0.2, 0.4, 0.8, 1.0)),
-                vec![],
-            )?;
-            Ok(box_item(fill))
-        })
-    };
-    let halves: Vec<Box<dyn LayoutItem>> = ["Left", "Right"]
-        .into_iter()
-        .map(|text| {
-            let hinted =
-                tooltip(TooltipProps::props().text(text).children(filled()).build()).unwrap();
-            telar::place_item(hinted.layout_node(), |style| style.flex_grow(1.0));
-            hinted
-        })
-        .collect();
-    let nodes: Vec<_> = halves.iter().map(|half| half.layout_node()).collect();
-    let row = new_container(
-        LayoutStyle::new().flex_row().width(400.0).height(100.0),
-        &nodes,
-    )
-    .unwrap();
-    compute_layout(
-        row,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
-
-    let mut drawn: Vec<(f32, f32, f32)> = halves
-        .into_iter()
-        .flat_map(|half| {
-            ComponentList::new(half)
-                .commands()
-                .iter()
-                .filter_map(|c| match c {
-                    DrawCommand::Rect { rect, .. } => Some((rect.x, rect.width, rect.height)),
-                    _ => None,
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect();
-    drawn.dedup();
-    assert_eq!(drawn, vec![(0.0, 200.0, 30.0), (200.0, 200.0, 30.0)]);
 }

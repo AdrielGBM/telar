@@ -12,7 +12,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             checkbox(
                 CheckboxProps::props()
                     .on_toggle(|_| {})
-                    .checked(p.signal("checked", false))
+                    .selected(p.signal("selected", false))
                     .label(p.arg("label", "I agree to the terms"))
                     .size(p.arg("size", ControlSize::Regular))
                     .given(p.arg("color", None::<Color>), |props, color| props.color(color))
@@ -34,7 +34,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             let agree = p.signal("agree", false);
             let check = checkbox(
                 CheckboxProps::props()
-                    .checked(agree)
+                    .selected(agree)
                     .label("I agree")
                     .build(),
             )?;

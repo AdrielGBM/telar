@@ -15,7 +15,7 @@ use telar::{
     Role, RwSignal, ShapeStyle, StyledContainer, Text, TextWrap, batch, box_item, children,
     place_item, signal, use_resolved_scheme, use_theme_tokens,
 };
-use telar_components::{IconButtonProps, ItemProps, SeparatorProps, icon_button, item, separator};
+use telar_components::{ButtonProps, ItemProps, SeparatorProps, item, separator};
 use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_muted};
 use telar_icons::icon;
 
@@ -33,6 +33,7 @@ use crate::strings::{
     self, MATRIX_AXES_MENU, MATRIX_CAPPED, MATRIX_CELLS, MATRIX_EMPTY, MATRIX_INVALID,
     MATRIX_LARGE, MATRIX_NONE, MATRIX_PICK, OPEN_IN_CANVAS, RESET_AXES,
 };
+use crate::tool_button::tool_button;
 
 const ROW_HEADING_WIDTH: f32 = WORKBENCH_GRID * 20.0;
 const GAP: f32 = WORKBENCH_GRID * 2.0;
@@ -243,8 +244,8 @@ fn open_in_canvas(
         |cell: &MatrixCell| cell.id.clone(),
         move |cell| {
             let state = opening.clone();
-            icon_button(
-                IconButtonProps::props()
+            tool_button(
+                ButtonProps::props()
                     .icon(icon!("lucide:square-arrow-out-up-right"))
                     .label(strings::reactive(OPEN_IN_CANVAS))
                     .on_press(move || open_cell(&state, &entry, &cell))

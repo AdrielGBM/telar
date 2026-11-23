@@ -43,12 +43,12 @@ fn the_icon_tags_name_prop_is_a_component_kind() {
     assert_eq!(icon_kind(), AssetKind::Icon);
     assert!(AssetKind::for_component("icon", "size").is_none());
     assert_eq!(
-        AssetKind::for_component("icon_button", "icon"),
+        AssetKind::for_component("button", "icon"),
         Some(AssetKind::Icon),
         "an icon button carries an icon id to the `icon` it draws"
     );
-    assert!(AssetKind::for_component("icon_button", "name").is_none());
-    assert!(AssetKind::for_component("icon_button", "label").is_none());
+    assert!(AssetKind::for_component("button", "name").is_none());
+    assert!(AssetKind::for_component("button", "label").is_none());
     assert!(
         AssetKind::for_tag("icon").is_none(),
         "`icon` is not a built-in tag"
@@ -121,9 +121,9 @@ fn the_dynamic_id_message_names_runtime_mode() {
         message.contains("`icon name:` takes a literal id"),
         "{message}"
     );
-    let carried = AssetContext::dynamic_id_message(icon_kind(), "icon_button", "icon");
+    let carried = AssetContext::dynamic_id_message(icon_kind(), "button", "icon");
     assert!(
-        carried.contains("`icon_button icon:` takes a literal id"),
+        carried.contains("`button icon:` takes a literal id"),
         "{carried}"
     );
     assert!(carried.contains("crate that provides `icon`"), "{carried}");

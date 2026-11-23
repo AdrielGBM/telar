@@ -4,12 +4,12 @@ use std::rc::Rc;
 
 use telar::preview::{Matrices, PreviewEntry, ViewportPreset};
 use telar::{
-    Accessible, Children, Direction, Handler, LayoutError, LayoutItem, LocaleTag, Reactive,
-    RwSignal, Size, effect, signal,
+    Accessible, Binding, Children, Direction, Handler, LayoutError, LayoutItem, LocaleTag,
+    Reactive, RwSignal, Size, effect, signal,
 };
 use telar_components::{
-    GroupProps, IconButtonProps, ItemProps, MenuProps, SelectProps, SeparatorProps, SubmenuProps,
-    ToolbarProps, group, icon_button, item, menu, select, separator, submenu, toolbar,
+    ButtonProps, GroupProps, ItemProps, MenuProps, SelectProps, SeparatorProps, SubmenuProps,
+    ToolbarProps, group, item, menu, select, separator, submenu, toolbar,
 };
 use telar_devtools::WORKBENCH_GRID;
 use telar_icons::icon;
@@ -27,6 +27,7 @@ use crate::strings::{
     VIEWPORT_CUSTOM, VIEWPORT_FILL, VIEWPORT_PRESETS, VIEWPORT_PREVIEW, ZOOM, ZOOM_FIT,
     ZOOM_PERCENT,
 };
+use crate::tool_button::tool_button;
 
 const NARROW: f32 = WORKBENCH_GRID * 11.0;
 const REGULAR: f32 = WORKBENCH_GRID * 17.0;
@@ -155,8 +156,7 @@ impl HeaderTools {
                 Switch::new(
                     icon!("lucide:rotate-ccw-square"),
                     ROTATE,
-                    move || settings.with(|settings| settings.rotated),
-                    move || settings.update(|settings| settings.rotated = !settings.rotated),
+                    settings.bind(|s| s.rotated, |s, on| s.rotated = on),
                 )
                 .enabled(move || {
                     settings.with(|settings| settings.upright_size(asked, project).is_some())
@@ -166,15 +166,13 @@ impl HeaderTools {
         marks.push(Box::new(Switch::new(
             icon!("lucide:grid-3x3"),
             GRID,
-            move || settings.with(|settings| settings.grid),
-            move || settings.update(|settings| settings.grid = !settings.grid),
+            settings.bind(|s| s.grid, |s, on| s.grid = on),
         )));
         if framed {
             marks.push(Box::new(Switch::new(
                 icon!("lucide:ruler"),
                 RULERS,
-                move || settings.with(|settings| settings.rulers),
-                move || settings.update(|settings| settings.rulers = !settings.rulers),
+                settings.bind(|s| s.rulers, |s, on| s.rulers = on),
             )));
         }
         let (remounting, linking) = (state.clone(), state.clone());
@@ -241,8 +239,7 @@ fn reduced_motion(settings: RwSignal<CanvasSettings>) -> Switch {
     Switch::new(
         icon!("lucide:snail"),
         REDUCED_MOTION,
-        move || settings.with(|settings| settings.reduced_motion),
-        move || settings.update(|settings| settings.reduced_motion = !settings.reduced_motion),
+        settings.bind(|s| s.reduced_motion, |s, on| s.reduced_motion = on),
     )
 }
 
@@ -251,15 +248,10 @@ fn high_contrast(settings: RwSignal<CanvasSettings>) -> Switch {
     Switch::new(
         icon!("lucide:contrast"),
         HIGH_CONTRAST,
-        move || settings.with(|settings| settings.high_contrast == Some(true)),
-        move || {
-            settings.update(|settings| {
-                settings.high_contrast = match settings.high_contrast {
-                    Some(true) => None,
-                    _ => Some(true),
-                }
-            })
-        },
+        settings.bind(
+            |s| s.high_contrast == Some(true),
+            |s, on| s.high_contrast = on.then_some(true),
+        ),
     )
 }
 
@@ -278,23 +270,16 @@ trait Setting {
 struct Switch {
     icon: telar::IconName,
     name: &'static str,
-    on: Rc<dyn Fn() -> bool>,
-    flip: Handler,
+    state: Binding<bool>,
     enabled: Option<Rc<dyn Fn() -> bool>>,
 }
 
 impl Switch {
-    fn new(
-        icon: telar::IconName,
-        name: &'static str,
-        on: impl Fn() -> bool + 'static,
-        flip: impl Fn() + 'static,
-    ) -> Self {
+    fn new(icon: telar::IconName, name: &'static str, state: Binding<bool>) -> Self {
         Self {
             icon,
             name,
-            on: Rc::new(on),
-            flip: Handler::from(flip),
+            state,
             enabled: None,
         }
     }
@@ -310,9 +295,9 @@ impl Switch {
         self
     }
 
-    fn is_on(&self) -> Reactive<bool> {
-        let on = Rc::clone(&self.on);
-        Reactive::of(move || on())
+    fn flip(&self) -> Handler {
+        let state = self.state.clone();
+        Handler::from(move || state.set(!state.peek()))
     }
 
     fn is_disabled(&self) -> Reactive<bool> {
@@ -323,13 +308,12 @@ impl Switch {
 
 impl Setting for Switch {
     fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        icon_button(
-            IconButtonProps::props()
+        tool_button(
+            ButtonProps::props()
                 .icon(self.icon.clone())
                 .label(self.label())
-                .pressed(self.is_on())
+                .selected(self.state.clone())
                 .disabled(self.is_disabled())
-                .maybe_on_press(Some(self.flip.clone()))
                 .build(),
         )
     }
@@ -338,9 +322,9 @@ impl Setting for Switch {
         let row = item(
             ItemProps::props()
                 .label(self.label())
-                .switch(self.is_on())
+                .switch(self.state.clone())
                 .disabled(self.is_disabled())
-                .maybe_on_press(Some(self.flip.clone()))
+                .maybe_on_press(Some(self.flip()))
                 .build(),
         )?;
         rows.push(row);
@@ -372,8 +356,8 @@ impl Action {
 impl Setting for Action {
     fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let name = self.name;
-        icon_button(
-            IconButtonProps::props()
+        tool_button(
+            ButtonProps::props()
                 .icon(self.icon.clone())
                 .label(Reactive::of(move || strings::text(name)))
                 .maybe_on_press(Some(self.act.clone()))

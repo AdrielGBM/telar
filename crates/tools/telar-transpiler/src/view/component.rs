@@ -182,7 +182,7 @@ impl ViewGen<'_> {
             .collect()
     }
 
-    /// The value of a prop that names an asset by id — `icon name:"mdi:home"` or `icon_button icon:"mdi:home"` where `[telar.icons]` configures icons — or `None` for every other prop, which takes the ordinary emission.
+    /// The value of a prop that names an asset by id — `icon name:"mdi:home"` or `button icon:"mdi:home"` where `[telar.icons]` configures icons — or `None` for every other prop, which takes the ordinary emission.
     ///
     /// A literal becomes the `(id, Arc<data>, monochrome)` triple the artifact answers for it where the package bakes it, or the id spelled in full where it resolves at run time, so a bare name is read in the default set here and a bare name with none is a `compile_error!` on its line. A value that is not a literal is a `compile_error!` naming runtime mode where every id must be baked; anywhere else it reaches the component as written, for its runtime source.
     fn baked_id_expr(&self, tag: &str, attr: &Attr) -> Option<String> {
