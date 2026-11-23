@@ -4,8 +4,7 @@ use std::rc::Rc;
 use super::sample::{Given, expect_names};
 use telar::preview::{Layout, Matrix, Play, PlayResult, PreviewEntry, Query, by_role, preview};
 use telar::{
-    Color, Container, DragSession, Key, LayoutError, LayoutStyle, NamedKey, Role, RwSignal,
-    signal,
+    Color, Container, DragSession, Key, LayoutError, LayoutStyle, NamedKey, Role, RwSignal, signal,
 };
 
 use crate::workbench::icon_button::icon_button::picture;

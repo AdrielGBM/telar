@@ -781,7 +781,10 @@ fn a_stop_out_of_view_is_judged_by_the_ring_it_wears_in_view() {
 /// A dark-ringed stop under `above` px of empty room in a box 40 px tall that clips what it holds and does not scroll, so focus cannot bring what it hides into view.
 fn below_in_a_clip(above: f32) -> Built {
     let room = box_item(Container::new(
-        LayoutStyle::new().width(80.0).height(above).flex_shrink(0.0),
+        LayoutStyle::new()
+            .width(80.0)
+            .height(above)
+            .flex_shrink(0.0),
         vec![],
     )?);
     let stop = row(

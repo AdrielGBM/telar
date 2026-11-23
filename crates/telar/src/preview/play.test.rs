@@ -1,8 +1,6 @@
 use super::*;
 use crate::preview::host::PAGE_PADDING;
-use crate::preview::{
-    Axis, BuildFn, Layout, Matrices, Matrix, PreviewSurface, by_role, by_text,
-};
+use crate::preview::{Axis, BuildFn, Layout, Matrices, Matrix, PreviewSurface, by_role, by_text};
 use crate::{Accessible, Container, Input, RectStyle, Role, StyledContainer, box_item, signal};
 
 type Built = Result<Box<dyn LayoutItem>, LayoutError>;

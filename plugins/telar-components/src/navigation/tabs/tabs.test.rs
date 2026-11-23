@@ -669,7 +669,11 @@ fn a_strip_squeezed_beside_a_box_that_gives_way_holds_still() {
         "an arrow stands before the tabs: {drawn:?}"
     );
     settle(&mut tree);
-    assert_eq!(tab_rects(), drawn, "the next frame draws the tabs where they were");
+    assert_eq!(
+        tab_rects(),
+        drawn,
+        "the next frame draws the tabs where they were"
+    );
 
     let first = drawn[0];
     route(

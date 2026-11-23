@@ -5,9 +5,9 @@ use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, BorderRadius, Children, Color, Container, IconName, IntoReading,
     JustifyContent, KeySequence, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, NodeId,
-    Props, Reactive, RectStyle, RovingAxis, RovingGroup, RwSignal, ShapeStyle,
-    StyledContainer, SurfaceAmendment, Text, TextStyle, amend_surface, box_item, effect,
-    focus::Role, signal, track_layout,
+    Props, Reactive, RectStyle, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer,
+    SurfaceAmendment, Text, TextStyle, amend_surface, box_item, effect, focus::Role, signal,
+    track_layout,
 };
 
 use crate::navigation::tabs::tab_panel::TabPanelLink;

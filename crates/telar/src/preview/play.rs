@@ -319,12 +319,8 @@ impl Play {
             .collect();
         let placed = |id: focus::FocusId| {
             let mut node = told.get(&platform_core::AccessId::own(id))?.clone();
-            let (rect, drawn_as) = canvas.with_entered(|| {
-                (
-                    ui_core::accessibility::control_rect(id),
-                    focus::node_of(id),
-                )
-            });
+            let (rect, drawn_as) = canvas
+                .with_entered(|| (ui_core::accessibility::control_rect(id), focus::node_of(id)));
             node.rect = rect?;
             Some(a11y::DrawnNode {
                 node,
