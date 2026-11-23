@@ -234,20 +234,24 @@ fn tree() -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?))
 }
 
-/// A toolbar of two icon buttons, one of them a toggle.
+/// A toolbar of two buttons drawn as icons, one of them a toggle.
 fn tools() -> Result<Box<dyn LayoutItem>, LayoutError> {
     use telar_components::{ButtonProps, ToolbarProps, button, toolbar};
     let children = Children::new(|| {
         Ok(vec![
             button(
-                crate::test_support::ghost_ink_button()
+                ButtonProps::props()
+                    .variant(telar::Variant::Ghost)
+                    .tone(telar::Tone::Ink)
                     .icon("lucide:bold")
                     .label("Bold")
                     .selected(telar::signal(true))
                     .build(),
             )?,
             button(
-                crate::test_support::ghost_ink_button()
+                ButtonProps::props()
+                    .variant(telar::Variant::Ghost)
+                    .tone(telar::Tone::Ink)
                     .icon("lucide:search")
                     .label("Find")
                     .shortcut("Mod+F")
