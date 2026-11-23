@@ -170,7 +170,7 @@ fn an_unknown_prop_attribute_lists_the_known_ones() {
     let error = expand_str("struct P { #[props(hidden)] value: f32 }")
         .expect_err("not a prop attribute")
         .to_string();
-    assert!(error.contains("`doc` and `control`"), "{error}");
+    assert!(error.contains("`control` and `excludes`"), "{error}");
 }
 
 #[test]
@@ -339,5 +339,38 @@ fn a_callback_prop_with_a_default_derives() {
         "struct P { #[props(default = Handler::from(|| {}))] on_press: Handler }",
     ] {
         expand_str(source).unwrap_or_else(|error| panic!("{source}: {error}"));
+    }
+}
+
+#[test]
+fn an_exclusion_that_cannot_hold_is_an_error_naming_the_prop() {
+    for (source, says) in [
+        (
+            "struct P { #[props(default, excludes(missing))] a: bool }",
+            "`missing`, which is not a prop",
+        ),
+        (
+            "struct P { #[props(default, excludes(a))] a: bool }",
+            "cannot exclude itself",
+        ),
+        (
+            "struct P { #[props(excludes(b))] a: bool, #[props(default)] b: bool }",
+            "`a` is required",
+        ),
+        (
+            "struct P { #[props(default, excludes(b))] a: bool, b: bool }",
+            "`b` is required",
+        ),
+        (
+            "struct P { #[props(default, excludes(b, b))] a: bool, #[props(default)] b: bool }",
+            "twice",
+        ),
+        (
+            "struct P { #[props(default, excludes(b))] a: bool, #[props(default, excludes(a))] b: bool }",
+            "`a` already excludes `b`; state it once",
+        ),
+    ] {
+        let error = expand_str(source).expect_err(source).to_string();
+        assert!(error.contains(says), "{source}: {error}");
     }
 }

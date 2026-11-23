@@ -25,6 +25,104 @@ pub struct Prop {
     pub control: Option<Control>,
     /// What a field holding a `Handler<fn(…)>`, or with `some` an `Option` of one, is called with: its setter takes a closure of those arguments.
     pub callback: Option<Callback>,
+    /// `#[props(excludes(a, b))]`: props that cannot be set together with this one. Checked by the builder's types, and symmetric: after `a`, this one cannot be set either.
+    pub excludes: Vec<Ident>,
+}
+
+/// One `excludes` declaration: the prop that states it, the props it cannot be set with, and the types that carry the conflict through the builder.
+struct Exclusion {
+    left: Ident,
+    right: Vec<Ident>,
+    param: Ident,
+    open: Ident,
+    left_set: Ident,
+    right_set: Ident,
+    left_guard: Ident,
+    right_guard: Ident,
+}
+
+#[derive(Clone, Copy)]
+enum Side {
+    Left,
+    Right,
+}
+
+impl Exclusion {
+    fn new(struct_name: &Ident, index: usize, left: &Prop) -> Self {
+        let joined = |separator: &str| {
+            left.excludes
+                .iter()
+                .map(pascal)
+                .collect::<Vec<_>>()
+                .join(separator)
+        };
+        let (and, or) = (joined("And"), joined("Or"));
+        let left_pascal = pascal(&left.name);
+        Exclusion {
+            left: left.name.clone(),
+            right: left.excludes.clone(),
+            param: format_ident!("__E{index}"),
+            open: format_ident!("{struct_name}{left_pascal}Excludes{and}Open"),
+            left_set: format_ident!("{struct_name}{left_pascal}Excludes{and}"),
+            right_set: format_ident!("{struct_name}{or}Excludes{left_pascal}"),
+            left_guard: format_ident!("{struct_name}{left_pascal}Without{or}"),
+            right_guard: format_ident!("{struct_name}{or}Without{left_pascal}"),
+        }
+    }
+
+    fn side_of(&self, prop: &Ident) -> Option<Side> {
+        if *prop == self.left {
+            Some(Side::Left)
+        } else if self.right.contains(prop) {
+            Some(Side::Right)
+        } else {
+            None
+        }
+    }
+
+    fn guard(&self, side: Side) -> &Ident {
+        match side {
+            Side::Left => &self.left_guard,
+            Side::Right => &self.right_guard,
+        }
+    }
+
+    fn set(&self, side: Side) -> &Ident {
+        match side {
+            Side::Left => &self.left_set,
+            Side::Right => &self.right_set,
+        }
+    }
+
+    fn definitions(&self, vis: &syn::Visibility) -> TokenStream2 {
+        let Exclusion {
+            open,
+            left_set,
+            right_set,
+            left_guard,
+            right_guard,
+            ..
+        } = self;
+        quote! {
+            /// Neither side of an exclusion has been set yet.
+            #[doc(hidden)]
+            #vis struct #open;
+            /// The prop that states the exclusion was set, so the props it excludes cannot be.
+            #[doc(hidden)]
+            #vis struct #left_set;
+            /// One of the props an exclusion names was set, so the prop that states it cannot be.
+            #[doc(hidden)]
+            #vis struct #right_set;
+            #[doc(hidden)]
+            #vis trait #left_guard {}
+            impl #left_guard for #open {}
+            impl #left_guard for #left_set {}
+            #[doc(hidden)]
+            #vis trait #right_guard {}
+            impl #right_guard for #open {}
+            impl #right_guard for #right_set {}
+        }
+    }
 }
 
 /// A callback prop's handler, and the arguments of the closure its setter takes.
@@ -126,42 +224,45 @@ impl Prop {
     }
 
     /// `maybe_<name>`, on every optional `some` prop and every callback prop: what a value held already is handed on with, as an `Option`, the way a component hands its own prop to one it calls. `None` leaves the prop as it was, which is why a callback prop always has a default.
-    fn maybe_setter(&self) -> TokenStream2 {
+    ///
+    /// A `None` still takes the prop's place among the props it excludes, since whether it holds a value cannot be known when the call is compiled. `returns` is the builder the setter gives back, and `rebuild` makes it from the prop's new value.
+    fn maybe_setter(
+        &self,
+        returns: &TokenStream2,
+        rebuild: &dyn Fn(&TokenStream2) -> TokenStream2,
+    ) -> TokenStream2 {
+        let name = &self.name;
+        let rebuilt = rebuild(&quote! { held });
         let Some(callback) = &self.callback else {
             let Some((inner, _)) = self.optional_value() else {
                 return quote! {};
             };
-            let name = &self.name;
             let maybe = format_ident!("maybe_{}", name.unraw());
             let doc = format!(
                 "[`{name}`](Self::{name}) for a value held already as an `Option`, such as a component's own prop handed on: `None` leaves the prop as it was."
             );
             return quote! {
                 #[doc = #doc]
-                pub fn #maybe(mut self, value: ::core::option::Option<#inner>) -> Self {
-                    if let ::core::option::Option::Some(value) = value {
-                        self.#name = ::core::option::Option::Some(value);
-                    }
-                    self
+                pub fn #maybe(self, value: ::core::option::Option<#inner>) -> #returns {
+                    let held = value.or(self.#name);
+                    #rebuilt
                 }
             };
         };
-        let (name, handler) = (&self.name, &callback.handler);
+        let handler = &callback.handler;
         let maybe = format_ident!("maybe_{}", name.unraw());
         let held = match callback.optional {
-            true => quote! { ::core::option::Option::Some(value) },
-            false => quote! { value },
+            true => quote! { value.or(self.#name) },
+            false => quote! { value.unwrap_or(self.#name) },
         };
         let doc = format!(
             "[`{name}`](Self::{name}) for a handler held already, such as a component's own callback prop handed on: `None` leaves the prop as it was."
         );
         quote! {
             #[doc = #doc]
-            pub fn #maybe(mut self, value: ::core::option::Option<#handler>) -> Self {
-                if let ::core::option::Option::Some(value) = value {
-                    self.#name = #held;
-                }
-                self
+            pub fn #maybe(self, value: ::core::option::Option<#handler>) -> #returns {
+                let held = #held;
+                #rebuilt
             }
         }
     }
@@ -393,6 +494,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
     let in_flow = !draws_on_a_layer(&input.attrs)?;
     let (name, vis) = (&input.ident, &input.vis);
     let builder = format_ident!("{name}Builder");
+    let start = format_ident!("{name}Start");
     let declared: Vec<TokenStream2> = input
         .generics
         .type_params()
@@ -436,10 +538,41 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         angled(lead.iter().cloned().chain(rest))
     };
 
-    let slot_list: Vec<TokenStream2> = slots.iter().map(|s| quote! { #s }).collect();
+    let exclusions: Vec<Exclusion> = props
+        .iter()
+        .filter(|p| !p.excludes.is_empty())
+        .enumerate()
+        .map(|(index, p)| Exclusion::new(name, index, p))
+        .collect();
+    let group_params: Vec<TokenStream2> = exclusions
+        .iter()
+        .map(|e| {
+            let param = &e.param;
+            quote! { #param }
+        })
+        .collect();
+    let open_markers: Vec<TokenStream2> = exclusions
+        .iter()
+        .map(|e| {
+            let open = &e.open;
+            quote! { #open }
+        })
+        .collect();
+    let slot_list: Vec<TokenStream2> = slots
+        .iter()
+        .map(|s| quote! { #s })
+        .chain(group_params.iter().cloned())
+        .collect();
     let declared_generics = with_own(true, slot_list.clone());
     let generics = with_own(false, slot_list);
-    let all_missing = with_own(false, markers.iter().map(|m| quote! { #m }).collect());
+    let all_missing = with_own(
+        false,
+        markers
+            .iter()
+            .map(|m| quote! { #m })
+            .chain(open_markers)
+            .collect(),
+    );
     let all_set = with_own(
         false,
         required
@@ -448,9 +581,25 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
                 let ty = &p.ty;
                 quote! { #ty }
             })
+            .chain(group_params.iter().cloned())
             .collect(),
     );
     let own_declared = with_own(true, Vec::new());
+    let build_declared = with_own(true, group_params.clone());
+    let definitions = exclusions.iter().map(|e| e.definitions(vis));
+
+    let rebuilt = |target: &Ident, value: &TokenStream2| {
+        let fields = props.iter().map(|p| {
+            let field = &p.name;
+            match field == target {
+                true => quote! { #field: #value },
+                false => quote! { #field: self.#field },
+            }
+        });
+        quote! {
+            #builder { #(#fields,)* __excludes: ::core::marker::PhantomData }
+        }
+    };
 
     let fields = props.iter().map(|p| {
         let name = &p.name;
@@ -462,6 +611,10 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
             }
         }
     });
+    let excludes_field = {
+        let names = &group_params;
+        quote! { __excludes: ::core::marker::PhantomData<fn() -> (#(#names,)*)> }
+    };
 
     let seeded = props.iter().map(|p| {
         let name = &p.name;
@@ -477,21 +630,64 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         quote! { #name: #value }
     });
 
-    // An optional prop keeps its type whatever the slots are, so its setter takes `self` and gives it back.
+    // An optional setter that takes part in an exclusion must move that exclusion's parameter, or the other side would still find its setter.
     let optional_setters = props.iter().filter(|p| !p.is_required()).map(|p| {
         let name = &p.name;
+        let involved: Vec<(usize, Side)> = exclusions
+            .iter()
+            .enumerate()
+            .filter_map(|(i, e)| e.side_of(name).map(|side| (i, side)))
+            .collect();
+        let parameters = |after: bool| -> Vec<TokenStream2> {
+            exclusions
+                .iter()
+                .enumerate()
+                .map(|(i, e)| {
+                    let param = &e.param;
+                    match involved.iter().find(|(index, _)| *index == i) {
+                        Some((_, side)) if after => {
+                            let set = e.set(*side);
+                            quote! { #set }
+                        }
+                        Some(_) | None => quote! { #param },
+                    }
+                })
+                .collect()
+        };
+        let bounded: Vec<TokenStream2> = exclusions
+            .iter()
+            .enumerate()
+            .map(|(i, e)| {
+                let param = &e.param;
+                match involved.iter().find(|(index, _)| *index == i) {
+                    Some((_, side)) => {
+                        let guard = e.guard(*side);
+                        quote! { #param: #guard }
+                    }
+                    None => quote! { #param },
+                }
+            })
+            .collect();
+        let slot_names = slots.iter().map(|s| quote! { #s });
+        let before = with_own(false, slot_names.clone().chain(parameters(false)).collect());
+        let after = with_own(false, slot_names.clone().chain(parameters(true)).collect());
+        let declared = with_own(true, slot_names.chain(bounded).collect());
+        let returns = quote! { #builder #after };
         let (param, stored) = p.setter_param();
-        let maybe = p.maybe_setter();
-        let forward = p.forward_setter(&quote! { Self }, None);
-        let follow = p.follow_setter(&input.ident, &quote! { Self });
+        let rebuild = |value: &TokenStream2| rebuilt(name, value);
+        let maybe = p.maybe_setter(&returns, &rebuild);
+        let forward = p.forward_setter(&returns, None);
+        let follow = p.follow_setter(&input.ident, &returns);
+        let body = rebuilt(name, &stored);
         quote! {
-            pub fn #name(mut self, value: #param) -> Self {
-                self.#name = #stored;
-                self
+            impl #declared #builder #before #where_clause {
+                pub fn #name(self, value: #param) -> #returns {
+                    #body
+                }
+                #maybe
+                #forward
+                #follow
             }
-            #maybe
-            #forward
-            #follow
         }
     });
 
@@ -503,6 +699,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
             .enumerate()
             .filter(|(i, _)| required[*i].name != target.name)
             .map(|(_, s)| quote! { #s })
+            .chain(group_params.iter().cloned())
             .collect();
         let render = |set: bool| {
             with_own(
@@ -518,35 +715,21 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
                             (false, _) => quote! { #slot },
                         }
                     })
+                    .chain(group_params.iter().cloned())
                     .collect(),
             )
         };
         let (before, after) = (render(false), render(true));
         let (param, stored) = target.setter_param();
-        let carrying = |set: &TokenStream2| -> Vec<TokenStream2> {
-            props
-                .iter()
-                .map(|p| {
-                    let field = &p.name;
-                    match p.name == target.name {
-                        true => quote! { #field: #set },
-                        false => quote! { #field: self.#field },
-                    }
-                })
-                .collect()
-        };
-        let carried = carrying(&stored);
-        let given = carrying(&quote! { value });
-        let forward = target.forward_setter(
-            &quote! { #builder #after },
-            Some(quote! { #builder { #(#given),* } }),
-        );
+        let carried = rebuilt(name, &stored);
+        let given = rebuilt(name, &quote! { value });
+        let forward = target.forward_setter(&quote! { #builder #after }, Some(given));
         let follow = target.follow_setter(&input.ident, &quote! { #builder #after });
         let others = with_own(true, others);
         quote! {
             impl #others #builder #before #where_clause {
                 pub fn #name(self, value: #param) -> #builder #after {
-                    #builder { #(#carried),* }
+                    #carried
                 }
                 #forward
                 #follow
@@ -594,8 +777,14 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
             #vis struct #markers;
         )*
 
+        #(#definitions)*
+
+        /// The builder `props()` starts from: every required prop missing and every exclusion open.
+        #vis type #start #own = #builder #all_missing;
+
         #vis struct #builder #declared_generics #where_clause {
-            #(#fields),*
+            #(#fields,)*
+            #excludes_field
         }
 
         impl #name #in_flow_on {
@@ -606,18 +795,16 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
 
         impl #own_declared #name #own #where_clause {
             /// Starts a props builder. Every optional prop already holds its default; a required one holds the `Missing` marker, and `build` does not exist until none are left.
-            pub fn props() -> #builder #all_missing {
-                #builder { #(#seeded),* }
+            pub fn props() -> #start #own {
+                #builder { #(#seeded,)* __excludes: ::core::marker::PhantomData }
             }
         }
 
-        impl #declared_generics #builder #generics #where_clause {
-            #(#optional_setters)*
-        }
+        #(#optional_setters)*
 
         #(#required_setters)*
 
-        impl #own_declared #builder #all_set #where_clause {
+        impl #build_declared #builder #all_set #where_clause {
             pub fn build(self) -> #name #own {
                 #name { #(#moved),* }
             }
@@ -740,7 +927,69 @@ fn collect(input: &DeriveInput) -> Result<Vec<Prop>, syn::Error> {
         }
     }
 
-    named.named.iter().map(read_prop).collect()
+    let props: Vec<Prop> = named
+        .named
+        .iter()
+        .map(read_prop)
+        .collect::<Result<_, _>>()?;
+    check_exclusions(&props)?;
+    Ok(props)
+}
+
+/// Refuses an `excludes` that names a prop the struct lacks, the prop itself, or one set twice, and one that involves a required prop: that one must always be set, so it could never be excluded.
+fn check_exclusions(props: &[Prop]) -> Result<(), syn::Error> {
+    for prop in props {
+        let key = prop.name.unraw();
+        if !prop.excludes.is_empty() && prop.is_required() {
+            return Err(syn::Error::new(
+                prop.name.span(),
+                format!(
+                    "`{key}` is required, so it cannot exclude another prop: give it a default"
+                ),
+            ));
+        }
+        for (index, excluded) in prop.excludes.iter().enumerate() {
+            let excluded_key = excluded.unraw();
+            let Some(target) = props.iter().find(|p| p.name == *excluded) else {
+                return Err(syn::Error::new(
+                    excluded.span(),
+                    format!(
+                        "`{key}` excludes `{excluded_key}`, which is not a prop of this struct"
+                    ),
+                ));
+            };
+            if *excluded == prop.name {
+                return Err(syn::Error::new(
+                    excluded.span(),
+                    format!("`{key}` cannot exclude itself"),
+                ));
+            }
+            if target.is_required() {
+                return Err(syn::Error::new(
+                    excluded.span(),
+                    format!(
+                        "`{excluded_key}` is required, so `{key}` cannot exclude it: give it a default"
+                    ),
+                ));
+            }
+            if target.excludes.contains(&prop.name)
+                && props.iter().position(|p| p.name == target.name)
+                    < props.iter().position(|p| p.name == prop.name)
+            {
+                return Err(syn::Error::new(
+                    excluded.span(),
+                    format!("`{excluded_key}` already excludes `{key}`; state it once"),
+                ));
+            }
+            if prop.excludes[..index].contains(excluded) {
+                return Err(syn::Error::new(
+                    excluded.span(),
+                    format!("`{key}` names `{excluded_key}` twice in `excludes`"),
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Reads a field and its `#[props(…)]`: `default`, `default = expr`, `into`, `some`, `doc = "…"` and `control = …`, in any combination and across any number of attributes. No attribute at all means a required prop whose setter takes its type exactly.
@@ -756,6 +1005,7 @@ fn read_prop(field: &syn::Field) -> Result<Prop, syn::Error> {
         ));
     }
     let (mut default, mut into, mut some, mut doc, mut control) = (None, false, false, None, None);
+    let mut excludes = Vec::new();
     for attr in field.attrs.iter().filter(|a| a.path().is_ident("props")) {
         attr.parse_nested_meta(|meta| {
             if meta.path.is_ident("into") {
@@ -777,9 +1027,15 @@ fn read_prop(field: &syn::Field) -> Result<Prop, syn::Error> {
                 });
             } else if meta.path.is_ident("control") {
                 control = Some(Control::parse(&meta.value()?.parse::<Expr>()?)?);
+            } else if meta.path.is_ident("excludes") {
+                meta.parse_nested_meta(|excluded| {
+                    let ident = excluded.path.get_ident().cloned().ok_or_else(|| excluded.error("`excludes` names props"))?;
+                    excludes.push(ident);
+                    Ok(())
+                })?;
             } else {
                 return Err(meta.error(
-                    "the prop attributes are `default`, `into`, `some`, `doc` and `control`",
+                    "the prop attributes are `default`, `into`, `some`, `doc`, `control` and `excludes`",
                 ));
             }
             Ok(())
@@ -795,6 +1051,7 @@ fn read_prop(field: &syn::Field) -> Result<Prop, syn::Error> {
         doc: doc.unwrap_or_else(|| props_schema::doc_of(&field.attrs)),
         control,
         callback,
+        excludes,
     })
 }
 

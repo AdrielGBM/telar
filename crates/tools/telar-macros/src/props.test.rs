@@ -248,3 +248,75 @@ fn a_named_value_reaches_an_optional_prop_as_a_value_or_an_option() {
     assert_eq!(props.open, None);
     assert_eq!(props.weight, Some(4.0));
 }
+
+#[derive(Props)]
+pub struct LinkProps {
+    #[props(into)]
+    pub label: String,
+    #[props(some, into, default, excludes(selected, flat))]
+    pub to: Option<String>,
+    #[props(some, default)]
+    pub selected: Option<bool>,
+    #[props(default)]
+    pub flat: bool,
+}
+
+/// Either side of an exclusion builds alone, and the props on the one side set together, in any order and around a required prop.
+#[test]
+fn props_that_exclude_one_another_build_while_only_one_side_is_set() {
+    let linked = LinkProps::props().to("/home").label("Home").build();
+    assert_eq!(linked.to.as_deref(), Some("/home"));
+
+    let toggled = LinkProps::props()
+        .selected(true)
+        .label("Home")
+        .flat(true)
+        .build();
+    assert_eq!(toggled.selected, Some(true));
+    assert!(toggled.flat);
+    assert_eq!(toggled.to, None);
+
+    let plain = LinkProps::props().label("Home").build();
+    assert_eq!((plain.to, plain.selected, plain.flat), (None, None, false));
+}
+
+/// A prop can be set again, since it excludes only the other side: the second call finds the exclusion held by its own side.
+#[test]
+fn an_excluding_prop_may_be_set_again() {
+    let props = LinkProps::props()
+        .to("/a")
+        .label("Home")
+        .to("/b")
+        .maybe_to(Some("/c".to_string()))
+        .build();
+    assert_eq!(props.to.as_deref(), Some("/c"));
+}
+
+/// Every setter of an excluding prop moves the exclusion: `maybe_` with a `None` does too, since whether it holds a value is not known when the call is compiled, but it leaves the prop as it was.
+#[test]
+fn every_setter_of_an_excluding_prop_takes_its_place() {
+    let held: Option<String> = None;
+    let props = LinkProps::props()
+        .label("Home")
+        .maybe_to(held.clone())
+        .to("/a")
+        .maybe_to(None)
+        .build();
+    assert_eq!(props.to.as_deref(), Some("/a"));
+
+    let props = LinkProps::props()
+        .label("Home")
+        .__forward_selected(Some(true))
+        .__follow_flat(|| true)
+        .maybe_selected(None)
+        .build();
+    assert_eq!(props.selected, Some(true));
+    assert!(props.flat);
+
+    let props = LinkProps::props()
+        .label("Home")
+        .__follow_to(|| "/x")
+        .__forward_to(held)
+        .build();
+    assert_eq!(props.to.as_deref(), Some("/x"));
+}

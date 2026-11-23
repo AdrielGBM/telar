@@ -54,6 +54,7 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// - `#[props(into)]` — the setter takes `impl Into<T>` instead of `T`, which is what lets a prop declared `Reactive<T>` accept a literal, a signal or a memo. Opt-in, because a generic parameter leaves a literal's type unconstrained: `.size(20.0)` would infer `f64` and ask for `f32: From<f64>`.
 /// - `#[props(some)]` — the field is an `Option` and the setter takes what it holds; an optional one also has `maybe_<name>`, which takes an `Option` held already and leaves the prop as it was for `None`, so a component hands its own optional prop on with `.maybe_hint(props.hint)`, and a `[view]` call with `hint:props.hint`.
+/// - `#[props(excludes(a, b))]` — props that cannot be set together with this one, for a pair that has no meaning at once, such as a link's `to` and a toggle's `selected`: `#[props(some, into, default, excludes(selected, on_toggle))] to: Option<LinkTarget>`. Both sides must have a default, and the exclusion holds both ways, so setting `selected` and then `to` fails as `to` and then `selected` does; props of the same side may be set together, in any order, and again. It is checked where the call is compiled, as a required prop is: setting the other side finds no setter, and the error names both sides, as in ``the method `selected` exists for struct `LinkPropsBuilder<…, LinkPropsToExcludesSelectedAndOnToggle>`, but its trait bounds were not satisfied``. Every way of setting a prop counts, `maybe_<name>` and the `.rsx` call's setters too, and `maybe_<name>(None)` as well: whether it holds a value is not known when the call is compiled, so it takes the prop's place and leaves the prop as it was. The builder carries one type parameter per `excludes`. `Props::props()` returns the alias `<Name>Start` (`LinkPropsStart`), the builder with every required prop missing and every exclusion open, which is the name to use for code that holds a builder before any prop is set.
 ///
 /// A **callback prop** holds a `Handler<fn(…)>`, or with `some` an `Option` of one, written that way since its arguments are read from the `fn(…)`. Its setter takes a closure of those arguments, `impl Fn(…) + 'static`, so `.on_toggle(|on| …)` needs no type on `on`; `maybe_<name>` takes a handler held already, as an `Option<Handler<…>>`, and leaves the prop as it was for `None`, which is how a component hands its own callback prop on: `.maybe_on_toggle(props.on_toggle)`. It needs a default (`#[props(some, default)]`, or `default = Handler::from(…)`) and takes no `into`.
 ///
@@ -79,6 +80,48 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// # fn main() {
 /// // No `.label(…)`, so this builder still holds `RowPropsMissing` and has no `build`.
 /// let _ = RowProps::props().muted(true).build();
+/// # }
+/// ```
+///
+/// So is setting two props that exclude one another, whichever is set first and however it is set:
+///
+/// ```compile_fail,E0599
+/// # extern crate self as telar;
+/// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
+/// # pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
+/// # pub trait PropOption<T, Kind, Shape> { fn into_option(self) -> Option<T>; }
+/// # pub mod prop_kind { pub struct Exact; }
+/// use telar_macros::Props;
+/// #[derive(Props)]
+/// struct LinkProps {
+///     #[props(some, default, excludes(selected))]
+///     to: Option<bool>,
+///     #[props(some, default)]
+///     selected: Option<bool>,
+/// }
+/// # fn main() {
+/// // `to` was set, so the builder holds `LinkPropsToExcludesSelected`, which has no `selected`.
+/// let _ = LinkProps::props().to(true).selected(true);
+/// # }
+/// ```
+///
+/// ```compile_fail,E0599
+/// # extern crate self as telar;
+/// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
+/// # pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
+/// # pub trait PropOption<T, Kind, Shape> { fn into_option(self) -> Option<T>; }
+/// # pub mod prop_kind { pub struct Exact; }
+/// use telar_macros::Props;
+/// #[derive(Props)]
+/// struct LinkProps {
+///     #[props(some, default, excludes(selected))]
+///     to: Option<bool>,
+///     #[props(some, default)]
+///     selected: Option<bool>,
+/// }
+/// # fn main() {
+/// // Even a `None` holds `selected`'s place, so `to` is refused after it.
+/// let _ = LinkProps::props().maybe_selected(None).to(true);
 /// # }
 /// ```
 #[proc_macro_derive(Props, attributes(props))]
