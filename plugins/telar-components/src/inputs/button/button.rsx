@@ -1,11 +1,14 @@
 [logic]
-use crate::look::ToneLook;
-use crate::shared::{self, GlyphProps, Mark, PictureProps, glyph, picture};
 use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
 use crate::layout::toolbar::toolbar::ToolbarContext;
+use crate::look::ToneLook;
+use crate::shared::{self, GlyphProps, Mark, PictureProps, glyph, picture};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
-use telar::{Binding, ControlSize, Handler, IconName, KeySequence, LinkTarget, Tone, Variant, use_membership};
+use telar::{
+    Binding, ControlSize, Handler, IconName, KeySequence, LinkTarget, Tone, Variant,
+    use_membership,
+};
 
 /// A button's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -114,13 +117,23 @@ let item = use_membership::<ToolbarContext>().map(|toolbar| {
 });
 let joined = use_membership::<JoinedContext>().map(|group| group.claim(held));
 let surface = JoinedPlace::surface(joined.as_ref(), props.style.clone());
-let reach = item.clone().map(|(toolbar, member)| Handler::from(move || toolbar.reach(member)));
+let reach = item
+    .clone()
+    .map(|(toolbar, member)| Handler::from(move || toolbar.reach(member)));
 let at_cursor = {
     let item = item.clone();
-    move || item.as_ref().is_some_and(|(toolbar, member)| toolbar.shows_cursor_at(*member))
+    move || {
+        item.as_ref()
+            .is_some_and(|(toolbar, member)| toolbar.shows_cursor_at(*member))
+    }
 };
 let press = {
-    let (loading, on_press, on_toggle, toggle) = (props.loading.clone(), props.on_press.clone(), props.on_toggle.clone(), toggle.clone());
+    let (loading, on_press, on_toggle, toggle) = (
+        props.loading.clone(),
+        props.on_press.clone(),
+        props.on_toggle.clone(),
+        toggle.clone(),
+    );
     move || {
         if let Some((toolbar, member)) = &item {
             toolbar.select(*member);
@@ -135,7 +148,11 @@ let press = {
     }
 };
 let hint = square.then(|| props.label.clone());
-let chord = props.shortcut.as_ref().and_then(KeySequence::chord).cloned();
+let chord = props
+    .shortcut
+    .as_ref()
+    .and_then(KeySequence::chord)
+    .cloned();
 let look = ToneLook {
     tone: props.tone.clone(),
     variant,
