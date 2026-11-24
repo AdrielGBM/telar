@@ -80,7 +80,7 @@ fn dropping_an_owned_build_frees_its_nodes_and_lets_go_of_the_host_its_root_was(
         let panel =
             crate::Container::new(LayoutStyle::new().width(50.0).height(20.0), vec![]).unwrap();
         let overlay =
-            crate::overlay::Overlay::new(LayoutStyle::new(), vec![Box::new(panel)]).unwrap();
+            crate::overlay::Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(panel)])).unwrap();
         crate::Container::new(LayoutStyle::new().flex_column(), vec![Box::new(overlay)]).unwrap()
     });
     compute_layout(

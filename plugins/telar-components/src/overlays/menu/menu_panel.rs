@@ -359,36 +359,51 @@ pub(crate) fn kept_inside(within: Rect) -> Rect {
     surface.intersect(within).unwrap_or(surface)
 }
 
-/// A menu's panels in a blocking overlay of their own, with the keyboard taken into them; `keys`, when the opener does not answer them itself, are answered on the overlay.
+/// Who answers the keys a menu's panels take.
+pub(crate) enum KeysAnswered {
+    /// The control that opened the menu, which keeps the keyboard and hands the keys on itself.
+    ByOpener,
+    /// The overlay the panels are shown in.
+    ByOverlay,
+}
+
+/// A menu's panels, built by `build`, in a blocking overlay of their own, with the keyboard taken into them; `keys` says whether the overlay answers the panels' keys or the opener does.
 ///
 /// A see-through sheet under the panels, so a press never reaches whatever the menu is about. It closes on the stroke rather than the tap: a drag with no threshold reports from the press itself, so this fires the moment the button goes down, which also covers the hand that presses away and keeps moving. Waiting for a release a drag never delivers is how a menu ends up standing over a window nobody asked it to be on.
 pub(crate) fn overlay(
-    built: Built,
+    build: impl FnOnce() -> Result<Built, LayoutError>,
     close: Handler,
-    keys: Option<Keys>,
+    keys: KeysAnswered,
 ) -> Result<Overlay, LayoutError> {
-    let Built {
-        panel,
-        layers: subs,
-        list,
-        deepest,
-        from_keyboard,
-        ..
-    } = built;
-    let mut layers = vec![panel];
-    layers.extend(subs);
-    let backdrop = StyledContainer::new(
-        LayoutStyle::column().flex_grow(1.0),
-        |_| RectStyle::default(),
-        layers,
-    )?
-    .on_drag(move |_x, _y| close.run())
-    .drag_button(PointerButton::Secondary);
-    let backdrop = match keys {
-        Some(keys) => backdrop.on_key(move |key: &Key| keys(key)),
-        None => backdrop,
-    };
-    let overlay = Overlay::new(LayoutStyle::column(), children![backdrop])?;
+    let mut keyboard = None;
+    let overlay = Overlay::new(LayoutStyle::column(), || {
+        let Built {
+            panel,
+            layers: subs,
+            keys: panel_keys,
+            list,
+            deepest,
+            from_keyboard,
+            ..
+        } = build()?;
+        keyboard = Some((list, deepest, from_keyboard));
+        let mut layers = vec![panel];
+        layers.extend(subs);
+        let backdrop = StyledContainer::new(
+            LayoutStyle::column().flex_grow(1.0),
+            |_| RectStyle::default(),
+            layers,
+        )?
+        .on_drag(move |_x, _y| close.run())
+        .drag_button(PointerButton::Secondary);
+        let backdrop = match keys {
+            KeysAnswered::ByOverlay => backdrop.on_key(move |key: &Key| panel_keys(key)),
+            KeysAnswered::ByOpener => backdrop,
+        };
+        Ok(children![backdrop])
+    })?;
+    let (list, deepest, from_keyboard) =
+        keyboard.expect("an overlay runs the builder it is handed before it returns");
     hand_keyboard_in(overlay.content_node(), list, deepest, from_keyboard);
     Ok(overlay)
 }

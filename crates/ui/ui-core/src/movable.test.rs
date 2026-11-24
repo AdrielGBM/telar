@@ -723,7 +723,7 @@ fn a_fixed_layer_moved_out_of_a_hidden_outlet_is_drawn_and_counted_where_it_stan
             vec![],
         )?;
         noting.set(Some(bar.layout_node()));
-        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![box_item(bar)])?;
+        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![box_item(bar)]))?;
         Ok(box_item(Container::new(
             LayoutStyle::new().flex_column(),
             vec![box_item(layer)],
@@ -769,7 +769,7 @@ fn an_overlay_opened_inside_is_hidden_while_its_subtree_is_and_back_when_it_is_s
             vec![],
         )?;
         noting.set(Some(panel.layout_node()));
-        let overlay = Overlay::new(LayoutStyle::new(), vec![box_item(panel)])?;
+        let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![box_item(panel)]))?;
         Ok(box_item(Container::new(
             LayoutStyle::new().flex_column(),
             vec![box_item(overlay)],
@@ -815,7 +815,7 @@ fn a_dialog_inside_a_parked_subtree_cannot_be_dismissed_until_it_is_shown_again(
     let overlay_node = Rc::new(Cell::new(None));
     let noting = Rc::clone(&overlay_node);
     let movable = Movable::new(move || {
-        let overlay = Overlay::new(LayoutStyle::new(), vec![])?;
+        let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![]))?;
         noting.set(Some(overlay.layout_node()));
         Ok(box_item(Container::new(
             LayoutStyle::new().flex_column(),

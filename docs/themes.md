@@ -63,6 +63,15 @@ In Rust, `Children::build()` and `Children::build_with(context)` build a `Childr
 and a named one such as `header` is built the same way. A component written in Rust that wants its children inside a
 scope builds them inside it.
 
+A context that says which group a box belongs to, rather than what it is drawn or run with, is a membership: a
+toolbar, a row of joined controls. Its type implements `Membership`, the group builds its children with
+`Children::build_with_membership(value)`, and a member reads it with `use_membership::<T>()`. It reaches everything
+the group builds except content drawn apart from where it is declared: every `Overlay` constructor, and
+`FixedLayer::new`, takes its content as a builder and runs it where no membership is in force, so a menu, a popover,
+a dialog or a tooltip opened from a toolbar button, and a `layer` declared inside a toolbar, hold controls that are
+not members of that toolbar, while the theme, the locale and every ordinary context still reach them. A membership
+shadows an enclosing one of the same type and leaves the others in force.
+
 Every target behaves the same: children are built when the tree is, before any backend sees it.
 
 ## Roles

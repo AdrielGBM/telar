@@ -131,7 +131,7 @@ fn mount() {
     let section_nodes = sections.iter().map(LayoutItem::layout_node).collect();
 
     let mut page = ScrollPage::new_with(|_| {
-        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![box_item(bar)])?;
+        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![box_item(bar)]))?;
         let mut children: Vec<Box<dyn LayoutItem>> = vec![box_item(layer)];
         children.extend(
             sections

@@ -115,7 +115,7 @@ fn mount() {
 
     let content_node = std::cell::Cell::new(None);
     let mut page = ScrollPage::new_with(|_| {
-        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![box_item(bar)])?;
+        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![box_item(bar)]))?;
         let track = Container::new(
             LayoutStyle::new().flex_column().height(height * 3.0),
             vec![box_item(stage)],

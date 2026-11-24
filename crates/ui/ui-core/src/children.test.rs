@@ -209,3 +209,47 @@ fn a_clip_around_a_child_in_context_cuts_along_the_corner_it_paints_there() {
     });
     assert_eq!(cut, Some(BorderRadius::all(4.0)));
 }
+
+#[derive(Clone)]
+struct Toolbar(&'static str);
+
+impl Membership for Toolbar {}
+
+#[derive(Clone)]
+struct Joined(&'static str);
+
+impl Membership for Joined {}
+
+#[test]
+fn a_membership_reaches_what_its_group_builds_and_a_nested_group_shadows_only_its_own_type() {
+    reset_layout_runtime();
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let inner = {
+        let seen = seen.clone();
+        Children::new(move || {
+            seen.borrow_mut().push((
+                use_membership::<Toolbar>().map(|m| m.0),
+                use_membership::<Joined>().map(|m| m.0),
+            ));
+            Ok(vec![box_item(Container::new(LayoutStyle::new(), vec![])?)])
+        })
+    };
+    let joined = Children::new(move || inner.build_with_membership(Joined("pair")));
+    let toolbar = Children::new(move || {
+        let mut built = joined.build()?;
+        built.extend(joined.build_with_membership(Toolbar("inner"))?);
+        Ok(built)
+    });
+
+    toolbar.build_with_membership(Toolbar("outer")).unwrap();
+
+    assert_eq!(
+        *seen.borrow(),
+        vec![(Some("outer"), Some("pair")), (Some("inner"), Some("pair"))]
+    );
+    assert_eq!(
+        use_membership::<Toolbar>().map(|m| m.0),
+        None,
+        "and closes with the build"
+    );
+}

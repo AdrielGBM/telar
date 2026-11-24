@@ -107,7 +107,7 @@ fn mount() {
     let target_node = target.layout_node();
 
     let mut page = ScrollPage::new_with(|_| {
-        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![box_item(bar)])?;
+        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![box_item(bar)]))?;
         let content = Container::new(
             LayoutStyle::new()
                 .flex_column()

@@ -37,10 +37,9 @@ fn fill() -> LayoutStyle {
 
 fn counting_scrim(hits: Rc<Cell<u32>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let scrim = Container::new(fill(), vec![])?.on_press(move || hits.set(hits.get() + 1));
-    Ok(Box::new(Overlay::new(
-        LayoutStyle::new(),
-        vec![Box::new(scrim)],
-    )?))
+    Ok(Box::new(Overlay::new(LayoutStyle::new(), || {
+        Ok(vec![Box::new(scrim)])
+    })?))
 }
 
 /// Overlay ids are minted per surface, so the canvas's first overlay and the page's share an id. Content owned by the scope that built the canvas was torn down when that scope was, with the page's world active, and withdrew the page's overlay in place of its own.

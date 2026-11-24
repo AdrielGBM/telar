@@ -392,7 +392,7 @@ fn widgets() -> Widgets {
         vec![],
     )
     .unwrap();
-    let modal = crate::Overlay::new(LayoutStyle::new(), vec![Box::new(panel)]).unwrap();
+    let modal = crate::Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(panel)])).unwrap();
     let root = new_container(
         LayoutStyle::new().width(100.0).height(100.0),
         &[control.layout_node(), modal.layout_node()],

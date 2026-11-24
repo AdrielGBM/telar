@@ -12,7 +12,7 @@ use telar::{
     memo, signal, track_layout, use_direction,
 };
 
-use crate::overlays::menu::menu_panel::{self, Config, Keys, Level, Spec};
+use crate::overlays::menu::menu_panel::{self, Config, Keys, KeysAnswered, Level, Spec};
 use crate::shared;
 use crate::shared::dropdown;
 use telar::ControlSize;
@@ -248,21 +248,25 @@ pub fn menu(props: MenuProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             let look = tokens.or(MenuTokens::current());
             let offset = memo(move || tokens.or(MenuTokens::current()).offset(size));
             let anchoring = dropdown::below(trigger_node, trigger_rect, offset);
-            let built = menu_panel::panel(
-                Spec {
-                    rows: children.clone(),
-                    size,
-                    on_select: on_select.clone(),
-                    anchoring,
-                    width: dropdown::panel_width(look.width(size), trigger_node, &trigger_rect),
-                    level: Level::Root,
-                    seed: seed.take(),
-                },
-                config,
-            )?;
-            held.replace(Some(built.keys.clone()));
-            open_list.set(Some(built.list));
-            let overlay = menu_panel::overlay(built, close, None)?.owned_by(trigger_node);
+            let build = || {
+                let built = menu_panel::panel(
+                    Spec {
+                        rows: children.clone(),
+                        size,
+                        on_select: on_select.clone(),
+                        anchoring,
+                        width: dropdown::panel_width(look.width(size), trigger_node, &trigger_rect),
+                        level: Level::Root,
+                        seed: seed.take(),
+                    },
+                    config,
+                )?;
+                held.replace(Some(built.keys.clone()));
+                open_list.set(Some(built.list));
+                Ok(built)
+            };
+            let overlay =
+                menu_panel::overlay(build, close, KeysAnswered::ByOpener)?.owned_by(trigger_node);
             Ok(box_item(overlay))
         })?
     };
@@ -353,20 +357,25 @@ pub fn context_menu(props: ContextMenuProps) -> Result<Box<dyn LayoutItem>, Layo
             ),
         }
     });
-    let built = menu_panel::panel(
-        Spec {
-            rows: children,
-            size,
-            on_select,
-            anchoring,
-            width: config.panel_width(size),
-            level: Level::Root,
-            seed: around.is_some(),
-        },
-        config,
-    )?;
-    let keys = built.keys.clone();
-    Ok(box_item(menu_panel::overlay(built, on_close, Some(keys))?))
+    let build = || {
+        menu_panel::panel(
+            Spec {
+                rows: children,
+                size,
+                on_select,
+                anchoring,
+                width: config.panel_width(size),
+                level: Level::Root,
+                seed: around.is_some(),
+            },
+            config,
+        )
+    };
+    Ok(box_item(menu_panel::overlay(
+        build,
+        on_close,
+        KeysAnswered::ByOverlay,
+    )?))
 }
 
 /// Where a context menu was asked for: at a point, as a secondary press asks, or under a box, as the keyboard or a button does.

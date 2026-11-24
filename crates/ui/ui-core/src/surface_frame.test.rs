@@ -176,8 +176,11 @@ fn page_with_modal(modal: &Modal) -> impl FnOnce() -> Result<Box<dyn LayoutItem>
     move || {
         let page = swatch(Color::WHITE, fill())?.on_press(move || behind.set(behind.get() + 1));
         let scrim = swatch(Color::BLACK, fill())?.on_press(move || hits.set(hits.get() + 1));
-        let overlay =
-            Overlay::toggleable(LayoutStyle::new(), vec![boxed(scrim)], move || open.get())?;
+        let overlay = Overlay::toggleable(
+            LayoutStyle::new(),
+            || Ok(vec![boxed(scrim)]),
+            move || open.get(),
+        )?;
         let held: RefCell<Option<DismissRegistration>> = RefCell::new(None);
         effect(move || {
             if open.get() {
@@ -415,7 +418,8 @@ fn an_overlay_inside_a_frame_hears_a_scroll_end_in_the_frames_coordinates() {
                     inner: boxed(swatch(Color::BLACK, fill())?),
                     ended_at,
                 };
-                let overlay = Overlay::toggleable(LayoutStyle::new(), vec![boxed(panel)], || true)?;
+                let overlay =
+                    Overlay::toggleable(LayoutStyle::new(), || Ok(vec![boxed(panel)]), || true)?;
                 Ok(boxed(Container::new(fill(), vec![boxed(overlay)])?))
             })
             .unwrap(),
@@ -578,10 +582,12 @@ fn a_modal_open_inside_a_frame_holds_tab_until_it_closes() {
         move || {
             let dialog = Overlay::toggleable(
                 LayoutStyle::new().flex_row(),
-                vec![
-                    focusable(Color::BLACK, first),
-                    focusable(Color::WHITE, second),
-                ],
+                || {
+                    Ok(vec![
+                        focusable(Color::BLACK, first),
+                        focusable(Color::WHITE, second),
+                    ])
+                },
                 move || open.get(),
             )?;
             Ok(boxed(Container::new(
@@ -971,7 +977,8 @@ fn a_modal_open_from_the_start_covers_its_frame_above_the_page() {
     let canvas = Rc::new(
         NestedCanvas::new(Size::new(1.0, 1.0), || {
             let scrim = swatch(Color::BLACK, fill())?;
-            let modal = Overlay::toggleable(LayoutStyle::new(), vec![boxed(scrim)], || true)?;
+            let modal =
+                Overlay::toggleable(LayoutStyle::new(), || Ok(vec![boxed(scrim)]), || true)?;
             let declared_in = Container::new(
                 LayoutStyle::new().width(40.0).height(20.0),
                 vec![boxed(modal)],
@@ -1367,7 +1374,7 @@ fn a_box_event_reaches_a_frame_inside_an_overlay_of_a_frame() {
     let outer = Rc::new(
         NestedCanvas::new(Size::new(1.0, 1.0), move || {
             let frame = SurfaceFrame::filling(held, LayoutStyle::new().width(80.0).height(40.0))?;
-            let overlay = Overlay::new(LayoutStyle::new(), vec![boxed(frame)])?;
+            let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![boxed(frame)]))?;
             Ok(boxed(Container::new(
                 fill(),
                 vec![boxed(swatch(Color::WHITE, fill())?), boxed(overlay)],

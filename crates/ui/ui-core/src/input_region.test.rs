@@ -725,7 +725,7 @@ fn an_overlay_opened_from_an_inert_subtree_receives_nothing_claims_nothing_and_t
     let button = boxed(LayoutStyle::new().width(80.0).height(40.0), vec![])
         .control(focus::Role::Button)
         .on_press(on_tap);
-    let overlay = Overlay::new(LayoutStyle::new(), vec![Box::new(button)]).unwrap();
+    let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(button)])).unwrap();
     let content = overlay.content_node();
     let pane = boxed(full(), vec![Box::new(overlay)]).inert(move || locked.get());
     let root = Container::new(full(), vec![Box::new(pane)]).unwrap();
@@ -765,7 +765,8 @@ fn a_closed_overlay_claims_nothing_for_the_content_it_keeps_mounted() {
     let open = signal(false);
     let (_, on_tap) = counter();
     let button = boxed(LayoutStyle::new().width(80.0).height(40.0), vec![]).on_press(on_tap);
-    let overlay = Overlay::toggleable(full(), vec![Box::new(button)], move || open.get()).unwrap();
+    let overlay =
+        Overlay::toggleable(full(), || Ok(vec![Box::new(button)]), move || open.get()).unwrap();
     lay_out(&overlay);
 
     assert!(
@@ -976,7 +977,7 @@ fn an_anchored_panel_claims_and_takes_the_pointer_where_it_is_drawn() {
     let button = boxed(LayoutStyle::new().width(80.0).height(40.0), vec![]).on_press(on_tap);
     let overlay = Overlay::anchored_click_through(
         LayoutStyle::new(),
-        vec![Box::new(button)],
+        || Ok(vec![Box::new(button)]),
         trigger,
         crate::overlay::Side::Below,
     )
@@ -1004,7 +1005,7 @@ fn an_anchored_panel_opens_beside_a_trigger_where_a_transform_drew_it() {
     let bubble = boxed(LayoutStyle::new().width(40.0).height(20.0), vec![]).on_press(on_tap);
     let _overlay = Overlay::anchored_click_through(
         LayoutStyle::new(),
-        vec![Box::new(bubble)],
+        || Ok(vec![Box::new(bubble)]),
         trigger_node,
         crate::overlay::Side::Below,
     )

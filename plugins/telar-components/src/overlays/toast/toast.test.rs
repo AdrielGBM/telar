@@ -35,10 +35,11 @@ impl Mounted {
                 )?],
             )?
             .role(Role::Dialog);
-            let layer =
-                telar::Overlay::toggleable(LayoutStyle::new(), children![dialog], move || {
-                    up.get()
-                })?;
+            let layer = telar::Overlay::toggleable(
+                LayoutStyle::new(),
+                || Ok(children![dialog]),
+                move || up.get(),
+            )?;
             Ok(box_item(Container::column(vec![toaster, box_item(layer)])?))
         });
         (mounted, *open.get().expect("the layer was built"))

@@ -1,7 +1,9 @@
-//! [`Children`] and [`use_context`]: the content a caller hands a component as a recipe it builds where it places it, and the context a parent provides to what it builds.
+//! [`Children`], [`use_context`] and [`use_membership`]: the content a caller hands a component as a recipe it builds where it places it, and the contexts a parent provides to what it builds.
 
-use std::any::Any;
+use std::any::{Any, TypeId};
 use std::rc::Rc;
+
+use rustc_hash::FxHashMap;
 
 use geometry_core::BorderRadius;
 use layout_core::{LayoutError, NodeId};
@@ -16,6 +18,8 @@ use crate::layout_item::{Child, LayoutItem, build_owned, make_child};
 /// The difference between the recipe and the list it makes is the whole of what a compound component needs, and it comes from one fact about how a tree is assembled here: a child is an argument, so it is constructed *before* the parent it is passed to. A `Select.Item` that wanted to know which select it belongs to, what is currently chosen, or what to call when it is picked, was asking a question about something that did not exist yet.
 ///
 /// Handed the recipe instead, the parent builds its context first and then runs the recipe inside it, so a child reaches the parent through [`use_context`](crate::use_context) rather than through props threaded down by hand. The recipe is `Fn`, not `FnOnce`, for a second reason that is not theoretical: a dropdown rebuilds its rows every time the panel opens, so the children have to be makeable more than once.
+///
+/// A group whose children claim a place in it, as a toolbar's items do, provides a [`Membership`] with [`build_with_membership`](Self::build_with_membership) instead, which each reads with [`use_membership`].
 ///
 /// The children see whatever is in force where the recipe runs — a [`provide_theme`](crate::provide_theme) scope, a context, anything an owner above provides — exactly as a child written inline there would. That is why a `children` placeholder builds its recipe where it stands rather than once up front.
 ///
@@ -59,6 +63,48 @@ impl Children {
     ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
         within(context, || self.build())
     }
+
+    /// Builds the children as members of a group, with `membership` visible through [`use_membership`] to every one of them and to anything they build in turn, except content drawn apart from where it is declared: see [`Membership`].
+    ///
+    /// Nested like [`build_with`](Self::build_with): a group inside a member of another group of the same type shadows it, while memberships of other types stay in force.
+    pub fn build_with_membership<T: Membership>(
+        &self,
+        membership: T,
+    ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+        within(Memberships::current().with(membership), || self.build())
+    }
+}
+
+/// A context that says which group a box belongs to — a toolbar, a row of joined controls — rather than what it is drawn or run with.
+///
+/// Provided with [`Children::build_with_membership`] and read with [`use_membership`]. It differs from an ordinary context in one place: content drawn apart from where it is declared, an overlay's or a fixed layer's, is built where no membership is in force, so a menu, a popover, a dialog or a tooltip opened from a toolbar button, and a layer declared inside a toolbar, hold controls that are not members of that toolbar, while the theme, the locale and every ordinary context still reach them.
+pub trait Membership: Any + Clone {}
+
+/// Every membership in force, by type. One value rather than a context per type, so an overlay or a fixed layer can leave all of them behind at once without knowing which exist.
+#[derive(Clone, Default)]
+struct Memberships(Rc<FxHashMap<TypeId, Rc<dyn Any>>>);
+
+impl Memberships {
+    fn current() -> Self {
+        services_core::try_inject::<Memberships>().unwrap_or_default()
+    }
+
+    fn with<T: Membership>(self, membership: T) -> Self {
+        let mut held = (*self.0).clone();
+        held.insert(TypeId::of::<T>(), Rc::new(membership));
+        Self(Rc::new(held))
+    }
+
+    fn get<T: Membership>(&self) -> Option<T> {
+        self.0.get(&TypeId::of::<T>())?.downcast_ref::<T>().cloned()
+    }
+}
+
+/// Builds `build` where no [`Membership`] is in force, mounting what it built there, as an overlay's or a fixed layer's content is.
+pub(crate) fn outside_memberships(
+    build: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
+) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+    within(Memberships::default(), build)
 }
 
 /// Runs `build` under a fresh owner that provides `context`, and mounts each child it built under that owner.
@@ -129,6 +175,11 @@ impl Component for InContext {
 /// The read half of [`Children::build_with`]. `None` is the honest answer for a piece used on its own — an item outside any menu — and a compound component's pieces should say so rather than panicking, since the call site that made the mistake is markup, not Rust.
 pub fn use_context<T: Any + Clone + 'static>() -> Option<T> {
     services_core::try_inject::<T>()
+}
+
+/// The group of type `T` the nearest enclosing [`Children::build_with_membership`] made this a member of, or `None` outside any such group and inside an overlay's or a fixed layer's content.
+pub fn use_membership<T: Membership>() -> Option<T> {
+    services_core::with_service::<Memberships, _>(|held| held.get::<T>()).flatten()
 }
 
 #[cfg(test)]

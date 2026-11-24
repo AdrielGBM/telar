@@ -61,7 +61,7 @@ fn page_with_layer(taps: Rc<Cell<u32>>) -> (ScrollPage, NodeId) {
     let bar = bar(taps);
     let bar_node = bar.layout_node();
     let mut page = ScrollPage::new_with(|_| {
-        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![Box::new(bar)])?;
+        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![Box::new(bar)]))?;
         let content = Container::new(
             LayoutStyle::new().flex_column(),
             vec![Box::new(layer), block(LayoutStyle::new().height(2000.0))],
@@ -80,7 +80,8 @@ fn a_layer_built_before_any_root_stands_against_the_surface_from_the_first_frame
     set_surface_size(SURFACE);
     let bar = bar(Rc::default());
     let bar_node = bar.layout_node();
-    let _layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![Box::new(bar)]).unwrap();
+    let _layer =
+        FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![Box::new(bar)])).unwrap();
 
     relayout_if_dirty();
     assert_eq!(
@@ -103,10 +104,9 @@ fn where_it_is_declared_it_takes_no_room_and_adds_no_gap() {
     set_surface_size(SURFACE);
     let after = block(LayoutStyle::new().height(100.0));
     let after_node = after.layout_node();
-    let layer = FixedLayer::new(
-        LayoutStyle::new(),
-        vec![block(LayoutStyle::new().height(48.0))],
-    )
+    let layer = FixedLayer::new(LayoutStyle::new(), || {
+        Ok(vec![block(LayoutStyle::new().height(48.0))])
+    })
     .unwrap();
     let column = Container::new(
         LayoutStyle::new().flex_column().gap(10.0),
@@ -134,10 +134,9 @@ fn a_layer_styled_by_state_still_takes_no_room_where_it_is_declared() {
     let filler = block(LayoutStyle::new().flex_grow(1.0));
     let filler_node = filler.layout_node();
     let padding = reactive_core::signal(16.0f32);
-    let layer = FixedLayer::new(
-        LayoutStyle::new().padding_all(padding.peek()),
-        vec![block(LayoutStyle::new().height(48.0))],
-    )
+    let layer = FixedLayer::new(LayoutStyle::new().padding_all(padding.peek()), || {
+        Ok(vec![block(LayoutStyle::new().height(48.0))])
+    })
     .unwrap()
     .styled_by(move || LayoutStyle::new().padding_all(padding.get()));
     let column = Container::new(
@@ -218,7 +217,7 @@ fn its_focusables_keep_their_place_in_the_tab_order_and_do_not_trap_it() {
     };
     let inside = control();
     let inside_id = inside.focus_id();
-    let layer = FixedLayer::new(LayoutStyle::new(), vec![Box::new(inside)]).unwrap();
+    let layer = FixedLayer::new(LayoutStyle::new(), || Ok(vec![Box::new(inside)])).unwrap();
     let (before, after) = (control(), control());
     let (before_id, after_id) = (before.focus_id(), after.focus_id());
     let _page = Container::new(
@@ -261,7 +260,7 @@ fn it_is_drawn_over_the_sticky_boxes_the_page_declares_after_it() {
     let stage = block(LayoutStyle::new().sticky().inset_top(0.0).height(600.0));
     let stage_node = stage.layout_node();
     let mut page = ScrollPage::new_with(|_| {
-        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![Box::new(bar)])?;
+        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![Box::new(bar)]))?;
         let content = Container::new(
             LayoutStyle::new().flex_column(),
             vec![
@@ -287,7 +286,8 @@ fn a_box_hiding_where_the_layer_was_declared_hides_the_layer() {
     set_surface_size(SURFACE);
     let bar = bar(Rc::default());
     let bar_node = bar.layout_node();
-    let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![Box::new(bar)]).unwrap();
+    let layer =
+        FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![Box::new(bar)])).unwrap();
     let section = Container::new(LayoutStyle::new().flex_column(), vec![Box::new(layer)]).unwrap();
     let section_node = section.layout_node();
     let root = SegmentRoot::mount(section);
@@ -327,7 +327,7 @@ fn a_switch_in_a_layer_is_reached_by_tab_and_flipped_by_the_keyboard() {
     .control(focus::Role::Switch)
     .toggled(move || on.get())
     .on_press(move || on.set(!on.peek()));
-    let mut layer = FixedLayer::new(LayoutStyle::new(), vec![Box::new(switch)]).unwrap();
+    let mut layer = FixedLayer::new(LayoutStyle::new(), || Ok(vec![Box::new(switch)])).unwrap();
     let above = focus::next_id();
     relayout_if_dirty();
 
@@ -387,7 +387,7 @@ fn a_box_in_a_layer_scaled_from_its_start_takes_the_pointer_where_it_is_drawn() 
             LayoutStyle::new()
                 .flex_column()
                 .align_items(layout_core::AlignItems::START),
-            vec![Box::new(badge)],
+            || Ok(vec![Box::new(badge)]),
         )?;
         let content = Container::new(
             LayoutStyle::new().flex_column(),
@@ -449,7 +449,8 @@ fn a_box_in_a_layer_stops_being_hovered_once_the_pointer_moves_off_the_layer() {
         let hovered = hovered.clone();
         move |now| hovered.set(now)
     });
-    let _layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![Box::new(bar)]).unwrap();
+    let _layer =
+        FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![Box::new(bar)])).unwrap();
     relayout_if_dirty();
 
     dispatch_overlays(&moved(400.0, 20.0));
@@ -470,7 +471,8 @@ fn dropping_the_layer_leaves_its_root_for_the_node_that_holds_it() {
     let baseline = crate::context::live_node_count();
     let bar = bar(Rc::default());
     let bar_node = bar.layout_node();
-    let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![Box::new(bar)]).unwrap();
+    let layer =
+        FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![Box::new(bar)])).unwrap();
     let place = layer.layout_node();
     relayout_if_dirty();
 
@@ -483,4 +485,39 @@ fn dropping_the_layer_leaves_its_root_for_the_node_that_holds_it() {
     crate::context::remove_node(place);
     assert!(track_layout(bar_node).is_none(), "freed with its place");
     assert_eq!(crate::context::live_node_count(), baseline);
+}
+
+#[derive(Clone)]
+struct Row(&'static str);
+
+impl crate::Membership for Row {}
+
+#[derive(Clone)]
+struct Locale(&'static str);
+
+#[test]
+fn a_layer_declared_inside_a_group_holds_no_member_of_it_while_an_ordinary_context_reaches_it() {
+    reset_layout_runtime();
+    let seen = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let layers = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let members = {
+        let (seen, layers) = (seen.clone(), layers.clone());
+        crate::Children::new(move || {
+            let seen = seen.clone();
+            let layer = FixedLayer::new(LayoutStyle::new(), move || {
+                seen.borrow_mut().push((
+                    crate::use_membership::<Row>().map(|row| row.0),
+                    crate::use_context::<Locale>().map(|locale| locale.0),
+                ));
+                Ok(vec![block(LayoutStyle::new())])
+            })?;
+            layers.borrow_mut().push(layer);
+            Ok(vec![])
+        })
+    };
+    let group = crate::Children::new(move || members.build_with_membership(Row("toolbar")));
+
+    group.build_with(Locale("en")).unwrap();
+
+    assert_eq!(*seen.borrow(), vec![(None, Some("en"))]);
 }

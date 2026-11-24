@@ -133,10 +133,9 @@ fn a_picture_needs_a_name_or_to_be_hidden() {
         )?
         .control(Role::Button)
         .on_press(|| {});
-        let dialog = crate::Overlay::new(
-            LayoutStyle::new().flex_column(),
-            vec![button(Some("Close"), 48.0, 48.0)],
-        )?;
+        let dialog = crate::Overlay::new(LayoutStyle::new().flex_column(), || {
+            Ok(vec![button(Some("Close"), 48.0, 48.0)])
+        })?;
         column(vec![box_item(control), box_item(dialog)])
     }
     assert_eq!(found(&report(bare), Rule::UnnamedPicture), 1);
@@ -349,7 +348,7 @@ fn layered(inside_top: f32) -> Built {
             .flex_column()
             .padding_top(inside_top)
             .padding_left(crate::preview::host::PAGE_PADDING),
-        vec![button(Some("Inside"), 40.0, 40.0)],
+        || Ok(vec![button(Some("Inside"), 40.0, 40.0)]),
     )?;
     Ok(box_item(Container::new(
         LayoutStyle::new().flex_column().gap(80.0),

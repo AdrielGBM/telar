@@ -74,19 +74,21 @@ pub fn fixed_layer(props: FixedLayerProps) -> Result<Box<dyn LayoutItem>, Layout
                                         let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                         if shown.get() {
                                             let __layer_0 = {
-                                                let __row_0 = {
-                                                    let __text_2 = {
-                                                        Text::declaring(
-                                                            || "Fixed over the surface".to_string(),
-                                                            LayoutStyle::new(),
-                                                            { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
-                                                        )?
+                                                FixedLayer::new(LayoutStyle::new().flex_column().justify_content(JustifyContent::END).align_items(AlignItems::CENTER).padding_all(24.0), || {
+                                                    let __row_0 = {
+                                                        let __text_2 = {
+                                                            Text::declaring(
+                                                                || "Fixed over the surface".to_string(),
+                                                                LayoutStyle::new(),
+                                                                { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
+                                                            )?
+                                                        };
+                                                        let __node_5 = button(ButtonProps::props().label("Tap").on_press({ let taps = taps.clone(); move || taps.update(|n| *n += 1) }).build())?;
+                                                        StyledContainer::new(LayoutStyle::new().flex_row().gap(12.0).padding_horizontal(16.0).padding_vertical(10.0).align_items(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_2, __node_5])?.role(::telar::Role::Section)
                                                     };
-                                                    let __node_5 = button(ButtonProps::props().label("Tap").on_press({ let taps = taps.clone(); move || taps.update(|n| *n += 1) }).build())?;
-                                                    StyledContainer::new(LayoutStyle::new().flex_row().gap(12.0).padding_horizontal(16.0).padding_vertical(10.0).align_items(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_2, __node_5])?.role(::telar::Role::Section)
-                                                };
-                                                let __row_0 = __row_0.a11y_label(|| "Fixed bar");
-                                                FixedLayer::new(LayoutStyle::new().flex_column().justify_content(JustifyContent::END).align_items(AlignItems::CENTER).padding_all(24.0), children![__row_0])?
+                                                    let __row_0 = __row_0.a11y_label(|| "Fixed bar");
+                                                    Ok(children![__row_0])
+                                                })?
                                             };
                                             __children.push(box_item(__layer_0));
                                         }

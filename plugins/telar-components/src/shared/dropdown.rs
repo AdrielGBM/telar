@@ -340,34 +340,36 @@ pub(crate) fn dropdown(props: Dropdown) -> Result<Box<dyn LayoutItem>, LayoutErr
 
     let remembering = handback.clone();
     let holder = while_open(open, move || {
-        // The registry is cleared first: this builder runs again on every open, and rows left over from the last would leave the keyboard walking positions that no longer exist.
-        list.begin();
-        let row_items = rows.build_with(list.clone())?;
-        let width = panel_width(geometry(size).width, trigger_node, &trigger_rect);
-        let row_column = Container::column(row_items)?;
-        let cursor = {
-            let list = list.clone();
-            Rc::new(move || highlighted.get().and_then(|i| list.node_of(i)))
-        };
-        let placed = popup::Popup {
-            anchoring: below(trigger_node, trigger_rect, memo(move || offset(size))),
-            width: popup::Width::Exactly(width),
-            padding: shared::panel_pad(size),
-            cursor,
-            keyboard: popup::Keyboard::Stays,
-        };
-        let opened = popup::popup(placed, box_item(row_column), |_r| panel_rect_style())?;
-        let (panel, opened_list) = (opened.panel, opened.list);
-        open_list.set(Some(opened_list));
-        // A transparent full-viewport backdrop inside a blocking overlay: stops hover and clicks bleeding through to the page behind, and dismisses when a click lands outside the panel.
-        let backdrop = StyledContainer::new(
-            LayoutStyle::column().flex_grow(1.0),
-            |_r| RectStyle::default(),
-            children![panel],
-        )?;
-        let backdrop = shared::dismissed_by_press(backdrop, move || open.set(false));
-        let overlay =
-            Overlay::new(LayoutStyle::column(), children![backdrop])?.owned_by(trigger_node);
+        let overlay = Overlay::new(LayoutStyle::column(), || {
+            // The registry is cleared first: this builder runs again on every open, and rows left over from the last would leave the keyboard walking positions that no longer exist.
+            list.begin();
+            let row_items = rows.build_with(list.clone())?;
+            let width = panel_width(geometry(size).width, trigger_node, &trigger_rect);
+            let row_column = Container::column(row_items)?;
+            let cursor = {
+                let list = list.clone();
+                Rc::new(move || highlighted.get().and_then(|i| list.node_of(i)))
+            };
+            let placed = popup::Popup {
+                anchoring: below(trigger_node, trigger_rect, memo(move || offset(size))),
+                width: popup::Width::Exactly(width),
+                padding: shared::panel_pad(size),
+                cursor,
+                keyboard: popup::Keyboard::Stays,
+            };
+            let opened = popup::popup(placed, box_item(row_column), |_r| panel_rect_style())?;
+            let (panel, opened_list) = (opened.panel, opened.list);
+            open_list.set(Some(opened_list));
+            // A transparent full-viewport backdrop inside a blocking overlay: stops hover and clicks bleeding through to the page behind, and dismisses when a click lands outside the panel.
+            let backdrop = StyledContainer::new(
+                LayoutStyle::column().flex_grow(1.0),
+                |_r| RectStyle::default(),
+                children![panel],
+            )?;
+            let backdrop = shared::dismissed_by_press(backdrop, move || open.set(false));
+            Ok(children![backdrop])
+        })?
+        .owned_by(trigger_node);
         remembering.remember(overlay.content_node());
         Ok(box_item(overlay))
     })?;

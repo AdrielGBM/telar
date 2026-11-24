@@ -209,7 +209,7 @@ fn the_tab_order_is_the_documents_and_not_the_frames() {
     crate::context::set_surface_size(geometry_core::Size::new(400.0, 800.0));
     let inside = control(30.0);
     let (inside_id, inside_node) = (inside.focus_id(), inside.layout_node());
-    let layer = crate::FixedLayer::new(LayoutStyle::new(), vec![box_item(inside)]).unwrap();
+    let layer = crate::FixedLayer::new(LayoutStyle::new(), || Ok(vec![box_item(inside)])).unwrap();
     let (before, after) = (control(30.0), control(30.0));
     let (before_id, after_id) = (before.focus_id(), after.focus_id());
     let (before_node, after_node) = (before.layout_node(), after.layout_node());

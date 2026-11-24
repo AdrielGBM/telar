@@ -123,7 +123,7 @@ fn a_child_that_panics_mid_build_leaves_its_siblings_and_no_registrations() {
                     inner: Container::new(LayoutStyle::new(), vec![])?,
                     dropped,
                 };
-                let overlay = Overlay::new(LayoutStyle::new(), vec![box_item(content)])?;
+                let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![box_item(content)]))?;
                 built
                     .borrow_mut()
                     .extend([button.layout_node(), overlay.content_node()]);

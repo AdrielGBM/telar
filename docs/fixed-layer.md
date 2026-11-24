@@ -20,8 +20,11 @@ col width:100%
 ```
 
 ```rust
-let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![box_item(bar)])?;
+let layer = FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![box_item(bar()?)]))?;
 ```
+
+The content is a builder the layer runs once, where no membership is in force, as an overlay's is: a control in a
+layer declared inside a toolbar is drawn over the page rather than in the toolbar, so it is not one of its items.
 
 ## How it is laid out
 

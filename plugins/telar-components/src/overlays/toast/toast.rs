@@ -374,24 +374,25 @@ pub fn toaster(props: ToasterProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
         }
         shown
     };
-    let stack_box = move || LayoutStyle::column().gap(shared::gap_md(size));
-    let stack = ReactiveList::with_style(stack_box(), shown, |entry: &Posted| entry.id, {
-        let held = held.clone();
-        move |entry| notice(size, queue, entry, width, &style, &held)
-    })?;
-    style_follows(stack.layout_node(), stack_box);
-    let region_box = move || LayoutStyle::column().width(width.get());
-    let region = StyledContainer::new(region_box(), |_r| RectStyle::default(), children![stack])?
-        .styled_by(region_box)
-        .on_hover({
+    let content = move || {
+        let stack_box = move || LayoutStyle::column().gap(shared::gap_md(size));
+        let stack = ReactiveList::with_style(stack_box(), shown, |entry: &Posted| entry.id, {
             let held = held.clone();
-            move |inside| held.pointer(inside)
-        })
-        .role(Role::Status)
-        .a11y_label(move || match &label {
-            Some(label) => label.get(),
-            None => strings::text(strings::NOTIFICATIONS),
-        });
+            move |entry| notice(size, queue, entry, width, &style, &held)
+        })?;
+        style_follows(stack.layout_node(), stack_box);
+        let region_box = move || LayoutStyle::column().width(width.get());
+        let region =
+            StyledContainer::new(region_box(), |_r| RectStyle::default(), children![stack])?
+                .styled_by(region_box)
+                .on_hover(move |inside| held.pointer(inside))
+                .role(Role::Status)
+                .a11y_label(move || match &label {
+                    Some(label) => label.get(),
+                    None => strings::text(strings::NOTIFICATIONS),
+                });
+        Ok(children![region])
+    };
 
     let layer_box = move || {
         LayoutStyle::column()
@@ -403,7 +404,7 @@ pub fn toaster(props: ToasterProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
             })
             .padding_all(shared::gap_xl(size))
     };
-    let layer = FixedLayer::new(layer_box(), children![region])?.styled_by(layer_box);
+    let layer = FixedLayer::new(layer_box(), content)?.styled_by(layer_box);
     Ok(box_item(layer))
 }
 

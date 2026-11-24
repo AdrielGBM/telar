@@ -29,7 +29,11 @@ pub(crate) fn drag_label<P: Clone + 'static>(
                     vec![],
                 )?));
             }
-            chip(&session)
+            let session = session.clone();
+            Ok(box_item(Overlay::click_through(
+                LayoutStyle::new(),
+                move || Ok(vec![chip(&session)?]),
+            )?))
         },
         0.0,
     )?;
@@ -80,8 +84,5 @@ fn chip<P: Clone + 'static>(session: &DragSession<P>) -> Result<Box<dyn LayoutIt
         let past = shared::gap_lg(size);
         Some(Transform::translate(x + past - laid.x, y + past - laid.y))
     });
-    Ok(box_item(Overlay::click_through(
-        LayoutStyle::new(),
-        children![chip],
-    )?))
+    Ok(box_item(chip))
 }

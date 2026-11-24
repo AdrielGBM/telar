@@ -922,7 +922,7 @@ mod from_a_screen {
             ],
         )
         .expect("the bar builds");
-        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![box_item(bar)])
+        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![box_item(bar)]))
             .expect("a layer");
         let section = |name: &'static str| {
             box_item(

@@ -117,10 +117,9 @@ fn page_under_bars() -> Built {
         let gap = Canvas::new(LayoutStyle::new().width(0.0).flex_grow(1.0), |_| {
             RenderNode::Empty
         })?;
-        let layer = FixedLayer::new(
-            LayoutStyle::new().flex_column(),
-            vec![box_item(top), box_item(gap), box_item(block(40.0))],
-        )?;
+        let layer = FixedLayer::new(LayoutStyle::new().flex_column(), || {
+            Ok(vec![box_item(top), box_item(gap), box_item(block(40.0))])
+        })?;
         let target = block(100.0).page_anchor(|| "target");
         built.set(Some((bar, target.layout_node())));
         let content = Container::new(

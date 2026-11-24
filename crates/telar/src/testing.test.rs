@@ -20,8 +20,9 @@ fn page_under_a_bar(hovered: &Rc<Cell<bool>>) -> Scoped<ComponentList> {
             let page = plain(LayoutStyle::new().width(200.0).height(200.0), vec![])
                 .on_hover(move |now| hovered.set(now));
             let bar = plain(LayoutStyle::new().width(200.0).height(40.0), vec![]);
-            let layer = FixedLayer::new(LayoutStyle::new().flex_column(), vec![box_item(bar)])
-                .expect("a layer builds");
+            let layer =
+                FixedLayer::new(LayoutStyle::new().flex_column(), || Ok(vec![box_item(bar)]))
+                    .expect("a layer builds");
             plain(
                 LayoutStyle::new().flex_column().width(200.0).height(200.0),
                 vec![box_item(page), box_item(layer)],

@@ -222,7 +222,7 @@ fn overlay_visual_png() {
             .flex_column()
             .align_items(AlignItems::CENTER)
             .justify_content(JustifyContent::CENTER),
-        vec![box_item(dialog)],
+        || Ok(vec![box_item(dialog)]),
     )
     .unwrap();
     ui_core::relayout_if_dirty();

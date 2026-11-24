@@ -549,7 +549,7 @@ impl ViewGen<'_> {
         self.emit_hoisted(el, "layer", "FixedLayer")
     }
 
-    /// A container whose content is laid out against the surface rather than where it is declared: `ty::new(style, children)`.
+    /// A container whose content is laid out against the surface rather than where it is declared: `ty::new(style, || Ok(children))`, its children collected inside the builder it runs, so they are built where no membership is in force.
     fn emit_hoisted(&mut self, el: &Element, tag: &str, ty: &str) -> ChildEmit {
         let var = self.next_variable_name(tag);
         let pad = self.indent_str();
@@ -563,16 +563,20 @@ impl ViewGen<'_> {
         };
         self.indent += 1;
         let inner_pad = self.indent_str();
+        self.indent += 1;
+        let build_pad = self.indent_str();
         let child_emits: Vec<ChildEmit> = self.with_child_sink(mode, |g| {
             el.children.iter().map(|child| g.emit_node(child)).collect()
         });
-        self.indent -= 1;
+        self.indent -= 2;
 
         let mut code = String::new();
         let _ = writeln!(code, "{pad}let {var} = {{");
+        let _ = writeln!(code, "{inner_pad}{ty}::new({style}, || {{");
         let children =
-            self.emit_children_collection(&mut code, &child_emits, &inner_pad, mode, &[]);
-        let _ = writeln!(code, "{inner_pad}{ty}::new({style}, {children})?");
+            self.emit_children_collection(&mut code, &child_emits, &build_pad, mode, &[]);
+        let _ = writeln!(code, "{build_pad}Ok({children})");
+        let _ = writeln!(code, "{inner_pad}}})?");
         let _ = write!(code, "{pad}}};");
         ChildEmit::Simple { name: var, code }
     }

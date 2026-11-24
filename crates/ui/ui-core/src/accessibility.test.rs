@@ -1182,9 +1182,11 @@ fn a_modal_layer_that_is_up_keeps_a_reader_inside_it() {
     .unwrap()
     .role(Role::Dialog)
     .a11y_label(|| "Terms");
-    let layer = Overlay::toggleable(LayoutStyle::new(), vec![box_item(dialog)], move || {
-        open.get()
-    })
+    let layer = Overlay::toggleable(
+        LayoutStyle::new(),
+        || Ok(vec![box_item(dialog)]),
+        move || open.get(),
+    )
     .unwrap()
     .owned_by(opener_node);
     let page = Container::new(
@@ -1257,7 +1259,7 @@ fn a_live_region_behind_a_modal_layer_is_still_read() {
         )
         .unwrap()
         .role(Role::Dialog);
-        let layer = Overlay::new(LayoutStyle::new(), vec![box_item(dialog)]).unwrap();
+        let layer = Overlay::new(LayoutStyle::new(), || Ok(vec![box_item(dialog)])).unwrap();
         let page = Container::new(
             LayoutStyle::new().flex_column(),
             vec![words("Background notes"), box_item(region), box_item(layer)],
@@ -1827,7 +1829,7 @@ fn a_menu_in_a_modal_layer_holds_its_items() {
     )
     .unwrap()
     .control(Role::Menu);
-    let layer = Overlay::toggleable(LayoutStyle::new(), vec![box_item(menu)], || true)
+    let layer = Overlay::toggleable(LayoutStyle::new(), || Ok(vec![box_item(menu)]), || true)
         .unwrap()
         .owned_by(opener_node);
     let page = Container::new(

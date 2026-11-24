@@ -24,7 +24,7 @@ fn a_modal_that_is_up_holds_tab_inside_itself() {
     .unwrap()
     .on_focus(|_| {});
     let _overlay =
-        Overlay::toggleable(LayoutStyle::new(), vec![Box::new(inside)], || true).unwrap();
+        Overlay::toggleable(LayoutStyle::new(), || Ok(vec![Box::new(inside)]), || true).unwrap();
     let above = focus::next_id();
 
     focus::request(behind);
@@ -54,9 +54,11 @@ fn a_hidden_overlay_does_not_take_the_keyboard() {
     )
     .unwrap()
     .on_key(move |_| counted.set(counted.get() + 1));
-    let mut overlay = Overlay::toggleable(LayoutStyle::new(), vec![Box::new(field)], move || {
-        flag.get()
-    })
+    let mut overlay = Overlay::toggleable(
+        LayoutStyle::new(),
+        || Ok(vec![Box::new(field)]),
+        move || flag.get(),
+    )
     .unwrap();
 
     let press = Event::KeyPressed {
@@ -101,7 +103,7 @@ fn tab_does_not_walk_into_an_overlay_that_is_not_showing() {
     .unwrap()
     .on_focus(|_| {});
     let _overlay =
-        Overlay::toggleable(LayoutStyle::new(), vec![Box::new(field)], || false).unwrap();
+        Overlay::toggleable(LayoutStyle::new(), || Ok(vec![Box::new(field)]), || false).unwrap();
     let above = focus::next_id();
 
     focus::request(base);
@@ -401,7 +403,7 @@ fn overlay_receives_tap_and_blocks_background() {
             let s = overlay_clicked;
             move || s.set(true)
         });
-    let overlay = Overlay::new(LayoutStyle::new(), vec![Box::new(scrim)]).unwrap();
+    let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(scrim)])).unwrap();
     let root = Container::new(
         LayoutStyle::new().flex_column().width(400.0).height(400.0),
         vec![Box::new(bg), Box::new(overlay)],
@@ -461,7 +463,7 @@ fn portaled_overlay_blocks_background() {
             let s = overlay_clicked;
             move || s.set(true)
         });
-    let _overlay = Overlay::new(LayoutStyle::new(), vec![Box::new(scrim)]).unwrap();
+    let _overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(scrim)])).unwrap();
     relayout_if_dirty();
 
     route(&mut tree, &press(200.0, 200.0));
@@ -492,7 +494,7 @@ fn click_through_overlay_lets_background_tap_through() {
         });
     let overlay = Overlay::build(
         LayoutStyle::new(),
-        vec![Box::new(panel)],
+        || Ok(vec![Box::new(panel)]),
         false,
         None,
         Rc::new(|| true),
@@ -560,7 +562,7 @@ fn anchored_content_tracks_trigger() {
     let panel = Container::new(LayoutStyle::new().width(120.0).height(60.0), vec![]).unwrap();
     let overlay = Overlay::build(
         LayoutStyle::new(),
-        vec![Box::new(panel)],
+        || Ok(vec![Box::new(panel)]),
         true,
         Some(Anchor {
             trigger: node,
@@ -620,7 +622,8 @@ fn a_modal_open_from_the_start_covers_the_window_above_the_tree() {
             .height(layout_core::SizeDimension::Percent(1.0))
     };
     let scrim = swatch(Color::BLACK, fill());
-    let modal = Overlay::toggleable(LayoutStyle::new(), vec![Box::new(scrim)], || true).unwrap();
+    let modal =
+        Overlay::toggleable(LayoutStyle::new(), || Ok(vec![Box::new(scrim)]), || true).unwrap();
     let declared_in = Container::new(
         LayoutStyle::new().width(120.0).height(60.0),
         vec![Box::new(modal)],
@@ -671,7 +674,7 @@ fn dropping_a_portaled_overlay_leaves_its_content_for_the_placeholder_that_holds
     )
     .unwrap();
     let baseline = live_node_count();
-    let overlay = Overlay::new(LayoutStyle::new(), vec![]).unwrap();
+    let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![])).unwrap();
     let content = overlay.content_node();
     let placeholder = overlay.layout_node();
     assert_ne!(content, placeholder, "the content is portaled");
@@ -708,7 +711,7 @@ fn disposing_its_owner_takes_a_portaled_overlays_content_off_a_host_that_outlive
     .unwrap();
     let scope = reactive_core::owner_scope();
     let panel = Container::new(LayoutStyle::new().width(50.0).height(20.0), vec![]).unwrap();
-    let overlay = Overlay::new(LayoutStyle::new(), vec![Box::new(panel)]).unwrap();
+    let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(panel)])).unwrap();
     let content = overlay.content_node();
     let tree = ComponentList::new(
         Container::new(LayoutStyle::new().flex_column(), vec![Box::new(overlay)]).unwrap(),
@@ -750,7 +753,7 @@ fn a_box_hiding_where_the_overlay_was_declared_hides_the_overlay() {
     )
     .unwrap();
     let panel_node = panel.layout_node();
-    let overlay = Overlay::new(LayoutStyle::new(), vec![Box::new(panel)]).unwrap();
+    let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(panel)])).unwrap();
     let section =
         Container::new(LayoutStyle::new().flex_column(), vec![Box::new(overlay)]).unwrap();
     let section_node = section.layout_node();
@@ -794,12 +797,14 @@ fn a_modal_overlay_marks_its_boxes_and_names_what_opened_it() {
     let (first, second, tip) = (boxed(), boxed(), boxed());
     let (first_node, second_node, tip_node) =
         (first.layout_node(), second.layout_node(), tip.layout_node());
-    let menu = Overlay::new(LayoutStyle::new(), vec![Box::new(first), Box::new(second)])
-        .unwrap()
-        .owned_by(trigger_node);
+    let menu = Overlay::new(LayoutStyle::new(), || {
+        Ok(vec![Box::new(first), Box::new(second)])
+    })
+    .unwrap()
+    .owned_by(trigger_node);
     let tooltip = Overlay::anchored_click_through(
         LayoutStyle::new(),
-        vec![Box::new(tip)],
+        || Ok(vec![Box::new(tip)]),
         trigger_node,
         Side::Below,
     )
@@ -865,7 +870,7 @@ fn an_anchored_overlay_whose_content_answers_the_pointer_can_close() {
             let content = boxed().on_hover(move |over| hovered.set(over));
             Ok(box_item(Overlay::anchored_click_through(
                 LayoutStyle::new(),
-                vec![Box::new(content)],
+                || Ok(vec![Box::new(content)]),
                 trigger_node,
                 Side::Below,
             )?))
@@ -889,4 +894,54 @@ fn an_anchored_overlay_whose_content_answers_the_pointer_can_close() {
 
     showing.set(false);
     let _ = tree.commands();
+}
+
+#[derive(Clone)]
+struct Row(&'static str);
+
+impl crate::Membership for Row {}
+
+#[derive(Clone)]
+struct Locale(&'static str);
+
+/// What one box could read while it was built: the group it is a member of, and an ordinary context.
+type Seen = (Option<&'static str>, Option<&'static str>);
+
+fn reading(seen: &Rc<RefCell<Vec<Seen>>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    seen.borrow_mut().push((
+        crate::use_membership::<Row>().map(|row| row.0),
+        crate::use_context::<Locale>().map(|locale| locale.0),
+    ));
+    Ok(crate::layout_item::box_item(crate::Container::new(
+        LayoutStyle::new(),
+        vec![],
+    )?))
+}
+
+#[test]
+fn a_membership_reaches_a_member_but_not_the_overlay_it_opens_while_an_ordinary_context_reaches_both()
+ {
+    reset_layout_runtime();
+    let member = Rc::new(RefCell::new(Vec::new()));
+    let opened = Rc::new(RefCell::new(Vec::new()));
+    let overlays = Rc::new(RefCell::new(Vec::new()));
+    let members = {
+        let (member, opened, overlays) = (member.clone(), opened.clone(), overlays.clone());
+        crate::Children::new(move || {
+            let built = reading(&member)?;
+            let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![reading(&opened)?]))?;
+            overlays.borrow_mut().push(overlay);
+            Ok(vec![built])
+        })
+    };
+    let group = crate::Children::new(move || members.build_with_membership(Row("toolbar")));
+
+    group.build_with(Locale("en")).unwrap();
+
+    assert_eq!(*member.borrow(), vec![(Some("toolbar"), Some("en"))]);
+    assert_eq!(
+        *opened.borrow(),
+        vec![(None, Some("en"))],
+        "the overlay's content is no member of the group its opener is in"
+    );
 }

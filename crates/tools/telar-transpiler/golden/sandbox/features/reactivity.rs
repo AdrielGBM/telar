@@ -627,28 +627,30 @@ move || vec![show.get()]
                             let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                             if show_modal.get() {
                                 let __overlay_0 = {
-                                    let __sbox_9 = {
-                                        let __sbox_10 = {
-                                            let __text_14 = {
-                                                Text::declaring(
-                                                    || "I'm rendered in an overlay".to_string(),
-                                                    LayoutStyle::new(),
-                                                    { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(18.0).with_color(theme.get().ink) },
-                                                )?
+                                    Overlay::new(LayoutStyle::new().flex_column(), || {
+                                        let __sbox_9 = {
+                                            let __sbox_10 = {
+                                                let __text_14 = {
+                                                    Text::declaring(
+                                                        || "I'm rendered in an overlay".to_string(),
+                                                        LayoutStyle::new(),
+                                                        { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(18.0).with_color(theme.get().ink) },
+                                                    )?
+                                                };
+                                                let __text_15 = {
+                                                    Text::declaring(
+                                                        || "Above the page and outside any clip. Click the dim area to dismiss.".to_string(),
+                                                        LayoutStyle::new(),
+                                                        { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
+                                                    )?
+                                                };
+                                                let __node_43 = button(ButtonProps::props().label("Close").variant(::telar::kw::outline).on_press({ let show_modal = show_modal.clone(); move || show_modal.set(false) }).build())?;
+                                                StyledContainer::new(LayoutStyle::new().flex_column().padding_all(24.0).gap(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_14, __text_15, __node_43])?.on_press(move || ())
                                             };
-                                            let __text_15 = {
-                                                Text::declaring(
-                                                    || "Above the page and outside any clip. Click the dim area to dismiss.".to_string(),
-                                                    LayoutStyle::new(),
-                                                    { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
-                                                )?
-                                            };
-                                            let __node_43 = button(ButtonProps::props().label("Close").variant(::telar::kw::outline).on_press({ let show_modal = show_modal.clone(); move || show_modal.set(false) }).build())?;
-                                            StyledContainer::new(LayoutStyle::new().flex_column().padding_all(24.0).gap(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_14, __text_15, __node_43])?.on_press(move || ())
+                                            StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), move |_| RectStyle::default().with_fill(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 128.0 / 255.0)).with_radius(BorderRadius::zero()), children![__sbox_10])?.on_press({ let show_modal = show_modal.clone(); move || show_modal.set(false) })
                                         };
-                                        StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), move |_| RectStyle::default().with_fill(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 128.0 / 255.0)).with_radius(BorderRadius::zero()), children![__sbox_10])?.on_press({ let show_modal = show_modal.clone(); move || show_modal.set(false) })
-                                    };
-                                    Overlay::new(LayoutStyle::new().flex_column(), children![__sbox_9])?
+                                        Ok(children![__sbox_9])
+                                    })?
                                 };
                                 __children.push(box_item(__overlay_0));
                             }

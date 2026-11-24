@@ -323,26 +323,28 @@ fn build_bubble(
             .padding_horizontal(tokens.pad_x(size))
             .padding_vertical(tokens.pad_y(size))
     };
-    let ink = color.clone();
-    let chip = StyledContainer::new(
-        bubble(),
-        move |_r| {
-            amend_surface(
-                RectStyle::default()
-                    .with_fill(bubble_fill(&color))
-                    .with_radius(BorderRadius::all(TooltipTokens::current().radius())),
-                &style,
-            )
-        },
-        content.rows(size, ink)?,
-    )?
-    .styled_by(bubble);
-    pointer.bubble.set(Some(chip.layout_node()));
-    let chip = chip.on_hover(move |over| pointer.over_bubble(over));
     // A flex row, for the chip to hug: a `LayoutStyle::new()` is a CSS block, and a block child fills its containing block whatever `align_items` says — so every bubble came out at its 240px cap. Click-through, because a tooltip must not eat clicks on the page it is describing.
     let overlay = Overlay::anchored_click_through(
         LayoutStyle::row().align_items(AlignItems::START),
-        children![chip],
+        || {
+            let ink = color.clone();
+            let chip = StyledContainer::new(
+                bubble(),
+                move |_r| {
+                    amend_surface(
+                        RectStyle::default()
+                            .with_fill(bubble_fill(&color))
+                            .with_radius(BorderRadius::all(TooltipTokens::current().radius())),
+                        &style,
+                    )
+                },
+                content.rows(size, ink)?,
+            )?
+            .styled_by(bubble);
+            pointer.bubble.set(Some(chip.layout_node()));
+            let chip = chip.on_hover(move |over| pointer.over_bubble(over));
+            Ok(children![chip])
+        },
         trigger_node,
         side,
     )?;

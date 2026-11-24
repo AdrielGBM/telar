@@ -325,6 +325,8 @@ impl OverlaySink for OverlaySinkImpl {
 ///
 /// The content is a separate layout node **attached to the layout root** (the overlay host), not to the widget's DOM parent — so a portal declared deep in the tree (e.g. inside a reactive `if`) still covers the whole window instead of collapsing to its parent's box. The widget hands its DOM parent only an empty placeholder, which takes no room in the flow, so it never affects sibling layout. A portal open before its surface has been laid out — built open, with its tree — waits for the host and is attached on the first layout pass.
 ///
+/// Every constructor takes the content as a builder the overlay runs once, where no [`Membership`](crate::Membership) is in force: a menu opened from a toolbar button holds items that are not members of that toolbar, while the theme and every ordinary context reach them as they would inline.
+///
 /// Positioned pointer events reach the content with priority via a thread-local overlay registry (see `ui_tree::overlay_dispatch`): a click on the overlay is routed here before the main tree walk and does not fall through to the content behind it, so a scrim that fills the viewport reads as a modal.
 ///
 /// Variants (all portal the same way, they differ in how they route clicks and where the content sits):
@@ -353,32 +355,32 @@ impl Overlay {
     /// A modal portal: the content fills the viewport and blocks every click behind it.
     pub fn new(
         layout_style: LayoutStyle,
-        children: Vec<Box<dyn LayoutItem>>,
+        content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, children, true, None, Rc::new(|| true))
+        Self::build(layout_style, content, true, None, Rc::new(|| true))
     }
 
-    /// A modal portal that is kept mounted and shown/hidden by `visible` (read each frame). Unlike disposing and rebuilding the overlay on every open, this preserves its content across close/reopen — needed for a dialog whose body arrives as a pre-built slot (which cannot be rebuilt once consumed). Hidden, it draws nothing and blocks nothing.
+    /// A modal portal that is kept mounted and shown/hidden by `visible` (read each frame). Its content is built once and kept across close and reopen rather than built again on every open, so a dialog's body keeps its state — a half-filled field, a scroll offset — between one opening and the next. Hidden, it draws nothing and blocks nothing.
     pub fn toggleable(
         layout_style: LayoutStyle,
-        children: Vec<Box<dyn LayoutItem>>,
+        content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
         visible: impl Fn() -> bool + 'static,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, children, true, None, Rc::new(visible))
+        Self::build(layout_style, content, true, None, Rc::new(visible))
     }
 
     /// A portal whose content fills the viewport, as a modal's does, but takes no pointer of its own: an event reaches what is behind it unless a child of the content handles it. For something drawn over the whole surface that only follows what the user does, such as the label carried with a drag.
     pub fn click_through(
         layout_style: LayoutStyle,
-        children: Vec<Box<dyn LayoutItem>>,
+        content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, children, false, None, Rc::new(|| true))
+        Self::build(layout_style, content, false, None, Rc::new(|| true))
     }
 
     /// A portal whose content is positioned next to `trigger` (a dropdown/menu/tooltip popping up by its button) and takes no pointer: a tooltip bubble, a hint, anything that appears because the pointer is *near* it and would be dismissed by touching it. The content sizes to its intrinsic panel and is translated to the trigger's rect per `placement` — the rect it is drawn at, so a trigger moved by a transform or a scroll still gets its panel beside it.
     pub fn anchored_click_through(
         layout_style: LayoutStyle,
-        children: Vec<Box<dyn LayoutItem>>,
+        content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
         trigger: NodeId,
         side: Side,
     ) -> Result<Self, LayoutError> {
@@ -387,7 +389,7 @@ impl Overlay {
         })?;
         Self::build(
             layout_style,
-            children,
+            content,
             false,
             Some(Anchor {
                 trigger,
@@ -400,16 +402,21 @@ impl Overlay {
 
     fn build(
         layout_style: LayoutStyle,
-        children: Vec<Box<dyn LayoutItem>>,
+        content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
         blocking: bool,
         anchor: Option<Anchor>,
         visible: Rc<dyn Fn() -> bool>,
     ) -> Result<Self, LayoutError> {
-        if blocking && let Some(first) = children.first().map(|child| child.layout_node()) {
-            for child in &children {
-                crate::annotation::mark_modal(child.layout_node(), first);
+        let children = crate::children::outside_memberships(|| {
+            let children = content()?;
+            // Marked before the content is mounted, which draws it: a box drawn before its mark never reads it.
+            if blocking && let Some(first) = children.first().map(|child| child.layout_node()) {
+                for child in &children {
+                    crate::annotation::mark_modal(child.layout_node(), first);
+                }
             }
-        }
+            Ok(children)
+        })?;
         // `absolute_fill` takes the layer out of flow and sizes it to its container, which attaching to the host makes the viewport. An anchored overlay instead sizes intrinsically and moves with a transform.
         let (content, content_rect, children) =
             register_container(layout_style.absolute_fill(), children)?;

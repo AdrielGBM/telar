@@ -30,7 +30,7 @@ use crate::surface_context::HomeSurface;
 /// - **Stacking.** It is drawn over every box of the page, sticky ones included, and under every overlay, whatever order the two were declared in. Layers among themselves stack in the order they were declared.
 /// - **Arrival.** A box of it that stands against the top or the bottom edge of the surface, and not both, is a bar over that edge, and a [`ScrollPage`](crate::ScrollPage) that declares no arrival margin of its own stops what it brings into view short of it.
 ///
-/// Like an overlay, its content starts the cascade over from the surface rather than from the boxes around where it is declared, so a `theme:` or a text style meant for it goes on the layer or inside it.
+/// Like an overlay, its content starts the cascade over from the surface rather than from the boxes around where it is declared, so a `theme:` or a text style meant for it goes on the layer or inside it. And like an overlay's, its content is built where no [`Membership`](crate::Membership) is in force: a button in a layer declared inside a toolbar is drawn over the page, not in the toolbar, so it is no member of it, while every ordinary context still reaches it.
 pub struct FixedLayer {
     /// What its parent holds where it was declared: a box out of the flow and of no size, which takes no room and adds no gap.
     place: NodeId,
@@ -43,10 +43,12 @@ pub struct FixedLayer {
 }
 
 impl FixedLayer {
+    /// A layer laid out by `layout_style` against the surface, holding what `content` builds, which it runs once.
     pub fn new(
         layout_style: LayoutStyle,
-        children: Vec<Box<dyn LayoutItem>>,
+        content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
+        let children = crate::children::outside_memberships(content)?;
         let (content, _rect, children) = register_container(layout_style, children)?;
         layout_reactive::lay_out_against_surface(content);
         let (place, _rect) = new_leaf(LayoutStyle::new().absolute().width(0.0).height(0.0))?;

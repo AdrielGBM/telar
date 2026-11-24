@@ -82,8 +82,8 @@ fn a_remounted_tree_portals_onto_its_own_root_and_leaves_no_node_of_the_last_one
     let mut second = LocalTree::new({
         let content = content.clone();
         move || {
-            let overlay =
-                ui_core::overlay::Overlay::new(fill(), vec![swatch()]).expect("an overlay builds");
+            let overlay = ui_core::overlay::Overlay::new(fill(), || Ok(vec![swatch()]))
+                .expect("an overlay builds");
             content.set(Some(overlay.content_node()));
             let page =
                 ui_core::Container::new(fill(), vec![Box::new(overlay)]).expect("a page builds");

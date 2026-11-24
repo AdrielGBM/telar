@@ -118,11 +118,13 @@ pub(crate) fn scrim_overlay(
                 // Never opened: an empty placeholder (no overlay registered, nothing blocks the page).
                 return collapsed();
             }
-            let inner = build_inner(dismiss.clone())?;
             // Kept mounted; shown only while `open`. So the body survives a close/reopen (not rebuilt).
             let open = open;
-            let overlay =
-                Overlay::toggleable(LayoutStyle::column(), children![inner], move || open.get())?;
+            let overlay = Overlay::toggleable(
+                LayoutStyle::column(),
+                || Ok(children![build_inner(dismiss.clone())?]),
+                move || open.get(),
+            )?;
             track_dismissible(open, overlay.layout_node(), dismiss.clone());
             track_focus_handover(open, overlay.content_node());
             Ok(box_item(overlay))

@@ -169,7 +169,7 @@ fn a_place_in_a_scroll_area_counts_only_where_the_area_shows_it() {
 #[test]
 fn a_place_in_a_layer_over_the_page_is_never_under_the_line() {
     reset_layout_runtime();
-    let layer = FixedLayer::new(LayoutStyle::new(), vec![place("bar", 300.0)]).unwrap();
+    let layer = FixedLayer::new(LayoutStyle::new(), || Ok(vec![place("bar", 300.0)])).unwrap();
     let _page = page_of(vec![box_item(layer), box_item(block(1000.0))]);
     assert_eq!(under_bar(), None);
 }

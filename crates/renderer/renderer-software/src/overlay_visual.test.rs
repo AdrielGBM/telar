@@ -50,7 +50,7 @@ fn overlay_draws_on_top_and_captures_the_tap() {
 
     let background = filled((200, 60, 60), bg_clicked); // red
     let scrim = filled((60, 60, 200), overlay_clicked); // blue
-    let overlay = Overlay::new(LayoutStyle::new(), vec![Box::new(scrim)]).unwrap();
+    let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(scrim)])).unwrap();
 
     let root = StyledContainer::new(
         LayoutStyle::new().flex_column().width(200.0).height(200.0),
