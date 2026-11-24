@@ -1,33 +1,37 @@
 //! [`toolbar`]: a row of controls that is one stop in the tab order, with the arrow keys moving between its items.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::{
     Accessible, AlignItems, Children, ConsumedKeys, Direction, Key, LayoutError, LayoutItem,
-    LayoutStyle, NamedKey, NodeId, Orientation, Props, Reactive, RectStyle, RwSignal,
+    LayoutStyle, Membership, NamedKey, NodeId, Orientation, Props, Reactive, RectStyle, RwSignal,
     StyledContainer, box_item, current_direction,
     focus::{self, FocusId, Role},
     signal,
 };
 
 use crate::shared;
+use crate::shared::members::{MemberId, Members};
 use telar::ControlSize;
 
-/// What an item needs from the toolbar it is in, and what the toolbar learns from its items.
+/// What an item needs from the toolbar it is a member of, and what the toolbar learns from its items.
 ///
-/// The toolbar is the focus stop and the items are what its cursor rests on: the cursor is drawn by the item and moved by the toolbar's keys, so the tab order holds one entry however many items there are.
+/// The toolbar is the focus stop and the items are what its cursor rests on: the cursor is drawn by the item and moved by the toolbar's keys, so the tab order holds one entry however many items there are. The keys walk the items in the order they are drawn, past those that are hidden or disabled.
 #[derive(Clone)]
 pub(crate) struct ToolbarContext(Rc<State>);
 
+impl Membership for ToolbarContext {}
+
 struct State {
-    items: RefCell<Vec<Item>>,
-    cursor: RwSignal<usize>,
+    items: Members<Item>,
+    cursor: RwSignal<Option<MemberId>>,
     focused: RwSignal<bool>,
     focus_id: Cell<Option<FocusId>>,
-    node: Cell<Option<NodeId>>,
+    node: RwSignal<Option<NodeId>>,
 }
 
+#[derive(Clone)]
 struct Item {
     enabled: Rc<dyn Fn() -> bool>,
     focus_id: RwSignal<Option<FocusId>>,
@@ -43,103 +47,105 @@ fn keys_pressing(item: FocusId) -> ConsumedKeys {
 
 impl ToolbarContext {
     fn new() -> Self {
+        let node = signal(None);
         Self(Rc::new(State {
-            items: RefCell::new(Vec::new()),
-            cursor: signal(0),
+            items: Members::new(move || node.get()),
+            cursor: signal(None),
             focused: signal(false),
             focus_id: Cell::new(None),
-            node: Cell::new(None),
+            node,
         }))
     }
 
-    /// Makes the next item the presented control whose focus id is written into `focus_id`, available while `enabled` reads true: a reader is pointed at it while the cursor rests on it, and the toolbar's keys press it through its own activation, so a link is followed as a tap on it follows it. A control the item builds again writes its new id there.
+    /// Makes the item being built the presented control whose focus id is written into `focus_id`, available while `enabled` reads true: a reader is pointed at it while the cursor rests on it, and the toolbar's keys press it through its own activation, so a link is followed as a tap on it follows it. A control the item builds again writes its new id there. The item leaves the toolbar when the owner it was claimed under is cleaned up.
     pub(crate) fn claim(
         &self,
         enabled: impl Fn() -> bool + 'static,
         focus_id: RwSignal<Option<FocusId>>,
-    ) -> usize {
-        let mut items = self.0.items.borrow_mut();
-        items.push(Item {
-            enabled: Rc::new(enabled),
+    ) -> MemberId {
+        self.0.items.claim(
             focus_id,
-        });
-        items.len() - 1
+            Item {
+                enabled: Rc::new(enabled),
+                focus_id,
+            },
+        )
     }
 
-    pub(crate) fn shows_cursor_at(&self, index: usize) -> bool {
+    pub(crate) fn shows_cursor_at(&self, item: MemberId) -> bool {
         self.0.focused.get()
-            && self.resolved_cursor() == Some(index)
+            && self.resolved_cursor() == Some(item)
             && self.0.focus_id.get().is_some_and(focus::is_focus_visible)
     }
 
-    /// Puts the cursor on item `index` for a press on it, bringing the keyboard to the toolbar without a ring.
-    pub(crate) fn select(&self, index: usize) {
-        self.move_cursor(index, focus::request_from_pointer);
+    /// Puts the cursor on `item` for a press on it, bringing the keyboard to the toolbar without a ring.
+    pub(crate) fn select(&self, item: MemberId) {
+        self.move_cursor(item, focus::request_from_pointer);
     }
 
-    /// Puts the cursor on item `index` and the keyboard on the toolbar, as a reader moving to that item asks.
-    pub(crate) fn reach(&self, index: usize) {
-        self.move_cursor(index, focus::request);
+    /// Puts the cursor on `item` and the keyboard on the toolbar, as a reader moving to that item asks.
+    pub(crate) fn reach(&self, item: MemberId) {
+        self.move_cursor(item, focus::request);
     }
 
-    fn move_cursor(&self, index: usize, request: fn(FocusId)) {
-        self.0.cursor.set(index);
+    fn move_cursor(&self, item: MemberId, request: fn(FocusId)) {
+        self.0.cursor.set(Some(item));
         if self.0.focused.peek() {
             return;
         }
         match self.0.focus_id.get() {
             Some(id) => request(id),
             None => {
-                if let Some(node) = self.0.node.get() {
+                if let Some(node) = self.0.node.peek() {
                     focus::focus_first_in(node);
                 }
             }
         }
     }
 
-    fn enabled_at(&self, index: usize) -> bool {
-        let enabled = self
-            .0
+    fn enabled(&self, item: MemberId) -> bool {
+        self.0.items.get(item).is_some_and(|item| (item.enabled)())
+    }
+
+    /// The items the keys can rest on, in the order they are drawn.
+    fn reachable(&self) -> Vec<MemberId> {
+        self.0
             .items
-            .borrow()
-            .get(index)
-            .map(|item| item.enabled.clone());
-        enabled.is_some_and(|enabled| enabled())
+            .drawn()
+            .into_iter()
+            .filter(|&item| self.enabled(item))
+            .collect()
     }
 
     fn cursor_item(&self) -> Option<FocusId> {
         let at = self.resolved_cursor()?;
-        let held = self.0.items.borrow().get(at).map(|item| item.focus_id);
-        held.and_then(|held| held.get())
+        self.0.items.get(at)?.focus_id.get()
     }
 
-    fn len(&self) -> usize {
-        self.0.items.borrow().len()
+    /// The item the cursor rests on: the one it was put on while the keys can still reach it, otherwise the first they can.
+    fn resolved_cursor(&self) -> Option<MemberId> {
+        let reachable = self.reachable();
+        self.0
+            .cursor
+            .get()
+            .filter(|cursor| reachable.contains(cursor))
+            .or_else(|| reachable.first().copied())
     }
 
-    fn resolved_cursor(&self) -> Option<usize> {
-        let at = self.0.cursor.get();
-        if self.enabled_at(at) {
-            return Some(at);
-        }
-        (0..self.len()).find(|&index| self.enabled_at(index))
-    }
-
-    fn move_to(&self, index: Option<usize>) -> bool {
-        let Some(index) = index else { return false };
-        self.0.cursor.set(index);
+    fn move_to(&self, item: Option<MemberId>) -> bool {
+        let Some(item) = item else { return false };
+        self.0.cursor.set(Some(item));
         true
     }
 
     fn step(&self, direction: isize) -> bool {
-        let len = self.len() as isize;
-        let Some(from) = self.resolved_cursor() else {
-            return false;
-        };
-        let target = (1..len)
-            .map(|offset| (from as isize + direction * offset).rem_euclid(len) as usize)
-            .find(|&index| self.enabled_at(index));
-        self.move_to(target)
+        let reachable = self.reachable();
+        let from = self
+            .resolved_cursor()
+            .and_then(|cursor| reachable.iter().position(|&item| item == cursor));
+        let Some(from) = from else { return false };
+        let target = (from as isize + direction).rem_euclid(reachable.len() as isize) as usize;
+        target != from && self.move_to(Some(reachable[target]))
     }
 
     fn pressing_keys(&self) -> ConsumedKeys {
@@ -164,8 +170,8 @@ impl ToolbarContext {
         match named {
             named if *named == forward => self.step(1),
             named if *named == back => self.step(-1),
-            NamedKey::Home => self.move_to((0..self.len()).find(|&i| self.enabled_at(i))),
-            NamedKey::End => self.move_to((0..self.len()).rev().find(|&i| self.enabled_at(i))),
+            NamedKey::Home => self.move_to(self.reachable().first().copied()),
+            NamedKey::End => self.move_to(self.reachable().last().copied()),
             NamedKey::Enter => self.press(ConsumedKeys::ENTER),
             NamedKey::Space => self.press(ConsumedKeys::SPACE),
             _ => false,
@@ -189,7 +195,7 @@ pub struct ToolbarProps {
 
 /// One tab stop for all its items: Tab enters and leaves, the arrows walk the items, Home and End jump to the first and last, Enter and Space press the current one, and Enter alone follows one that is a link.
 ///
-/// Every [`button`](crate::button) inside it is one of its items, whether drawn as words or as an icon, and one with a `to` is announced as a link. A disabled item is skipped.
+/// Every [`button`](crate::button) inside it is one of its items, whether drawn as words or as an icon, and one with a `to` is announced as a link; a button in a menu or a popover opened from one of them is not. The arrows walk the items in the order they are drawn, one an `if` adds in the middle included, and skip one that is disabled or hidden.
 pub fn toolbar(props: ToolbarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ToolbarProps {
         label,
@@ -197,7 +203,7 @@ pub fn toolbar(props: ToolbarProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
         children,
     } = props;
     let context = ToolbarContext::new();
-    let items = children.build_with(context.clone())?;
+    let items = children.build_with_membership(context.clone())?;
 
     let layout = move || {
         let style = if vertical {

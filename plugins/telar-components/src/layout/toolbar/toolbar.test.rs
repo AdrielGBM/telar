@@ -4,7 +4,7 @@ use super::*;
 use crate::button;
 use crate::test_support::{docs, followed};
 use telar::testing::named;
-use telar::{AvailableSpace, ComponentList, Container, compute_layout};
+use telar::{AvailableSpace, ComponentList, Container, compute_layout, signal};
 
 struct Bar {
     tree: ComponentList,
@@ -360,4 +360,138 @@ fn the_toolbar_keeps_space_only_while_its_cursor_is_on_an_item_space_presses() {
     let on_link = kept(1);
     assert!(on_link.contains(ConsumedKeys::ENTER), "{on_link:?}");
     assert!(!on_link.contains(ConsumedKeys::SPACE), "{on_link:?}");
+}
+
+fn labeled(label: &'static str, on_press: impl Fn() + 'static) -> crate::ButtonProps {
+    crate::test_support::ghost_ink_button()
+        .icon("lucide:search")
+        .label(label)
+        .on_press(on_press)
+        .build()
+}
+
+/// The children `if $shown { button label }` lowers to, between the items before and after it.
+fn shown_while(
+    shown: RwSignal<bool>,
+    props: impl Fn() -> crate::ButtonProps + 'static,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let region = telar::fragment(
+        move || if shown.get() { vec![()] } else { Vec::new() },
+        |_| (),
+        move |_| button(props()),
+        0.0,
+    );
+    Ok(box_item(Container::from_slots(
+        LayoutStyle::row(),
+        vec![region],
+    )?))
+}
+
+#[test]
+fn pressing_an_item_that_leaves_the_toolbar_moves_the_cursor_to_one_still_there() {
+    let can_undo = signal(true);
+    let children = Children::new(move || {
+        Ok(vec![
+            shown_while(can_undo, move || {
+                labeled("Undo", move || can_undo.set(false))
+            })?,
+            button(labeled("Redo", || {}))?,
+        ])
+    });
+    let mut bar = bar(Rc::new([]), children);
+    focus::focus_next();
+    assert_eq!(bar.pointed().as_deref(), Some("Undo"));
+
+    bar.press(NamedKey::Enter);
+    telar::relayout_if_dirty();
+    assert_eq!(bar.pointed().as_deref(), Some("Redo"));
+}
+
+#[test]
+fn an_item_added_between_two_others_is_reached_where_it_is_drawn() {
+    let show = signal(false);
+    let children = Children::new(move || {
+        Ok(vec![
+            button(labeled("Bold", || {}))?,
+            shown_while(show, || labeled("Link", || {}))?,
+            button(labeled("Italic", || {}))?,
+        ])
+    });
+    let mut bar = bar(Rc::new([]), children);
+    show.set(true);
+    telar::relayout_if_dirty();
+    focus::focus_next();
+
+    bar.press(NamedKey::ArrowRight);
+    assert_eq!(bar.pointed().as_deref(), Some("Link"));
+    bar.press(NamedKey::End);
+    assert_eq!(bar.pointed().as_deref(), Some("Italic"));
+    bar.press(NamedKey::ArrowLeft);
+    assert_eq!(bar.pointed().as_deref(), Some("Link"));
+}
+
+#[test]
+fn a_hidden_item_is_skipped_by_the_arrows() {
+    let shown = signal(false);
+    let children = Children::new(move || {
+        let hidden = button(labeled("Strike", || {}))?;
+        telar::place_item(hidden.layout_node(), move |style| style.shown(shown.get()));
+        Ok(vec![
+            button(labeled("Bold", || {}))?,
+            hidden,
+            button(labeled("Italic", || {}))?,
+        ])
+    });
+    let mut bar = bar(Rc::new([]), children);
+    focus::focus_next();
+
+    bar.press(NamedKey::ArrowRight);
+    assert_eq!(bar.pointed().as_deref(), Some("Italic"));
+
+    shown.set(true);
+    telar::relayout_if_dirty();
+    bar.press(NamedKey::ArrowLeft);
+    assert_eq!(bar.pointed().as_deref(), Some("Strike"));
+}
+
+#[test]
+fn a_button_in_an_overlay_opened_from_an_item_is_no_item_of_the_toolbar() {
+    let children = Children::new(|| {
+        let opened = telar::Overlay::click_through(LayoutStyle::new(), || {
+            Ok(vec![button(labeled("Inside", || {}))?])
+        })?;
+        let trigger = Container::new(
+            LayoutStyle::row(),
+            vec![button(labeled("More", || {}))?, box_item(opened)],
+        )?;
+        Ok(vec![button(labeled("Bold", || {}))?, box_item(trigger)])
+    });
+    let mut bar = bar(Rc::new([]), children);
+    focus::focus_next();
+
+    bar.press(NamedKey::End);
+    assert_eq!(bar.pointed().as_deref(), Some("More"));
+    bar.press(NamedKey::ArrowRight);
+    assert_eq!(bar.pointed().as_deref(), Some("Bold"));
+}
+
+#[test]
+fn a_button_in_a_layer_declared_inside_the_toolbar_is_no_item_of_it() {
+    let children = Children::new(|| {
+        let pinned = telar::FixedLayer::new(LayoutStyle::new(), || {
+            Ok(vec![button(labeled("Pinned", || {}))?])
+        })?;
+        let holder = Container::new(
+            LayoutStyle::row(),
+            vec![button(labeled("More", || {}))?, box_item(pinned)],
+        )?;
+        Ok(vec![button(labeled("Bold", || {}))?, box_item(holder)])
+    });
+    let mut bar = bar(Rc::new([]), children);
+    focus::focus_next();
+
+    bar.press(NamedKey::End);
+    assert_eq!(bar.pointed().as_deref(), Some("More"));
+    bar.press(NamedKey::ArrowRight);
+    assert_eq!(bar.pointed().as_deref(), Some("Bold"));
 }

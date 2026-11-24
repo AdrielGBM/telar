@@ -5,6 +5,7 @@
 pub(crate) mod drag_label;
 pub(crate) mod dropdown;
 pub(crate) mod edit;
+pub(crate) mod members;
 pub(crate) mod popup;
 pub(crate) mod resize;
 pub(crate) mod rows;

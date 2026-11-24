@@ -4,7 +4,7 @@ use crate::shared::{self, GlyphProps, Mark, PictureProps, glyph, picture};
 use crate::layout::toolbar::toolbar::ToolbarContext;
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
-use telar::{Binding, ControlSize, Handler, IconName, KeySequence, LinkTarget, Tone, Variant, use_context};
+use telar::{Binding, ControlSize, Handler, IconName, KeySequence, LinkTarget, Tone, Variant, use_membership};
 
 /// A button's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -104,21 +104,21 @@ let icon = props.icon.clone();
 let square = icon.is_some();
 let toggle = shared::toggle_state(&props.selected, &props.on_toggle);
 let held: RwSignal<Option<FocusId>> = signal(None);
-let item = use_context::<ToolbarContext>().map(|toolbar| {
+let item = use_membership::<ToolbarContext>().map(|toolbar| {
     let disabled = props.disabled.clone();
-    let index = toolbar.claim(move || !disabled.get(), held);
-    (toolbar, index)
+    let member = toolbar.claim(move || !disabled.get(), held);
+    (toolbar, member)
 });
-let reach = item.clone().map(|(toolbar, index)| Handler::from(move || toolbar.reach(index)));
+let reach = item.clone().map(|(toolbar, member)| Handler::from(move || toolbar.reach(member)));
 let at_cursor = {
     let item = item.clone();
-    move || item.as_ref().is_some_and(|(toolbar, index)| toolbar.shows_cursor_at(*index))
+    move || item.as_ref().is_some_and(|(toolbar, member)| toolbar.shows_cursor_at(*member))
 };
 let press = {
     let (loading, on_press, on_toggle, toggle) = (props.loading.clone(), props.on_press.clone(), props.on_toggle.clone(), toggle.clone());
     move || {
-        if let Some((toolbar, index)) = &item {
-            toolbar.select(*index);
+        if let Some((toolbar, member)) = &item {
+            toolbar.select(*member);
         }
         if loading.get() {
             return;
