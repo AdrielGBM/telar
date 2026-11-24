@@ -423,7 +423,7 @@ pub(crate) fn error_ink() -> Color {
     readable_on(use_theme_tokens().error(), surface())
 }
 
-/// A control height of `size` tall whatever the box drawn in it, so a checkbox stands level with a button or a field of its size beside it.
+/// A control height of `size` tall whatever the box drawn in it, so a radio or a switch stands level with a button or a field of its size beside it.
 fn labeled_row(size: ControlSize) -> LayoutStyle {
     LayoutStyle::row()
         .gap(gap_md(size))
@@ -431,7 +431,7 @@ fn labeled_row(size: ControlSize) -> LayoutStyle {
         .align_items(AlignItems::CENTER)
 }
 
-/// A control (checkbox box / radio ring / toggle pill) plus an optional label at `size`, laid out as one row that is itself the tap target: a tap runs `on_press`. Shared by checkbox, radio and toggle.
+/// A control (radio ring / toggle pill) plus an optional label at `size`, laid out as one row that is itself the tap target: a tap runs `on_press`. Shared by radio and toggle; `checkbox` lays out the same row in its markup.
 pub(crate) fn labeled_control(
     size: ControlSize,
     control: Box<dyn LayoutItem>,
@@ -449,7 +449,7 @@ pub(crate) fn labeled_control(
         )?;
         children.push(box_item(text));
     }
-    // The whole row is the control, label included: clicking the word beside a checkbox toggles it, and the ring goes round both.
+    // The whole row is the control, label included: clicking the word beside a radio selects it, and the ring goes round both.
     Ok(
         StyledContainer::new(labeled_row(size), |_r| RectStyle::default(), children)?
             .styled_by(move || labeled_row(size))
@@ -476,6 +476,8 @@ pub enum Mark {
     ChevronBack,
     Close,
     Check,
+    /// A level stroke across the middle: a checkbox standing for a set of which only some are on.
+    Dash,
     Minimize,
     Maximize,
     Restore,
@@ -500,7 +502,6 @@ const ARC_RATIO: f32 = 0.875;
 /// How far the square behind a restore mark stands up and across from the one in front, as a share of the mark's side.
 const RESTORE_OFFSET: f32 = 0.3;
 
-/// Where a check's ends and elbow sit in its box, as shares of its width and height.
 /// The distance of a cubic handle from its end, as a share of the radius, that best fits a quarter circle.
 const CIRCLE_HANDLE: f32 = 0.552_284_8;
 
@@ -513,6 +514,7 @@ const CIRCLE_EDGE: f32 = 0.5 + std::f32::consts::FRAC_1_SQRT_2 / 2.0;
 /// How far an arrowhead's two strokes run back from its point, as a share of the mark's side.
 const EXTERNAL_HEAD: f32 = 0.6;
 
+/// Where a check's ends and elbow sit in its box, as shares of its width and height.
 const CHECK_POINTS: [(f32, f32); 3] = [(0.0, 0.55), (0.38, 0.95), (1.0, 0.1)];
 
 fn mark_box(size: ControlSize, shape: Mark) -> LayoutStyle {
@@ -525,6 +527,7 @@ fn mark_box(size: ControlSize, shape: Mark) -> LayoutStyle {
         }
         Mark::Close
         | Mark::Check
+        | Mark::Dash
         | Mark::Minimize
         | Mark::Maximize
         | Mark::Restore
@@ -561,6 +564,7 @@ fn mark_path(shape: Mark, rect: Rect) -> telar::PathData {
             .move_to(at((w, 0.0)))
             .line_to(at((0.0, h))),
         (Mark::Check, _) => stroke(&CHECK_POINTS.map(|(x, y)| (x * w, y * h))),
+        (Mark::Dash, _) => stroke(&[(0.0, h / 2.0), (w, h / 2.0)]),
         (Mark::Minimize, _) => stroke(&[(0.0, h / 2.0), (w, h / 2.0)]),
         (Mark::Maximize, _) => stroke(&[(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]).close(),
         (Mark::Restore, _) => {

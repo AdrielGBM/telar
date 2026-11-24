@@ -1,0 +1,25 @@
+frame 160x48 lang=en
+element group
+  rect 0,0 160x48 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element checkbox
+          element group
+            rect 36,18 12x12 fill=#99a1b8ff border=1.5 border-color=#00000000 radius=6
+            element group
+              matrix 1,0,0,1,39,21
+                path M0,3.3 L2.28,5.7 L6,0.6 stroke=1.5 stroke-color=#0d0f1fff
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,54,12
+              text 0,5 70.31x14.7 "Snap to grid" size=12.25 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

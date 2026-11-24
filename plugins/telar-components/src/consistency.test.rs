@@ -809,7 +809,7 @@ struct Pointed {
     open: fn(&mut ComponentList),
 }
 
-/// Every probe above, and the controls drawn smaller than a target that only an outset holds at the smallest one: a selection control with no label, a swatch, a slider's thumb, a field's clear button, a dialog's close button.
+/// Every probe above, and the controls drawn smaller than a target that only an outset holds at the smallest one: a selection control with no label or its label hidden, a swatch, a slider's thumb, a field's clear button, a dialog's close button.
 fn pointed() -> Vec<Pointed> {
     let mut pointed: Vec<Pointed> = probes()
         .into_iter()
@@ -833,8 +833,16 @@ fn pointed() -> Vec<Pointed> {
         .collect();
     pointed.extend([
         Pointed {
-            name: "checkbox with no label",
-            build: |size| crate::checkbox(crate::CheckboxProps::props().size(size).build()),
+            name: "checkbox with its label hidden",
+            build: |size| {
+                crate::checkbox(
+                    crate::CheckboxProps::props()
+                        .label("Select Logo")
+                        .label_hidden(true)
+                        .size(size)
+                        .build(),
+                )
+            },
             open: nothing_to_open,
         },
         Pointed {

@@ -1,0 +1,57 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element checkbox
+            element group
+              rect 337,254 12x12 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+              element group
+                matrix 1,0,0,1,340,257
+                  path M0,3.3 L2.28,5.7 L6,0.6 stroke=1.5 stroke-color=#0d0f1fff
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,355,248
+                text 0,5 70.31x14.7 "Snap to grid" size=12.25 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              end
+            end
+          end
+          element checkbox
+            element group
+              rect 337,284 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+              element group
+                matrix 1,0,0,1,341,288
+                  path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,361,276
+                text 0,8 79x16.8 "Show rulers" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              end
+            end
+          end
+          element checkbox
+            element group
+              rect 337,322 20x20 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+              element group
+                matrix 1,0,0,1,342,327
+                  path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#0d0f1fff
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,367,312
+                text 0,11 96x18.9 "Show guides" size=15.75 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

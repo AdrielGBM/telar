@@ -2,8 +2,6 @@
 
 #[path = "../layout/accordion/accordion.preview.rs"]
 mod accordion;
-#[path = "../inputs/checkbox/checkbox.preview.rs"]
-mod checkbox;
 #[path = "../workbench/code_view/code_view.preview.rs"]
 mod code_view;
 #[path = "../workbench/color_picker/color_picker.preview.rs"]
@@ -85,7 +83,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(text_field::previews());
     entries.extend(search_field::previews());
     entries.extend(select::previews());
-    entries.extend(checkbox::previews());
     entries.extend(toggle::previews());
     entries.extend(radio_group::previews());
     entries.extend(slider::previews());

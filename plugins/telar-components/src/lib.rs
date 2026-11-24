@@ -27,6 +27,9 @@ telar::library_previews!();
 #[path = "inputs/button/button.test.rs"]
 mod button_test;
 #[cfg(test)]
+#[path = "inputs/checkbox/checkbox.test.rs"]
+mod checkbox_test;
+#[cfg(test)]
 #[path = "consistency.test.rs"]
 mod consistency_test;
 #[cfg(test)]
