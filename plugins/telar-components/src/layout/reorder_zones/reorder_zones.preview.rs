@@ -291,7 +291,9 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                             lines
                                 .iter()
                                 .filter_map(|line| match line {
-                                    Line::Heading(section) => Some((*line, section_anchor(*section))),
+                                    Line::Heading(section) => {
+                                        Some((*line, section_anchor(*section)))
+                                    }
                                     Line::Sentence(_) => None,
                                 })
                                 .collect()

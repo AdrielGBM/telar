@@ -241,7 +241,9 @@ pub(super) fn target_of<K: RowKey>(
     place: DropPlace<usize>,
 ) -> Option<TreeTarget<K>> {
     let index = match place {
-        DropPlace::Inside(index) => return Some(TreeTarget::Inside(rows.get(index)?.node.id.clone())),
+        DropPlace::Inside(index) => {
+            return Some(TreeTarget::Inside(rows.get(index)?.node.id.clone()));
+        }
         DropPlace::Between(index) => index,
     };
     let Some(row) = rows.get(index) else {
@@ -270,7 +272,11 @@ fn subtree<K: RowKey>(rows: &[Rc<Row<K>>], node: &K) -> Vec<K> {
     };
     let level = rows[at].position.level;
     std::iter::once(&rows[at])
-        .chain(rows[at + 1..].iter().take_while(|row| row.position.level > level))
+        .chain(
+            rows[at + 1..]
+                .iter()
+                .take_while(|row| row.position.level > level),
+        )
         .map(|row| row.node.id.clone())
         .collect()
 }

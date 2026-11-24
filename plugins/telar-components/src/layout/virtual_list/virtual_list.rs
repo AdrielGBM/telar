@@ -109,7 +109,9 @@ pub struct VirtualListProps<K: RowKey> {
 }
 
 /// A long list of rows to choose one or several from, with only the rows on screen built.
-pub fn virtual_list<K: RowKey>(props: VirtualListProps<K>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn virtual_list<K: RowKey>(
+    props: VirtualListProps<K>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let VirtualListProps {
         items,
         size,

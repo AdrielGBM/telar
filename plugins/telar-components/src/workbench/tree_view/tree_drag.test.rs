@@ -76,7 +76,11 @@ fn onto_a_row_is_into_its_node() {
 #[test]
 fn a_node_never_lands_in_itself_or_under_it() {
     let rows = shown();
-    assert!(lands_in_itself(&rows, &"inputs", &TreeTarget::Inside("button")));
+    assert!(lands_in_itself(
+        &rows,
+        &"inputs",
+        &TreeTarget::Inside("button")
+    ));
     assert!(lands_in_itself(
         &rows,
         &"button",
@@ -86,7 +90,11 @@ fn a_node_never_lands_in_itself_or_under_it() {
             before: Some("primary")
         }
     ));
-    assert!(!lands_in_itself(&rows, &"button", &TreeTarget::Inside("layout")));
+    assert!(!lands_in_itself(
+        &rows,
+        &"button",
+        &TreeTarget::Inside("layout")
+    ));
     assert!(!lands_in_itself(
         &rows,
         &"button",
@@ -100,7 +108,16 @@ fn a_node_never_lands_in_itself_or_under_it() {
 
 #[test]
 fn either_gap_beside_a_node_is_where_it_already_stands() {
-    assert!(puts_back(&"checkbox", &between(Some("inputs"), Some("button"), Some("checkbox")).unwrap()));
-    assert!(puts_back(&"button", &between(Some("inputs"), Some("button"), Some("checkbox")).unwrap()));
-    assert!(!puts_back(&"about", &between(Some("inputs"), Some("button"), Some("checkbox")).unwrap()));
+    assert!(puts_back(
+        &"checkbox",
+        &between(Some("inputs"), Some("button"), Some("checkbox")).unwrap()
+    ));
+    assert!(puts_back(
+        &"button",
+        &between(Some("inputs"), Some("button"), Some("checkbox")).unwrap()
+    ));
+    assert!(!puts_back(
+        &"about",
+        &between(Some("inputs"), Some("button"), Some("checkbox")).unwrap()
+    ));
 }
