@@ -1,6 +1,7 @@
 [logic]
 use crate::look::ToneLook;
 use crate::shared::{self, GlyphProps, Mark, PictureProps, glyph, picture};
+use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
 use crate::layout::toolbar::toolbar::ToolbarContext;
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
@@ -33,6 +34,8 @@ pub struct ButtonTokens {
 /// While `loading`, a spinner takes the place of what `leading` holds, a press does nothing, and a reader hears it busy; it keeps its focus, so the person who pressed it is not moved.
 ///
 /// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own.
+///
+/// Inside a group that joins controls into one shape, one that makes it a member through a [`JoinedContext`], it is one of the group's members: square on the sides that meet a neighbor, with no frame of its own on the side that meets the one before it.
 pub struct Props {
     /// What the button is called: the words drawn on it, or with an `icon` the words its tooltip shows, and always its name to assistive technology.
     #[props(into)]
@@ -109,6 +112,8 @@ let item = use_membership::<ToolbarContext>().map(|toolbar| {
     let member = toolbar.claim(move || !disabled.get(), held);
     (toolbar, member)
 });
+let joined = use_membership::<JoinedContext>().map(|group| group.claim(held));
+let surface = JoinedPlace::surface(joined.as_ref(), props.style.clone());
 let reach = item.clone().map(|(toolbar, member)| Handler::from(move || toolbar.reach(member)));
 let at_cursor = {
     let item = item.clone();
@@ -152,7 +157,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
             look:look radius:($tokens.radius()) stroke_width:($tokens.border_width())
             color:(if $props.disabled { shared::muted() } else { look.ink($text.ink) })
             disabled_style(fill:(disabled_fill(variant)) stroke:(disabled_frame(variant)))
-            role:button disabled:$props.disabled busy:$props.loading toggled:toggle surface:props.style
+            role:button disabled:$props.disabled busy:$props.loading toggled:toggle surface:surface
             reached_by:reach keyboard_cursor:((at_cursor() && !$props.disabled).then(shared::focus_ring))
             keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
             to:props.to on_press:press

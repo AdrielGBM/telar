@@ -96,6 +96,7 @@ pub use inputs::text_field::text_field::{
 pub use inputs::toggle::toggle::{ToggleProps, ToggleTokens, toggle};
 pub use layout::accordion::accordion::{AccordionProps, AccordionTokens, accordion};
 pub use layout::heading::heading::{HeadingProps, heading};
+pub use layout::joined::joined::{JoinedContext, JoinedPlace, JoinedSides};
 pub use layout::list::list::{
     GroupProps, ItemProps, ListTokens, SeparatorProps, group, item, separator,
 };

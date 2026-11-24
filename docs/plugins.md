@@ -285,6 +285,43 @@ side alone has the other worked out through the ratio, as an `image` does. A com
 dialog or a notice, says `#[props(layer)]` on its props struct, and a call that places it is a compile error. From
 Rust, `telar::place_item(item.layout_node(), |s| …)` places an item the same way.
 
+### Controls joined into one shape
+
+A group that lays controls side by side as one shape, a row of buttons that reads as one segmented control, makes its
+children members with `children.build_with_membership(JoinedContext::new(axis, group))`, along `Axis::Horizontal` or
+`Axis::Vertical` with no gap between them, where `group` reads the box it lays them out in, `None` until it is built:
+a signal the group sets once it has built that box around them. A control counts as a member while it is drawn inside
+that box, and one not hung there yet, or hung somewhere else, does not. Each control that can stand in such a group
+reads the membership with `use_membership`, claims its place where it is built, and runs its principal surface
+through it:
+
+```rsx
+[logic]
+let held: RwSignal<Option<FocusId>> = signal(None);
+let joined = use_membership::<JoinedContext>().map(|group| group.claim(held));
+let surface = JoinedPlace::surface(joined.as_ref(), props.style.clone());
+
+[view]
+row look:look radius:8 stroke_width:1 focus_id:held surface:surface
+    text "{$props.label}"
+```
+
+`claim` takes the signal the control writes its focus id into, and the member stands where that control stands,
+followed to a control built again and to an id that gains its node later; the place is given up when the owner it
+was claimed under is cleaned up. Which of a member's sides meet a neighbor is read from where the members are drawn,
+among those drawn now inside the group's box, not from when each was built: a member an `if` or a `for` builds again
+in the middle of the group stays in the middle, a keyed reorder moves its sides with it, and one that leaves the
+group or is hidden makes its neighbor the first or the last. `place.sides()` answers `None` for a member not drawn in
+the group itself: with no box built yet, its box outside the group's, or hidden. A menu, a popover or any other
+content shown in an overlay opened from a member, and a `layer` declared inside the group, is built where no
+membership is in force, so a control in it joins nothing and keeps its own shape.
+
+`JoinedPlace::surface` hands back the caller's `style` unchanged outside any group, and in one runs it first and the
+joined shape last, in every state, so every member follows one rule: the corners on a joined side are square, and
+the frame is dropped on the joined start side only, so the frame of the member before it is the one line between
+them. The start side follows the writing direction in a horizontal group, the right one in right-to-left text, and
+is the top in a vertical one. `telar-components`' `button` is a member this way.
+
 ### Theme tokens
 
 A plugin cannot name the application's theme type, so it reads the shared vocabulary instead:
