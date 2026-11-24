@@ -1197,7 +1197,7 @@ fn a_frame_marks_the_surface_it_draws_in_the_window_stream() {
     let opened = frame
         .iter()
         .position(|command| {
-            matches!(command, DrawCommand::PushSurface { surface } if *surface == handle_of(&canvas))
+            matches!(command, DrawCommand::PushSurface { surface, .. } if *surface == handle_of(&canvas))
         })
         .expect("the frame's surface is marked");
     let closed = frame

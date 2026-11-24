@@ -9,8 +9,9 @@ use renderer_core::{Color, DrawCommand, ImageData, TextStyle};
 
 use crate::box_key::BoxKey;
 use crate::document::{
-    self, ARRIVAL_ID, AUDIT_ATTRIBUTE, BoxNode, Content, DOCUMENT_SCROLL_OVERRIDES, HOST_ATTRIBUTE,
-    ID_ATTRIBUTE, Node, PaintNode, RESET, RESET_ID, SPOKEN_ATTRIBUTE, Surface,
+    self, ARRIVAL_ID, AUDIT_ATTRIBUTE, BoxNode, CAUGHT_ATTRIBUTE, Content,
+    DOCUMENT_SCROLL_OVERRIDES, HOST_ATTRIBUTE, ID_ATTRIBUTE, Node, PaintNode, RESET, RESET_ID,
+    SPOKEN_ATTRIBUTE, Surface,
 };
 use crate::markup::{attribute, escape_html};
 use crate::runs::{RUN_ATTRIBUTE, RUN_BOX_ATTRIBUTE, Run};
@@ -238,6 +239,9 @@ fn write_runs(out: &mut String, runs: &[Run], owner: BoxKey) {
                     }
                     if link.external {
                         attribute(out, "rel", "noopener");
+                    }
+                    if link.caught {
+                        attribute(out, CAUGHT_ATTRIBUTE, "");
                     }
                     attribute(out, RUN_BOX_ATTRIBUTE, &owner.to_string());
                     attribute(out, RUN_ATTRIBUTE, &link.run.to_string());

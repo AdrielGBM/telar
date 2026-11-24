@@ -47,7 +47,7 @@ pub struct WindowControlsProps {
     /// The close mark under the pointer. `None` (the default) keeps the mark as it is.
     #[props(some, into, default)]
     pub close_hover_glyph: Option<Reactive<Color>>,
-    /// The least each button measures on either side, in px. `None` (the default) is [`metrics::MIN_TARGET`](crate::metrics::MIN_TARGET); a bar of other controls passes their [`metrics::control_height`](crate::metrics::control_height) so the window's controls stand as tall as the rest.
+    /// The least each button measures on either side, in px. `None` (the default) is [`MIN_TARGET`](telar::MIN_TARGET); a bar of other controls passes their [`metrics::control_height`](crate::metrics::control_height) so the window's controls stand as tall as the rest.
     #[props(some, into, default)]
     pub min_size: Option<Reactive<f32>>,
     /// Amends the paint of each button — the controls' **principal surface** — at rest and under the pointer. See [`telar::SurfaceStyle`] for when a theme token is the right instrument instead.

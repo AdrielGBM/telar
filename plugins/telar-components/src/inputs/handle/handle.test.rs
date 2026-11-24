@@ -303,7 +303,7 @@ fn the_dot_scales_with_the_handle_s_size_and_keeps_its_grab_area() {
         let (rect, _) = dot_paint(&canvas);
         let side = crate::metrics::icon_size(size) - crate::metrics::gap_sm(size);
         assert_eq!((rect.width, rect.height), (side, side), "{size:?}");
-        let reach = crate::metrics::MIN_TARGET / 2.0 - 1.0;
+        let reach = telar::MIN_TARGET / 2.0 - 1.0;
         canvas.event(press(20.0 + reach, 50.0));
         canvas.event(moved(60.0 + reach, 50.0));
         assert_eq!(canvas.value.peek(), 60.0, "{size:?}");
@@ -335,7 +335,7 @@ fn the_handle_tokens_size_the_dot_and_its_ring() {
 fn a_press_just_outside_the_small_dot_still_takes_hold_of_it() {
     telar::set_theme(Plain::default());
     let mut canvas = canvas(20.0);
-    let reach = crate::metrics::MIN_TARGET / 2.0 - 1.0;
+    let reach = telar::MIN_TARGET / 2.0 - 1.0;
     canvas.event(press(20.0 + reach, 50.0));
     canvas.event(moved(60.0 + reach, 50.0));
     assert_eq!(canvas.value.peek(), 60.0);

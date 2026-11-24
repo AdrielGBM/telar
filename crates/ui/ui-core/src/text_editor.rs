@@ -23,7 +23,7 @@ use crate::caret::Blink;
 use crate::composition::{self, Composed, Composition, Step};
 use crate::context::mark_dirty;
 use crate::focus::{self, FocusId};
-use crate::input_region::InputHandle;
+use crate::input_region::{self, Answering, InputHandle};
 use crate::layout_leaf::LayoutLeaf;
 use crate::surface_context::HomeSurface;
 use crate::text_edit::{
@@ -321,7 +321,7 @@ impl Editor {
             move || crate::text_input::placed(node, drawn_caret.get()?)
         });
         let mut input = InputHandle::new();
-        input.answer(node, rect.read_only());
+        input.answer(node, rect.read_only(), Answering::Operated);
         effect(move || {
             let focused = focus::is_focused(id);
             watching.follow(focused);
@@ -832,7 +832,7 @@ impl Editor {
                 source,
             } => {
                 let (x, y) = (*x as f32, *y as f32);
-                if !rect.contains(x, y) {
+                if !input_region::target_for(self.leaf.node, rect, event).contains(x, y) {
                     return EventResult::Ignored;
                 }
                 self.press(x, y, source);

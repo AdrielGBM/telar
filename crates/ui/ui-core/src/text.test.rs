@@ -547,7 +547,8 @@ fn a_tap_on_a_link_run_follows_it() {
     assert_eq!(location_history(), vec![Location::root(), team.clone()]);
     assert!(crate::link::activate_run(
         renderer_core::ElementId(text.layout_node().into()),
-        0
+        0,
+        platform_core::FollowedBy::App(platform_core::Opening::InPlace)
     ));
 }
 

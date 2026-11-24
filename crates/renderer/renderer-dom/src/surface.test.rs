@@ -124,7 +124,10 @@ fn render() {
             "width:300px;height:200px",
             Rect::new(0.0, 0.0, 300.0, 200.0),
         ),
-        DrawCommand::PushSurface { surface: NESTED },
+        DrawCommand::PushSurface {
+            surface: NESTED,
+            links: renderer_core::SurfaceLinks::Out,
+        },
         boxed(
             ROOT,
             Semantics::group(),
@@ -286,7 +289,8 @@ async fn a_link_of_the_nested_surface_is_followed_inside_that_surface() {
     let events = recorded();
     assert!(
         events.contains(&in_nested(Event::BoxActivated {
-            box_id: renderer_core::ElementId(LINK)
+            box_id: renderer_core::ElementId(LINK),
+            followed_by: platform_core::FollowedBy::App(platform_core::Opening::InPlace),
         })),
         "{events:?}"
     );
@@ -319,7 +323,10 @@ fn modal_in_frame(scrim: bool) -> Vec<DrawCommand> {
             "width:200px;height:100px",
             Rect::new(0.0, 0.0, 200.0, 100.0),
         ),
-        DrawCommand::PushSurface { surface: NESTED },
+        DrawCommand::PushSurface {
+            surface: NESTED,
+            links: renderer_core::SurfaceLinks::Out,
+        },
         boxed(
             ROOT,
             Semantics::group(),

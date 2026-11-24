@@ -129,5 +129,10 @@ row align:center gap:(shared::gap_md(ControlSize::Regular))
     button label:"View the source" variant:outline tone:neutral to:(external("https://example.com/telar"))
 
 [play]
-canvas.expect(by_role(Role::Link(Link::default())).named("Read the guide"))?;
-canvas.expect(by_role(Role::Link(Link::default())).named("View the source (external link)"))?;
+let guide = by_role(Role::Link(Link::default())).named("Read the guide");
+let source = by_role(Role::Link(Link::default())).named("View the source (external link)");
+canvas.click(guide)?;
+canvas.expect_followed(Location::root().segment("guide"))?;
+canvas.click(source.clone())?;
+canvas.expect_followed(external("https://example.com/telar"))?;
+canvas.click_outside(source)?;

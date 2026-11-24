@@ -10,7 +10,7 @@ use ui_tree::{Component, EventResult, RenderNode};
 use crate::Handler;
 use crate::child_host::{ChildSlot, DynHost};
 use crate::context::{new_container, track_layout};
-use crate::input_region::{InputHandle, InputMode};
+use crate::input_region::{self, Answering, InputHandle, InputMode};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
 use crate::press::PressGesture;
@@ -139,7 +139,8 @@ impl Container {
             InputMode::Transparent,
             "an input_transparent box cannot answer the pointer: its handlers claim its rect"
         );
-        self.input.answer(self.node, self.rect.read_only());
+        self.input
+            .answer(self.node, self.rect.read_only(), Answering::Operated);
     }
 
     /// Lets the pointer through this box to what is beneath it while its children still draw and answer for themselves — see [`StyledContainer::input_transparent`](crate::StyledContainer::input_transparent), which is the same thing on a box that also paints.
@@ -210,7 +211,11 @@ impl Component for Container {
                     self.press.cancel();
                     return EventResult::Handled;
                 }
-                self.press.arm(event, rect)
+                self.press.arm(
+                    event,
+                    rect,
+                    input_region::target_for(self.node, rect, event),
+                )
             }
             Event::PointerReleased {
                 button: PointerButton::Primary,
@@ -220,7 +225,11 @@ impl Component for Container {
                     self.press.cancel();
                     return EventResult::Handled;
                 }
-                self.press.release(event, rect)
+                self.press.release(
+                    event,
+                    rect,
+                    input_region::target_for(self.node, rect, event),
+                )
             }
             // Neither delivers the release a tap needs, and a press left armed would pair with the next release and fire a click nobody made.
             Event::CursorLeft | Event::FocusChanged { is_focused: false } => {

@@ -1,5 +1,5 @@
-use std::cell::Cell;
-use std::collections::HashMap;
+use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use geometry_core::{Insets, Point, Rect, Transform};
@@ -25,9 +25,22 @@ pub(crate) enum Placement {
     Clip(Rc<dyn Fn() -> Option<Rect>>),
 }
 
+/// The smallest a box a person operates with the pointer is found across on each axis, however small it is laid out: 24 px, the minimum target size of WCAG 2.5.8 at level AA.
+pub const MIN_TARGET: f32 = 24.0;
+
+/// What a box that answers the pointer is to it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Answering {
+    /// It watches the pointer or holds a stretch of the surface: a hover, a cursor, the wheel, a scroll area, the content of a layer. It is found within its laid rect and any outset it declares.
+    Watches,
+    /// A person operates it with the pointer: a press, a stroke, a control or a link. It is also found across at least [`MIN_TARGET`] each way, centered on its laid rect.
+    Operated,
+}
+
 struct Answer {
     token: u64,
     rect: ReadSignal<Rect>,
+    answering: Answering,
 }
 
 struct Declared {
@@ -75,6 +88,17 @@ struct Registry {
     /// How many boxes `link_reads` may hold before the ones freed since are dropped from it.
     link_reads_sweep_at: usize,
     outsets: HashMap<NodeId, Outset>,
+    /// How many pointer dispatches into this surface are running, one inside another.
+    dispatching: usize,
+    /// What each point the running dispatch asks about finds by grown targets alone, in each layer it is asked in, worked out the first time a box asks and dropped when the outermost dispatch returns.
+    grown: Vec<Asked>,
+}
+
+/// What a running dispatch found at one point in one layer.
+struct Asked {
+    layer: Option<NodeId>,
+    point: (f32, f32),
+    grown: Rc<Grown>,
 }
 
 reactive_core::surface_local! {
@@ -118,11 +142,24 @@ impl InputHandle {
         }
     }
 
-    pub(crate) fn answer(&mut self, node: NodeId, rect: ReadSignal<Rect>) {
+    /// Registers `node` as answering the pointer within `rect`. Asked again for the same node, the box keeps the most it was said to be, so one that is operated stays operated when it also watches.
+    pub(crate) fn answer(&mut self, node: NodeId, rect: ReadSignal<Rect>, answering: Answering) {
         self.touch(node);
         let token = self.token;
         with_input(|r| {
-            r.answers.insert(node, Answer { token, rect });
+            let answering = r
+                .answers
+                .get(&node)
+                .filter(|answer| answer.token == token)
+                .map_or(answering, |answer| answer.answering.max(answering));
+            r.answers.insert(
+                node,
+                Answer {
+                    token,
+                    rect,
+                    answering,
+                },
+            );
         });
     }
 
@@ -547,6 +584,21 @@ impl Shape {
         }
     }
 
+    /// How far `(x, y)` lies from the shape: none inside it.
+    fn distance(&self, x: f32, y: f32) -> f32 {
+        match self {
+            Shape::Box(rect) => {
+                let across = (rect.x - x).max(x - (rect.x + rect.width)).max(0.0);
+                let down = (rect.y - y).max(y - (rect.y + rect.height)).max(0.0);
+                across.hypot(down)
+            }
+            Shape::Turned(corners) if encircles(corners, x, y) => 0.0,
+            Shape::Turned(corners) => edges(corners)
+                .map(|(from, to)| distance_to_segment(from, to, x, y))
+                .fold(f32::INFINITY, f32::min),
+        }
+    }
+
     fn offset(self, dx: f32, dy: f32) -> Shape {
         match self {
             Shape::Box(rect) => {
@@ -622,6 +674,17 @@ fn hull(corners: &[Point]) -> Rect {
         bottom = bottom.max(corner.y);
     }
     Rect::new(left, top, right - left, bottom - top)
+}
+
+fn distance_to_segment(from: Point, to: Point, x: f32, y: f32) -> f32 {
+    let (along_x, along_y) = (to.x - from.x, to.y - from.y);
+    let length = along_x * along_x + along_y * along_y;
+    let t = if length == 0.0 {
+        0.0
+    } else {
+        (((x - from.x) * along_x + (y - from.y) * along_y) / length).clamp(0.0, 1.0)
+    };
+    (x - (from.x + along_x * t)).hypot(y - (from.y + along_y * t))
 }
 
 /// Twice the ring's signed area, whose sign is the winding it was built in.
@@ -796,6 +859,14 @@ fn drawn(node: NodeId, rect: Rect) -> Option<Shape> {
     lift(node, rect, true).filter(Shape::is_drawn)
 }
 
+/// [`drawn`] for an area `node` is grown to, cut to the surface it is drawn on: a point past the surface's edge never reaches its boxes, as a window hears none and a frame around a nested surface clips it and passes in only what falls inside.
+fn reachable(node: NodeId, area: Rect) -> Option<Shape> {
+    let surface = layout_reactive::surface_size();
+    drawn(node, area)?
+        .clipped(Rect::new(0.0, 0.0, surface.width, surface.height))
+        .filter(Shape::is_drawn)
+}
+
 pub fn visible_rect(node: NodeId) -> Option<Rect> {
     lift(node, layout_reactive::track_layout(node)?.peek(), false).map(|shape| shape.bounds())
 }
@@ -857,19 +928,117 @@ pub(crate) fn placement_depth(node: NodeId) -> usize {
     std::iter::successors(Some(node), |at| geometric_parent(*at)).count()
 }
 
-/// [`visible_rect`] grown by the node's hit outset: where the pointer finds the box, and so the target a reader and a target-size check are told about.
-pub(crate) fn hit_rect(node: NodeId) -> Option<Rect> {
-    let laid = layout_reactive::track_layout(node)?.peek();
-    lift(node, hit_area(node, laid), false).map(|shape| shape.bounds())
+/// Where the pointer finds boxes, as a reader and a target-size check are told it, each worked out against the boxes it competes with, which are read once however many boxes are asked about.
+#[derive(Default)]
+pub(crate) struct Targets {
+    contests: RefCell<HashMap<Option<NodeId>, Rc<Contest>>>,
+}
+
+impl Targets {
+    /// Where the pointer finds `node`: its [`visible_rect`], and around that as much of its grown area as it wins under the rule a press is dispatched by (see [`Grown`]), so a control crowded by its neighbors is told no larger than the pointer reaches it, and one whose growth a clip cuts off no larger than the clip leaves.
+    ///
+    /// What it wins need not be a rectangle. The rect told spans, on each axis, as far as the pointer keeps reaching the box along the line through the center of where it is laid out, out to the edge of its grown area, so a neighbor that takes only a corner of the area leaves the box told its full size. Only the boxes of its own layer compete with it: content an overlay or a fixed layer draws over it covers it rather than crowding it, since that content takes the pointer before the layer beneath is asked.
+    pub(crate) fn hit_rect(&self, node: NodeId) -> Option<Rect> {
+        let laid = layout_reactive::track_layout(node)?.peek();
+        let visible = lift(node, laid, false)?.bounds();
+        let by = reach(node, laid);
+        let Some(area) = (grown(laid, by) != laid)
+            .then(|| reachable(node, grown(laid, by)))
+            .flatten()
+        else {
+            return Some(visible);
+        };
+        let contest = self.contest(layer_of(node)).around(area.bounds());
+        let won = |x: f32, y: f32| contest.winners(to_surface(node, (x, y))).contains(&node);
+        let (center_x, center_y) = (laid.x + laid.width / 2.0, laid.y + laid.height / 2.0);
+        let (right, bottom) = (laid.x + laid.width, laid.y + laid.height);
+        let won_by = Insets::new(
+            won_run(by.top, |t| won(center_x, laid.y - t)),
+            won_run(by.right, |t| won(right + t, center_y)),
+            won_run(by.bottom, |t| won(center_x, bottom + t)),
+            won_run(by.left, |t| won(laid.x - t, center_y)),
+        );
+        Some(
+            reachable(node, grown(laid, won_by))
+                .map_or(visible, |told| visible.union(told.bounds())),
+        )
+    }
+
+    fn contest(&self, layer: Option<NodeId>) -> Rc<Contest> {
+        Rc::clone(
+            self.contests
+                .borrow_mut()
+                .entry(layer)
+                .or_insert_with(|| Rc::new(Contest::of(layer))),
+        )
+    }
+}
+
+/// How far apart [`won_run`] probes a run.
+const PROBE: f32 = 0.5;
+/// How finely [`won_run`] places the end of a run it finds broken.
+const PRECISION: f32 = 1.0 / 256.0;
+
+/// How far out from a box's edge, up to `limit`, the points `won` says the box wins run without a break, `won` taking how far past the edge a point lies.
+fn won_run(limit: f32, won: impl Fn(f32) -> bool) -> f32 {
+    // A hair inside each length, since a rect holds its near edge and not its far one: a run reaching the far edge of the grown area is still its whole length.
+    let probe = |t: f32| won((t - PRECISION / 2.0).max(t / 2.0));
+    let mut reached = 0.0;
+    while reached < limit {
+        let next = (reached + PROBE).min(limit);
+        if !probe(next) {
+            let mut lost = next;
+            while lost - reached > PRECISION {
+                let middle = (reached + lost) / 2.0;
+                if probe(middle) {
+                    reached = middle;
+                } else {
+                    lost = middle;
+                }
+            }
+            return reached;
+        }
+        reached = next;
+    }
+    limit
 }
 
 /// The outset `node` declared with `StyledContainer::hit_outset`, read now.
-pub(crate) fn outset_of(node: NodeId) -> Option<Insets> {
+fn outset_of(node: NodeId) -> Option<Insets> {
     let by = with_input_ref(|r| r.outsets.get(&node).map(|o| Rc::clone(&o.by)))?;
     Some(by())
 }
 
-pub(crate) fn grown(rect: Rect, by: Insets) -> Rect {
+fn is_operated(node: NodeId) -> bool {
+    with_input_ref(|r| {
+        r.answers
+            .get(&node)
+            .is_some_and(|answer| answer.answering == Answering::Operated)
+    })
+}
+
+/// How far past each edge of `laid` the pointer finds `node`: the outset it declared, and on each axis an operated box is laid out shorter than [`MIN_TARGET`], at least half the difference on either side. A box laid out with no area is drawn nowhere, so there is nothing to grow.
+fn reach(node: NodeId, laid: Rect) -> Insets {
+    let declared = outset_of(node).unwrap_or_default();
+    if laid.width <= 0.0 || laid.height <= 0.0 || !is_operated(node) {
+        return declared;
+    }
+    let across = ((MIN_TARGET - laid.width) / 2.0).max(0.0);
+    let down = ((MIN_TARGET - laid.height) / 2.0).max(0.0);
+    Insets::new(
+        declared.top.max(down),
+        declared.right.max(across),
+        declared.bottom.max(down),
+        declared.left.max(across),
+    )
+}
+
+/// `laid` grown by [`reach`]: the area the pointer finds `node` in wherever no other box takes the point first.
+fn target_area(node: NodeId, laid: Rect) -> Rect {
+    grown(laid, reach(node, laid))
+}
+
+fn grown(rect: Rect, by: Insets) -> Rect {
     Rect::new(
         rect.x - by.left,
         rect.y - by.top,
@@ -878,24 +1047,273 @@ pub(crate) fn grown(rect: Rect, by: Insets) -> Rect {
     )
 }
 
-fn hit_area(node: NodeId, laid: Rect) -> Rect {
-    outset_of(node).map_or(laid, |by| grown(laid, by))
+/// The rect the point of `event` finds `node` in, `laid` being where the box is laid out in the space that point is in: the box's grown area where the point lies in it and the box wins it there (see [`Grown`]), and `laid` everywhere else. What a press, a release, a move or a drop is tested against.
+pub(crate) fn target_for(node: NodeId, laid: Rect, event: &Event) -> Rect {
+    let Some((x, y)) = crate::pointer::pointer_coords(event).map(|(x, y)| (x as f32, y as f32))
+    else {
+        return laid;
+    };
+    if laid.contains(x, y) {
+        return laid;
+    }
+    let area = target_area(node, laid);
+    if area == laid
+        || !area.contains(x, y)
+        || !grown_at(layer_of(node), || to_surface(node, (x, y))).wins(node)
+    {
+        return laid;
+    }
+    area
 }
 
-/// Whether `(x, y)` falls in the hit area of a `node` that declared an outset, which its parent tests before its siblings. `false` for every node that declared none.
-pub(crate) fn reaches(node: NodeId, layout: Rect, x: f32, y: f32) -> bool {
-    let Some(by) = outset_of(node) else {
+/// Whether `(x, y)`, on the surface, finds `node`: on the box where it is drawn, or in the area it is grown to where it wins the point.
+pub(crate) fn pointable(node: NodeId, x: f32, y: f32) -> bool {
+    let Some(laid) = layout_reactive::track_layout(node).map(|rect| rect.peek()) else {
         return false;
     };
-    gate_admits(node)
-        && place(node, Shape::Box(grown(layout, by)), true).is_some_and(|hit| hit.contains(x, y))
+    drawn(node, laid).is_some_and(|shape| shape.contains(x, y))
+        || (target_area(node, laid) != laid && grown_at(layer_of(node), || (x, y)).wins(node))
 }
 
-/// Whether `(x, y)` lands on `node` where it is drawn, or in the outset it is pointed at by, rather than merely inside the bounds around it.
-pub(crate) fn pointable(node: NodeId, x: f32, y: f32) -> bool {
-    layout_reactive::track_layout(node)
-        .and_then(|rect| drawn(node, hit_area(node, rect.peek())))
-        .is_some_and(|shape| shape.contains(x, y))
+/// How much nearer one grown target has to be than another to win a point over it rather than tie.
+const SAME_DISTANCE: f32 = 1e-3;
+
+/// The layer `node` is drawn in: the innermost hoisted content it was declared inside, an overlay's or a layer fixed over the page, or `None` for the surface's own tree. A layer takes the pointer before the ones beneath it are asked, so grown targets compete only within one.
+fn layer_of(node: NodeId) -> Option<NodeId> {
+    lineage(node).find(|&at| link_of(at).is_some_and(|link| link.hoisted))
+}
+
+/// What a point finds by grown targets alone, among the boxes of one layer.
+///
+/// A point inside the laid rect of a box that takes it — one a person operates, or an `input_opaque` one — is that box's, in the order boxes are stacked, and no grown area takes it; a box that only watches the pointer, as a hover, the wheel or a scroll area does, takes nothing from one. Only a point in no such rect falls to the grown areas that hold it, and the box drawn nearest to it wins; boxes drawn equally near tie, and the topmost of them is offered it first. A box's grown area still takes a point inside the boxes it is itself drawn in, since it is drawn in front of them: a disclosure mark is pressed inside the row it toggles. A grown area is clipped wherever the box is, and a box that takes no input, or is drawn nowhere, grows nothing. Boxes in another layer neither take a point from a grown area nor win one: an overlay above has the pointer first, and one that lets it through leaves the layer beneath to answer as though it were not there.
+pub(crate) struct Grown {
+    winners: Vec<NodeId>,
+    /// The winners and every box one is drawn in: what a container hands the point to first.
+    holders: HashSet<NodeId>,
+}
+
+impl Grown {
+    pub(crate) fn wins(&self, node: NodeId) -> bool {
+        self.winners.contains(&node)
+    }
+
+    pub(crate) fn holds(&self, node: NodeId) -> bool {
+        self.holders.contains(&node)
+    }
+}
+
+/// Marks a pointer dispatch into the surface entered now as running until it drops, so what a point finds by grown targets is worked out once for every box the dispatch asks about that point. It ends on the surface it started on, whichever is entered when it drops, or that surface would keep its answers past the dispatch.
+pub(crate) struct Dispatching {
+    home: HomeSurface,
+}
+
+pub(crate) fn dispatching() -> Dispatching {
+    with_input(|r| r.dispatching += 1);
+    Dispatching {
+        home: HomeSurface::here(),
+    }
+}
+
+impl Drop for Dispatching {
+    fn drop(&mut self) {
+        let done = self.home.with_entered(|| {
+            with_input(|r| {
+                r.dispatching = r.dispatching.saturating_sub(1);
+                if r.dispatching == 0 {
+                    std::mem::take(&mut r.grown)
+                } else {
+                    Vec::new()
+                }
+            })
+        });
+        drop(done);
+    }
+}
+
+/// [`Grown`] for the point the pointer is at, `point` being where it is in the space `child` is laid out in.
+pub(crate) fn grown_around(child: NodeId, point: (f32, f32)) -> Rc<Grown> {
+    grown_at(layer_of(child), || match geometric_parent(child) {
+        Some(parent) => to_surface(parent, point),
+        None => point,
+    })
+}
+
+/// [`Grown`] in `layer` for the point `surface` reads, in the surface's own coordinates: kept by a running dispatch for that layer and that point, which every box it asks about the point then shares, and worked out afresh for any other point or outside a dispatch.
+fn grown_at(layer: Option<NodeId>, surface: impl FnOnce() -> (f32, f32)) -> Rc<Grown> {
+    let point = surface();
+    let known = with_input_ref(|r| {
+        r.grown
+            .iter()
+            .find(|asked| asked.layer == layer && asked.point == point)
+            .map(|asked| Rc::clone(&asked.grown))
+    });
+    if let Some(grown) = known {
+        return grown;
+    }
+    let (x, y) = point;
+    let winners = Contest::of(layer).winners((x, y));
+    let holders = winners
+        .iter()
+        .flat_map(|&winner| std::iter::successors(Some(winner), |&at| geometric_parent(at)))
+        .collect();
+    let grown = Rc::new(Grown { winners, holders });
+    with_input(|r| {
+        if r.dispatching > 0 {
+            r.grown.push(Asked {
+                layer,
+                point,
+                grown: Rc::clone(&grown),
+            });
+        }
+    });
+    grown
+}
+
+/// The boxes of one layer that compete for a point by their grown targets, read once and asked about any number of points: what [`Grown`] is worked out from.
+struct Contest {
+    layer: Option<NodeId>,
+    growers: Vec<Grower>,
+    /// Read the first time a point falls in a grown area, which most points a dispatch asks about do not.
+    claimants: OnceCell<Vec<Claimant>>,
+}
+
+/// A box whose grown area reaches past where it is laid out.
+#[derive(Clone)]
+struct Grower {
+    node: NodeId,
+    real: Shape,
+    area: Shape,
+}
+
+/// A box whose own laid rect takes a point from a grown area: one a person operates, or an `input_opaque` one.
+#[derive(Clone)]
+struct Claimant {
+    node: NodeId,
+    shape: Shape,
+    /// Whether it takes the point only where no transparent box inside it lets the point through.
+    opaque: bool,
+}
+
+impl Contest {
+    fn of(layer: Option<NodeId>) -> Self {
+        let nodes: HashSet<NodeId> = with_input_ref(|r| {
+            r.answers
+                .iter()
+                .filter(|(_, answer)| answer.answering == Answering::Operated)
+                .map(|(node, _)| *node)
+                .chain(r.outsets.keys().copied())
+                .collect()
+        });
+        let growers = nodes
+            .into_iter()
+            .filter_map(|node| {
+                let laid = layout_reactive::track_layout(node)?.peek();
+                let area = target_area(node, laid);
+                if area == laid || !receives_input(node) || layer_of(node) != layer {
+                    return None;
+                }
+                Some(Grower {
+                    node,
+                    real: drawn(node, laid)?,
+                    area: reachable(node, area)?,
+                })
+            })
+            .collect();
+        Self {
+            layer,
+            growers,
+            claimants: OnceCell::new(),
+        }
+    }
+
+    /// Every box whose own laid rect takes a point from a grown area in this layer, where it is drawn.
+    fn claimants(&self) -> &[Claimant] {
+        self.claimants.get_or_init(|| {
+            let claims: Vec<(NodeId, ReadSignal<Rect>, bool)> = with_input_ref(|r| {
+                r.answers
+                    .iter()
+                    .filter(|(_, answer)| answer.answering == Answering::Operated)
+                    .map(|(node, answer)| (*node, answer.rect, false))
+                    .chain(
+                        r.declared
+                            .iter()
+                            .filter(|d| d.mode == InputMode::Opaque)
+                            .map(|d| (d.node, d.rect, true)),
+                    )
+                    .collect()
+            });
+            claims
+                .into_iter()
+                .filter(|&(node, _, _)| receives_input(node) && layer_of(node) == self.layer)
+                .filter_map(|(node, rect, opaque)| {
+                    Some(Claimant {
+                        node,
+                        shape: drawn(node, rect.peek())?,
+                        opaque,
+                    })
+                })
+                .collect()
+        })
+    }
+
+    /// The contest narrowed to the boxes that reach into `region`, on the surface, which answers every point inside it as the whole contest does.
+    fn around(&self, region: Rect) -> Contest {
+        Contest {
+            layer: self.layer,
+            growers: self
+                .growers
+                .iter()
+                .filter(|grower| grower.area.bounds().overlaps(region))
+                .cloned()
+                .collect(),
+            claimants: OnceCell::from(
+                self.claimants()
+                    .iter()
+                    .filter(|claimant| claimant.shape.bounds().overlaps(region))
+                    .cloned()
+                    .collect::<Vec<_>>(),
+            ),
+        }
+    }
+
+    /// The boxes the surface point `(x, y)` finds by their grown areas: of those whose grown area holds it though their laid rect does not, the ones drawn nearest it, unless a box whose own laid rect holds it takes it first.
+    fn winners(&self, (x, y): (f32, f32)) -> Vec<NodeId> {
+        let reaching: Vec<(NodeId, f32)> = self
+            .growers
+            .iter()
+            .filter(|grower| !grower.real.contains(x, y) && grower.area.contains(x, y))
+            .map(|grower| (grower.node, grower.real.distance(x, y)))
+            .collect();
+        if reaching.is_empty() {
+            return Vec::new();
+        }
+        let claimants: Vec<NodeId> = self
+            .claimants()
+            .iter()
+            .filter(|claimant| claimant.shape.contains(x, y))
+            .filter(|claimant| !claimant.opaque || !lets_through(claimant.node, x, y))
+            .map(|claimant| claimant.node)
+            .collect();
+        let eligible: Vec<(NodeId, f32)> = reaching
+            .into_iter()
+            .filter(|(node, _)| claimants.iter().all(|&claimant| is_inside(*node, claimant)))
+            .collect();
+        let nearest = eligible
+            .iter()
+            .map(|(_, distance)| *distance)
+            .fold(f32::INFINITY, f32::min);
+        eligible
+            .into_iter()
+            .filter(|(_, distance)| *distance <= nearest + SAME_DISTANCE)
+            .map(|(node, _)| node)
+            .collect()
+    }
+}
+
+/// Whether a transparent box inside the opaque `node` lets the surface point `(x, y)` through it.
+fn lets_through(node: NodeId, x: f32, y: f32) -> bool {
+    from_surface(node, (x, y), true)
+        .is_some_and(|(inner_x, inner_y)| pierced(node, inner_x, inner_y))
 }
 
 pub fn interactive_rects() -> Vec<Rect> {
@@ -910,7 +1328,7 @@ pub fn interactive_rects() -> Vec<Rect> {
     let mut region: Vec<Rect> = answers
         .into_iter()
         .filter(|(node, _)| receives_input(*node))
-        .filter_map(|(node, rect)| drawn(node, hit_area(node, rect.peek())))
+        .filter_map(|(node, rect)| drawn(node, target_area(node, rect.peek())))
         .flat_map(Shape::rects)
         .collect();
     for &(node, rect, mode) in &declared {
@@ -1073,3 +1491,7 @@ pub(crate) fn withhold(event: &Event, route: impl FnOnce(&Event) -> EventResult)
 #[cfg(test)]
 #[path = "input_region.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "input_region.target.test.rs"]
+mod target_tests;

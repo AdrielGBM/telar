@@ -21,7 +21,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use reactive_core::{SurfaceHandle, enter_surface_if_alive};
 
 use crate::focus;
-use crate::input_region::{hit_rect, visible_rect};
+use crate::input_region::{Targets, visible_rect};
 
 /// Whether the snapshot reads `command`, for a runner that keeps the last frame's reading between frames rather than the whole frame.
 ///
@@ -71,7 +71,9 @@ pub fn snapshot(commands: &[DrawCommand]) -> Vec<AccessNode> {
 /// The one node's place without the whole snapshot, for a caller that follows a control as the canvas around it moves, as a check walking every stop of a long canvas does.
 pub fn control_rect(id: focus::FocusId) -> Option<Rect> {
     let node = focus::node_of(id)?;
-    hit_rect(node).or_else(|| visible_rect(node))
+    Targets::default()
+        .hit_rect(node)
+        .or_else(|| visible_rect(node))
 }
 
 /// What a reader is told about the surface entered now, which drew `commands`, leaving out every surface nested in its frame: [`snapshot`] for one surface, as a check that reads each surface in its own world wants it.
@@ -94,6 +96,7 @@ pub struct SurfaceTree {
 pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
     let exposed = focus::exposed();
     let control_nodes: FxHashSet<NodeId> = exposed.iter().map(|e| e.node).collect();
+    let targets = Targets::default();
     let reading = Reading::of(commands, &control_nodes);
     let controls: Vec<(focus::Exposed, Rect)> = exposed
         .into_iter()
@@ -132,7 +135,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     .or_else(|| reading.words_of.get(&e.node).map(String::as_str))
                     .map(str::to_string)
                     .unwrap_or_default(),
-                rect: hit_rect(e.node).unwrap_or(*rect),
+                rect: targets.hit_rect(e.node).unwrap_or(*rect),
                 focused: focused == Some(e.id),
                 enabled: e.enabled,
                 toggled: e.toggled,
@@ -1423,7 +1426,7 @@ pub fn nested_surfaces(commands: &[DrawCommand]) -> Vec<NestedSurface> {
         let at = index;
         index += 1;
         match command {
-            DrawCommand::PushSurface { surface } => {
+            DrawCommand::PushSurface { surface, .. } => {
                 if depth == 0 {
                     open = Some((*surface, at + 1, matrix));
                 }

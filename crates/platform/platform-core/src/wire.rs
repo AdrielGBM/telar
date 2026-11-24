@@ -19,9 +19,9 @@ use crate::guest::RawHandles;
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
     ActionSupport, ColorScheme, Cursor, DragActions, DragData, DragIcon, DragOffer, DragOutcome,
-    DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId, FullscreenMode,
+    DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId, FollowedBy, FullscreenMode,
     HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, LocationFormat, MimeType,
-    ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerSource, Representation,
+    ModifiersState, NamedKey, Opening, OutgoingDrag, PointerButton, PointerSource, Representation,
     ResizeEdge, ScrollDelta, SurfaceConventions, SystemPreferences, TextInput, TextScale,
     TextSelection, WindowCommand, WindowConfig, WindowPosition,
 };
@@ -103,6 +103,14 @@ wire_enum!(PointerSource {
     Mouse = 0,
     Touch { id } = 1
 });
+wire_enum!(Opening {
+    InPlace = 0,
+    Beside = 1
+});
+wire_enum!(FollowedBy {
+    App(opening) = 0,
+    Surface = 1
+});
 wire_enum!(PointerButton {
     Primary = 0,
     Secondary = 1,
@@ -171,8 +179,15 @@ wire_enum!(Event {
     ScrollEnded { x, y } = 15,
     BoxFocused { box_id } = 16,
     FocusLeftBoxes = 17,
-    BoxActivated { box_id } = 18,
-    RunActivated { box_id, run } = 19,
+    BoxActivated {
+        box_id,
+        followed_by
+    } = 18,
+    RunActivated {
+        box_id,
+        run,
+        followed_by
+    } = 19,
     InSurface { surface, event: Self } = 20,
     AccessAction { id, action } = 21,
     SafeAreaChanged { insets } = 22,

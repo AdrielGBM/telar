@@ -11,14 +11,11 @@ use ui_core::accessibility::{Artwork, FrameReading};
 use ui_core::focus::{self, TabStop};
 
 use crate::{
-    AccessNode, Color, ContrastLevel, ContrastUse, Direction, DrawCommand, NodeId, Paint, Point,
-    Rect, Role, Transform, for_each_with_matrix, transform_clip_rect,
+    AccessNode, Color, ContrastLevel, ContrastUse, Direction, DrawCommand, MIN_TARGET, NodeId,
+    Paint, Point, Rect, Role, Transform, for_each_with_matrix, transform_clip_rect,
 };
 
 use super::Frame;
-
-/// The smallest a pointer target may be on either side, unless nothing else is within half of it.
-pub const MIN_TARGET: f32 = 24.0;
 
 const OPAQUE: f32 = 0.999;
 const EPSILON: f32 = 0.5;
@@ -102,7 +99,7 @@ impl fmt::Display for Report {
 /// - **Symbol-only names:** a control activated by pressing it whose name has no letter or number in it, such as "×" or "⋯".
 /// - **Contrast:** each run of text against the nearest opaque fill behind its center, a filled path included where its shape covers that point, with the translucent fills between them composited over it, below [`BODY_TEXT_CONTRAST`](geometry_core::BODY_TEXT_CONTRAST), or [`LARGE_TEXT_CONTRAST`](geometry_core::LARGE_TEXT_CONTRAST) for large text. Text over a picture or a gradient, and text in a disabled control, is not judged.
 /// - **Boundary contrast:** an enabled field, box to tick, switch, slider or select none of whose fills and edges stands the [`ContrastUse::ControlBoundary`] minimum from what it is drawn on, so nothing shows where it is. A control that draws nothing inside its own box is judged by the innermost box drawn around it, as a field by its frame. One drawn over a picture or a gradient is not judged, nor, as with text, one a scroll or a clip keeps out of view; one partly in view is judged by the part that shows.
-/// - **Target size:** an enabled control smaller than [`MIN_TARGET`] on a side whose 24 px circle reaches another target or another small target's circle.
+/// - **Target size:** an enabled control smaller than [`MIN_TARGET`] on a side whose 24 px circle, centered on it, reaches another target or another small target's circle, measured where a reader is told it stands: where the pointer reaches it, its drawn box and the part of its grown area it wins against the controls of its own layer, as far along each axis through its center as the pointer keeps finding it. Two small controls crowded together are each told only their own side of what lies between them, and a control a layer draws over is covered, not crowded.
 /// - **Hidden focusables:** a Tab stop a reader is not told about, or one collapsed to no size.
 /// - **Focus order:** a Tab stop, in the order Tab walks them, that reads before the previous one — on an earlier line and not in a later column, or earlier on the same line.
 /// - **Missing language:** text that neither the canvas nor anything around it gives a language.

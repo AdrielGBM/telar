@@ -20,6 +20,7 @@ fn window() -> Box<dyn LayoutItem> {
         )
         .unwrap(),
     );
+    telar::set_surface_size(telar::Size::new(WIDTH, HEIGHT));
     compute_layout(
         root.layout_node(),
         AvailableSpace::Definite(WIDTH),
@@ -65,7 +66,13 @@ fn a_press_on_each_border_pulls_that_edge_of_the_window() {
 #[test]
 fn a_press_inside_the_border_resizes_nothing() {
     assert!(resized_by(WIDTH / 2.0, HEIGHT / 2.0).is_empty());
-    assert!(resized_by(REACH + 1.0, HEIGHT / 2.0).is_empty());
+    let past_the_handle = REACH + (telar::MIN_TARGET - REACH) / 2.0 + 1.0;
+    assert!(resized_by(past_the_handle, HEIGHT / 2.0).is_empty());
+    assert_eq!(
+        resized_by(past_the_handle - 2.0, HEIGHT / 2.0),
+        vec![ResizeEdge::West],
+        "a handle is found across the minimum target"
+    );
 }
 
 #[test]

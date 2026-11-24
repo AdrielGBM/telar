@@ -220,6 +220,7 @@ fn every_attribute_is_named_in_the_order_it_is_written() {
             "href",
             "target",
             "rel",
+            "data-telar-caught",
             "lang",
             "id",
             "aria-hidden",
@@ -1262,7 +1263,10 @@ const NESTED: SurfaceKey = SurfaceKey(std::num::NonZeroU64::new(7).unwrap());
 fn framed(content: Vec<DrawCommand>) -> Vec<DrawCommand> {
     let mut commands = vec![
         open_at(1, Semantics::group(), Rect::new(30.0, 40.0, 200.0, 100.0)),
-        DrawCommand::PushSurface { surface: NESTED },
+        DrawCommand::PushSurface {
+            surface: NESTED,
+            links: SurfaceLinks::Out,
+        },
     ];
     commands.extend(content);
     commands.extend([DrawCommand::PopSurface, DrawCommand::PopElement]);
@@ -1413,7 +1417,10 @@ fn a_cursor_points_only_at_a_row_of_its_own_surface() {
     let frame = describe_frame(
         &[
             open(1, tree),
-            DrawCommand::PushSurface { surface: NESTED },
+            DrawCommand::PushSurface {
+                surface: NESTED,
+                links: SurfaceLinks::Out,
+            },
             open(2, Semantics::of(Role::TreeItem)),
             DrawCommand::PopElement,
             DrawCommand::PopSurface,
@@ -1432,7 +1439,10 @@ fn a_cursor_points_only_at_a_row_of_its_own_surface() {
 fn a_nested_surface_never_takes_the_document_scroll() {
     let frame = describe_frame(
         &[
-            DrawCommand::PushSurface { surface: NESTED },
+            DrawCommand::PushSurface {
+                surface: NESTED,
+                links: SurfaceLinks::Out,
+            },
             DrawCommand::PushElement {
                 element: Arc::new(
                     Element::new(
@@ -1481,7 +1491,13 @@ fn a_drawing_in_a_nested_surface_names_its_definitions_apart_from_the_windows() 
             DrawCommand::PopElement,
         ];
         if let Some(surface) = surface {
-            commands.insert(0, DrawCommand::PushSurface { surface });
+            commands.insert(
+                0,
+                DrawCommand::PushSurface {
+                    surface,
+                    links: SurfaceLinks::Out,
+                },
+            );
             commands.push(DrawCommand::PopSurface);
         }
         match &only_box(&describe_frame(&commands, None, &mut Fixed, false)).content {
@@ -1550,7 +1566,10 @@ fn what_the_box_paints_before_the_surface_is_still_its_own() {
     let commands = [
         open_at(1, Semantics::group(), Rect::new(30.0, 40.0, 200.0, 100.0)),
         filled(Rect::new(30.0, 40.0, 200.0, 100.0)),
-        DrawCommand::PushSurface { surface: NESTED },
+        DrawCommand::PushSurface {
+            surface: NESTED,
+            links: SurfaceLinks::Out,
+        },
         open_at(1, Semantics::group(), Rect::new(0.0, 0.0, 200.0, 100.0)),
         DrawCommand::PopElement,
         DrawCommand::PopSurface,
@@ -1756,7 +1775,10 @@ fn a_control_names_only_a_box_of_its_own_surface() {
                     ..Semantics::of(Role::ComboBox)
                 },
             ),
-            DrawCommand::PushSurface { surface: NESTED },
+            DrawCommand::PushSurface {
+                surface: NESTED,
+                links: SurfaceLinks::Out,
+            },
             open(2, Semantics::of(Role::Menu)),
             DrawCommand::PopElement,
             DrawCommand::PopSurface,

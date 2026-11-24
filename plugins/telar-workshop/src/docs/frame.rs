@@ -63,13 +63,13 @@ fn mount(state: &WorkshopState, entry: PreviewEntry) -> Result<Box<dyn LayoutIte
         Ok(ctx) => ctx.with_actions(state.actions()),
         Err(error) => return states::unready(state, &entry, error),
     };
-    let globals = ctx.globals();
     let drawn = signal(MIN_HEIGHT);
     let failing = state.clone();
-    let surface = env::canvas_unframed(state, &entry.canvas_env(), globals, move || {
+    let mounted = ctx.clone();
+    let surface = env::canvas_unframed(state, &entry.canvas_env(), &ctx, move || {
         mount_preview(
             &entry,
-            ctx,
+            mounted,
             move |failure| states::failure(&failing, &entry, failure),
             Some(drawn),
         )

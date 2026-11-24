@@ -240,23 +240,31 @@ fn a_surface_nested_in_a_foreign_one_is_marked_and_addressed_under_a_key_of_its_
     let frame = host_frame(
         &boundary,
         vec![
-            DrawCommand::PushSurface { surface: guest },
+            DrawCommand::PushSurface {
+                surface: guest,
+                links: SurfaceLinks::Caught,
+            },
             DrawCommand::PopSurface,
         ],
     );
 
-    let marked: Vec<SurfaceKey> = frame
+    let marked: Vec<(SurfaceKey, SurfaceLinks)> = frame
         .iter()
         .filter_map(|command| match command {
-            DrawCommand::PushSurface { surface } => Some(*surface),
+            DrawCommand::PushSurface { surface, links } => Some((*surface, *links)),
             _ => None,
         })
         .collect();
-    let [outer, inner] = marked[..] else {
+    let [(outer, outer_links), (inner, inner_links)] = marked[..] else {
         panic!("two markers: {marked:?}");
     };
     assert_eq!(outer, boundary.key());
     assert!(inner != guest && inner != outer);
+    assert_eq!(
+        (outer_links, inner_links),
+        (SurfaceLinks::Out, SurfaceLinks::Caught),
+        "the guest's own links go out, and a surface nested in it keeps saying where its own go"
+    );
 
     let id = read(&frame, "Deeper").and_then(|node| node.id).unwrap();
     assert_eq!(
@@ -442,14 +450,17 @@ fn a_box_event_reaches_the_foreign_world_by_the_name_it_knows_its_surface_by() {
     let frame = host_frame(
         &boundary,
         vec![
-            DrawCommand::PushSurface { surface: guest },
+            DrawCommand::PushSurface {
+                surface: guest,
+                links: SurfaceLinks::Caught,
+            },
             DrawCommand::PopSurface,
         ],
     );
     let nested = frame
         .iter()
         .filter_map(|command| match command {
-            DrawCommand::PushSurface { surface } => Some(*surface),
+            DrawCommand::PushSurface { surface, .. } => Some(*surface),
             _ => None,
         })
         .nth(1)
@@ -483,7 +494,8 @@ fn a_frame_the_foreign_surface_fills_is_marked_whole() {
         marked,
         [
             DrawCommand::PushSurface {
-                surface: boundary.key()
+                surface: boundary.key(),
+                links: SurfaceLinks::Out,
             },
             DrawCommand::PopClip,
             DrawCommand::PopSurface

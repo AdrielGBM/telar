@@ -237,6 +237,7 @@ pub(crate) fn dispatch_container_event(
     event: &Event,
 ) -> EventResult {
     let _dispatching = crate::disposal::dispatching();
+    let _pointing = input_region::dispatching();
     let _keystroke = matches!(
         event,
         Event::KeyPressed { .. }
@@ -304,15 +305,12 @@ pub(crate) fn dispatch_container_event(
     EventResult::Ignored
 }
 
-/// The topmost child whose hit outset holds the point: it is tested before its siblings, however they are stacked.
+/// The topmost child that is, or holds, a box the point finds by its grown target alone: it is offered the point before its siblings, however they are stacked, since none of them takes it with a laid rect of its own. See [`input_region::Grown`].
 fn reaching(children: &TrackedChildren, stacking: &Stacking, x: f32, y: f32) -> Option<usize> {
-    stacking.top_down().find(|&i| {
-        let child = &children[i];
-        child
-            .rect
-            .as_ref()
-            .is_some_and(|rect| input_region::reaches(child.node(), rect.get(), x, y))
-    })
+    let grown = input_region::grown_around(children.first()?.node(), (x, y));
+    stacking
+        .top_down()
+        .find(|&i| grown.holds(children[i].node()))
 }
 
 /// The order a container's children stack in, which is the order the pointer meets them in from the top: see [`stacking_order`](crate::layout_item::stacking_order).

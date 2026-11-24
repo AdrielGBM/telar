@@ -526,16 +526,30 @@ fn heard() -> [Rc<Heard>; 2] {
 
 /// Each pane filled by a box that counts the presses and the wheel turns it hears.
 fn listening(heard: &[Rc<Heard>; 2]) -> [Children; 2] {
+    filled(heard, true)
+}
+
+/// Each pane filled by a box that counts the wheel turns it hears and takes no press, as a pane of text that only scrolls does.
+fn scrolling(heard: &[Rc<Heard>; 2]) -> [Children; 2] {
+    filled(heard, false)
+}
+
+fn filled(heard: &[Rc<Heard>; 2], pressed: bool) -> [Children; 2] {
     heard.clone().map(|pane| {
         Children::one(move || {
-            let (pressed, wheeled) = (pane.clone(), pane.clone());
+            let (pressed_pane, wheeled) = (pane.clone(), pane.clone());
             let fill = StyledContainer::new(
                 LayoutStyle::new().flex_grow(1.0),
                 |_| RectStyle::default(),
                 vec![],
             )?
-            .on_press(move || pressed.presses.set(pressed.presses.get() + 1))
             .on_scroll(move |_, _| wheeled.wheels.set(wheeled.wheels.get() + 1));
+            let fill = match pressed {
+                true => {
+                    fill.on_press(move || pressed_pane.presses.set(pressed_pane.presses.get() + 1))
+                }
+                false => fill,
+            };
             pane.laid.set(telar::track_layout(fill.layout_node()));
             Ok(box_item(fill))
         })
@@ -587,7 +601,8 @@ fn past_the_grab_strip_the_pane_takes_the_press() {
 fn past_the_strip_the_pane_takes_the_press(direction: SplitDirection) {
     let panes = heard();
     let split = Split::holding(sized(direction, signal(200.0)), listening(&panes));
-    let past = f64::from(bar_thickness() / 2.0 + grab_reach() + 1.0);
+    let reach = (bar_thickness() / 2.0).max((telar::MIN_TARGET - bar_thickness()) / 2.0);
+    let past = f64::from(bar_thickness() / 2.0 + reach + 1.0);
     let points: Vec<_> = [-1.0, 1.0]
         .into_iter()
         .map(|side| split.across(side * past))
@@ -601,6 +616,22 @@ fn past_the_strip_the_pane_takes_the_press(direction: SplitDirection) {
             1,
             "past the strip, what the pane keeps at its edge takes the press"
         );
+    }
+}
+
+/// A reader is told the splitter stands where the pointer grabs it: the gap and half a gap over each pane, or the minimum target where that is wider.
+#[test]
+fn a_reader_is_told_the_splitter_s_grab_area() {
+    for direction in [SplitDirection::Row, SplitDirection::Column] {
+        let split = Split::build(sized(direction, signal(200.0)));
+        let tree = telar::ComponentList::new(split.item);
+        let told = telar::inspect::snapshot(&tree.commands())
+            .into_iter()
+            .find(|node| node.role == Role::Splitter)
+            .expect("the splitter is announced")
+            .rect;
+        let grab = (bar_thickness() * 2.0).max(telar::MIN_TARGET);
+        assert_eq!(direction.main(told), grab, "{direction:?}: {told:?}");
     }
 }
 
@@ -621,18 +652,29 @@ fn buttons() -> [Children; 2] {
     })
 }
 
+/// Buttons filling the panes keep every point of their own rects, so the splitter between them is found across the gap alone: a reader is told as much and the target-size check reports it.
 #[test]
-fn the_splitter_is_a_full_size_target_between_targets_flush_against_the_gap() {
+fn a_splitter_boxed_in_by_buttons_filling_the_panes_is_reported_too_small() {
     for direction in [SplitDirection::Row, SplitDirection::Column] {
         let split = Split::holding(sized(direction, signal(200.0)), buttons());
         let tree = telar::ComponentList::new(split.item);
-        let audit = telar::inspect::audit(&tree.commands(), None);
-        let small: Vec<_> = audit
+        let commands = tree.commands();
+        let told = telar::inspect::snapshot(&commands)
+            .into_iter()
+            .find(|node| node.role == Role::Splitter)
+            .expect("the splitter is announced")
+            .rect;
+        assert!(
+            (direction.main(told) - bar_thickness()).abs() < 0.01,
+            "{direction:?}: told {told:?} across a gap of {}",
+            bar_thickness()
+        );
+        let small: Vec<_> = telar::inspect::audit(&commands, None)
             .violations
-            .iter()
+            .into_iter()
             .filter(|violation| violation.rule == telar::inspect::a11y::Rule::TargetSize)
             .collect();
-        assert!(small.is_empty(), "{direction:?}: {small:?}");
+        assert_eq!(small.len(), 1, "{direction:?}: {small:?}");
     }
 }
 
@@ -686,7 +728,7 @@ fn drags_from_either_edge_of_the_grab_area(direction: SplitDirection) {
 }
 
 #[test]
-fn the_grab_area_takes_the_press_but_not_the_wheel_from_the_pane_beneath() {
+fn the_grab_area_takes_the_press_but_not_the_wheel_from_a_pane_that_only_scrolls() {
     for direction in [SplitDirection::Row, SplitDirection::Column] {
         takes_the_press_but_not_the_wheel(direction);
     }
@@ -695,8 +737,9 @@ fn the_grab_area_takes_the_press_but_not_the_wheel_from_the_pane_beneath() {
 fn takes_the_press_but_not_the_wheel(direction: SplitDirection) {
     let size = signal(200.0f32);
     let panes = heard();
-    let mut split = Split::holding(sized(direction, size), listening(&panes));
+    let mut split = Split::holding(sized(direction, size), scrolling(&panes));
     for (pane, side) in panes.iter().zip([-1.0, 1.0]) {
+        focus::clear();
         let (x, y) = split.across(side * grab_edge());
         split.item.on_event(&telar::Event::Scrolled {
             delta: telar::ScrollDelta::Pixels { x: 0.0, y: -40.0 },
@@ -710,10 +753,35 @@ fn takes_the_press_but_not_the_wheel(direction: SplitDirection) {
         );
         split.item.on_event(&press(x, y));
         split.item.on_event(&release(x, y));
-        assert_eq!(pane.presses.get(), 0, "{side}: the splitter took the press");
+        assert!(
+            focus::current().is_some(),
+            "{side}: the press focused the splitter"
+        );
     }
-    assert!(focus::current().is_some(), "the press focused the splitter");
     assert_eq!(size.get(), 200.0);
+}
+
+#[test]
+fn a_pane_that_takes_a_press_keeps_it_inside_the_grab_area() {
+    for direction in [SplitDirection::Row, SplitDirection::Column] {
+        let panes = heard();
+        let mut split = Split::holding(sized(direction, signal(200.0)), listening(&panes));
+        focus::clear();
+        for (pane, side) in panes.iter().zip([-1.0, 1.0]) {
+            let (x, y) = split.across(side * grab_edge());
+            split.item.on_event(&press(x, y));
+            split.item.on_event(&release(x, y));
+            assert_eq!(
+                pane.presses.get(),
+                1,
+                "{direction:?} {side}: the pane keeps the press"
+            );
+        }
+        assert!(
+            focus::current().is_none(),
+            "{direction:?}: the splitter took none"
+        );
+    }
 }
 
 const SPLITS: [(SplitDirection, SizedPane); 4] = [
@@ -838,13 +906,13 @@ fn across_bar(direction: SplitDirection, offset: f64) -> (f64, f64) {
     }
 }
 
-/// Every split, in a region, dragged from just inside each edge of the grab area and wheeled there: the sized pane, outside the region, never takes the press from the splitter and still takes the wheel.
+/// Every split, in a region, dragged from just inside each edge of the grab area and wheeled there: over a pane that only scrolls, the sized pane outside the region included, the splitter takes the press and the pane still takes the wheel.
 fn grabbed_from_either_edge_in_a_region(direction: SplitDirection, sized: SizedPane) {
     let size = signal(200.0f32);
     let panes = heard();
     let mut split = Split::holding(
         in_region(direction, sized, size, signal(false)),
-        listening(&panes),
+        scrolling(&panes),
     );
     let before = match direction.inverted() {
         true => &panes[1],
@@ -874,11 +942,10 @@ fn grabbed_from_either_edge_in_a_region(direction: SplitDirection, sized: SizedP
         split.item.on_event(&moved(to_x, to_y));
         split.item.on_event(&release(to_x, to_y));
         assert_eq!(
-            pane.presses.get(),
-            0,
+            size.get(),
+            from + grows,
             "{direction:?} {sized:?} {side}: the splitter took the press"
         );
-        assert_eq!(size.get(), from + grows, "{direction:?} {sized:?} {side}");
         telar::testing::lay_out(split.item.layout_node(), WIDTH, HEIGHT);
     }
 }

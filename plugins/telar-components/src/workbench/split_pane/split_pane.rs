@@ -26,7 +26,7 @@ const DEFAULT_STEP: f32 = 16.0;
 /// Every field left `None` follows the role named beside it, read when the splitter paints.
 #[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
 pub struct SplitPaneTokens {
-    /// Width of the gap between the panes. The splitter is grabbed from a strip reaching half a gap over each pane, and further where a narrow gap needs it to be [`metrics::MIN_TARGET`](crate::metrics::MIN_TARGET) across, so a pointer target the size of any other control stands around the thin rule drawn in the gap; what a pane keeps at its edge past that, such as a scrollbar, stays its own. `None` is [`metrics::gap_sm`](crate::metrics::gap_sm) at the regular size.
+    /// Width of the gap between the panes. The splitter is grabbed from a strip reaching half a gap over each pane, and further where a narrow gap needs it to be [`MIN_TARGET`](telar::MIN_TARGET) across, as every control is, so a pointer target the size of any other control stands around the thin rule drawn in the gap; a control in a pane keeps its own rect, and what a pane keeps at its edge past the strip, such as a scrollbar, stays its own. `None` is [`metrics::gap_sm`](crate::metrics::gap_sm) at the regular size.
     #[token(or = || shared::gap_sm(ControlSize::Regular))]
     pub thickness: Option<f32>,
     /// Corner radius of the rule drawn in the gap. `None` is a pill.
@@ -470,16 +470,10 @@ pub fn split_pane(props: SplitPaneProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     let items = match (region, sized) {
         (None, _) => vec![first, bar, second],
         (Some(region), SizedPane::First) => {
-            vec![
-                first,
-                landmark(region, direction, sized, vec![bar, second])?,
-            ]
+            vec![first, landmark(region, direction, vec![bar, second])?]
         }
         (Some(region), SizedPane::Second) => {
-            vec![
-                landmark(region, direction, sized, vec![first, bar])?,
-                second,
-            ]
+            vec![landmark(region, direction, vec![first, bar])?, second]
         }
     };
     let root = Container::new(
@@ -493,17 +487,15 @@ pub fn split_pane(props: SplitPaneProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     Ok(box_item(root))
 }
 
-/// The pane that takes the rest and the splitter, announced as `region`. It reaches over the sized pane as far as the splitter's grab area does, because a grab area wins only over its own siblings: without the reach, the sized pane would take the presses the splitter's grab area lies over.
+/// The pane that takes the rest and the splitter, announced as `region`.
 fn landmark(
     region: SplitRegion,
     direction: SplitDirection,
-    sized: SizedPane,
     items: Vec<Box<dyn LayoutItem>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let SplitRegion { role, label } = region;
     let style = direction.at_least(direction.flow().flex_grow(1.0).flex_shrink(1.0), 0.0);
     let landmark = StyledContainer::new(style, |_| RectStyle::default(), items)?
-        .hit_outset(Reactive::of(move || reach_over_sized(direction, sized)))
         .role(role)
         .a11y_label(move || label.get());
     Ok(box_item(landmark))
@@ -513,28 +505,12 @@ fn bar_thickness() -> f32 {
     SplitPaneTokens::current().thickness()
 }
 
-/// How far past each side of the gap the splitter is grabbed: half a gap, or as far as a target [`shared::MIN_TARGET`] across needs.
-fn grab_reach() -> f32 {
-    let gap = bar_thickness();
-    (gap / 2.0).max(shared::target_outset(gap))
-}
-
+/// Half a gap past each side of it, along the split: how far over the panes the splitter is grabbed, on top of the minimum target every control is found across.
 fn grab_outset(direction: SplitDirection) -> Insets {
-    let reach = grab_reach();
+    let reach = bar_thickness() / 2.0;
     match direction {
         SplitDirection::Row => Insets::new(0.0, reach, 0.0, reach),
         SplitDirection::Column => Insets::new(reach, 0.0, reach, 0.0),
-    }
-}
-
-fn reach_over_sized(direction: SplitDirection, sized: SizedPane) -> Insets {
-    let reach = grab_reach();
-    let sized_before = (sized == SizedPane::First) != direction.inverted();
-    match (direction, sized_before) {
-        (SplitDirection::Row, true) => Insets::new(0.0, 0.0, 0.0, reach),
-        (SplitDirection::Row, false) => Insets::new(0.0, reach, 0.0, 0.0),
-        (SplitDirection::Column, true) => Insets::new(reach, 0.0, 0.0, 0.0),
-        (SplitDirection::Column, false) => Insets::new(0.0, 0.0, reach, 0.0),
     }
 }
 

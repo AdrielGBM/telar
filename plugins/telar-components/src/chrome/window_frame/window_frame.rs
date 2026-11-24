@@ -6,10 +6,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use telar::{
-    AlignItems, BorderRadius, Children, Color, Container, Handler, Insets, IntoReading,
-    JustifyContent, LayoutError, LayoutItem, LayoutStyle, Props, Reactive, Rect, RectStyle,
-    RwSignal, ShapeStyle, Size, SizeDimension, StyledContainer, SurfaceAmendment, Text, TextStyle,
-    amend_surface, box_item, focus::Role, track_layout,
+    AlignItems, BorderRadius, Children, Color, Container, Handler, IntoReading, JustifyContent,
+    LayoutError, LayoutItem, LayoutStyle, Props, Reactive, Rect, RectStyle, RwSignal, ShapeStyle,
+    Size, SizeDimension, StyledContainer, SurfaceAmendment, Text, TextStyle, amend_surface,
+    box_item, focus::Role, track_layout,
 };
 
 use crate::chrome::title_bar::title_bar::{
@@ -99,10 +99,7 @@ fn resize_grip(
         move |_| RectStyle::filled(or_theme(&color, shared::muted), shared::radius_item()),
         vec![],
     )?
-    .styled_by(move || grip_box(size))
-    .hit_outset(Reactive::of(move || {
-        Insets::all(shared::target_outset(shared::icon_size(size)))
-    }));
+    .styled_by(move || grip_box(size));
     let grip_rect = track_layout(grip.layout_node());
     let latch = Rc::new(Latch::default());
     let held = latch.clone();

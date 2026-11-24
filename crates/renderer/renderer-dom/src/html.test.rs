@@ -350,6 +350,7 @@ fn a_nested_surfaces_own_paint_is_written_among_its_roots_in_draw_order() {
         open(1, Semantics::group(), "", Rect::new(0.0, 0.0, 200.0, 100.0)),
         DrawCommand::PushSurface {
             surface: renderer_core::SurfaceKey(std::num::NonZeroU64::new(7).unwrap()),
+            links: renderer_core::SurfaceLinks::Out,
         },
         open(1, Semantics::group(), "", Rect::new(0.0, 0.0, 200.0, 100.0)),
         DrawCommand::PopElement,
@@ -510,4 +511,70 @@ fn keyboard_input_is_a_kbd_that_says_its_name_in_place() {
     let opening = &markup[..markup.find('>').unwrap_or(markup.len())];
     assert!(!opening.contains("aria-label"), "{markup}");
     assert!(!opening.contains("role="), "{markup}");
+}
+
+fn surface_with_links(id: u64, links: renderer_core::SurfaceLinks) -> Vec<DrawCommand> {
+    vec![
+        DrawCommand::PushSurface {
+            surface: renderer_core::SurfaceKey(std::num::NonZeroU64::new(id).unwrap()),
+            links,
+        },
+        open(
+            1,
+            Semantics::of(Role::Link(Link::to(Destination::Route(
+                Location::root().segment("inside"),
+            )))),
+            "",
+            Rect::new(0.0, 0.0, 100.0, 20.0),
+        ),
+        DrawCommand::PopElement,
+        open(2, Semantics::group(), "", Rect::new(0.0, 20.0, 200.0, 20.0)),
+        DrawCommand::Text {
+            text: Arc::from("Read the docs"),
+            spans: Some(Arc::from(vec![
+                Span::new(9..13, Declared::default())
+                    .linking_to(Destination::external("https://example.com").unwrap()),
+            ])),
+            rect: Rect::new(0.0, 20.0, 200.0, 20.0),
+            style: Arc::new(TextStyle::new(16.0, Color::BLACK)),
+        },
+        DrawCommand::PopElement,
+        DrawCommand::PopSurface,
+    ]
+}
+
+#[test]
+fn the_links_of_a_surface_that_keeps_them_are_marked_and_no_others_are() {
+    let mut commands = vec![open(
+        10,
+        Semantics::group(),
+        "",
+        Rect::new(0.0, 0.0, 400.0, 200.0),
+    )];
+    commands.extend(surface_with_links(5, renderer_core::SurfaceLinks::Caught));
+    commands.extend(surface_with_links(6, renderer_core::SurfaceLinks::Out));
+    commands.push(open(
+        11,
+        Semantics::of(Role::Link(Link::to(Destination::Route(
+            Location::root().segment("window"),
+        )))),
+        "",
+        Rect::new(0.0, 100.0, 100.0, 20.0),
+    ));
+    commands.push(DrawCommand::PopElement);
+    commands.push(DrawCommand::PopElement);
+    let markup = prerender(&commands, None).markup;
+    let tag_of = |needle: &str| {
+        let at = markup
+            .find(needle)
+            .unwrap_or_else(|| panic!("{needle} in {markup}"));
+        let start = markup[..at].rfind('<').unwrap();
+        let end = at + markup[at..].find('>').unwrap();
+        markup[start..=end].to_string()
+    };
+    assert!(tag_of("data-telar-id=\"5-1\"").contains(CAUGHT_ATTRIBUTE));
+    assert!(tag_of("data-telar-run-box=\"5-2\"").contains(CAUGHT_ATTRIBUTE));
+    assert!(!tag_of("data-telar-id=\"6-1\"").contains(CAUGHT_ATTRIBUTE));
+    assert!(!tag_of("data-telar-run-box=\"6-2\"").contains(CAUGHT_ATTRIBUTE));
+    assert!(!tag_of("data-telar-id=\"11\"").contains(CAUGHT_ATTRIBUTE));
 }

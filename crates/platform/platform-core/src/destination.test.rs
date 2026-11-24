@@ -119,3 +119,37 @@ fn a_refused_external_uri_is_logged_without_raw_control_characters() {
         assert!(!log.contains('\u{1b}'), "{log:?}");
     });
 }
+
+#[test]
+fn a_press_opens_beside_with_ctrl_cmd_or_shift_held_or_by_the_middle_button() {
+    let held = |is_ctrl, is_meta, is_shift, is_alt| ModifiersState {
+        is_ctrl,
+        is_meta,
+        is_shift,
+        is_alt,
+    };
+    let plain = ModifiersState::default();
+    assert_eq!(
+        Opening::pressed(plain, PointerButton::Primary),
+        Opening::InPlace
+    );
+    for modifiers in [
+        held(true, false, false, false),
+        held(false, true, false, false),
+        held(false, false, true, false),
+    ] {
+        assert_eq!(
+            Opening::pressed(modifiers, PointerButton::Primary),
+            Opening::Beside
+        );
+    }
+    assert_eq!(
+        Opening::pressed(plain, PointerButton::Auxiliary),
+        Opening::Beside
+    );
+    assert_eq!(
+        Opening::pressed(held(false, false, false, true), PointerButton::Primary),
+        Opening::InPlace,
+        "Alt asks for nothing beside"
+    );
+}

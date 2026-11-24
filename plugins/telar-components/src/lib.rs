@@ -165,14 +165,14 @@ pub use workbench::tree_view::tree_view::{
 ///     .with_radius(BorderRadius::all(metrics::radius_control()));
 /// ```
 ///
-/// Read them inside the closure that builds the style, so a theme switch re-runs it. Every control height is at least [`MIN_TARGET`](metrics::MIN_TARGET); a mark or an icon a pointer operates on its own, drawn smaller, grows its target by [`target_outset`](metrics::target_outset).
+/// Read them inside the closure that builds the style, so a theme switch re-runs it. Every control height is at least [`MIN_TARGET`](telar::MIN_TARGET), and the runtime finds anything a pointer operates across at least that much each way, however small it is drawn.
 pub mod metrics {
     pub use crate::shared::{
-        MIN_TARGET, Mark, border_width, border_width_strong, control_height, control_pad_x,
-        control_text, focus_ring, gap_lg, gap_md, gap_sm, gap_xl, gap_xs, held_wash, hover_wash,
-        hovered_fill, icon_pad, icon_size, ink_on, mark, measure, panel_pad, pill, pill_radius,
-        popup_offset, pressed_fill, pressed_wash, radius_control, radius_dialog, radius_item,
-        radius_surface, row_height, spacing, strong_weight, target_outset, thumb_on,
+        Mark, border_width, border_width_strong, control_height, control_pad_x, control_text,
+        focus_ring, gap_lg, gap_md, gap_sm, gap_xl, gap_xs, held_wash, hover_wash, hovered_fill,
+        icon_pad, icon_size, ink_on, mark, measure, panel_pad, pill, pill_radius, popup_offset,
+        pressed_fill, pressed_wash, radius_control, radius_dialog, radius_item, radius_surface,
+        row_height, spacing, strong_weight, thumb_on,
     };
 }
 telar::__previews! {

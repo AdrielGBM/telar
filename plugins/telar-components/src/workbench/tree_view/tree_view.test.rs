@@ -459,7 +459,7 @@ fn the_caret_is_pressed_across_the_smallest_target_at_every_size() {
             "{size:?}: one span toggles, {toggled_at:?}"
         );
         assert!(
-            last + 1.0 - first >= crate::metrics::MIN_TARGET,
+            last + 1.0 - first >= telar::MIN_TARGET,
             "{size:?}: the caret is found across {first}..={last}"
         );
         assert!(

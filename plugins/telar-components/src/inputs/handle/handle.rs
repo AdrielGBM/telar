@@ -5,7 +5,7 @@ use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, Border, Color, Cursor, Handler, Insets, Key, LayoutError, LayoutItem, LayoutStyle,
+    Accessible, Border, Color, Cursor, Handler, Key, LayoutError, LayoutItem, LayoutStyle,
     NamedKey, Props, Reactive, RectStyle, RwSignal, ShapeStyle, StyledContainer, SurfaceAmendment,
     Transaction, Transform, amend_surface, box_item, focus::Role, signal, step_factor,
     use_theme_tokens,
@@ -31,12 +31,6 @@ pub struct HandleTokens {
     /// Width of the ring that parts the dot from what it sits on. `None` is the theme's `border_width_strong`.
     #[token(or = shared::border_width_strong)]
     pub ring: Option<f32>,
-}
-
-/// How far the dot's grab area reaches past its edge, so a small dot is still a target of [`shared::MIN_TARGET`].
-fn grab_outset(size: f32) -> Insets {
-    let reach = ((shared::MIN_TARGET - size) / 2.0).max(0.0);
-    Insets::new(reach, reach, reach, reach)
 }
 
 /// A draggable point bound to a number, placed over its parent in that parent's coordinates; a drag keeps the grab offset so it doesn't jump, clamps to its range, and every drag or arrow-key step is its own [`Transaction`] (Escape reverts it).
@@ -180,7 +174,6 @@ pub fn handle(props: HandleProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         vec![],
     )?
     .styled_by(dot_box)
-    .hit_outset(Reactive::of(move || grab_outset(size())))
     .with_transform({
         let placed = placed.clone();
         move |_| {

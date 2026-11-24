@@ -720,3 +720,31 @@ fn a_drag_beside_the_guest_has_left_it_and_a_drop_there_never_reaches_it() {
         "it heard the drag leave once, and no drop"
     );
 }
+
+/// The guest's field is 20 px tall, so the pointer finds it 2 px past its top edge, which is the edge of the guest: a press there, which the host forwards for the guest's overlays, falls outside the guest and reaches none of its boxes.
+#[test]
+fn a_press_just_past_the_guests_edge_reaches_none_of_its_controls() {
+    let host = Host::new();
+    host.embed.on_event(&press_at(10.0, -1.0));
+    host.embed.on_event(&Event::PointerReleased {
+        x: 10.0,
+        y: -1.0,
+        button: PointerButton::Primary,
+        source: PointerSource::Mouse,
+    });
+    assert!(
+        !read(&snapshot(&host.frame()), Role::TextInput).focused,
+        "the field keeps no focus from a press outside the guest"
+    );
+    host.embed.on_event(&press_at(10.0, 1.0));
+    host.embed.on_event(&Event::PointerReleased {
+        x: 10.0,
+        y: 1.0,
+        button: PointerButton::Primary,
+        source: PointerSource::Mouse,
+    });
+    assert!(
+        read(&snapshot(&host.frame()), Role::TextInput).focused,
+        "a press on the field focuses it"
+    );
+}

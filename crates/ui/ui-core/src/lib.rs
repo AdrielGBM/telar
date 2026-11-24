@@ -79,6 +79,7 @@ mod surface_context;
 mod surface_fade;
 mod surface_font;
 mod surface_frame;
+mod surface_links;
 mod surface_style;
 mod surface_title;
 mod surface_uri_schemes;
@@ -151,7 +152,8 @@ pub use inherit::{
 };
 pub use input::Input;
 pub use input_region::{
-    interactive_rects, is_hidden, track_document_order, track_hidden, track_inside, visible_rect,
+    MIN_TARGET, interactive_rects, is_hidden, track_document_order, track_hidden, track_inside,
+    visible_rect,
 };
 pub use kept::kept;
 pub use keyboard::{
@@ -208,6 +210,7 @@ pub use surface_context::Surface;
 pub use surface_fade::SurfaceFade;
 pub use surface_font::{open_surface_font_family, set_font_family, use_font_family};
 pub use surface_frame::SurfaceFrame;
+pub use surface_links::{FollowedLink, LinkCatcher, LinkFollowing};
 pub use surface_style::{SurfaceAmendment, SurfaceStyle, amend_surface};
 pub use surface_title::{
     TitleParts, compose_title, open_surface_title, set_app_title, set_page_title, set_title_format,

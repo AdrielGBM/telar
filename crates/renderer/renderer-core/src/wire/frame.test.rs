@@ -14,8 +14,8 @@ use crate::{
     ElementId, ExternalTexture, FillRule, Focusable, FontFamily, FontFeatures, FontStyle, FontTag,
     FontVariations, Gradient, ImageData, ImageFill, ImageSlice, Insets, LayerMask, LineCap,
     LineJoin, Linked, Paint, PathData, PathStyle, Picture, PictureFit, Raster, RectStyle, Role,
-    Semantics, Shadow, ShapeStyle, Span, Stroke, SurfaceKey, TextAlign, TextCase, TextLength,
-    TextStyle, TextWrap, UnpaintedFrame,
+    Semantics, Shadow, ShapeStyle, Span, Stroke, SurfaceKey, SurfaceLinks, TextAlign, TextCase,
+    TextLength, TextStyle, TextWrap, UnpaintedFrame,
 };
 
 const RED: Color = Color {
@@ -259,6 +259,7 @@ fn every_command() -> Vec<DrawCommand> {
     vec![
         DrawCommand::PushSurface {
             surface: SurfaceKey(std::num::NonZeroU64::new(5).unwrap()),
+            links: SurfaceLinks::Caught,
         },
         DrawCommand::PushElement {
             element: Arc::new(element()),

@@ -105,7 +105,7 @@ impl Shaped for DrawList {
         let hash = fold_command!(hash, POP_LAYER, PopLayer);
         let hash = fold_command!(hash, PUSH_ELEMENT, PushElement { element });
         let hash = fold_command!(hash, POP_ELEMENT, PopElement);
-        let hash = fold_command!(hash, PUSH_SURFACE, PushSurface { surface });
+        let hash = fold_command!(hash, PUSH_SURFACE, PushSurface { surface, links });
         fold_command!(hash, POP_SURFACE, PopSurface)
     };
 }
@@ -313,9 +313,10 @@ fn put_command(
                 .put(w, element, frame, |w, element| element.put(w));
         }
         DrawCommand::PopElement => w.u8(POP_ELEMENT),
-        DrawCommand::PushSurface { surface } => {
+        DrawCommand::PushSurface { surface, links } => {
             w.u8(PUSH_SURFACE);
             surface.put(w);
+            links.put(w);
         }
         DrawCommand::PopSurface => w.u8(POP_SURFACE),
     }
@@ -551,6 +552,7 @@ fn take_command(
         POP_ELEMENT => DrawCommand::PopElement,
         PUSH_SURFACE => DrawCommand::PushSurface {
             surface: Wire::take(r)?,
+            links: Wire::take(r)?,
         },
         POP_SURFACE => DrawCommand::PopSurface,
         tag => return Err(WireError::Tag { of: "command", tag }.into()),

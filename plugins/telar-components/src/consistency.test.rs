@@ -946,7 +946,7 @@ fn pointed() -> Vec<Pointed> {
     pointed
 }
 
-/// Every control a pointer operates is found across at least [`metrics::MIN_TARGET`] each way at every size, however small it is drawn: what a reader and a target-size check are told its rect is, the drawn box grown by any outset it declares.
+/// Every control a pointer operates is found across at least [`telar::MIN_TARGET`] each way at every size, however small it is drawn: what a reader and a target-size check are told its rect is, the drawn box and the part of its grown area it wins against the controls beside it, so a control a neighbor crowds inside its own component fails here.
 #[test]
 fn every_pointer_target_is_at_least_the_smallest_target_at_every_size() {
     let mut failures = Vec::new();
@@ -955,15 +955,19 @@ fn every_pointer_target_is_at_least_the_smallest_target_at_every_size() {
             fresh_layout_runtime();
             set_theme(Distinct);
             telar::set_surface_size(telar::Size::new(800.0, 600.0));
-            let mut built = scoped(|| mounted((pointed.build)(size).expect("the control builds")));
+            let mut built = scoped(|| {
+                mounted(clear_of_the_edge(
+                    (pointed.build)(size).expect("the control builds"),
+                ))
+            });
             (pointed.open)(&mut built);
             settle(&built);
             let small: Vec<String> = telar::inspect::snapshot(&built.commands())
                 .into_iter()
                 .filter(|node| node.id.is_some() && node.enabled)
                 .filter(|node| {
-                    node.rect.width + 0.01 < metrics::MIN_TARGET
-                        || node.rect.height + 0.01 < metrics::MIN_TARGET
+                    node.rect.width + 0.01 < telar::MIN_TARGET
+                        || node.rect.height + 0.01 < telar::MIN_TARGET
                 })
                 .map(|node| format!("{:?} {:?} {:?}", node.role, node.name, node.rect))
                 .collect();
@@ -977,4 +981,18 @@ fn every_pointer_target_is_at_least_the_smallest_target_at_every_size() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// `item` held [`telar::MIN_TARGET`] in from the window's edges, so the edge of the surface, which no pointer reaches past, cuts nothing the pointer finds it across.
+fn clear_of_the_edge(item: Box<dyn LayoutItem>) -> Box<dyn LayoutItem> {
+    telar::box_item(
+        telar::Container::new(
+            LayoutStyle::new()
+                .flex_column()
+                .align_items(telar::AlignItems::START)
+                .padding_all(telar::MIN_TARGET),
+            vec![item],
+        )
+        .expect("the margin builds"),
+    )
 }

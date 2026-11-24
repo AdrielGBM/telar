@@ -661,6 +661,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface URI schemes, which a host hands the surface it draws a guest on",
     ),
     (
+        "crates/ui/ui-core/src/surface_links.rs",
+        "LINKS",
+        "where the links followed on each of the app's own surfaces go, which whatever makes a surface states for it",
+    ),
+    (
         "crates/services/services-core/src/guest.rs",
         "HOST_THREADS",
         "where a guest keeps the table its spawner starts threads through",

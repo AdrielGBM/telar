@@ -513,3 +513,123 @@ fn a_preview_that_declares_no_size_is_mounted_at_the_default() {
     let play = Play::mount(&entry(two_buttons)).unwrap();
     assert_eq!(play.frame().size, Play::DEFAULT_VIEWPORT);
 }
+
+fn link(name: &'static str, destination: crate::Destination) -> Box<dyn LayoutItem> {
+    box_item(
+        StyledContainer::new(
+            LayoutStyle::new().padding_all(8.0),
+            |_| RectStyle::default(),
+            vec![label(move || name.to_string())],
+        )
+        .unwrap()
+        .to(move || destination.clone())
+        .a11y_label(move || name),
+    )
+}
+
+fn links(_: &PreviewCtx) -> Built {
+    Ok(box_item(Container::new(
+        LayoutStyle::new().flex_row().gap(16.0),
+        vec![
+            link("Guide", crate::Destination::Route(guide())),
+            link(
+                "Source",
+                crate::external("https://example.com/play-source").unwrap(),
+            ),
+        ],
+    )?))
+}
+
+fn guide() -> crate::Location {
+    crate::Location::root().segment("guide")
+}
+
+fn a_link(name: &str) -> Query {
+    by_role(Role::Link(crate::Link::default())).named(name)
+}
+
+#[derive(Default)]
+struct Opened(std::sync::Mutex<Vec<String>>);
+
+impl crate::UriOpener for Opened {
+    fn open(&self, uri: &crate::Uri) -> bool {
+        self.0.lock().unwrap().push(uri.to_string());
+        true
+    }
+
+    fn open_beside(&self, address: &crate::RouteAddress) -> bool {
+        self.0.lock().unwrap().push(address.to_string());
+        true
+    }
+}
+
+// The opener is one slot for the whole process, so every test that reads it shares one recorder.
+fn opened() -> &'static std::sync::Arc<Opened> {
+    static OPENED: std::sync::OnceLock<std::sync::Arc<Opened>> = std::sync::OnceLock::new();
+    OPENED.get_or_init(|| {
+        let opened = std::sync::Arc::new(Opened::default());
+        crate::set_uri_opener(opened.clone());
+        opened
+    })
+}
+
+#[test]
+fn a_link_followed_on_the_canvas_is_logged_where_it_went_and_leaves_nothing_outside() {
+    let opened = opened();
+    crate::receive_location_history(vec![crate::Location::root()]);
+    let mut play = Play::mount(&entry(links)).unwrap();
+
+    play.click(a_link("Guide")).unwrap();
+    play.expect_followed(guide()).unwrap();
+    play.click(a_link("Source")).unwrap();
+    play.expect_followed(crate::external("https://example.com/play-source"))
+        .unwrap();
+
+    let logged: Vec<(&str, Vec<String>)> = play
+        .actions()
+        .calls()
+        .into_iter()
+        .map(|call| (call.name, call.args))
+        .collect();
+    assert_eq!(
+        logged,
+        [
+            ("followed", vec![String::from("/guide")]),
+            (
+                "followed",
+                vec![String::from("https://example.com/play-source")]
+            ),
+        ]
+    );
+    assert!(
+        !opened
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|opened| opened.contains("play-source") || opened.ends_with("/guide")),
+        "nothing was opened"
+    );
+    assert_eq!(crate::location_history(), [crate::Location::root()]);
+}
+
+#[test]
+fn expecting_where_a_link_went_fails_when_the_last_one_went_elsewhere_or_none_was_followed() {
+    let mut play = Play::mount(&entry(links)).unwrap();
+    let error = play.expect_followed(guide()).unwrap_err();
+    assert!(error.message.contains("none was"), "{error}");
+
+    play.click(a_link("Source")).unwrap();
+    let error = play.expect_followed(guide()).unwrap_err();
+    assert!(
+        error.message.contains("https://example.com/play-source"),
+        "{error}"
+    );
+    let failed: Vec<&str> = play
+        .steps()
+        .iter()
+        .filter(|step| step.outcome.is_err())
+        .map(|step| step.action.as_str())
+        .collect();
+    assert_eq!(failed, ["expect followed /guide", "expect followed /guide"]);
+}

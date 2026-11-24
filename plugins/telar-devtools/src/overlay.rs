@@ -153,9 +153,9 @@ impl Overlay {
         self.canvas.frame_commands()
     }
 
-    /// The canvas's key, which marks its frame inside the window's: its element ids name its own boxes, not the app's.
-    pub fn surface(&self) -> telar::SurfaceKey {
-        telar::SurfaceKey(self.canvas.surface().handle().raw())
+    /// What marks the canvas's frame inside the window's: its element ids name its own boxes, not the app's.
+    pub fn marker(&self) -> DrawCommand {
+        self.canvas.marker()
     }
 
     pub fn is_dirty(&self) -> bool {

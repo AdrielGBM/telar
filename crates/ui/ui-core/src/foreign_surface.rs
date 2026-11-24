@@ -10,7 +10,7 @@ use platform_core::{
     AccessAction, AccessAudit, AccessId, AccessNode, ConsumedKeys, Event, FocusId, SurfaceKey,
     TextInput,
 };
-use renderer_core::{Color, DrawCommand};
+use renderer_core::{Color, DrawCommand, SurfaceLinks};
 use rustc_hash::{FxHashMap, FxHashSet};
 use ui_tree::RenderNode;
 
@@ -90,12 +90,20 @@ impl ForeignBoundary {
     /// [`boundary`](Self::boundary) as the commands it draws, for a frame the foreign surface fills whole, as a hot-reloaded application fills its window.
     pub fn marked(&self, frame: impl IntoIterator<Item = DrawCommand>) -> Vec<DrawCommand> {
         let mut drawn = FxHashSet::default();
-        let mut commands = vec![DrawCommand::PushSurface { surface: self.key }];
+        // A guest is built on a surface of its own whose env names no catcher, so its links go out; a canvas inside it marks its own.
+        let mut commands = vec![DrawCommand::PushSurface {
+            surface: self.key,
+            links: SurfaceLinks::Out,
+        }];
         commands.extend(frame.into_iter().map(|command| match command {
-            DrawCommand::PushSurface { surface: guest } => {
+            DrawCommand::PushSurface {
+                surface: guest,
+                links,
+            } => {
                 drawn.insert(guest);
                 DrawCommand::PushSurface {
                     surface: self.nested_key(guest),
+                    links,
                 }
             }
             command => command,

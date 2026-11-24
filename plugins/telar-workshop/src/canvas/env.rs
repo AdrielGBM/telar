@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use telar::preview::{Globals, Layout, Matrices, PreviewEntry, PreviewEnv};
+use telar::preview::{Layout, Matrices, PreviewCtx, PreviewEntry, PreviewEnv};
 use telar::{
     LayoutError, LayoutItem, NestedCanvas, RwSignal, Size, effect, set_reduced_motion_override,
     use_resolved_scheme,
@@ -12,11 +12,11 @@ use super::frame::clamp_viewport;
 use crate::settings::CanvasSize;
 use crate::state::WorkshopState;
 
-/// Builds `build`'s content on a canvas in the environment the settings and `entry` resolve to, and keeps it there: the mode, direction, locale, high contrast, viewport, a device's safe area and the background, through `globals`. A custom size is the one the handles set held within `custom_room`, so a stage that shrinks resizes the canvas rather than zooming it out.
+/// Builds `build`'s content on a canvas in the environment the settings and `entry` resolve to, and keeps it there: the mode, direction, locale, high contrast, viewport, a device's safe area and the background, through `ctx`'s globals, with the links followed on it recorded in `ctx`'s action log. A custom size is the one the handles set held within `custom_room`, so a stage that shrinks resizes the canvas rather than zooming it out.
 pub(super) fn canvas(
     state: &WorkshopState,
     entry: &PreviewEntry,
-    globals: Globals,
+    ctx: &PreviewCtx,
     custom_room: RwSignal<Option<Size>>,
     build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
 ) -> Result<Rc<NestedCanvas>, LayoutError> {
@@ -24,7 +24,7 @@ pub(super) fn canvas(
         state,
         entry.canvas_env(),
         entry.layout != Layout::Fullscreen,
-        globals,
+        ctx,
         Some(custom_room),
         build,
     )
@@ -34,22 +34,23 @@ pub(super) fn canvas(
 pub(crate) fn canvas_unframed(
     state: &WorkshopState,
     env: &PreviewEnv,
-    globals: Globals,
+    ctx: &PreviewCtx,
     build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
 ) -> Result<Rc<NestedCanvas>, LayoutError> {
-    resolved_canvas(state, *env, false, globals, None, build)
+    resolved_canvas(state, *env, false, ctx, None, build)
 }
 
 fn resolved_canvas(
     state: &WorkshopState,
     env: PreviewEnv,
     framed: bool,
-    globals: Globals,
+    ctx: &PreviewCtx,
     custom_room: Option<RwSignal<Option<Size>>>,
     build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
 ) -> Result<Rc<NestedCanvas>, LayoutError> {
     let settings = state.canvas_settings();
     let project = Matrices::installed().viewports();
+    let globals = ctx.globals();
     effect(move || {
         let scheme = use_resolved_scheme();
         let settings = settings.get();
@@ -69,7 +70,7 @@ fn resolved_canvas(
         globals.viewport().set_if_changed(viewport);
         globals.safe_area().set_if_changed(resolved.safe_area);
     });
-    globals.canvas(Size::ZERO, build)
+    ctx.canvas(Size::ZERO, build)
 }
 
 /// Keeps the application's reduced-motion override as the toolbar sets it, whatever the workshop shows: motion has one switch for the whole process, so this reaches the workshop's chrome too.

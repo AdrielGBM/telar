@@ -3,8 +3,9 @@ use std::sync::Arc;
 use super::*;
 use crate::preview::{Play, PreviewCtx, PreviewEntry};
 use crate::{
-    Accessible, Border, Container, FixedLayer, LayoutError, LayoutItem, LayoutStyle, PathData,
-    PathStyle, Point, RectStyle, ShapeStyle, StyledContainer, Text, TextStyle, box_item,
+    Accessible, Border, Clip, ClippedItem, Container, FixedLayer, LayoutError, LayoutItem,
+    LayoutStyle, PathData, PathStyle, Point, RectStyle, ShapeStyle, StyledContainer, Text,
+    TextStyle, box_item,
 };
 
 type Built = Result<Box<dyn LayoutItem>, LayoutError>;
@@ -199,29 +200,68 @@ fn contrast_is_measured_against_the_fill_behind_the_text() {
     );
 }
 
+/// Two buttons `side` across and `gap` apart in a strip that clips them, or in a plain row.
+fn pair(side: f32, gap: f32, clipped: bool) -> Built {
+    let pair = row(
+        LayoutStyle::new().flex_row().gap(gap),
+        vec![button(Some("A"), side, side), button(Some("B"), side, side)],
+    )?;
+    column(vec![match clipped {
+        true => box_item(ClippedItem::new(pair, Clip::both())),
+        false => pair,
+    }])
+}
+
+/// Two 16 px buttons 2 px apart each win only their own side of the gap, so the pointer finds neither across the minimum target, and each is within reach of the other.
 #[test]
 fn small_targets_fail_only_when_something_else_is_within_reach() {
     fn crowded(_: &PreviewCtx) -> Built {
-        column(vec![row(
-            LayoutStyle::new().flex_row().gap(2.0),
-            vec![button(Some("A"), 16.0, 16.0), button(Some("B"), 16.0, 16.0)],
-        )?])
+        pair(16.0, 2.0, false)
     }
     fn spaced(_: &PreviewCtx) -> Built {
-        column(vec![row(
-            LayoutStyle::new().flex_row().gap(40.0),
-            vec![button(Some("A"), 16.0, 16.0), button(Some("B"), 16.0, 16.0)],
-        )?])
+        pair(16.0, 40.0, false)
     }
     fn large(_: &PreviewCtx) -> Built {
-        column(vec![row(
-            LayoutStyle::new().flex_row(),
-            vec![button(Some("A"), 32.0, 32.0), button(Some("B"), 32.0, 32.0)],
-        )?])
+        pair(32.0, 0.0, false)
     }
     assert_eq!(found(&report(crowded), Rule::TargetSize), 2);
     assert_eq!(found(&report(spaced), Rule::TargetSize), 0);
     assert_eq!(found(&report(large), Rule::TargetSize), 0);
+}
+
+/// Two 16 px buttons 8 px apart each have room for the minimum target the pointer finds them across, unless a clip around them takes it away.
+#[test]
+fn a_small_control_is_measured_by_the_minimum_target_the_pointer_finds_it_across() {
+    fn room(_: &PreviewCtx) -> Built {
+        pair(16.0, 8.0, false)
+    }
+    fn clipped(_: &PreviewCtx) -> Built {
+        pair(16.0, 8.0, true)
+    }
+    assert_eq!(found(&report(room), Rule::TargetSize), 0);
+    assert_eq!(found(&report(clipped), Rule::TargetSize), 2);
+}
+
+/// A list a layer fixed over the page draws over the small control that opened it, as a select's long list opens over its trigger: the trigger is covered while the list is open, not crowded by it.
+#[test]
+fn a_list_drawn_over_its_trigger_does_not_crowd_it() {
+    fn open(_: &PreviewCtx) -> Built {
+        let padding = crate::preview::host::PAGE_PADDING;
+        let list = FixedLayer::new(
+            LayoutStyle::new()
+                .flex_column()
+                .padding_top(padding)
+                .padding_left(padding),
+            || {
+                Ok(vec![
+                    button(Some("First"), 80.0, 24.0),
+                    button(Some("Second"), 80.0, 24.0),
+                ])
+            },
+        )?;
+        column(vec![button(Some("Open"), 16.0, 16.0), box_item(list)])
+    }
+    assert_eq!(found(&report(open), Rule::TargetSize), 0);
 }
 
 #[test]

@@ -21,6 +21,7 @@ use crate::context::{compute_layout, mark_dirty, new_container};
 use crate::focus_mode::FocusMode;
 use crate::layout_item::LayoutItem;
 use crate::surface_context::Surface;
+use crate::surface_links::LinkFollowing;
 
 /// A tree with a surface of its own. See the module documentation.
 ///
@@ -52,12 +53,15 @@ pub struct SurfaceEnv {
     pub conventions: SurfaceConventions,
     /// The schemes an external link on the canvas goes to: the defaults alone unless named, so a canvas showing the app's own tree is handed [`surface_uri_schemes`](crate::surface_uri_schemes) of the surface it is drawn in.
     pub uri_schemes: UriSchemes,
+    /// Where a link followed on the canvas goes: out of it, as an app's links go, unless named. A canvas that shows something on its own, as a preview's does, names [`LinkFollowing::Caught`] so nothing followed there leaves it; a canvas never takes this from the surface it is drawn in.
+    pub links: LinkFollowing,
 }
 
 impl SurfaceEnv {
     fn apply(&self) {
         crate::set_surface_conventions(self.conventions);
         crate::set_surface_uri_schemes(self.uri_schemes.clone());
+        crate::surface_links::set_surface_links(self.links.clone());
         theme_core::set_surface_mode(self.mode.as_ref());
         i18n_core::set_surface_locale(self.locale.as_ref());
         layout_reactive::set_surface_direction(self.direction);
@@ -346,17 +350,21 @@ impl SurfaceCanvas {
         self.tree.generation()
     }
 
-    /// The tree as a child of another tree's `view()`: drawn as this surface's whole frame, overlays included, where the parent puts it. Place it with [`composite_surface`].
-    ///
-    /// The frame is marked as this surface's ([`DrawCommand::PushSurface`]), so whoever reads the parent's frame — a screen reader, the inspector, a document — reads the boxes inside as this surface's and not the parent's.
+    /// The tree as a child of another tree's `view()`: drawn as this surface's whole frame, overlays included, where the parent puts it, inside its [`marker`](Self::marker). Place it with [`composite_surface`].
     pub fn boundary(&self) -> RenderNode {
         RenderNode::group([
-            RenderNode::Primitive(DrawCommand::PushSurface {
-                surface: renderer_core::SurfaceKey(self.surface.handle().raw()),
-            }),
+            RenderNode::Primitive(self.marker()),
             self.tree.boundary(),
             RenderNode::Primitive(DrawCommand::PopSurface),
         ])
+    }
+
+    /// What marks this surface's frame inside another tree's ([`DrawCommand::PushSurface`]): its key, so whoever reads the parent's frame — a screen reader, the inspector, a document — reads the boxes inside as this surface's and not the parent's, and where the links followed on it go. Its frame is drawn between this and a [`DrawCommand::PopSurface`].
+    pub fn marker(&self) -> DrawCommand {
+        DrawCommand::PushSurface {
+            surface: renderer_core::SurfaceKey(self.surface.handle().raw()),
+            links: self.with_entered(|| crate::surface_links::surface_links().marked()),
+        }
     }
 
     /// Hands this surface a box event a surface reported for a box nested in it, or a screen reader's action on one of its controls ([`Event::InSurface`]): its own, in its own world, or one for a surface nested deeper, through its overlays and its tree, as the window routes it, to the frame that draws that one. Anything else is ignored.
@@ -525,8 +533,15 @@ fn filled(
 pub fn follow_box_event(event: &Event, dispatch: impl FnOnce(&Event)) -> Option<bool> {
     Some(match event {
         Event::BoxFocused { box_id } => crate::focus::follow_box(*box_id),
-        Event::BoxActivated { box_id } => crate::activate_box(*box_id),
-        Event::RunActivated { box_id, run } => crate::activate_run(*box_id, *run),
+        Event::BoxActivated {
+            box_id,
+            followed_by,
+        } => crate::activate_box(*box_id, *followed_by),
+        Event::RunActivated {
+            box_id,
+            run,
+            followed_by,
+        } => crate::activate_run(*box_id, *run, *followed_by),
         Event::FocusLeftBoxes => {
             let held = crate::focus::current().is_some();
             crate::focus::clear();

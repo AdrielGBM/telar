@@ -20,7 +20,7 @@ use crate::context::track_layout;
 use crate::focus::{self, FocusId};
 use crate::focus_ring::{FocusRing, focus_ring};
 use crate::impl_leaf_widget;
-use crate::input_region::{InputHandle, Placement};
+use crate::input_region::{Answering, InputHandle, Placement};
 use crate::kept::kept;
 use crate::layout_item::{LayoutItem, mount_item_segment};
 use crate::layout_leaf::LayoutLeaf;
@@ -1137,7 +1137,7 @@ impl LayoutScrollArea {
         });
 
         let mut input = InputHandle::new();
-        input.answer(leaf.node, leaf.rect.read_only());
+        input.answer(leaf.node, leaf.rect.read_only(), Answering::Watches);
         input.link(content_node, leaf.node, false);
         input.place(
             content_node,

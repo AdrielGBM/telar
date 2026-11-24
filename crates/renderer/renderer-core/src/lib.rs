@@ -35,7 +35,7 @@ pub mod wire;
 pub const BEZIER_CIRCLE_K: f32 = 0.552_284_8;
 
 pub use blend::BlendMode;
-pub use command::{BackdropBlur, DrawCommand, LayerMask};
+pub use command::{BackdropBlur, DrawCommand, LayerMask, SurfaceLinks};
 pub use culling::{FontMetrics, extend_bounds};
 pub use debug_settings::{DebugFlag, DebugSettings};
 #[doc(hidden)]

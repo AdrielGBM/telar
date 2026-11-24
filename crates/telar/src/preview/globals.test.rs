@@ -66,7 +66,9 @@ fn a_preview_env_naming_an_unregistered_mode_is_refused_by_name_and_seeds_nothin
 fn a_canvas_follows_the_globals() {
     crate::reset_layout_runtime();
     let globals = Globals::new();
-    let canvas = globals.canvas(Size::new(100.0, 100.0), empty).unwrap();
+    let canvas = in_globals(globals)
+        .canvas(Size::new(100.0, 100.0), empty)
+        .unwrap();
     assert_eq!(canvas.direction(), None);
 
     let dark = crate::register_mode("dark", || {});
@@ -103,7 +105,7 @@ fn a_canvas_is_built_in_the_globals_it_starts_with() {
     globals.safe_area().set(Insets::new(47.0, 0.0, 34.0, 0.0));
     let built_in = Rc::new(Cell::new(None));
     let seen = Rc::clone(&built_in);
-    let _canvas = globals
+    let _canvas = in_globals(globals)
         .canvas(Size::new(100.0, 100.0), move || {
             seen.set(Some((
                 crate::current_direction(),
@@ -125,4 +127,8 @@ fn a_canvas_is_built_in_the_globals_it_starts_with() {
 
 fn empty() -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(Box::new(Container::new(LayoutStyle::new(), Vec::new())?))
+}
+
+fn in_globals(globals: Globals) -> crate::preview::PreviewCtx {
+    crate::preview::PreviewCtx::default().with_globals(globals)
 }

@@ -171,7 +171,7 @@ fn a_button_stands_at_its_size_s_height() {
         let rect = track_layout(node).unwrap();
         compute_layout(node, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
         assert_eq!(rect.get().height, height, "{size:?}");
-        assert!(height >= crate::metrics::MIN_TARGET);
+        assert!(height >= telar::MIN_TARGET);
     }
 }
 

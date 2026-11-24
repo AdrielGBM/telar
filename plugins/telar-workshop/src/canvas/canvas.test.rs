@@ -1,5 +1,5 @@
 use std::cell::Cell;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use telar::preview::host::PAGE_PADDING;
 use telar::preview::{ArgValue, Layout, PreviewCtx, PreviewEntry};
@@ -175,7 +175,7 @@ fn a_modal_preview_stays_inside_its_canvas() {
     );
 }
 
-struct Recorder(Arc<Mutex<Vec<String>>>);
+struct Recorder(Mutex<Vec<String>>);
 
 impl UriOpener for Recorder {
     fn open(&self, uri: &Uri) -> bool {
@@ -184,10 +184,19 @@ impl UriOpener for Recorder {
     }
 }
 
+// The opener is one slot for the whole process, so every test that reads it shares one recorder.
+fn opened() -> &'static Arc<Recorder> {
+    static OPENED: OnceLock<Arc<Recorder>> = OnceLock::new();
+    OPENED.get_or_init(|| {
+        let opened = Arc::new(Recorder(Mutex::new(Vec::new())));
+        set_uri_opener(opened.clone());
+        opened
+    })
+}
+
 #[test]
 fn a_build_error_shows_a_card_naming_where_the_preview_is_written() {
-    let opened = Arc::new(Mutex::new(Vec::new()));
-    set_uri_opener(Arc::new(Recorder(Arc::clone(&opened))));
+    let opened = opened();
     let (_state, mut tree) = mounted(vec![
         PreviewEntry::new("fake--broken--fails", "broken", "Fails", |_| {
             Err(LayoutError::Engine("no room for the label".into()))
@@ -204,9 +213,12 @@ fn a_build_error_shows_a_card_naming_where_the_preview_is_written() {
     }
     let target = find(&tree, "Open in editor").rect;
     click(&mut tree, target);
-    assert_eq!(
-        *opened.lock().unwrap(),
-        ["vscode://file/work/src/broken.rs:42"]
+    assert!(
+        opened
+            .0
+            .lock()
+            .unwrap()
+            .contains(&String::from("vscode://file/work/src/broken.rs:42"))
     );
 }
 
@@ -484,6 +496,54 @@ fn pressing_a_previewed_button_logs_on_press_in_the_workshop() {
         .map(|call| call.name)
         .collect();
     assert_eq!(names, ["on_press"]);
+}
+
+fn link_named(tree: &ComponentList, name: &str) -> Rect {
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| matches!(node.role, telar::Role::Link(_)) && node.name == name)
+        .unwrap_or_else(|| panic!("no link named {name}"))
+        .rect
+}
+
+#[test]
+fn a_link_pressed_in_a_preview_is_logged_where_it_went_and_leaves_the_workshop_where_it_was() {
+    let opened = opened();
+    telar::receive_location_history(vec![telar::Location::root()]);
+    let (state, mut tree) = mounted(button_previews());
+    assert!(state.select("telar_components--button--going-somewhere"));
+    relayout_if_dirty();
+
+    let target = link_named(&tree, "View the source (external link)");
+    click(&mut tree, target);
+    let target = link_named(&tree, "Read the guide");
+    click(&mut tree, target);
+
+    let logged: Vec<(&str, Vec<String>)> = state
+        .actions()
+        .calls()
+        .into_iter()
+        .map(|call| (call.name, call.args))
+        .collect();
+    assert_eq!(
+        logged,
+        [
+            ("on_press", Vec::new()),
+            ("followed", vec![String::from("https://example.com/telar")]),
+            ("on_press", Vec::new()),
+            ("followed", vec![String::from("/guide")]),
+        ]
+    );
+    assert!(
+        !opened
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|uri| uri == "https://example.com/telar"),
+        "nothing was opened"
+    );
+    assert_eq!(telar::location_history(), [telar::Location::root()]);
 }
 
 #[test]

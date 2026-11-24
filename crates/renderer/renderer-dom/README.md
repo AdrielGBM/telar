@@ -96,6 +96,13 @@ its box, rather than at the top of the element. That takes the canvas measurer a
 where the glyphs are on their baseline, and a box whose own text is drawn inside it taking that rect as its
 content box.
 
+`src/links.test.rs` checks that a box with a destination, and a link run of a paragraph, is an `<a href>` the browser
+activates, and which activations the app takes back: on a surface whose links go out, every one but what the
+browser opens beside the page (a modified or middle click, a web page outside the app), and on a surface nested in
+the frame that keeps its links (its `<a>` carries `data-telar-caught`) every one, the middle click's `auxclick`
+included, each reported with how it asked to open. See
+[docs/links.md](https://github.com/AdrielGBM/telar/blob/main/docs/links.md#the-document-target).
+
 The dev shell's chromedriver may not match its Chromium. In that case run the tests in Firefox:
 
 ```sh

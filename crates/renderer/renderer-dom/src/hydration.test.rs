@@ -653,7 +653,7 @@ async fn a_link_and_the_keyboard_work_on_a_page_taken_over() {
     assert!(
         recorded()
             .iter()
-            .any(|event| matches!(event, Event::BoxActivated { box_id } if *box_id == renderer_core::ElementId(LINK)))
+            .any(|event| matches!(event, Event::BoxActivated { box_id, .. } if *box_id == renderer_core::ElementId(LINK)))
     );
 
     button.focus().expect("the button takes focus");

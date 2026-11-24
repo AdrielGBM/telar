@@ -1,4 +1,4 @@
-use renderer_core::{Color, Declared, Destination, Span, TextStyle};
+use renderer_core::{Color, Declared, Destination, Span, SurfaceLinks, TextStyle};
 
 use super::*;
 
@@ -66,6 +66,7 @@ fn runs_with(
         spans,
         &TextStyle::new(20.0, Color::BLACK),
         crate::document::DEFAULT_ROOT_FONT_SIZE,
+        SurfaceLinks::Out,
         width_of,
     )
 }

@@ -370,7 +370,7 @@ fn the_search_field_is_a_full_size_target() {
         .find(|node| node.role == Role::TextInput)
         .expect("the sidebar has a search field");
     assert!(
-        field.rect.height >= telar::inspect::a11y::MIN_TARGET,
+        field.rect.height >= telar::MIN_TARGET,
         "the search field is {:?}",
         field.rect
     );

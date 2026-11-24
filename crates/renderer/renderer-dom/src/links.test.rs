@@ -6,7 +6,9 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use geometry_core::Rect;
-use platform_core::{Destination, Event, EventHandler, Location, Platform, WindowConfig, external};
+use platform_core::{
+    Destination, Event, EventHandler, FollowedBy, Location, Platform, WindowConfig, external,
+};
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{
     DrawCommand, Element, ElementId, Focusable, Link, RenderBackend, Role, Semantics,
@@ -174,10 +176,19 @@ fn anchor(id: u64) -> web_sys::HtmlElement {
 
 /// Clicks `target` and reports whether the app took the click back from the browser. A listener on the document, which hears the click after the app has, keeps the page from following it whatever the app decided.
 fn click(target: &web_sys::HtmlElement, init: &web_sys::MouseEventInit) -> bool {
+    activate("click", target, init)
+}
+
+/// Clicks `target` with the middle button, as [`click`] does with the primary one.
+fn middle_click(target: &web_sys::HtmlElement, init: &web_sys::MouseEventInit) -> bool {
+    init.set_button(1);
+    activate("auxclick", target, init)
+}
+
+fn activate(kind: &str, target: &web_sys::HtmlElement, init: &web_sys::MouseEventInit) -> bool {
     init.set_bubbles(true);
     init.set_cancelable(true);
-    let event =
-        web_sys::MouseEvent::new_with_mouse_event_init_dict("click", init).expect("a click");
+    let event = web_sys::MouseEvent::new_with_mouse_event_init_dict(kind, init).expect("a click");
     let was_prevented = std::rc::Rc::new(std::cell::Cell::new(false));
     let seen = was_prevented.clone();
     let stop = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(
@@ -187,11 +198,11 @@ fn click(target: &web_sys::HtmlElement, init: &web_sys::MouseEventInit) -> bool 
         },
     );
     document()
-        .add_event_listener_with_callback("click", stop.as_ref().unchecked_ref())
+        .add_event_listener_with_callback(kind, stop.as_ref().unchecked_ref())
         .expect("listening");
     target.dispatch_event(&event).expect("dispatched");
     document()
-        .remove_event_listener_with_callback("click", stop.as_ref().unchecked_ref())
+        .remove_event_listener_with_callback(kind, stop.as_ref().unchecked_ref())
         .expect("no longer listening");
     was_prevented.get()
 }
@@ -225,7 +236,7 @@ fn activated() -> Vec<u64> {
         std::mem::take(&mut *recorded.borrow_mut())
             .into_iter()
             .filter_map(|event| match event {
-                Event::BoxActivated { box_id } => Some(box_id.0),
+                Event::BoxActivated { box_id, .. } => Some(box_id.0),
                 _ => None,
             })
             .collect()
@@ -289,27 +300,38 @@ async fn a_click_on_a_route_link_is_handed_back_to_the_app_without_the_capture_t
 }
 
 #[wasm_bindgen_test]
-async fn a_modified_click_an_external_one_and_a_disabled_one_are_the_browser_s() {
+async fn what_the_browser_opens_beside_the_page_is_its_to_follow_and_still_reported() {
     render();
-    activated();
+    followed();
     let ctrl = web_sys::MouseEventInit::new();
     ctrl.set_ctrl_key(true);
     assert!(
         !click(&anchor(ROUTE), &ctrl),
         "a new tab is the browser's to open"
     );
-    let middle = web_sys::MouseEventInit::new();
-    middle.set_button(1);
-    assert!(!click(&anchor(ROUTE), &middle));
-    assert!(!click(&anchor(WEB), &web_sys::MouseEventInit::new()));
-    assert!(!click(&anchor(MAIL), &web_sys::MouseEventInit::new()));
+    assert!(!middle_click(
+        &anchor(ROUTE),
+        &web_sys::MouseEventInit::new()
+    ));
+    assert!(
+        !click(&anchor(WEB), &web_sys::MouseEventInit::new()),
+        "a web page outside the app opens in a tab of its own"
+    );
     assert!(!click(&anchor(DISABLED), &web_sys::MouseEventInit::new()));
     assert!(!click(
         &anchor(INVALID_EXTERNAL),
         &web_sys::MouseEventInit::new()
     ));
     next_frames().await;
-    assert_eq!(activated(), Vec::<u64>::new());
+    assert_eq!(
+        followed(),
+        vec![
+            (ROUTE, FollowedBy::Surface),
+            (ROUTE, FollowedBy::Surface),
+            (WEB, FollowedBy::Surface),
+        ],
+        "the app still runs what each link does; a disabled link is activated by nothing"
+    );
 }
 
 const PARAGRAPH: u64 = 206;
@@ -395,7 +417,7 @@ async fn a_link_inside_a_paragraph_is_an_anchor_and_a_plain_click_comes_back_as_
         std::mem::take(&mut *recorded.borrow_mut())
             .into_iter()
             .filter_map(|event| match event {
-                Event::RunActivated { box_id, run } => Some((box_id.0, run)),
+                Event::RunActivated { box_id, run, .. } => Some((box_id.0, run)),
                 _ => None,
             })
             .collect()
@@ -404,5 +426,161 @@ async fn a_link_inside_a_paragraph_is_an_anchor_and_a_plain_click_comes_back_as_
     assert!(
         !click(&run_anchor(1), &web_sys::MouseEventInit::new()),
         "a page opened beside this one is the browser's"
+    );
+}
+
+fn followed() -> Vec<(u64, FollowedBy)> {
+    RECORDED.with(|recorded| {
+        std::mem::take(&mut *recorded.borrow_mut())
+            .into_iter()
+            .filter_map(|event| match event {
+                Event::BoxActivated {
+                    box_id,
+                    followed_by,
+                } => Some((box_id.0, followed_by)),
+                Event::InSurface { event, .. } => match *event {
+                    Event::BoxActivated {
+                        box_id,
+                        followed_by,
+                    } => Some((box_id.0, followed_by)),
+                    Event::RunActivated {
+                        box_id,
+                        followed_by,
+                        ..
+                    } => Some((box_id.0, followed_by)),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect()
+    })
+}
+
+#[wasm_bindgen_test]
+async fn a_plain_click_on_a_link_the_page_would_follow_in_place_is_the_app_s() {
+    render();
+    activated();
+    assert!(
+        click(&anchor(MAIL), &web_sys::MouseEventInit::new()),
+        "the app hands it to the system itself"
+    );
+    next_frames().await;
+    assert_eq!(
+        followed(),
+        vec![(MAIL, FollowedBy::App(platform_core::Opening::InPlace))]
+    );
+}
+
+const KEEPING: renderer_core::SurfaceKey =
+    renderer_core::SurfaceKey(std::num::NonZeroU64::new(31).unwrap());
+const KEPT_PARAGRAPH: u64 = 207;
+
+/// The links of [`render`], and a paragraph with a link run, on a surface nested in the frame that keeps the links followed on it.
+fn render_keeping() {
+    mount();
+    let mut commands = vec![DrawCommand::PushSurface {
+        surface: KEEPING,
+        links: renderer_core::SurfaceLinks::Caught,
+    }];
+    for element in [
+        link(
+            ROUTE,
+            Destination::Route(Location::root().segment("kept")),
+            false,
+        ),
+        link(
+            WEB,
+            external("https://example.com/kept").expect("a scheme"),
+            false,
+        ),
+    ] {
+        commands.push(DrawCommand::PushElement {
+            element: Arc::new(element),
+        });
+        commands.push(DrawCommand::PopElement);
+    }
+    commands.extend([
+        DrawCommand::PushElement {
+            element: Arc::new(Element::new(
+                ElementId(KEPT_PARAGRAPH),
+                Semantics::group(),
+                "width:300px;height:20px",
+                Rect::new(0.0, 40.0, 300.0, 20.0),
+            )),
+        },
+        DrawCommand::Text {
+            text: Arc::from("Read the docs"),
+            spans: Some(Arc::from(vec![
+                renderer_core::Span::new(9..13, renderer_core::Declared::default())
+                    .linking_to(external("https://example.com/docs").expect("a scheme")),
+            ])),
+            rect: Rect::new(0.0, 40.0, 300.0, 20.0),
+            style: Arc::new(renderer_core::TextStyle::new(
+                14.0,
+                renderer_core::Color::BLACK,
+            )),
+        },
+        DrawCommand::PopElement,
+        DrawCommand::PopSurface,
+    ]);
+    SURFACE.with(|surface| {
+        let mut surface = surface.borrow_mut();
+        let surface = surface.as_mut().expect("mounted");
+        surface
+            .renderer
+            .render_frame(&commands, None)
+            .expect("the frame reconciled");
+    });
+}
+
+fn kept(selector: &str) -> web_sys::HtmlElement {
+    host()
+        .query_selector(selector)
+        .expect("a valid selector")
+        .unwrap_or_else(|| panic!("{selector} is in the document"))
+        .dyn_into()
+        .expect("an HTML element")
+}
+
+#[wasm_bindgen_test]
+async fn no_activation_of_a_link_on_a_surface_that_keeps_its_links_is_left_to_the_browser() {
+    render_keeping();
+    followed();
+    let route = kept(&format!("[data-telar-focus=\"{}-{ROUTE}\"]", KEEPING.0));
+    let web = kept(&format!("[data-telar-focus=\"{}-{WEB}\"]", KEEPING.0));
+    let run = kept(&format!(
+        "[data-telar-run-box=\"{}-{KEPT_PARAGRAPH}\"]",
+        KEEPING.0
+    ));
+    assert_eq!(
+        web.get_attribute("target").as_deref(),
+        Some("_blank"),
+        "the link still says where the browser would open it, for its own menu"
+    );
+    let ctrl = web_sys::MouseEventInit::new();
+    ctrl.set_ctrl_key(true);
+    let shift = web_sys::MouseEventInit::new();
+    shift.set_shift_key(true);
+    assert!(click(&route, &web_sys::MouseEventInit::new()));
+    assert!(click(&route, &ctrl));
+    assert!(middle_click(&route, &web_sys::MouseEventInit::new()));
+    assert!(click(&web, &web_sys::MouseEventInit::new()));
+    assert!(click(&web, &shift));
+    assert!(click(&run, &web_sys::MouseEventInit::new()));
+    assert!(middle_click(&run, &web_sys::MouseEventInit::new()));
+    next_frames().await;
+    use platform_core::Opening::{Beside, InPlace};
+    let (in_place, beside) = (FollowedBy::App(InPlace), FollowedBy::App(Beside));
+    assert_eq!(
+        followed(),
+        vec![
+            (ROUTE, in_place),
+            (ROUTE, beside),
+            (ROUTE, beside),
+            (WEB, in_place),
+            (WEB, beside),
+            (KEPT_PARAGRAPH, in_place),
+            (KEPT_PARAGRAPH, beside),
+        ]
     );
 }

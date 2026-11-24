@@ -10,7 +10,10 @@ A link goes somewhere: a page of the application, a place on this one, or an add
 link label:"Link" to:(Location::root().segment("guide")) current:false tone:accent
 
 [play]
-canvas.expect(by_role(Role::Link(Link::default())).named("Link"))?;
+let link = by_role(Role::Link(Link::default())).named("Link");
+canvas.click(link.clone())?;
+canvas.expect_followed(Location::root().segment("guide"))?;
+canvas.click_outside(link)?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::Link(Link::default())).named("Link"))?;
 
@@ -21,7 +24,10 @@ link label:"Version history" to:(Location::root().segment("history")) tone:accen
 link label:"Copy as CSS reference" to:(external("https://example.com/css"))
 
 [play]
-canvas.expect(by_role(Role::Link(Link::default())).named("Copy as CSS reference (external link)"))?;
+let link = by_role(Role::Link(Link::default())).named("Copy as CSS reference (external link)");
+canvas.click(link.clone())?;
+canvas.expect_followed(external("https://example.com/css"))?;
+canvas.click_outside(link)?;
 
 [preview "In a navigation" matrix:themes]
 row gap:(shared::gap_lg(ControlSize::Regular)) role:navigation a11y_label:"Editor"

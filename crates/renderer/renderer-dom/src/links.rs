@@ -1,37 +1,53 @@
-//! A document's links followed the way a browser follows them, with the one plain click that stays in the app handed back to it.
+//! A document's links activated the way a browser activates them, and reported to the app: every activation is the app's to run, and every one but what only the browser can do for a link that leaves the app is the app's to follow.
 
+use platform_core::{FollowedBy, ModifiersState, Opening, PointerButton};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 
 use crate::box_key::BoxKey;
+use crate::document::CAUGHT_ATTRIBUTE;
 
-/// Listens for clicks on the app's `<a>` elements.
+/// The events a link is activated by: `click` for the primary button, Enter and a reader, `auxclick` for the middle button.
+const ACTIVATIONS: [&str; 2] = ["click", "auxclick"];
+
+/// Listens for activations of the app's `<a>` elements.
 ///
-/// The `<a>` is the link: the browser activates it on a click, on Enter and for a screen reader, and opens it in a new tab or window on a modified or middle click, which a tab the app opened itself could never match. Only a plain click on an address this page can go to is taken back, since following it natively would reload the page: its default is prevented and the box is reported as [`Event::BoxActivated`](platform_core::Event::BoxActivated), or the run of a paragraph as [`Event::RunActivated`](platform_core::Event::RunActivated), for the app to follow the destination itself. An `<a>` that opens beside the page or downloads is left entirely to the browser.
+/// The `<a>` is the link: the browser activates it on a click, on Enter and for a screen reader, offers it in its context menu, and opens it in a new tab or window on a modified or middle click. Each activation is reported as [`Event::BoxActivated`](platform_core::Event::BoxActivated), or for the run of a paragraph [`Event::RunActivated`](platform_core::Event::RunActivated), so the app runs what the box does when pressed, and is taken back — its default prevented — to be followed by the app as the activation asked ([`Opening::pressed`]) and as the link's surface follows links.
+///
+/// One case is left to the browser to follow, and reported as followed by it ([`FollowedBy::Surface`]): on a surface whose links go out, an activation the browser opens beside the page — a modified or middle click, or a web page outside the app, which its `<a>` opens in a new tab. A tab opened from a script is always brought to the front, never opened behind the page or in a window of its own, and some browsers refuse one opened after the click is over, which is when the app follows. On a surface that keeps its links (`data-telar-caught`) nothing is left to the browser.
 pub(crate) fn follow_links(host: &web_sys::HtmlElement) -> Option<LinkFollower> {
     let watched = host.clone();
     let closure = Closure::<dyn FnMut(web_sys::Event)>::new(move |event: web_sys::Event| {
-        if let Some(activated) = stays_in_the_app(&watched, &event) {
+        let Some((activated, followed_by)) = activation(&watched, &event) else {
+            return;
+        };
+        if let FollowedBy::App(_) = followed_by {
             event.prevent_default();
-            platform_core::post_event(activated);
         }
+        platform_core::post_event(activated);
     });
-    host.add_event_listener_with_callback("click", closure.as_ref().unchecked_ref())
-        .ok()?;
+    for activation in ACTIVATIONS {
+        host.add_event_listener_with_callback(activation, closure.as_ref().unchecked_ref())
+            .ok()?;
+    }
     Some(LinkFollower {
         host: host.clone(),
         closure,
     })
 }
 
-/// What a click activates — a link box, or a link run inside a text — when it is a plain click on one of the app's links to an address on this page's origin.
-fn stays_in_the_app(
+/// What an activation of one of the app's links reports — a link box, or a link run inside a text — and who follows it.
+fn activation(
     host: &web_sys::HtmlElement,
     event: &web_sys::Event,
-) -> Option<platform_core::Event> {
+) -> Option<(platform_core::Event, FollowedBy)> {
     let click = event.dyn_ref::<web_sys::MouseEvent>()?;
-    let modified = click.ctrl_key() || click.meta_key() || click.shift_key() || click.alt_key();
-    if event.default_prevented() || click.button() != 0 || modified {
+    let button = match (event.type_().as_str(), click.button()) {
+        ("click", 0) => PointerButton::Primary,
+        ("auxclick", 1) => PointerButton::Auxiliary,
+        _ => return None,
+    };
+    if event.default_prevented() {
         return None;
     }
     let anchor = event
@@ -43,28 +59,41 @@ fn stays_in_the_app(
     if !host.contains(Some(anchor.as_ref())) {
         return None;
     }
+    let modifiers = ModifiersState {
+        is_shift: click.shift_key(),
+        is_ctrl: click.ctrl_key(),
+        is_alt: click.alt_key(),
+        is_meta: click.meta_key(),
+    };
+    let opening = Opening::pressed(modifiers, button);
+    let caught = anchor.has_attribute(CAUGHT_ATTRIBUTE);
+    let opens_beside = opening == Opening::Beside || anchor.get_attribute("target").is_some();
+    let followed_by = if opens_beside && !caught {
+        FollowedBy::Surface
+    } else {
+        FollowedBy::App(opening)
+    };
     let activated = match anchor.get_attribute(crate::runs::RUN_ATTRIBUTE) {
         Some(run) => {
             let owner = BoxKey::parse(&anchor.get_attribute(crate::runs::RUN_BOX_ATTRIBUTE)?)?;
             owner.event(platform_core::Event::RunActivated {
                 box_id: owner.element(),
                 run: run.parse().ok()?,
+                followed_by,
             })
         }
         None => {
             let key = crate::reconcile::focus_box_of(&anchor)?;
             key.event(platform_core::Event::BoxActivated {
                 box_id: key.element(),
+                followed_by,
             })
         }
     };
-    let anchor = anchor.dyn_into::<web_sys::HtmlAnchorElement>().ok()?;
-    let origin = web_sys::window()?.location().origin().ok()?;
-    let in_place = anchor.target().is_empty() && !anchor.has_attribute("download");
-    (in_place && anchor.origin() == origin).then_some(activated)
+    Some((activated, followed_by))
 }
 
-/// The click listener on the host, taken off when the reconcile goes.
+/// The activation listeners on the host, taken off when the reconcile goes.
 pub(crate) struct LinkFollower {
     host: web_sys::HtmlElement,
     closure: Closure<dyn FnMut(web_sys::Event)>,
@@ -72,8 +101,11 @@ pub(crate) struct LinkFollower {
 
 impl Drop for LinkFollower {
     fn drop(&mut self) {
-        let _ = self
-            .host
-            .remove_event_listener_with_callback("click", self.closure.as_ref().unchecked_ref());
+        for activation in ACTIVATIONS {
+            let _ = self.host.remove_event_listener_with_callback(
+                activation,
+                self.closure.as_ref().unchecked_ref(),
+            );
+        }
     }
 }

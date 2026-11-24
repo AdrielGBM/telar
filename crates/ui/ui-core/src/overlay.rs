@@ -13,7 +13,9 @@ use ui_tree::{
 };
 
 use crate::context::{attach_overlay, current_direction, track_layout, use_direction};
-use crate::input_region::{InputHandle, receives_input, track_hidden, visible_rect, withhold};
+use crate::input_region::{
+    Answering, InputHandle, receives_input, track_hidden, visible_rect, withhold,
+};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::{dispatch_container_event, offset_pointer};
 use crate::surface_context::HomeSurface;
@@ -442,7 +444,7 @@ impl Overlay {
         let mut input = InputHandle::new();
         input.gate(content, None, Some(visible.clone()));
         if blocking {
-            input.answer(content, content_rect.read_only());
+            input.answer(content, content_rect.read_only(), Answering::Watches);
         }
         if let Some(anchor) = &anchor {
             let (children, anchor) = (children.clone(), anchor.clone());

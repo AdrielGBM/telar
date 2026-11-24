@@ -1,32 +1,71 @@
-//! Following a [`Destination`]: a route is pushed onto the app's history, an anchor is added to the history and revealed where it is, and an external URI is handed to the system.
+//! Following a [`Destination`]: on a surface whose links go [out](LinkFollowing::Out), a route is pushed onto the app's history, an anchor is added to the history and revealed where it is, and an external URI is handed to the system; on one that [catches](LinkFollowing::Caught) them, the link is handed to its catcher and only an anchor on that surface is revealed.
 
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use layout_core::NodeId;
-use platform_core::{Destination, ModifiersState, RouteAddress};
+use platform_core::{
+    Destination, FollowedBy, ModifiersState, Opening, PointerButton, RouteAddress,
+};
 use reactive_core::{SurfaceHandle, current_surface};
 use rustc_hash::FxHashMap;
 
 use crate::surface_context::HomeSurface;
+use crate::surface_links::{FollowedLink, LinkFollowing, surface_links};
 
 type Reveal = Rc<dyn Fn() -> bool>;
 type ReadDestination = Rc<dyn Fn() -> Option<Destination>>;
+type Activate = Rc<dyn Fn(FollowedBy)>;
 pub(crate) type ReadRun = Rc<dyn Fn(usize) -> Option<Destination>>;
 
 reactive_core::dropless_thread_local! {
-    static ANCHORS: released FxHashMap<Arc<str>, Reveal> = FxHashMap::default();
+    // With the surface each was registered on, so a surface that catches its links reveals only a place of its own.
+    static ANCHORS: released FxHashMap<Arc<str>, (Option<SurfaceHandle>, Reveal)> = FxHashMap::default();
     // Keyed by surface too: every surface mints node ids from its own counter, so a node id alone names a different box in each.
-    static LINKS: released FxHashMap<(Option<SurfaceHandle>, NodeId), (u64, ReadDestination)> = FxHashMap::default();
+    static LINKS: released FxHashMap<(Option<SurfaceHandle>, NodeId), (u64, ReadDestination, Activate)> = FxHashMap::default();
     static RUNS: released FxHashMap<(Option<SurfaceHandle>, NodeId), (u64, ReadRun)> = FxHashMap::default();
-    static PENDING: released Option<Arc<str>> = const { None };
+    static PENDING: released Option<Arrival> = const { None };
     static REVEALER_INSTALLED: Cell<bool> = const { Cell::new(false) };
     static NEXT_TOKEN: Cell<u64> = const { Cell::new(1) };
 }
 
 /// Goes where `destination` points, in place: pushes the route, reveals the anchor, switches the locale or opens the URI. `false` when nothing went anywhere — a route with no page, an anchor no box answers to, a locale the address does not carry, a URI whose scheme the active surface's [`UriSchemes`](platform_core::UriSchemes) refuse or nothing opened.
+///
+/// On a surface that [catches](LinkFollowing::Caught) its links, the link is handed to the catcher instead and nothing leaves the surface; see [`LinkFollowing`].
 pub fn follow(destination: &Destination) -> bool {
+    go(destination, Opening::InPlace)
+}
+
+/// Goes where `destination` points in a view beside this one where the target has one — a new browser tab for a route — and in place where it does not.
+///
+/// On a surface that [catches](LinkFollowing::Caught) its links, the link is handed to the catcher as one asked to open [beside](Opening::Beside) instead.
+pub fn follow_beside(destination: &Destination) -> bool {
+    go(destination, Opening::Beside)
+}
+
+/// Goes where `destination` points as `opening` asks: [`follow`] or [`follow_beside`].
+pub(crate) fn go(destination: &Destination, opening: Opening) -> bool {
+    match (surface_links(), opening) {
+        (LinkFollowing::Out, Opening::InPlace) => leave(destination),
+        (LinkFollowing::Out, Opening::Beside) => leave_beside(destination),
+        (LinkFollowing::Caught(catcher), opening) => {
+            if admitted(Some(destination.clone())).is_none() {
+                return false;
+            }
+            catcher.catch(&FollowedLink {
+                destination: destination.clone(),
+                opening,
+            });
+            if let Destination::Anchor(name) = destination {
+                arrive(name, Reach::Surface(current_surface()));
+            }
+            true
+        }
+    }
+}
+
+fn leave(destination: &Destination) -> bool {
     match destination {
         Destination::Route(location) => platform_core::push_location(location.clone()),
         Destination::Anchor(name) => {
@@ -61,8 +100,7 @@ pub(crate) fn admitted(destination: Option<Destination>) -> Option<Destination> 
     }
 }
 
-/// Goes where `destination` points in a view beside this one where the target has one — a new browser tab for a route — and in place where it does not.
-pub fn follow_beside(destination: &Destination) -> bool {
+fn leave_beside(destination: &Destination) -> bool {
     if matches!(destination, Destination::Route(_)) {
         match RouteAddress::parse(&platform_core::address_of(destination)) {
             Ok(address) => {
@@ -73,16 +111,16 @@ pub fn follow_beside(destination: &Destination) -> bool {
             Err(error) => tracing::warn!("a route's address is not opened beside: {error}"),
         }
     }
-    follow(destination)
+    leave(destination)
 }
 
-/// Follows `destination` the way a press with `modifiers` held asks to: Ctrl, Cmd or Shift ask for a view beside this one, as they do on a web page.
-pub fn follow_pressed(destination: &Destination, modifiers: ModifiersState) -> bool {
-    if modifiers.is_ctrl || modifiers.is_meta || modifiers.is_shift {
-        follow_beside(destination)
-    } else {
-        follow(destination)
-    }
+/// Follows `destination` the way a press by `button` with `modifiers` held asks to ([`Opening::pressed`]): Ctrl, Cmd or Shift, or the middle button, ask for a view beside this one, as they do on a web page.
+pub fn follow_pressed(
+    destination: &Destination,
+    modifiers: ModifiersState,
+    button: PointerButton,
+) -> bool {
+    go(destination, Opening::pressed(modifiers, button))
 }
 
 /// Makes `name` an anchor a link can reveal, until the returned registration drops. A later registration of the same name replaces an earlier one, and says so: two places answering to one name is a mistake a link cannot show.
@@ -93,8 +131,11 @@ pub fn register_anchor(name: &str, reveal: impl Fn() -> bool + 'static) -> Ancho
     install_revealer();
     let name: Arc<str> = name.into();
     let reveal: Reveal = Rc::new(reveal);
-    let replaced =
-        ANCHORS.with(|anchors| anchors.borrow_mut().insert(name.clone(), reveal.clone()));
+    let replaced = ANCHORS.with(|anchors| {
+        anchors
+            .borrow_mut()
+            .insert(name.clone(), (current_surface(), reveal.clone()))
+    });
     if replaced.is_some() {
         tracing::warn!("two boxes are anchors named \"{name}\"; a link to it reaches the last one");
     }
@@ -105,8 +146,39 @@ pub fn register_anchor(name: &str, reveal: impl Fn() -> bool + 'static) -> Ancho
 
 /// Reveals the anchor named `name`, reporting whether one was registered under it.
 pub fn reveal_anchor(name: &str) -> bool {
-    let reveal = ANCHORS.with(|anchors| anchors.borrow().get(name).cloned());
+    reveal_within(name, Reach::AnySurface)
+}
+
+fn reveal_within(name: &str, reach: Reach) -> bool {
+    let reveal = ANCHORS.with(|anchors| {
+        anchors
+            .borrow()
+            .get(name)
+            .filter(|(owner, _)| reach.includes(*owner))
+            .map(|(_, reveal)| reveal.clone())
+    });
     reveal.is_some_and(|reveal| reveal())
+}
+
+/// Which surface's anchors an arrival reveals: any, for one the app's address started, or only the surface a link was followed on when that surface catches its links.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reach {
+    AnySurface,
+    Surface(Option<SurfaceHandle>),
+}
+
+impl Reach {
+    fn includes(self, owner: Option<SurfaceHandle>) -> bool {
+        match self {
+            Self::AnySurface => true,
+            Self::Surface(surface) => surface == owner,
+        }
+    }
+}
+
+struct Arrival {
+    name: Arc<str>,
+    reach: Reach,
 }
 
 /// Whether a box answers to the anchor `name` right now.
@@ -125,24 +197,42 @@ fn install_revealer() {
 ///
 /// An address that names an anchor arrives before the page is laid out, and the place it names moves while the page finishes: a face arriving remeasures the text above it, an image takes its size. Revealing once would leave the reader wherever the anchor was at that moment.
 fn reveal_when_ready(name: &str) {
-    PENDING.with(|pending| *pending.borrow_mut() = Some(name.into()));
-    reveal_anchor(name);
+    arrive(name, Reach::AnySurface);
+}
+
+fn arrive(name: &str, reach: Reach) {
+    PENDING.with(|pending| {
+        *pending.borrow_mut() = Some(Arrival {
+            name: name.into(),
+            reach,
+        })
+    });
+    reveal_within(name, reach);
 }
 
 /// Reveals the anchor `name` if it is the one an address or a followed link is still arriving at.
 fn reveal_if_arriving(name: &str) {
-    let arriving = PENDING.with(|pending| pending.borrow().as_deref() == Some(name));
-    if arriving {
-        reveal_anchor(name);
+    let reach = PENDING.with(|pending| {
+        pending
+            .borrow()
+            .as_ref()
+            .filter(|arrival| &*arrival.name == name)
+            .map(|arrival| arrival.reach)
+    });
+    if let Some(reach) = reach {
+        reveal_within(name, reach);
     }
 }
 
 /// The anchor `from` took the name `to`: an arrival still pulling the page toward it keeps doing so, and the history names it by its new name.
 pub(crate) fn anchor_renamed(from: &str, to: &str) {
     PENDING.with(|pending| {
-        let mut pending = pending.borrow_mut();
-        if pending.as_deref() == Some(from) {
-            *pending = Some(to.into());
+        if let Some(arrival) = pending
+            .borrow_mut()
+            .as_mut()
+            .filter(|arrival| &*arrival.name == from)
+        {
+            arrival.name = to.into();
         }
     });
     platform_core::rename_anchor(from, to);
@@ -172,7 +262,7 @@ impl Drop for AnchorRegistration {
             let mut anchors = anchors.borrow_mut();
             if anchors
                 .get(&self.name)
-                .is_some_and(|current| Rc::ptr_eq(current, &self.reveal))
+                .is_some_and(|(_, current)| Rc::ptr_eq(current, &self.reveal))
             {
                 anchors.remove(&self.name);
             }
@@ -180,20 +270,33 @@ impl Drop for AnchorRegistration {
     }
 }
 
-/// Follows the link on the box `box_id` names, for a surface that activated it by itself (see [`Event::BoxActivated`](platform_core::Event::BoxActivated)). `false` when the box is gone, is no link, or has nowhere to go right now.
-pub fn activate_box(box_id: renderer_core::ElementId) -> bool {
+/// Activates the link on the box `box_id` names, for a surface that activated it by itself (see [`Event::BoxActivated`](platform_core::Event::BoxActivated)), as any other activation does: the box's `on_press`, then its destination, followed as `followed_by` says. `false` when the box is gone, is no link, or has nowhere to go right now.
+pub fn activate_box(box_id: renderer_core::ElementId, followed_by: FollowedBy) -> bool {
     let key = (current_surface(), NodeId::from(box_id.0));
-    let read = LINKS.with(|links| links.borrow().get(&key).map(|(_, read)| read.clone()));
-    read.and_then(|read| read())
-        .is_some_and(|destination| follow(&destination))
+    let link = LINKS.with(|links| {
+        links
+            .borrow()
+            .get(&key)
+            .map(|(_, read, activate)| (read.clone(), activate.clone()))
+    });
+    match link {
+        Some((read, activate)) if read().is_some() => {
+            activate(followed_by);
+            true
+        }
+        _ => false,
+    }
 }
 
-/// Follows the link on span `run` of the text whose box is `box_id`, for a surface that activated it by itself (see [`Event::RunActivated`](platform_core::Event::RunActivated)). `false` when the text is gone or that span links nowhere.
-pub fn activate_run(box_id: renderer_core::ElementId, run: u32) -> bool {
+/// Follows the link on span `run` of the text whose box is `box_id` as `followed_by` says, for a surface that activated it by itself (see [`Event::RunActivated`](platform_core::Event::RunActivated)): nowhere when the surface already went there. `false` when the text is gone or that span links nowhere.
+pub fn activate_run(box_id: renderer_core::ElementId, run: u32, followed_by: FollowedBy) -> bool {
     let key = (current_surface(), NodeId::from(box_id.0));
     let read = RUNS.with(|runs| runs.borrow().get(&key).map(|(_, read)| read.clone()));
     read.and_then(|read| read(run as usize))
-        .is_some_and(|destination| follow(&destination))
+        .is_some_and(|destination| match followed_by {
+            FollowedBy::App(opening) => go(&destination, opening),
+            FollowedBy::Surface => true,
+        })
 }
 
 fn next_token() -> u64 {
@@ -227,12 +330,13 @@ pub(crate) fn unregister_runs(home: HomeSurface, node: NodeId, token: u64) {
     });
 }
 
-pub(crate) fn register_link(node: NodeId, read: ReadDestination) -> u64 {
+/// Registers the link on `node`: where it goes, and how a surface that activated it by itself runs its activation.
+pub(crate) fn register_link(node: NodeId, read: ReadDestination, activate: Activate) -> u64 {
     let token = next_token();
     LINKS.with(|links| {
         links
             .borrow_mut()
-            .insert((current_surface(), node), (token, read))
+            .insert((current_surface(), node), (token, read, activate))
     });
     token
 }
@@ -241,13 +345,13 @@ pub(crate) fn unregister_link(home: HomeSurface, node: NodeId, token: u64) {
     LINKS.with(|links| {
         let mut links = links.borrow_mut();
         let key = (home.handle(), node);
-        if links.get(&key).is_some_and(|(held, _)| *held == token) {
+        if links.get(&key).is_some_and(|(held, _, _)| *held == token) {
             links.remove(&key);
         }
     });
 }
 
-/// Whether the surface follows links by itself. A document does: its `<a>` answers the click, Enter and a reader, opens a new tab on a modified click, and reports a plain one back as [`Event::BoxActivated`](platform_core::Event::BoxActivated). Following it here as well would go twice.
+/// Whether a link's own element answers what reaches it. A document's `<a>` does: the browser activates it on a click that pressed and released on it, on Enter and for a reader, and the document reports each activation back as [`Event::BoxActivated`](platform_core::Event::BoxActivated), which [`activate_box`] runs. Activating the box here as well would run it twice; only what the element never sees — a press in the target grown past it, an owner activating a link it presents — is activated here.
 pub(crate) fn surface_follows_links() -> bool {
     ui_tree::element_capture()
 }

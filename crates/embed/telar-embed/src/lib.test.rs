@@ -263,7 +263,8 @@ fn composite_translates_into_the_sub_rect_clips_to_it_and_marks_the_guests_frame
         .clone();
     assert!(
         drawn.contains(&DrawCommand::PushSurface {
-            surface: boundary.key()
+            surface: boundary.key(),
+            links: renderer_core::SurfaceLinks::Out,
         }),
         "the guest's frame is marked as its: {drawn:?}"
     );

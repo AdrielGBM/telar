@@ -201,7 +201,7 @@ pub fn settle_motion() {
     motion_core::tick(now + Duration::from_secs(5));
 }
 
-/// Lays `node` out as the only child of a `width`×`height` column and answers its absolute rect.
+/// Lays `node` out as the only child of a `width`×`height` column, on a surface that size as the runner lays a window out, and answers its absolute rect.
 pub fn lay_out(node: NodeId, width: f32, height: f32) -> Rect {
     lay_out_in(
         LayoutStyle::new().flex_column().width(width).height(height),
@@ -222,6 +222,7 @@ pub fn lay_out_row(node: NodeId, width: f32, height: f32) -> Rect {
 }
 
 fn lay_out_in(root_style: LayoutStyle, node: NodeId, width: f32, height: f32) -> Rect {
+    ui_core::set_surface_size(geometry_core::Size::new(width, height));
     let rect = crate::track_layout(node).expect("the node is in the layout tree");
     let root = crate::new_container(root_style, &[node]).expect("the root container is created");
     crate::compute_layout(

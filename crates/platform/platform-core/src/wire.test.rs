@@ -9,9 +9,9 @@ use wire_core::{Wire, WireError, decode, encode};
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
     ActionSupport, ColorScheme, Cursor, Destination, DragActions, DragData, DragIcon, DragOutcome,
-    DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId, FullscreenMode, HasPopup,
-    HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, Link, Location, MimeType,
-    ModifiersState, NamedKey, NumericValue, Orientation, OutgoingDrag, PointerButton,
+    DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId, FollowedBy, FullscreenMode,
+    HasPopup, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, Link, Location, MimeType,
+    ModifiersState, NamedKey, NumericValue, Opening, Orientation, OutgoingDrag, PointerButton,
     PointerSource, ResizeEdge, Role, ScrollDelta, SetPosition, SortDirection, SurfaceKey,
     SystemPreferences, TextInput, TextScale, TextSelection, Toggle, Value, WindowCommand,
     WindowConfig, WindowPosition,
@@ -144,10 +144,12 @@ fn every_event() -> Vec<Event> {
         Event::FocusLeftBoxes,
         Event::BoxActivated {
             box_id: ElementId(4),
+            followed_by: FollowedBy::App(Opening::InPlace),
         },
         Event::RunActivated {
             box_id: ElementId(5),
             run: 2,
+            followed_by: FollowedBy::Surface,
         },
         Event::InSurface {
             surface: key(9),

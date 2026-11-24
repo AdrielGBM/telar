@@ -336,8 +336,8 @@ pub use platform_core::{
 };
 #[cfg(feature = "runtime")]
 pub use platform_core::{
-    CurrentKind, DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, IntoDestination, Route,
-    RouteAddress, Uri, UriError, UriSchemes, address_of, anchor, external, in_locale,
+    CurrentKind, DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, IntoDestination, Opening,
+    Route, RouteAddress, Uri, UriError, UriSchemes, address_of, anchor, external, in_locale,
 };
 #[cfg(feature = "runtime")]
 pub use preferences_core::{
@@ -378,7 +378,10 @@ pub use ui_core::{
     use_surface_width,
 };
 #[cfg(feature = "runtime")]
-pub use ui_core::{NestedCanvas, SurfaceCanvas, SurfaceEnv, SurfaceFrame, composite_surface};
+pub use ui_core::{
+    FollowedLink, LinkCatcher, LinkFollowing, NestedCanvas, SurfaceCanvas, SurfaceEnv,
+    SurfaceFrame, composite_surface,
+};
 #[cfg(feature = "runtime")]
 pub use ui_core::{SurfaceAmendment, SurfaceStyle, amend_surface};
 #[cfg(feature = "runtime")]
@@ -404,16 +407,16 @@ pub use ui_core::{
     EventResult, FINE_STEP, FixedLayer, FocusRing, Handler, HandlerSignature, HeightIndex, Image,
     Inherited, Input, IntoClip, IntoHandler, IntoLinkTarget, IntoRole, IntoRubyReading,
     IntoToggled, KeyAnswer, KeyNav, KeyNavMove, LayoutItem, LayoutLeaf, LayoutScrollArea,
-    LayoutTransition, Lazy, LinkTarget, Look, Mask, Membership, NodeId, NodeVec, Overlay,
-    OverlayControl, OverlayName, PasteAnswer, PasteRequest, Path, PointerButtons, Presence,
-    ReactiveList, Rectangle, RelayoutHook, RenderNode, RovingAxis, RovingGroup, ScopeProvider,
-    Scrim, ScrollPage, ScrollViewport, ScrollbarStyle, Side, StyledContainer, SurfaceFade,
-    SurfaceScaffold, SurfaceTransition, TabKey, Text, TextArea, TextRun, TransformOrigin,
-    Transition, Underline, VirtualList, VirtualRows, WindowRoot, absolute_rect, anchor_rect,
-    animate_layout, apply_move, box_item, box_transform, box_transform_about, branch_cell,
-    chord_pressed, close_overlay, compute_layout, confirm_top, current_direction, declare,
-    dismiss_depth, dismiss_top, drag_start, drag_travel, exits_in_flight, focus, focus_ring,
-    follow_theme, fragment, fragment_branches, fragment_keyed, fragment_positional,
+    LayoutTransition, Lazy, LinkTarget, Look, MIN_TARGET, Mask, Membership, NodeId, NodeVec,
+    Overlay, OverlayControl, OverlayName, PasteAnswer, PasteRequest, Path, PointerButtons,
+    Presence, ReactiveList, Rectangle, RelayoutHook, RenderNode, RovingAxis, RovingGroup,
+    ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle, Side, StyledContainer,
+    SurfaceFade, SurfaceScaffold, SurfaceTransition, TabKey, Text, TextArea, TextRun,
+    TransformOrigin, Transition, Underline, VirtualList, VirtualRows, WindowRoot, absolute_rect,
+    anchor_rect, animate_layout, apply_move, box_item, box_transform, box_transform_about,
+    branch_cell, chord_pressed, close_overlay, compute_layout, confirm_top, current_direction,
+    declare, dismiss_depth, dismiss_top, drag_start, drag_travel, exits_in_flight, focus,
+    focus_ring, follow_theme, fragment, fragment_branches, fragment_keyed, fragment_positional,
     inherited_text_style, insertion_index, interactive_rects, is_hidden, kept, key_held,
     key_nav_apply, key_nav_apply_grid, key_pressed, line_box, logical_border_radius,
     logical_border_widths, mark_dirty, modifiers, new_container, new_leaf, observe_keyboard,

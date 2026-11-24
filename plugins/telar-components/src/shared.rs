@@ -20,7 +20,7 @@ use telar::{
     use_theme_tokens,
 };
 
-pub use telar::DOUBLE_CLICK;
+pub use telar::{DOUBLE_CLICK, MIN_TARGET};
 
 use telar::ControlSize;
 
@@ -73,9 +73,6 @@ pub fn thumb_on(fill: Color) -> Color {
         ink_on(fill)
     }
 }
-
-/// The smallest a pointer target is made on either side, whatever is drawn inside it.
-pub const MIN_TARGET: f32 = 24.0;
 
 /// The panel surface a floating thing sits on.
 pub(crate) fn surface() -> Color {
@@ -222,15 +219,6 @@ pub fn control_height(size: ControlSize) -> f32 {
     (icon_size(size) + icon_pad(size) * 2.0)
         .max(MIN_TARGET)
         .round()
-}
-/// How far past each edge something drawn `drawn` across has to be found by the pointer for its target to reach [`MIN_TARGET`]: what a mark or an icon a pointer operates on its own needs, since every control is already at least that large.
-pub fn target_outset(drawn: f32) -> f32 {
-    ((MIN_TARGET - drawn) / 2.0).max(0.0)
-}
-/// [`target_outset`] past each edge of a box laid out at `laid`, on whichever side it is drawn smaller than [`MIN_TARGET`]: the outset of a control whose drawn size depends on what it holds, such as a checkbox with no label.
-pub(crate) fn target_reach(laid: Rect) -> telar::Insets {
-    let (across, down) = (target_outset(laid.width), target_outset(laid.height));
-    telar::Insets::new(down, across, down, across)
 }
 /// The space between a single-line control's edge and its label or value.
 pub fn control_pad_x(size: ControlSize) -> f32 {
@@ -462,15 +450,13 @@ pub(crate) fn labeled_control(
         children.push(box_item(text));
     }
     // The whole row is the control, label included: clicking the word beside a checkbox toggles it, and the ring goes round both.
-    let row = StyledContainer::new(labeled_row(size), |_r| RectStyle::default(), children)?;
-    let laid = telar::track_layout(row.layout_node()).expect("a row is registered");
-    let row = row
-        .styled_by(move || labeled_row(size))
-        .control(role)
-        .toggled(toggled)
-        .hit_outset(Reactive::of(move || target_reach(laid.peek())))
-        .on_press(on_press);
-    Ok(row)
+    Ok(
+        StyledContainer::new(labeled_row(size), |_r| RectStyle::default(), children)?
+            .styled_by(move || labeled_row(size))
+            .control(role)
+            .toggled(toggled)
+            .on_press(on_press),
+    )
 }
 
 /// Makes `backdrop` close what it holds when it is pressed, around it rather than on it. That press is the pointer's way out, as Escape is the keyboard's, so the backdrop stays a box: a box that answers a press is otherwise a button, and a button wrapped around the dialog or the menu it holds is one a reader is offered and cannot make sense of.

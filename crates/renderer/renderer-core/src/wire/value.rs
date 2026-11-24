@@ -11,8 +11,9 @@ use crate::{
     DecorationLine, DecorationMetric, Editing, Element, FillRule, FontFamily, FontFeatures,
     FontStyle, FontTag, FontVariations, Gradient, GradientKind, GradientStops, ImageFill,
     ImageSlice, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint, PathData, PathStyle,
-    PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, Shadow, Span, Stroke, TextAlign,
-    TextCase, TextDecoration, TextLength, TextShadow, TextStyle, TextWrap, UnpaintedFrame,
+    PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, Shadow, Span, Stroke,
+    SurfaceLinks, TextAlign, TextCase, TextDecoration, TextLength, TextShadow, TextStyle, TextWrap,
+    UnpaintedFrame,
 };
 
 wire_enum!(TextAlign {
@@ -120,6 +121,7 @@ wire_enum!(LayerMask {
     Source = 1,
     Apply = 2
 });
+wire_enum!(SurfaceLinks { Out = 0, Caught = 1 });
 
 wire_struct!(BackdropBlur { radius, area });
 wire_struct!(Shadow {

@@ -59,9 +59,9 @@ fn track_box(size: ControlSize, captioned: bool) -> LayoutStyle {
     }
 }
 
-/// How far the track's grab area reaches past its long sides, so the thin track and the thumb overhanging it are one target at least [`shared::MIN_TARGET`] tall.
+/// How far the track's grab area reaches past its long sides, so the thin track and the thumb overhanging it are one target: as tall as the thumb, wherever that is taller than the minimum target every control is found across.
 fn grab_outset(size: ControlSize) -> Insets {
-    let reach = ((shared::MIN_TARGET.max(thumb_size(size)) - track_height(size)) / 2.0).max(0.0);
+    let reach = ((thumb_size(size) - track_height(size)) / 2.0).max(0.0);
     Insets::new(reach, 0.0, reach, 0.0)
 }
 

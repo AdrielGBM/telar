@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use renderer_core::{Destination, Span, TextStyle};
+use renderer_core::{Destination, Span, SurfaceLinks, TextStyle};
 
 /// The attribute naming the text box an in-paragraph link belongs to, for the click a document takes back.
 pub(crate) const RUN_BOX_ATTRIBUTE: &str = "data-telar-run-box";
@@ -26,6 +26,8 @@ pub(crate) struct RunLink {
     pub href: String,
     pub external: bool,
     pub opens_beside: bool,
+    /// Whether the paragraph is on a surface that keeps the links followed on it.
+    pub caught: bool,
     pub run: u32,
 }
 
@@ -47,12 +49,13 @@ impl Run {
     }
 }
 
-/// `text` cut at its spans, in order, with the gaps between them as plain runs. A link's `run` is its span's index in `spans`. A size in pixels is written in `rem` of `root_font_size`, as the paragraph's is, and a reading is fitted to its base in the run's style over `style`, the paragraph's, as `width_of` measures the two (see [`renderer_core::RubyStyle::fit`]).
+/// `text` cut at its spans, in order, with the gaps between them as plain runs. A link's `run` is its span's index in `spans`. A link on a surface whose `links` are caught is marked so. A size in pixels is written in `rem` of `root_font_size`, as the paragraph's is, and a reading is fitted to its base in the run's style over `style`, the paragraph's, as `width_of` measures the two (see [`renderer_core::RubyStyle::fit`]).
 pub(crate) fn runs_of(
     text: &str,
     spans: &[Span],
     style: &TextStyle,
     root_font_size: f32,
+    links: SurfaceLinks,
     width_of: &mut dyn FnMut(&str, &TextStyle) -> f32,
 ) -> Vec<Run> {
     renderer_core::span_segments(text, spans)
@@ -67,6 +70,7 @@ pub(crate) fn runs_of(
                 href: platform_core::address_of(destination),
                 external: matches!(destination, Destination::External(_)),
                 opens_beside: matches!(destination, Destination::External(uri) if uri.is_web()),
+                caught: links == SurfaceLinks::Caught,
                 run: index as u32,
             });
             let ruby = span.ruby.as_deref().map(|reading| {
@@ -116,7 +120,7 @@ pub(crate) fn signature(runs: &[Run]) -> String {
     for run in runs {
         let _ = write!(out, "{}\u{2}{}\u{2}", run.text, run.css);
         if let Some(link) = &run.link {
-            let _ = write!(out, "{}\u{2}{}", link.href, link.run);
+            let _ = write!(out, "{}\u{2}{}\u{2}{}", link.href, link.run, link.caught);
         }
         if let Some(ruby) = &run.ruby {
             let _ = write!(out, "\u{4}{}\u{2}{}", ruby.reading, ruby.css);
@@ -160,6 +164,9 @@ pub(crate) fn write(
                     }
                     if link.external {
                         let _ = element.set_attribute("rel", "noopener");
+                    }
+                    if link.caught {
+                        let _ = element.set_attribute(crate::document::CAUGHT_ATTRIBUTE, "");
                     }
                     let _ = element.set_attribute(RUN_BOX_ATTRIBUTE, &owner.to_string());
                     let _ = element.set_attribute(RUN_ATTRIBUTE, &link.run.to_string());

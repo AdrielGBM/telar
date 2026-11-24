@@ -163,7 +163,7 @@ In `.rsx`, as in Rust, every callback the body hands to the component under prev
 file's own component, or the one a `x.preview.rsx` is named after, wherever the body calls it. A call to another
 component, a remove button in a tag's `action` for instance, is logged by the body itself through `actions`, the
 canvas's action log, written bare as a value is: `on_press:(move || actions.log("remove", vec![label.to_string()]))`. No arg takes the
-name.
+name. A link followed anywhere on the canvas is logged there too, whatever component it is on; see [Play](#play).
 
 The type of an arg decides its control, and the prop of the same name refines it:
 
@@ -256,7 +256,7 @@ scope in a `[play]` zone, and an `Ok(())` is added at its end.
 | --- | --- |
 | Acts | `click`, `click_outside`, `hover`, `drag`, `type_text`, `press`, `tab`, `tab_back` |
 | Waits | `settle`, `advance` |
-| Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_toggled`, `expect_expanded`, `expect_value`, `expect_action`, `expect_accessible` |
+| Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_toggled`, `expect_expanded`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
 
 A step finds its target in the accessibility tree, as a screen reader would: `by_role(Role::Button).named("Save")`,
 `by_text("Sign in")`, with `.containing(…)` and `.nth(i)` to narrow a match. A control without a name or a role
@@ -264,6 +264,19 @@ cannot be found, which is the point. Each step dispatches the events a person's 
 before it returns. While a modal layer is open the page behind it is not in the tree, as it is not for a reader, so
 a tap that puts a dialog or a drawer away is `click_outside(by_role(Role::Dialog))`: a press in the widest room
 beside the target.
+
+A link never leaves a preview's canvas, in the workshop or headless: following one, on a press, Enter or with
+Ctrl, Cmd or Shift held, opens nothing, adds nothing to the host's history and switches no locale, and is logged
+in the canvas's action log as `followed` with where it went instead, marked `beside` when it was asked for a view
+beside this one. An anchor is still revealed when a box on the canvas answers to it. `expect_followed` asserts
+where the last link followed went, written as `to:` takes it:
+
+```rust
+canvas.click(by_role(Role::Link(Link::default())).named("Read the guide"))?;
+canvas.expect_followed(Location::root().segment("guide"))?;
+canvas.click(by_role(Role::Link(Link::default())).named("View the source (external link)"))?;
+canvas.expect_followed(external("https://example.com/telar"))?;
+```
 
 The workshop runs a play on the canvas and lists its steps in the Interactions panel; a failed step is red, with
 the frame it left. `cargo telar test` runs it on a headless canvas.

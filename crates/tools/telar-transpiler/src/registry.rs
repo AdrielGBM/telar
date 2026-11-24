@@ -440,7 +440,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Takes the subtree out of input while it reads true: no pointer, keys, focus or input region.",
     ),
     AttrSpec::edges("hit_outset").doc(
-        "Grows the area the pointer finds the box in past its edges by this many pixels, without moving or drawing anything, re-read on every event and following what it reads: one number for every edge, or the CSS shorthand (`hit_outset:\"0 4\"`). `hit_outset_x` and its siblings name one edge or one axis, and an edge none names is not grown. A small control stays small and is still a full-size target; the grown area wins over the box's siblings, and is the rect a reader and a target-size check are told.",
+        "Grows the area the pointer finds the box in past its edges by this many pixels, without moving or drawing anything, re-read on every event and following what it reads: one number for every edge, or the CSS shorthand (`hit_outset:\"0 4\"`). `hit_outset_x` and its siblings name one edge or one axis, and an edge none names is not grown. For a grab area deliberately larger than the box, such as a splitter reaching over the panes beside it: every box a person operates is already found across at least 24 px each way without it, and an outset adds to that edge by edge. A grown area gives way to the laid-out rect of every box a person operates and of every `input_opaque` one; it takes a point only where no such rect holds it, the box drawn nearest the point winning, and a viewport around the box clips it. What the pointer reaches is the rect a reader and a target-size check are told.",
     ),
     AttrSpec::edges("hit_outset_top"),
     AttrSpec::edges("hit_outset_right"),

@@ -268,6 +268,53 @@ unlike a disabled one. It is declared with `focus::set_busy` (`StyledContainer::
 | Terminal | After the role: the words where it has them, the number otherwise (`Volume, slider, 40`). | `, required`, `, invalid`, `, read only`, `, busy`, then the description. |
 | Android | The node's range where the value is a number with no words, its text otherwise: the words, or what a field holds, whose caret and selection are the field's text selection, which a reader moves by character, word, line and paragraph. | A read-only field is not editable; description, invalid, required and busy are not carried. |
 
+## The smallest pointer target
+
+Every box a person operates with the pointer is found across at least `MIN_TARGET`, 24 px, each way: a control,
+a link, and any box with a press, a long press or a drag. The runtime grows the area the pointer finds it in, never
+its layout: a 16 px mark stays 16 px where it is drawn and takes the room it took, and the pointer finds it across
+24 px centered on it, 4 px past each edge. A box that only watches the pointer, as a hover, a cursor, the wheel or a
+scroll area does, grows nothing, and neither does a box laid out with no area. `hit_outset:` is for a grab area
+deliberately larger than that, such as a splitter reaching half a gap over the panes beside it or a slider's track
+as tall as its thumb; it adds to the minimum edge by edge.
+
+A grown area never takes a point from a box that holds it in its own laid-out rect:
+
+- A point inside the laid-out rect of a box a person operates, or of an `input_opaque` box, is that box's, in the
+  order boxes are stacked. A box that only watches the pointer does not hold a point against a grown area.
+- A point in no such rect falls to the grown areas that hold it, and the box drawn nearest the point wins. Two drawn
+  equally near go to the one stacked on top.
+- A grown area still takes a point inside the boxes its box is drawn in, since it is drawn in front of them: a
+  disclosure mark is pressed in the row it toggles, around the mark, and the row everywhere else.
+- A box that is inert, hidden or out of the flow grows nothing. A disabled control keeps its grown area, as it keeps
+  its rect, and takes the press there without acting on it.
+- A clip around the box, a scroll viewport's included, cuts the grown area as it cuts the box, and so does the
+  edge of the surface: a window hears nothing past it, and a frame showing a nested surface or an embedded
+  application passes in only what falls inside it, so a control at the edge is not found, nor told it stands,
+  beyond it.
+- Grown areas compete only within one layer. An overlay, or a layer fixed over the page, takes the pointer before
+  the page beneath is asked, so its boxes cover a grown area beneath them rather than share it; where it lets a
+  point through, the page answers as though it were not there.
+
+The wheel is not grown: it reaches the box under it by laid-out rects alone, so a pane still scrolls under the grab
+area lying over it.
+
+What a reader and a target-size check (`--a11y`, `expect_accessible`) are told a control's rect is, is where the
+pointer reaches it: the box as drawn, and around it the part of its grown area it wins under the rule above, which
+the runtime works out with the same function a press is dispatched by. Two 16 px buttons 2 px apart are each told
+21 px across, their own side of the gap, and a splitter between buttons that fill the panes is told the gap alone,
+so the check reports both as crowded. What a control wins need not be a rectangle; the rect it is told spans, on
+each axis, as far as the pointer keeps reaching it along the line through its center, so a neighbor taking only a
+corner of the area leaves it told its full size, as the 24 px circle the check centers on it would not reach that
+neighbor either. A control a list or a panel is drawn over, as a select's long list opens over its trigger, is told
+what it wins in its own layer: it is covered while the list is open, not crowded by it.
+
+A surface that carves its input region from what answers the pointer carves every grown area whole. Every
+target routes the pointer through this one rule, a document's included, whose pointer events reach the same hit
+test; a browser still measures each element at its laid-out rect for its own accessibility tree, and activates a
+link's `<a>` where it is drawn, while a press in the grown area around it is followed by Telar (see
+[docs/links.md](links.md#the-document-target)).
+
 ## Lists that open from a control
 
 A list that drops from a control is one of two things, and the catalog says which. A `menu` and a

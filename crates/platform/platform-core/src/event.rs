@@ -200,18 +200,20 @@ pub enum Event {
     ///
     /// Not a window losing focus ([`FocusChanged`](Self::FocusChanged)): there the box keeps the keyboard and gets it back on return. Here the person took it somewhere else.
     FocusLeftBoxes,
-    /// The surface followed a link by itself — a document whose `<a>` was clicked, pressed with Enter or activated by a reader — and this is the box it belongs to.
+    /// The surface activated a link by itself — a document whose `<a>` was clicked, pressed with Enter or activated by a reader — and this is the box it belongs to, and who goes where it points.
     ///
-    /// A fact, like [`BoxFocused`](Self::BoxFocused): the surface has already decided the activation was the app's to handle, and the app follows the box's destination.
+    /// A fact, like [`BoxFocused`](Self::BoxFocused): the activation is the box's, so the app runs what the box does when it is pressed and then, unless the surface already went there, follows its destination as the box's surface follows links.
     BoxActivated {
         box_id: ElementId,
+        followed_by: crate::FollowedBy,
     },
-    /// The surface followed a link inside a text by itself — a document whose `<a>` for a run of a paragraph was clicked — and this is the text's box and which of its spans (see `Span::link`) it was.
+    /// The surface activated a link inside a text by itself — a document whose `<a>` for a run of a paragraph was clicked — and this is the text's box, which of its spans (see `Span::link`) it was, and who goes where it points.
     ///
-    /// The run's counterpart of [`BoxActivated`](Self::BoxActivated): the app follows that span's destination.
+    /// The run's counterpart of [`BoxActivated`](Self::BoxActivated): the app follows that span's destination, unless the surface already went there.
     RunActivated {
         box_id: ElementId,
         run: u32,
+        followed_by: crate::FollowedBy,
     },
     /// A box event about a box inside a surface nested in this one, which the frame it is drawn in passes on into it.
     ///

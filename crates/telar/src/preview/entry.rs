@@ -1,10 +1,12 @@
 //! [`PreviewEntry`]: everything the runner, the test harness and the workshop know about one preview.
 
+use std::rc::Rc;
+
 use reactive_core::RwSignal;
 
 use crate::{
-    Children, Color, Container, Direction, LayoutError, LayoutItem, LayoutStyle, LocaleTag, Size,
-    SurfaceFade, SurfaceTransition, UnknownMode,
+    Children, Color, Container, Direction, LayoutError, LayoutItem, LayoutStyle, LinkFollowing,
+    LocaleTag, NestedCanvas, Size, SurfaceFade, SurfaceTransition, UnknownMode,
 };
 
 use super::a11y::Rule;
@@ -61,6 +63,22 @@ impl PreviewCtx {
     /// The environment the canvas is given.
     pub fn globals(&self) -> Globals {
         self.globals
+    }
+
+    /// Builds `build`'s content on a new canvas of `size` in the environment the [globals](Self::globals) hold, so what the content reads of it while building is the canvas's and not the host's, and keeps the canvas's mode, direction, locale, high contrast, safe area and, while one is set, size in step with them for as long as the current owner lives.
+    ///
+    /// Nothing followed on the canvas leaves it: every link is recorded in the [action log](Self::actions) instead, whether it points at a route, a locale or an address outside the app, in place or beside, and an anchor is revealed only where a box on the canvas answers to it: the host's history and locale and the system's opener are never reached from the canvas.
+    ///
+    /// The background is left to the host: it is drawn around the canvas rather than set on it.
+    ///
+    /// The canvas is a [`NestedCanvas`], as every preview canvas is drawn inside a tree around it: Tab past its last focusable leaves nothing focused rather than wrapping, the same in the workshop as in a play run headless.
+    pub fn canvas(
+        &self,
+        size: Size,
+        build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
+    ) -> Result<Rc<NestedCanvas>, LayoutError> {
+        let links = LinkFollowing::Caught(self.actions.link_catcher());
+        self.globals.canvas(size, links, build)
     }
 
     /// The value `name`'s control holds, or `default`, in `default`'s own type, so a setter coerces it exactly as it would the literal.

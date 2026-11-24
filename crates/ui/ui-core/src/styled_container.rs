@@ -21,10 +21,10 @@ use crate::cursor::{self, CursorClaim};
 use crate::drag::DragGesture;
 use crate::focus::{self, FocusId};
 use crate::focus_ring::{FocusRing, band_inside, focus_ring};
-use crate::input_region::{self, InputHandle, InputMode, Placement};
+use crate::input_region::{self, Answering, InputHandle, InputMode, Placement};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::{dispatch_container_event, transform_pointer};
-use crate::press::PressGesture;
+use crate::press::{ActivatedFrom, PressGesture};
 use crate::surface_context::HomeSurface;
 
 /// The bool is [`KeyAnswer::took`], resolved at the builder so dispatch has one shape to call.
@@ -319,7 +319,6 @@ pub struct StyledContainer {
     link: Option<Rc<dyn Fn() -> Option<Destination>>>,
     link_token: Option<u64>,
     current: Option<Rc<dyn Fn() -> bool>>,
-    hit_outset: Option<Rc<dyn Fn() -> Insets>>,
     // Where a box that is no control sits; a control keeps it in the focus order with the rest of its state.
     position: Option<Rc<dyn Fn() -> focus::SetPosition>>,
     // What a box that is no control shows, such as how far a bar has filled; a control keeps it in the focus order.
@@ -375,7 +374,6 @@ impl StyledContainer {
             link: None,
             link_token: None,
             current: None,
-            hit_outset: None,
             position: None,
             value: None,
         }
@@ -465,13 +463,6 @@ impl StyledContainer {
     fn receives_input(&self) -> bool {
         !self.inert.as_ref().is_some_and(|inert| inert())
             && self.opacity.as_ref().is_none_or(|opacity| opacity() > 0.0)
-    }
-
-    fn hit_area(&self, rect: Rect) -> Rect {
-        match &self.hit_outset {
-            Some(outset) => input_region::grown(rect, outset()),
-            None => rect,
-        }
     }
 
     fn swallows(&self, rect: Rect, x: f64, y: f64) -> bool {
@@ -566,7 +557,7 @@ impl StyledContainer {
     ) -> EventResult {
         // Pressed state and focus are primary-only. Other buttons route to the press or drag gesture of a box that asked for them, and fall through untouched otherwise.
         let primary = *button == PointerButton::Primary;
-        if !primary && !self.press.wants_alt() && !self.drag.arms(button) {
+        if !primary && !self.press.accepts(button) && !self.drag.arms(button) {
             let below = self.dispatch_children(event);
             if self.swallows(hit, x, y) {
                 crate::drag::claim();
@@ -603,7 +594,8 @@ impl StyledContainer {
             }
             _ => false,
         };
-        let tapped = self.press.is_set() && self.press.arm(event, hit) == EventResult::Handled;
+        let tapped =
+            self.press.is_set() && self.press.arm(event, rect, hit) == EventResult::Handled;
         let dragged = !claimed
             && self.drag.is_set()
             && self.drag.press(event, rect, hit) == EventResult::Handled;
@@ -628,7 +620,7 @@ impl StyledContainer {
         button: &PointerButton,
     ) -> EventResult {
         let primary = *button == PointerButton::Primary;
-        if !primary && !self.press.wants_alt() && !self.drag.arms(button) {
+        if !primary && !self.press.accepts(button) && !self.drag.arms(button) {
             return self.dispatch_children(event);
         }
         if primary {
@@ -648,7 +640,8 @@ impl StyledContainer {
             _ => None,
         };
         let dragged = self.drag.arms(button) && self.drag.end(released_at);
-        let tapped = self.press.is_set() && self.press.release(event, hit) == EventResult::Handled;
+        let tapped =
+            self.press.is_set() && self.press.release(event, rect, hit) == EventResult::Handled;
         if tapped || dragged {
             EventResult::Handled
         } else {
@@ -713,14 +706,14 @@ impl StyledContainer {
     /// Paint the box with `f` while the mouse hovers it (a declarative style swap, like `Button`). Hover is mouse-only; touch never sets it, so a tap leaves no stuck hover state.
     pub fn hover_style(mut self, f: impl Fn(Rect) -> RectStyle + 'static) -> Self {
         self.state.hover = Some(Box::new(f));
-        self.mark_interactive();
+        self.mark_interactive(Answering::Watches);
         self
     }
 
     /// Paint the box with `f` while a primary pointer is held down inside it — the pressed / CSS `:active` state, which takes precedence over `hover_style`. Unlike hover it tracks touch as well as mouse, and it clears on release, on leaving the box, or once the press drags off, so it never sticks.
     pub fn active_style(mut self, f: impl Fn(Rect) -> RectStyle + 'static) -> Self {
         self.state.active = Some(Box::new(f));
-        self.mark_interactive();
+        self.mark_interactive(Answering::Watches);
         self
     }
 
@@ -769,32 +762,34 @@ impl StyledContainer {
         self.role = Some(role.clone());
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_with_role(id, focus::FocusKind::Widget, self.node, role);
-        focus::set_activation(id, self.press.activation());
+        focus::set_activation(id, self.press.activation(ActivatedFrom::OwnElement));
         self.focusable.activates = true;
         self.ring_by_default();
-        self.mark_interactive();
+        self.mark_interactive(Answering::Operated);
         self
     }
 
     /// Makes the box a link to what `destination` reads: a typed route, a [`Location`](platform_core::Location), an [`anchor`](platform_core::anchor) or an [`external`](platform_core::external) URI — or an `Option` of one, which lets a route or an external URI built from a runtime value fall through to "nowhere yet". Re-read whenever what it read changes.
     ///
-    /// A link is a control: it joins the tab order with the `link` role, follows its destination on a tap and on Enter (not Space, which scrolls the page a link sits on), and is announced with where it goes. Ctrl, Cmd or Shift on the press ask for a view beside this one, which only a browser has. An [`on_press`](Self::on_press) on the same box still runs, before the link is followed.
+    /// A link is a control: it joins the tab order with the `link` role, follows its destination on a tap and on Enter (not Space, which scrolls the page a link sits on), and is announced with where it goes. Ctrl, Cmd or Shift on the press, or a press by the middle button, ask for a view beside this one, which only a browser has. An [`on_press`](Self::on_press) on the same box runs once on every activation, before the link is followed.
     ///
     /// A destination that reads `None` right now still makes the box a link — it just makes it a disabled one: no `href`, not followed by a tap, Enter or assistive activation, and nothing for a screen reader or a terminal to point at. It becomes live again as soon as what it reads becomes `Some`. An external URI whose scheme the surface's [`UriSchemes`](platform_core::UriSchemes) refuse reads as `None` (see [`set_surface_uri_schemes`](crate::set_surface_uri_schemes)).
     ///
-    /// A surface that follows links by itself — a document, whose `<a>` answers the click — is left to: it reports the activation back rather than having it followed twice.
+    /// On a surface whose elements answer their links — a document, whose `<a>` the browser activates — a tap pressed and released on the box, Enter and a reader are the element's, which the surface reports back ([`activate_box`](crate::activate_box)) and is activated then, never twice; a tap in the target grown past the box ([`MIN_TARGET`](crate::MIN_TARGET)), which the element never sees, and an activation by the owner that [presents](Self::presented) the box are activated here.
     ///
     /// The link wins over a role the box was declared, and on a box [presented](Self::presented) by an owner it stays that owner's item: no Tab stop of its own, reached with the owner's keys and followed when the owner activates it.
     pub fn to<D: IntoDestination>(mut self, destination: impl Fn() -> D + 'static) -> Self {
         let read: Rc<dyn Fn() -> Option<Destination>> =
             Rc::new(move || crate::link::admitted(destination().into_destination()));
-        self.link_token = Some(crate::link::register_link(self.node, read.clone()));
+        self.link_token = Some(crate::link::register_link(
+            self.node,
+            read.clone(),
+            Rc::new(self.press.reported()),
+        ));
         self.link = Some(read.clone());
-        self.press.set_follow(Handler::from(move || {
-            if !crate::link::surface_follows_links()
-                && let Some(destination) = read()
-            {
-                crate::link::follow_pressed(&destination, crate::modifiers());
+        self.press.set_follow(Handler::from(move |opening| {
+            if let Some(destination) = read() {
+                crate::link::go(&destination, opening);
             }
         }));
         let link = renderer_core::Role::Link(renderer_core::Link::default());
@@ -802,7 +797,7 @@ impl StyledContainer {
             Some(id) => {
                 self.role = Some(link.clone());
                 focus::announce_as(id, link);
-                self.mark_interactive();
+                self.mark_interactive(Answering::Operated);
                 self
             }
             None => self.control(link),
@@ -865,7 +860,7 @@ impl StyledContainer {
         self.role = Some(role.clone());
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_presented(id, self.node, role, reach);
-        focus::set_activation(id, self.press.activation());
+        focus::set_activation(id, self.press.activation(ActivatedFrom::Owner));
         self.focusable.presented = true;
         self
     }
@@ -1082,7 +1077,7 @@ impl StyledContainer {
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_at(id, focus::FocusKind::Widget, self.node);
         self.state.focus = Some(FocusPaint::Drawn(Box::new(f)));
-        self.mark_interactive();
+        self.mark_interactive(Answering::Operated);
         self
     }
 
@@ -1122,7 +1117,7 @@ impl StyledContainer {
             Reactive::Const(shape) => id.set_shape(shape),
         }
         self.pointer.cursor = Some(claim);
-        self.mark_interactive();
+        self.mark_interactive(Answering::Watches);
         self
     }
 
@@ -1136,18 +1131,19 @@ impl StyledContainer {
         self.input_mode(InputMode::Transparent)
     }
 
-    /// Grows the area the pointer finds this box in by `outset` past each edge of its laid-out box, without moving anything or drawing anything there: a thin control — the bar of a splitter, the edge of a resizable panel — stays thin and is still a full-size target.
+    /// Grows the area the pointer finds this box in by `outset` past each edge of its laid-out box, without moving anything or drawing anything there: a grab area deliberately larger than the box, such as a splitter's reaching over the panes beside it, or a slider's track as tall as the thumb it carries.
     ///
-    /// **The grown area overlaps the box's siblings, and wins over them.** Its parent tests it before any sibling, however they are stacked, so a press, a drag, the hover and the cursor in the outset are this box's even where a neighboring pane is drawn. The wheel is the exception: it hit-tests the laid-out box alone, so the pane the outset lies over still scrolls under it. The outset is the opposite of [`input_transparent`](Self::input_transparent) — that gives up the box's own rect, this claims past it — and it wins only among the box's own siblings: its parent still stacks under the parent's siblings as it always has, and a viewport around the box clips the outset as it clips the box.
+    /// Not for the minimum target size: a box a person operates with the pointer — a [`control`](Self::control), a link, a box with a press or a drag — is already found across at least [`MIN_TARGET`](crate::MIN_TARGET) each way, centered on its laid-out box, and an outset only adds to that, edge by edge.
     ///
-    /// The grown area is also what a reader and a target-size check are told the control's rect is, and it joins the input region of a surface that carves one, so all three agree on where the control can be pointed at. Re-read on every event and query, so a theme that changes the size of the bar changes the outset with it.
+    /// **A grown area gives way to every box that takes the point with its own laid-out rect.** A point inside the laid-out rect of a box a person operates, or of an `input_opaque` one, is that box's, in the order boxes are stacked; only a point in no such rect falls to the grown areas that hold it, and the box drawn nearest the point wins, the topmost first where two are as near. A grown area still takes a point inside the boxes this one is drawn in, as it is drawn in front of them, and inside a box that only watches the pointer, as a hover, the wheel or a scroll area does. There a press, a drag, the hover and the cursor are this box's. The wheel is the exception: it hit-tests laid-out boxes alone, so the pane an outset lies over still scrolls under it. A viewport around the box clips the outset as it clips the box, and a box that takes no input grows nothing.
+    ///
+    /// The grown area is also what a reader and a target-size check are told the box's rect is, and it joins the input region of a surface that carves one, so all three agree on where the box can be pointed at. Re-read on every event and query, so a theme that changes the size of the bar changes the outset with it.
     pub fn hit_outset(mut self, outset: impl IntoReading<Insets>) -> Self {
         let outset: Rc<dyn Fn() -> Insets> = match outset.into_reading() {
             Reactive::Const(by) => Rc::new(move || by),
             Reactive::Read(read) => read,
         };
-        self.registration.outset(self.node, Rc::clone(&outset));
-        self.hit_outset = Some(outset);
+        self.registration.outset(self.node, outset);
         self
     }
 
@@ -1232,7 +1228,7 @@ impl StyledContainer {
             return self;
         };
         self.press.set(on_press);
-        self.mark_interactive();
+        self.mark_interactive(Answering::Operated);
         self
     }
 
@@ -1247,7 +1243,7 @@ impl StyledContainer {
     pub fn maybe_on_alt_press(mut self, f: Option<Handler<fn(PointerButton)>>) -> Self {
         let Some(f) = f else { return self };
         self.press.set_alt_press(f);
-        self.mark_interactive();
+        self.mark_interactive(Answering::Operated);
         self
     }
 
@@ -1262,7 +1258,7 @@ impl StyledContainer {
             return self;
         };
         self.press.set_long_press(on_long_press);
-        self.mark_interactive();
+        self.mark_interactive(Answering::Operated);
         self
     }
 
@@ -1275,7 +1271,7 @@ impl StyledContainer {
     pub fn maybe_on_drag_end(mut self, f: Option<Handler<fn(f32, f32)>>) -> Self {
         let Some(f) = f else { return self };
         self.drag.set_end(f);
-        self.mark_interactive();
+        self.mark_interactive(Answering::Operated);
         self
     }
 
@@ -1287,7 +1283,7 @@ impl StyledContainer {
     pub fn maybe_on_drag(mut self, f: Option<Handler<fn(f32, f32)>>) -> Self {
         let Some(f) = f else { return self };
         self.drag.set(f);
-        self.mark_interactive();
+        self.mark_interactive(Answering::Operated);
         self
     }
 
@@ -1347,7 +1343,7 @@ impl StyledContainer {
         on_ended: impl Fn(DragOutcome) + 'static,
     ) -> Self {
         self.drag_source = Some(crate::drag_drop::DragSource::new(payload, on_ended));
-        self.mark_interactive();
+        self.mark_interactive(Answering::Operated);
         self
     }
 
@@ -1362,13 +1358,14 @@ impl StyledContainer {
         self
     }
 
-    fn mark_interactive(&mut self) {
+    fn mark_interactive(&mut self, answering: Answering) {
         debug_assert_ne!(
             self.input,
             InputMode::Transparent,
             "an input_transparent box cannot answer the pointer: its handlers claim its rect"
         );
-        self.registration.answer(self.node, self.rect.read_only());
+        self.registration
+            .answer(self.node, self.rect.read_only(), answering);
     }
 
     /// Fire `f(true)` when the mouse enters the box and `f(false)` when it leaves (mouse only). Independent of `hover_style`: a box can observe hover without swapping its paint.
@@ -1382,7 +1379,7 @@ impl StyledContainer {
     pub fn maybe_on_hover(mut self, f: Option<Handler<fn(bool)>>) -> Self {
         let Some(f) = f else { return self };
         self.pointer.hover = Some(f);
-        self.mark_interactive();
+        self.mark_interactive(Answering::Watches);
         self
     }
 
@@ -1397,7 +1394,7 @@ impl StyledContainer {
     pub fn maybe_on_pointer_move(mut self, f: Option<Handler<fn(f32, f32)>>) -> Self {
         let Some(f) = f else { return self };
         self.pointer.moved = Some(f);
-        self.mark_interactive();
+        self.mark_interactive(Answering::Watches);
         self
     }
 
@@ -1412,7 +1409,7 @@ impl StyledContainer {
     pub fn maybe_on_scroll(mut self, f: Option<Handler<fn(f32, f32)>>) -> Self {
         let Some(f) = f else { return self };
         self.pointer.scroll = Some(f);
-        self.mark_interactive();
+        self.mark_interactive(Answering::Watches);
         self
     }
 
@@ -1465,7 +1462,7 @@ impl StyledContainer {
                 f.run(now);
             }
         });
-        self.mark_interactive();
+        self.mark_interactive(Answering::Operated);
         self
     }
 }
@@ -1629,8 +1626,7 @@ impl StyledContainer {
                 Event::PointerPressed { x, y, .. } => {
                     self.end_containment();
                     self.drag.abort();
-                    if self
-                        .hit_area(self.rect.get())
+                    if input_region::target_for(self.node, self.rect.get(), event)
                         .contains(*x as f32, *y as f32)
                     {
                         EventResult::Handled
@@ -1645,7 +1641,7 @@ impl StyledContainer {
             return self.dispatch_children(event);
         }
         let rect = self.rect.get();
-        let hit = self.hit_area(rect);
+        let hit = input_region::target_for(self.node, rect, event);
         match event {
             Event::PointerMoved { x, y, source } => {
                 self.on_pointer_moved(event, rect, hit, *x, *y, source)

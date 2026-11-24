@@ -50,7 +50,7 @@ pub struct Text {
     cap_band: CapBandCache,
     style: Rc<dyn Fn() -> TextStyle>,
     leaf: LayoutLeaf,
-    pressed_run: Option<(usize, (f32, f32))>,
+    pressed_run: Option<(usize, platform_core::PointerButton, (f32, f32))>,
     link_cursor: Option<crate::cursor::CursorClaim>,
 }
 
@@ -489,7 +489,7 @@ impl Text {
         match event {
             Event::PointerMoved { x, y, source, .. } => {
                 let (x, y) = (*x as f32, *y as f32);
-                if let Some((_, (ox, oy))) = self.pressed_run
+                if let Some((_, _, (ox, oy))) = self.pressed_run
                     && (x - ox).powi(2) + (y - oy).powi(2) > platform_core::TAP_SLOP.powi(2)
                 {
                     self.pressed_run = None;
@@ -507,33 +507,25 @@ impl Text {
                 }
                 EventResult::Ignored
             }
-            Event::PointerPressed {
-                x,
-                y,
-                button: platform_core::PointerButton::Primary,
-                ..
-            } => match self.link_under(*x as f32, *y as f32) {
-                Some((run, _)) => {
-                    self.pressed_run = Some((run, (*x as f32, *y as f32)));
-                    EventResult::Handled
+            Event::PointerPressed { x, y, button, .. } if follows_runs(button) => {
+                match self.link_under(*x as f32, *y as f32) {
+                    Some((run, _)) => {
+                        self.pressed_run = Some((run, *button, (*x as f32, *y as f32)));
+                        EventResult::Handled
+                    }
+                    None => EventResult::Ignored,
                 }
-                None => EventResult::Ignored,
-            },
-            Event::PointerReleased {
-                x,
-                y,
-                button: platform_core::PointerButton::Primary,
-                ..
-            } => {
-                let Some((pressed, _)) = self.pressed_run.take() else {
+            }
+            Event::PointerReleased { x, y, button, .. } if follows_runs(button) => {
+                let Some((pressed, by, _)) = self.pressed_run.take() else {
                     return EventResult::Ignored;
                 };
-                if crate::pointer::pointer_occluded() {
+                if by != *button || crate::pointer::pointer_occluded() {
                     return EventResult::Ignored;
                 }
                 match self.link_under(*x as f32, *y as f32) {
                     Some((run, destination)) if run == pressed => {
-                        crate::link::follow_pressed(&destination, crate::modifiers());
+                        crate::link::follow_pressed(&destination, crate::modifiers(), *button);
                         EventResult::Handled
                     }
                     _ => EventResult::Ignored,
@@ -542,6 +534,14 @@ impl Text {
             _ => EventResult::Ignored,
         }
     }
+}
+
+/// The buttons a tap on a link inside a text follows it by: the primary one, and the middle one, which asks for a view beside this one.
+fn follows_runs(button: &platform_core::PointerButton) -> bool {
+    matches!(
+        button,
+        platform_core::PointerButton::Primary | platform_core::PointerButton::Auxiliary
+    )
 }
 
 impl Drop for Text {

@@ -4,6 +4,7 @@ use std::rc::Rc;
 use reactive_core::effect;
 
 use super::*;
+use crate::{FollowedLink, Opening};
 
 fn args(text: &str) -> Vec<String> {
     vec![text.to_string()]
@@ -196,4 +197,38 @@ fn the_probe_logs_a_handler_before_it_runs() {
     assert!(ran.get());
     assert!(unset.is_none());
     assert_eq!(logged_calls(&log), [("on_press", Vec::new())]);
+}
+
+#[test]
+fn a_followed_link_is_listed_by_where_it_went_and_whether_it_was_asked_beside() {
+    let log = ActionLog::new();
+    let beside = FollowedLink {
+        destination: crate::anchor("pricing"),
+        opening: Opening::Beside,
+    };
+    log.log("on_press", Vec::new());
+    log.log_followed(FollowedLink {
+        destination: crate::Destination::Route(crate::Location::root().segment("guide")),
+        opening: Opening::InPlace,
+    });
+    log.log_followed(beside.clone());
+
+    let listed: Vec<(&str, Vec<String>)> = log
+        .calls()
+        .into_iter()
+        .map(|call| (call.name, call.args))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            ("on_press", Vec::new()),
+            ("followed", args("/guide")),
+            (
+                "followed",
+                vec![String::from("#pricing"), String::from("beside")]
+            ),
+        ]
+    );
+    assert_eq!(log.followed().last(), Some(&beside));
+    assert_eq!(log.count_of(ActionCall::FOLLOWED), 2);
 }

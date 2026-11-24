@@ -785,23 +785,11 @@ fn caret<K: RowKey>(tree: &Rc<Tree<K>>, row: &Row<K>) -> Result<Box<dyn LayoutIt
     Ok(box_item(caret))
 }
 
-/// The caret's column, an icon wide and a line tall where it takes room, and at least the smallest pointer target where it is pressed: toward the label no further than the gap before it, which the label would otherwise cover, and the rest toward the row's start.
+/// The caret's column, an icon wide and a line tall, the mark centered in it.
 fn caret_column(size: ControlSize, line: f32) -> LayoutStyle {
-    let side = shared::icon_size(size);
-    let grown = shared::target_outset(side) * 2.0;
-    let toward_label = (grown / 2.0).min(shared::gap_sm(size));
-    let down = shared::target_outset(line);
-    // Grown by negative margins rather than a hit outset: a plain container draws nothing, where the styled one an outset needs would add a box to the row's drawing.
-    let toward_start = grown - toward_label;
     LayoutStyle::row()
-        .width(side + grown)
-        .height(line + down * 2.0)
-        .margin_inline_start(-toward_start)
-        .margin_inline_end(-toward_label)
-        .padding_start(toward_start)
-        .padding_end(toward_label)
-        .margin_block_start(-down)
-        .margin_block_end(-down)
+        .width(shared::icon_size(size))
+        .height(line)
         .flex_shrink(0.0)
         .align_items(AlignItems::CENTER)
         .justify_content(JustifyContent::CENTER)

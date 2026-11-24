@@ -16,7 +16,7 @@ use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::Handler;
 use crate::context::{compute_layout, mark_dirty, new_container, track_layout};
-use crate::input_region::{InputHandle, Placement};
+use crate::input_region::{Answering, InputHandle, Placement};
 use crate::layout_item::LayoutItem;
 
 /// What a [`SurfaceScaffold`] lays over the content behind its panel: a fill rather than an opacity layer, so the panel above it stays fully opaque.
@@ -188,7 +188,7 @@ impl SurfaceScaffold {
         let root_rect = track_layout(root);
         let mut input = InputHandle::new();
         if let (Some(_), Some(rect)) = (&dismiss, root_rect) {
-            input.answer(root, rect.read_only());
+            input.answer(root, rect.read_only(), Answering::Watches);
         }
         Ok(Self {
             root,

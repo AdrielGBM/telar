@@ -6,8 +6,8 @@ use std::rc::Rc;
 use reactive_core::{RwSignal, effect, signal};
 
 use crate::{
-    Color, Direction, Insets, LayoutError, LayoutItem, LocaleTag, ModeId, NestedCanvas, Size,
-    SurfaceCanvas, SurfaceEnv, UnknownMode,
+    Color, Direction, Insets, LayoutError, LayoutItem, LinkFollowing, LocaleTag, ModeId,
+    NestedCanvas, Size, SurfaceCanvas, SurfaceEnv, UnknownMode,
 };
 
 use super::PreviewEnv;
@@ -119,8 +119,8 @@ impl Globals {
         self.high_contrast
     }
 
-    /// The environment the globals hold now, as a canvas is built in it, on the conventions and URI schemes of the active surface it is drawn inside.
-    pub fn env(&self) -> SurfaceEnv {
+    /// The environment the globals hold now, as a canvas is built in it, on the conventions and URI schemes of the active surface it is drawn inside, following its links as `links` says.
+    fn env(&self, links: LinkFollowing) -> SurfaceEnv {
         SurfaceEnv {
             mode: self.mode.peek(),
             locale: self.locale.peek(),
@@ -129,20 +129,18 @@ impl Globals {
             safe_area: self.safe_area.peek(),
             conventions: ui_core::surface_conventions(),
             uri_schemes: ui_core::surface_uri_schemes(),
+            links,
         }
     }
 
-    /// Builds `build`'s content on a new canvas of `size` already in this environment, so what the content reads of it while building is the canvas's and not the host's, and keeps the canvas's mode, direction, locale, high contrast, safe area and, while one is set, size in step with these globals for as long as the current owner lives.
-    ///
-    /// The background is left to the host: it is drawn around the canvas rather than set on it.
-    ///
-    /// The canvas is a [`NestedCanvas`], as every preview canvas is drawn inside a tree around it: Tab past its last focusable leaves nothing focused rather than wrapping, the same in the workshop as in a play run headless.
-    pub fn canvas(
+    /// Builds `build`'s content on a new canvas of `size` already in this environment and following its links as `links` says, and keeps the canvas in step with these globals; see [`PreviewCtx::canvas`](super::PreviewCtx::canvas).
+    pub(super) fn canvas(
         &self,
         size: Size,
+        links: LinkFollowing,
         build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
     ) -> Result<Rc<NestedCanvas>, LayoutError> {
-        let canvas = Rc::new(NestedCanvas::new_in(size, &self.env(), build)?);
+        let canvas = Rc::new(NestedCanvas::new_in(size, &self.env(links), build)?);
         self.bind(&canvas);
         Ok(canvas)
     }

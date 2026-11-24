@@ -516,6 +516,7 @@ impl Component for InWorldless {
         RenderNode::group([
             RenderNode::Primitive(DrawCommand::PushSurface {
                 surface: renderer_core::SurfaceKey(std::num::NonZeroU64::new(9).unwrap()),
+                links: renderer_core::SurfaceLinks::Out,
             }),
             Boxed { node: self.node }.view(),
             RenderNode::Primitive(DrawCommand::PopSurface),

@@ -272,7 +272,7 @@ impl Segment {
                         stack.pop();
                     }
                 }
-                DrawCommand::PushSurface { surface } => {
+                DrawCommand::PushSurface { surface, .. } => {
                     surfaces.push(Some(SurfaceHandle::from_raw(surface.0)));
                 }
                 DrawCommand::PopSurface => {

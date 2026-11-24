@@ -169,7 +169,10 @@ fn scale_command(cmd: &DrawCommand, sf: f32) -> DrawCommand {
             element: element.clone(),
         },
         DrawCommand::PopElement => DrawCommand::PopElement,
-        DrawCommand::PushSurface { surface } => DrawCommand::PushSurface { surface: *surface },
+        DrawCommand::PushSurface { surface, links } => DrawCommand::PushSurface {
+            surface: *surface,
+            links: *links,
+        },
         DrawCommand::PopSurface => DrawCommand::PopSurface,
     }
 }

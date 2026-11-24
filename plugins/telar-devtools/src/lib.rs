@@ -123,9 +123,7 @@ impl DevOverlay for DevTools {
         let drawn = overlay.frame();
         let mut commands = Vec::with_capacity(base.len() + drawn.len() + 2);
         commands.extend_from_slice(base);
-        commands.push(DrawCommand::PushSurface {
-            surface: overlay.surface(),
-        });
+        commands.push(overlay.marker());
         commands.extend_from_slice(&drawn);
         commands.push(DrawCommand::PopSurface);
         Cow::Owned(commands)

@@ -159,6 +159,7 @@ fn a_surface_nobody_can_enter_any_more_is_left_out_rather_than_read_in_the_wrong
     let commands = vec![
         crate::DrawCommand::PushSurface {
             surface: crate::SurfaceKey(std::num::NonZeroU64::MAX),
+            links: renderer_core::SurfaceLinks::Out,
         },
         crate::DrawCommand::Text {
             text: "Gone".into(),

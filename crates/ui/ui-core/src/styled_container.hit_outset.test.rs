@@ -6,12 +6,24 @@ use platform_core::{PointerSource, ScrollDelta};
 
 use super::*;
 use crate::container::Container;
-use crate::context::{compute_layout, reset_layout_runtime};
+use crate::context::{compute_layout, reset_layout_runtime, set_surface_size};
 use crate::layout_item::box_item;
 
 const BAR_START: f32 = 140.0;
 const BAR: f32 = 6.0;
-const REACH: f32 = 9.0;
+/// Further than the minimum target size alone grows a bar this thin, so the outset is what reaches there.
+const REACH: f32 = 15.0;
+
+/// Lays `root` out as the whole of a 300×100 surface, as the runner lays a window out.
+fn lay_out(root: NodeId) {
+    set_surface_size(geometry_core::Size::new(300.0, 100.0));
+    compute_layout(
+        root,
+        AvailableSpace::Definite(300.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+}
 
 fn press(x: f64, y: f64) -> Event {
     Event::PointerPressed {
@@ -65,13 +77,23 @@ impl Heard {
     }
 }
 
-fn pane(layout: LayoutStyle, heard: &Rc<Heard>) -> StyledContainer {
+/// Whether a pane takes a press, which makes it a box a person operates, or only watches the pointer.
+#[derive(Clone, Copy)]
+enum Pane {
+    Pressed,
+    Watching,
+}
+
+fn pane(layout: LayoutStyle, heard: &Rc<Heard>, kind: Pane) -> StyledContainer {
     let (pressed, wheeled, hovered) = (heard.clone(), heard.clone(), heard.clone());
-    StyledContainer::new(layout, |_| RectStyle::default(), vec![])
+    let pane = StyledContainer::new(layout, |_| RectStyle::default(), vec![])
         .unwrap()
-        .on_press(move || pressed.presses.set(pressed.presses.get() + 1))
         .on_scroll(move |_, _| wheeled.wheels.set(wheeled.wheels.get() + 1))
-        .on_hover(move |inside| hovered.hovered.set(inside))
+        .on_hover(move |inside| hovered.hovered.set(inside));
+    match kind {
+        Pane::Pressed => pane.on_press(move || pressed.presses.set(pressed.presses.get() + 1)),
+        Pane::Watching => pane,
+    }
 }
 
 struct Split {
@@ -83,17 +105,25 @@ struct Split {
 }
 
 /// A 300×100 row: a 140 px pane, a 6 px bar, and a pane taking the rest, the bar declared between them so the pane after it is stacked over it.
-fn split(outset: bool) -> Split {
+fn split(outset: bool, panes: Pane) -> Split {
     reset_layout_runtime();
     let _ = platform_core::take_window_commands();
     let (start, bar_heard, end) = (Heard::new(), Heard::new(), Heard::new());
     let dragged = Rc::new(RefCell::new(Vec::new()));
-    let first = pane(LayoutStyle::new().width(BAR_START).flex_shrink(0.0), &start);
-    let second = pane(LayoutStyle::new().flex_grow(1.0), &end);
+    let first = pane(
+        LayoutStyle::new().width(BAR_START).flex_shrink(0.0),
+        &start,
+        panes,
+    );
+    let second = pane(LayoutStyle::new().flex_grow(1.0), &end, panes);
     let sink = dragged.clone();
-    let bar = pane(LayoutStyle::new().width(BAR).flex_shrink(0.0), &bar_heard)
-        .cursor(Cursor::ColResize)
-        .on_drag(move |x, y| sink.borrow_mut().push((x, y)));
+    let bar = pane(
+        LayoutStyle::new().width(BAR).flex_shrink(0.0),
+        &bar_heard,
+        Pane::Pressed,
+    )
+    .cursor(Cursor::ColResize)
+    .on_drag(move |x, y| sink.borrow_mut().push((x, y)));
     let bar = if outset {
         bar.hit_outset(Insets::new(0.0, REACH, 0.0, REACH))
     } else {
@@ -104,12 +134,7 @@ fn split(outset: bool) -> Split {
         vec![box_item(first), box_item(bar), box_item(second)],
     )
     .unwrap();
-    compute_layout(
-        root.layout_node(),
-        AvailableSpace::Definite(300.0),
-        AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
+    lay_out(root.layout_node());
     Split {
         root,
         start,
@@ -123,36 +148,41 @@ const PAST_END: f64 = (BAR_START + BAR + REACH - 1.0) as f64;
 const BEFORE_START: f64 = (BAR_START - REACH + 1.0) as f64;
 
 #[test]
-fn a_press_in_the_outset_is_the_box_s_over_the_sibling_stacked_on_it() {
-    let mut split = split(true);
+fn a_press_in_the_outset_is_the_box_s_over_a_pane_that_only_watches_the_pointer() {
+    let mut split = split(true, Pane::Watching);
     click(&mut split.root, PAST_END);
     assert_eq!(split.bar.presses.get(), 1, "over the later pane");
-    assert_eq!(split.end.presses.get(), 0);
 
     click(&mut split.root, BEFORE_START);
     assert_eq!(split.bar.presses.get(), 2, "over the earlier pane");
-    assert_eq!(split.start.presses.get(), 0);
 
     click(&mut split.root, PAST_END + 2.0);
-    assert_eq!(
-        split.end.presses.get(),
-        1,
-        "past the outset the pane has it"
-    );
-    assert_eq!(split.bar.presses.get(), 2);
+    assert_eq!(split.bar.presses.get(), 2, "past the outset");
 }
 
 #[test]
-fn without_an_outset_the_sibling_keeps_the_press() {
-    let mut split = split(false);
+fn a_pane_that_takes_a_press_keeps_it_inside_its_own_rect() {
+    let mut split = split(true, Pane::Pressed);
     click(&mut split.root, PAST_END);
-    assert_eq!(split.end.presses.get(), 1);
+    assert_eq!(split.end.presses.get(), 1, "the later pane");
+    click(&mut split.root, BEFORE_START);
+    assert_eq!(split.start.presses.get(), 1, "the earlier pane");
     assert_eq!(split.bar.presses.get(), 0);
 }
 
 #[test]
+fn without_an_outset_the_bar_reaches_only_as_far_as_the_minimum_target() {
+    let mut split = split(false, Pane::Watching);
+    click(&mut split.root, PAST_END);
+    assert_eq!(split.bar.presses.get(), 0);
+    let within_minimum = f64::from(BAR_START + BAR + (crate::MIN_TARGET - BAR) / 2.0 - 1.0);
+    click(&mut split.root, within_minimum);
+    assert_eq!(split.bar.presses.get(), 1);
+}
+
+#[test]
 fn the_wheel_in_the_outset_scrolls_the_pane_beneath() {
-    let mut split = split(true);
+    let mut split = split(true, Pane::Watching);
     split.root.on_event(&wheel(PAST_END, 50.0));
     assert_eq!(split.end.wheels.get(), 1, "the later pane");
     split.root.on_event(&wheel(BEFORE_START, 50.0));
@@ -166,7 +196,7 @@ fn the_wheel_in_the_outset_scrolls_the_pane_beneath() {
 
 #[test]
 fn the_outset_takes_the_hover_and_the_cursor_from_the_pane_it_lies_over() {
-    let mut split = split(true);
+    let mut split = split(true, Pane::Watching);
     split.root.on_event(&to(PAST_END, 50.0));
     assert!(split.bar.hovered.get());
     assert!(
@@ -183,7 +213,7 @@ fn the_outset_takes_the_hover_and_the_cursor_from_the_pane_it_lies_over() {
 
 #[test]
 fn a_drag_from_the_outset_reports_points_local_to_the_laid_out_box() {
-    let mut split = split(true);
+    let mut split = split(true, Pane::Watching);
     split.root.on_event(&press(PAST_END, 50.0));
     split.root.on_event(&to(PAST_END + 10.0, 50.0));
     split.root.on_event(&release(PAST_END + 10.0, 50.0));
@@ -198,21 +228,20 @@ fn a_drag_from_the_outset_reports_points_local_to_the_laid_out_box() {
 fn an_inert_box_gives_its_outset_back() {
     reset_layout_runtime();
     let (bar_heard, end) = (Heard::new(), Heard::new());
-    let bar = pane(LayoutStyle::new().width(BAR).flex_shrink(0.0), &bar_heard)
-        .hit_outset(Insets::new(0.0, REACH, 0.0, REACH))
-        .inert(|| true);
-    let second = pane(LayoutStyle::new().flex_grow(1.0), &end);
+    let bar = pane(
+        LayoutStyle::new().width(BAR).flex_shrink(0.0),
+        &bar_heard,
+        Pane::Pressed,
+    )
+    .hit_outset(Insets::new(0.0, REACH, 0.0, REACH))
+    .inert(|| true);
+    let second = pane(LayoutStyle::new().flex_grow(1.0), &end, Pane::Pressed);
     let mut root = Container::new(
         LayoutStyle::new().flex_row().width(300.0).height(100.0),
         vec![box_item(bar), box_item(second)],
     )
     .unwrap();
-    compute_layout(
-        root.layout_node(),
-        AvailableSpace::Definite(300.0),
-        AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
+    lay_out(root.layout_node());
     click(&mut root, (BAR + 2.0) as f64);
     assert_eq!(end.presses.get(), 1);
     assert_eq!(bar_heard.presses.get(), 0);
@@ -239,12 +268,7 @@ fn a_reader_and_the_input_region_are_told_the_grown_area() {
         ],
     )
     .unwrap();
-    compute_layout(
-        root.layout_node(),
-        AvailableSpace::Definite(300.0),
-        AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
+    lay_out(root.layout_node());
     let grown = Rect::new(BAR_START - REACH, 0.0, BAR + 2.0 * REACH, 100.0);
 
     let nodes = crate::accessibility::snapshot(&[]);
@@ -255,7 +279,7 @@ fn a_reader_and_the_input_region_are_told_the_grown_area() {
     assert_eq!(splitter.rect, grown);
     assert_eq!(input_region::interactive_rects(), vec![grown]);
 }
-
+/// The grown area starts above its taller-standing sibling's top, and a reader still meets the two in the order they are drawn along the line. The plain one keeps its own rect, so the grown one is told only the side of its outset that reaches away from it.
 /// The grown area starts above its taller-standing sibling's top, and a reader still meets the two in the order they are drawn along the line.
 #[test]
 fn a_reader_meets_a_grown_control_where_it_is_drawn() {
@@ -277,12 +301,7 @@ fn a_reader_meets_a_grown_control_where_it_is_drawn() {
         vec![box_item(button(0.0)), box_item(button(4.0))],
     )
     .unwrap();
-    compute_layout(
-        root.layout_node(),
-        AvailableSpace::Definite(300.0),
-        AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
+    lay_out(root.layout_node());
     let widths: Vec<f32> = crate::accessibility::snapshot(&[])
         .into_iter()
         .filter(|node| node.role == focus::Role::Button)
@@ -290,7 +309,7 @@ fn a_reader_meets_a_grown_control_where_it_is_drawn() {
         .collect();
     assert_eq!(
         widths,
-        [40.0, 48.0],
+        [40.0, 44.0],
         "the plain one first, then the grown one"
     );
 }

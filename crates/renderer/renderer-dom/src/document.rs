@@ -20,8 +20,8 @@ use platform_core::{
 };
 use renderer_core::{
     BlendMode, Color, CurrentKind, DrawCommand, Editing, Element, ElementId, Focusable,
-    ForcedColors, ImageData, Link, Modal, Picture, Role, SurfaceKey, TextStyle, Toggle, ToggleKind,
-    Value,
+    ForcedColors, ImageData, Link, Modal, Picture, Role, SurfaceKey, SurfaceLinks, TextStyle,
+    Toggle, ToggleKind, Value,
 };
 
 use crate::box_key::BoxKey;
@@ -44,6 +44,9 @@ pub(crate) const BOX_ID_PREFIX: &str = "telar-box-";
 
 /// Where a box was told to be, beside where the browser put it. See `reconcile.rs`.
 pub(crate) const AUDIT_ATTRIBUTE: &str = "data-telar-rect";
+
+/// Marks a link, a box's or a paragraph run's, on a surface that keeps the links followed on it: the document takes back every activation of it, and lets the browser follow none.
+pub(crate) const CAUGHT_ATTRIBUTE: &str = "data-telar-caught";
 
 /// Marks the text a box is read by in place of what it draws, which a reader finds and the page does not show: see [`speak_names_in_place`].
 pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
@@ -221,6 +224,8 @@ pub(crate) struct Described {
     // Whether the link is an external one, which a page must not be able to reach back from.
     pub external: bool,
     pub opens_beside: bool,
+    /// Whether the link is on a surface that keeps the links followed on it, which the browser may then follow none of.
+    pub caught: bool,
     pub lang: Option<String>,
     pub anchor: Option<String>,
     pub hidden: bool,
@@ -314,6 +319,7 @@ impl Described {
             ("href", self.link.clone()),
             ("target", self.opens_beside.then(|| "_blank".to_string())),
             ("rel", self.external.then(|| "noopener".to_string())),
+            (CAUGHT_ATTRIBUTE, self.caught.then(String::new)),
             ("lang", self.lang.clone()),
             ("id", self.element_id(key)),
             ("aria-hidden", flag(self.hidden)),
@@ -518,7 +524,9 @@ pub(crate) fn describe_frame(
             }
             DrawCommand::PushElement { element } => walk.push(element),
             DrawCommand::PopElement => walk.pop(),
-            DrawCommand::PushSurface { surface } if !in_drawing => walk.enter_surface(*surface),
+            DrawCommand::PushSurface { surface, links } if !in_drawing => {
+                walk.enter_surface(*surface, *links)
+            }
             DrawCommand::PopSurface if !in_drawing => walk.leave_surface(),
             other => walk.paint(other, rest),
         }
@@ -898,23 +906,32 @@ struct Walk<'a> {
 /// A surface nested in the frame, as the walk entered it.
 struct Entered {
     handle: SurfaceKey,
+    links: SurfaceLinks,
     /// How many elements were open where it began, the host included: a box opened with as many open is one of its layout roots.
     base: usize,
 }
 
 impl Walk<'_> {
-    fn enter_surface(&mut self, handle: SurfaceKey) {
+    fn enter_surface(&mut self, handle: SurfaceKey, links: SurfaceLinks) {
         if let Some(open) = self.open.last_mut() {
             open.holds_surface = true;
         }
         self.surfaces.push(Entered {
             handle,
+            links,
             base: self.open.len(),
         });
     }
 
     fn leave_surface(&mut self) {
         self.surfaces.pop();
+    }
+
+    /// Where the links followed on the surface the walk is in go. The window's own go out: only a canvas drawn in the frame keeps its links.
+    fn links(&self) -> SurfaceLinks {
+        self.surfaces
+            .last()
+            .map_or(SurfaceLinks::Out, |entered| entered.links)
     }
 
     /// The box `id` of the surface the walk is in.
@@ -1047,6 +1064,7 @@ impl Walk<'_> {
                 _ => {}
             }
         }
+        let links = self.links();
         let Some(open) = self.open.last_mut() else {
             return;
         };
@@ -1099,6 +1117,7 @@ impl Walk<'_> {
                                 spans,
                                 style,
                                 root_font_size,
+                                links,
                                 &mut |run, style| self.surface.text_width(run, style),
                             )
                         }),
@@ -1253,7 +1272,7 @@ impl Walk<'_> {
             scrolls,
             primary,
             style: String::new(),
-            described: describe(element, tag),
+            described: describe(element, tag, self.links()),
             spoken: None,
             picture: element
                 .picture
@@ -1713,7 +1732,7 @@ fn piece(painted: Painted) -> PaintNode {
 /// Says what the box is, in whatever way the element it became does not already say it.
 ///
 /// A `<nav>` needs no `role="navigation"` — it *is* one, and duplicating it is noise a reader has to step over. Only the roles with no element of their own carry the attribute.
-fn describe(element: &Element, tag: &'static str) -> Described {
+fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Described {
     let semantics = &element.semantics;
     let label = semantics.label.as_deref();
     let role = element_role(&semantics.role, tag, label.is_some());
@@ -1729,6 +1748,7 @@ fn describe(element: &Element, tag: &'static str) -> Described {
         link: destination.map(platform_core::address_of),
         external: matches!(destination, Some(Destination::External(_))),
         opens_beside: matches!(destination, Some(Destination::External(uri)) if uri.is_web()),
+        caught: destination.is_some() && links == SurfaceLinks::Caught,
         lang: semantics.lang.as_ref().map(ToString::to_string),
         anchor: semantics.anchor.as_deref().map(str::to_string),
         hidden,
@@ -1795,6 +1815,7 @@ pub(crate) fn describe_access_node(node: &AccessNode) -> Described {
             .map(platform_core::address_of),
         external: false,
         opens_beside: false,
+        caught: false,
         lang: node.lang.as_ref().map(ToString::to_string),
         anchor: None,
         hidden: is_decoration(&node.role, label.is_some(), false),

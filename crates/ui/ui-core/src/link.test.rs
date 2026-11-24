@@ -240,7 +240,11 @@ fn a_modified_press_opens_a_route_beside_where_the_target_can() {
         ..ModifiersState::default()
     };
     receive_location_history(vec![Location::root()]);
-    assert!(follow_pressed(&destination, ctrl));
+    assert!(follow_pressed(
+        &destination,
+        ctrl,
+        platform_core::PointerButton::Primary
+    ));
     assert!(
         opened
             .beside
@@ -294,9 +298,10 @@ fn a_document_follows_its_own_links_and_reports_them_back() {
     let was = ui_tree::set_element_capture(true);
     tap(&mut link);
     assert_eq!(location_history(), vec![Location::root()]);
-    assert!(activate_box(renderer_core::ElementId(
-        link.layout_node().into()
-    )));
+    assert!(activate_box(
+        renderer_core::ElementId(link.layout_node().into()),
+        platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+    ));
     ui_tree::set_element_capture(was);
     assert_eq!(location_history(), vec![Location::root(), projects()]);
     drop(link);
@@ -307,7 +312,10 @@ fn a_box_that_is_gone_has_no_link_to_activate() {
     let link = link_to(Destination::Route(projects()));
     let id = renderer_core::ElementId(link.layout_node().into());
     drop(link);
-    assert!(!activate_box(id));
+    assert!(!activate_box(
+        id,
+        platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+    ));
 }
 
 struct Shown(Cell<usize>);
@@ -398,11 +406,20 @@ fn a_link_dropped_on_another_surfaces_turn_leaves_that_surfaces_namesake_alone()
 
         drop(leaving);
 
-        assert!(activate_box(id), "the box here still links where it did");
+        assert!(
+            activate_box(
+                id,
+                platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+            ),
+            "the box here still links where it did"
+        );
         drop(staying);
         home.with_entered(|| {
             assert!(
-                !activate_box(id),
+                !activate_box(
+                    id,
+                    platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+                ),
                 "and the one that left took its link along"
             );
         })
@@ -423,11 +440,17 @@ fn a_link_outliving_a_layout_reset_leaves_the_new_trees_link_alone() {
     drop(stale);
 
     assert!(
-        activate_box(stale_id),
+        activate_box(
+            stale_id,
+            platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+        ),
         "the new box still links where it did"
     );
     drop(fresh);
-    assert!(!activate_box(stale_id));
+    assert!(!activate_box(
+        stale_id,
+        platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+    ));
 }
 
 #[test]
@@ -445,9 +468,493 @@ fn runs_outliving_a_layout_reset_leave_the_new_trees_runs_alone() {
     unregister_runs(HomeSurface::here(), node, stale);
 
     assert!(
-        activate_run(renderer_core::ElementId(7), 0),
+        activate_run(
+            renderer_core::ElementId(7),
+            0,
+            platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+        ),
         "the new text's runs are still there"
     );
     unregister_runs(HomeSurface::here(), node, fresh);
-    assert!(!activate_run(renderer_core::ElementId(7), 0));
+    assert!(!activate_run(
+        renderer_core::ElementId(7),
+        0,
+        platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+    ));
+}
+
+type Caught = Rc<std::cell::RefCell<Vec<crate::FollowedLink>>>;
+
+fn catching_env() -> (crate::SurfaceEnv, Caught) {
+    let caught: Caught = Rc::default();
+    let sink = caught.clone();
+    let env = crate::SurfaceEnv {
+        links: crate::LinkFollowing::Caught(crate::LinkCatcher::new(move |link| {
+            sink.borrow_mut().push(link.clone());
+        })),
+        ..crate::SurfaceEnv::default()
+    };
+    (env, caught)
+}
+
+fn canvas_linking_to(env: &crate::SurfaceEnv, destination: Destination) -> crate::SurfaceCanvas {
+    reset_layout_runtime();
+    receive_location_history(vec![Location::root()]);
+    let canvas = crate::SurfaceCanvas::new_in(geometry_core::Size::new(100.0, 40.0), env, || {
+        let link = StyledContainer::new(
+            LayoutStyle::new().width(100.0).height(40.0),
+            |_| RectStyle::default(),
+            vec![],
+        )?
+        .to(move || destination.clone());
+        Ok(Box::new(link) as Box<dyn LayoutItem>)
+    })
+    .unwrap();
+    canvas.lay_out(geometry_core::Size::new(100.0, 40.0));
+    canvas
+}
+
+fn tap_canvas(canvas: &crate::SurfaceCanvas) {
+    for event in [
+        Event::PointerPressed {
+            x: 10.0,
+            y: 10.0,
+            button: PointerButton::Primary,
+            source: PointerSource::Mouse,
+        },
+        Event::PointerReleased {
+            x: 10.0,
+            y: 10.0,
+            button: PointerButton::Primary,
+            source: PointerSource::Mouse,
+        },
+    ] {
+        canvas.dispatch(&event);
+    }
+}
+
+fn in_place(destination: Destination) -> crate::FollowedLink {
+    crate::FollowedLink {
+        destination,
+        opening: platform_core::Opening::InPlace,
+    }
+}
+
+#[test]
+fn a_canvas_that_catches_its_links_hands_each_tapped_one_to_its_catcher_and_goes_nowhere() {
+    let opened = opened();
+    let locale = platform_core::in_locale(i18n_core::locale_tag!("en"));
+    let shown = Rc::new(Shown(Cell::new(0)));
+    platform_core::bind_location_locale(
+        vec![i18n_core::locale_tag!("es"), i18n_core::locale_tag!("en")],
+        shown,
+    );
+    for destination in [
+        Destination::Route(projects()),
+        external("https://example.com/caught").unwrap(),
+        locale,
+    ] {
+        let (env, caught) = catching_env();
+        let canvas = canvas_linking_to(&env, destination.clone());
+        let history = location_history();
+        tap_canvas(&canvas);
+        assert_eq!(*caught.borrow(), [in_place(destination.clone())]);
+        assert_eq!(
+            location_history(),
+            history,
+            "{destination:?} left the canvas"
+        );
+    }
+    assert!(
+        !opened
+            .uris
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|uri| uri == "https://example.com/caught")
+    );
+}
+
+#[test]
+fn a_modified_press_on_a_canvas_that_catches_its_links_is_caught_as_asked_beside() {
+    let opened = opened();
+    let ctrl = ModifiersState {
+        is_ctrl: true,
+        ..ModifiersState::default()
+    };
+    let route = Destination::Route(Location::root().segment("caught-beside"));
+    let (env, caught) = catching_env();
+    let canvas = canvas_linking_to(&env, route.clone());
+    assert!(canvas.with_entered(|| follow_pressed(
+        &route,
+        ctrl,
+        platform_core::PointerButton::Primary
+    )));
+    assert!(
+        canvas.with_entered(|| follow_beside(
+            &external("https://example.com/caught-beside").unwrap()
+        ))
+    );
+    assert_eq!(
+        *caught.borrow(),
+        [
+            crate::FollowedLink {
+                destination: route,
+                opening: platform_core::Opening::Beside,
+            },
+            crate::FollowedLink {
+                destination: external("https://example.com/caught-beside").unwrap(),
+                opening: platform_core::Opening::Beside,
+            },
+        ]
+    );
+    assert!(
+        !opened
+            .beside
+            .lock()
+            .unwrap()
+            .contains(&"/caught-beside".to_string())
+    );
+    assert!(
+        !opened
+            .uris
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|uri| uri.ends_with("caught-beside"))
+    );
+    assert_eq!(location_history(), vec![Location::root()]);
+}
+
+#[test]
+fn a_canvas_that_catches_its_links_reveals_only_an_anchor_of_its_own_and_adds_no_history() {
+    let (env, caught) = catching_env();
+    let canvas = canvas_linking_to(&env, anchor("canvas-intro"));
+    let revealed_here = Rc::new(Cell::new(0));
+    let revealed_outside = Rc::new(Cell::new(0));
+    let sink = revealed_here.clone();
+    let _here = canvas.with_entered(|| {
+        register_anchor("canvas-intro", move || {
+            sink.set(sink.get() + 1);
+            true
+        })
+    });
+    let sink = revealed_outside.clone();
+    let outside = register_anchor("page-intro", move || {
+        sink.set(sink.get() + 1);
+        true
+    });
+
+    tap_canvas(&canvas);
+    assert!(canvas.with_entered(|| follow(&anchor("page-intro"))));
+    outside.moved();
+
+    assert_eq!(revealed_here.get(), 1);
+    assert_eq!(
+        revealed_outside.get(),
+        0,
+        "the page outside the canvas stays where it is"
+    );
+    assert_eq!(
+        *caught.borrow(),
+        [
+            in_place(anchor("canvas-intro")),
+            in_place(anchor("page-intro"))
+        ]
+    );
+    assert_eq!(location_history(), vec![Location::root()]);
+}
+
+#[test]
+fn a_canvas_that_catches_its_links_still_goes_nowhere_its_schemes_refuse() {
+    let (env, caught) = catching_env();
+    let refused = external("telar-refused-app://settings").unwrap();
+    let canvas = canvas_linking_to(&env, refused.clone());
+    tap_canvas(&canvas);
+    assert!(!canvas.with_entered(|| follow(&refused)));
+    assert!(caught.borrow().is_empty());
+}
+
+#[test]
+fn a_canvas_that_names_no_catcher_follows_its_links_out() {
+    let canvas = canvas_linking_to(
+        &crate::SurfaceEnv::default(),
+        Destination::Route(projects()),
+    );
+    tap_canvas(&canvas);
+    assert_eq!(location_history(), vec![Location::root(), projects()]);
+}
+
+#[test]
+fn an_anchor_followed_on_a_canvas_that_catches_its_links_keeps_up_with_its_place_until_the_reader_moves()
+ {
+    let (env, _caught) = catching_env();
+    let canvas = canvas_linking_to(&env, anchor("canvas-section"));
+    let revealed = Rc::new(Cell::new(0));
+    let sink = revealed.clone();
+    let registration = canvas.with_entered(|| {
+        register_anchor("canvas-section", move || {
+            sink.set(sink.get() + 1);
+            true
+        })
+    });
+
+    tap_canvas(&canvas);
+    registration.moved();
+    assert_eq!(revealed.get(), 2, "revealed again as its place moved");
+
+    reader_moved();
+    registration.moved();
+    assert_eq!(revealed.get(), 2);
+}
+
+#[test]
+fn a_canvas_marks_its_frame_with_where_its_links_go() {
+    let (catching, _) = catching_env();
+    let caught = canvas_linking_to(&catching, Destination::Route(projects()));
+    let out = canvas_linking_to(
+        &crate::SurfaceEnv::default(),
+        Destination::Route(projects()),
+    );
+    let links = |canvas: &crate::SurfaceCanvas| match canvas.marker() {
+        renderer_core::DrawCommand::PushSurface { links, .. } => links,
+        other => panic!("not a surface marker: {other:?}"),
+    };
+    assert_eq!(links(&caught), renderer_core::SurfaceLinks::Caught);
+    assert_eq!(links(&out), renderer_core::SurfaceLinks::Out);
+}
+
+#[test]
+fn a_link_a_document_activated_on_a_canvas_that_catches_its_links_is_caught_as_it_was_asked() {
+    let (env, caught) = catching_env();
+    let route = Destination::Route(Location::root().segment("reported"));
+    let canvas = canvas_linking_to(&env, route.clone());
+    let link = canvas
+        .with_entered(|| {
+            LINKS.with(|links| {
+                links
+                    .borrow()
+                    .keys()
+                    .find(|(surface, _)| *surface == current_surface())
+                    .map(|(_, node)| *node)
+            })
+        })
+        .expect("the canvas registered its link");
+    let box_id = renderer_core::ElementId(link.into());
+    for opening in [
+        platform_core::Opening::Beside,
+        platform_core::Opening::InPlace,
+    ] {
+        assert_eq!(
+            canvas.dispatch_box_event(&Event::BoxActivated {
+                box_id,
+                followed_by: platform_core::FollowedBy::App(opening),
+            }),
+            EventResult::Handled
+        );
+    }
+    assert_eq!(
+        *caught.borrow(),
+        [
+            crate::FollowedLink {
+                destination: route.clone(),
+                opening: platform_core::Opening::Beside,
+            },
+            in_place(route),
+        ]
+    );
+    assert_eq!(location_history(), vec![Location::root()]);
+}
+
+/// A canvas holding, at its top, a link 100 wide and `height` tall that also does something, presented by an owner when `presented`, and how often it did.
+struct PressedLink {
+    canvas: crate::SurfaceCanvas,
+    presses: Rc<Cell<u32>>,
+    node: Rc<Cell<Option<NodeId>>>,
+    focus: Rc<Cell<Option<focus::FocusId>>>,
+}
+
+impl PressedLink {
+    fn new(height: f32, presented: bool) -> Self {
+        reset_layout_runtime();
+        receive_location_history(vec![Location::root()]);
+        let presses = Rc::new(Cell::new(0));
+        let node = Rc::new(Cell::new(None));
+        let focus = Rc::new(Cell::new(None));
+        let (counted, built, focused) = (presses.clone(), node.clone(), focus.clone());
+        let size = geometry_core::Size::new(100.0, 60.0);
+        let canvas = crate::SurfaceCanvas::new(size, move || {
+            let mut link = StyledContainer::new(
+                LayoutStyle::new().width(100.0).height(height),
+                |_| RectStyle::default(),
+                vec![],
+            )?
+            .on_press(move || counted.set(counted.get() + 1));
+            if presented {
+                link = link.presented(Role::Button, || {});
+            }
+            let link = link.to(|| Destination::Route(projects()));
+            built.set(Some(link.layout_node()));
+            focused.set(link.focus_id());
+            let column = StyledContainer::new(
+                LayoutStyle::new().width(100.0).height(60.0),
+                |_| RectStyle::default(),
+                vec![Box::new(link) as Box<dyn LayoutItem>],
+            )?;
+            Ok(Box::new(column) as Box<dyn LayoutItem>)
+        })
+        .unwrap();
+        canvas.lay_out(size);
+        Self {
+            canvas,
+            presses,
+            node,
+            focus,
+        }
+    }
+
+    fn press(&self, (x, y): (f64, f64), button: PointerButton) {
+        for event in [
+            Event::PointerPressed {
+                x,
+                y,
+                button,
+                source: PointerSource::Mouse,
+            },
+            Event::PointerReleased {
+                x,
+                y,
+                button,
+                source: PointerSource::Mouse,
+            },
+        ] {
+            self.canvas.dispatch(&event);
+        }
+    }
+
+    fn reported(&self, followed_by: platform_core::FollowedBy) -> EventResult {
+        let box_id = renderer_core::ElementId(self.node.get().expect("built").into());
+        self.canvas.dispatch_box_event(&Event::BoxActivated {
+            box_id,
+            followed_by,
+        })
+    }
+
+    fn performed(&self) -> bool {
+        let id = self.focus.get().expect("a control");
+        self.canvas
+            .with_entered(|| focus::perform(id, focus::AccessAction::Activate))
+    }
+
+    /// How often the link did what it does, and how often it was followed.
+    fn activations(&self) -> (u32, usize) {
+        (self.presses.get(), location_history().len() - 1)
+    }
+}
+
+const IN_PLACE: platform_core::FollowedBy =
+    platform_core::FollowedBy::App(platform_core::Opening::InPlace);
+
+fn in_document<R>(run: impl FnOnce() -> R) -> R {
+    let was = ui_tree::set_element_capture(true);
+    let ran = run();
+    ui_tree::set_element_capture(was);
+    ran
+}
+
+#[test]
+fn a_tap_on_a_link_that_does_something_does_it_once_and_follows_once() {
+    let link = PressedLink::new(40.0, false);
+    link.press((10.0, 10.0), PointerButton::Primary);
+    assert_eq!(link.activations(), (1, 1));
+}
+
+#[test]
+fn enter_on_a_link_that_does_something_does_it_once_and_follows_once() {
+    let link = PressedLink::new(40.0, false);
+    link.canvas.with_entered(focus::focus_next);
+    link.canvas.dispatch(&key(NamedKey::Enter));
+    assert_eq!(link.activations(), (1, 1));
+}
+
+#[test]
+fn a_reader_activating_a_link_that_does_something_does_it_once_and_follows_once() {
+    let link = PressedLink::new(40.0, false);
+    assert!(link.performed());
+    assert_eq!(link.activations(), (1, 1));
+}
+
+#[test]
+fn a_middle_press_on_a_link_that_does_something_does_it_once_and_opens_it_beside() {
+    let opened = opened();
+    let link = PressedLink::new(40.0, false);
+    link.press((10.0, 10.0), PointerButton::Auxiliary);
+    assert_eq!(link.activations(), (1, 0));
+    assert!(
+        opened
+            .beside
+            .lock()
+            .unwrap()
+            .contains(&"/projects".to_string())
+    );
+    link.press((10.0, 10.0), PointerButton::Secondary);
+    assert_eq!(
+        link.activations(),
+        (1, 0),
+        "the secondary button activates nothing"
+    );
+}
+
+#[test]
+fn a_document_s_tap_on_a_link_s_element_does_it_once_and_follows_once_when_reported() {
+    let link = PressedLink::new(40.0, false);
+    in_document(|| {
+        link.press((10.0, 10.0), PointerButton::Primary);
+        assert_eq!(
+            link.activations(),
+            (0, 0),
+            "the tap reached the element, which reports it"
+        );
+        link.press((10.0, 10.0), PointerButton::Auxiliary);
+        assert_eq!(link.activations(), (0, 0));
+        assert_eq!(link.reported(IN_PLACE), EventResult::Handled);
+    });
+    assert_eq!(link.activations(), (1, 1));
+}
+
+#[test]
+fn a_document_s_enter_on_a_link_s_element_does_it_once_and_follows_once_when_reported() {
+    let link = PressedLink::new(40.0, false);
+    link.canvas.with_entered(focus::focus_next);
+    in_document(|| {
+        link.canvas.dispatch(&key(NamedKey::Enter));
+        assert!(
+            link.performed(),
+            "a reader's activation is the element's too"
+        );
+        assert_eq!(link.activations(), (0, 0));
+        assert_eq!(link.reported(IN_PLACE), EventResult::Handled);
+    });
+    assert_eq!(link.activations(), (1, 1));
+}
+
+#[test]
+fn a_link_the_browser_followed_itself_still_does_what_it_does_and_goes_nowhere_more() {
+    let link = PressedLink::new(40.0, false);
+    in_document(|| link.reported(platform_core::FollowedBy::Surface));
+    assert_eq!(link.activations(), (1, 0));
+}
+
+#[test]
+fn a_document_s_tap_in_the_target_grown_past_a_link_does_it_once_and_follows_once() {
+    let link = PressedLink::new(10.0, false);
+    in_document(|| link.press((10.0, 14.0), PointerButton::Primary));
+    assert_eq!(link.activations(), (1, 1));
+}
+
+#[test]
+fn a_link_an_owner_presents_in_a_document_does_it_once_and_follows_once_when_activated_for_it() {
+    let link = PressedLink::new(40.0, true);
+    in_document(|| assert!(link.performed()));
+    assert_eq!(link.activations(), (1, 1));
 }

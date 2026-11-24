@@ -1,4 +1,4 @@
-//! [`ActionLog`]: the calls a preview's callbacks received, for a panel to list and a play to count. [`IntoAction`] makes the callbacks that record them, and [`PreviewActions`] hands such callbacks to a component's props.
+//! [`ActionLog`]: the calls a preview's callbacks received and the links followed on its canvas, for a panel to list and a play to count. [`IntoAction`] makes the callbacks that record them, and [`PreviewActions`] hands such callbacks to a component's props.
 
 use std::any::{Any, type_name};
 use std::collections::VecDeque;
@@ -6,26 +6,60 @@ use std::fmt::{self, Debug};
 
 use reactive_core::{RwSignal, signal};
 
-use crate::Handler;
+use crate::{Destination, FollowedLink, Handler, LinkCatcher, LocationFormat, Opening};
 
 use super::__probe;
 
-/// One call a preview's callback received.
+/// One call a preview's callback received, or one link followed on its canvas.
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ActionCall {
     /// 1-based, and never reused for as long as the log lives, cleared or not: what a panel keys its rows by.
     pub seq: u64,
-    /// The callback's name, as the prop it was passed to is named.
+    /// The callback's name, as the prop it was passed to is named, or [`FOLLOWED`](Self::FOLLOWED) for a link.
     pub name: &'static str,
-    /// Each argument's `Debug` text, in order.
+    /// Each argument's `Debug` text, in order; for a link, where it went and, when it was asked to open beside, `beside`.
     pub args: Vec<String>,
+    /// The link this call records, for one followed on the canvas rather than a callback's.
+    pub followed: Option<FollowedLink>,
 }
 
 impl ActionCall {
+    /// What a link followed on the canvas is listed as.
+    pub const FOLLOWED: &'static str = "followed";
+
     /// A call numbered `seq` to the callback `name` with `args`.
     pub fn new(seq: u64, name: &'static str, args: Vec<String>) -> Self {
-        Self { seq, name, args }
+        Self {
+            seq,
+            name,
+            args,
+            followed: None,
+        }
+    }
+
+    /// The link `link` followed on the canvas, numbered `seq`.
+    fn followed(seq: u64, link: FollowedLink) -> Self {
+        let mut args = vec![written_address(&link.destination)];
+        if link.opening == Opening::Beside {
+            args.push(String::from("beside"));
+        }
+        Self {
+            seq,
+            name: Self::FOLLOWED,
+            args,
+            followed: Some(link),
+        }
+    }
+}
+
+/// Where `destination` goes, written without the host's own address: the canvas it was followed on has none of its own.
+pub(super) fn written_address(destination: &Destination) -> String {
+    match destination {
+        Destination::Route(location) => LocationFormat::root().format(location),
+        Destination::Anchor(name) => format!("#{name}"),
+        Destination::Locale(locale) => format!("language {locale}"),
+        Destination::External(uri) => uri.to_string(),
     }
 }
 
@@ -71,6 +105,21 @@ impl ActionLog {
     ///
     /// A log whose owner is gone records nothing: a callback can outlive the canvas it was made for, and its call is not the preview's to report any more.
     pub fn log(&self, name: &'static str, args: Vec<String>) {
+        self.record(|seq| ActionCall::new(seq, name, args));
+    }
+
+    /// Records the link `link` followed on the canvas, as [`log`](Self::log) records a call.
+    fn log_followed(&self, link: FollowedLink) {
+        self.record(|seq| ActionCall::followed(seq, link));
+    }
+
+    /// What a canvas whose links stay on it hands each one followed: it records them here, through [`log_followed`](Self::log_followed).
+    pub(super) fn link_catcher(&self) -> LinkCatcher {
+        let log = *self;
+        LinkCatcher::new(move |link| log.log_followed(link.clone()))
+    }
+
+    fn record(&self, call: impl FnOnce(u64) -> ActionCall) {
         if !self.ring.is_alive() {
             return;
         }
@@ -81,9 +130,18 @@ impl ActionLog {
             if ring.calls.len() == capacity {
                 ring.calls.pop_front();
             }
-            ring.calls
-                .push_back(ActionCall::new(ring.last_seq, name, args));
+            ring.calls.push_back(call(ring.last_seq));
         });
+    }
+
+    /// The links followed on the canvas among the calls kept, oldest first. Reactive.
+    pub fn followed(&self) -> Vec<FollowedLink> {
+        self.ring.with(|ring| {
+            ring.calls
+                .iter()
+                .filter_map(|call| call.followed.clone())
+                .collect()
+        })
     }
 
     /// The calls kept, oldest first. Reactive.

@@ -9,12 +9,13 @@ use std::time::Duration;
 use reactive_core::{OwnerId, dispose_owner, owner_scope};
 
 use crate::{
-    AccessNode, BuildFailure, Color, Event, EventResult, Key, LayoutError, LayoutItem, LayoutStyle,
-    ModifiersState, NamedKey, NestedCanvas, Size, Text, TextStyle, Toggle, Value, focus, motion,
-    testing,
+    AccessNode, BuildFailure, Color, Event, EventResult, IntoDestination, Key, LayoutError,
+    LayoutItem, LayoutStyle, ModifiersState, NamedKey, NestedCanvas, Size, Text, TextStyle, Toggle,
+    Value, focus, motion, testing,
 };
 
 use super::a11y::{self, Severity};
+use super::actions::written_address;
 use super::host::{Args, mount_preview};
 use super::{ActionLog, Frame, PreviewCtx, PreviewEntry, Query};
 
@@ -600,6 +601,28 @@ impl Play {
         self.step(format!("expect {count} × {name}"), outcome)
     }
 
+    /// That the last link followed on the canvas went to `destination`: a route, an [`anchor`](crate::anchor), a [locale](crate::in_locale) or an [`external`](crate::external) address, in place or beside. A link followed on a preview's canvas goes nowhere but its [`ActionLog`], so this is where a play sees where a control went.
+    pub fn expect_followed(&mut self, destination: impl IntoDestination) -> PlayResult {
+        let Some(destination) = destination.into_destination() else {
+            let outcome = Err(PlayError::new(
+                "the destination expected goes nowhere: `None`, or an `external` address that is no URI",
+            ));
+            return self.step(String::from("expect followed"), outcome);
+        };
+        let expected = written_address(&destination);
+        let outcome = match self.actions().followed().pop() {
+            Some(link) if link.destination == destination => Ok(()),
+            Some(link) => Err(PlayError::new(format!(
+                "expected the last link followed to go to {expected}, but it went to {}",
+                written_address(&link.destination)
+            ))),
+            None => Err(PlayError::new(format!(
+                "expected a link followed to {expected}, but none was"
+            ))),
+        };
+        self.step(format!("expect followed {expected}"), outcome)
+    }
+
     /// That [`check_a11y`](Self::check_a11y) finds no [`Severity::Error`].
     pub fn expect_accessible(&mut self) -> PlayResult {
         if let Some(reproduced) = self.replaying {
@@ -741,14 +764,14 @@ fn canvas(
     viewport: Size,
     failures: &CaughtFailures,
 ) -> Result<Rc<NestedCanvas>, PlayError> {
-    let (ctx, globals) = (ctx.clone(), ctx.globals());
+    let built = ctx.clone();
     let record = failures.clone();
-    let canvas = globals
+    let canvas = ctx
         .canvas(viewport, move || {
-            mount_preview(entry, ctx, move |failure| failed(&record, failure), None)
+            mount_preview(entry, built, move |failure| failed(&record, failure), None)
         })
         .map_err(|error| PlayError::new(format!("the canvas did not build: {error:?}")))?;
-    canvas.resize(globals.viewport().peek().unwrap_or(viewport));
+    canvas.resize(ctx.globals().viewport().peek().unwrap_or(viewport));
     Ok(canvas)
 }
 

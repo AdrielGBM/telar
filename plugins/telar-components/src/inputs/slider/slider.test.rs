@@ -373,8 +373,8 @@ fn a_press_beside_the_thin_track_still_takes_hold_of_it() {
     let value = signal(0.0f32);
     let mut widget = placed(SliderProps::props().value(value).build(), 200.0);
     let rect = lay_out(widget.layout_node());
-    let above = rect.y - (crate::metrics::MIN_TARGET - rect.height) / 2.0 + 1.0;
-    widget.on_event(&press((rect.x + 100.0) as f64, above as f64));
+    let below = rect.y + rect.height + (telar::MIN_TARGET - rect.height) / 2.0 - 1.0;
+    widget.on_event(&press((rect.x + 100.0) as f64, below as f64));
     assert!((value.get() - 0.5).abs() < 1e-4, "got {}", value.get());
 }
 

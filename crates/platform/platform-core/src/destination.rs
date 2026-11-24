@@ -5,7 +5,38 @@ pub use semantics_core::{
 };
 
 use crate::history::in_location_locale;
-use crate::{LocaleTag, Location, Route, location_format, location_history};
+use crate::{
+    LocaleTag, Location, ModifiersState, PointerButton, Route, location_format, location_history,
+};
+
+/// How a link was asked to go where it points.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Opening {
+    /// In place of what is shown: a plain press or Enter, or `follow`.
+    InPlace,
+    /// In a view beside this one: a press with Ctrl, Cmd or Shift held or by the middle button, or `follow_beside`.
+    Beside,
+}
+
+impl Opening {
+    /// How a press by `button` with `modifiers` held asks a link to open, as a web page reads it: beside with Ctrl, Cmd or Shift or by the middle button, in place otherwise. Enter is a press by the primary button.
+    pub fn pressed(modifiers: ModifiersState, button: PointerButton) -> Self {
+        let beside = modifiers.is_ctrl
+            || modifiers.is_meta
+            || modifiers.is_shift
+            || button == PointerButton::Auxiliary;
+        if beside { Self::Beside } else { Self::InPlace }
+    }
+}
+
+/// Who goes where an activated link points, as a surface that activated it by itself reports it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FollowedBy {
+    /// The app, opening it as the activation asked: the surface kept the activation from going anywhere.
+    App(Opening),
+    /// The surface, which already went there: a browser opening the link beside the page.
+    Surface,
+}
 
 /// A value a link can be pointed at: a [`Destination`] itself, a [`Location`], or any typed [`Route`] — or,
 /// flattened, an `Option` of one of those or the `Result` of [`external`], so `to:external(expr)` and `to:(maybe_route)` both work when the

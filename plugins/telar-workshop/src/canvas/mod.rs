@@ -87,7 +87,7 @@ fn mount(
     let failures = CaughtFailures::default();
     let (playing, caught) = (ctx.clone(), failures.clone());
     let custom_room = signal(None);
-    let surface = env::canvas(state, &entry, globals, custom_room, move || {
+    let surface = env::canvas(state, &entry, &playing, custom_room, move || {
         mount_preview(
             &entry,
             ctx,

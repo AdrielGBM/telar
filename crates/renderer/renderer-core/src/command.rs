@@ -9,6 +9,15 @@ use crate::{
     Span, Stroke, SurfaceKey, TextStyle,
 };
 
+/// Where the links followed on a surface go, as the marker of a surface nested in the frame says it: what a renderer whose elements follow links by themselves needs, since only on a surface whose links go out may it leave a link to the browser.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SurfaceLinks {
+    /// Out of the surface, as an app's links go: a route onto the app's history, an external address to the system.
+    Out,
+    /// To the surface itself, which keeps every link followed on it: nothing followed there may leave it.
+    Caught,
+}
+
 /// How a layer takes part in a mask: one subtree deciding how much of another shows.
 ///
 /// A mask is two layers side by side. The [`Source`](Self::Source) layer is drawn and never shown: what it covers, and how opaquely, is kept. The [`Apply`](Self::Apply) layer right after it is shown only as far as the source covered it — multiplied by the source's alpha where they overlap, and gone where the source drew nothing. Text drawn as a source over a field drawn as its application is a word that is a window onto the field.
@@ -86,9 +95,10 @@ pub enum DrawCommand {
         element: Arc<Element>,
     },
     PopElement,
-    /// A marker, like [`PushElement`](Self::PushElement): everything until the matching [`PopSurface`](Self::PopSurface) is the frame of another surface drawn inside this one, whose element ids name its own boxes rather than this surface's. `surface` is the key that surface goes by in the runtime that drew the stream, so whoever reads the boxes inside can read them in their own world. A rasterizer draws nothing for either.
+    /// A marker, like [`PushElement`](Self::PushElement): everything until the matching [`PopSurface`](Self::PopSurface) is the frame of another surface drawn inside this one, whose element ids name its own boxes rather than this surface's. `surface` is the key that surface goes by in the runtime that drew the stream, so whoever reads the boxes inside can read them in their own world. `links` is where the links followed on it go, which a surface never takes from the one it is drawn in. A rasterizer draws nothing for either.
     PushSurface {
         surface: SurfaceKey,
+        links: SurfaceLinks,
     },
     PopSurface,
 }
@@ -195,9 +205,15 @@ impl PartialEq for DrawCommand {
             ) => Arc::ptr_eq(e1, e2) || e1 == e2,
             (DrawCommand::PopElement, DrawCommand::PopElement) => true,
             (
-                DrawCommand::PushSurface { surface: s1 },
-                DrawCommand::PushSurface { surface: s2 },
-            ) => s1 == s2,
+                DrawCommand::PushSurface {
+                    surface: s1,
+                    links: l1,
+                },
+                DrawCommand::PushSurface {
+                    surface: s2,
+                    links: l2,
+                },
+            ) => s1 == s2 && l1 == l2,
             (DrawCommand::PopSurface, DrawCommand::PopSurface) => true,
             _ => false,
         }

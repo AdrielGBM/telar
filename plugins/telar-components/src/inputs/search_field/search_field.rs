@@ -188,9 +188,6 @@ fn clear_button(
             }
         })
         .a11y_label(|| strings::text(strings::CLEAR_SEARCH))
-        .hit_outset(Reactive::of(move || {
-            telar::Insets::all(shared::target_outset(shared::icon_size(size)))
-        }))
         .on_press(move || {
             clear.run();
             if let Some(id) = line.get() {

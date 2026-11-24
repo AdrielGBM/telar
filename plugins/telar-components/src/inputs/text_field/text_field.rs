@@ -169,7 +169,7 @@ pub fn text_field(props: TextFieldProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     adorned_field(props, Adornments::default()).map(|(field, _)| field)
 }
 
-/// What a field draws in its frame beside the line typed into: a search field's glass before it, and its clear button after it.
+/// What a field draws in its frame beside the line typed into: a search field's glass before it, and its clear button after it. What comes after is a control the pointer operates, so it stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET).
 #[derive(Default)]
 pub(crate) struct Adornments {
     pub(crate) leading: Option<Box<dyn LayoutItem>>,
@@ -291,7 +291,11 @@ pub(crate) fn adorned_field(
     }
     content.push(item);
     if let Some(trailing) = trailing {
-        content.push(icon_square(size, trailing)?);
+        let square = icon_square(size, trailing)?;
+        telar::place_item(square.layout_node(), move |style| {
+            style.margin_inline_start(room_before_trailing(size))
+        });
+        content.push(square);
     }
 
     let placed = Placed::of(
@@ -423,6 +427,11 @@ fn icon_square(
     let square = StyledContainer::new(square(), |_| RectStyle::default(), vec![adornment])?
         .styled_by(square);
     Ok(box_item(square))
+}
+
+/// How much further than the row's gap the trailing adornment, a control the pointer operates, stands from the line typed into: the line keeps every point of its own rect, so without it the control would be found across less than [`MIN_TARGET`](telar::MIN_TARGET) on that side.
+fn room_before_trailing(size: ControlSize) -> f32 {
+    ((telar::MIN_TARGET - shared::icon_size(size)) / 2.0 - shared::gap_sm(size)).max(0.0)
 }
 
 /// An adornment stands as far from the frame's side as from its top and bottom, as an icon centered in a square at that end would.

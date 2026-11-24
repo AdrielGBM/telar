@@ -163,12 +163,9 @@ fn build_open_modal(
         LayoutStyle::row(),
         |_r| RectStyle::default(),
         children![close_label],
-    )?;
-    let laid = telar::track_layout(close.layout_node()).expect("the close is registered");
-    let close = close
-        .control(Role::Button)
-        .hit_outset(Reactive::of(move || shared::target_reach(laid.peek())))
-        .on_press(dismiss.clone());
+    )?
+    .control(Role::Button)
+    .on_press(dismiss.clone());
 
     let header = Container::new(header_row(size), children![heading, close])?
         .styled_by(move || header_row(size));
