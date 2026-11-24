@@ -439,9 +439,15 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("inert").doc(
         "Takes the subtree out of input while it reads true: no pointer, keys, focus or input region.",
     ),
-    AttrSpec::free("hit_outset").doc(
-        "Grows the area the pointer finds the box in by this many pixels past each edge, without moving or drawing anything: a number, or an expression yielding one, re-read on every event. A small control stays small and is still a full-size target; the grown area wins over the box's siblings, and is the rect a reader and a target-size check are told.",
+    AttrSpec::edges("hit_outset").doc(
+        "Grows the area the pointer finds the box in past its edges by this many pixels, without moving or drawing anything, re-read on every event and following what it reads: one number for every edge, or the CSS shorthand (`hit_outset:\"0 4\"`). `hit_outset_x` and its siblings name one edge or one axis, and an edge none names is not grown. A small control stays small and is still a full-size target; the grown area wins over the box's siblings, and is the rect a reader and a target-size check are told.",
     ),
+    AttrSpec::edges("hit_outset_top"),
+    AttrSpec::edges("hit_outset_right"),
+    AttrSpec::edges("hit_outset_bottom"),
+    AttrSpec::edges("hit_outset_left"),
+    AttrSpec::edges("hit_outset_x"),
+    AttrSpec::edges("hit_outset_y"),
     AttrSpec::flag("holds_stroke")
         .doc("A control inside something draggable, claiming the stroke that starts on it."),
     AttrSpec::free("hover_style"),

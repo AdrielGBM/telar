@@ -44,6 +44,14 @@ pub fn side_target(suffix: &str) -> Option<EdgeTarget> {
     })
 }
 
+/// The suffixes of a property `Insets` carries, over sides ordered `[top, right, bottom, left]`: `Insets` has no edge that follows the writing direction, so `start` and `end` are not among them.
+pub fn physical_side_target(suffix: &str) -> Option<EdgeTarget> {
+    match side_target(suffix)? {
+        EdgeTarget::Slots(slots) => Some(EdgeTarget::Slots(slots)),
+        EdgeTarget::Start | EdgeTarget::End => None,
+    }
+}
+
 /// The suffixes of `radius_*`, over corners ordered `[top_left, top_right, bottom_right, bottom_left]` — the order `BorderRadius` declares them in, and the one CSS writes its shorthand in.
 ///
 /// `top`/`start` and their opposites name a *side* here rather than a corner, since that is the shape the property is actually asked for: a panel meeting a rail is rounded on the two corners facing away from it.
@@ -117,7 +125,7 @@ impl Edges {
 }
 
 /// The keys that take the CSS shorthand, one to four values; every per-edge name beside them takes one.
-pub const SHORTHAND_KEYS: &[&str] = &["stroke_width", "radius", "arrival_margin"];
+pub const SHORTHAND_KEYS: &[&str] = &["stroke_width", "radius", "arrival_margin", "hit_outset"];
 
 /// The values a per-edge property was written with, cut at each space outside a bracket: `(gap * 2) 0` is two values and `(hairline() * 2.0)` one, where cutting at every space made the latter three pieces of a shorthand.
 pub fn tokens(value: &str) -> Vec<&str> {
@@ -189,6 +197,25 @@ pub fn collect(
         }
     }
     edges
+}
+
+/// The `Insets` that `base` and its `_top`, `_right`, `_bottom`, `_left`, `_x` and `_y` names ask for, or `None` when none is written: one value is every edge, as in the CSS shorthand, and an edge left unnamed beside a named one is zero.
+pub fn insets(attrs: &[Attr], base: &str, theme: ThemeAccess) -> Option<String> {
+    let edges = collect(
+        attrs,
+        base,
+        &format!("{base}_"),
+        physical_side_target,
+        theme,
+    );
+    if let Some(all) = edges.uniform {
+        return Some(format!("Insets::all({all})"));
+    }
+    if edges.is_empty() {
+        return None;
+    }
+    let [top, right, bottom, left] = edges.resolved(ZERO);
+    Some(format!("Insets::new({top}, {right}, {bottom}, {left})"))
 }
 
 #[cfg(test)]

@@ -362,7 +362,7 @@ impl ViewGen<'_> {
             &mut errors,
         );
         let focus_target = focus_id_target(el, &mut errors);
-        let hit_outset = self.hit_outset_call(el, &mut errors);
+        let hit_outset = self.hit_outset_call(el);
         let holds_stroke = el
             .attributes
             .iter()
@@ -602,28 +602,28 @@ impl ViewGen<'_> {
         format!(".{key}({closure})")
     }
 
+    /// `hit_outset:` and its per-edge names as `.hit_outset(…)`, re-read on every event and query so it follows the theme or the size it is worked out from.
     ///
     /// A closure rather than a value, so a `$signal` is re-read instead of frozen at construction — the same treatment a reactive color or string prop gets, and deliberately *not* the layout path: `width:$sig` re-runs the whole `LayoutStyle`, and whether a box is usable is not a layout property.
-    /// `hit_outset:` as `.hit_outset(…)`: one length past every edge, re-read on every event and query so it follows the theme or the size it is worked out from.
-    fn hit_outset_call(&self, el: &Element, errors: &mut Vec<String>) -> String {
-        let Some(attr) = el.attributes.iter().find(|a| a.key == "hit_outset") else {
+    fn hit_outset_call(&self, el: &Element) -> String {
+        let Some(insets) = crate::edges::insets(&el.attributes, "hit_outset", self.theme_access)
+        else {
             return String::new();
         };
-        if attr.value.is_flag() {
-            errors.push(
-                "`hit_outset:` takes how far past each edge the pointer still finds the box: `hit_outset:4` or `hit_outset:(expr)`".to_string(),
-            );
-            return String::new();
-        }
-        let value = attr.value.text().trim();
-        let value = super::redundant_parens(value).unwrap_or(value);
-        let read = substitute_reads(value, self.theme_access);
+        let raw: Vec<&str> = el
+            .attributes
+            .iter()
+            .filter(|a| {
+                a.key == "hit_outset"
+                    || a.key
+                        .strip_prefix("hit_outset_")
+                        .is_some_and(|suffix| crate::edges::physical_side_target(suffix).is_some())
+            })
+            .map(|a| a.value.text())
+            .collect();
         format!(
             ".hit_outset(::telar::Reactive::of({}))",
-            self.owning(
-                &[value],
-                &format!("move || ::telar::Insets::all(({read}) as f32)")
-            )
+            self.owning(&raw, &format!("move || {insets}"))
         )
     }
 

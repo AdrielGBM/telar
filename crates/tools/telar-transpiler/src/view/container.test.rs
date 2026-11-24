@@ -311,9 +311,7 @@ fn a_hit_outset_grows_the_target_of_a_styled_box() {
         transpiled("row role:button hit_outset:(4.0 - 1.0) on_press:(|| ())\n    text \"x\"\n");
     assert!(code.contains("StyledContainer::new("), "{code}");
     assert!(
-        code.contains(
-            ".hit_outset(::telar::Reactive::of(move || ::telar::Insets::all((4.0 - 1.0) as f32)))"
-        ),
+        code.contains(".hit_outset(::telar::Reactive::of(move || Insets::all(4.0 - 1.0)))"),
         "{code}"
     );
     assert!(!code.contains("compile_error!"), "{code}");
@@ -323,14 +321,69 @@ fn a_hit_outset_grows_the_target_of_a_styled_box() {
 fn a_hit_outset_alone_makes_a_row_a_styled_box() {
     let code = transpiled("row hit_outset:3\n    text \"x\"\n");
     assert!(code.contains("StyledContainer::new("), "{code}");
-    assert!(code.contains("Insets::all((3) as f32)"), "{code}");
+    assert!(code.contains("Insets::all(3.0)"), "{code}");
 }
 
 #[test]
 fn a_hit_outset_without_a_length_is_a_build_error() {
     let code = transpiled("row hit_outset\n    text \"x\"\n");
     assert!(code.contains("compile_error!"), "{code}");
-    assert!(code.contains("`hit_outset:` takes"), "{code}");
+    assert!(code.contains("`hit_outset` needs a value"), "{code}");
+}
+
+#[test]
+fn a_hit_outset_takes_the_css_shorthand() {
+    let code = transpiled("row hit_outset:\"2 4\"\n    text \"x\"\n");
+    assert!(
+        code.contains(
+            ".hit_outset(::telar::Reactive::of(move || Insets::new(2.0, 4.0, 2.0, 4.0)))"
+        ),
+        "{code}"
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn a_hit_outset_of_five_edges_is_a_build_error() {
+    let code = transpiled("row hit_outset:\"1 2 3 4 5\"\n    text \"x\"\n");
+    assert!(code.contains("compile_error!"), "{code}");
+    assert!(code.contains("names 5 edges"), "{code}");
+}
+
+/// An edge or an axis named on its own grows that side alone, outranks the shorthand however the two are ordered, and leaves every side nothing names where it was.
+#[test]
+fn a_hit_outset_names_an_edge_or_an_axis_and_leaves_the_rest_at_zero() {
+    let axis = transpiled("row hit_outset_x:6\n    text \"x\"\n");
+    assert!(
+        axis.contains("move || Insets::new(0.0, 6.0, 0.0, 6.0)"),
+        "{axis}"
+    );
+    let edge = transpiled("row hit_outset_top:1 hit_outset:2 hit_outset_left:3\n    text \"x\"\n");
+    assert!(
+        edge.contains("move || Insets::new(1.0, 2.0, 2.0, 3.0)"),
+        "{edge}"
+    );
+    assert!(!edge.contains("compile_error!"), "{edge}");
+}
+
+/// `Insets` has no side that follows the writing direction, so an outset named by one is no attribute of a box.
+#[test]
+fn a_hit_outset_has_no_start_or_end() {
+    let code = transpiled("row hit_outset_start:4\n    text \"x\"\n");
+    assert!(code.contains("compile_error!"), "{code}");
+    assert!(!code.contains(".hit_outset("), "{code}");
+}
+
+/// What an edge reads is followed on every event, from the box's own copy of the handle it reads.
+#[test]
+fn a_hit_outset_edge_reads_state_when_the_pointer_asks() {
+    let code = transpiled("row hit_outset_y:(reach($open))\n    text \"x\"\n");
+    assert!(
+        code.contains(
+            "{ let open = open.clone(); move || Insets::new(reach(open.get()), 0.0, reach(open.get()), 0.0) }"
+        ),
+        "{code}"
+    );
 }
 
 #[test]
