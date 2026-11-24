@@ -3,7 +3,7 @@
 use geometry_core::{Insets, Rect, Size};
 
 use crate::context::{track_layout, use_surface_size};
-use crate::input_region::tracks_hidden;
+use crate::input_region::track_hidden;
 use crate::scroll_viewports::fixed_layer_boxes;
 
 /// How near an edge of the surface a box has to be to stand against it, so that layout rounding does not decide it.
@@ -14,7 +14,7 @@ pub(crate) fn covered_by_layers() -> (f32, f32) {
     let surface = use_surface_size();
     let boxes: Vec<Rect> = fixed_layer_boxes()
         .into_iter()
-        .filter(|&node| !tracks_hidden(node))
+        .filter(|&node| !track_hidden(node))
         .filter_map(|node| Some(track_layout(node)?.get()))
         .collect();
     covered_edges(surface, &boxes)

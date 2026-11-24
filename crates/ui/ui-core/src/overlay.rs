@@ -13,7 +13,7 @@ use ui_tree::{
 };
 
 use crate::context::{attach_overlay, current_direction, track_layout, use_direction};
-use crate::input_region::{InputHandle, receives_input, tracks_hidden, visible_rect, withhold};
+use crate::input_region::{InputHandle, receives_input, track_hidden, visible_rect, withhold};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::{dispatch_container_event, offset_pointer};
 use crate::surface_context::HomeSurface;
@@ -517,7 +517,7 @@ impl LayoutItem for Overlay {
 impl Component for Overlay {
     fn view(&self) -> RenderNode {
         // Its content stays alive for the next time it is shown. A root of its own, it is not hidden by a box hiding where it was declared unless it asks.
-        if !(self.visible)() || tracks_hidden(self.layout_node) {
+        if !(self.visible)() || track_hidden(self.layout_node) {
             return RenderNode::Empty;
         }
         let boundaries = self.children.iter().map(|c| c.segment.boundary());

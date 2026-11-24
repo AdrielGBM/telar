@@ -967,3 +967,21 @@ fn a_move_of_focus_reaches_only_the_boxes_it_enters_and_leaves() {
         "and leaving every box empties the one it was in"
     );
 }
+
+#[test]
+fn a_tracked_node_is_read_again_when_the_control_registers_gains_its_node_or_leaves() {
+    crate::context::reset_layout_runtime();
+    let (node, _) = crate::context::new_leaf(layout_core::LayoutStyle::new()).unwrap();
+    let id = next_id();
+    let seen = Rc::new(std::cell::Cell::new(Some(node)));
+    let wrote = seen.clone();
+    effect(move || wrote.set(track_node_of(id)));
+    assert_eq!(seen.get(), None);
+
+    register_as(id, FocusKind::Widget);
+    assert_eq!(seen.get(), None, "registered without a node");
+    register_at(id, FocusKind::Widget, node);
+    assert_eq!(seen.get(), Some(node), "the node it gained");
+    unregister(id);
+    assert_eq!(seen.get(), None, "left the order");
+}

@@ -784,7 +784,7 @@ fn an_overlay_opened_inside_is_hidden_while_its_subtree_is_and_back_when_it_is_s
     lay_out(node);
     let hidden = Rc::new(Cell::new(None));
     let seeing = Rc::clone(&hidden);
-    effect(move || seeing.set(Some(crate::input_region::tracks_hidden(panel))));
+    effect(move || seeing.set(Some(crate::input_region::track_hidden(panel))));
     assert!(drawn(&tree, panel));
 
     place.set(Place::Hidden);

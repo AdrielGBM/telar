@@ -25,6 +25,41 @@ fn an_overlay_is_refused_a_host_that_sits_inside_it() {
 }
 
 #[test]
+fn a_child_that_holds_its_new_parent_is_refused_and_left_where_it_was() {
+    reset_layout_runtime();
+    let inner = new_container(LayoutStyle::new(), &[]).unwrap();
+    let outer = new_container(LayoutStyle::new(), &[inner]).unwrap();
+    let holder = new_container(LayoutStyle::new(), &[outer]).unwrap();
+
+    assert!(set_children(inner, &[outer]).is_err());
+    assert_eq!(parent(outer), Some(holder));
+    assert_eq!(children(holder), vec![outer]);
+    assert_eq!(children(inner), Vec::<NodeId>::new());
+}
+
+#[test]
+fn scroll_content_and_what_its_host_held_before_hang_from_nothing() {
+    reset_layout_runtime();
+    let content = new_container(LayoutStyle::new(), &[]).unwrap();
+    let before = new_container(LayoutStyle::new(), &[]).unwrap();
+    let host = new_container(LayoutStyle::new(), &[before]).unwrap();
+    let _elsewhere = new_container(LayoutStyle::new(), &[content]).unwrap();
+
+    set_scroll_content(host, content).unwrap();
+
+    assert_eq!(
+        parent(content),
+        None,
+        "a scroll's content is a root of its own"
+    );
+    assert_eq!(
+        parent(before),
+        None,
+        "what the host held before is held no longer"
+    );
+}
+
+#[test]
 fn removing_a_node_leaves_no_link_pointing_at_it() {
     reset_layout_runtime();
     let child = new_container(LayoutStyle::new(), &[]).unwrap();
@@ -1432,6 +1467,43 @@ fn a_tracked_parent_is_read_again_whenever_the_node_moves() {
     let (sibling, _) = new_leaf(LayoutStyle::new()).unwrap();
     set_children(second, &[sibling]).unwrap();
     assert_eq!(runs.get(), before, "a move elsewhere is not this node's");
+}
+
+#[test]
+fn tracked_children_are_read_again_whenever_the_list_changes_a_reorder_included() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    reset_layout_runtime();
+    let (a, _) = new_leaf(LayoutStyle::new()).unwrap();
+    let (b, _) = new_leaf(LayoutStyle::new()).unwrap();
+    let holder = new_container(LayoutStyle::new(), &[a, b]).unwrap();
+    let elsewhere = new_container(LayoutStyle::new(), &[]).unwrap();
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let wrote = seen.clone();
+    reactive_core::effect(move || *wrote.borrow_mut() = track_children(holder));
+    assert_eq!(*seen.borrow(), vec![a, b]);
+
+    set_children(holder, &[b, a]).unwrap();
+    assert_eq!(*seen.borrow(), vec![b, a], "reordered");
+    set_children(elsewhere, &[a]).unwrap();
+    assert_eq!(*seen.borrow(), vec![b], "taken by another parent");
+    detach_node(b);
+    assert_eq!(*seen.borrow(), Vec::<NodeId>::new(), "detached");
+    set_children(holder, &[b]).unwrap();
+    remove_node(b);
+    assert_eq!(
+        *seen.borrow(),
+        Vec::<NodeId>::new(),
+        "a child freed in place"
+    );
+
+    set_overlay_host(holder);
+    let content = new_container(LayoutStyle::new(), &[]).unwrap();
+    assert!(attach_overlay(content));
+    assert_eq!(*seen.borrow(), vec![content], "an overlay attached");
+    detach_overlay(content);
+    assert_eq!(*seen.borrow(), Vec::<NodeId>::new(), "and detached");
 }
 
 fn laid_out_clean(root: NodeId) {

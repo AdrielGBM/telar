@@ -13,7 +13,7 @@ use ui_tree::{
 
 use crate::context::new_leaf;
 use crate::input_region::{
-    InputHandle, pointable, receives_input, tracks_hidden, visible_rect, withhold,
+    InputHandle, pointable, receives_input, track_hidden, visible_rect, withhold,
 };
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
@@ -136,7 +136,7 @@ impl Component for FixedLayer {
             crate::element::with_semantics(self.place, Semantics::group())
         });
         // Its content is a root of its own, so a box hiding the place it was declared in does not hide it on its own.
-        if tracks_hidden(self.place) {
+        if track_hidden(self.place) {
             return RenderNode::element(place, []);
         }
         let content = crate::element::for_target(self.content, renderer_core::Role::Group, || {

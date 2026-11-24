@@ -403,8 +403,16 @@ pub fn free_with(root: NodeId, holder: NodeId) {
 ///
 /// The content is laid out inside the host in the same pass, so the host is sized by it wherever it is sized by its content — a shrink-to-fit parent, an auto height, a `max_height` it is clamped to — and is freed with it. It is still placed apart: its rects are published in a space of its own with its top-left at the origin, the space the scroll offset indexes into, and no parent link joins it to the host, so a climb from inside it ends at the content. [`scroll_host`] answers which host shows it, for a reader that has to cross, as inheritance does.
 pub fn set_scroll_content(host: NodeId, content: NodeId) -> Result<(), LayoutError> {
-    with_runtime(|rt| {
+    relinking(|rt| {
+        let before = rt.engine.children(host);
         rt.engine.set_scroll_content(host, content)?;
+        for dropped in before {
+            if parent(dropped) == Some(host) {
+                unlink_parent(rt, dropped);
+            }
+        }
+        unlink_parent(rt, content);
+        rt.reordered.insert(host);
         rt.engine.mark_dirty(host)
     })?;
     with_scroll_hosts(|h| h.insert(content, host));
@@ -533,8 +541,16 @@ fn relinking<R>(change: impl FnOnce(&mut LayoutRuntime) -> R) -> R {
 }
 
 fn announce_relinks() {
-    let relinked = with_runtime(|rt| std::mem::take(&mut rt.relinked));
-    for read in relinked {
+    let moved = with_runtime(|rt| {
+        let mut moved = std::mem::take(&mut rt.relinked);
+        moved.extend(
+            std::mem::take(&mut rt.reordered)
+                .into_iter()
+                .filter_map(|node| rt.children_reads.get(&node).copied()),
+        );
+        moved
+    });
+    for read in moved {
         read.update(|generation| *generation = generation.wrapping_add(1));
     }
 }
@@ -542,6 +558,19 @@ fn announce_relinks() {
 /// The nodes `node` holds, in layout order, a portalled overlay's content last among its host's; empty for a leaf or a freed node.
 pub fn children(node: NodeId) -> Vec<NodeId> {
     with_runtime_ref(|rt| rt.engine.children(node))
+}
+
+/// [`children`], read reactively: the caller runs again whenever `node`'s child list changes, a reorder that keeps the same children included.
+///
+/// What a reader of document order follows, since moving a sibling changes where a node falls without its rect or its parent changing.
+pub fn track_children(node: NodeId) -> Vec<NodeId> {
+    let read = with_runtime(|rt| {
+        *rt.children_reads
+            .entry(node)
+            .or_insert_with(|| reactive_core::in_surface_world(|| signal(0u64)))
+    });
+    let _ = read.get();
+    children(node)
 }
 
 /// `node` and everything above it, nearest first — and it ends even when the links form a cycle.
@@ -588,14 +617,18 @@ fn link_parent(rt: &mut LayoutRuntime, child: NodeId, parent: NodeId) {
     if ancestors(parent).any(|above| above == child) {
         return;
     }
-    if with_parents(|p| p.insert(child, parent)) != Some(parent) {
+    let previous = with_parents(|p| p.insert(child, parent));
+    if previous != Some(parent) {
         rt.note_relinked(child);
+        rt.reordered.extend(previous);
     }
+    rt.reordered.insert(parent);
 }
 
 fn unlink_parent(rt: &mut LayoutRuntime, child: NodeId) -> Option<NodeId> {
     let parent = with_parents(|p| p.remove(&child))?;
     rt.note_relinked(child);
+    rt.reordered.insert(parent);
     Some(parent)
 }
 
@@ -715,9 +748,14 @@ fn restyle<R>(node: NodeId, change: impl FnOnce(&mut LayoutRuntime) -> R) -> R {
     result
 }
 
-/// Whether `node`'s own style takes it out of layout flow, read reactively: the caller runs again when the node is hidden or shown.
+/// Whether `node`'s own style takes it out of layout flow.
 ///
 /// One node rather than the chain [`is_hidden`] climbs, because only the caller knows how far up its question goes: a layer fixed over the page asks it of every box it was declared inside, scroll areas included, whose content the layout tree does not link to them.
+pub fn is_display_none(node: NodeId) -> bool {
+    with_runtime_ref(|rt| rt.engine.is_display_none(node))
+}
+
+/// [`is_display_none`], read reactively: the caller runs again when the node is hidden or shown.
 pub fn track_display_none(node: NodeId) -> bool {
     let (hidden, read) = with_runtime(|rt| {
         let read = *rt
@@ -935,8 +973,12 @@ struct LayoutRuntime {
     display_reads: FxHashMap<NodeId, RwSignal<u64>>,
     /// A generation per node whose parent something tracked, bumped when the node is hung somewhere else or taken down. See [`track_parent`].
     parent_reads: FxHashMap<NodeId, RwSignal<u64>>,
+    /// A generation per node whose child list something tracked, bumped when that list changes, a reorder included. See [`track_children`].
+    children_reads: FxHashMap<NodeId, RwSignal<u64>>,
     /// The tracked links a change moved, announced once the runtime is no longer borrowed. See [`relinking`].
     relinked: Vec<RwSignal<u64>>,
+    /// The nodes whose child list a change moved, announced with `relinked`; a set, since one reorder relinks many children under the same parent.
+    reordered: FxHashSet<NodeId>,
     // Guards against a recursive `compute()`: an effect that reads a layout signal and calls `compute_layout`.
     #[cfg(debug_assertions)]
     is_computing: bool,
@@ -967,7 +1009,9 @@ impl LayoutRuntime {
             css_reads: FxHashMap::default(),
             display_reads: FxHashMap::default(),
             parent_reads: FxHashMap::default(),
+            children_reads: FxHashMap::default(),
             relinked: Vec::new(),
+            reordered: FxHashSet::default(),
             #[cfg(debug_assertions)]
             is_computing: false,
         }
@@ -1203,6 +1247,12 @@ impl LayoutRuntime {
         if before == children && self.engine.is_alive(parent) {
             return Ok(());
         }
+        // Refused before the engine moves anything, since `link_parent` refuses the link: a child the engine listed under `parent` would hang from wherever its link still points.
+        if let Some(holder) = ancestors(parent).find(|above| children.contains(above)) {
+            return Err(LayoutError::Engine(format!(
+                "node {holder:?} cannot hang from {parent:?}, which sits inside it"
+            )));
+        }
         if let Err(error) = self.engine.set_children(parent, children) {
             report_dead_child(&self.engine, parent, children);
             return Err(error);
@@ -1215,6 +1265,7 @@ impl LayoutRuntime {
         for &child in children {
             link_parent(self, child, parent);
         }
+        self.reordered.insert(parent);
         self.engine.mark_dirty(parent).ok();
         Ok(())
     }
@@ -1245,6 +1296,7 @@ impl LayoutRuntime {
             self.css_reads.remove(&at);
             self.display_reads.remove(&at);
             self.parent_reads.remove(&at);
+            self.children_reads.remove(&at);
             self.sticky_views.remove(&at);
             self.sticky_anchors.remove(&at);
             self.sticky_displacements.remove(&at);
@@ -1256,19 +1308,32 @@ impl LayoutRuntime {
         for anchors in self.sticky_anchors.values_mut() {
             anchors.retain(|anchor| !freed.contains(&anchor.node()));
         }
-        with_scroll_hosts(|h| {
-            h.retain(|content, host| !freed.contains(content) && !freed.contains(host))
+        let emptied_hosts: Vec<NodeId> = with_scroll_hosts(|h| {
+            let emptied = h
+                .iter()
+                .filter(|(content, host)| freed.contains(*content) && !freed.contains(*host))
+                .map(|(_, host)| *host)
+                .collect();
+            h.retain(|content, host| !freed.contains(content) && !freed.contains(host));
+            emptied
         });
+        self.reordered.extend(emptied_hosts);
         // Every link naming a freed node goes with it, not only the one it owned: taffy hands a freed index back out.
-        let orphaned: Vec<NodeId> = with_parents(|p| {
+        let (orphaned, bereaved): (Vec<NodeId>, Vec<NodeId>) = with_parents(|p| {
             let orphaned = p
                 .iter()
                 .filter(|(below, above)| freed.contains(*above) && !freed.contains(*below))
                 .map(|(below, _)| *below)
                 .collect();
+            let bereaved = p
+                .iter()
+                .filter(|(below, above)| freed.contains(*below) && !freed.contains(*above))
+                .map(|(_, above)| *above)
+                .collect();
             p.retain(|below, above| !freed.contains(below) && !freed.contains(above));
-            orphaned
+            (orphaned, bereaved)
         });
+        self.reordered.extend(bereaved);
         for node in orphaned {
             self.note_relinked(node);
         }

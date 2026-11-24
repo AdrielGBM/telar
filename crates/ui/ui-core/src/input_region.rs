@@ -5,7 +5,7 @@ use std::rc::Rc;
 use geometry_core::{Insets, Point, Rect, Transform};
 use layout_core::NodeId;
 use platform_core::Event;
-use reactive_core::ReadSignal;
+use reactive_core::{OwnerId, ReadSignal, RwSignal, signal};
 use ui_tree::EventResult;
 
 use crate::surface_context::HomeSurface;
@@ -45,10 +45,13 @@ struct Gate {
 }
 
 /// A hoisted subtree is drawn in surface space, so its geometry stops there.
+#[derive(Clone, Copy)]
 struct Link {
     token: u64,
     owner: NodeId,
     hoisted: bool,
+    /// Where it falls among the links registered on this registry, which is how several contents linked to one owner are ordered.
+    order: u64,
 }
 
 struct Outset {
@@ -66,6 +69,11 @@ struct Registry {
     gates: HashMap<NodeId, Vec<Gate>>,
     placements: HashMap<NodeId, Vec<(u64, Placement)>>,
     links: HashMap<NodeId, Link>,
+    links_made: u64,
+    /// A generation per box a tracked climb passed, bumped when the box is linked or its link withdrawn, with the owner it lives in. See [`track_link_of`].
+    link_reads: HashMap<NodeId, (OwnerId, RwSignal<u64>)>,
+    /// How many boxes `link_reads` may hold before the ones freed since are dropped from it.
+    link_reads_sweep_at: usize,
     outsets: HashMap<NodeId, Outset>,
 }
 
@@ -82,7 +90,10 @@ reactive_core::dropless_thread_local! {
 
 /// Node ids can be recycled by the layout runtime, so stale registrations under a reused id must be cleared first.
 pub(crate) fn reset() {
-    with_input(|r| *r = Registry::default());
+    let reads = with_input(|r| std::mem::take(r).link_reads);
+    for (owner, _) in reads.into_values() {
+        reactive_core::dispose_owner(owner);
+    }
 }
 
 /// Entries carry the handle's token, so a widget outliving a reset cannot withdraw what a newer widget registered under a recycled node id.
@@ -176,15 +187,19 @@ impl InputHandle {
         self.touch(node);
         let token = self.token;
         with_input(|r| {
+            r.links_made += 1;
+            let order = r.links_made;
             r.links.insert(
                 node,
                 Link {
                     token,
                     owner,
                     hoisted,
+                    order,
                 },
             );
         });
+        relinked([node]);
         crate::focus::reach_changed();
     }
 }
@@ -195,6 +210,7 @@ struct Released {
     gates: Vec<Gate>,
     placements: Vec<(u64, Placement)>,
     outsets: Vec<Outset>,
+    unlinked: Vec<NodeId>,
 }
 
 impl Drop for InputHandle {
@@ -206,7 +222,7 @@ impl Drop for InputHandle {
             let token = self.token;
             let nodes = std::mem::take(&mut self.nodes);
             // Dropped once the registry is released: a placement's closure can hold the last handle on content whose own handles withdraw from this registry as they drop.
-            let released = with_input(|r| {
+            let mut released = with_input(|r| {
                 let mut released = Released::default();
                 for node in nodes {
                     if r.answers.get(&node).is_some_and(|a| a.token == token) {
@@ -231,6 +247,7 @@ impl Drop for InputHandle {
                     }
                     if r.links.get(&node).is_some_and(|l| l.token == token) {
                         r.links.remove(&node);
+                        released.unlinked.push(node);
                     }
                     if r.outsets.get(&node).is_some_and(|o| o.token == token) {
                         released.outsets.extend(r.outsets.remove(&node));
@@ -238,6 +255,7 @@ impl Drop for InputHandle {
                 }
                 released
             });
+            relinked(std::mem::take(&mut released.unlinked));
             drop(released);
         });
     }
@@ -267,22 +285,146 @@ fn remove_declared(r: &mut Registry, node: NodeId, token: u64) {
     }
 }
 
-fn link_of(node: NodeId) -> Option<(NodeId, bool)> {
-    with_input_ref(|r| r.links.get(&node).map(|l| (l.owner, l.hoisted)))
+fn link_of(node: NodeId) -> Option<Link> {
+    with_input_ref(|r| r.links.get(&node).copied())
+}
+
+/// [`link_of`], read reactively: the caller runs again when `node` is linked or its link is withdrawn.
+fn track_link_of(node: NodeId) -> Option<Link> {
+    let _ = link_read(node).get();
+    link_of(node)
+}
+
+/// How many boxes [`track_link_of`] keeps a generation for before it looks for freed ones to drop.
+const LINK_READS_SWEEP_FLOOR: usize = 64;
+
+/// The generation [`track_link_of`] follows for `node`, made the first time a climb tracks the box and kept until the box is freed.
+fn link_read(node: NodeId) -> RwSignal<u64> {
+    if let Some((_, read)) = with_input_ref(|r| r.link_reads.get(&node).copied()) {
+        return read;
+    }
+    sweep_link_reads();
+    // Owned apart from whoever asks first, which may be a view re-run and disposed long before the box is freed.
+    let scope = reactive_core::root_scope();
+    let read = signal(0u64);
+    let owner = scope.id();
+    drop(scope);
+    with_input(|r| r.link_reads.insert(node, (owner, read)));
+    read
+}
+
+/// Drops the generations of freed boxes once there are twice as many as the last sweep left, so tracking a box costs the same however many have come and gone.
+fn sweep_link_reads() {
+    if with_input_ref(|r| r.link_reads.len() < r.link_reads_sweep_at) {
+        return;
+    }
+    let tracked: Vec<NodeId> = with_input_ref(|r| r.link_reads.keys().copied().collect());
+    let freed: Vec<NodeId> = tracked
+        .into_iter()
+        .filter(|&node| layout_reactive::track_layout(node).is_none())
+        .collect();
+    let owners: Vec<OwnerId> = with_input(|r| {
+        let owners = freed
+            .iter()
+            .filter_map(|node| r.link_reads.remove(node).map(|(owner, _)| owner))
+            .collect();
+        r.link_reads_sweep_at = (r.link_reads.len() * 2).max(LINK_READS_SWEEP_FLOOR);
+        owners
+    });
+    for owner in owners {
+        reactive_core::dispose_owner(owner);
+    }
+}
+
+/// Tells every climb that tracked one of `nodes` that the box was linked or its link withdrawn.
+fn relinked(nodes: impl IntoIterator<Item = NodeId>) {
+    let reads: Vec<RwSignal<u64>> = with_input_ref(|r| {
+        nodes
+            .into_iter()
+            .filter_map(|node| r.link_reads.get(&node).map(|(_, read)| *read))
+            .collect()
+    });
+    for read in reads.into_iter().filter(|read| read.is_alive()) {
+        read.update(|generation| *generation = generation.wrapping_add(1));
+    }
+}
+
+/// Whether a climb reads the boxes above a box as they are now, or tracks them, running its caller again when one it passed is linked, hung from another parent or has its child list changed.
+#[derive(Clone, Copy)]
+enum Reading {
+    Now,
+    Tracked,
+}
+
+impl Reading {
+    fn link(self, node: NodeId) -> Option<Link> {
+        match self {
+            Reading::Now => link_of(node),
+            Reading::Tracked => track_link_of(node),
+        }
+    }
+
+    fn layout_parent(self, node: NodeId) -> Option<NodeId> {
+        match self {
+            Reading::Now => layout_reactive::parent(node),
+            Reading::Tracked => layout_reactive::track_parent(node),
+        }
+    }
+
+    fn children(self, node: NodeId) -> Vec<NodeId> {
+        match self {
+            Reading::Now => layout_reactive::children(node),
+            Reading::Tracked => layout_reactive::track_children(node),
+        }
+    }
+}
+
+/// The box a box was declared inside: the one a link the layout tree lacks names, a scroll's or a hoisted subtree's, or else its layout parent.
+#[derive(Clone, Copy)]
+enum Above {
+    Linked(Link),
+    Hung(NodeId),
+}
+
+impl Above {
+    fn node(self) -> NodeId {
+        match self {
+            Above::Linked(link) => link.owner,
+            Above::Hung(parent) => parent,
+        }
+    }
+}
+
+fn above(node: NodeId, reading: Reading) -> Option<Above> {
+    match reading.link(node) {
+        Some(link) => Some(Above::Linked(link)),
+        None => reading.layout_parent(node).map(Above::Hung),
+    }
 }
 
 fn logical_parent(node: NodeId) -> Option<NodeId> {
-    link_of(node)
-        .map(|(owner, _)| owner)
-        .or_else(|| layout_reactive::parent(node))
+    above(node, Reading::Now).map(Above::node)
 }
 
 fn geometric_parent(node: NodeId) -> Option<NodeId> {
-    match link_of(node) {
-        Some((_, true)) => None,
-        Some((owner, false)) => Some(owner),
-        None => layout_reactive::parent(node),
+    match above(node, Reading::Now)? {
+        Above::Linked(link) => (!link.hoisted).then_some(link.owner),
+        Above::Hung(parent) => Some(parent),
     }
+}
+
+fn lineage_by(node: NodeId, reading: Reading) -> impl Iterator<Item = NodeId> {
+    std::iter::successors(Some(node), move |&at| above(at, reading).map(Above::node))
+}
+
+/// `node` and every box it was declared inside, innermost first.
+pub(crate) fn lineage(node: NodeId) -> impl Iterator<Item = NodeId> {
+    lineage_by(node, Reading::Now)
+}
+
+/// [`lineage`], read reactively: the caller runs again when a box on the way up is hung from another parent, taken down, linked, or has its link withdrawn.
+fn tracked_lineage(node: NodeId) -> impl Iterator<Item = NodeId> {
+    lineage_by(node, Reading::Tracked)
 }
 
 fn mode_of(node: NodeId) -> InputMode {
@@ -301,62 +443,67 @@ pub(crate) fn gate_admits(node: NodeId) -> bool {
 }
 
 pub(crate) fn receives_input(node: NodeId) -> bool {
-    let mut at = Some(node);
-    let mut starts_segment = true;
-    while let Some(current) = at {
-        if starts_segment && layout_reactive::is_hidden(current) {
-            return false;
-        }
-        if !gate_admits(current) {
-            return false;
-        }
-        let owner = link_of(current).map(|(owner, _)| owner);
-        starts_segment = owner.is_some();
-        at = owner.or_else(|| layout_reactive::parent(current));
-    }
-    true
+    lineage(node).all(|at| !layout_reactive::is_display_none(at) && gate_admits(at))
 }
 
-/// Whether `node` or any box it was declared inside is out of layout flow, read reactively: the caller runs again when one of them is hidden or shown, or when a box on the way up is hung from another parent. Climbs the links the layout tree lacks, into the scroll areas and hoisted subtrees a box sits in, as [`receives_input`] does.
-pub(crate) fn tracks_hidden(node: NodeId) -> bool {
-    std::iter::successors(Some(node), |&at| tracked_logical_parent(at))
-        .any(layout_reactive::track_display_none)
+/// [`is_hidden`], read reactively: whether `node` or any box it was declared inside is out of layout flow, and the caller runs again when one of them is hidden or shown, or when a box on the way up is hung from another parent, linked, or has its link withdrawn. Climbs the links the layout tree lacks, into the scroll areas and hoisted subtrees a box sits in, as the question of whether a box takes input does.
+pub fn track_hidden(node: NodeId) -> bool {
+    tracked_lineage(node).any(layout_reactive::track_display_none)
 }
 
-/// Whether `node` or any box it was declared inside is out of layout flow, read now rather than tracked as `tracks_hidden` does. The only way to tell a box that is hidden from one that collapsed: a `display:none` subtree still renders, every rect in it at 0x0, so its draw commands look exactly like a layout that gave a box nothing.
+/// Whether `node` or any box it was declared inside is out of layout flow, read now rather than tracked as [`track_hidden`] does. The only way to tell a box that is hidden from one that collapsed: a `display:none` subtree still renders, every rect in it at 0x0, so its draw commands look exactly like a layout that gave a box nothing.
 pub fn is_hidden(node: NodeId) -> bool {
-    std::iter::successors(Some(node), |&at| logical_parent(at)).any(layout_reactive::is_hidden)
-}
-
-fn tracked_logical_parent(node: NodeId) -> Option<NodeId> {
-    match link_of(node) {
-        Some((owner, _)) => Some(owner),
-        None => layout_reactive::track_parent(node),
-    }
+    lineage(node).any(layout_reactive::is_display_none)
 }
 
 pub(crate) fn is_inside(node: NodeId, ancestor: NodeId) -> bool {
     lineage(node).any(|at| at == ancestor)
 }
 
-/// `node` and every box it was declared inside, innermost first.
-pub(crate) fn lineage(node: NodeId) -> impl Iterator<Item = NodeId> {
-    std::iter::successors(Some(node), |&at| logical_parent(at))
+/// Whether `node` is `ancestor` or a box declared inside it, climbing the links the layout tree lacks as [`track_document_order`] does, read reactively: the caller runs again when a box on the way up is hung from another parent, taken down, linked, or has its link withdrawn.
+pub fn track_inside(node: NodeId, ancestor: NodeId) -> bool {
+    tracked_lineage(node).any(|at| at == ancestor)
 }
 
-/// Where `node` falls in document order: the root it hangs from, and its place among its siblings at each level below that root. Content linked to the box that declares it — a scroll's, an overlay's — is that box's first child.
-pub(crate) fn document_position(node: NodeId) -> (NodeId, Vec<usize>) {
+/// Where a box falls among what the box it was declared inside holds. Content linked to that box — a scroll's, an overlay's — comes before the box's own children, several linked to one box in the order their links were made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Rank {
+    Linked(u64),
+    Child(usize),
+}
+
+/// Where `node` falls in document order: the root it hangs from, and its rank at each level below that root. A plain read, for an order taken at the moment it is asked for, as Tab's is.
+pub(crate) fn document_position(node: NodeId) -> (NodeId, Vec<Rank>) {
+    document_position_by(node, Reading::Now)
+}
+
+fn document_position_by(node: NodeId, reading: Reading) -> (NodeId, Vec<Rank>) {
     let mut path = Vec::new();
     let mut at = node;
-    while let Some(parent) = logical_parent(at) {
-        let place = layout_reactive::children(parent)
-            .iter()
-            .position(|&child| child == at);
-        path.push(place.unwrap_or(0));
-        at = parent;
+    while let Some(up) = above(at, reading) {
+        path.push(match up {
+            Above::Linked(link) => Rank::Linked(link.order),
+            Above::Hung(parent) => Rank::Child(
+                reading
+                    .children(parent)
+                    .iter()
+                    .position(|&child| child == at)
+                    .expect("the layout runtime lists a child under the parent it links it to"),
+            ),
+        });
+        at = up.node();
     }
     path.reverse();
     (at, path)
+}
+
+/// Which of `a` and `b` a reader meets first: where each is placed, which is the order Tab walks, rather than when each was built, so a branch rebuilt in the middle of a row is still in the middle. A node comes before what it holds, and content linked to a box — a scroll's, an overlay's — comes after the box and before the box's own children. `Some(Equal)` only when `a` and `b` are the same node; `None` for two nodes under different roots, which have no order between them.
+///
+/// Read reactively: the caller runs again when a box above either node is hung from another parent, linked, or has its link withdrawn, or the child list of one is changed, a reorder that moves no rect included.
+pub fn track_document_order(a: NodeId, b: NodeId) -> Option<std::cmp::Ordering> {
+    let (root_a, path_a) = document_position_by(a, Reading::Tracked);
+    let (root_b, path_b) = document_position_by(b, Reading::Tracked);
+    (root_a == root_b).then(|| path_a.cmp(&path_b))
 }
 
 fn placement_at(node: NodeId, index: usize) -> Option<Placement> {
@@ -793,17 +940,10 @@ pub fn interactive_rects() -> Vec<Rect> {
 }
 
 fn pierces(hole: NodeId, ancestor: NodeId) -> bool {
-    let mut at = logical_parent(hole);
-    while let Some(current) = at {
-        if current == ancestor {
-            return true;
-        }
-        if mode_of(current) == InputMode::Auto {
-            return false;
-        }
-        at = logical_parent(current);
-    }
-    false
+    lineage(hole)
+        .skip(1)
+        .find(|&at| at == ancestor || mode_of(at) == InputMode::Auto)
+        == Some(ancestor)
 }
 
 fn decision_below(parent: NodeId, x: f32, y: f32) -> Option<InputMode> {

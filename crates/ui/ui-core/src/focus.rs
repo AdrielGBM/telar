@@ -197,6 +197,8 @@ struct FocusState {
     traps: Vec<ScopeId>,
     // Whether each control asked about holds focus, as a signal of its own with the owner it lives in. See [`is_focused`].
     holding: FxHashMap<FocusId, (reactive_core::OwnerId, RwSignal<bool>)>,
+    // A generation per control whose node was tracked, bumped when it gains the node it registered without or leaves the order, with the owner it lives in. See [`track_node_of`].
+    placed: FxHashMap<FocusId, (reactive_core::OwnerId, RwSignal<u64>)>,
     // Whether focus is at or inside each box asked about, as a signal of its own with the owner it lives in. See [`shows_focus_within`].
     within: FxHashMap<NodeId, (reactive_core::OwnerId, RwSignal<bool>)>,
     // The boxes in `within` whose signal says focus is inside them now: every one of them is on the focused control's lineage, as it was when focus reached it.
@@ -243,6 +245,7 @@ impl FocusState {
             scopes_at: FxHashMap::default(),
             traps: Vec::new(),
             holding: FxHashMap::default(),
+            placed: FxHashMap::default(),
             within: FxHashMap::default(),
             inside: Vec::new(),
             within_sweep_at: WITHIN_SWEEP_FLOOR,
@@ -607,6 +610,41 @@ pub fn node_of(id: FocusId) -> Option<NodeId> {
     with_focus_ref(|s| s.entry(id).and_then(|e| e.node))
 }
 
+/// [`node_of`], read reactively: the caller runs again when `id` is registered, gains the node it was registered without, or leaves the order.
+pub fn track_node_of(id: FocusId) -> Option<NodeId> {
+    match placed(id) {
+        Some(read) => read.get(),
+        None => with_focus_ref(|s| s.roster).get(),
+    };
+    node_of(id)
+}
+
+/// The generation [`track_node_of`] follows for `id`, made the first time anyone asks and kept until `id` leaves the order; `None` for an id not in the order, which hears of its registration through the roster.
+fn placed(id: FocusId) -> Option<RwSignal<u64>> {
+    let (registered, read) = with_focus_ref(|s| (s.order.contains(id), s.placed.get(&id).copied()));
+    if !registered {
+        return None;
+    }
+    if let Some((_, read)) = read {
+        return Some(read);
+    }
+    // Owned apart from whoever asks first, which may be a view re-run and disposed long before `id` leaves.
+    let scope = reactive_core::root_scope();
+    let read = signal(0u64);
+    let owner = scope.id();
+    drop(scope);
+    with_focus(|s| s.placed.insert(id, (owner, read)));
+    Some(read)
+}
+
+/// Tells whoever tracked `id`'s node that `id` has left the order, and frees the generation that told them.
+fn forget_placed(id: FocusId) {
+    if let Some((owner, read)) = with_focus(|s| s.placed.remove(&id)) {
+        bump(read);
+        reactive_core::dispose_owner(owner);
+    }
+}
+
 /// Whether `id` holds focus *and* should show it. Reactive, like [`current`].
 ///
 /// A text entry shows it however it was reached, as `:focus-visible` does for a field: the caret alone blinks out half the time, and a person who tapped a field is about to type into it.
@@ -882,10 +920,12 @@ fn default_role(kind: FocusKind) -> Role {
 }
 
 fn register_node(id: FocusId, kind: FocusKind, node: Option<NodeId>, role: Role, stop: Stop) {
+    let mut gained = false;
     let joined = with_focus(|s| {
         let joined = match s.entry_mut(id) {
             // Re-registering only adds knowledge: a widget that learns its node later keeps its place.
             Some(existing) => {
+                gained = existing.node.is_none() && node.is_some();
                 existing.node = existing.node.or(node);
                 // A re-registration repeating the default has said nothing, and must not overwrite a declared role.
                 if role != default_role(kind) {
@@ -930,6 +970,9 @@ fn register_node(id: FocusId, kind: FocusKind, node: Option<NodeId>, role: Role,
     });
     if joined {
         roster_changed();
+    }
+    if gained && let Some((_, read)) = with_focus_ref(|s| s.placed.get(&id).copied()) {
+        bump(read);
     }
 }
 
@@ -1011,6 +1054,7 @@ pub fn unregister(id: FocusId) {
     });
     release(id);
     forget_holding(id);
+    forget_placed(id);
     if left.is_some() {
         roster_changed();
     }
@@ -1039,6 +1083,7 @@ pub(crate) fn forget_nodes() {
     for entry in &entries {
         release(entry.id);
         forget_holding(entry.id);
+        forget_placed(entry.id);
     }
     forget_within();
     if !entries.is_empty() {
@@ -1434,7 +1479,7 @@ fn scroll_stop(id: FocusId, track: bool) -> bool {
     if track {
         for &held in &holders {
             if crate::input_region::is_inside(held, scroller.1) {
-                crate::input_region::tracks_hidden(held);
+                crate::input_region::track_hidden(held);
             }
         }
     }

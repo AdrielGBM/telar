@@ -208,7 +208,7 @@ pub fn confirm_top() -> bool {
 /// Reactive read of how many dismissible overlays are open and shown on the active surface — for styling an affordance on whether a dismissal would do anything.
 pub fn use_dismiss_depth() -> usize {
     with_stack_ref(|s| s.depth).get();
-    shown_depth(crate::input_region::tracks_hidden)
+    shown_depth(crate::input_region::track_hidden)
 }
 
 /// Non-subscribing read of how many dismissible overlays are open and shown on the active surface.

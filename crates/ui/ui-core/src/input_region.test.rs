@@ -1238,3 +1238,204 @@ fn a_transparent_container_does_not_occlude_and_tells_a_document_so() {
     assert!(plain.occludes());
     assert!(!hole.occludes());
 }
+
+#[test]
+fn track_document_order_reads_where_nodes_are_placed_not_when_they_were_built() {
+    reset_layout_runtime();
+    let later = boxed(placed(0.0, 0.0, 10.0), vec![]);
+    let first = boxed(placed(0.0, 0.0, 10.0), vec![]);
+    let (first_node, later_node) = (first.layout_node(), later.layout_node());
+    let inner = boxed(placed(0.0, 0.0, 10.0), vec![]);
+    let inner_node = inner.layout_node();
+    let holder = boxed(full(), vec![Box::new(inner)]);
+    let holder_node = holder.layout_node();
+    let root = Container::new(
+        full(),
+        vec![Box::new(first), Box::new(holder), Box::new(later)],
+    )
+    .unwrap();
+    lay_out(&root);
+
+    assert_eq!(
+        track_document_order(first_node, later_node),
+        Some(std::cmp::Ordering::Less)
+    );
+    assert_eq!(
+        track_document_order(later_node, inner_node),
+        Some(std::cmp::Ordering::Greater)
+    );
+    assert_eq!(
+        track_document_order(holder_node, inner_node),
+        Some(std::cmp::Ordering::Less),
+        "a box comes before what it holds"
+    );
+    let apart = boxed(full(), vec![]);
+    assert_eq!(track_document_order(first_node, apart.layout_node()), None);
+}
+
+#[test]
+fn track_document_order_is_read_again_when_a_reorder_moves_no_rect() {
+    reset_layout_runtime();
+    let a = boxed(placed(0.0, 0.0, 10.0), vec![]);
+    let b = boxed(placed(20.0, 0.0, 10.0), vec![]);
+    let (a, b) = (a.layout_node(), b.layout_node());
+    let row = new_container(full(), &[a, b]).unwrap();
+    let seen = Rc::new(Cell::new(None));
+    let wrote = seen.clone();
+    reactive_core::effect(move || wrote.set(track_document_order(a, b)));
+    assert_eq!(seen.get(), Some(std::cmp::Ordering::Less));
+
+    set_children(row, &[b, a]).unwrap();
+    assert_eq!(
+        seen.get(),
+        Some(std::cmp::Ordering::Greater),
+        "a keyed reorder moves the reader"
+    );
+}
+
+#[test]
+fn track_document_order_is_read_again_when_a_box_is_hung_elsewhere() {
+    reset_layout_runtime();
+    let a = boxed(placed(0.0, 0.0, 10.0), vec![]).layout_node();
+    let b = boxed(placed(0.0, 0.0, 10.0), vec![]).layout_node();
+    let early = new_container(full(), &[a]).unwrap();
+    let late = new_container(full(), &[b]).unwrap();
+    new_container(full(), &[early, late]).unwrap();
+    let apart = new_container(full(), &[]).unwrap();
+    let seen = Rc::new(Cell::new(None));
+    let wrote = seen.clone();
+    reactive_core::effect(move || wrote.set(track_document_order(a, b)));
+    assert_eq!(seen.get(), Some(std::cmp::Ordering::Less));
+
+    set_children(late, &[b, a]).unwrap();
+    assert_eq!(seen.get(), Some(std::cmp::Ordering::Greater), "moved after");
+    set_children(apart, &[a]).unwrap();
+    assert_eq!(seen.get(), None, "moved under another root");
+}
+
+#[test]
+fn track_inside_is_read_again_when_a_box_is_hung_into_or_out_of_another() {
+    reset_layout_runtime();
+    let a = boxed(placed(0.0, 0.0, 10.0), vec![]).layout_node();
+    let group = new_container(full(), &[]).unwrap();
+    new_container(full(), &[a]).unwrap();
+    let seen = Rc::new(Cell::new(true));
+    let wrote = seen.clone();
+    reactive_core::effect(move || wrote.set(track_inside(a, group)));
+    assert!(!seen.get(), "held by another box");
+
+    set_children(group, &[a]).unwrap();
+    assert!(seen.get(), "hung inside");
+    set_children(group, &[]).unwrap();
+    assert!(!seen.get(), "taken down");
+
+    let content = boxed(full(), vec![]).layout_node();
+    let mut input = InputHandle::new();
+    input.link(content, group, true);
+    assert!(
+        track_inside(content, group),
+        "content linked to the box is inside it"
+    );
+}
+
+#[test]
+fn linked_content_has_a_place_of_its_own_before_the_owners_children() {
+    reset_layout_runtime();
+    let first = boxed(placed(0.0, 0.0, 10.0), vec![]);
+    let first_node = first.layout_node();
+    let owner = boxed(full(), vec![Box::new(first)]);
+    let owner_node = owner.layout_node();
+    let _root = Container::new(full(), vec![Box::new(owner)]).unwrap();
+    let content = boxed(full(), vec![]).layout_node();
+    let mut input = InputHandle::new();
+    input.link(content, owner_node, true);
+
+    assert_eq!(
+        track_document_order(content, first_node),
+        Some(std::cmp::Ordering::Less)
+    );
+    assert_eq!(
+        track_document_order(owner_node, content),
+        Some(std::cmp::Ordering::Less),
+        "the box declaring it comes first"
+    );
+    assert_eq!(
+        track_document_order(content, content),
+        Some(std::cmp::Ordering::Equal)
+    );
+}
+
+#[test]
+fn contents_linked_to_one_box_read_in_the_order_their_links_were_made() {
+    reset_layout_runtime();
+    let owner = new_container(full(), &[]).unwrap();
+    let built_first = boxed(full(), vec![]).layout_node();
+    let built_second = boxed(full(), vec![]).layout_node();
+    let mut second_link = InputHandle::new();
+    second_link.link(built_second, owner, true);
+    let mut first_link = InputHandle::new();
+    first_link.link(built_first, owner, true);
+
+    assert_eq!(
+        track_document_order(built_second, built_first),
+        Some(std::cmp::Ordering::Less)
+    );
+}
+
+#[test]
+fn a_link_made_or_withdrawn_runs_a_tracked_climb_again() {
+    reset_layout_runtime();
+    let group = new_container(full(), &[]).unwrap();
+    let hidden = new_container(full(), &[]).unwrap();
+    set_display(hidden, false);
+    let first = boxed(placed(0.0, 0.0, 10.0), vec![]).layout_node();
+    new_container(full(), &[group, first]).unwrap();
+    let content = boxed(full(), vec![]).layout_node();
+    let seen = Rc::new(Cell::new((false, false, None)));
+    let wrote = seen.clone();
+    reactive_core::effect(move || {
+        wrote.set((
+            track_inside(content, group),
+            track_hidden(content),
+            track_document_order(content, first),
+        ))
+    });
+    assert_eq!(seen.get(), (false, false, None));
+
+    let mut into_group = InputHandle::new();
+    into_group.link(content, group, true);
+    assert_eq!(
+        seen.get(),
+        (true, false, Some(std::cmp::Ordering::Less)),
+        "linked into the group"
+    );
+    drop(into_group);
+    assert_eq!(seen.get(), (false, false, None), "the link withdrawn");
+    let mut into_hidden = InputHandle::new();
+    into_hidden.link(content, hidden, false);
+    assert_eq!(seen.get(), (false, true, None), "linked under a hidden box");
+}
+
+#[test]
+fn track_hidden_is_read_again_when_an_ancestor_is_hidden_shown_or_moved() {
+    reset_layout_runtime();
+    let leaf = boxed(placed(0.0, 0.0, 10.0), vec![]).layout_node();
+    let panel = new_container(full(), &[leaf]).unwrap();
+    let shown = new_container(full(), &[panel]).unwrap();
+    let hidden = new_container(full(), &[]).unwrap();
+    set_display(hidden, false);
+    let seen = Rc::new(Cell::new(None));
+    let wrote = seen.clone();
+    reactive_core::effect(move || wrote.set(Some(track_hidden(leaf))));
+    assert_eq!(seen.get(), Some(false));
+
+    set_display(shown, false);
+    assert_eq!(seen.get(), Some(true), "an ancestor hidden");
+    set_display(shown, true);
+    assert_eq!(seen.get(), Some(false), "and shown again");
+    set_children(hidden, &[panel]).unwrap();
+    assert_eq!(seen.get(), Some(true), "hung under a hidden box");
+    set_display(leaf, false);
+    set_children(shown, &[panel]).unwrap();
+    assert_eq!(seen.get(), Some(true), "hidden itself");
+}
