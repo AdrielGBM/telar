@@ -1,3 +1,4 @@
+use crate::Lines;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -319,6 +320,7 @@ fn fading_to_nothing_lets_go_of_the_hover_and_the_focus_inside() {
     let sink = hovered.clone();
     let field = Input::new(
         signal(String::new()),
+        Lines::One,
         LayoutStyle::new().width(100.0).height(20.0),
         || TextStyle::new(14.0, Color::BLACK),
     )
@@ -782,6 +784,7 @@ fn a_text_field_and_a_scroll_area_claim_where_they_are_drawn() {
     reset_layout_runtime();
     let field = Input::new(
         signal(String::new()),
+        Lines::One,
         LayoutStyle::new().width(200.0).height(30.0),
         || TextStyle::new(14.0, Color::BLACK),
     )

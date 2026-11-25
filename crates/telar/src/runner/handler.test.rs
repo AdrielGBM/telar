@@ -529,6 +529,7 @@ impl App for Stateful {
         // Drawn in a color that does not show, so a blinking caret cannot make two frames of the same state differ.
         let field = ui_core::Input::new(
             reactive_core::signal(String::new()),
+            ui_core::Lines::One,
             layout_core::LayoutStyle::new().width(40.0).height(16.0),
             || renderer_core::TextStyle::new(12.0, renderer_core::Color::TRANSPARENT),
         )
@@ -2114,6 +2115,7 @@ impl App for OneField {
         ui_core::reset_layout_runtime();
         let field = ui_core::Input::new(
             reactive_core::signal(String::from("ab")),
+            ui_core::Lines::One,
             layout_core::LayoutStyle::new().width(100.0).height(20.0),
             || renderer_core::TextStyle::new(14.0, renderer_core::Color::BLACK),
         )

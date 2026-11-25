@@ -5,7 +5,7 @@ use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use telar::{
-    AlignItems, Border, BorderRadius, Container, Cursor, DragAxis, Input, Key, LayoutError,
+    AlignItems, Border, BorderRadius, Container, Cursor, DragAxis, Input, Lines, Key, LayoutError,
     LayoutItem, LayoutStyle, NamedKey, Props, Reactive, RectStyle, RwSignal, ShapeStyle,
     StyledContainer, SurfaceAmendment, Text, Transaction, amend_surface, box_item, children,
     effect,
@@ -123,7 +123,7 @@ pub fn scrub_field(props: ScrubFieldProps) -> Result<Box<dyn LayoutItem>, Layout
         LayoutStyle::new(),
         move |t| shared::control_text(size, t, 1.0),
     )?;
-    let input = Input::declaring(draft, LayoutStyle::new(), move |t| {
+    let input = Input::declaring(draft, Lines::One, LayoutStyle::new(), move |t| {
         shared::control_text(size, t, 1.0)
     })?
     .select_on_focus();

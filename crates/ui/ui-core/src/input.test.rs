@@ -120,6 +120,7 @@ fn focused_input_of(initial: &str, height: f32) -> (Input, RwSignal<String>) {
     let value = signal(initial.to_string());
     let input = Input::new(
         value,
+        Lines::One,
         LayoutStyle::new().width(200.0).height(height),
         || TextStyle::new(14.0, Color::BLACK),
     )
@@ -145,6 +146,7 @@ fn aligned_input(initial: &str, align: TextAlign) -> Input {
     let value = signal(initial.to_string());
     let input = Input::new(
         value,
+        Lines::One,
         LayoutStyle::new().width(200.0).height(20.0),
         move || {
             let mut style = TextStyle::new(14.0, Color::BLACK);
@@ -266,11 +268,16 @@ fn typing_lights_the_caret_again() {
 fn the_caret_is_as_tall_as_the_line_the_text_is_laid_out_on() {
     reset_layout_runtime();
     let value = signal("hola".to_string());
-    let input = Input::new(value, LayoutStyle::new().width(200.0).height(20.0), || {
-        let mut style = TextStyle::new(14.0, Color::BLACK);
-        style.line_height = LineHeight::Times(1.0);
-        style
-    })
+    let input = Input::new(
+        value,
+        Lines::One,
+        LayoutStyle::new().width(200.0).height(20.0),
+        || {
+            let mut style = TextStyle::new(14.0, Color::BLACK);
+            style.line_height = LineHeight::Times(1.0);
+            style
+        },
+    )
     .unwrap();
     focus::request(input.editor.id);
 
@@ -358,9 +365,12 @@ fn autofocus_makes_a_field_typable_without_a_tap() {
     reset_layout_runtime();
     focus::clear();
     let value = signal(String::new());
-    let mut input = Input::new(value, LayoutStyle::new().width(200.0).height(20.0), || {
-        TextStyle::new(14.0, Color::BLACK)
-    })
+    let mut input = Input::new(
+        value,
+        Lines::One,
+        LayoutStyle::new().width(200.0).height(20.0),
+        || TextStyle::new(14.0, Color::BLACK),
+    )
     .unwrap()
     .autofocus();
     assert!(
@@ -375,6 +385,7 @@ fn autofocus_makes_a_field_typable_without_a_tap() {
     let untouched = signal(String::new());
     let mut plain = Input::new(
         untouched,
+        Lines::One,
         LayoutStyle::new().width(200.0).height(20.0),
         || TextStyle::new(14.0, Color::BLACK),
     )
@@ -510,9 +521,12 @@ fn a_field_that_selects_on_focus_is_typed_over() {
     reset_layout_runtime();
     focus::clear();
     let value = signal(String::new());
-    let mut input = Input::new(value, LayoutStyle::new().width(200.0).height(20.0), || {
-        TextStyle::new(14.0, Color::BLACK)
-    })
+    let mut input = Input::new(
+        value,
+        Lines::One,
+        LayoutStyle::new().width(200.0).height(20.0),
+        || TextStyle::new(14.0, Color::BLACK),
+    )
     .unwrap()
     .select_on_focus();
     value.set("12.5".to_string());
@@ -650,7 +664,8 @@ fn an_underline_runs_under_the_letters_it_is_about() {
 fn a_field_shows_what_was_typed_whatever_case_it_inherits() {
     reset_layout_runtime();
     let value = reactive_core::signal("typed".to_string());
-    let field = Input::declaring(value, LayoutStyle::new(), |inherited| inherited).unwrap();
+    let field =
+        Input::declaring(value, Lines::One, LayoutStyle::new(), |inherited| inherited).unwrap();
     let outer = new_container(LayoutStyle::new(), &[field.layout_node()]).unwrap();
     crate::inherit::declare(
         outer,
@@ -671,9 +686,12 @@ fn a_key_that_moves_focus_to_a_field_is_not_typed_into_it() {
     reset_layout_runtime();
     focus::clear();
     let value = signal(String::new());
-    let field = Input::new(value, LayoutStyle::new().width(200.0).height(20.0), || {
-        TextStyle::new(14.0, Color::BLACK)
-    })
+    let field = Input::new(
+        value,
+        Lines::One,
+        LayoutStyle::new().width(200.0).height(20.0),
+        || TextStyle::new(14.0, Color::BLACK),
+    )
     .unwrap();
     let field_focus = field.focus_id();
     let list = StyledContainer::new(
@@ -790,6 +808,7 @@ fn a_field_and_a_label_beside_it_share_the_cap_band() {
     let label = crate::Text::new(|| "Name".to_string(), LayoutStyle::new(), style).unwrap();
     let input = Input::new(
         signal("Ada".to_string()),
+        Lines::One,
         LayoutStyle::new().width(200.0),
         style,
     )

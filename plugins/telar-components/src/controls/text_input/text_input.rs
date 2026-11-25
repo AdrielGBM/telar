@@ -1,4 +1,4 @@
-//! [`text_input`]: a bordered, labeled box around the bare `Input` primitive, or around a `TextArea` when it holds several lines.
+//! [`text_input`]: a bordered, labeled box around the bare `Input` primitive, of one line or of several.
 
 use std::rc::Rc;
 
@@ -11,9 +11,9 @@ use crate::strings;
 use telar::ControlSize;
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, Children, Color, Container, Declared, Handler,
-    Input, JustifyContent, Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
+    Input, JustifyContent, Lines, TabKey, Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
     ModifiersState, NodeId, PasteAnswer, PasteRequest, Props, Reactive, RectStyle, RwSignal,
-    ShapeStyle, StyledContainer, SurfaceAmendment, Text, TextArea, TextStyle, TextWrap, Tone,
+    ShapeStyle, StyledContainer, SurfaceAmendment, Text, TextStyle, TextWrap, Tone,
     Variant, amend_surface, box_item, children, focus::FocusId, signal, style_follows,
     use_membership,
 };
@@ -99,7 +99,7 @@ impl Placed {
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid; the field's texts line up with the box, and its count ends their first line. The field is then the box its call places, at the text input's width. Inside a [`field_group`](crate::field_group), it is disabled while the group is, as its own [`disabled`](Self::disabled) makes it.
 ///
-/// One line by default: the `Input` primitive in a framed box one control tall, where Enter runs [`on_submit`](Self::on_submit) and a value longer than the box scrolls sideways under it, keeping the caret in view. [`multiline`](Self::multiline) makes it several lines in the same frame, around the `TextArea` primitive: `rows` lines tall, growing with the rows what is typed takes up to `max_rows` and scrolling past that with the caret kept in view; Enter breaks the line, and a line longer than the box wraps onto the next row as an HTML `<textarea>` does, unless `text_wrap` says otherwise.
+/// One line by default: the `Input` primitive in a framed box one control tall, where Enter runs [`on_submit`](Self::on_submit) and a value longer than the box scrolls sideways under it, keeping the caret in view. [`multiline`](Self::multiline) makes it several lines in the same frame, around an `Input` primitive of several lines: `rows` lines tall, growing with the rows what is typed takes up to `max_rows` and scrolling past that with the caret kept in view; Enter breaks the line, and a line longer than the box wraps onto the next row as an HTML `<textarea>` does, unless `text_wrap` says otherwise.
 #[derive(Props)]
 pub struct TextInputProps {
     /// `None` (the default) makes the field uncontrolled: it owns an internal `signal(String::new())`. `Some` binds it to a caller-owned signal (a controlled field), like `button`'s reactive props.
@@ -186,7 +186,7 @@ struct Editor {
     layout: Box<dyn Fn() -> LayoutStyle>,
 }
 
-/// Builds a `text_input`: a bordered/padded box around `telar::Input`, or around `telar::TextArea` in a scroll when it is [`multiline`](TextInputProps::multiline). The muted placeholder is the editor's own, drawn while the value is empty, so the field stays a live, always-mounted editor — tappable/typable from a cold start, with no swapped-in `Text` that would refuse focus.
+/// Builds a `text_input`: a bordered/padded box around `telar::Input`, or around a `telar::Input` of several lines in a scroll when it is [`multiline`](TextInputProps::multiline). The muted placeholder is the editor's own, drawn while the value is empty, so the field stays a live, always-mounted editor — tappable/typable from a cold start, with no swapped-in `Text` that would refuse focus.
 pub fn text_input(props: TextInputProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let TextInputProps {
         value,
@@ -293,7 +293,7 @@ pub fn text_input(props: TextInputProps) -> Result<Box<dyn LayoutItem>, LayoutEr
             Box::new(move || line_box(size, slotted)),
         )?,
         true => {
-            let lines = Lines {
+            let lines = Rows {
                 rows: rows.max(1),
                 max_rows: max_rows.unwrap_or(rows).max(rows.max(1)),
                 wrap: text_wrap,
@@ -577,7 +577,7 @@ fn single_line(
     hooks: Hooks,
     layout: Box<dyn Fn() -> LayoutStyle>,
 ) -> Result<Editor, LayoutError> {
-    let mut input = Input::declaring(value, LayoutStyle::new(), text)?
+    let mut input = Input::declaring(value, Lines::One, LayoutStyle::new(), text)?
         .placeholder(placeholder.get())
         .a11y_label(name);
     if let Some(submit) = on_submit {
@@ -599,13 +599,13 @@ fn single_line(
 }
 
 /// How an input of several lines is sized and broken.
-struct Lines {
+struct Rows {
     rows: u32,
     max_rows: u32,
     wrap: TextWrap,
 }
 
-/// The input of several lines: a `TextArea` filling a scroll `rows` lines tall that grows to `max_rows`, so a press anywhere in the view lands in it.
+/// The input of several lines: an `Input` of several lines filling a scroll `rows` lines tall that grows to `max_rows`, so a press anywhere in the view lands in it.
 fn several_lines(
     size: ControlSize,
     value: RwSignal<String>,
@@ -613,15 +613,18 @@ fn several_lines(
     name: impl Fn() -> String + 'static,
     text: impl Fn(TextStyle) -> TextStyle + 'static,
     hooks: Hooks,
-    Lines {
+    Rows {
         rows,
         max_rows,
         wrap,
-    }: Lines,
+    }: Rows,
 ) -> Result<Editor, LayoutError> {
-    let mut area = TextArea::declaring(value, LayoutStyle::new(), text)?
+    let lines = Lines::Several {
+        wrap,
+        tab_key: TabKey::MovesFocus,
+    };
+    let mut area = Input::declaring(value, lines, LayoutStyle::new(), text)?
         .placeholder(placeholder.get())
-        .text_wrap(wrap)
         .a11y_label(name);
     if let Some(hook) = hooks.on_key {
         area = area.on_key(move |key, modifiers| hook(key, modifiers));

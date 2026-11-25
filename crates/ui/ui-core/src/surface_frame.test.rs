@@ -1,3 +1,4 @@
+use crate::Lines;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -1502,10 +1503,12 @@ fn a_field_inside_the_frame_composes_where_the_window_shows_it() {
     let value = signal(String::from("ab"));
     let canvas = Rc::new(
         NestedCanvas::new(Size::new(1.0, 1.0), move || {
-            let field =
-                crate::Input::new(value, LayoutStyle::new().width(100.0).height(20.0), || {
-                    renderer_core::TextStyle::new(14.0, Color::BLACK)
-                })?;
+            let field = crate::Input::new(
+                value,
+                Lines::One,
+                LayoutStyle::new().width(100.0).height(20.0),
+                || renderer_core::TextStyle::new(14.0, Color::BLACK),
+            )?;
             Ok(boxed(Container::new(fill(), vec![boxed(field)])?))
         })
         .unwrap(),

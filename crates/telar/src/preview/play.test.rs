@@ -1,7 +1,9 @@
 use super::*;
 use crate::preview::host::PAGE_PADDING;
 use crate::preview::{Axis, BuildFn, Layout, Matrices, Matrix, PreviewSurface, by_role, by_text};
-use crate::{Accessible, Container, Input, RectStyle, Role, StyledContainer, box_item, signal};
+use crate::{
+    Accessible, Container, Input, Lines, RectStyle, Role, StyledContainer, box_item, signal,
+};
 
 type Built = Result<Box<dyn LayoutItem>, LayoutError>;
 
@@ -56,8 +58,13 @@ fn two_buttons(_: &PreviewCtx) -> Built {
 
 fn field(_: &PreviewCtx) -> Built {
     let value = signal(String::new());
-    let input =
-        Input::new(value, LayoutStyle::new().width(200.0).height(24.0), ink)?.a11y_label(|| "Name");
+    let input = Input::new(
+        value,
+        Lines::One,
+        LayoutStyle::new().width(200.0).height(24.0),
+        ink,
+    )?
+    .a11y_label(|| "Name");
     Ok(box_item(Container::new(
         LayoutStyle::new().flex_column().gap(8.0),
         vec![

@@ -1,4 +1,5 @@
 use super::*;
+use crate::Lines;
 
 #[test]
 fn request_release_and_ids_are_unique() {
@@ -152,9 +153,12 @@ fn a_field_shown_and_focused_in_one_event_gets_the_focus() {
     crate::context::reset_layout_runtime();
     clear();
     let shown = signal(false);
-    let field = Input::new(signal(String::new()), LayoutStyle::new(), || {
-        TextStyle::new(14.0, Color::BLACK)
-    })
+    let field = Input::new(
+        signal(String::new()),
+        Lines::One,
+        LayoutStyle::new(),
+        || TextStyle::new(14.0, Color::BLACK),
+    )
     .unwrap();
     let field_id = field.focus_id();
     style_follows(field.layout_node(), move || match shown.get() {
@@ -221,9 +225,12 @@ fn a_field_still_hidden_after_the_event_is_not_focused() {
 
     crate::context::reset_layout_runtime();
     clear();
-    let field = Input::new(signal(String::new()), LayoutStyle::new(), || {
-        TextStyle::new(14.0, Color::BLACK)
-    })
+    let field = Input::new(
+        signal(String::new()),
+        Lines::One,
+        LayoutStyle::new(),
+        || TextStyle::new(14.0, Color::BLACK),
+    )
     .unwrap();
     let field_id = field.focus_id();
     style_follows(field.layout_node(), || LayoutStyle::new().display_none());
@@ -239,6 +246,7 @@ fn field_shown_by(shown: reactive_core::RwSignal<bool>) -> crate::Input {
 
     let field = crate::Input::new(
         reactive_core::signal(String::new()),
+        Lines::One,
         LayoutStyle::new(),
         || TextStyle::new(14.0, Color::BLACK),
     )

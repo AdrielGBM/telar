@@ -1,4 +1,4 @@
-//! [`Input`]: the single-line text field.
+//! [`Input`]: the text field, of one line or of several.
 
 use std::rc::Rc;
 
@@ -14,29 +14,34 @@ use crate::layout_item::LeafWidget;
 use crate::layout_leaf::LayoutLeaf;
 use crate::text_editor::{Caret, Editor, Lines, PasteAnswer, PasteRequest, Underline};
 
-/// A single-line editable text field bound to a `RwSignal<String>`. A base primitive: unstyled (no border or background — wrap it in a `box` for the look). It requests focus on a press, and edits the bound signal from key events while focused, drawing a caret at the insertion point.
+/// An editable text field bound to a `RwSignal<String>`, of one line or of several as its [`Lines`] say. A base primitive: unstyled (no border or background — wrap it in a `box` for the look). It requests focus on a press, and edits the bound signal from key events while focused, drawing a caret at the insertion point.
 ///
-/// The line never wraps: one longer than the box is cut at its edges and scrolls sideways under it, so the caret and what an input method is composing are always in view. A press puts the caret where it lands, a drag selects from there, a double-click takes a word and a triple-click the whole line, and Shift with a press extends the selection; so do `Shift`+arrows/Home/End and `Mod+A`, with copy, cut and paste on the primary modifier, Command on a Mac and Ctrl elsewhere. An input method composes in place: what it has not decided on yet is drawn at the caret, underlined, and what it commits is typed there (see `docs/keyboard.md`). Enter runs [`on_submit`](Self::on_submit) and Tab moves on; [`TextArea`](crate::TextArea) is the same editor with several lines.
+/// Of [`Lines::One`], the line never wraps: one longer than the box is cut at its edges and scrolls sideways under it, so the caret and what an input method is composing are always in view. A press puts the caret where it lands, a drag selects from there, a double-click takes a word and a triple-click the whole line, and Shift with a press extends the selection; so do `Shift`+arrows/Home/End and `Mod+A`, with copy, cut and paste on the primary modifier, Command on a Mac and Ctrl elsewhere. An input method composes in place: what it has not decided on yet is drawn at the caret, underlined, and what it commits is typed there (see `docs/keyboard.md`). Enter runs [`on_submit`](Self::on_submit) and Tab moves on.
+///
+/// Of [`Lines::Several`], Enter breaks the line, Backspace/Delete join lines, the arrows move in all four directions and Home/End go to the ends of the row, and a triple-click takes the line it lands in; Tab moves focus on unless its [`TabKey`](crate::TabKey) makes it indent. Its measured height grows with the rows it is drawn in, so wrapping it in a [`LayoutScrollArea`](crate::LayoutScrollArea) gives a scrolling editor whose view follows the caret.
 pub struct Input {
     pub(crate) editor: Editor,
 }
 
 impl Input {
+    /// A field of `lines` in exactly `style_fn`'s style: the opt-out from the tree above, the surface's family included. [`declaring`](Self::declaring) is the one that follows it.
     pub fn new(
         value: RwSignal<String>,
+        lines: Lines,
         layout_style: LayoutStyle,
         style_fn: impl Fn() -> TextStyle + 'static,
     ) -> Result<Self, LayoutError> {
-        Self::build(value, layout_style, Rc::new(style_fn))
+        Self::build(value, lines, layout_style, Rc::new(style_fn))
     }
 
-    /// A field styled by what the tree above it declared, amended by whatever it says for itself — the counterpart of [`Text::declaring`](crate::Text::declaring), and what keeps a field's text the same size as the labels beside it.
+    /// A field of `lines` styled by what the tree above it declared, amended by whatever it says for itself — the counterpart of [`Text::declaring`](crate::Text::declaring), and what keeps a field's text the same size as the labels beside it.
     pub fn declaring(
         value: RwSignal<String>,
+        lines: Lines,
         layout_style: LayoutStyle,
         style_fn: impl Fn(TextStyle) -> TextStyle + 'static,
     ) -> Result<Self, LayoutError> {
-        let editor = Editor::build(value, layout_style, Lines::Single, |node| {
+        let editor = Editor::build(value, layout_style, lines, |node| {
             Rc::new(move || style_fn(crate::inherit::inherited_text_style_at(node.get())))
         })?;
         Ok(Self { editor })
@@ -44,10 +49,11 @@ impl Input {
 
     fn build(
         value: RwSignal<String>,
+        lines: Lines,
         layout_style: LayoutStyle,
         style: Rc<dyn Fn() -> TextStyle>,
     ) -> Result<Self, LayoutError> {
-        let editor = Editor::build(value, layout_style, Lines::Single, |_| style)?;
+        let editor = Editor::build(value, layout_style, lines, |_| style)?;
         Ok(Self { editor })
     }
 
@@ -64,7 +70,7 @@ impl Input {
         self.masked('•')
     }
 
-    /// Runs when Enter is pressed while focused (e.g. submit a form / run a search).
+    /// Runs when Enter is pressed while a field of [`Lines::One`] is focused (e.g. submit a form / run a search). In a field of several Enter breaks the line.
     pub fn on_submit(mut self, on_submit: impl Into<Handler>) -> Self {
         self.editor.on_submit = Some(on_submit.into());
         self
@@ -142,6 +148,21 @@ impl Input {
         self
     }
 
+    /// Gives keyboard focus to this field (as a tap would), leaving the caret where it was. For programmatic focus — e.g. a container autofocusing the editor when its tab or window becomes active.
+    pub fn request_focus(&self) {
+        focus::request(self.editor.id);
+    }
+
+    /// Whether this field currently holds keyboard focus.
+    pub fn focused(&self) -> bool {
+        focus::is_focused(self.editor.id)
+    }
+
+    /// A `Copy` [`focus::FocusHandle`] to this field, so a caller that has moved it into a container can still focus it later (e.g. autofocus on tab activation) without keeping a reference to the field itself.
+    pub fn focus_handle(&self) -> focus::FocusHandle {
+        focus::handle(self.editor.id)
+    }
+
     /// The id this field holds in the tab order.
     ///
     /// For the caller that has to answer «who has the keyboard» about a field it did not build — a tab that turns into one, a cell edited in place — and cannot ask [`focus::current`] instead: that says who holds it now, which is the same answer for every field on the surface. `focus_id:$sig` in a `[view]` is this, mirrored into a signal and withdrawn when the field goes.
@@ -173,3 +194,7 @@ impl LeafWidget for Input {
 #[cfg(test)]
 #[path = "input.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "input.several.test.rs"]
+mod several_tests;

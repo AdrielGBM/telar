@@ -1,7 +1,7 @@
 //! A hot-reload guest the `hot_panic` test in `telar` loads into a host with its own copy of std: its tree, with a text field and a button a screen reader reaches through its host, reaches what an app's does (reactive runtime, layout, theme, text measurer, input registries, plugin slots, baked assets) from an allocator of its own, and its pointer events panic, add a face, leave a task running, start a thread with its own std or leave a worker that cannot be stopped, as each test needs.
 
 use telar::{
-    App, AppCtx, Chord, Component, Event, EventResult, FontAsset, Input, LayoutItem, LayoutStyle,
+    App, AppCtx, Chord, Component, Event, EventResult, FontAsset, Input, Lines, LayoutItem, LayoutStyle,
     NodeId, PointerButton, RectStyle, RenderNode, RwSignal, StyledContainer, Text, TextStyle,
     WindowConfig, box_item, signal, spawn_task, use_theme_tokens,
 };
@@ -38,6 +38,7 @@ impl PanicsOnPress {
         .expect("the label builds");
         let field = Input::new(
             signal(String::from("ab")),
+            Lines::One,
             LayoutStyle::new().width(120.0).height(20.0),
             || TextStyle::new(14.0, use_theme_tokens().ink()),
         )

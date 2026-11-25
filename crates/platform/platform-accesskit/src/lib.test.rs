@@ -548,7 +548,7 @@ mod from_a_screen {
     use reactive_core::signal;
     use renderer_core::{Color, RectStyle, TextStyle};
     use ui_core::{
-        Accessible, ComponentList, Container, FixedLayer, Input, LayoutItem, PageAnchor,
+        Accessible, ComponentList, Container, FixedLayer, Input, LayoutItem, Lines, PageAnchor,
         ScrollPage, ScrollViewport, StyledContainer, Text, TextRun, WindowRoot, box_item, focus,
         use_anchor_at,
     };
@@ -618,7 +618,7 @@ mod from_a_screen {
         caption: &'static str,
         placeholder: &'static str,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let input = Input::new(signal(String::new()), LayoutStyle::new(), ink)?
+        let input = Input::new(signal(String::new()), Lines::One, LayoutStyle::new(), ink)?
             .placeholder(placeholder)
             .a11y_label(move || caption);
         let line = input.focus_id();

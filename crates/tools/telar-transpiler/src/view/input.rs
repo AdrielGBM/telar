@@ -136,12 +136,12 @@ impl ViewGen<'_> {
             Some(Err(message)) => format!("{pad}let {var} = compile_error!({message:?});"),
             None => {
                 format!(
-                    "{pad}let {var} = Input::declaring({value_expr}, {layout_style}, {style})?{tail};"
+                    "{pad}let {var} = Input::declaring({value_expr}, ::telar::Lines::One, {layout_style}, {style})?{tail};"
                 )
             }
             Some(Ok(target)) => format!(
                 "{pad}let {var} = {{\n\
-                 {pad}    let __field = Input::declaring({value_expr}, {layout_style}, {style})?{tail};\n\
+                 {pad}    let __field = Input::declaring({value_expr}, ::telar::Lines::One, {layout_style}, {style})?{tail};\n\
                  {}\
                  {pad}    __field\n\
                  {pad}}};",

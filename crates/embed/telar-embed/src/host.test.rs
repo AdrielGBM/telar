@@ -12,7 +12,7 @@ use renderer_core::{DrawCommand, RectStyle, TextStyle};
 use ui_core::accessibility::{perform_action, snapshot};
 use ui_core::focus::{self, FocusId, FocusKind, Role};
 use ui_core::{
-    Container, DropTarget, EventResult, Input, LayoutItem, StyledContainer, compute_layout,
+    Container, DropTarget, EventResult, Input, LayoutItem, Lines, StyledContainer, compute_layout,
     reset_layout_runtime,
 };
 use ui_tree::{Component, ComponentList, RenderNode};
@@ -41,9 +41,12 @@ impl EmbeddedApp for Form {
         ui_core::open_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
         let value = signal(String::from("ab"));
         let presses = signal(0);
-        let field = Input::new(value, LayoutStyle::new().width(100.0).height(20.0), || {
-            TextStyle::new(14.0, Color::BLACK)
-        })
+        let field = Input::new(
+            value,
+            Lines::One,
+            LayoutStyle::new().width(100.0).height(20.0),
+            || TextStyle::new(14.0, Color::BLACK),
+        )
         .expect("the field builds");
         let button = StyledContainer::new(
             LayoutStyle::new().width(60.0).height(24.0),

@@ -2,8 +2,8 @@ use telar::preview::{Layout, PreviewCtx};
 use telar::testing::{Scoped, key_with, mount, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, ColorScheme, ComponentList, Container, Event, Input,
-    KeyboardConvention, LayoutStyle, LocalApp, ModifiersState, NamedKey, Role, SizeDimension,
-    box_item, reset_layout_runtime,
+    KeyboardConvention, LayoutStyle, Lines, LocalApp, ModifiersState, NamedKey, Role,
+    SizeDimension, box_item, reset_layout_runtime,
 };
 
 use super::*;
@@ -22,6 +22,7 @@ fn blank(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
 fn field(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let input = Input::declaring(
         signal(String::new()),
+        Lines::One,
         LayoutStyle::new()
             .width(SizeDimension::Percent(1.0))
             .height(SizeDimension::Percent(1.0)),

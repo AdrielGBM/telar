@@ -10,7 +10,7 @@ use platform_core::Event;
 use reactive_core::signal;
 use renderer_core::{Color, RenderBackend, TextMetrics, TextStyle, TextWrap};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};
-use ui_core::{ComponentList, Container, LayoutItem, TextArea, WindowRoot, box_item};
+use ui_core::{ComponentList, Container, Input, LayoutItem, Lines, TabKey, WindowRoot, box_item};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
@@ -62,9 +62,16 @@ fn the_browser_breaks_a_wrapped_text_area_where_its_caret_does() {
     ui_core::open_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
     ui_tree::set_element_capture(true);
     ui_core::set_surface_size(Size::new(WIDTH, HEIGHT));
-    let area = TextArea::new(signal(PARAGRAPH.to_string()), LayoutStyle::new(), style)
-        .expect("the area builds")
-        .text_wrap(TextWrap::Wrap);
+    let area = Input::new(
+        signal(PARAGRAPH.to_string()),
+        Lines::Several {
+            wrap: TextWrap::Wrap,
+            tab_key: TabKey::MovesFocus,
+        },
+        LayoutStyle::new(),
+        style,
+    )
+    .expect("the area builds");
     let area_node = area.layout_node();
     let column = Container::new(
         LayoutStyle::new().flex_column().width(WIDTH),

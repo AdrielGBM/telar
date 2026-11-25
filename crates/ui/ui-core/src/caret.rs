@@ -1,6 +1,4 @@
 //! The caret's blink.
-//!
-//! Shared because both widgets that draw a caret — [`Input`](crate::Input) and [`TextArea`](crate::TextArea) — had their own copy of the same 1.5px rectangle and neither of them moved.
 
 use std::time::Duration;
 

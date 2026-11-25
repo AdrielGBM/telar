@@ -1,4 +1,5 @@
 use super::*;
+use crate::Lines;
 use renderer_core::TextStyle;
 use std::cell::Cell;
 
@@ -91,6 +92,7 @@ fn escape_dismisses_only_what_the_panel_left_alone() {
     let u = untouched.clone();
     let field = crate::input::Input::new(
         reactive_core::signal(String::new()),
+        Lines::One,
         LayoutStyle::new().width(100.0).height(30.0),
         || TextStyle::new(14.0, Color::BLACK),
     )

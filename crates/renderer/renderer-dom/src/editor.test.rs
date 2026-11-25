@@ -14,11 +14,11 @@ use platform_core::{
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
-use renderer_core::{Color, DrawCommand, RenderBackend, TextStyle};
+use renderer_core::{Color, DrawCommand, RenderBackend, TextStyle, TextWrap};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};
 use ui_core::{
-    Accessible, ComponentList, Container, Input, LayoutItem, LayoutScrollArea, ScrollViewport,
-    TextArea, WindowRoot, box_item,
+    Accessible, ComponentList, Container, Input, LayoutItem, LayoutScrollArea, Lines,
+    ScrollViewport, TabKey, WindowRoot, box_item,
 };
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -206,8 +206,13 @@ const LONG: &str = "Mañana será otro día, y pasado también lo será";
 fn a_long_value_stays_on_one_line_and_scrolls_to_the_caret() {
     as_a_document();
     let value = signal(LONG.to_string());
-    let input = Input::new(value, LayoutStyle::new().width(120.0).height(30.0), style)
-        .expect("the field builds");
+    let input = Input::new(
+        value,
+        Lines::One,
+        LayoutStyle::new().width(120.0).height(30.0),
+        style,
+    )
+    .expect("the field builds");
     let (node, focus) = (input.layout_node(), input.focus_id());
     let mut page = Page::new(box_item(input));
     ui_core::focus::request(focus);
@@ -254,7 +259,16 @@ fn a_composition_after_accented_text_and_a_row_of_kana_is_underlined_under_its_l
     let initial = "Mañana será\nにほんご\nlínea \nfin";
     let at = initial.find("\nfin").expect("the last row");
     let value = signal(initial.to_string());
-    let area = TextArea::new(value, LayoutStyle::new(), style).expect("the area builds");
+    let area = Input::new(
+        value,
+        Lines::Several {
+            wrap: TextWrap::NoWrap,
+            tab_key: TabKey::MovesFocus,
+        },
+        LayoutStyle::new(),
+        style,
+    )
+    .expect("the area builds");
     let (node, focus, caret) = (area.layout_node(), area.focus_id(), area.caret());
     let mut page = Page::new(box_item(area));
     ui_core::focus::request(focus);
@@ -306,8 +320,13 @@ fn kana_composed_in_a_field_after_accented_letters_and_a_space_are_marked_where_
     as_a_document();
     let initial = "Árbol ñandú ";
     let value = signal(initial.to_string());
-    let input = Input::new(value, LayoutStyle::new().width(300.0).height(30.0), style)
-        .expect("the field builds");
+    let input = Input::new(
+        value,
+        Lines::One,
+        LayoutStyle::new().width(300.0).height(30.0),
+        style,
+    )
+    .expect("the field builds");
     let (node, focus) = (input.layout_node(), input.focus_id());
     let mut page = Page::new(box_item(input));
     ui_core::focus::request(focus);
@@ -342,7 +361,15 @@ fn rows_typed_past_the_bottom_of_a_text_area_scroll_the_view_with_them() {
     let scroll = LayoutScrollArea::new_with(
         LayoutStyle::new().width(WIDTH).height(line() * 3.0),
         move |viewport| {
-            let area = TextArea::new(value, LayoutStyle::new(), style)?;
+            let area = Input::new(
+                value,
+                Lines::Several {
+                    wrap: TextWrap::NoWrap,
+                    tab_key: TabKey::MovesFocus,
+                },
+                LayoutStyle::new(),
+                style,
+            )?;
             *sink.borrow_mut() = Some((area.focus_id(), viewport));
             Ok(box_item(area))
         },
@@ -445,8 +472,13 @@ async fn presses_and_drags_in_the_document_select_the_letters_under_them() {
     as_a_document();
     const WORDS: &str = "uno dos tres";
     let value = signal(WORDS.to_string());
-    let input = Input::new(value, LayoutStyle::new().width(300.0).height(30.0), style)
-        .expect("the field builds");
+    let input = Input::new(
+        value,
+        Lines::One,
+        LayoutStyle::new().width(300.0).height(30.0),
+        style,
+    )
+    .expect("the field builds");
     let node = input.layout_node();
     let mut page = Page::new(box_item(input));
     listen_on(&page.host);
@@ -616,6 +648,7 @@ fn focused_field(input: Input) -> Page {
 fn field_holding(text: &str) -> Input {
     Input::new(
         signal(text.to_string()),
+        Lines::One,
         LayoutStyle::new().width(300.0).height(30.0),
         style,
     )
@@ -649,7 +682,16 @@ fn typing_leaves_the_field_s_text_and_caret_on_the_focused_element() {
 fn a_text_area_is_read_as_a_field_of_several_lines() {
     as_a_document();
     let value = signal("uno\ndos".to_string());
-    let area = TextArea::new(value, LayoutStyle::new(), style).expect("the area builds");
+    let area = Input::new(
+        value,
+        Lines::Several {
+            wrap: TextWrap::NoWrap,
+            tab_key: TabKey::MovesFocus,
+        },
+        LayoutStyle::new(),
+        style,
+    )
+    .expect("the area builds");
     let focus = area.focus_id();
     let mut page = Page::new(box_item(area));
     ui_core::focus::request(focus);

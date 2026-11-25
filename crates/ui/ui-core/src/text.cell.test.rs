@@ -1,3 +1,4 @@
+use crate::Lines;
 use crate::{ComponentList, Container, Input, LayoutItem, Text, WindowRoot, box_item};
 use geometry_core::CellSize;
 use geometry_core::{LayoutGrid, Rect, Size};
@@ -129,6 +130,7 @@ fn a_field_and_a_label_beside_it_share_one_row() {
     on_cells();
     let field = Input::new(
         reactive_core::signal("Ada".to_string()),
+        Lines::One,
         LayoutStyle::new().width(160.0),
         || TextStyle::new(14.0, Color::WHITE),
     )

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use telar::{
     AppCtx, Color, Container, DragActions, DragData, DrawCommand, DropTarget, Event, EventResult,
-    ImageData, Input, Key, LayoutItem, LayoutStyle, MimeType, NodeId, OutgoingDrag, PointerButton,
+    ImageData, Input, Lines, Key, LayoutItem, LayoutStyle, MimeType, NodeId, OutgoingDrag, PointerButton,
     Rect, RectStyle, RenderNode, RwSignal, StyledContainer, Text, TextStyle, Timer, WindowCommand,
     box_item, focus, push_window_command, run_after, signal,
 };
@@ -96,6 +96,7 @@ impl EmbeddedApp for Fixture {
         .expect("the label builds");
         let field = Input::new(
             signal(String::from("ab")),
+            Lines::One,
             LayoutStyle::new().width(120.0).height(20.0),
             || TextStyle::new(14.0, Color::BLACK),
         )

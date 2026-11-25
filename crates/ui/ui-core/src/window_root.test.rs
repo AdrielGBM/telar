@@ -1,3 +1,4 @@
+use crate::Lines;
 use layout_core::LayoutStyle;
 use platform_core::{PointerButton, PointerSource};
 use reactive_core::signal;
@@ -23,6 +24,7 @@ fn window_with_a_focused_field() -> WindowRoot {
     focus::clear();
     let field = Input::new(
         signal(String::new()),
+        Lines::One,
         LayoutStyle::new().width(100.0).height(20.0),
         || TextStyle::new(14.0, Color::BLACK),
     )

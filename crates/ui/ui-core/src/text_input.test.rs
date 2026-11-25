@@ -10,7 +10,8 @@ use crate::context::{compute_layout, reset_layout_runtime};
 use crate::input::Input;
 use crate::layout_item::LayoutItem;
 use crate::scroll_area::LayoutScrollArea;
-use crate::{TextArea, focus};
+use crate::{Lines, TabKey, focus};
+use renderer_core::TextWrap;
 
 fn style() -> TextStyle {
     TextStyle::new(14.0, Color::BLACK)
@@ -19,6 +20,7 @@ fn style() -> TextStyle {
 fn field(initial: &str) -> Input {
     Input::new(
         signal(initial.to_string()),
+        Lines::One,
         LayoutStyle::new().width(200.0).height(20.0),
         style,
     )
@@ -139,13 +141,16 @@ fn a_scroll_moves_the_reported_caret_without_the_field_drawing_again() {
 #[test]
 fn a_wrapped_area_reports_the_row_its_caret_is_on() {
     reset_layout_runtime();
-    let area = TextArea::new(
+    let area = Input::new(
         signal("one two three four five six seven".to_string()),
+        Lines::Several {
+            wrap: TextWrap::Wrap,
+            tab_key: TabKey::MovesFocus,
+        },
         LayoutStyle::new().width(60.0),
         style,
     )
-    .unwrap()
-    .text_wrap(renderer_core::TextWrap::Wrap);
+    .unwrap();
     let id = area.focus_id();
     let root = Container::new(LayoutStyle::new().width(60.0), vec![Box::new(area)]).unwrap();
     lay_out(&root);

@@ -2,7 +2,9 @@ use super::*;
 use crate::context::{
     compute_layout, new_container, relayout_if_dirty, reset_layout_runtime, track_layout,
 };
+use crate::focus::FocusId;
 use crate::layout_item::LayoutItem;
+use crate::text_editor::TabKey;
 use crate::text_place::CARET_WIDTH;
 use crate::visual_lines::{Affinity, VisualLines};
 use geometry_core::Rect;
@@ -10,7 +12,18 @@ use layout_core::AvailableSpace;
 use platform_core::{Ime, NamedKey, PointerButton};
 use reactive_core::signal;
 use renderer_core::Color;
+use renderer_core::TextWrap;
 use std::cell::RefCell;
+
+const AREA: Lines = Lines::Several {
+    wrap: TextWrap::NoWrap,
+    tab_key: TabKey::MovesFocus,
+};
+
+const WRAPPING: Lines = Lines::Several {
+    wrap: TextWrap::Wrap,
+    tab_key: TabKey::MovesFocus,
+};
 
 fn key(k: Key) -> Event {
     Event::KeyPressed {
@@ -84,10 +97,10 @@ fn copy_leaves_the_text_and_the_selection_alone() {
     assert_eq!(value.get(), "one\ntwo");
     assert_eq!(area.editor.selection("one\ntwo"), Some((0, 7)));
 }
-fn focused(initial: &str) -> (TextArea, RwSignal<String>) {
+fn focused(initial: &str) -> (Input, RwSignal<String>) {
     reset_layout_runtime();
     let value = signal(initial.to_string());
-    let area = TextArea::new(value, LayoutStyle::new().width(400.0), || {
+    let area = Input::new(value, AREA, LayoutStyle::new().width(400.0), || {
         TextStyle::new(14.0, Color::BLACK)
     })
     .unwrap();
@@ -206,12 +219,12 @@ fn ctrl_chord_is_ignored_as_shortcut() {
 
 /// The area and a column holding it, laid out whenever its height is asked for.
 struct Laid {
-    area: TextArea,
+    area: Input,
     root: layout_core::NodeId,
 }
 
 impl Laid {
-    fn new(area: TextArea) -> Self {
+    fn new(area: Input) -> Self {
         let root = new_container(LayoutStyle::new().flex_column(), &[area.layout_node()]).unwrap();
         Self { area, root }
     }
@@ -234,8 +247,9 @@ fn a_restyled_area_is_measured_again() {
     reset_layout_runtime();
     let size = signal(12.0f32);
     let laid = Laid::new(
-        TextArea::new(
+        Input::new(
             signal("one\ntwo".to_string()),
+            AREA,
             LayoutStyle::new(),
             move || TextStyle::new(size.get(), Color::BLACK),
         )
@@ -252,7 +266,7 @@ fn a_new_line_measures_the_area_again() {
     reset_layout_runtime();
     let value = signal("one".to_string());
     let laid = Laid::new(
-        TextArea::new(value, LayoutStyle::new(), || {
+        Input::new(value, AREA, LayoutStyle::new(), || {
             TextStyle::new(14.0, Color::BLACK)
         })
         .unwrap(),
@@ -269,8 +283,9 @@ fn a_declaring_area_is_sized_by_the_tree_above_it() {
     use renderer_core::Declared;
     reset_layout_runtime();
     let laid = Laid::new(
-        TextArea::declaring(
+        Input::declaring(
             signal("one\ntwo".to_string()),
+            AREA,
             LayoutStyle::new(),
             |inherited| inherited,
         )
@@ -291,8 +306,8 @@ fn a_declaring_area_follows_the_surfaces_family_and_a_complete_one_does_not() {
     surface.with_entered(|| {
         reset_layout_runtime();
         let declaring =
-            TextArea::declaring(signal(String::new()), LayoutStyle::new(), |t| t).unwrap();
-        let complete = TextArea::new(signal(String::new()), LayoutStyle::new(), || {
+            Input::declaring(signal(String::new()), AREA, LayoutStyle::new(), |t| t).unwrap();
+        let complete = Input::new(signal(String::new()), AREA, LayoutStyle::new(), || {
             TextStyle::new(14.0, Color::BLACK)
         })
         .unwrap();
@@ -315,7 +330,7 @@ fn a_declaring_area_follows_the_surfaces_family_and_a_complete_one_does_not() {
 fn an_area_shows_what_was_typed_whatever_case_it_inherits() {
     reset_layout_runtime();
     let laid = Laid::new(
-        TextArea::declaring(signal("typed".to_string()), LayoutStyle::new(), |t| t).unwrap(),
+        Input::declaring(signal("typed".to_string()), AREA, LayoutStyle::new(), |t| t).unwrap(),
     );
     crate::inherit::declare(
         laid.root,
@@ -344,7 +359,7 @@ fn the_caret_stays_in_view_of_the_scroll_the_area_sits_in() {
     let mut scroll = crate::LayoutScrollArea::new_with(
         LayoutStyle::new().width(300.0).height(line_h * 3.0),
         move |viewport| {
-            let area = TextArea::new(value, LayoutStyle::new().width(300.0), style)?;
+            let area = Input::new(value, AREA, LayoutStyle::new().width(300.0), style)?;
             *sink.borrow_mut() = Some((area.focus_id(), viewport));
             Ok(Box::new(area) as Box<dyn LayoutItem>)
         },
@@ -381,7 +396,7 @@ fn the_caret_stays_in_view_of_the_scroll_the_area_sits_in() {
     focus::clear();
 }
 
-fn row(area: &TextArea) -> usize {
+fn row(area: &Input) -> usize {
     let text = area.editor.value.get();
     let style = (area.editor.style)();
     area.editor
@@ -398,7 +413,7 @@ fn line_h() -> f32 {
 
 /// An area that wraps at `width`, laid out in a column that wide and focused.
 struct Wrapping {
-    area: TextArea,
+    area: Input,
     value: RwSignal<String>,
     root: layout_core::NodeId,
 }
@@ -406,15 +421,18 @@ struct Wrapping {
 impl Wrapping {
     fn new(initial: &str, width: f32) -> Self {
         Self::with(
-            TextArea::new(signal(initial.to_string()), LayoutStyle::new(), || {
-                TextStyle::new(14.0, Color::BLACK)
-            }),
+            Input::new(
+                signal(initial.to_string()),
+                WRAPPING,
+                LayoutStyle::new(),
+                || TextStyle::new(14.0, Color::BLACK),
+            ),
             width,
         )
     }
 
-    fn with(area: Result<TextArea, LayoutError>, width: f32) -> Self {
-        let area = area.unwrap().text_wrap(TextWrap::Wrap);
+    fn with(area: Result<Input, LayoutError>, width: f32) -> Self {
+        let area = area.unwrap();
         let value = area.editor.value;
         let root = new_container(column(width), &[area.layout_node()]).unwrap();
         let wrapping = Self { area, value, root };
@@ -465,7 +483,7 @@ fn column(width: f32) -> LayoutStyle {
 }
 
 /// Every rect and text the area draws, in its own coordinates.
-fn drawn(area: &TextArea) -> (Vec<Rect>, Vec<Rect>) {
+fn drawn(area: &Input) -> (Vec<Rect>, Vec<Rect>) {
     fn walk(node: &RenderNode, rects: &mut Vec<Rect>, texts: &mut Vec<Rect>) {
         match node {
             RenderNode::Primitive(renderer_core::DrawCommand::Rect { rect, .. }) => {
@@ -491,7 +509,7 @@ fn drawn(area: &TextArea) -> (Vec<Rect>, Vec<Rect>) {
     (rects, texts)
 }
 
-fn caret_rect(area: &TextArea) -> Rect {
+fn caret_rect(area: &Input) -> Rect {
     drawn(area)
         .0
         .into_iter()
@@ -595,7 +613,7 @@ fn a_narrower_area_wraps_into_more_rows_and_is_measured_again_when_typed_into() 
 
 #[test]
 fn a_placeholder_wraps_and_the_area_is_as_tall_as_it_is_drawn() {
-    let area = TextArea::new(signal(String::new()), LayoutStyle::new(), || {
+    let area = Input::new(signal(String::new()), WRAPPING, LayoutStyle::new(), || {
         TextStyle::new(14.0, Color::BLACK)
     })
     .map(|area| area.placeholder(PARAGRAPH));
@@ -831,7 +849,7 @@ fn the_caret_on_a_wrapped_row_stays_in_view_of_the_scroll_the_area_sits_in() {
     let mut scroll = crate::LayoutScrollArea::new_with(
         LayoutStyle::new().width(160.0).height(height),
         move |viewport| {
-            let area = TextArea::new(value, LayoutStyle::new(), style)?.text_wrap(TextWrap::Wrap);
+            let area = Input::new(value, WRAPPING, LayoutStyle::new(), style)?;
             *sink.borrow_mut() = Some((area.focus_id(), viewport));
             Ok(Box::new(area) as Box<dyn LayoutItem>)
         },
@@ -860,7 +878,7 @@ fn ime(event: Ime) -> Event {
     Event::Ime(event)
 }
 
-fn composition_lines(area: &TextArea) -> Vec<Rect> {
+fn composition_lines(area: &Input) -> Vec<Rect> {
     drawn(area)
         .0
         .into_iter()
@@ -972,7 +990,7 @@ const CTRL: ModifiersState = ModifiersState {
 /// A form of a field, an area that Tab does `tab` in, and a field after it, the area focused.
 struct Form {
     before: crate::Input,
-    area: TextArea,
+    area: Input,
     after: crate::Input,
     value: RwSignal<String>,
 }
@@ -980,12 +998,21 @@ struct Form {
 fn form(tab: TabKey) -> Form {
     reset_layout_runtime();
     let style = || TextStyle::new(14.0, Color::BLACK);
-    let before = crate::Input::new(signal(String::new()), LayoutStyle::new(), style).unwrap();
+    let before =
+        crate::Input::new(signal(String::new()), Lines::One, LayoutStyle::new(), style).unwrap();
     let value = signal("one".to_string());
-    let area = TextArea::new(value, LayoutStyle::new().width(400.0), style)
-        .unwrap()
-        .tab_key(tab);
-    let after = crate::Input::new(signal(String::new()), LayoutStyle::new(), style).unwrap();
+    let area = Input::new(
+        value,
+        Lines::Several {
+            wrap: TextWrap::NoWrap,
+            tab_key: tab,
+        },
+        LayoutStyle::new().width(400.0),
+        style,
+    )
+    .unwrap();
+    let after =
+        crate::Input::new(signal(String::new()), Lines::One, LayoutStyle::new(), style).unwrap();
     let root = new_container(
         LayoutStyle::new().flex_column().width(400.0).height(400.0),
         &[
@@ -1018,7 +1045,7 @@ fn focused_role() -> Option<renderer_core::Role> {
         .map(|stop| stop.role)
 }
 
-fn keeps_tab(area: &TextArea) -> bool {
+fn keeps_tab(area: &Input) -> bool {
     area.editor.semantics().focusable.is_some_and(|focusable| {
         focusable
             .consumes

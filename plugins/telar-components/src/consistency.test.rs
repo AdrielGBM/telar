@@ -829,7 +829,7 @@ struct Pointed {
 fn pointed() -> Vec<Pointed> {
     let mut pointed: Vec<Pointed> = probes()
         .into_iter()
-        // A field of several lines takes presses on its text area alone, which at one row is a line tall inside the frame's padding; growing it reaches into `TextArea` itself.
+        // A field of several lines takes presses on its text area alone, which at one row is a line tall inside the frame's padding; growing it reaches into the editor itself.
         .filter(|probe| probe.name != "multiline text_input of one row")
         .map(|probe| Pointed {
             name: probe.name,

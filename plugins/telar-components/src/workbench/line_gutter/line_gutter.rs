@@ -11,7 +11,7 @@ use telar::{
 /// A width so large the shaper never soft-wraps a line number.
 const NO_WRAP_WIDTH: f32 = 1.0e6;
 
-/// A line-number gutter for a code editor: the column "1\n2\n3…" drawn top-aligned with the same line height a [`TextArea`](telar::TextArea) uses, so line *n* here sits exactly on line *n* of the editor. Place it beside the editor inside the same scroll (so they scroll together) and give both the same `font_size`. It measures its own width from the widest number and its height from the line count, re-measuring reactively as the count changes. Toggle it by collapsing its node (`set_display`) inside a [`ClippedItem`](telar::ClippedItem) so a hidden gutter both takes no width and draws nothing.
+/// A line-number gutter for a code editor: the column "1\n2\n3…" drawn top-aligned with the same line height an [`Input`](telar::Input) of several lines uses, so line *n* here sits exactly on line *n* of the editor. Place it beside the editor inside the same scroll (so they scroll together) and give both the same `font_size`. It measures its own width from the widest number and its height from the line count, re-measuring reactively as the count changes. Toggle it by collapsing its node (`set_display`) inside a [`ClippedItem`](telar::ClippedItem) so a hidden gutter both takes no width and draws nothing.
 pub struct LineGutter {
     first_line: Rc<dyn Fn() -> usize>,
     line_count: Rc<dyn Fn() -> usize>,

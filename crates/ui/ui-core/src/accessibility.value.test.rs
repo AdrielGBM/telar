@@ -1,3 +1,4 @@
+use crate::Lines;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -21,9 +22,12 @@ fn unrouted(event: &Event) {
 }
 
 fn field(value: RwSignal<String>) -> Input {
-    Input::new(value, LayoutStyle::new().width(160.0).height(20.0), || {
-        TextStyle::new(12.0, Color::BLACK)
-    })
+    Input::new(
+        value,
+        Lines::One,
+        LayoutStyle::new().width(160.0).height(20.0),
+        || TextStyle::new(12.0, Color::BLACK),
+    )
     .unwrap()
 }
 

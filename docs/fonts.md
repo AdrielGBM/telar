@@ -184,10 +184,9 @@ in the new family on the next frame. Nothing is reopened or rebuilt. `use_font_f
   | `Text::new` | `Text::declaring` |
   | `Text::spanned` | `Text::spanned_declaring`, or `Text::runs` for a fixed list of runs |
   | `Input::new` | `Input::declaring` |
-  | `TextArea::new` | `TextArea::declaring` |
 
   Each amendment is handed the inherited style and returns the final one:
-  `TextArea::declaring(value, layout, |inherited| inherited.with_font_size(13.0))`.
+  `Input::declaring(value, Lines::One, layout, |inherited| inherited.with_font_size(13.0))`.
 
 ## Listing the installed families
 

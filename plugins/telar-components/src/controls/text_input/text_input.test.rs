@@ -418,7 +418,7 @@ fn a_call_placing_a_field_wider_widens_its_frame() {
     }
 }
 
-/// A field of several lines: the same frame around a `TextArea`, sized by its rows.
+/// A field of several lines: the same frame around an `Input` of several lines, sized by its rows.
 mod multiline {
     use telar::testing::{key_with, lay_out, named, press, release, route};
     use telar::{AccessNode, ComponentList, Key, NamedKey, Role, focus, relayout_if_dirty};

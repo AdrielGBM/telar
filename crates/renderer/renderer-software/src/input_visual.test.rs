@@ -10,7 +10,7 @@ use reactive_core::signal;
 use renderer_core::{Border, BorderRadius, Color, RectStyle, RenderBackend, ShapeStyle, TextStyle};
 use telar_renderer_software::{SoftwareRenderer, SoftwareRendererConfig};
 use ui_core::{
-    Container, Input, LayoutItem, Overlay, StyledContainer, Text, box_item, box_transform,
+    Container, Input, LayoutItem, Lines, Overlay, StyledContainer, Text, box_item, box_transform,
     compute_layout, new_container, reset_layout_runtime,
 };
 use ui_tree::ComponentList;
@@ -28,6 +28,7 @@ fn input_visual_png() {
     let value = signal("Hello, rsx".to_string());
     let input = Input::new(
         value,
+        Lines::One,
         LayoutStyle::new().width(260.0).height(22.0),
         move || TextStyle::new(16.0, ink),
     )

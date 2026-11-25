@@ -15,8 +15,8 @@ use renderer_core::{
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};
 use ui_core::focus::Role;
 use ui_core::{
-    Clip, ClippedItem, ComponentList, Container, Input, LayoutItem, NodeId, StyledContainer, Text,
-    WindowRoot, box_item,
+    Clip, ClippedItem, ComponentList, Container, Input, LayoutItem, Lines, NodeId, StyledContainer,
+    Text, WindowRoot, box_item,
 };
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -128,6 +128,7 @@ fn mount() {
     let field_label_node = field_label.layout_node();
     let field = Input::new(
         reactive_core::signal("Ada".to_string()),
+        Lines::One,
         LayoutStyle::new().width(200.0),
         field_style,
     )

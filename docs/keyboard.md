@@ -261,24 +261,26 @@ handler. A test pins what a shortcut shows by putting its surface on conventions
 
 ## Editing text
 
-`Input` and `TextArea` are one editor underneath, so they edit alike: `Input` is the editor of one line, where
-Enter runs `on_submit`, and `TextArea` the editor of several, where Enter breaks the line and the vertical
-arrows move by the rows on screen. In both, Tab moves focus on and Shift+Tab back, unless the area indents
+`Input` is the editor of every field, of one line or of several as its `Lines` say, so every field edits
+alike. Of `Lines::One`, Enter runs `on_submit`; of `Lines::Several`, Enter breaks the line and the vertical
+arrows move by the rows on screen. In both, Tab moves focus on and Shift+Tab back, unless the field indents
 (below). In both, a press puts the caret beside the
 letter under it, a drag selects from there (on a mouse; a finger drags the page), a double-click takes a word
-(a number with its separators, `1.25` or `1,000`, is one), a triple-click takes the line in `TextArea` and the whole value in `Input`, and Shift with a press extends the
+(a number with its separators, `1.25` or `1,000`, is one), a triple-click takes the line in a field of several
+and the whole value in a field of one, and Shift with a press extends the
 selection. A drag after a double- or triple-click goes on by whole words or lines. `Shift` with the arrows,
 Home and End, and `Mod+A`, select from the keyboard; copy, cut and paste are on the primary modifier.
 
-A line never wraps in `Input`, nor in a `TextArea` without `TextWrap::Wrap`: one longer than the box is cut at
+A line never wraps in a field of one line, nor in one of several whose `Lines::Several` says
+`TextWrap::NoWrap`: one longer than the box is cut at
 the box's edges and scrolls sideways under it to keep the caret in view, as a horizontal wheel or swipe over it
-does too, and a field the keyboard leaves shows the start of its value again. A `TextArea` in a scroll area
-brings the caret's row into view of it as the caret moves, rows typed past the bottom of the view included.
+does too, and a field the keyboard leaves shows the start of its value again. A field of several lines in a scroll
+area brings the caret's row into view of it as the caret moves, rows typed past the bottom of the view included.
 
 ### Pasting
 
-Every paste reaches an editor as one piece of text, whichever gesture asked for it, and `on_paste` on `Input`,
-`TextArea` and `text_input` hears it before anything is inserted. The hook takes a `PasteRequest` and answers a
+Every paste reaches an editor as one piece of text, whichever gesture asked for it, and `on_paste` on `Input` and
+`text_input` hears it before anything is inserted. The hook takes a `PasteRequest` and answers a
 `PasteAnswer`. The request carries `pasted`, the text arriving as the gesture brought it; `text`, the field's
 current value; and `selection`, the byte range of `text` the paste replaces (empty at the caret). An application
 that spreads a paste over several fields reads the last two to tell, for instance, whether it lands mid-line:
@@ -302,11 +304,12 @@ A hook on `on_key` would not do this: it sees `Mod+V` only, never a paste from a
 ### Tab in a field of several lines
 
 A field that kept Tab for itself would trap a keyboard user: nothing after it could be reached without a
-pointer (WCAG 2.1.2, No Keyboard Trap). So every `TextArea` leaves Tab to move focus by default
+pointer (WCAG 2.1.2, No Keyboard Trap). So every field of several lines leaves Tab to move focus by default
 (`TabKey::MovesFocus`), as a text box of several lines does by default on the platforms Telar runs on, and it
 does not declare Tab among its keys, so a browser walks past it natively on web-dom.
 
-An area whose text is indented, a code editor's, opts in with `.tab_key(TabKey::Indents)`:
+An area whose text is indented, a code editor's, opts in with `tab_key: TabKey::Indents` in its
+`Lines::Several`:
 
 | Key | In an area that indents |
 | --- | --- |
@@ -325,13 +328,13 @@ where a person learns its keys.
 ## Input methods
 
 An input method (Japanese, Chinese or Korean input, dead keys on some layouts, a phone's predictive keyboard,
-dictation) composes text before it commits it. `Input` and `TextArea` show a composition where it will land:
+dictation) composes text before it commits it. `Input` shows a composition where it will land:
 inline at the caret, drawn with the field's text, underlined, and wrapped with the text in a wrapping area. The
 part the input method is converting gets a heavier line, and the caret stands where the input method puts it
 (none while a part is being converted). The bound value is not touched until the commit, so an application
 reading it mid-word never sees half a word. The commit is typed once at the caret, in place of a selection; a
-selection also gives way as soon as a composition starts, as typing over it would. `Input` keeps the first line
-of a commit, `TextArea` keeps its line breaks. While a composition is open the field ignores keys that reach
+selection also gives way as soon as a composition starts, as typing over it would. A field of one line keeps the
+first line of a commit, a field of several keeps its line breaks. While a composition is open the field ignores keys that reach
 it anyway, because the input method owns them. If the keyboard leaves the field mid-composition, the field
 types in what it was showing, as a browser's field does, and the next field starts with no composition.
 

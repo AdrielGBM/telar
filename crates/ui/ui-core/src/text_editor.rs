@@ -1,6 +1,6 @@
 //! [`Editor`]: what a field of one line and an area of several are both made of — the caret and the side of a wrap it stands on, the selection and the presses and drags that make one, the keys, the clipboard, an input method's composition, the rows the text is drawn in, and keeping the caret in view.
 //!
-//! [`Input`](crate::Input) is an editor of [`Lines::Single`] and [`TextArea`](crate::TextArea) one of [`Lines::Multi`]; neither does any of this itself, so the two cannot drift apart.
+//! [`Input`](crate::Input) is an editor of [`Lines::One`] or of [`Lines::Several`]; it does none of this itself.
 
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
@@ -112,7 +112,7 @@ impl Caret {
     }
 }
 
-/// What Tab does in a [`TextArea`](crate::TextArea).
+/// What Tab does in an [`Input`](crate::Input) of [`Lines::Several`].
 ///
 /// Tab moving on keeps a keyboard user from being trapped in a field of several lines (WCAG 2.1.2, No Keyboard Trap), and it is what a text box of several lines does by default on the platforms Telar runs on. An area that indents, a code editor's, keeps unmodified Tab and leaves Shift+Tab to step back; Ctrl+Tab and Ctrl+Shift+Tab move on and back from it, as from the platforms' own text views that take Tab, and Escape hands the keyboard back as from any field.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -124,19 +124,31 @@ pub enum TabKey {
     Indents,
 }
 
-/// How many lines an editor holds, which decides what Enter and the vertical arrows do and how the box is sized.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Lines {
+/// How many lines an [`Input`](crate::Input) holds, which decides what Enter and the vertical arrows do and how the box is sized.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Lines {
     /// One line that never wraps: Enter submits, and a line longer than the box scrolls sideways under it.
-    Single,
+    #[default]
+    One,
     /// Several: Enter breaks the line, the box is as tall as the rows the text is drawn in, and the scroll it sits in follows the caret.
-    Multi,
+    Several {
+        /// Whether a line longer than the box breaks at its width, between words and inside a word too long for a row as a paragraph does ([`TextWrap::Wrap`]), or only where a `\n` breaks it, cut at the box's edge and scrolled sideways under it, as a code editor and a line-number gutter beside it expect ([`TextWrap::NoWrap`]).
+        wrap: TextWrap,
+        /// What Tab does in it.
+        tab_key: TabKey,
+    },
+}
+
+impl Lines {
+    fn several(self) -> bool {
+        matches!(self, Self::Several { .. })
+    }
 }
 
 /// What the measure, the effects and the view share about how the text is drawn.
 pub(crate) struct Shape {
     lines: Lines,
-    wrap: Cell<TextWrap>,
+    wrap: TextWrap,
     placeholder: RefCell<String>,
     mask: Cell<Option<char>>,
     rows: RowCache,
@@ -149,8 +161,7 @@ pub(crate) struct Shape {
 
 impl Shape {
     fn wrap_width(&self, width: f32) -> Option<f32> {
-        (self.lines == Lines::Multi && self.wrap.get() == TextWrap::Wrap && width > 0.0)
-            .then_some(width)
+        (self.lines.several() && self.wrap == TextWrap::Wrap && width > 0.0).then_some(width)
     }
 
     /// How a box `width` by `height` frames text in `style`, scrolled `scroll_x` sideways.
@@ -158,8 +169,8 @@ impl Shape {
         let line_h = crate::text_metrics::line_box(style);
         // A box of several lines is as tall as its rows and grows from the top as they are typed, so only the single line is placed the way a text leaf is.
         let top = match self.lines {
-            Lines::Single => self.cap_band.top_in(height, line_h, &pinned(style.clone())),
-            Lines::Multi => 0.0,
+            Lines::One => self.cap_band.top_in(height, line_h, &pinned(style.clone())),
+            Lines::Several { .. } => 0.0,
         };
         Frame {
             wrap: self.wrap_width(width),
@@ -193,7 +204,7 @@ struct Drag {
     origin: (usize, usize),
 }
 
-/// The editing core of [`Input`](crate::Input) and [`TextArea`](crate::TextArea).
+/// The editing core of [`Input`](crate::Input).
 pub(crate) struct Editor {
     pub(crate) value: RwSignal<String>,
     home: HomeSurface,
@@ -234,7 +245,10 @@ impl Editor {
         let declared = style(Rc::clone(&node_cell));
         let shape = Rc::new(Shape {
             lines,
-            wrap: Cell::new(TextWrap::NoWrap),
+            wrap: match lines {
+                Lines::One => TextWrap::NoWrap,
+                Lines::Several { wrap, .. } => wrap,
+            },
             placeholder: RefCell::new(String::new()),
             mask: Cell::new(None),
             rows: RowCache::default(),
@@ -248,16 +262,16 @@ impl Editor {
             Rc::new(move || {
                 declared()
                     .with_text_case(renderer_core::TextCase::AsWritten)
-                    .with_text_wrap(shape.wrap.get())
+                    .with_text_wrap(shape.wrap)
             })
         };
         let caret = signal(value.with(|s| s.len()));
         let affinity = signal(Affinity::Downstream);
         let composition = Composition::new();
         let leaf = match lines {
-            Lines::Single => LayoutLeaf::register(layout_style)?,
+            Lines::One => LayoutLeaf::register(layout_style)?,
             // Width is left to the parent: a line that does not wrap scrolls under the box rather than widening the layout, and one that wraps does so at whatever width the parent gives.
-            Lines::Multi => {
+            Lines::Several { .. } => {
                 let (style, shape) = (Rc::clone(&style), Rc::clone(&shape));
                 LayoutLeaf::measured(
                     layout_style.align_self_stretch(),
@@ -277,8 +291,8 @@ impl Editor {
         node_cell.set(Some(node));
         let id = focus::next_id();
         let role = match lines {
-            Lines::Single => focus::Role::TextInput,
-            Lines::Multi => focus::Role::MultilineTextInput,
+            Lines::One => focus::Role::TextInput,
+            Lines::Several { .. } => focus::Role::MultilineTextInput,
         };
         // As the kind that takes keys as text, so an app-level shortcut table stands aside while the caret is here.
         focus::register_with_role(id, focus::FocusKind::TextEntry, node, role);
@@ -292,7 +306,7 @@ impl Editor {
             affinity,
         );
         answer_line_starts(id, &shape, &style, LayoutLeaf { node, rect }, value);
-        if lines == Lines::Multi {
+        if lines.several() {
             remeasure(&shape, &style, node, rect, value, caret, composition);
         }
         {
@@ -349,7 +363,10 @@ impl Editor {
             on_cancel: None,
             on_key: None,
             on_paste: None,
-            tab_key: TabKey::MovesFocus,
+            tab_key: match lines {
+                Lines::One => TabKey::MovesFocus,
+                Lines::Several { tab_key, .. } => tab_key,
+            },
             underlines: None,
             _input: input,
         })
@@ -358,15 +375,7 @@ impl Editor {
     /// The muted hint shown while the value is empty, wrapped as the text would be.
     pub(crate) fn set_placeholder(&self, placeholder: String) {
         *self.shape.placeholder.borrow_mut() = placeholder;
-        if self.shape.lines == Lines::Multi {
-            self.shape.changed(self.leaf.node);
-        }
-    }
-
-    /// Whether rows break at the box's width or only where a `\n` breaks them. An editor of one line never wraps.
-    pub(crate) fn set_wrap(&self, wrap: TextWrap) {
-        if self.shape.lines == Lines::Multi {
-            self.shape.wrap.set(wrap);
+        if self.shape.lines.several() {
             self.shape.changed(self.leaf.node);
         }
     }
@@ -473,7 +482,7 @@ impl Editor {
         // Before the key is even read: a caret that blinked out under the hand is missing at the one moment somebody is looking for it.
         self.blink.wake();
         let goal_x = self.goal_x.take();
-        let multi = self.shape.lines == Lines::Multi;
+        let multi = self.shape.lines.several();
         let mut text = self.value.get();
         let mut caret = self.caret_at(&text);
         let mut affinity = Affinity::Downstream;
@@ -739,8 +748,8 @@ impl Editor {
             Granularity::Cluster => hit.at..hit.at,
             Granularity::Word => word_at(text, hit.under),
             Granularity::Line => match self.shape.lines {
-                Lines::Single => 0..text.len(),
-                Lines::Multi => line_at(text, hit.under),
+                Lines::One => 0..text.len(),
+                Lines::Several { .. } => line_at(text, hit.under),
             },
         };
         (range.start, range.end)
@@ -883,8 +892,8 @@ impl Editor {
     /// Whether the keyboard is in the editor, and what a reader is told it is.
     pub(crate) fn semantics(&self) -> Semantics {
         let role = match self.shape.lines {
-            Lines::Single => renderer_core::Role::TextInput,
-            Lines::Multi => renderer_core::Role::MultilineTextInput,
+            Lines::One => renderer_core::Role::TextInput,
+            Lines::Several { .. } => renderer_core::Role::MultilineTextInput,
         };
         let consumes = match self.tab_key {
             TabKey::MovesFocus => role.consumed_keys(),
@@ -911,8 +920,8 @@ impl Editor {
         let line_h = placed.frame.line_h;
         let pinned = pinned(style.clone());
         let height = match self.shape.lines {
-            Lines::Single => line_h,
-            Lines::Multi => area.height.max(line_h),
+            Lines::One => line_h,
+            Lines::Several { .. } => area.height.max(line_h),
         };
         let placeholder = self.shape.placeholder.borrow();
         // The editor itself stays live: the caret and hit-test still work, so it is typable from empty.
@@ -1096,14 +1105,14 @@ fn answer_readers(
 /// What of `inserted` an editor of `lines` keeps: the first line of it in one of a single line, every line in one of several, with the line breaks a platform writes made `\n` and no other control character.
 fn admitted(lines: Lines, inserted: &str) -> String {
     match lines {
-        Lines::Single => inserted
+        Lines::One => inserted
             .lines()
             .next()
             .unwrap_or_default()
             .chars()
             .filter(|c| !c.is_control())
             .collect(),
-        Lines::Multi => inserted
+        Lines::Several { .. } => inserted
             .replace("\r\n", "\n")
             .chars()
             .map(|c| if c == '\r' { '\n' } else { c })
@@ -1318,7 +1327,7 @@ fn follow(shape: &Shape, style: &TextStyle, state: FollowState) {
     if kept != scroll {
         shape.scroll_x.set(kept);
     }
-    if shape.lines == Lines::Single {
+    if !shape.lines.several() {
         return;
     }
     let Some(viewport) = crate::scroll_viewports::enclosing_scroll_viewport(node) else {

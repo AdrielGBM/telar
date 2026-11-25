@@ -41,7 +41,7 @@ pub enum FocusKind {
 /// Defined in `platform-core` because it is the vocabulary the UI and the platform share, the same way [`Key`] is. Re-exported here because this is where it is *authored*: a widget declares its role at the moment it declares itself focusable, and the two are one call.
 pub use platform_core::{HasPopup, Role, SetPosition, SortDirection};
 
-/// A cheap, `Copy` handle to a focusable widget's identity, so a caller that has moved the widget into a container (and no longer holds a reference to it) can still drive its focus — e.g. autofocus a hosted editor when its tab activates. Obtain one from the widget (see [`crate::TextArea::focus_handle`]).
+/// A cheap, `Copy` handle to a focusable widget's identity, so a caller that has moved the widget into a container (and no longer holds a reference to it) can still drive its focus — e.g. autofocus a hosted editor when its tab activates. Obtain one from the widget (see [`crate::Input::focus_handle`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FocusHandle(FocusId);
 
@@ -1172,7 +1172,7 @@ pub fn keeps(id: FocusId, keys: ConsumedKeys) -> bool {
 
 /// Whether a focused text entry would take this press as text — the guard for a global shortcut handler.
 ///
-/// Narrower than [`text_entry_focused`] on purpose: a field claims the letters and the caret keys, and nothing else. `⌘S` still saves while the caret sits in a field, and so do the function keys, because no editor here does anything with them. The list mirrors what [`crate::Input`] and [`crate::TextArea`] actually consume, and their own tests hold it to that.
+/// Narrower than [`text_entry_focused`] on purpose: a field claims the letters and the caret keys, and nothing else. `⌘S` still saves while the caret sits in a field, and so do the function keys, because no editor here does anything with them. The list mirrors what [`crate::Input`] actually consumes, of one line or of several, and its own tests hold it to that.
 pub fn text_entry_takes_key(key: &Key, modifiers: ModifiersState) -> bool {
     text_entry_focused() && edits_text(key, modifiers)
 }

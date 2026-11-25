@@ -7,10 +7,10 @@ use renderer_core::DrawCommand;
 use ui_tree::Component;
 
 use super::*;
+use crate::Input;
 use crate::context::{compute_layout, new_container, relayout_if_dirty, reset_layout_runtime};
 use crate::layout_item::LayoutItem;
 use crate::text_edit::DOUBLE_CLICK;
-use crate::{Input, TextArea};
 
 fn style() -> TextStyle {
     TextStyle::new(14.0, Color::BLACK)
@@ -129,18 +129,33 @@ fn field(initial: &str, width: f32) -> (Input, RwSignal<String>) {
     reset_layout_runtime();
     focus::clear();
     let value = signal(initial.to_string());
-    let input = Input::new(value, LayoutStyle::new().width(width).height(24.0), style).unwrap();
+    let input = Input::new(
+        value,
+        Lines::One,
+        LayoutStyle::new().width(width).height(24.0),
+        style,
+    )
+    .unwrap();
     laid_out(&input, width);
     focus::request(input.editor.id);
     reactive_core::batch(|| {});
     (input, value)
 }
 
-fn area(initial: &str, width: f32) -> (TextArea, RwSignal<String>) {
+fn area(initial: &str, width: f32) -> (Input, RwSignal<String>) {
     reset_layout_runtime();
     focus::clear();
     let value = signal(initial.to_string());
-    let area = TextArea::new(value, LayoutStyle::new(), style).unwrap();
+    let area = Input::new(
+        value,
+        Lines::Several {
+            wrap: TextWrap::NoWrap,
+            tab_key: TabKey::MovesFocus,
+        },
+        LayoutStyle::new(),
+        style,
+    )
+    .unwrap();
     laid_out(&area, width);
     focus::request(area.editor.id);
     reactive_core::batch(|| {});
@@ -604,7 +619,15 @@ fn rows_typed_past_the_bottom_of_the_view_scroll_it_with_them() {
     let mut scroll = crate::LayoutScrollArea::new_with(
         LayoutStyle::new().width(300.0).height(height),
         move |viewport| {
-            let area = TextArea::new(value, LayoutStyle::new(), style)?;
+            let area = Input::new(
+                value,
+                Lines::Several {
+                    wrap: TextWrap::NoWrap,
+                    tab_key: TabKey::MovesFocus,
+                },
+                LayoutStyle::new(),
+                style,
+            )?;
             *sink.borrow_mut() = Some((area.focus_id(), viewport));
             Ok(Box::new(area) as Box<dyn LayoutItem>)
         },
