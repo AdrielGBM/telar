@@ -9,10 +9,8 @@ pub struct LandingRoot;
 impl App for LandingRoot {
     fn root(&self) -> Box<dyn telar::LayoutItem> {
         reset_layout_runtime();
-        let content = crate::home::home(
-            crate::home::HomeProps::props().build(),
-        )
-        .expect("layout failed");
+        let content =
+            crate::home::home(crate::home::HomeProps::props().build()).expect("layout failed");
         let page = ScrollPage::new(content).expect("page layout failed");
         Box::new(page)
     }

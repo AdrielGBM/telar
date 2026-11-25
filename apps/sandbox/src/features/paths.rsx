@@ -322,13 +322,23 @@ let drawn: Vec<(Vec<telar::Point>, Option<telar::Paint>)> = canvas
     })
     .collect();
 let [(small, small_ink), (large, large_ink)] = drawn.as_slice() else {
-    return Err(PlayError::new(format!("two paths are drawn, got {}", drawn.len())));
+    return Err(PlayError::new(format!(
+        "two paths are drawn, got {}",
+        drawn.len()
+    )));
 };
-let doubled: Vec<telar::Point> = small.iter().map(|p| telar::Point::new(p.x * 2.0, p.y * 2.0)).collect();
+let doubled: Vec<telar::Point> = small
+    .iter()
+    .map(|p| telar::Point::new(p.x * 2.0, p.y * 2.0))
+    .collect();
 if *large != doubled {
-    return Err(PlayError::new(format!("the 48px box draws the 24px one at twice the scale: {small:?} then {large:?}")));
+    return Err(PlayError::new(format!(
+        "the 48px box draws the 24px one at twice the scale: {small:?} then {large:?}"
+    )));
 }
 let red = Some(telar::Paint::Solid(telar::Color::rgba(1.0, 0.0, 0.0, 1.0)));
 if *small_ink != red || *large_ink != red {
-    return Err(PlayError::new(format!("both strokes take the ink of the row they sit in: {small_ink:?}, {large_ink:?}")));
+    return Err(PlayError::new(format!(
+        "both strokes take the ink of the row they sit in: {small_ink:?}, {large_ink:?}"
+    )));
 }

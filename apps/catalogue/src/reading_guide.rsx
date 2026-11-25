@@ -27,4 +27,6 @@ canvas.expect(by_text("The colonel(KER-nl) led the choir(KWIRE) home."))?;
 canvas.click(by_role(Role::Button).named("Toggle readings"))?;
 canvas.expect(by_text("The colonel led the choir home."))?;
 canvas.click(by_role(Role::Button).named("Toggle readings"))?;
-canvas.expect(by_text("A reading far wider than its base: I(first person) shrink it, close it up, then widen."))?;
+canvas.expect(by_text(
+    "A reading far wider than its base: I(first person) shrink it, close it up, then widen.",
+))?;

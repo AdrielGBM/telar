@@ -101,8 +101,7 @@ fn draw_transforms(rect: Rect) -> RenderNode {
         let cx = i as f32 * 130.0 + 40.0;
         let cy = 325.0f32;
         let s = 1.0 - i as f32 * 0.16;
-        let m = Transform::rotate_around(a, cx, cy)
-            .then(Transform::scale_around(s, s, cx, cy));
+        let m = Transform::rotate_around(a, cx, cy).then(Transform::scale_around(s, s, cx, cy));
         kids.push(RenderNode::transform_with(
             m,
             [RenderNode::rect(

@@ -15,7 +15,8 @@ kbd chord:"Mod+D" tone:ink variant:soft
 kbd chord:"Mod+K H" caps:KbdCaps::Each
 
 [play]
-canvas.expect(by_role(Role::KeyboardInput).named(shown_chord(&KeySequence::from("Mod+K H"))))?;
+canvas
+    .expect(by_role(Role::KeyboardInput).named(shown_chord(&KeySequence::from("Mod+K H"))))?;
 canvas.expect_absent(by_text("K"))?;
 canvas.expect_absent(by_text("H"))?;
 

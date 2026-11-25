@@ -82,7 +82,11 @@ let tokens = memo(TagTokens::current);
 let press = filter
     .clone()
     .map(|selected| Handler::from(move || shared::flip(&selected, on_toggle.as_ref())));
-let min_width = if filter.is_some() { shared::MIN_TARGET } else { 0.0 };
+let min_width = if filter.is_some() {
+    shared::MIN_TARGET
+} else {
+    0.0
+};
 
 [style]
 @body

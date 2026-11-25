@@ -4,11 +4,12 @@ use crate::core::theme::theme;
 use telar::focus::{ScopeId, register_scope, unregister_scope};
 use telar::{
     Accessible, AlignItems, App, AvailableSpace, BorderRadius, Color, Component, Container, Event,
-    EventResult, Insets, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, NodeId,
-    NodeVec, Reactive, Rect, RectStyle, RenderNode, Role, RwSignal, ShapeStyle, SizeDimension,
-    StyledContainer, Text, TextStyle, Transform, compute_layout, hot_signal, mark_dirty, new_container,
-    new_leaf, reset_layout_runtime, set_display, set_overlay_host, signal, style_follows,
-    transform_pointer, use_direction, use_dismiss_depth, use_safe_area_insets,
+    EventResult, Insets, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
+    NodeId, NodeVec, Reactive, Rect, RectStyle, RenderNode, Role, RwSignal, ShapeStyle,
+    SizeDimension, StyledContainer, Text, TextStyle, Transform, compute_layout, hot_signal,
+    mark_dirty, new_container, new_leaf, reset_layout_runtime, set_display, set_overlay_host,
+    signal, style_follows, transform_pointer, use_direction, use_dismiss_depth,
+    use_safe_area_insets,
 };
 use telar_icons::{IconProps, icon};
 use telar_navigate::{NavPage, NavTransition, Navigator, PagePolicy, TabHost, TabStacks};
@@ -697,9 +698,8 @@ fn build_nav(stacks: TabStacks<usize, SectionRoute>) -> Result<Box<dyn LayoutIte
 fn build_sidebar(
     stacks: TabStacks<usize, SectionRoute>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let header_theme = crate::core::sidebar::sidebar(
-        crate::core::sidebar::SidebarProps::props().build(),
-    )?;
+    let header_theme =
+        crate::core::sidebar::sidebar(crate::core::sidebar::SidebarProps::props().build())?;
     let nav = build_nav(stacks)?;
     Ok(Box::new(
         Container::new(

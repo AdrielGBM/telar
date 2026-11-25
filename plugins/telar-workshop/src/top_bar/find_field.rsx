@@ -1,9 +1,9 @@
 [logic]
 use std::rc::Rc;
 
+use telar::ControlSize;
 use telar_components::metrics::control_height;
 use telar_components::{TooltipProps, tooltip};
-use telar::ControlSize;
 use telar_devtools::{WORKBENCH_GRID, WORKBENCH_RADIUS, use_workbench_tokens};
 use telar_icons::{IconProps, icon};
 
