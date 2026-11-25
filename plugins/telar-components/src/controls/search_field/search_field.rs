@@ -1,19 +1,16 @@
 //! [`search_field`]: a text field for a query — a magnifying glass before it, a button that clears it once there is something to clear, and Escape doing the same.
 
-use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, BorderRadius, Handler, JustifyContent, Key, LayoutError, LayoutItem,
-    LayoutStyle, ModifiersState, NamedKey, Props, Reactive, RectStyle, RwSignal, ShapeStyle,
-    StyledContainer, SurfaceAmendment, box_item, children,
+    Accessible, AlignItems, BorderRadius, Children, Handler, JustifyContent, Key, LayoutError,
+    LayoutItem, LayoutStyle, ModifiersState, NamedKey, Props, Reactive, RectStyle, RwSignal,
+    ShapeStyle, StyledContainer, SurfaceAmendment, box_item, children,
     focus::{self, FocusId, Role},
     signal,
 };
 
-use crate::controls::text_field::text_field::{
-    Adornments, FieldKeyHandler, TextFieldProps, adorned_field,
-};
+use crate::controls::text_field::text_field::{FieldKeyHandler, TextFieldProps, text_field};
 use crate::shared;
 use crate::strings;
 use telar::ControlSize;
@@ -23,6 +20,8 @@ use telar::ControlSize;
 /// Enter submits the query; Escape clears it, and a second Escape, with nothing left to clear, leaves the field. The clear button shows only while there is a query, and is no Tab stop of its own: Escape is the keyboard's way to the same thing.
 ///
 /// A field that drives a list of results under it, the way the command palette's does, hands the list the arrows through [`on_key`](Self::on_key) and points a reader at the result its cursor is on through [`active_descendant`](Self::active_descendant) and [`controls`](Self::controls), so the keyboard never has to leave the field.
+///
+/// It is a [`text_field`](crate::text_field) with the glass in its `leading` slot and the clear button in its `trailing` one, so inside a [`field`](crate::field) or a [`field_group`](crate::field_group) it is described, marked and disabled as a text field is.
 #[derive(Props)]
 pub struct SearchFieldProps {
     /// `None` (the default) makes the field uncontrolled: it owns an internal `signal(String::new())`. `Some` binds the query to a caller-owned signal.
@@ -76,7 +75,7 @@ pub fn search_field(props: SearchFieldProps) -> Result<Box<dyn LayoutItem>, Layo
         focus_id,
     } = props;
     let value = value.unwrap_or_else(|| signal(String::new()));
-    let line: Rc<Cell<Option<FocusId>>> = Rc::default();
+    let line = focus_id.unwrap_or_else(|| signal(None));
     let clear = Handler::from(move || {
         value.set(String::new());
         if let Some(on_clear) = &on_clear {
@@ -84,18 +83,23 @@ pub fn search_field(props: SearchFieldProps) -> Result<Box<dyn LayoutItem>, Layo
         }
     });
 
-    let glass = shared::mark(
-        size,
-        || shared::Mark::Search,
-        |text| text.color.faded(shared::QUIET_ALPHA),
-    )?;
+    let glass = Children::one(move || {
+        shared::mark(
+            size,
+            || shared::Mark::Search,
+            |text| text.color.faded(shared::QUIET_ALPHA),
+        )
+    });
     let button = {
-        let (clear, line) = (clear.clone(), line.clone());
-        shared::shown_while(
-            move || value.with(|query| !query.is_empty()),
-            LayoutStyle::row(),
-            move || clear_button(size, clear.clone(), line.clone()),
-        )?
+        let clear = clear.clone();
+        Children::one(move || {
+            let clear = clear.clone();
+            shared::shown_while(
+                move || value.with(|query| !query.is_empty()),
+                LayoutStyle::row(),
+                move || clear_button(size, clear.clone(), line),
+            )
+        })
     };
 
     let keys: FieldKeyHandler = {
@@ -120,7 +124,10 @@ pub fn search_field(props: SearchFieldProps) -> Result<Box<dyn LayoutItem>, Layo
         }))
         .label(label)
         .size(size)
-        .on_key(keys);
+        .leading(glass)
+        .trailing(button)
+        .on_key(keys)
+        .focus_id(line);
     if let Some(on_submit) = on_submit {
         field = field.on_submit(move || on_submit.run(value.get()));
     }
@@ -133,25 +140,14 @@ pub fn search_field(props: SearchFieldProps) -> Result<Box<dyn LayoutItem>, Layo
     if let Some(style) = style {
         field = field.style(style);
     }
-    if let Some(focus_id) = focus_id {
-        field = field.focus_id(focus_id);
-    }
-    let (field, focus_id) = adorned_field(
-        field.build(),
-        Adornments {
-            leading: Some(glass),
-            trailing: Some(button),
-        },
-    )?;
-    line.set(Some(focus_id));
-    Ok(field)
+    text_field(field.build())
 }
 
 /// The button that empties the field, handing the keyboard back to the line typed into. Announced, but no Tab stop: Escape in the field does the same.
 fn clear_button(
     size: ControlSize,
     clear: Handler,
-    line: Rc<Cell<Option<FocusId>>>,
+    line: RwSignal<Option<FocusId>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let cross = shared::mark(
         size,
@@ -180,9 +176,8 @@ fn clear_button(
         .styled_by(side)
         .hover_style(paint(true))
         .presented(Role::Button, {
-            let line = line.clone();
             move || {
-                if let Some(id) = line.get() {
+                if let Some(id) = line.peek() {
                     focus::request(id);
                 }
             }
@@ -190,7 +185,7 @@ fn clear_button(
         .a11y_label(|| strings::text(strings::CLEAR_SEARCH))
         .on_press(move || {
             clear.run();
-            if let Some(id) = line.get() {
+            if let Some(id) = line.peek() {
                 focus::request_from_pointer(id);
             }
         });

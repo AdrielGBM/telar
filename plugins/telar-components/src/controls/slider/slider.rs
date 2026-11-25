@@ -278,7 +278,7 @@ pub fn slider(props: SliderProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     });
 
     let width = Reactive::of(move || SliderTokens::current().width(size));
-    shared::captioned(size, box_item(track), label, Some(width), false)
+    shared::captioned(size, box_item(track), label, Some(width), None)
 }
 
 #[cfg(test)]

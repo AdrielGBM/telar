@@ -35,6 +35,8 @@ element group
                 text 0,0 300x14.28 "Only used to send your receipt." size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
               end
             end
+            element status
+            end
           end
         end
       end

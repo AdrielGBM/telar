@@ -2,15 +2,17 @@
 
 use std::rc::Rc;
 
+use crate::forms::field::context::FieldContext;
+use crate::forms::field_group::context::FieldGroupContext;
 use crate::shared;
 use crate::strings;
 use telar::ControlSize;
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, Color, Container, Handler, Input, JustifyContent,
-    Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, ModifiersState, NodeId,
-    PasteAnswer, PasteRequest, Props, Reactive, RectStyle, RwSignal, ShapeStyle, StyledContainer,
-    SurfaceAmendment, Text, TextArea, TextStyle, TextWrap, amend_surface, box_item, children,
-    focus::FocusId, signal, style_follows,
+    Accessible, AlignItems, Border, BorderRadius, Children, Color, Container, Declared, Handler,
+    Input, JustifyContent, Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
+    ModifiersState, NodeId, PasteAnswer, PasteRequest, Props, Reactive, RectStyle, RwSignal,
+    ShapeStyle, StyledContainer, SurfaceAmendment, Text, TextArea, TextStyle, TextWrap,
+    amend_surface, box_item, children, focus::FocusId, signal, style_follows, use_membership,
 };
 
 /// A field's width in ems when the theme names none: room for a sentence-long value.
@@ -44,10 +46,10 @@ impl TextFieldTokens {
     }
 }
 
-/// The input is the whole height of the field, so the press and the audit see the whole field rather than the bare line inside it, and the line is centered in it. Beside an adornment it takes the room the adornments leave.
-fn line_box(size: ControlSize, adorned: bool) -> LayoutStyle {
+/// The input is the whole height of the field, so the press and the audit see the whole field rather than the bare line inside it, and the line is centered in it. Beside what a slot holds it takes the room the slots leave.
+fn line_box(size: ControlSize, slotted: bool) -> LayoutStyle {
     let line = LayoutStyle::new().height(shared::control_height(size));
-    match adorned {
+    match slotted {
         true => line.flex_grow(1.0).flex_shrink(1.0).min_width(0.0),
         false => line,
     }
@@ -62,20 +64,22 @@ fn field_box(size: ControlSize, placed: Placed) -> LayoutStyle {
         .bordered()
 }
 
-/// Which of a field's boxes is the item its call places, and so the one that takes [`TextFieldTokens::width`] as its [`shared::preferred_width`]: the frame alone, the caption's column around it, or the column that also holds what is said and counted under it. Every box inside that one takes the width of the box around it.
+/// Which of a field's boxes is the item its call places, and so the one that takes [`TextFieldTokens::width`] as its [`shared::preferred_width`]: the frame alone, the caption's column around it, or the column that also holds the count under it; or none of them, inside a [`field`](crate::field) that is placed at that width in their stead. Every box inside the one placed takes the width of the box around it.
 #[derive(Clone, Copy, PartialEq)]
 enum Placed {
     Frame,
     Captioned,
-    Noted,
+    Counted,
+    Wrapped,
 }
 
 impl Placed {
-    fn of(captioned: bool, noted: bool) -> Self {
-        match (captioned, noted) {
-            (_, true) => Self::Noted,
-            (true, false) => Self::Captioned,
-            (false, false) => Self::Frame,
+    fn of(wrapped: bool, captioned: bool, counted: bool) -> Self {
+        match (wrapped, captioned, counted) {
+            (true, _, _) => Self::Wrapped,
+            (false, _, true) => Self::Counted,
+            (false, true, false) => Self::Captioned,
+            (false, false, false) => Self::Frame,
         }
     }
 
@@ -89,6 +93,8 @@ impl Placed {
 }
 
 /// A labeled, bordered field for text, with an optional caption stacked above it, outside the box, and an optional count of what was typed under it. High-level sugar; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
+///
+/// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid; the field's texts line up with the box, and its count ends their first line. The field is then the box its call places, at the text field's width. Inside a [`field_group`](crate::field_group), it is disabled while the group is: it takes no pointer, key or assistive press, is skipped by Tab, is announced as disabled, and draws muted.
 ///
 /// One line by default: the `Input` primitive in a framed box one control tall, where Enter runs [`on_submit`](Self::on_submit) and a value longer than the box scrolls sideways under it, keeping the caret in view. [`multiline`](Self::multiline) makes it several lines in the same frame, around the `TextArea` primitive: `rows` lines tall, growing with the rows what is typed takes up to `max_rows` and scrolling past that with the caret kept in view; Enter breaks the line, and a line longer than the box wraps onto the next row as an HTML `<textarea>` does, unless `text_wrap` says otherwise.
 #[derive(Props)]
@@ -117,21 +123,18 @@ pub struct TextFieldProps {
     /// Whether a line longer than a [`multiline`](Self::multiline) field wraps onto the next row ([`TextWrap::Wrap`], the default) or stays whole and scrolls sideways. A field of one line never wraps.
     #[props(default)]
     pub text_wrap: TextWrap,
-    /// Shows how many characters were typed, under the box. Off by default.
+    /// Shows how many characters were typed, at the end of the line under the box: beside the description and errors of a [`field`](crate::field) around it. Off by default.
     #[props(default)]
     pub counter: bool,
     /// The count the counter measures against, shown beside it and drawn in the theme's error color once it is passed. `None` (the default) names no limit. Typing past it is not refused: the counter says so, and the form decides.
     #[props(some, default)]
     pub max_length: Option<usize>,
-    /// What is wrong with what the field holds, re-read whenever what it reads changes: `Some` draws the message under the box in the theme's error color (taken toward the ink only as far as it must go to read at 4.5:1), says it to a reader as the field's description, marks the field invalid and draws its frame in the same color; `None` (the default) is a field with nothing wrong now.
-    #[props(into, default)]
-    pub error: Reactive<Option<String>>,
-    /// Whether the field must be filled in: a reader is told so, and a mark after the caption shows it. Off by default.
+    /// What sits in the frame before the line typed into, in the field's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
     #[props(default)]
-    pub required: bool,
-    /// Help drawn under the box in the quieter ink of a caption, re-read whenever what it reads changes, and said to a reader as the field's description while there is no [`error`](Self::error) to say instead. `None` (the default) draws none.
-    #[props(into, default)]
-    pub hint: Reactive<Option<String>>,
+    pub leading: Children,
+    /// What sits in the frame after the line typed into, in the field's ink: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end.
+    #[props(default)]
+    pub trailing: Children,
     /// The entered text's color. `None` (the default) leaves the field in whatever the region around it is written in. A closure (re-read every frame) so a theme token or `$signal` color re-colors live, like `button`'s `fill`/`outline`.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
@@ -164,18 +167,6 @@ pub type FieldKeyHandler = Rc<dyn Fn(&Key, ModifiersState) -> bool>;
 /// What [`TextFieldProps::on_paste`] is called with: the pasted text, the field's current text and the range of it the paste replaces.
 pub type FieldPasteHandler = Rc<dyn for<'a> Fn(PasteRequest<'a>) -> PasteAnswer>;
 
-/// Builds a `text_field`: a bordered/padded box around `telar::Input`, or around `telar::TextArea` in a scroll when it is [`multiline`](TextFieldProps::multiline). The muted placeholder is the editor's own, drawn while the value is empty, so the field stays a live, always-mounted editor — tappable/typable from a cold start, with no swapped-in `Text` that would refuse focus.
-pub fn text_field(props: TextFieldProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    adorned_field(props, Adornments::default()).map(|(field, _)| field)
-}
-
-/// What a field draws in its frame beside the line typed into: a search field's glass before it, and its clear button after it. What comes after is a control the pointer operates, so it stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET).
-#[derive(Default)]
-pub(crate) struct Adornments {
-    pub(crate) leading: Option<Box<dyn LayoutItem>>,
-    pub(crate) trailing: Option<Box<dyn LayoutItem>>,
-}
-
 /// The editor a field frames, and what the frame has to know about it.
 struct Editor {
     item: Box<dyn LayoutItem>,
@@ -186,11 +177,8 @@ struct Editor {
     layout: Box<dyn Fn() -> LayoutStyle>,
 }
 
-/// A text field with `adornments` in its frame, laid along the line, and the id the editor holds focus by.
-pub(crate) fn adorned_field(
-    props: TextFieldProps,
-    adornments: Adornments,
-) -> Result<(Box<dyn LayoutItem>, FocusId), LayoutError> {
+/// Builds a `text_field`: a bordered/padded box around `telar::Input`, or around `telar::TextArea` in a scroll when it is [`multiline`](TextFieldProps::multiline). The muted placeholder is the editor's own, drawn while the value is empty, so the field stays a live, always-mounted editor — tappable/typable from a cold start, with no swapped-in `Text` that would refuse focus.
+pub fn text_field(props: TextFieldProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let TextFieldProps {
         value,
         placeholder,
@@ -202,6 +190,8 @@ pub(crate) fn adorned_field(
         text_wrap,
         counter,
         max_length,
+        leading,
+        trailing,
         color,
         on_submit,
         on_key,
@@ -210,9 +200,6 @@ pub(crate) fn adorned_field(
         controls,
         style,
         focus_id,
-        error,
-        required,
-        hint,
     } = props;
     if let Some(max_rows) = max_rows.filter(|max_rows| *max_rows < rows) {
         return Err(LayoutError::Engine(format!(
@@ -220,11 +207,18 @@ pub(crate) fn adorned_field(
         )));
     }
     let value = value.unwrap_or_else(|| signal(String::new()));
-    let text = move |t: TextStyle| {
-        let t = shared::control_text(size, t, 1.0);
-        match &color {
-            Some(color) => t.with_color(color.get()),
-            None => t,
+    let field = use_membership::<FieldContext>();
+    let group = use_membership::<FieldGroupContext>();
+    let disabled = disabled_by(group.clone());
+    let text = {
+        let disabled = disabled.clone();
+        move |t: TextStyle| {
+            let t = shared::control_text(size, t, 1.0);
+            match (disabled(), &color) {
+                (true, _) => t.with_color(shared::muted()),
+                (false, Some(color)) => t.with_color(color.get()),
+                (false, None) => t,
+            }
         }
     };
     let name = {
@@ -234,9 +228,10 @@ pub(crate) fn adorned_field(
             caption => caption,
         }
     };
-    let Adornments { leading, trailing } = adornments;
-    let (leads, trails) = (leading.is_some(), trailing.is_some());
-    let adorned = leads || trails;
+    let (leads, trails) = (leading.is_handed(), trailing.is_handed());
+    let slotted = leads || trails;
+    let leading = leads.then(|| leading.build()).transpose()?;
+    let trailing = trails.then(|| trailing.build()).transpose()?;
     let hooks = Hooks { on_key, on_paste };
     let editor = match multiline {
         false => single_line(
@@ -246,7 +241,7 @@ pub(crate) fn adorned_field(
             text,
             on_submit,
             hooks,
-            Box::new(move || line_box(size, adorned)),
+            Box::new(move || line_box(size, slotted)),
         )?,
         true => {
             let lines = Lines {
@@ -273,45 +268,32 @@ pub(crate) fn adorned_field(
         published.set(Some(line_focus));
         telar::on_cleanup(move || published.set(None));
     }
-    let message = Message { error, hint };
-    {
-        let message = message.clone();
-        telar::focus::set_invalid(line_focus, move || message.error_now().is_some());
-    }
-    {
-        let message = message.clone();
-        telar::focus::set_description(line_focus, telar::focus::DescriptionPart::Own, move || {
-            message.now()
-        });
-    }
-    if required {
-        telar::focus::set_required(line_focus, || true);
+    if let Some(field) = &field {
+        follows_field(line_focus, field);
+        field.prefers_width(move || TextFieldTokens::current().width(size));
     }
     let mut content: Vec<Box<dyn LayoutItem>> = Vec::new();
     if let Some(leading) = leading {
-        content.push(icon_square(size, leading)?);
+        content.push(slot_square(size, leading)?);
     }
     content.push(item);
     if let Some(trailing) = trailing {
-        let square = icon_square(size, trailing)?;
+        let square = slot_square(size, trailing)?;
         telar::place_item(square.layout_node(), move |style| {
             style.margin_inline_start(room_before_trailing(size))
         });
         content.push(square);
     }
 
-    let placed = Placed::of(
-        shared::is_captioned(&label),
-        message.says_anything() || counter,
-    );
+    let placed = Placed::of(field.is_some(), shared::is_captioned(&label), counter);
     let arranged = move || {
         let framed = match multiline {
             true => field_box(size, placed).padding_vertical(pad_y(size, line_node)),
             false => field_box(size, placed),
         };
-        match (adorned, multiline) {
+        match (slotted, multiline) {
             (false, _) => framed,
-            (true, multiline) => adornment_insets(size, framed, leads, trails)
+            (true, multiline) => slot_insets(size, framed, leads, trails)
                 .flex_row()
                 .align_items(match multiline {
                     true => AlignItems::START,
@@ -321,11 +303,19 @@ pub(crate) fn adorned_field(
         }
     };
     let paint = {
-        let message = message.clone();
+        let (field, disabled) = (field.clone(), disabled.clone());
         move |_r| {
-            let framed = match message.error_now() {
-                Some(_) => frame().with_border(Border::uniform(
-                    shared::error_ink(),
+            let edge = match (
+                disabled(),
+                field.as_ref().is_some_and(FieldContext::invalid),
+            ) {
+                (true, _) => Some(shared::muted()),
+                (false, true) => Some(shared::error_ink()),
+                (false, false) => None,
+            };
+            let framed = match edge {
+                Some(ink) => frame().with_border(Border::uniform(
+                    ink,
                     TextFieldTokens::current().border_width(),
                 )),
                 None => frame(),
@@ -336,113 +326,118 @@ pub(crate) fn adorned_field(
     let box_ = StyledContainer::new(arranged(), paint, content)?
         .frames_focus_of(line_focus)
         .styled_by(arranged);
+    let box_ = match group {
+        Some(_) => box_
+            .disabled(disabled.clone())
+            .declaring(move || match disabled() {
+                true => Declared::default().with_color(shared::muted()),
+                false => Declared::default(),
+            }),
+        None => box_,
+    };
     style_follows(line_node, layout);
 
     let caption_width = (placed == Placed::Captioned)
         .then(|| Reactive::of(move || TextFieldTokens::current().width(size)));
-    let field = shared::captioned(size, box_item(box_), label, caption_width, required)?;
-    let note = message
-        .says_anything()
-        .then(|| noted(size, message))
-        .transpose()?;
-    let count = counter
-        .then(|| counted(size, value, max_length))
-        .transpose()?;
-    if placed != Placed::Noted {
-        return Ok((field, line_focus));
-    }
+    let mark = match &field {
+        Some(field) if shared::is_captioned(&label) => Some(required_mark(size, field.clone())?),
+        _ => None,
+    };
+    let captioned = shared::captioned(size, box_item(box_), label, caption_width, mark)?;
+    let shown = match (counter, &field) {
+        (false, _) => captioned,
+        (true, Some(field)) => {
+            field.ends_line_with(Children::one(move || counted(size, value, max_length)));
+            captioned
+        }
+        (true, None) => counted_under(size, captioned, counted(size, value, max_length)?)?,
+    };
+    Ok(shown)
+}
+
+/// Whether a field is disabled now: while the [`field_group`](crate::field_group) it is in is.
+fn disabled_by(group: Option<FieldGroupContext>) -> impl Fn() -> bool + Clone + 'static {
+    move || group.as_ref().is_some_and(FieldGroupContext::disabled)
+}
+
+/// Has the editor `focus` read as the `field` around it says: described by its description and errors, invalid while it has any error, and required while it is.
+fn follows_field(focus: FocusId, field: &FieldContext) {
+    let (described, invalid, required) = (field.clone(), field.clone(), field.clone());
+    telar::focus::set_description(focus, telar::focus::DescriptionPart::Own, move || {
+        described.description()
+    });
+    telar::focus::set_invalid(focus, move || invalid.invalid());
+    telar::focus::set_required(focus, move || required.required());
+}
+
+/// The mark after the caption, drawn while the `field` around it is required and skipped by a reader, who hears that the field is required from the editor itself. It takes no room while the field is not required.
+fn required_mark(
+    size: ControlSize,
+    field: FieldContext,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let said = field.clone();
+    let mark = Text::declaring(
+        move || match said.required() {
+            true => shared::REQUIRED_MARK.to_string(),
+            false => String::new(),
+        },
+        LayoutStyle::new(),
+        move |t| {
+            shared::control_text(size, t, shared::CAPTION_RATIO).with_color(shared::error_ink())
+        },
+    )?
+    .a11y_hidden();
+    shared::displayed_while(mark.layout_node(), move || field.required());
+    Ok(box_item(mark))
+}
+
+/// `field` with `count` at the end of the line under it, in the column a call places at the field's width: where a field draws its count with no [`field`](crate::field) around it to draw it.
+fn counted_under(
+    size: ControlSize,
+    field: Box<dyn LayoutItem>,
+    count: Box<dyn LayoutItem>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let row = move || {
         LayoutStyle::row()
             .justify_content(JustifyContent::END)
             .align_items(AlignItems::START)
             .gap(shared::gap_md(size))
     };
-    let under = Container::new(row(), note.into_iter().chain(count).collect())?.styled_by(row);
+    let under = Container::new(row(), vec![count])?.styled_by(row);
     let column = move || {
-        placed.sized(
-            Placed::Noted,
-            size,
+        shared::preferred_width(
             LayoutStyle::column().gap(shared::gap_xs(size)),
+            TextFieldTokens::current().width(size),
         )
     };
     let column = Container::new(column(), children![field, under])?.styled_by(column);
-    Ok((box_item(column), line_focus))
+    Ok(box_item(column))
 }
 
-/// What a field says under its box about what it holds: what is wrong with it, or failing that the help that goes with it.
-#[derive(Clone)]
-struct Message {
-    error: Reactive<Option<String>>,
-    hint: Reactive<Option<String>>,
-}
-
-impl Message {
-    fn error_now(&self) -> Option<String> {
-        self.error.get()
-    }
-
-    /// What is said now: the error while there is one, the hint otherwise.
-    fn now(&self) -> Option<String> {
-        self.error_now().or_else(|| self.hint.get())
-    }
-
-    /// Whether the field can ever say anything under its box: a constant `None` for both never will, and takes no line at all.
-    fn says_anything(&self) -> bool {
-        let silent = |said: &Reactive<Option<String>>| matches!(said, Reactive::Const(None));
-        !(silent(&self.error) && silent(&self.hint))
-    }
-}
-
-/// The line under the box saying [`Message::now`], wrapping in the room the counter leaves it: a hint in a caption's quieter ink, an error in [`shared::error_ink`]. It takes no room while it says nothing.
-fn noted(size: ControlSize, message: Message) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (said, styled, shown) = (message.clone(), message.clone(), message);
-    let text = Text::declaring(
-        move || said.now().unwrap_or_default(),
-        LayoutStyle::new()
-            .flex_grow(1.0)
-            .flex_shrink(1.0)
-            .min_width(0.0),
-        move |t| match styled.error_now() {
-            Some(_) => {
-                shared::control_text(size, t, shared::CAPTION_RATIO).with_color(shared::error_ink())
-            }
-            None => shared::quiet(size, t, shared::CAPTION_RATIO),
-        },
-    )?;
-    shared::displayed_while(text.layout_node(), move || shown.now().is_some());
-    Ok(box_item(text))
-}
-
-/// `adornment` centered in a square an icon wide, so the inset [`adornment_insets`] gives is the one the eye sees however narrow its mark is.
-fn icon_square(
+/// What a slot built, centered in a square at least an icon wide, so the inset [`slot_insets`] gives is the one the eye sees however narrow a mark in it is.
+fn slot_square(
     size: ControlSize,
-    adornment: Box<dyn LayoutItem>,
+    items: Vec<Box<dyn LayoutItem>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let square = move || {
         LayoutStyle::row()
-            .width(shared::icon_size(size))
-            .height(shared::icon_size(size))
+            .min_width(shared::icon_size(size))
+            .min_height(shared::icon_size(size))
             .flex_shrink(0.0)
             .align_items(AlignItems::CENTER)
             .justify_content(JustifyContent::CENTER)
     };
-    let square = StyledContainer::new(square(), |_| RectStyle::default(), vec![adornment])?
-        .styled_by(square);
+    let square = StyledContainer::new(square(), |_| RectStyle::default(), items)?.styled_by(square);
     Ok(box_item(square))
 }
 
-/// How much further than the row's gap the trailing adornment, a control the pointer operates, stands from the line typed into: the line keeps every point of its own rect, so without it the control would be found across less than [`MIN_TARGET`](telar::MIN_TARGET) on that side.
+/// How much further than the row's gap what the trailing slot holds, which may be a control the pointer operates, stands from the line typed into: the line keeps every point of its own rect, so without it the control would be found across less than [`MIN_TARGET`](telar::MIN_TARGET) on that side.
 fn room_before_trailing(size: ControlSize) -> f32 {
     ((telar::MIN_TARGET - shared::icon_size(size)) / 2.0 - shared::gap_sm(size)).max(0.0)
 }
 
-/// An adornment stands as far from the frame's side as from its top and bottom, as an icon centered in a square at that end would.
-fn adornment_insets(
-    size: ControlSize,
-    framed: LayoutStyle,
-    leads: bool,
-    trails: bool,
-) -> LayoutStyle {
+/// What a slot holds stands as far from the frame's side as from its top and bottom, as an icon centered in a square at that end would.
+fn slot_insets(size: ControlSize, framed: LayoutStyle, leads: bool, trails: bool) -> LayoutStyle {
     let inset = ((shared::control_height(size) - shared::icon_size(size)) / 2.0).max(0.0);
     let framed = if leads {
         framed.padding_start(inset)
@@ -607,5 +602,5 @@ pub(crate) fn frame() -> RectStyle {
 mod tests;
 
 #[cfg(test)]
-#[path = "text_field.validity.test.rs"]
-mod validity_tests;
+#[path = "text_field.field.test.rs"]
+mod field_tests;

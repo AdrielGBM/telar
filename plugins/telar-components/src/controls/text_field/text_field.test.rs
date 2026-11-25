@@ -368,15 +368,12 @@ fn the_default_width_follows_the_size() {
     }
 }
 
-/// The fields a call can place, one for each box that can be the outermost: the frame alone, a caption's column around it, and a column holding a hint under it.
+/// The fields a call can place, one for each box that can be the outermost: the frame alone, a caption's column around it, and a column holding the count under it.
 fn every_outermost_box() -> [TextFieldProps; 3] {
     [
         TextFieldProps::props().build(),
         TextFieldProps::props().label("Name").build(),
-        TextFieldProps::props()
-            .label("Name")
-            .hint(Some("As on your passport.".to_string()))
-            .build(),
+        TextFieldProps::props().label("Name").counter(true).build(),
     ]
 }
 
@@ -716,4 +713,58 @@ fn a_paste_hook_is_told_the_field_s_text_and_where_the_paste_lands() {
             "a caret is an empty range, multiline: {multiline}"
         );
     }
+}
+
+/// What the slots hold stands inside the frame either side of the line typed into, and a control in the trailing one is read and pressed as itself.
+#[test]
+fn the_slots_stand_in_the_frame_either_side_of_the_line() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let pressed = signal(0);
+    let field = text_field(
+        TextFieldProps::props()
+            .label("Share link")
+            .leading(telar::Children::one(|| {
+                shared::glyph(
+                    shared::GlyphProps::props()
+                        .shape(shared::Mark::External)
+                        .build(),
+                )
+            }))
+            .trailing(telar::Children::one(move || {
+                crate::button(
+                    crate::ButtonProps::props()
+                        .label("Copy")
+                        .on_press(move || pressed.update(|count| *count += 1))
+                        .build(),
+                )
+            }))
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(field.layout_node(), 400.0, 200.0);
+    let mut tree = ComponentList::new(field);
+    let read = telar::inspect::snapshot(&tree.commands());
+    let at = |role: telar::Role| {
+        read.iter()
+            .find(|node| node.role == role)
+            .expect("the node is read")
+            .clone()
+    };
+    let (line, copy, frame) = (
+        at(telar::Role::TextInput),
+        at(telar::Role::Button),
+        frame_of(&tree),
+    );
+    assert_eq!(copy.name, "Copy");
+    assert!(
+        frame.x < line.rect.x,
+        "the leading slot stands before the line"
+    );
+    assert!(line.rect.x + line.rect.width <= copy.rect.x);
+    assert!(copy.rect.x + copy.rect.width <= frame.x + frame.width);
+    let (x, y) = telar::testing::center(copy.rect);
+    telar::testing::route(&mut tree, &press(x, y));
+    telar::testing::route(&mut tree, &telar::testing::release(x, y));
+    assert_eq!(pressed.get(), 1);
 }

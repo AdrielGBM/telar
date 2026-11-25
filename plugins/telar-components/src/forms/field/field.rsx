@@ -1,13 +1,15 @@
 [logic]
 use crate::forms::field::context::FieldContext;
 use crate::shared;
-use telar::ControlSize;
+use telar::{ControlSize, SizeDimension};
 
 /// One control with what is said about it: a description under it, and the errors saying why what it holds is wrong.
 ///
-/// The field never names its control: the control names itself, as a checkbox does with its `label`. It finds the field through a [`FieldContext`] as it builds, and is described by the field's description and each of its errors, announced invalid while there is any error and required while the field is, and drawn in the danger tone while invalid, each control in its own way: a checkbox draws its box's frame in it while off. A control takes no `invalid` of its own, so invalid always comes with the reasons the errors give.
+/// The field never names its control: the control names itself, as a checkbox does with its `label`. It finds the field through a [`FieldContext`] as it builds, and is described by the field's description and each of its errors, announced invalid while there is any error and required while the field is, and drawn in the danger tone while invalid, each control in its own way: a checkbox draws its box's frame in it while off, a text field its whole frame. A control takes no `invalid` of its own, so invalid always comes with the reasons the errors give.
 ///
-/// The description and the errors stand under the control, each error on a line of its own in the danger tone and announced as it appears, without taking focus. Under a control whose label sits beside it, as a checkbox's does, they line up with the label's words rather than with the box.
+/// The description and the errors stand under the control, each error on a line of its own in the danger tone and announced as it appears, without taking focus. Under a control whose label sits beside it, as a checkbox's does, they line up with the label's words rather than with the box. What a control keeps under it of its own, as a text field's count of what was typed, ends their first line, and they wrap in the room it leaves them.
+///
+/// A control that takes a width of its own, as a text field does, hands it to the field: the field is then the box its call places, at that width where what holds it leaves the room and never wider than what holds it, and the control is as wide as the field.
 pub struct Props {
     /// The control the field is about: one, which finds the field as it builds.
     #[props(default)]
@@ -18,7 +20,7 @@ pub struct Props {
     /// Each thing wrong with what the control holds now, one message to each: drawn under the description, a line each in the danger tone, and announced as it appears; said to a reader after the description, in order; and making the control invalid while there is any. One message is written as it is (`error:"Accept the license"`), and an `Option` of one is that message or none. Empty (the default) is a control with nothing wrong.
     #[props(into, default)]
     pub error: Reactive<Vec<String>>,
-    /// Whether the control must be filled in before what it belongs to is submitted: a reader is told so by the control.
+    /// Whether the control must be filled in before what it belongs to is submitted: a reader is told so by the control, and a control whose name is drawn marks it, as a checkbox does after its label and a text field after its caption.
     #[props(into, default)]
     pub required: Reactive<bool>,
     /// How large the texts under the control are drawn, and the space between them and it: the size of the control the field wraps.
@@ -34,13 +36,28 @@ let field = FieldContext::new(
 );
 
 [view]
-col
+col width:(field.preferred_width()) max_width:(field.preferred_width().map(|_| SizeDimension::Percent(1.0)))
+        min_width:(field.preferred_width().map(|_| 0.0))
     children props.children member_of:field
-    col pad_start:(field.label_start()) font_size:(size.text_scale() * shared::CAPTION_RATIO)em
-            color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
-        if let Some(description) = $props.description
-            text "{description}" margin_top:(shared::gap_xs(size))
-        // Always present, so a reader already follows it when an error arrives in it.
-        col role:status
-            for error in $props.error
-                text "{$error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())
+    // The texts stand in a row only beside what the control keeps at the line's end, so a field around any other control lays them out as one column.
+    if let Some(end) = field.line_end()
+        row pad_start:(field.label_start()) gap:(shared::gap_md(size)) align:start
+            col grow:1 shrink:1 min_width:0 font_size:(size.text_scale() * shared::CAPTION_RATIO)em
+                    color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
+                if let Some(description) = $props.description
+                    text "{description}" margin_top:(shared::gap_xs(size))
+                // Always present, so a reader already follows it when an error arrives in it.
+                col role:status
+                    for error in $props.error
+                        text "{$error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())
+            col shrink:0 margin_top:(shared::gap_xs(size))
+                children end
+    else
+        col pad_start:(field.label_start()) font_size:(size.text_scale() * shared::CAPTION_RATIO)em
+                color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
+            if let Some(description) = $props.description
+                text "{description}" margin_top:(shared::gap_xs(size))
+            // Always present, so a reader already follows it when an error arrives in it.
+            col role:status
+                for error in $props.error
+                    text "{$error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())

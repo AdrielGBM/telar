@@ -358,7 +358,13 @@ so a control announces it and draws itself in the danger tone in whatever way fi
 takes an `invalid` of its own; `required()` is announced the same way. A control whose label sits beside it on one
 line says where the label's words begin with `label_starts_at`, read as it changes and withdrawn when the control is
 cleaned up, so the field's description and error line up with those words rather than with the box; a control that
-says nothing has them under its start edge. A member of a group is disabled while the group is, as well as while it
+says nothing has them under its start edge. A control that takes a width of its own where what holds it leaves the
+room, as `text_field` does, hands it to the field with `prefers_width`: the field is then the box its call places, at
+that width, and the control takes the field's width, so the line under it ends where the control does. What a control
+keeps under it of its own, as `text_field`'s count of what was typed, goes to the field with `ends_line_with` as a
+`Children` recipe the field builds at the end of the line under the control; the description and errors grow in that
+line and wrap in the room it leaves them, so neither side is measured to place the other. Both are withdrawn when the
+control is cleaned up, as `label_starts_at` is. A member of a group is disabled while the group is, as well as while it
 is itself, and a group inside a member of a disabled group is disabled with it. The group's own description and
 error describe the group, which a reader enters hearing its name, and a required group says so first in that
 description rather than as a state, which only a control has; a member wrapped in a `field` is described by that

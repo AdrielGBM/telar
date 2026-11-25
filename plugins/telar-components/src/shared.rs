@@ -15,8 +15,8 @@ pub(crate) mod selection;
 pub(crate) mod type_ahead;
 
 use telar::{
-    Accessible, AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, Color, Container, Handler,
-    IconName, KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
+    AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, Color, Container, Handler, IconName,
+    KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
     RectStyle, StyledContainer, Text, TextStyle, box_item, children, focus::Role, style_follows,
     use_theme_tokens,
 };
@@ -387,7 +387,7 @@ pub(crate) fn is_captioned(label: &Reactive<String>) -> bool {
     !label.get().is_empty()
 }
 
-/// Stacks an optional small caption, at `size`, above `control`, or hands `control` back untouched when the label is empty. A `required` control has a mark drawn after its caption, which a reader skips: it hears "required" from the control itself. The counterpart of [`labeled_control`], which puts the label *beside* the control instead.
+/// Stacks an optional small caption, at `size`, above `control`, with `after` standing after it on its line at its height, or hands `control` back untouched when the label is empty. The counterpart of [`labeled_control`], which puts the label *beside* the control instead.
 ///
 /// `width` is the [`preferred_width`] of the column where the column is the item the control's call places, and `None` where it stands inside a box that is; `control` takes the column's width either way.
 pub(crate) fn captioned(
@@ -395,7 +395,7 @@ pub(crate) fn captioned(
     control: Box<dyn LayoutItem>,
     label: Reactive<String>,
     width: Option<Reactive<f32>>,
-    required: bool,
+    after: Option<Box<dyn LayoutItem>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     if !is_captioned(&label) {
         return Ok(box_item(control));
@@ -408,18 +408,12 @@ pub(crate) fn captioned(
     // The caption is a leaf, so its style is followed from the column that outlives it and owns the effect.
     let caption_node = caption.layout_node();
     let caption_line = move || caption_box(control_text_size(size, caption_node, CAPTION_RATIO));
-    let heading: Box<dyn LayoutItem> = match required {
-        false => box_item(caption),
-        true => {
-            let mark = Text::declaring(
-                || REQUIRED_MARK.to_string(),
-                LayoutStyle::new(),
-                move |t| control_text(size, t, CAPTION_RATIO).with_color(error_ink()),
-            )?
-            .a11y_hidden();
-            style_follows(mark.layout_node(), caption_line);
+    let heading: Box<dyn LayoutItem> = match after {
+        None => box_item(caption),
+        Some(after) => {
+            style_follows(after.layout_node(), caption_line);
             let row = move || LayoutStyle::row().gap(gap_xs(size));
-            box_item(Container::new(row(), children![caption, mark])?.styled_by(row))
+            box_item(Container::new(row(), children![caption, after])?.styled_by(row))
         }
     };
     let column = move || caption_column(size, width.as_ref().map(Reactive::get));
@@ -428,7 +422,7 @@ pub(crate) fn captioned(
     Ok(box_item(col))
 }
 
-/// What follows the caption of a control that must be filled in.
+/// What follows the drawn name of a control that must be filled in, and the legend of a group in which a choice must be made.
 pub(crate) const REQUIRED_MARK: &str = "*";
 
 /// The theme's error color taken toward the ink only as far as it must go to read at 4.5:1 on the surface: what a message saying something is wrong, and the frame and mark around what it is about, are drawn in.
@@ -519,7 +513,7 @@ fn drawn(icon: IconName, size: ControlSize) -> Result<Box<dyn LayoutItem>, Layou
 
 #[cfg(not(feature = "icons"))]
 fn drawn(icon: IconName, size: ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    use telar::{JustifyContent, TextWrap};
+    use telar::{Accessible, JustifyContent, TextWrap};
 
     let side = icon_size(size);
     let glyph = Text::declaring(

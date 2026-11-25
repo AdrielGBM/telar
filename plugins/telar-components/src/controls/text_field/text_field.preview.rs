@@ -1,11 +1,20 @@
 use super::sample::at_width;
 use telar::preview::{Layout, Matrix, PreviewEntry, by_role, preview};
-use telar::{Key, NamedKey, Reactive, Role};
+use telar::{Children, Key, NamedKey, Reactive, Role, Variant, signal};
 
 use crate::controls::text_field::text_field::{TextFieldProps, text_field};
+use crate::shared::{GlyphProps, Mark, glyph};
+use crate::{ButtonProps, FieldProps, button, field};
 use telar::ControlSize;
 
 const WRAPPED: &str = "Ring twice and leave the parcel with the neighbor at number twelve if nobody answers; the side gate is open until six.";
+const RECEIPT: &str = "Only used to send your receipt.";
+const ADDRESS_ERROR: &str = "Enter an address with an @.";
+const HISTORY: &str = "Shown beside this version in the history.";
+const LONG_NOTE: &str = "Moved the logo into the header and tightened its spacing";
+const NOTE_LIMIT: usize = 40;
+const NOTE_ERROR: &str = "Keep the note to 40 characters";
+const SHARE_LINK: &str = "files.example.com/logo";
 
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     vec![
@@ -51,16 +60,28 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.expect_no_text("Ada")?;
             canvas.expect_text("Ad")
         }),
-        preview!(text_field: TextFieldProps, "Required with a hint", |p| {
+        preview!(text_field: TextFieldProps, "Leading and trailing", |p| {
+            let copied = p.signal("copied", false);
             text_field(
                 TextFieldProps::props()
-                    .label(p.arg("label", "Email"))
-                    .placeholder(p.arg("placeholder", "name@example.com"))
-                    .hint(p.arg(
-                        "hint",
-                        Some("Only used to send your receipt.".to_string()),
-                    ))
-                    .required(p.arg("required", true))
+                    .label(p.arg("label", "Share link"))
+                    .value(signal(String::from(SHARE_LINK)))
+                    .leading(Children::one(|| {
+                        glyph(GlyphProps::props().shape(Mark::External).build())
+                    }))
+                    .trailing(Children::one(move || {
+                        button(
+                            ButtonProps::props()
+                                .label(Reactive::of(move || match copied.get() {
+                                    true => String::from("Copied"),
+                                    false => String::from("Copy"),
+                                }))
+                                .variant(Variant::Ghost)
+                                .size(ControlSize::Small)
+                                .on_press(move || copied.set(true))
+                                .build(),
+                        )
+                    }))
                     .build(),
             )
             .map(|field| at_width(field, p.arg("width", 300.0f32)))
@@ -69,22 +90,59 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
         .layout(Layout::Centered)
         .matrix(Matrix::Named("themes"))
         .play(|canvas| {
+            canvas.expect(by_role(Role::TextInput).named("Share link"))?;
+            canvas.click(by_role(Role::Button).named("Copy"))?;
+            canvas.expect(by_role(Role::Button).named("Copied"))?;
+            canvas.expect_text(SHARE_LINK)
+        }),
+        preview!(text_field: TextFieldProps, "Required with a description", |p| {
+            let (label, placeholder) = (
+                p.arg("label", "Email"),
+                p.arg("placeholder", "name@example.com"),
+            );
+            field(
+                FieldProps::props()
+                    .description(p.arg(
+                        "description",
+                        Some("Only used to send your receipt.".to_string()),
+                    ))
+                    .required(p.arg("required", true))
+                    .children(Children::one(move || {
+                        text_field(
+                            TextFieldProps::props()
+                                .label(label)
+                                .placeholder(placeholder)
+                                .build(),
+                        )
+                    }))
+                    .build(),
+            )
+            .map(|field| at_width(field, p.arg("width", 300.0f32)))
+        })
+        .title("Controls/Text field")
+        .layout(Layout::Centered)
+        .matrix(Matrix::Named("themes"))
+        .play(|canvas| {
+            let email = by_role(Role::TextInput).named("Email");
             canvas.expect_text("Only used to send your receipt.")?;
-            canvas.expect(by_role(Role::TextInput).named("Email"))
+            canvas.expect_described(email.clone(), "Only used to send your receipt.")?;
+            canvas.expect_required(email.clone(), true)?;
+            canvas.expect_invalid(email, false)
         }),
         preview!(text_field: TextFieldProps, "Error", |p| {
             let value = p.signal("value", "ada.example.com".to_string());
             let error = Reactive::of(move || match value.get() {
-                typed if typed.is_empty() || typed.contains('@') => None,
-                _ => Some("Enter an address with an @.".to_string()),
+                typed if typed.is_empty() || typed.contains('@') => Vec::new(),
+                _ => vec![ADDRESS_ERROR.to_string()],
             });
-            text_field(
-                TextFieldProps::props()
-                    .label("Email")
-                    .value(value)
-                    .hint(Some("Only used to send your receipt.".to_string()))
+            field(
+                FieldProps::props()
+                    .description(RECEIPT)
                     .error(error)
                     .required(true)
+                    .children(Children::one(move || {
+                        text_field(TextFieldProps::props().label("Email").value(value).build())
+                    }))
                     .build(),
             )
             .map(|field| at_width(field, p.arg("width", 300.0f32)))
@@ -93,13 +151,63 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
         .layout(Layout::Centered)
         .matrix(Matrix::Named("themes"))
         .play(|canvas| {
-            canvas.expect_text("Enter an address with an @.")?;
-            canvas.expect_no_text("Only used to send your receipt.")?;
-            canvas.type_text(by_role(Role::TextInput).named("Email"), "@")?;
-            canvas.expect_no_text("Enter an address with an @.")?;
-            canvas.expect_text("Only used to send your receipt.")?;
+            let email = by_role(Role::TextInput).named("Email");
+            canvas.expect_text(ADDRESS_ERROR)?;
+            canvas.expect_text(RECEIPT)?;
+            canvas.expect_invalid(email.clone(), true)?;
+            canvas
+                .expect_described(email.clone(), format!("{RECEIPT} {ADDRESS_ERROR}").as_str())?;
+            canvas.type_text(email.clone(), "@")?;
+            canvas.expect_no_text(ADDRESS_ERROR)?;
+            canvas.expect_invalid(email.clone(), false)?;
+            canvas.expect_described(email.clone(), RECEIPT)?;
             canvas.press(Key::Named(NamedKey::Backspace))?;
-            canvas.expect_text("Enter an address with an @.")
+            canvas.expect_text(ADDRESS_ERROR)?;
+            canvas.expect_invalid(email, true)
+        }),
+        preview!(text_field: TextFieldProps, "Counted in a field", |p| {
+            let value = p.signal("value", String::from(LONG_NOTE));
+            let error = Reactive::of(move || {
+                match value.with(|note| note.chars().count() > NOTE_LIMIT) {
+                    true => vec![NOTE_ERROR.to_string()],
+                    false => Vec::new(),
+                }
+            });
+            field(
+                FieldProps::props()
+                    .description(HISTORY)
+                    .error(error)
+                    .children(Children::one(move || {
+                        text_field(
+                            TextFieldProps::props()
+                                .label("Version note")
+                                .value(value)
+                                .counter(true)
+                                .max_length(NOTE_LIMIT)
+                                .build(),
+                        )
+                    }))
+                    .build(),
+            )
+            .map(|field| at_width(field, p.arg("width", 300.0f32)))
+        })
+        .title("Controls/Text field")
+        .layout(Layout::Centered)
+        .matrix(Matrix::Named("themes"))
+        .play(|canvas| {
+            let note = by_role(Role::TextInput).named("Version note");
+            canvas.expect_text(HISTORY)?;
+            canvas.expect_text(NOTE_ERROR)?;
+            canvas.expect_text("56 / 40")?;
+            canvas.expect_invalid(note.clone(), true)?;
+            canvas.type_text(note.clone(), "")?;
+            canvas.press(Key::Named(NamedKey::End))?;
+            for _ in NOTE_LIMIT..LONG_NOTE.chars().count() {
+                canvas.press(Key::Named(NamedKey::Backspace))?;
+            }
+            canvas.expect_text("40 / 40")?;
+            canvas.expect_no_text(NOTE_ERROR)?;
+            canvas.expect_invalid(note, false)
         }),
         preview!(text_field: TextFieldProps, "Multiline", |p| {
             text_field(

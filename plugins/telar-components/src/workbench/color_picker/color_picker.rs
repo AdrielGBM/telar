@@ -278,7 +278,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
         box_item(picker_box),
         label,
         Some(Reactive::of(width)),
-        false,
+        None,
     )
 }
 
