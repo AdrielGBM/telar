@@ -1345,8 +1345,8 @@ fn layered() -> Layered {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     let asked = telar::signal(None::<(MenuPlace, Labels)>);
-    let holder = crate::inputs::button::button::button(
-        crate::inputs::button::button::ButtonProps::props()
+    let holder = crate::controls::button::button::button(
+        crate::controls::button::button::ButtonProps::props()
             .label("Document")
             .on_press(|| {})
             .build(),

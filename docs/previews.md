@@ -22,7 +22,7 @@ compiles none of them, so a shipping binary carries no preview code.
 A `[previews]` section names the component's page in the workshop, and a `[preview]` section is one variant of it:
 
 ```rsx
-[previews "Forms/Checkbox" layout:centered matrix:themes]
+[previews "Controls/Checkbox" layout:centered matrix:themes]
 Use `toggle` for a setting that applies at once, a checkbox for one confirmed with a button.
 
 [preview "Default"]
@@ -91,7 +91,7 @@ telar::__previews! {
                         .build(),
                 )
             })
-            .title("Inputs/Button")
+            .title("Controls/Button")
             .layout(Layout::Centered),
             preview!(button: ButtonProps, "Counting presses", |p| {
                 let pressed = p.signal("pressed", 0u32);

@@ -1200,7 +1200,7 @@ fn text_rect(tree: &ComponentList, needle: &str) -> Rect {
 
 /// The switch's track: the one box drawn at the size a row's switch is.
 fn track_rect(tree: &ComponentList, size: ControlSize) -> Rect {
-    let size = crate::inputs::toggle::toggle::SwitchSize::row(size);
+    let size = crate::controls::toggle::toggle::SwitchSize::row(size);
     let (width, height) = (
         size.knob * 2.0 + size.inset * 2.0,
         size.knob + size.inset * 2.0,

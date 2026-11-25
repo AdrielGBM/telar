@@ -3,7 +3,7 @@ use telar::{
     Children, Container, Key, LayoutError, LayoutStyle, NamedKey, Role, RwSignal, children,
 };
 
-use crate::inputs::button::button::{ButtonProps, button};
+use crate::controls::button::button::{ButtonProps, button};
 use crate::layout::list::list::{ItemProps, item};
 use crate::overlays::menu::menu::{
     ContextMenuProps, MenuPlace, context_menu, focused_rect, is_context_menu_key, menu_layer,

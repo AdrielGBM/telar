@@ -34,7 +34,7 @@ impl<T: LayoutItem + 'static> IntoPreviewRoot for Result<T, LayoutError> {
 ///                     .build(),
 ///             )
 ///         })
-///         .title("Inputs/Button")
+///         .title("Controls/Button")
 ///         .layout(Layout::Centered),
 ///         preview!(button: ButtonProps, "Counting presses", |p| {
 ///             let pressed = p.signal("pressed", 0u32);

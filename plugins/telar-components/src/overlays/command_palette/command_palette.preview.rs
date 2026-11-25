@@ -2,7 +2,7 @@ use super::sample::Given;
 use telar::preview::{Layout, Matrix, PreviewEntry, by_role, preview};
 use telar::{Chord, Container, Key, LayoutError, NamedKey, Role, box_item};
 
-use crate::inputs::button::button::{ButtonProps, button};
+use crate::controls::button::button::{ButtonProps, button};
 use crate::overlays::command_palette::command_palette::{
     Command, CommandPaletteProps, command_palette,
 };

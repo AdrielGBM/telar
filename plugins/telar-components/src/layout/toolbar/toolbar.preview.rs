@@ -3,7 +3,7 @@ use std::time::Duration;
 use telar::preview::{Layout, Matrix, PreviewEntry, by_role, preview};
 use telar::{Children, Role, signal};
 
-use crate::inputs::button::button::{ButtonProps, button};
+use crate::controls::button::button::{ButtonProps, button};
 use crate::layout::toolbar::toolbar::{ToolbarProps, toolbar};
 
 fn tools() -> Children {

@@ -4,7 +4,7 @@ use telar::{
 };
 
 use super::*;
-use crate::inputs::select::select::{SelectProps, select};
+use crate::controls::select::select::{SelectProps, select};
 use crate::shared::{panel_pad, row_height};
 use crate::test_support::{drawn, fresh_layout_runtime};
 

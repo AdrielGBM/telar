@@ -3,7 +3,7 @@ use telar::preview::{Layout, Matrix, PreviewEntry, by_role, preview};
 use telar::{Children, Color, Container, LayoutError, Role, Side, box_item};
 
 use super::sample;
-use crate::inputs::button::button::{ButtonProps, button};
+use crate::controls::button::button::{ButtonProps, button};
 use crate::overlays::drawer::drawer::{DrawerProps, drawer};
 use telar::ControlSize;
 

@@ -2,7 +2,7 @@ use super::sample::Given;
 use telar::preview::{Layout, Matrix, PreviewEntry, by_role, preview};
 use telar::{Children, Color, Container, LayoutError, LayoutStyle, Role, Text, box_item};
 
-use crate::inputs::button::button::{ButtonProps, button};
+use crate::controls::button::button::{ButtonProps, button};
 use crate::overlays::modal::modal::{ModalProps, modal};
 use telar::ControlSize;
 

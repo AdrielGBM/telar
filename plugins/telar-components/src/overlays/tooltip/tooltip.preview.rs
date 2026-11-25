@@ -4,7 +4,7 @@ use super::sample::Given;
 use telar::preview::{Layout, Matrix, PreviewEntry, by_role, preview};
 use telar::{Children, Color, Role, Side};
 
-use crate::inputs::button::button::{ButtonProps, button};
+use crate::controls::button::button::{ButtonProps, button};
 use crate::overlays::tooltip::tooltip::{TooltipProps, tooltip};
 use telar::ControlSize;
 

@@ -24,10 +24,10 @@ telar::rsx_modules!();
 telar::library_previews!();
 
 #[cfg(test)]
-#[path = "inputs/button/button.test.rs"]
+#[path = "controls/button/button.test.rs"]
 mod button_test;
 #[cfg(test)]
-#[path = "inputs/checkbox/checkbox.test.rs"]
+#[path = "controls/checkbox/checkbox.test.rs"]
 mod checkbox_test;
 #[cfg(test)]
 #[path = "consistency.test.rs"]
@@ -36,10 +36,10 @@ mod consistency_test;
 #[path = "control_boundary.test.rs"]
 mod control_boundary_test;
 #[cfg(test)]
-#[path = "inputs/field_group/field_group.test.rs"]
+#[path = "forms/field_group/field_group.test.rs"]
 mod field_group_test;
 #[cfg(test)]
-#[path = "inputs/field/field.test.rs"]
+#[path = "forms/field/field.test.rs"]
 mod field_test;
 #[cfg(test)]
 #[path = "focus_ring.test.rs"]
@@ -81,6 +81,22 @@ pub use chrome::window_frame::window_edges::window_edges;
 pub use chrome::window_frame::window_frame::{
     MIN_FRAME_SIZE, SurfaceFrameStyle, WindowControls, WindowFrameProps, window_frame,
 };
+pub use controls::button::button::{ButtonProps, ButtonTokens, button};
+pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
+pub use controls::handle::handle::{HandleProps, HandleTokens, ToPoint, ToValue, handle};
+pub use controls::radio_group::radio_group::{RadioGroupProps, RadioTokens, radio_group};
+pub use controls::scrub_field::scrub_field::{
+    Format, Parse, ScrubFieldProps, ScrubFieldTokens, scrub_field,
+};
+pub use controls::search_field::search_field::{SearchFieldProps, search_field};
+pub use controls::select::select::{SelectProps, SelectTokens, select};
+pub use controls::slider::slider::{SliderProps, SliderTokens, slider};
+pub use controls::stepper::stepper::{StepperProps, StepperTokens, stepper};
+pub use controls::swatches::swatches::{SwatchesProps, SwatchesTokens, swatches};
+pub use controls::text_field::text_field::{
+    FieldKeyHandler, FieldPasteHandler, TextFieldProps, TextFieldTokens, text_field,
+};
+pub use controls::toggle::toggle::{ToggleProps, ToggleTokens, toggle};
 pub use display::data_table::data_table::{
     CellAlign, CellBuilder, Column, ColumnWidth, ColumnWidths, Comparator, DataTableProps,
     DataTableTokens, TableRow, TableSort, data_table,
@@ -90,26 +106,10 @@ pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
 pub use feedback::progress::progress::{ProgressProps, ProgressTokens, progress};
 pub use feedback::spinner::spinner::{SpinnerProps, spinner};
-pub use inputs::button::button::{ButtonProps, ButtonTokens, button};
-pub use inputs::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
-pub use inputs::field::context::FieldContext;
-pub use inputs::field::field::{FieldProps, field};
-pub use inputs::field_group::context::FieldGroupContext;
-pub use inputs::field_group::field_group::{FieldGroupProps, field_group};
-pub use inputs::handle::handle::{HandleProps, HandleTokens, ToPoint, ToValue, handle};
-pub use inputs::radio_group::radio_group::{RadioGroupProps, RadioTokens, radio_group};
-pub use inputs::scrub_field::scrub_field::{
-    Format, Parse, ScrubFieldProps, ScrubFieldTokens, scrub_field,
-};
-pub use inputs::search_field::search_field::{SearchFieldProps, search_field};
-pub use inputs::select::select::{SelectProps, SelectTokens, select};
-pub use inputs::slider::slider::{SliderProps, SliderTokens, slider};
-pub use inputs::stepper::stepper::{StepperProps, StepperTokens, stepper};
-pub use inputs::swatches::swatches::{SwatchesProps, SwatchesTokens, swatches};
-pub use inputs::text_field::text_field::{
-    FieldKeyHandler, FieldPasteHandler, TextFieldProps, TextFieldTokens, text_field,
-};
-pub use inputs::toggle::toggle::{ToggleProps, ToggleTokens, toggle};
+pub use forms::field::context::FieldContext;
+pub use forms::field::field::{FieldProps, field};
+pub use forms::field_group::context::FieldGroupContext;
+pub use forms::field_group::field_group::{FieldGroupProps, field_group};
 pub use layout::accordion::accordion::{AccordionProps, AccordionTokens, accordion};
 pub use layout::heading::heading::{HeadingProps, heading};
 pub use layout::joined::joined::{JoinedContext, JoinedPlace, JoinedSides};

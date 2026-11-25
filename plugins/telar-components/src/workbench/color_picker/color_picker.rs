@@ -12,8 +12,8 @@ use telar::{
     signal, step_factor,
 };
 
-use crate::inputs::swatches::swatches::{SwatchesProps, swatches};
-use crate::inputs::text_field::text_field::{TextFieldProps, text_field};
+use crate::controls::swatches::swatches::{SwatchesProps, swatches};
+use crate::controls::text_field::text_field::{TextFieldProps, text_field};
 use crate::shared;
 use crate::strings;
 use telar::ControlSize;

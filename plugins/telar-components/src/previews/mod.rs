@@ -14,7 +14,7 @@ mod context_menu;
 mod data_table;
 #[path = "../overlays/drawer/drawer.preview.rs"]
 mod drawer;
-#[path = "../inputs/handle/handle.preview.rs"]
+#[path = "../controls/handle/handle.preview.rs"]
 mod handle;
 #[path = "../display/image/image.preview.rs"]
 mod image;
@@ -28,7 +28,7 @@ mod marks;
 mod menu;
 #[path = "../overlays/modal/modal.preview.rs"]
 mod modal;
-#[path = "../inputs/radio_group/radio_group.preview.rs"]
+#[path = "../controls/radio_group/radio_group.preview.rs"]
 mod radio_group;
 #[path = "../layout/reorder_zones/reorder_zones.preview.rs"]
 mod reorder_zones;
@@ -37,29 +37,29 @@ mod reorderable;
 #[path = "../workbench/resizable/resizable.preview.rs"]
 mod resizable;
 mod sample;
-#[path = "../inputs/scrub_field/scrub_field.preview.rs"]
+#[path = "../controls/scrub_field/scrub_field.preview.rs"]
 mod scrub_field;
-#[path = "../inputs/search_field/search_field.preview.rs"]
+#[path = "../controls/search_field/search_field.preview.rs"]
 mod search_field;
 #[path = "../layout/section/section.preview.rs"]
 mod section;
-#[path = "../inputs/select/select.preview.rs"]
+#[path = "../controls/select/select.preview.rs"]
 mod select;
-#[path = "../inputs/slider/slider.preview.rs"]
+#[path = "../controls/slider/slider.preview.rs"]
 mod slider;
 #[path = "../workbench/split_pane/split_pane.preview.rs"]
 mod split_pane;
-#[path = "../inputs/stepper/stepper.preview.rs"]
+#[path = "../controls/stepper/stepper.preview.rs"]
 mod stepper;
-#[path = "../inputs/swatches/swatches.preview.rs"]
+#[path = "../controls/swatches/swatches.preview.rs"]
 mod swatches;
 #[path = "../navigation/tabs/tabs.preview.rs"]
 mod tabs;
-#[path = "../inputs/text_field/text_field.preview.rs"]
+#[path = "../controls/text_field/text_field.preview.rs"]
 mod text_field;
 #[path = "../overlays/toast/toast.preview.rs"]
 mod toast;
-#[path = "../inputs/toggle/toggle.preview.rs"]
+#[path = "../controls/toggle/toggle.preview.rs"]
 mod toggle;
 #[path = "../layout/toolbar/toolbar.preview.rs"]
 mod toolbar;

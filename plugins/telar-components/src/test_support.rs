@@ -326,7 +326,7 @@ pub(crate) fn keyboard(convention: telar::KeyboardConvention) {
 }
 
 /// A button in the look a toolbar's and a tag's action's are written in, ghost in the ink around it, waiting for the rest of its props.
-pub(crate) fn ghost_ink_button() -> crate::inputs::button::button::ButtonPropsStart {
+pub(crate) fn ghost_ink_button() -> crate::controls::button::button::ButtonPropsStart {
     crate::ButtonProps::props()
         .variant(telar::Variant::Ghost)
         .tone(telar::Tone::Ink)

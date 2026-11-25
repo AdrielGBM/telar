@@ -15,7 +15,7 @@ use telar::{
     memo, place_item, signal,
 };
 
-use crate::inputs::text_field::text_field::{TextFieldProps, text_field};
+use crate::controls::text_field::text_field::{TextFieldProps, text_field};
 use crate::layout::list::list::{ListTokens, row_paint, tinted};
 use crate::overlays::command_palette::fuzzy::fuzzy_match;
 use crate::shared;
