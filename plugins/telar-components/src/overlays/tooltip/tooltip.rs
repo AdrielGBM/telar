@@ -128,7 +128,7 @@ pub fn tooltip(props: TooltipProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     });
     for control in focus::controls_within(trigger_node) {
         let said = said.clone();
-        focus::set_description(control, move || said());
+        focus::set_description(control, focus::DescriptionPart::Wrapper, move || said());
     }
 
     let near = pointer.near;

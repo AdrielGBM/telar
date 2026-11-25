@@ -368,19 +368,42 @@ impl ViewGen<'_> {
     }
 }
 
-/// Whether this container lays its children out horizontally, resolved the way [`ViewGen::make_layout_style`] resolves the direction: its `axis:` wins, then the tag's own default.
-pub(super) fn container_is_row(tag: &str, attrs: &[Attr]) -> bool {
-    let from_direction = |value: &str| match value {
-        "row" => Some(true),
-        "col" | "column" | "row_reverse" => Some(false),
-        _ => None,
+/// Which way this container lays its children out, resolved the way [`ViewGen::make_layout_style`] resolves the direction: its `axis:` wins, then the tag's own default. An `axis:` written as an expression is read when the box is built.
+pub(super) fn container_axis(tag: &str, attrs: &[Attr]) -> HostAxis {
+    let Some(axis) = attrs.iter().find(|a| a.key == "axis") else {
+        return match tag {
+            "row" | "grid" => HostAxis::Row,
+            _ => HostAxis::Column,
+        };
     };
-    attrs
-        .iter()
-        .find(|a| a.key == "axis")
-        .and_then(|a| from_direction(a.value.text().trim()))
-        .unwrap_or(matches!(tag, "row" | "grid"))
+    match axis.value.text().trim() {
+        "row" => HostAxis::Row,
+        "col" | "column" | "row_reverse" => HostAxis::Column,
+        _ => HostAxis::Read,
+    }
 }
+
+/// Which way the container a node sits directly inside lays its children out, as a cell or a list built apart from it has to know to run the same way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum HostAxis {
+    Row,
+    Column,
+    /// Worked out when the box is built, from an `axis:` expression, which nothing built apart from the box can follow.
+    Read,
+}
+
+impl HostAxis {
+    /// The `LayoutStyle` call laying a cell or a list out the same way, or the build error saying why it cannot be.
+    pub(crate) fn call(self) -> Result<&'static str, &'static str> {
+        match self {
+            Self::Row => Ok("flex_row"),
+            Self::Column => Ok("flex_column"),
+            Self::Read => Err(READ_AXIS_CANNOT_HOST),
+        }
+    }
+}
+
+const READ_AXIS_CANNOT_HOST: &str = "a box whose `axis:` is worked out when it is built lays out only what it holds directly: a branch of several boxes or a list of rows inside it is built apart from it and cannot follow its axis, so wrap them in a `row` or a `col`";
 
 /// Whether `value` under `key` cannot change — a number, a percentage, a spelling from the key's own closed set, or arithmetic on constants (`WORKBENCH_GRID * 2.0`). Everything else names something, and a name can answer differently the next time it is asked.
 fn is_literal_value(tag: &str, key: &str, value: &str) -> bool {

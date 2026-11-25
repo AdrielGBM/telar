@@ -1,5 +1,5 @@
 use telar::testing::{hold, moved, named, press, release};
-use telar::{Component, LayoutItem, NamedKey, Orientation, Text, focus};
+use telar::{Axis, Component, LayoutItem, NamedKey, Text, focus};
 
 use super::*;
 
@@ -352,7 +352,7 @@ fn the_splitter_reports_its_value_and_orientation() {
         (value.now(), value.min(), value.max()),
         (200.0, 100.0, 400.0)
     );
-    assert_eq!(splitter.orientation, Some(Orientation::Vertical));
+    assert_eq!(splitter.orientation, Some(Axis::Vertical));
     drop(split);
 }
 
@@ -365,7 +365,7 @@ fn a_stacked_splitter_is_a_horizontal_bar() {
     );
     let exposed = focus::exposed();
     let splitter = exposed.iter().find(|e| e.role == Role::Splitter).unwrap();
-    assert_eq!(splitter.orientation, Some(Orientation::Horizontal));
+    assert_eq!(splitter.orientation, Some(Axis::Horizontal));
 }
 
 /// What a reader calls the splitter of a split built from `props`.

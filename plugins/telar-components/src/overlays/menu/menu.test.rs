@@ -296,9 +296,7 @@ fn the_keyboard_steps_over_what_it_cannot_commit() {
         };
         items.push(row("Rename", false)?);
         items.push(row("Duplicate", true)?);
-        items.push(crate::layout::list::list::separator(
-            crate::layout::list::list::SeparatorProps::props().build(),
-        )?);
+        items.push(crate::separator(crate::SeparatorProps::props().build())?);
         items.push(crate::layout::list::list::group(
             crate::layout::list::list::GroupProps::props()
                 .label("Danger")
@@ -1238,9 +1236,7 @@ fn a_row_comes_and_goes_with_what_it_acts_on_while_the_menu_is_open() {
         Ok(vec![
             row("Rename", None)?,
             placed(
-                crate::layout::list::list::separator(
-                    crate::layout::list::list::SeparatorProps::props().build(),
-                )?,
+                crate::separator(crate::SeparatorProps::props().build())?,
                 Some(shown),
             ),
             row("Restore", Some(shown))?,

@@ -69,7 +69,7 @@ element group
                   end
                 end
               end
-              element group
+              element separator
                 rect 0,74 174x1 fill=#3d4252ff
               end
               element menuitemcheckbox

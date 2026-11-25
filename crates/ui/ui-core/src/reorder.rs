@@ -5,31 +5,7 @@
 //! The two rules here are the two that get written differently every time. A slot is decided by an item's **center**, not by its edges, so passing the midpoint of a neighbor is what moves the gap rather than reaching its far edge. And a target slot counts positions in the list *before* the move, so moving an item rightwards has to account for the hole it leaves behind — the off-by-one that makes "drag one to the end" land one short.
 
 use geometry_core::Rect;
-
-/// Which way a strip runs. Not [`i18n_core::Direction`], which is text direction (LTR/RTL) and answers a different question.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Axis {
-    Horizontal,
-    Vertical,
-}
-
-impl Axis {
-    /// The coordinate of `point` along this axis.
-    pub fn of(self, point: (f32, f32)) -> f32 {
-        match self {
-            Axis::Horizontal => point.0,
-            Axis::Vertical => point.1,
-        }
-    }
-
-    /// The center of `rect` along this axis.
-    pub fn center(self, rect: &Rect) -> f32 {
-        match self {
-            Axis::Horizontal => rect.x + rect.width / 2.0,
-            Axis::Vertical => rect.y + rect.height / 2.0,
-        }
-    }
-}
+use layout_core::Axis;
 
 /// The slot a pointer at `point` names, given the items' laid-out `rects` in display order: the number of items whose center it has passed.
 ///

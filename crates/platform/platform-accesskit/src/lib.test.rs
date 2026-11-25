@@ -504,6 +504,39 @@ fn a_radio_group_is_published_around_its_radios() {
     assert_eq!(update.nodes[1].1.role(), AkRole::RadioButton);
 }
 
+#[test]
+fn a_rule_is_published_as_a_separator_with_its_orientation_and_no_actions() {
+    let rule = AccessNode {
+        orientation: Some(Axis::Vertical),
+        ..node(None, Role::Separator, "")
+    };
+    let update = tree_update(&[rule], window("Inspector"), None);
+    let rule = &update.nodes[0].1;
+    assert_eq!(rule.role(), AkRole::Splitter);
+    assert_eq!(rule.orientation(), Some(accesskit::Orientation::Vertical));
+    assert!(!rule.supports_action(Action::Click));
+}
+
+#[test]
+fn a_field_group_is_published_as_a_group_around_its_controls_with_what_describes_it() {
+    let group = AccessNode {
+        description: Some(String::from("Choose at least one")),
+        invalid: true,
+        ..node(None, Role::FieldGroup, "Export")
+    };
+    let checkbox = AccessNode {
+        parent: Some(0),
+        ..node(Some(5), Role::CheckBox, "Logo")
+    };
+    let update = tree_update(&[group, checkbox], window("Export"), None);
+    let group = &update.nodes[0].1;
+    assert_eq!(group.role(), AkRole::Group);
+    assert_eq!(group.label(), Some("Export"));
+    assert_eq!(group.description(), Some("Choose at least one"));
+    assert_eq!(group.invalid(), Some(Invalid::True));
+    assert_eq!(group.children(), [control_id(own(5))]);
+}
+
 mod from_a_screen {
     use std::cell::Cell;
     use std::rc::Rc;
@@ -1071,7 +1104,7 @@ fn a_splitter_publishes_its_value_and_its_orientation() {
             platform_core::NumericValue::new(180.0..=400.0, 240.0)
                 .expect("a reading within its range"),
         )),
-        orientation: Some(Orientation::Vertical),
+        orientation: Some(Axis::Vertical),
         ..node(Some(1), Role::Splitter, "Sidebar")
     };
     let published = tree_update(&[splitter], window("Splitter"), None).nodes[0]
@@ -1087,7 +1120,7 @@ fn a_splitter_publishes_its_value_and_its_orientation() {
     );
 
     let bar = AccessNode {
-        orientation: Some(Orientation::Horizontal),
+        orientation: Some(Axis::Horizontal),
         ..node(Some(2), Role::Splitter, "Panels")
     };
     let published = tree_update(&[bar], window("Splitter"), None).nodes[0]

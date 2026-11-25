@@ -273,6 +273,17 @@ pub fn popup_offset(size: ControlSize) -> f32 {
 }
 
 /// A caption's share of the text it labels.
+/// How large a heading of `level` is drawn, as a share of the text around it: the outline's steps, which a `heading` takes and a title that is no heading, such as a group's legend, borrows.
+pub(crate) fn heading_scale(level: telar::HeadingLevel) -> f32 {
+    match level {
+        telar::HeadingLevel::One => 2.0,
+        telar::HeadingLevel::Two => 1.5,
+        telar::HeadingLevel::Three => 1.25,
+        telar::HeadingLevel::Four => 1.0,
+        telar::HeadingLevel::Five => 0.875,
+        telar::HeadingLevel::Six => 0.75,
+    }
+}
 pub(crate) const CAPTION_RATIO: f32 = 0.85;
 /// What is left of a line's ink once it is only supporting the line above it: the least that still reads at 4.5:1 on the tinted rows and key caps the catalog paints behind such a line.
 pub(crate) const QUIET_ALPHA: f32 = 0.7;
@@ -418,7 +429,7 @@ pub(crate) fn captioned(
 }
 
 /// What follows the caption of a control that must be filled in.
-const REQUIRED_MARK: &str = "*";
+pub(crate) const REQUIRED_MARK: &str = "*";
 
 /// The theme's error color taken toward the ink only as far as it must go to read at 4.5:1 on the surface: what a message saying something is wrong, and the frame and mark around what it is about, are drawn in.
 pub(crate) fn error_ink() -> Color {

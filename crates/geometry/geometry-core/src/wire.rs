@@ -1,10 +1,10 @@
 //! The byte spelling of the geometry that crosses between a host and a guest.
 
 use wire_core::{
-    Reader, Shaped, Wire, WireError, Writer, fold, fold_shape, shape_named, wire_struct,
+    Reader, Shaped, Wire, WireError, Writer, fold, fold_shape, shape_named, wire_enum, wire_struct,
 };
 
-use crate::{BorderRadius, Color, Insets, LayoutGrid, Point, Rect, Size, Transform};
+use crate::{Axis, BorderRadius, Color, Insets, LayoutGrid, Point, Rect, Size, Transform};
 
 wire_struct!(Point { x, y });
 wire_struct!(Size { width, height });
@@ -28,6 +28,10 @@ wire_struct!(Insets {
     left
 });
 wire_struct!(Transform { a, b, c, d, e, f });
+wire_enum!(Axis {
+    Horizontal = 0,
+    Vertical = 1
+});
 
 impl Shaped for LayoutGrid {
     const SHAPE: u64 = {

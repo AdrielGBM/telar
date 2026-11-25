@@ -6,6 +6,7 @@ use std::sync::Arc;
 use wire_core::{Wire, decode, encode};
 
 use super::*;
+use crate::Axis;
 
 fn round_trip<T: Wire + PartialEq + Debug>(value: T) {
     assert_eq!(decode::<T>(&encode(&value)), Ok(value));
@@ -47,7 +48,7 @@ fn link_round_trip(link: Option<Destination>) -> Option<Destination> {
 #[test]
 fn every_role_tag_reads_back_as_a_role_of_its_own() {
     let mut roles = HashSet::new();
-    for tag in 0..=50u8 {
+    for tag in 0..=52u8 {
         let bytes = match tag {
             10 => vec![tag, 2],
             17 => vec![tag, 0, 0],
@@ -57,20 +58,20 @@ fn every_role_tag_reads_back_as_a_role_of_its_own() {
         round_trip(role.clone());
         roles.insert(role);
     }
-    assert_eq!(roles.len(), 51);
+    assert_eq!(roles.len(), 53);
     assert_eq!(
-        decode::<Role>(&[51]),
+        decode::<Role>(&[53]),
         Err(WireError::Tag {
             of: "Role",
-            tag: 51
+            tag: 53
         })
     );
 }
 
 #[test]
 fn every_reading_value_round_trips() {
-    round_trip(Orientation::Horizontal);
-    round_trip(Orientation::Vertical);
+    round_trip(Axis::Horizontal);
+    round_trip(Axis::Vertical);
     round_trip(SortDirection::Ascending);
     round_trip(SortDirection::Descending);
     round_trip(HasPopup::Menu);
@@ -201,7 +202,7 @@ fn every_field_set() -> Semantics {
             reading: NumericValue::new(0.0..=2.0, 1.0).expect("a reading within its range"),
             text: Some(Arc::from("Half")),
         }),
-        orientation: Some(Orientation::Vertical),
+        orientation: Some(Axis::Vertical),
         expanded: Some(true),
         position: Some(SetPosition {
             level: NonZeroU32::MIN,
@@ -297,10 +298,12 @@ fn the_bytes_of_every_semantic_value_are_pinned_to_the_wire_version() {
         Role::KeyboardInput,
         Role::Alert,
         Role::RadioGroup,
+        Role::FieldGroup,
+        Role::Separator,
     ];
     let mut bytes: Vec<u8> = roles.iter().flat_map(encode).collect();
     bytes.extend(encode(&Role::Heading(HeadingLevel::Six)));
-    for value in [Orientation::Horizontal, Orientation::Vertical] {
+    for value in [Axis::Horizontal, Axis::Vertical] {
         bytes.extend(encode(&value));
     }
     for value in [SortDirection::Ascending, SortDirection::Descending] {

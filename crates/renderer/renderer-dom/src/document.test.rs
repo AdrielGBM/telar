@@ -714,7 +714,7 @@ fn a_splitter_writes_its_value_and_its_orientation() {
             platform_core::NumericValue::new(180.0..=400.0, 240.0)
                 .expect("a reading within its range"),
         )),
-        orientation: Some(platform_core::Orientation::Vertical),
+        orientation: Some(platform_core::Axis::Vertical),
         ..Semantics::of(Role::Splitter)
     };
     let frame = describe_frame(
@@ -2509,5 +2509,62 @@ fn a_blur_over_an_area_other_than_the_box_is_a_piece_over_that_area() {
         piece.style.contains("backdrop-filter:blur(10px);"),
         "{}",
         piece.style
+    );
+}
+
+/// A set of controls under one name is a `group` named by its label, which keeps the words it draws, such as its legend's, and is described and invalid as it says, whatever it holds.
+#[test]
+fn a_field_group_is_a_named_group_that_says_what_describes_it() {
+    let group = Semantics {
+        label: Some("Show on canvas".into()),
+        description: Some("Drawn over the canvas".into()),
+        invalid: true,
+        ..Semantics::of(Role::FieldGroup)
+    };
+    let frame = describe_frame(
+        &[
+            open(1, group),
+            text("Show on canvas"),
+            open(2, Semantics::of(Role::CheckBox)),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let group = only_box(&frame);
+    assert_eq!(attribute(group, "role").as_deref(), Some("group"));
+    assert_eq!(
+        attribute(group, "aria-label").as_deref(),
+        Some("Show on canvas")
+    );
+    assert_eq!(
+        attribute(group, "aria-description").as_deref(),
+        Some("Drawn over the canvas")
+    );
+    assert_eq!(attribute(group, "aria-invalid").as_deref(), Some("true"));
+    assert_eq!(attribute(group, "aria-required"), None);
+    assert_eq!(group.spoken, None);
+}
+
+/// A rule is a `separator` to a document, saying which way it runs.
+#[test]
+fn a_rule_is_a_separator_that_says_which_way_it_runs() {
+    let rule = Semantics {
+        orientation: Some(platform_core::Axis::Vertical),
+        ..Semantics::of(Role::Separator)
+    };
+    let frame = describe_frame(
+        &[open(1, rule), DrawCommand::PopElement],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let rule = only_box(&frame);
+    assert_eq!(attribute(rule, "role").as_deref(), Some("separator"));
+    assert_eq!(
+        attribute(rule, "aria-orientation").as_deref(),
+        Some("vertical")
     );
 }

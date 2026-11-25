@@ -280,7 +280,9 @@ pub(crate) fn adorned_field(
     }
     {
         let message = message.clone();
-        telar::focus::set_description(line_focus, move || message.now());
+        telar::focus::set_description(line_focus, telar::focus::DescriptionPart::Own, move || {
+            message.now()
+        });
     }
     if required {
         telar::focus::set_required(line_focus, || true);

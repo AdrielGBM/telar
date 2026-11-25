@@ -1,0 +1,31 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element button
+            element group
+              matrix 1,0,0,1,298,284
+                text 0,8 62.34x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+              end
+            end
+          end
+          element separator
+            rect 378,284 1x32 fill=#3d4252ff
+          end
+          element button
+            rect 385,284 129x32 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+            rect 387,286 125x28 border=1 border-color=#1c1f29ff radius=8
+            element group
+              matrix 1,0,0,1,397,284
+                text 0,8 105x16.8 "Group selection" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

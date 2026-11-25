@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use geometry_core::{Point, Rect, Transform};
 use semantics_core::{
-    ConsumedKeys, Destination, HasPopup, Link, Location, Modal, NumericValue, Orientation,
-    SetPosition, SortDirection, Toggle, Uri, Value,
+    Axis, ConsumedKeys, Destination, HasPopup, Link, Location, Modal, NumericValue, SetPosition,
+    SortDirection, Toggle, Uri, Value,
 };
 
 use super::*;
@@ -148,7 +148,7 @@ fn semantics() -> Semantics {
             reading: NumericValue::new(-1.0..=2.5, 0.3).expect("a reading within its range"),
             text: Some("a third".into()),
         }),
-        orientation: Some(Orientation::Vertical),
+        orientation: Some(Axis::Vertical),
         expanded: Some(true),
         position: Some(SetPosition {
             level: NonZeroU32::new(2).unwrap(),

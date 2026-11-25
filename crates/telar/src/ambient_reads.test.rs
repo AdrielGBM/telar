@@ -49,7 +49,8 @@ fn a_reading_of_an_ambient_value_follows_it_through_a_plain_function() {
         crate::use_direction() == Direction::Rtl
     }
     let direction = Reactive::follow(mirrored);
-    let locale = Reactive::follow(|| crate::use_locale().map(|tag| tag.to_string()));
+    let locale: Reactive<Option<String>> =
+        Reactive::follow(|| crate::use_locale().map(|tag| tag.to_string()));
     let width = Reactive::follow(crate::use_surface_width);
     let reduced = Reactive::follow(crate::use_reduced_motion);
 

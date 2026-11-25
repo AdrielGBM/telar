@@ -128,24 +128,6 @@ impl Value {
     }
 }
 
-/// The axis a control runs along, as ARIA's `aria-orientation` says it.
-///
-/// For a splitter this is the axis of the *bar itself*: a vertical bar sits between two panes side by side and is dragged left and right.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum Orientation {
-    Horizontal,
-    Vertical,
-}
-
-impl Orientation {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Horizontal => "horizontal",
-            Self::Vertical => "vertical",
-        }
-    }
-}
-
 /// Which way a column sorts the rows of a grid, as ARIA's `aria-sort` says it: said only by the header of the column the rows are sorted by.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum SortDirection {

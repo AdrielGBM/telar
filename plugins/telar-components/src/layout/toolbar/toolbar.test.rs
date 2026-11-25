@@ -109,7 +109,7 @@ fn the_toolbar_is_exposed_once_with_its_axis() {
         .filter(|exposed| exposed.role == Role::Toolbar)
         .collect();
     assert_eq!(toolbars.len(), 1);
-    assert_eq!(toolbars[0].orientation, Some(Orientation::Horizontal));
+    assert_eq!(toolbars[0].orientation, Some(Axis::Horizontal));
 }
 
 #[test]
@@ -257,7 +257,7 @@ fn a_vertical_toolbar_keeps_up_and_down_whatever_the_direction() {
     let item = toolbar(
         ToolbarProps::props()
             .label("Tools")
-            .vertical(true)
+            .orientation(telar::Axis::Vertical)
             .children(children)
             .build(),
     )

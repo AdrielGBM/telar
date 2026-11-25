@@ -6,8 +6,8 @@ use crate::transform_origin::{TransformOrigin, box_transform_about};
 use geometry_core::{BorderRadius, Insets, Rect, Transform};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{
-    ConsumedKeys, Cursor, Destination, DragOutcome, DroppedData, Event, IntoDestination, Key,
-    NamedKey, Orientation, OutgoingDrag, PointerButton, PointerSource, Toggle, Value,
+    Axis, ConsumedKeys, Cursor, Destination, DragOutcome, DroppedData, Event, IntoDestination, Key,
+    NamedKey, OutgoingDrag, PointerButton, PointerSource, Toggle, Value,
 };
 use reactive_core::{IntoReading, Reactive, RwSignal, effect, signal};
 use renderer_core::{BackdropBlur, BlendMode, Border, Declared, RectStyle};
@@ -323,6 +323,30 @@ pub struct StyledContainer {
     position: Option<Rc<dyn Fn() -> focus::SetPosition>>,
     // What a box that is no control shows, such as how far a bar has filled; a control keeps it in the focus order.
     value: Option<Rc<dyn Fn() -> Option<Value>>>,
+    help: BoxHelp,
+    // The axis a box that is no control runs along, such as a rule; a control keeps it in the focus order.
+    orientation: Option<Axis>,
+}
+
+/// What a box that is no control says after its name, such as a group of controls described by its help and its error, and whether what it holds fails its checks; a control keeps it in the focus order.
+#[derive(Default)]
+struct BoxHelp {
+    description: Option<Rc<dyn Fn() -> Option<String>>>,
+    invalid: Option<Rc<dyn Fn() -> bool>>,
+}
+
+impl BoxHelp {
+    fn said_on(&self, semantics: renderer_core::Semantics) -> renderer_core::Semantics {
+        renderer_core::Semantics {
+            description: self
+                .description
+                .as_ref()
+                .and_then(|read| read())
+                .map(Into::into),
+            invalid: self.invalid.as_ref().is_some_and(|read| read()),
+            ..semantics
+        }
+    }
 }
 
 impl StyledContainer {
@@ -376,6 +400,8 @@ impl StyledContainer {
             current: None,
             position: None,
             value: None,
+            help: BoxHelp::default(),
+            orientation: None,
         }
     }
 
@@ -409,7 +435,11 @@ impl StyledContainer {
         // Read inside `view()`, so what a reader is told and what is drawn are the same frame.
         match self.focusable.id {
             Some(id) => focus::describe(id, &mut semantics, self.declared_keys()),
-            None => semantics.disabled = focus::disabled_at(self.node),
+            None => {
+                semantics.disabled = focus::disabled_at(self.node);
+                semantics.orientation = self.orientation;
+                semantics = self.help.said_on(semantics);
+            }
         }
         semantics.position = semantics
             .position
@@ -910,23 +940,27 @@ impl StyledContainer {
         self
     }
 
-    /// Declares what a reader says after this control's name, role and state, as help rather than identity, and how to read it: the hint under a field, the message saying why what it holds is wrong. `None` says nothing; `Some` is said as it reads, empty or not. See [`focus::set_description`].
-    pub fn described(self, read: impl Fn() -> Option<String> + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_description(id, read);
+    /// Declares what a reader says after this box's name, role and state, as help rather than identity, and how to read it: the hint under a field, the message saying why what it holds is wrong. `None` says nothing; `Some` is said as it reads, empty or not.
+    ///
+    /// Any box may say it, as [`valued`](Self::valued) says a value: a control through the focus order, as its own part ([`focus::DescriptionPart::Own`]) beside what a tooltip around it says, so declare it once the box is a control; a box that is none, such as a group of controls, on the box itself.
+    pub fn described(mut self, read: impl Fn() -> Option<String> + 'static) -> Self {
+        match self.focusable.id {
+            Some(id) => focus::set_description(id, focus::DescriptionPart::Own, read),
+            None => self.help.description = Some(Rc::new(read)),
         }
         self
     }
 
-    /// Declares how to read whether what this field holds fails its checks. See [`focus::set_invalid`].
-    pub fn invalid(self, read: impl Fn() -> bool + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_invalid(id, read);
+    /// Declares how to read whether what this box holds fails its checks: a field, or a group of controls whose choice does. Said by a control or any other box, as [`described`](Self::described) is. See [`focus::set_invalid`].
+    pub fn invalid(mut self, read: impl Fn() -> bool + 'static) -> Self {
+        match self.focusable.id {
+            Some(id) => focus::set_invalid(id, read),
+            None => self.help.invalid = Some(Rc::new(read)),
         }
         self
     }
 
-    /// Declares how to read whether this field must be filled in. See [`focus::set_required`].
+    /// Declares how to read whether this control must be filled in before what it belongs to can be submitted. Only a control says it, as only a control is filled in: a box that is none, such as a group one of whose controls must be chosen, says so in its description. See [`focus::set_required`].
     pub fn required(self, read: impl Fn() -> bool + 'static) -> Self {
         if let Some(id) = self.focusable.id {
             focus::set_required(id, read);
@@ -966,10 +1000,11 @@ impl StyledContainer {
         self
     }
 
-    /// Declares the axis this control runs along, so a reader hears a splitter's direction. Meaningful for [`Role::Splitter`](renderer_core::Role::Splitter) and the other roles with an axis.
-    pub fn oriented(self, orientation: Orientation) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_orientation(id, orientation);
+    /// Declares the axis this box runs along, so a reader hears a splitter's direction or a separator's. Meaningful for [`Role::Splitter`](renderer_core::Role::Splitter), [`Role::Separator`](renderer_core::Role::Separator) and the other roles with an axis. A control keeps it in the focus order, so declare it once the box is a control; a box that is none keeps it itself.
+    pub fn oriented(mut self, orientation: Axis) -> Self {
+        match self.focusable.id {
+            Some(id) => focus::set_orientation(id, orientation),
+            None => self.orientation = Some(orientation),
         }
         self
     }
@@ -1557,10 +1592,13 @@ impl StyledContainer {
             _ => crate::element::for_stated_target(
                 self.node,
                 crate::element::role_of(self.role.as_ref(), self.press.activates()),
-                |semantics| renderer_core::Semantics {
-                    position: self.position.as_ref().map(|read| read()),
-                    value: self.value.as_ref().and_then(|read| read()),
-                    ..semantics
+                |semantics| {
+                    self.help.said_on(renderer_core::Semantics {
+                        position: self.position.as_ref().map(|read| read()),
+                        value: self.value.as_ref().and_then(|read| read()),
+                        orientation: self.orientation,
+                        ..semantics
+                    })
                 },
                 || self.element(painted),
             ),

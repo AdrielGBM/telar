@@ -161,6 +161,7 @@ pub use keyboard::{
     observe as observe_keyboard, reset as reset_keyboard, shortcut_key,
 };
 pub use keynav::{KeyNav, KeyNavMove, key_nav_apply, key_nav_apply_grid};
+pub use layout_core::Axis;
 pub use layout_item::{
     Clip, ClipAxis, ClipPointer, ClipRadius, ClippedItem, IntoClip, LayoutItem, box_item,
 };
@@ -188,7 +189,7 @@ pub use pointer::{
 pub use presence::{Presence, Transition, exits_in_flight};
 pub use reactive_list::ReactiveList;
 pub use rect::Rectangle;
-pub use reorder::{Axis, apply_move, insertion_index};
+pub use reorder::{apply_move, insertion_index};
 pub use roving::{RovingAxis, RovingGroup};
 pub use scroll_area::{LayoutScrollArea, ScrollViewport, ScrollbarStyle};
 pub use scroll_page::ScrollPage;

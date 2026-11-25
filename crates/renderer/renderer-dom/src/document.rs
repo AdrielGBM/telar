@@ -15,8 +15,8 @@ use std::sync::Arc;
 use geometry_core::{Insets, Rect, Transform};
 use platform_core::consumed_keys::{CONSUMED_KEYS_ATTRIBUTE, FOCUS_BOX_ATTRIBUTE};
 use platform_core::{
-    AccessId, AccessNode, Destination, HasPopup, HeadingLevel, NumericValue, Orientation,
-    Positioning, SetPosition, SortDirection,
+    AccessId, AccessNode, Axis, Destination, HasPopup, HeadingLevel, NumericValue, Positioning,
+    SetPosition, SortDirection,
 };
 use renderer_core::{
     BlendMode, Color, CurrentKind, DrawCommand, Editing, Element, ElementId, Focusable,
@@ -242,7 +242,7 @@ pub(crate) struct Described {
     pub value: Option<NumericValue>,
     /// The words a reader says for the value, on a role that carries a range.
     pub value_text: Option<String>,
-    pub orientation: Option<Orientation>,
+    pub orientation: Option<Axis>,
     /// Whether a tree row with rows under it shows them, beside the selection its `toggled` carries.
     pub expanded: Option<bool>,
     /// What the box opens, beside whether it is open now.
@@ -2064,6 +2064,10 @@ fn aria_current(current: CurrentKind) -> &'static str {
 pub(crate) fn aria_role(role: &Role) -> Option<&'static str> {
     match role {
         Role::Group => None,
+        // `fieldgroup` is no ARIA role: a set of controls under one name is what ARIA calls a `group`.
+        Role::FieldGroup => Some("group"),
+        // A splitter is the separator a person moves: ARIA has one role for both, focusable and carrying a value when it is moved.
+        Role::Splitter => Some("separator"),
         // A picture with a name; without one it is hidden instead, which `describe` decides.
         Role::Drawing => Some("img"),
         // A scroll area is a region a reader can be told about, but `scrollarea` is not an ARIA role and a browser would ignore it.

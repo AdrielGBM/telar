@@ -1,7 +1,8 @@
 use telar::preview::{Layout, Matrix, PreviewEntry, by_text, preview};
 use telar::{Container, LayoutError, LayoutStyle};
 
-use crate::layout::list::list::{GroupProps, ItemProps, SeparatorProps, group, item, separator};
+use crate::layout::list::list::{GroupProps, ItemProps, group, item};
+use crate::{SeparatorProps, separator};
 use telar::ControlSize;
 
 pub(crate) fn previews() -> Vec<PreviewEntry> {

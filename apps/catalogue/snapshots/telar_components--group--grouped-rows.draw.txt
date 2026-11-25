@@ -40,7 +40,7 @@ element group
               end
             end
           end
-          element group
+          element separator
             rect 16,108 240x1 fill=#dbdeedff
           end
           element group

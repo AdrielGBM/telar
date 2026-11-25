@@ -8,13 +8,13 @@ use wire_core::{Wire, WireError, decode, encode};
 
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
-    ActionSupport, ColorScheme, Cursor, Destination, DragActions, DragData, DragIcon, DragOutcome,
-    DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId, FollowedBy, FullscreenMode,
-    HasPopup, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, Link, Location, MimeType,
-    ModifiersState, NamedKey, NumericValue, Opening, Orientation, OutgoingDrag, PointerButton,
-    PointerSource, ResizeEdge, Role, ScrollDelta, SetPosition, SortDirection, SurfaceKey,
-    SystemPreferences, TextInput, TextScale, TextSelection, Toggle, Value, WindowCommand,
-    WindowConfig, WindowPosition,
+    ActionSupport, Axis, ColorScheme, Cursor, Destination, DragActions, DragData, DragIcon,
+    DragOutcome, DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId, FollowedBy,
+    FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, Link,
+    Location, MimeType, ModifiersState, NamedKey, NumericValue, Opening, OutgoingDrag,
+    PointerButton, PointerSource, ResizeEdge, Role, ScrollDelta, SetPosition, SortDirection,
+    SurfaceKey, SystemPreferences, TextInput, TextScale, TextSelection, Toggle, Value,
+    WindowCommand, WindowConfig, WindowPosition,
 };
 
 fn round_trip<T: Wire + PartialEq + Debug>(value: T) {
@@ -422,7 +422,7 @@ fn node() -> AccessNode {
         readonly: true,
         busy: true,
         lang: Some(semantics_core::locale_tag!("es")),
-        orientation: Some(Orientation::Horizontal),
+        orientation: Some(Axis::Horizontal),
         expanded: Some(false),
         position: Some(SetPosition {
             level: NonZeroU32::new(2).unwrap(),

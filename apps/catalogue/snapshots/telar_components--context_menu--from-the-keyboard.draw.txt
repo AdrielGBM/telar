@@ -72,7 +72,7 @@ element group
                   end
                 end
               end
-              element group
+              element separator
                 rect 0,110 174x1 fill=#dbdeedff
               end
               element menuitem

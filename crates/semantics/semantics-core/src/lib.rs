@@ -32,13 +32,14 @@ pub use colors::ForcedColors;
 pub use icu_locale_core as __icu;
 
 pub use destination::{CurrentKind, Destination};
+pub use geometry_core::Axis;
 pub use ids::{ElementId, SurfaceKey};
 pub use keys::ConsumedKeys;
 pub use locale_tag::{LocaleTag, LocaleTagError};
 pub use location::Location;
 pub use modal::Modal;
 pub use outline::{HeadingLevel, Positioning, SetPosition};
-pub use reading::{NumericValue, NumericValueError, Orientation, SortDirection, Value};
+pub use reading::{NumericValue, NumericValueError, SortDirection, Value};
 pub use uri::{DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, RouteAddress, Uri, UriError, UriSchemes};
 
 /// What a box is.
@@ -69,6 +70,8 @@ pub enum Role {
     Form,
     /// A form whose purpose is searching.
     Search,
+    /// A set of controls under one name: a reader entering it hears its name and what describes it, and what it holds is read inside it. Never a region a reader jumps to, and never a wrapper that lends its name to the one control inside it.
+    FieldGroup,
     /// A heading, and how deep.
     Heading(HeadingLevel),
     /// A list of comparable things, and one of them.
@@ -150,6 +153,8 @@ pub enum Role {
     Log,
     /// A message that needs the reader's attention now, announced at once over whatever is being read without taking focus: an error, a warning that cannot wait.
     Alert,
+    /// A rule between parts of what is shown, as between the groups of a menu or the sections of a panel: no control, holding nothing, said so a reader knows where one part ends. Its orientation says which way it runs. The rule a person drags is a [`Splitter`](Self::Splitter).
+    Separator,
     /// Not a control at all: text the interface is showing. Never focusable — it is here because a reader given only the buttons cannot say what the buttons are for.
     Label,
     /// Keys a person presses, shown as a hint beside the command they run: `Ctrl+K`, a sequence of chords. Read as text, its name in place of what it draws; never focusable. A document writes it as `<kbd>`, which has no ARIA role of its own.
@@ -270,6 +275,7 @@ impl Role {
             Self::Section => "section",
             Self::Form => "form",
             Self::Search => "search",
+            Self::FieldGroup => "fieldgroup",
             Self::Heading(_) => "heading",
             Self::List => "list",
             Self::ListItem => "listitem",
@@ -305,10 +311,11 @@ impl Role {
             Self::GridCell => "gridcell",
             Self::ColumnHeader => "columnheader",
             Self::Toolbar => "toolbar",
-            Self::Splitter => "separator",
+            Self::Splitter => "splitter",
             Self::Status => "status",
             Self::Log => "log",
             Self::Alert => "alert",
+            Self::Separator => "separator",
             Self::Label => "label",
             Self::KeyboardInput => "keyboardinput",
         }
@@ -391,6 +398,7 @@ impl Role {
             "section" => Self::Section,
             "form" => Self::Form,
             "search" => Self::Search,
+            "fieldgroup" => Self::FieldGroup,
             "heading" | "h1" => Self::Heading(HeadingLevel::One),
             "h2" => Self::Heading(HeadingLevel::Two),
             "h3" => Self::Heading(HeadingLevel::Three),
@@ -431,10 +439,11 @@ impl Role {
             "gridcell" | "cell" => Self::GridCell,
             "columnheader" => Self::ColumnHeader,
             "toolbar" => Self::Toolbar,
-            "splitter" | "separator" => Self::Splitter,
+            "splitter" => Self::Splitter,
             "status" => Self::Status,
             "log" => Self::Log,
             "alert" => Self::Alert,
+            "separator" => Self::Separator,
             "label" | "text" => Self::Label,
             "keyboardinput" => Self::KeyboardInput,
             _ => return None,
@@ -574,7 +583,7 @@ pub struct Semantics {
     /// What a control shows as its value: where a slider stands, what a field holds, the choice a select has made. `None` for a box that carries none.
     pub value: Option<Value>,
     /// The axis a splitter, slider or other oriented control runs along. `None` where the role has no axis or none was declared.
-    pub orientation: Option<Orientation>,
+    pub orientation: Option<Axis>,
     /// Whether a row that has rows under it shows them; apart from [`toggled`](Self::toggled) because a tree row is selected and expanded at once. `None` for a leaf and for every role that does not expand this way.
     pub expanded: Option<bool>,
     /// Where an item sits in its hierarchy and among its siblings. `None` where a reader can count that for itself.

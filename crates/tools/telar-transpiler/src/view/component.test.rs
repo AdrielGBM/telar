@@ -141,3 +141,22 @@ fn a_named_option_reaches_an_optional_prop_through_its_forward_setter() {
         assert!(out.rust_code.contains(call), "{call}:\n{}", out.rust_code);
     }
 }
+
+/// A placeholder builds its children as members of the group `member_of:` names, which an overlay inside them leaves behind, and takes it or an ordinary context, never both.
+#[test]
+fn member_of_builds_the_children_as_members_of_a_group() {
+    let props = "pub struct Props {\n    #[props(default)]\n    pub children: Children,\n}\n\nlet group = Group;\n";
+    let out = transpiled(&format!(
+        "[logic]\n{props}\n[view]\ncol\n    children props.children member_of:group\n"
+    ));
+    assert!(
+        out.rust_code
+            .contains("props.children.build_with_membership(group)?"),
+        "{}",
+        out.rust_code
+    );
+    let both = transpiled(&format!(
+        "[logic]\n{props}\n[view]\ncol\n    children props.children in:group member_of:group\n"
+    ));
+    assert!(both.rust_code.contains("not both"), "{}", both.rust_code);
+}

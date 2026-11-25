@@ -386,3 +386,24 @@ fn a_busy_control_is_read_as_busy() {
     export.busy = true;
     assert_eq!(transcript(&[export]), "Export, button, busy");
 }
+
+/// A set of controls under one name is read as a group, with whether it is invalid and what describes it, and its controls inside it.
+#[test]
+fn a_field_group_is_read_as_a_group_around_its_controls() {
+    let mut group = node(Role::FieldGroup, "Export");
+    group.invalid = true;
+    group.description = Some(String::from("Required. Choose at least one"));
+    let mut logo = node(Role::CheckBox, "Logo");
+    logo.parent = Some(0);
+    logo.toggled = Some(Toggle::Off);
+    assert_eq!(
+        transcript(&[group, logo]),
+        "Export, group, invalid, Required. Choose at least one\n  Logo, checkbox, not checked"
+    );
+}
+
+/// A rule is read as a separator.
+#[test]
+fn a_rule_is_read_as_a_separator() {
+    assert_eq!(transcript(&[node(Role::Separator, "")]), "separator");
+}

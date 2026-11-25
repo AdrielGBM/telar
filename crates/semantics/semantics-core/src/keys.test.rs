@@ -118,7 +118,7 @@ fn every_control_but_a_link_keeps_something() {
     }
 }
 
-const ALL_ROLES: [Role; 45] = [
+const ALL_ROLES: [Role; 47] = [
     Role::Group,
     Role::Banner,
     Role::Navigation,
@@ -129,6 +129,7 @@ const ALL_ROLES: [Role; 45] = [
     Role::Section,
     Role::Form,
     Role::Search,
+    Role::FieldGroup,
     Role::Heading(HeadingLevel::One),
     Role::List,
     Role::ListItem,
@@ -166,6 +167,7 @@ const ALL_ROLES: [Role; 45] = [
     Role::Splitter,
     Role::Status,
     Role::Log,
+    Role::Separator,
     Role::Label,
 ];
 

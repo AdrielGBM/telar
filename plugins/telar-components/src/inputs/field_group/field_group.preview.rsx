@@ -1,0 +1,124 @@
+[logic]
+use telar::preview::by_role;
+use telar::{Key, NamedKey, Role};
+
+const LAYERS: [&str; 3] = ["Frame 1", "Logo", "Background"];
+const NONE_CHOSEN: &str = "Choose at least one layer to export";
+const REQUIRED_AND_NONE_CHOSEN: &str = "Required. Choose at least one layer to export";
+
+fn none_chosen(layers: &[bool; 3]) -> Option<String> {
+    (!layers.contains(&true)).then(|| String::from(NONE_CHOSEN))
+}
+
+[previews "Inputs/Field group" layout:centered]
+A field group gives a set of controls one name, drawn as a legend over them: the choices a person makes together, as which guides show or which layers export. A message about the choice as a whole, such as "Choose at least one", is the group's error; one about a single control is that control's `field`.
+
+[preview "Default" matrix:themes]
+field_group label:"Field group" orientation:vertical size:regular
+    checkbox label:"First"
+    checkbox label:"Second"
+
+[play]
+canvas.expect(by_role(Role::FieldGroup).named("Field group"))?;
+canvas.expect_text("Field group")?;
+canvas.expect_absent(by_role(Role::Label).named("Field group"))?;
+
+[preview "Show on canvas" matrix:themes]
+field_group label:"Show on canvas" description:"Drawn over the canvas while you edit"
+    checkbox label:"Rulers" selected:(signal(true))
+    checkbox label:"Guides" selected:(signal(true))
+    checkbox label:"Grid"
+
+[play]
+let group = by_role(Role::FieldGroup).named("Show on canvas");
+let grid = by_role(Role::CheckBox).named("Grid");
+canvas.expect_described(group.clone(), "Drawn over the canvas while you edit")?;
+canvas.expect_invalid(group, false)?;
+canvas.expect_described(grid.clone(), None)?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::CheckBox).named("Rulers"))?;
+canvas.tab()?;
+canvas.tab()?;
+canvas.expect_focused(grid.clone())?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_toggled(grid, true)?;
+
+[preview "Horizontal" matrix:(mode dir)]
+field_group label:"Show on canvas" orientation:horizontal
+    checkbox label:"Rulers" selected:(signal(true))
+    checkbox label:"Guides"
+    checkbox label:"Grid"
+
+[play]
+canvas.expect(by_role(Role::FieldGroup).named("Show on canvas"))?;
+canvas.tab()?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::CheckBox).named("Guides"))?;
+
+[preview "Disabled" matrix:themes]
+field_group label:"Show on canvas" disabled
+    checkbox label:"Rulers" selected:(signal(true)) on_toggle:(|_| {})
+    checkbox label:"Guides" on_toggle:(|_| {})
+
+[play]
+canvas.expect_disabled(by_role(Role::CheckBox).named("Rulers"), true)?;
+canvas.expect_disabled(by_role(Role::CheckBox).named("Guides"), true)?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_action("on_toggle", 0)?;
+canvas.expect_toggled(by_role(Role::CheckBox).named("Rulers"), true)?;
+canvas.expect_accessible()?;
+
+[preview "With fields" matrix:themes]
+field_group label:"Snapping"
+    field description:"Objects snap to the 8 px grid as you move them"
+        checkbox label:"Snap to grid" selected:(signal(true))
+    field description:"Edges snap to the objects around them"
+        checkbox label:"Snap to objects"
+
+[play]
+canvas.expect(by_role(Role::FieldGroup).named("Snapping"))?;
+canvas.expect_described(
+    by_role(Role::CheckBox).named("Snap to grid"),
+    "Objects snap to the 8 px grid as you move them",
+)?;
+canvas.expect_described(
+    by_role(Role::CheckBox).named("Snap to objects"),
+    "Edges snap to the objects around them",
+)?;
+
+[preview "Choose at least one" values(layers:signal([false, false, false])) tags:[stateful] matrix:themes]
+field_group label:"Export" required error:(layers.with(none_chosen))
+    for (index, name) in LAYERS.into_iter().enumerate()
+        checkbox label:"{name}" selected:(layers.bind(move |layers| layers[index], move |layers, on| layers[index] = on))
+
+[play]
+let group = by_role(Role::FieldGroup).named("Export");
+let logo = by_role(Role::CheckBox).named("Logo");
+canvas.expect_required(group.clone(), false)?;
+canvas.expect_invalid(group.clone(), true)?;
+canvas.expect_described(group.clone(), REQUIRED_AND_NONE_CHOSEN)?;
+canvas.expect_required(by_role(Role::CheckBox).named("Frame 1"), false)?;
+canvas.expect_text(NONE_CHOSEN)?;
+canvas.click(logo.clone())?;
+canvas.expect_invalid(group.clone(), false)?;
+canvas.expect_described(group.clone(), "Required.")?;
+canvas.expect_no_text(NONE_CHOSEN)?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_toggled(logo.clone(), false)?;
+canvas.expect_invalid(group, true)?;
+canvas.expect_focused(logo)?;
+
+[preview "Nested" matrix:themes]
+field_group label:"Export"
+    checkbox label:"Include hidden layers"
+    field_group label:"Formats" orientation:horizontal
+        checkbox label:"PNG" selected:(signal(true))
+        checkbox label:"SVG"
+        checkbox label:"PDF"
+
+[play]
+canvas.expect(by_role(Role::FieldGroup).named("Export"))?;
+canvas.expect(by_role(Role::FieldGroup).named("Formats"))?;
+canvas.tab()?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::CheckBox).named("PNG"))?;

@@ -4,11 +4,11 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, BorderRadius, Children, Clip, ClippedItem, Container, Cursor, Direction, DragAxis,
-    Insets, IntoReading, JustifyContent, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey,
-    NumericValue, Orientation, Props, Reactive, Rect, RectStyle, RwSignal, ShapeStyle,
-    SizeDimension, StyledContainer, SurfaceAmendment, Transaction, amend_surface, box_item,
-    current_direction, drag_start, focus::Role, signal, step_factor, track_layout,
+    Accessible, Axis, BorderRadius, Children, Clip, ClippedItem, Container, Cursor, Direction,
+    DragAxis, Insets, IntoReading, JustifyContent, Key, LayoutError, LayoutItem, LayoutStyle,
+    NamedKey, NumericValue, Props, Reactive, Rect, RectStyle, RwSignal, ShapeStyle, SizeDimension,
+    StyledContainer, SurfaceAmendment, Transaction, amend_surface, box_item, current_direction,
+    drag_start, focus::Role, signal, step_factor, track_layout,
 };
 use web_time::Instant;
 
@@ -376,8 +376,8 @@ pub fn split_pane(props: SplitPaneProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     .hit_outset(Reactive::of(move || grab_outset(direction)))
     .control(Role::Splitter)
     .oriented(match direction {
-        SplitDirection::Row => Orientation::Vertical,
-        SplitDirection::Column => Orientation::Horizontal,
+        SplitDirection::Row => Axis::Vertical,
+        SplitDirection::Column => Axis::Horizontal,
     })
     .valued(move || {
         let (lo, hi) = limits.range(total(), bar_thickness());

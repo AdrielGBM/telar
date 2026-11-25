@@ -21,6 +21,7 @@ use std::fmt::Write;
 
 use telar_parser::{Element, StyleClass, ViewNode};
 
+use self::style_helpers::HostAxis;
 use crate::lexer::contains_ident;
 use crate::registry::ValueKind;
 use crate::theme_access::ThemeAccess;
@@ -242,7 +243,7 @@ pub struct ViewGen<'a> {
     /// How many rebuilding regions enclose the node being emitted: reactive branch and item closures, and the `Children` recipes a component call hands over. Non-zero means the code being generated may run more than once for the same content, which is what makes a one-shot `widget` reference unsound there — see [`ViewGen::in_reactive_region`].
     reactive_depth: usize,
     /// Whether each enclosing container lays its children out horizontally. A boxed reactive region reads the top to build its own node the same way round — an `if`/`for` inside a `row` runs horizontally.
-    host_rows: Vec<bool>,
+    host_rows: Vec<HostAxis>,
     /// The in-scope binding holding the enclosing scroll's live viewport, when the node being emitted sits inside one that exposed it. `VirtualList` needs it to know which rows are on screen, and only a `scroll` can supply it — so a `virtual` loop outside one is an error rather than a surprise at runtime.
     scroll_viewport: Option<String>,
     /// What a `$theme` read compiles to: the `theme` handle, or in a library the shared tokens.
@@ -357,14 +358,18 @@ impl<'a> ViewGen<'a> {
         result
     }
 
-    /// Whether the container the node being emitted sits directly inside lays its children horizontally.
-    pub(super) fn host_is_row(&self) -> bool {
-        self.host_rows.last().copied().unwrap_or(false)
+    /// Which way the container the node being emitted sits directly inside lays its children out.
+    pub(super) fn host_axis(&self) -> HostAxis {
+        self.host_rows.last().copied().unwrap_or(HostAxis::Column)
     }
 
-    /// Runs `emit` with `is_row` recorded as the enclosing container's axis.
-    pub(super) fn within_host<R>(&mut self, is_row: bool, emit: impl FnOnce(&mut Self) -> R) -> R {
-        self.host_rows.push(is_row);
+    /// Runs `emit` with `axis` recorded as the enclosing container's axis.
+    pub(super) fn within_host<R>(
+        &mut self,
+        axis: HostAxis,
+        emit: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        self.host_rows.push(axis);
         let result = emit(self);
         self.host_rows.pop();
         result

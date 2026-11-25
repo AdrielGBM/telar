@@ -48,6 +48,28 @@ fn a_literal_reads_as_an_owned_string() {
 }
 
 #[test]
+fn one_message_or_none_reads_as_a_list_of_messages() {
+    reset_runtime();
+    let written: Reactive<Vec<String>> = "Choose a layer".into_reading();
+    assert_eq!(written.get(), ["Choose a layer"]);
+    let formatted: Reactive<Vec<String>> = format!("{} layers are locked", 2).into_reading();
+    assert_eq!(formatted.get(), ["2 layers are locked"]);
+    let none: Reactive<Vec<String>> = None::<String>.into_reading();
+    assert!(none.get().is_empty());
+    let several: Reactive<Vec<String>> = vec![String::from("A"), String::from("B")].into_reading();
+    assert_eq!(several.get(), ["A", "B"]);
+}
+
+#[test]
+fn written_words_are_there_for_text_that_may_be_absent() {
+    reset_runtime();
+    let written: Reactive<Option<String>> = "Snaps to the grid".into_reading();
+    assert_eq!(written.get().as_deref(), Some("Snaps to the grid"));
+    let formatted: Reactive<Option<String>> = format!("{} layers", 3).into_reading();
+    assert_eq!(formatted.get().as_deref(), Some("3 layers"));
+}
+
+#[test]
 fn a_value_that_read_nothing_is_followed_as_a_constant() {
     reset_runtime();
     let reading = Reactive::<i32>::follow(|| 2 + 3);

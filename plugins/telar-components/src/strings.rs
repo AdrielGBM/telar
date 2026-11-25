@@ -28,6 +28,7 @@ pub(crate) const NOTHING_TO_SHOW: &str = "nothing_to_show";
 pub(crate) const NOTICE: &str = "notice";
 pub(crate) const NOTIFICATIONS: &str = "notifications";
 pub(crate) const OPACITY: &str = "opacity";
+pub(crate) const REQUIRED: &str = "required";
 pub(crate) const RESIZE: &str = "resize";
 pub(crate) const RESIZE_COLUMN: &str = "resize_column";
 pub(crate) const RESIZE_HEIGHT: &str = "resize_height";
@@ -291,6 +292,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("العتامة")),
                 (locale_tag!("en"), Message::Plain("Opacity")),
                 (locale_tag!("es"), Message::Plain("Opacidad")),
+            ],
+        },
+        Entry {
+            key: REQUIRED,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("مطلوب.")),
+                (locale_tag!("en"), Message::Plain("Required.")),
+                (locale_tag!("es"), Message::Plain("Obligatorio.")),
             ],
         },
         Entry {

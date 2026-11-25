@@ -430,6 +430,14 @@ impl LayoutStyle {
         self
     }
 
+    /// Flex children laid along `axis`: [`flex_row`](Self::flex_row) along [`Axis::Horizontal`], following the writing direction, and [`flex_column`](Self::flex_column) along [`Axis::Vertical`].
+    pub fn flex_axis(self, axis: crate::Axis) -> Self {
+        match axis {
+            crate::Axis::Horizontal => self.flex_row(),
+            crate::Axis::Vertical => self.flex_column(),
+        }
+    }
+
     pub fn flex_column(mut self) -> Self {
         self.inner.display = Display::Flex;
         self.inner.flex_direction = FlexDirection::Column;

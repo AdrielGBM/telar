@@ -15,6 +15,9 @@ fn a_word_is_its_axis_s_value() {
     assert_eq!(end, Side::End);
     assert_eq!(Side::Start.word(), Some("start"));
     assert_eq!(<Side as Word>::AXIS, "side");
+    assert_eq!(horizontal, Axis::Horizontal);
+    assert_eq!(Axis::from_word("vertical"), Some(Axis::Vertical));
+    assert_eq!(<Axis as Word>::AXIS, "orientation");
 }
 
 #[cfg(feature = "previews")]

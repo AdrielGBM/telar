@@ -46,6 +46,8 @@ fn a_role_reads_back_as_the_name_it_was_written_with() {
         "alert",
         "label",
         "group",
+        "fieldgroup",
+        "splitter",
     ] {
         let role = Role::parse(name).unwrap_or_else(|| panic!("`{name}` should parse"));
         assert_eq!(role.as_str(), name, "`{name}` should round-trip");
@@ -281,14 +283,14 @@ fn a_reading_is_compared_by_its_numbers() {
         |now: f64| NumericValue::new(0.0..=10.0, now).expect("a reading within its range");
     let with = |now: f64| Semantics {
         value: Some(Value::from(reading(now))),
-        orientation: Some(Orientation::Vertical),
+        orientation: Some(Axis::Vertical),
         ..Semantics::of(Role::Splitter)
     };
     assert_eq!(with(4.0), with(4.0));
     assert_ne!(with(4.0), with(5.0));
     assert_ne!(with(4.0), Semantics::of(Role::Splitter));
-    assert_eq!(Orientation::Vertical.as_str(), "vertical");
-    assert_eq!(Orientation::Horizontal.as_str(), "horizontal");
+    assert_eq!(Axis::Vertical.as_str(), "vertical");
+    assert_eq!(Axis::Horizontal.as_str(), "horizontal");
 }
 
 #[test]

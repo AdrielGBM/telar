@@ -1,0 +1,38 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element checkbox
+            rect 254,276 292x32 border=2 border-color=#171a2eff
+            rect 256,278 288x28 border=1 border-color=#ffffffff
+            element group
+              rect 254,284 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+              element group
+                matrix 1,0,0,1,258,288
+                  path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,278,276
+                text 0,8 80.36x16.8 "Snap to grid" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              matrix 1,0,0,1,278,310
+                text 0,0 268.14x14.28 "Objects snap to the 8 px grid as you move them" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+              end
+            end
+            element status
+            end
+          end
+        end
+      end
+    end
+  end
+end

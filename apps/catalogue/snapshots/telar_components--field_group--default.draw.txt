@@ -1,0 +1,55 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element fieldgroup
+          element group
+            element group
+              matrix 1,0,0,1,353,254
+                text 0,0 94.94x21 "Field group" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              element checkbox
+                element group
+                  rect 353,287 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                  element group
+                    matrix 1,0,0,1,357,291
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,377,279
+                    text 0,8 28.91x16.8 "First" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+              element checkbox
+                element group
+                  rect 353,323 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                  element group
+                    matrix 1,0,0,1,357,327
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,377,315
+                    text 0,8 50.39x16.8 "Second" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+            element status
+            end
+          end
+        end
+      end
+    end
+  end
+end

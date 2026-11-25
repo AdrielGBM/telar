@@ -6547,6 +6547,7 @@ version = "0.2.4"
 dependencies = [
  "icu_locale_core",
  "serde",
+ "telar-geometry-core",
  "telar-wire-core",
 ]
 

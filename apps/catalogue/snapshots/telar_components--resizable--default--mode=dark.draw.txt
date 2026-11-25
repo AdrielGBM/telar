@@ -18,11 +18,11 @@ element group
                 end
               end
             end
-            element separator
+            element splitter
             end
           end
           element group
-            element separator
+            element splitter
             end
             element group
               rect 176,192 8x8 fill=#3d4252ff

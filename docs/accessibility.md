@@ -254,8 +254,8 @@ the name, role and state, as help rather than identity: a field's hint, why it i
 `invalid`, `required` and `readonly` say that what a field holds fails its checks, that it must be filled in,
 and that it can be read but not changed. A control declares them with `focus::set_description`,
 `set_invalid`, `set_required` and `set_readonly` (or `StyledContainer::described`, `invalid`, `required` and
-`readonly`), each read again whenever what it reads changes, and every target reads them from there. A
-`text_field` sets them from its `error`, `required` and `hint`, and a `tooltip` describes the controls in its
+`readonly`; `described:`, `invalid:` and `required:` in a view), each read again whenever what it reads changes, and every target reads them from there. A box that is no control says a description and `invalid` the same way, as a group of controls does; `required` is a control's alone. A control's description is made of parts, one per source, each declared with its `focus::DescriptionPart`: what the control says of itself (`Own`, which `described:` declares), then what a box wrapped around it says (`Wrapper`, a tooltip's text), read in that order and joined by a space whichever was declared first; a source declaring again replaces only its own part. A
+`text_field` sets them from its `error`, `required` and `hint`; a control inside a `field` from the field's `description`, `error` and `required` (see [Fields and field groups](#fields-and-field-groups)); and a `tooltip` describes the controls in its
 trigger by what it says, showing for the keyboard as it does for the pointer and put away with Escape. `busy`
 says a control is at work on what it was last asked and takes no other press until it is done; it keeps focus,
 unlike a disabled one. It is declared with `focus::set_busy` (`StyledContainer::busy`, `busy:` in a view), and a
@@ -267,6 +267,46 @@ unlike a disabled one. It is declared with `focus::set_busy` (`StyledContainer::
 | Desktop | AccessKit's numeric value and bounds, and its `value` for the words or the text; a field's text is also a text run a line under it, and the caret and the selection of the field holding the keyboard are its text selection in those runs. | AccessKit's `description`, `invalid`, `required`, `read_only` and `busy`. |
 | Terminal | After the role: the words where it has them, the number otherwise (`Volume, slider, 40`). | `, required`, `, invalid`, `, read only`, `, busy`, then the description. |
 | Android | The node's range where the value is a number with no words, its text otherwise: the words, or what a field holds, whose caret and selection are the field's text selection, which a reader moves by character, word, line and paragraph. | A read-only field is not editable; description, invalid, required and busy are not carried. |
+
+## Fields and field groups
+
+A `field` wraps one control and never names it: the control names itself. The control is described by the
+field's description and then each of its errors in order, as its own part, before what a tooltip around it says, separated by a space as the texts a description is made of are,
+announced invalid while there is any error and required while the field is; there is no `invalid` of a
+control's own, so invalid always comes with its reason. The errors are drawn a line each in a `status` region that is there
+before any error is, so a reader hears an error as it appears without focus moving. `error` holds a list of
+messages; one written alone, or an `Option` of one, is a list of that one or of none.
+
+A `field_group` is a `fieldgroup`: a set of controls under one name. Its `label` is its
+legend and its name; the legend is drawn and hidden from readers, who hear the name on the group. A reader
+entering it hears its name and whether it is invalid, then what describes it: that a choice in it is required
+(the catalog's "Required.", in the reader's locale), its description and its error. A group is not filled in
+itself and no one of its members is required on its own, so required is no state of the group: a document has
+no `aria-required` for a `group`, and every target says it the same way, in the description. Its members are
+read inside it. Unlike a named plain box, it never lends its name to a lone control inside it and
+its name never replaces the words it holds. A member wrapped in a `field` of its own is described by that field.
+
+| Target | A field group |
+| --- | --- |
+| Browser, document (`web-dom`) | A `div` with `role="group"`, `aria-label`, and `aria-description` and `aria-invalid` as it says them. |
+| Desktop | AccessKit's `Group`, with its label, description and `invalid`, holding its members. |
+| Terminal | `Export, group, invalid, Required. Choose at least one layer to export`, its members inside it. |
+| Android | A group holding its members; description and invalid are not carried. |
+
+## Separators
+
+A `separator` with nothing in its middle is a `separator` to a reader: no control and holding nothing, it tells a reader that one
+part of what is shown ends there, and which way it runs (`oriented:` in a view, `StyledContainer::oriented` from
+Rust, on a box that is no control as on one that is). A reader never stops on it, and inside a list, as a menu's,
+the keyboard passes straight over it. With words in its middle it is no separator to a reader: the words are
+read as they are. A `splitter` is the separator a person drags: a control, holding the share it divides as its value.
+
+| Target | A separator |
+| --- | --- |
+| Browser, document (`web-dom`) | A `div` with `role="separator"`, and `aria-orientation` as it runs. |
+| Desktop | AccessKit's `Splitter` with no actions, which a platform announces as a separator, and its orientation; a splitter is the same role with its actions and value. |
+| Terminal | `separator`; a splitter reads `splitter`. |
+| Android | A separator; its orientation is not carried. |
 
 ## The smallest pointer target
 

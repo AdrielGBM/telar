@@ -4,8 +4,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, Children, ConsumedKeys, Direction, Key, LayoutError, LayoutItem,
-    LayoutStyle, Membership, NamedKey, NodeId, Orientation, Props, Reactive, RectStyle, RwSignal,
+    Accessible, AlignItems, Axis, Children, ConsumedKeys, Direction, Key, LayoutError, LayoutItem,
+    LayoutStyle, Membership, NamedKey, NodeId, Props, Reactive, RectStyle, RwSignal,
     StyledContainer, box_item, current_direction,
     focus::{self, FocusId, Role},
     signal,
@@ -160,11 +160,11 @@ impl ToolbarContext {
         keys_pressing(id).contains(key) && focus::perform(id, focus::AccessAction::Activate)
     }
 
-    fn on_key(&self, key: &Key, vertical: bool) -> bool {
-        let (back, forward) = match (vertical, current_direction()) {
-            (true, _) => (NamedKey::ArrowUp, NamedKey::ArrowDown),
-            (false, Direction::Rtl) => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
-            (false, _) => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
+    fn on_key(&self, key: &Key, orientation: Axis) -> bool {
+        let (back, forward) = match (orientation, current_direction()) {
+            (Axis::Vertical, _) => (NamedKey::ArrowUp, NamedKey::ArrowDown),
+            (Axis::Horizontal, Direction::Rtl) => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
+            (Axis::Horizontal, _) => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
         };
         let Key::Named(named) = key else { return false };
         match named {
@@ -185,9 +185,9 @@ pub struct ToolbarProps {
     /// What the toolbar is for, for a screen reader: "Formatting", "Canvas".
     #[props(into, default)]
     pub label: Reactive<String>,
-    /// Lay the items out in a column, with the up and down arrows moving between them.
-    #[props(default = false)]
-    pub vertical: bool,
+    /// The way the items run: side by side from the inline start, the left and right arrows moving between them (`horizontal`, the default), or one under the other, the up and down arrows moving between them (`vertical`).
+    #[props(default = Axis::Horizontal)]
+    pub orientation: Axis,
     /// The items, laid out along the toolbar.
     #[props(default)]
     pub children: Children,
@@ -199,26 +199,21 @@ pub struct ToolbarProps {
 pub fn toolbar(props: ToolbarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ToolbarProps {
         label,
-        vertical,
+        orientation,
         children,
     } = props;
     let context = ToolbarContext::new();
     let items = children.build_with_membership(context.clone())?;
 
     let layout = move || {
-        let style = if vertical {
-            LayoutStyle::column()
-        } else {
-            LayoutStyle::row()
-        };
-        style
+        LayoutStyle::new()
+            .flex_axis(orientation)
             .gap(shared::gap_xs(ControlSize::Regular))
             .align_items(AlignItems::CENTER)
     };
-    let keys = if vertical {
-        ConsumedKeys::VERTICAL_ARROWS
-    } else {
-        ConsumedKeys::HORIZONTAL_ARROWS
+    let keys = match orientation {
+        Axis::Vertical => ConsumedKeys::VERTICAL_ARROWS,
+        Axis::Horizontal => ConsumedKeys::HORIZONTAL_ARROWS,
     }
     .with(ConsumedKeys::EDGES);
 
@@ -229,15 +224,11 @@ pub fn toolbar(props: ToolbarProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     let bar = StyledContainer::new(layout(), |_| RectStyle::default(), items)?
         .styled_by(layout)
         .control(Role::Toolbar)
-        .oriented(if vertical {
-            Orientation::Vertical
-        } else {
-            Orientation::Horizontal
-        })
+        .oriented(orientation)
         .focus_style(|_| RectStyle::default())
         .consumes_keys(move || keys.with(keys_context.pressing_keys()))
         .active_descendant(move || cursor_context.cursor_item())
-        .on_focused_key(move |key| on_key_context.on_key(key, vertical))
+        .on_focused_key(move |key| on_key_context.on_key(key, orientation))
         .on_focus(move |focused| {
             if focused {
                 on_focus_context.0.focus_id.set(focus::current());

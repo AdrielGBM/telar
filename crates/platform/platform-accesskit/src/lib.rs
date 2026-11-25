@@ -20,8 +20,8 @@ use accesskit::{
 };
 use geometry_core::Size;
 use platform_core::{
-    AccessAction, AccessId, AccessNode, ActionSupport, CurrentKind, HasPopup, Live, LocaleTag,
-    NumericValue, Orientation, Positioning, Role, SortDirection, TextSelection, Toggle, ToggleKind,
+    AccessAction, AccessId, AccessNode, ActionSupport, Axis, CurrentKind, HasPopup, Live,
+    LocaleTag, NumericValue, Positioning, Role, SortDirection, TextSelection, Toggle, ToggleKind,
     Value, Window,
 };
 
@@ -170,8 +170,8 @@ pub fn tree_update(
         }
         if let Some(orientation) = node.orientation {
             ak.set_orientation(match orientation {
-                Orientation::Horizontal => AkOrientation::Horizontal,
-                Orientation::Vertical => AkOrientation::Vertical,
+                Axis::Horizontal => AkOrientation::Horizontal,
+                Axis::Vertical => AkOrientation::Vertical,
             });
         }
         if let Some(open) = node.expanded {
@@ -453,6 +453,8 @@ fn role_of(role: &Role) -> AkRole {
         Role::Section => AkRole::Section,
         Role::Form => AkRole::Form,
         Role::Search => AkRole::Search,
+        Role::FieldGroup => AkRole::Group,
+        Role::Separator => AkRole::Splitter,
         Role::Heading(_) => AkRole::Heading,
         Role::List => AkRole::List,
         Role::ListItem => AkRole::ListItem,

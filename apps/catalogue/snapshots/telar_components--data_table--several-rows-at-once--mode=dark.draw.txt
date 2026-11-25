@@ -438,7 +438,7 @@ element group
                           element group
                           end
                           element group
-                            element separator
+                            element splitter
                             end
                           end
                         end
@@ -464,7 +464,7 @@ element group
                           element group
                           end
                           element group
-                            element separator
+                            element splitter
                             end
                           end
                         end

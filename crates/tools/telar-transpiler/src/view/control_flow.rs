@@ -5,6 +5,7 @@ use std::fmt::Write;
 use telar_parser::{ForBlock, IfBlock, MatchBlock, ViewNode, VirtualClause};
 
 use super::signals::{RECLONE, ScopedSnippet, pattern_idents, scoped_snippets, substitute_reads};
+use super::style_helpers::HostAxis;
 use super::{ChildEmit, ChildMode, ViewGen, expr_marker};
 
 impl ViewGen<'_> {
@@ -57,18 +58,19 @@ impl ViewGen<'_> {
             let RegionParts { build, source, key } = parts;
             let id = build.trim_end_matches("_build");
             let boxed = !slots;
-            let axis = if g.host_is_row() {
-                "flex_row"
-            } else {
-                "flex_column"
-            };
+            let axis = g.host_axis().call();
             let opener = if boxed {
                 "ReactiveList::new("
             } else {
                 "fragment_branches("
             };
             let branch = match boxed {
-                true => format!("move |_| branch_cell(LayoutStyle::new().{axis}(), {build}()?)"),
+                true => match axis {
+                    Ok(axis) => {
+                        format!("move |_| branch_cell(LayoutStyle::new().{axis}(), {build}()?)")
+                    }
+                    Err(why) => format!("compile_error!({why:?})"),
+                },
                 false => format!("move |_| {build}()"),
             };
             let closer = g.boxed_list_closer(boxed);
@@ -604,7 +606,7 @@ impl ViewGen<'_> {
     /// The tail that closes a reactive list constructor. A fragment attaches to its host and just ends; a boxed `ReactiveList` returns a `Result` and turns into a row when it sits inside one — every constructor builds a column, which is right everywhere except here, since a reactive region that owns a node of its own inherits nothing from the container it is about to be attached to.
     fn boxed_list_closer(&self, boxed: bool) -> String {
         match boxed {
-            true if self.host_is_row() => ")?.as_row();".to_string(),
+            true if self.host_axis() == HostAxis::Row => ")?.as_row();".to_string(),
             true => ")?;".to_string(),
             false => ");".to_string(),
         }
@@ -637,12 +639,10 @@ impl ViewGen<'_> {
             "new"
         };
         // Follows the host's axis, or a branch with several children inside a `row` would stack and overflow it.
-        let axis = if self.host_is_row() {
-            "flex_row"
-        } else {
-            "flex_column"
-        };
-        format!("Container::{ctor}(LayoutStyle::new().{axis}(), {expr})?")
+        match self.host_axis().call() {
+            Ok(axis) => format!("Container::{ctor}(LayoutStyle::new().{axis}(), {expr})?"),
+            Err(why) => format!("compile_error!({why:?})"),
+        }
     }
 
     /// Emits a control-flow branch's nodes, pushing each into the child accumulator in scope (its shape — `box_item` vs `ChildSlot::stat` — chosen by the current sink). A nested reactive fragment pushes as a `ChildSlot::Dynamic`.

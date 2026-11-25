@@ -4,11 +4,12 @@ use telar::{
 };
 
 use crate::inputs::button::button::{ButtonProps, button};
-use crate::layout::list::list::{ItemProps, SeparatorProps, item, separator};
+use crate::layout::list::list::{ItemProps, item};
 use crate::overlays::menu::menu::{
     ContextMenuProps, MenuPlace, context_menu, focused_rect, is_context_menu_key, menu_layer,
 };
 use crate::overlays::menu::menu_panel::{SubmenuProps, submenu};
+use crate::{SeparatorProps, separator};
 
 fn rows() -> Children {
     Children::new(|| {

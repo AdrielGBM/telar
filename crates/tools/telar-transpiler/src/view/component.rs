@@ -102,7 +102,7 @@ impl ViewGen<'_> {
         );
         // The callee decides where its children sit, so there is no container here to host a transparent fragment, and the caller's axis must not leak into them.
         self.in_reactive(|g| {
-            g.within_host(false, |g| {
+            g.within_host(super::style_helpers::HostAxis::Column, |g| {
                 g.with_child_sink(ChildMode::Vec, |g| {
                     for node in nodes {
                         match g.emit_node(node) {
@@ -297,7 +297,7 @@ impl ViewGen<'_> {
         Some(format!("std::rc::Rc::new({closure})"))
     }
 
-    /// Emits a `children` placeholder, `children props.header [in:ctx]`: builds the `Children` its expression names where it stands and splices them into the enclosing container's child accumulator, with `ctx` readable to them when `in:` provides one. Dynamic, so the container builds a child vec (see `forces_child_vec`).
+    /// Emits a `children` placeholder, `children props.header [in:ctx | member_of:group]`: builds the `Children` its expression names where it stands and splices them into the enclosing container's child accumulator, with `ctx` readable to them when `in:` provides one, or as members of `group` when `member_of:` names one. Dynamic, so the container builds a child vec (see `forces_child_vec`).
     ///
     /// Built here rather than once up front, so the children are made under the owner of the node they are placed in and see that node's `theme:` and every context provided around it, exactly as a child written inline there would. Each placement builds its own.
     pub(super) fn emit_children_placeholder(&mut self, el: &Element) -> ChildEmit {
@@ -310,12 +310,25 @@ impl ViewGen<'_> {
                 };
             }
         };
-        let built = match el.attributes.iter().find(|a| a.key == "in") {
-            Some(context) => format!(
+        let provided = |key: &str| el.attributes.iter().find(|a| a.key == key);
+        let built = match (provided("in"), provided("member_of")) {
+            (Some(_), Some(_)) => {
+                return ChildEmit::Dynamic {
+                    code: format!(
+                        "{pad}compile_error!({:?});",
+                        "`children` takes `in:` or `member_of:`, not both: a context the members read too can travel in the membership itself"
+                    ),
+                };
+            }
+            (Some(context), None) => format!(
                 "{recipe}.build_with({})?",
                 self.placeholder_context_arg(context)
             ),
-            None => format!("{recipe}.build()?"),
+            (None, Some(group)) => format!(
+                "{recipe}.build_with_membership({})?",
+                self.placeholder_context_arg(group)
+            ),
+            (None, None) => format!("{recipe}.build()?"),
         };
         let placed = match self.child_sinks.last() {
             Some(sink) if sink.slots => format!(

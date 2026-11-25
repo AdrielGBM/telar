@@ -58,7 +58,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             toolbar(
                 ToolbarProps::props()
                     .label(p.arg("label", "Debug"))
-                    .vertical(p.arg("vertical", false))
+                    .orientation(p.arg("orientation", telar::Axis::Horizontal))
                     .children(tools())
                     .build(),
             )

@@ -2,14 +2,15 @@
 //!
 //! Key events are broadcast to every widget (see `dispatch_container_event`), so focus is *self-filtering*: a widget handles a key only when [`is_key_target`] holds for its id — there is no central router. Focus is a reactive signal, so a widget that reads [`current`]/[`is_focused`] inside its `view()` re-renders when focus moves (e.g. to show or hide its caret). State is per-surface (each surface owns its own focus via [`FocusContext`], activated by the runner), so focus never crosses windows; preserving focus across a hot-reload dylib swap is out of scope.
 
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use geometry_core::Rect;
 use layout_core::NodeId;
 use platform_core::{
-    ActionSupport, Chord, ConsumedKeys, Event, FocusBoundary, Key, ModifiersState, NamedKey,
-    Orientation, TabLeaves, Toggle, Value, keyboard_convention,
+    ActionSupport, Axis, Chord, ConsumedKeys, Event, FocusBoundary, Key, ModifiersState, NamedKey,
+    TabLeaves, Toggle, Value, keyboard_convention,
 };
 use reactive_core::{RwSignal, effect, signal};
 use renderer_core::Focusable;
@@ -109,7 +110,7 @@ struct Entry {
     toggled: Option<Rc<dyn Fn() -> Toggle>>,
     value: Option<Rc<dyn Fn() -> Option<Value>>>,
     help: Help,
-    orientation: Option<Orientation>,
+    orientation: Option<Axis>,
     outline: Outline,
     active_descendant: Option<Rc<dyn Fn() -> Option<FocusId>>>,
     controls: Option<Rc<dyn Fn() -> Option<FocusId>>>,
@@ -1511,7 +1512,7 @@ pub fn set_value<V: Into<Value>>(id: FocusId, read: impl Fn() -> Option<V> + 'st
 /// What a reader says about a control beyond its name, its state and its value: the help that goes with it, and what it asks of what is entered into it. Each a closure, so a message that appears as the person types is heard without the control being rebuilt.
 #[derive(Clone, Default)]
 struct Help {
-    description: Option<Rc<dyn Fn() -> Option<String>>>,
+    description: BTreeMap<DescriptionPart, Rc<dyn Fn() -> Option<String>>>,
     invalid: Option<Rc<dyn Fn() -> bool>>,
     required: Option<Rc<dyn Fn() -> bool>>,
     readonly: Option<Rc<dyn Fn() -> bool>>,
@@ -1532,7 +1533,7 @@ impl Help {
     fn now(&self) -> HelpNow {
         let flag = |read: &Option<Rc<dyn Fn() -> bool>>| read.as_ref().is_some_and(|read| read());
         HelpNow {
-            description: self.description.as_ref().and_then(|read| read()),
+            description: said_together(self.description.values().filter_map(|read| read())),
             invalid: flag(&self.invalid),
             required: flag(&self.required),
             readonly: flag(&self.readonly),
@@ -1549,10 +1550,30 @@ fn set_help(id: FocusId, write: impl FnOnce(&mut Help)) {
     });
 }
 
-/// Declares what a reader says after `id`'s name, role and state, as help rather than identity, and how to read it now: the hint under a field, the message that says why what it holds is wrong, the text of a tooltip on it. `None` says nothing; `Some` is said as it reads, empty or not.
-pub fn set_description(id: FocusId, read: impl Fn() -> Option<String> + 'static) {
+/// Who says a part of what describes a control, which is also the order the parts are read in: each source declares its own part, so one never takes another's place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum DescriptionPart {
+    /// What the control says of itself: the hint under a field and the message saying why what it holds is wrong, its own or the ones a field around it hands it. Read first, since it is about what the control holds now.
+    Own,
+    /// What a box wrapped around a control it did not build says of it, as a tooltip's text is: help beside the control, read after what the control says of itself.
+    Wrapper,
+}
+
+/// Declares `part` of what a reader says after `id`'s name, role and state, as help rather than identity, and how to read it now. A control is described by every part declared for it, each read as it is now and joined in the order of [`DescriptionPart`], separated by a space as the texts a description is made of are; one declared again replaces what that source said before. A part reading `None` says nothing, and a control none of whose parts say anything is described by nothing.
+pub fn set_description(
+    id: FocusId,
+    part: DescriptionPart,
+    read: impl Fn() -> Option<String> + 'static,
+) {
     let read: Rc<dyn Fn() -> Option<String>> = Rc::new(read);
-    set_help(id, |help| help.description = Some(read));
+    set_help(id, |help| {
+        help.description.insert(part, read);
+    });
+}
+
+fn said_together(parts: impl Iterator<Item = String>) -> Option<String> {
+    let said: Vec<String> = parts.collect();
+    (!said.is_empty()).then(|| said.join(" "))
 }
 
 /// Declares how to read whether what the field `id` holds fails its checks now, so a reader says so before the person moves on.
@@ -1626,7 +1647,7 @@ pub fn set_line_starts(id: FocusId, read: impl Fn() -> Vec<usize> + 'static) {
 }
 
 /// Declares the axis `id` runs along: the bar of a splitter, the track of a slider.
-pub fn set_orientation(id: FocusId, orientation: Orientation) {
+pub fn set_orientation(id: FocusId, orientation: Axis) {
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {
             entry.orientation = Some(orientation);
@@ -1747,7 +1768,7 @@ pub struct Exposed {
     pub readonly: bool,
     /// Whether it is at work on what it was last asked. See [`set_busy`].
     pub busy: bool,
-    pub orientation: Option<Orientation>,
+    pub orientation: Option<Axis>,
     /// Whether a tree row with rows under it shows them; `None` for a leaf and for every other control.
     pub expanded: Option<bool>,
     /// What it opens; `None` for a control that opens nothing.
@@ -1776,7 +1797,7 @@ pub fn exposed() -> Vec<Exposed> {
             Option<Rc<dyn Fn() -> Toggle>>,
             Option<Rc<dyn Fn() -> Option<Value>>>,
             Help,
-            Option<Orientation>,
+            Option<Axis>,
             Outline,
             ActionSupport,
         );
@@ -2237,7 +2258,7 @@ pub fn line_starts_state(id: FocusId) -> Vec<usize> {
 }
 
 /// The axis `id` declared, if any.
-pub fn orientation_state(id: FocusId) -> Option<Orientation> {
+pub fn orientation_state(id: FocusId) -> Option<Axis> {
     with_focus(|s| s.entry(id).and_then(|e| e.orientation))
 }
 

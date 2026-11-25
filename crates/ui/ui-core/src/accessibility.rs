@@ -214,6 +214,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     node: named.node,
                     wraps: wrapped_control(named, &inside_named),
                     value: named.value.clone(),
+                    help: named.help.clone(),
                 }),
                 drawn_at: Some(named.opened_at),
                 drawn_in: Some(named.node),
@@ -263,7 +264,12 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             Some(i) if piece.role.link().is_none() => append(&mut found[i].node.name, &piece.text),
             // Text belonging to no control is still content: a heading, a caption, the paragraph a dialog asks about. A link run is its own node wherever it sits.
             _ => {
-                let node = AccessNode {
+                let help = piece
+                    .named_box
+                    .as_ref()
+                    .map(|named| named.help.clone())
+                    .unwrap_or_default();
+                let node = help.said_on(AccessNode {
                     lang: piece.lang.clone(),
                     position: piece.position,
                     value: piece
@@ -272,7 +278,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                         .and_then(|named| named.value.clone()),
                     modal: piece.drawn_in.is_some_and(|node| modal(&piece.role, node)),
                     ..unaddressed(piece.role, piece.text, piece.rect)
-                };
+                });
                 found.push(match piece.named_box {
                     Some(named) if holds_what_is_inside(&node.role) => {
                         Found::holding(node, named.node, &reading)
@@ -296,11 +302,11 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             .filter(|stated| !shut_out(stated.node))
             .filter_map(|stated| {
                 let rect = visible_rect(stated.node).filter(|rect| area(*rect) > 0.0)?;
-                let node = AccessNode {
+                let node = stated.help.clone().said_on(AccessNode {
                     position: stated.position,
                     value: stated.value.clone(),
                     ..unaddressed(stated.role.clone(), String::new(), rect)
-                };
+                });
                 Some(Found::holding(node, stated.node, &reading))
             }),
     );
@@ -312,10 +318,10 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             .filter(|structure| !shut_out(structure.node))
             .filter_map(|structure| {
                 let rect = visible_rect(structure.node).filter(|rect| area(*rect) > 0.0)?;
-                let node = AccessNode {
+                let node = structure.help.clone().said_on(AccessNode {
                     modal: modal(&structure.role, structure.node),
                     ..unaddressed(structure.role.clone(), String::new(), rect)
-                };
+                });
                 Some(Found::holding(node, structure.node, &reading))
             }),
     );
@@ -455,6 +461,7 @@ fn holds_structure(role: &Role) -> bool {
         Role::TabList
             | Role::TabPanel
             | Role::RadioGroup
+            | Role::FieldGroup
             | Role::Menu
             | Role::ListBox
             | Role::Tree
@@ -486,9 +493,9 @@ fn is_named_by_content(role: &Role) -> bool {
     matches!(role, Role::Heading(_))
 }
 
-/// Whether a box given no name and no reading still tells a reader something by its role alone, as the element a document makes of it does: a progress bar with no reading says work is under way.
+/// Whether a box given no name and no reading still tells a reader something by its role alone, as the element a document makes of it does: a progress bar with no reading says work is under way, and a rule that one part ends there.
 fn speaks_by_role(role: &Role) -> bool {
-    *role == Role::ProgressBar
+    matches!(role, Role::ProgressBar | Role::Separator)
 }
 
 /// A node on its way into the tree: the box it was read for, if it holds what is inside that box, where in the frame's nesting it sits, and where it falls in reading order.
@@ -725,6 +732,7 @@ struct NamedBox {
     /// The control, by its place among the snapshot's controls, that the box only wraps and whose name it therefore is.
     wraps: Option<usize>,
     value: Option<Value>,
+    help: Help,
 }
 
 impl Piece {
@@ -788,6 +796,7 @@ struct Named {
     position: Option<SetPosition>,
     /// What it shows, such as how far a bar has filled.
     value: Option<Value>,
+    help: Help,
     /// The named box this one sits in, by its place in [`Reading::named`].
     enclosing: Option<usize>,
     /// The box named by its content that this one sits directly in, by its place in [`Reading::titled`], whose name this one's is part of when it has no role of its own.
@@ -806,6 +815,7 @@ struct Stated {
     role: Role,
     position: Option<SetPosition>,
     value: Option<Value>,
+    help: Help,
 }
 
 /// A box given no name that a reader names by the words drawn in it, in draw order: see [`is_named_by_content`].
@@ -820,6 +830,34 @@ struct Titled {
 struct Structure {
     node: NodeId,
     role: Role,
+    help: Help,
+}
+
+/// What a box that is no control says beside its name: the text that describes it and whether what it holds fails its checks, as a group of controls under one name says them, and the axis it runs along, as a rule says it. A control's is kept in the focus order with the rest of its state.
+#[derive(Clone, Debug, Default)]
+struct Help {
+    description: Option<String>,
+    invalid: bool,
+    orientation: Option<platform_core::Axis>,
+}
+
+impl Help {
+    fn of(semantics: &renderer_core::Semantics) -> Self {
+        Self {
+            description: semantics.description.as_deref().map(str::to_string),
+            invalid: semantics.invalid,
+            orientation: semantics.orientation,
+        }
+    }
+
+    fn said_on(self, node: AccessNode) -> AccessNode {
+        AccessNode {
+            description: self.description,
+            invalid: self.invalid,
+            orientation: self.orientation,
+            ..node
+        }
+    }
 }
 
 impl Named {
@@ -1088,12 +1126,14 @@ impl Reading {
                         .value
                         .clone()
                         .filter(|_| element.semantics.focusable.is_none());
+                    let help = Help::of(&element.semantics);
                     if annotation.label.is_none() && !inner.hidden && !controls.contains(&node) {
                         match (position, value.clone()) {
                             (None, None) if holds_structure(&role) => {
                                 reading.structures.push(Structure {
                                     node,
                                     role: role.clone(),
+                                    help: help.clone(),
                                 })
                             }
                             (None, None) if is_named_by_content(&role) => {
@@ -1109,6 +1149,7 @@ impl Reading {
                                 reading.structures.push(Structure {
                                     node,
                                     role: role.clone(),
+                                    help: help.clone(),
                                 })
                             }
                             (None, None) if !speaks_by_role(&role) => {}
@@ -1117,6 +1158,7 @@ impl Reading {
                                 role: role.clone(),
                                 position,
                                 value,
+                                help: help.clone(),
                             }),
                         }
                     }
@@ -1141,6 +1183,7 @@ impl Reading {
                                 role: role.clone(),
                                 position,
                                 value,
+                                help,
                                 enclosing: named,
                                 titled,
                                 opened_at: at,

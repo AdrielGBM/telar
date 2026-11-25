@@ -138,6 +138,12 @@ fn role_contradictions(
                 .to_string(),
         );
     }
+    if has("required") && !computed && !role.as_ref().is_some_and(|role| role.is_control()) {
+        errors.push(
+            "`required:` says a control must be filled in: it needs a role a person operates, such as `role:checkbox`. A group one of whose controls must be chosen says so in its `described:`"
+                .to_string(),
+        );
+    }
     if has("keyboard_shortcut") && !computed && !role.as_ref().is_some_and(|role| role.is_control())
     {
         errors.push(
@@ -162,6 +168,26 @@ fn role_contradictions(
         );
     }
     errors
+}
+
+/// `oriented:` as `.oriented(…)`, the axis read once, when the box is built: a spelled axis, or an expression yielding an `Axis`. Empty without the attribute.
+fn oriented_call(el: &Element, theme: ThemeAccess, errors: &mut Vec<String>) -> String {
+    let Some(attr) = el.attributes.iter().find(|a| a.key == "oriented") else {
+        return String::new();
+    };
+    match crate::style::keyword_or_expression(
+        "oriented",
+        attr.value.text(),
+        crate::registry::ORIENTED_VALUES,
+        theme,
+    ) {
+        Ok(crate::style::Spelled::Keyword(axis)) => format!(".oriented({axis})"),
+        Ok(crate::style::Spelled::Expression(axis)) => format!(".oriented({axis})"),
+        Err(message) => {
+            errors.push(message);
+            String::new()
+        }
+    }
 }
 
 /// The signal `focus_id:` writes the box's focus id into, `None` without one; written with `$` it would read the signal rather than name it, which is a build error.
@@ -361,6 +387,16 @@ impl ViewGen<'_> {
             "the value to read: an expression yielding an `Option` of a `NumericValue` or a `Value`",
             &mut errors,
         );
+        let described = self.reading_call(
+            el,
+            "described",
+            "the description to read: an expression yielding an `Option<String>`",
+            &mut errors,
+        );
+        let invalid = self.predicate_call(el, "invalid");
+        let oriented = oriented_call(el, self.theme_access, &mut errors);
+        let required = self.predicate_call(el, "required");
+        let help = format!("{described}{invalid}{required}{oriented}");
         let focus_target = focus_id_target(el, &mut errors);
         let hit_outset = self.hit_outset_call(el);
         let holds_stroke = el
@@ -397,7 +433,7 @@ impl ViewGen<'_> {
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, a role worked out and `reach` make a control or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{disabled}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{disabled}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{help}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -416,10 +452,10 @@ impl ViewGen<'_> {
 
         let mode = Self::child_mode(&el.children);
 
-        let is_row = super::style_helpers::container_is_row(&el.tag, &el.attributes);
+        let axis = super::style_helpers::container_axis(&el.tag, &el.attributes);
         self.indent += 1;
         let inner_pad = self.indent_str();
-        let child_emits: Vec<ChildEmit> = self.within_host(is_row, |g| {
+        let child_emits: Vec<ChildEmit> = self.within_host(axis, |g| {
             g.with_child_sink(mode, |g| {
                 el.children.iter().map(|child| g.emit_node(child)).collect()
             })
@@ -463,7 +499,7 @@ impl ViewGen<'_> {
                     "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{disabled}{on_press}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
                 );
                 let states = format!(
-                    "{toggled}{busy}{keyboard_shortcut}{valued}{to}{current}{styled_by}{declaring}"
+                    "{toggled}{busy}{keyboard_shortcut}{valued}{help}{to}{current}{styled_by}{declaring}"
                 );
                 match reach {
                     None if let Some(computed_role) = &computed => {
@@ -479,6 +515,8 @@ impl ViewGen<'_> {
                             &inert,
                             &consumes_keys,
                             &holds_stroke,
+                            &valued,
+                            &help,
                         ]
                         .iter()
                         .any(|call| !call.is_empty());
@@ -499,7 +537,7 @@ impl ViewGen<'_> {
                              {tail}{inner_pad}        box_item(__built)\n\
                              {inner_pad}    }}\n\
                              {inner_pad}    false => {{\n\
-                             {inner_pad}        let __built = {uncontrolled}{valued}{styled_by}{declaring};\n\
+                             {inner_pad}        let __built = {uncontrolled}{valued}{help}{styled_by}{declaring};\n\
                              {rect_tail}{inner_pad}        box_item(__built)\n\
                              {inner_pad}    }}\n\
                              {inner_pad}}}"

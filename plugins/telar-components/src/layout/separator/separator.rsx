@@ -1,0 +1,59 @@
+[logic]
+use crate::layout::list::list::{ListContext, declared_placeholder};
+use crate::shared;
+use telar::{Axis, ControlSize, use_context};
+
+/// A rule dividing what is shown into parts: the groups of a menu, the sections of a panel, two ways to do one thing.
+///
+/// Drawn in the theme's hairline at its width, the rule runs across what holds it, or down a row with `orientation:vertical`, the whole way whatever the row or column holding it aligns its parts to, and stands the smallest step clear of the parts either side. A reader is told a part ends there, as a separator that runs the way it does, and never stops on it.
+///
+/// With content, the words stand in the rule's middle, as "Or continue with" between two ways to sign in, in the quieter ink of a caption, and the rule runs on either side of them; a reader reads the words as they are, rather than being told of a rule.
+///
+/// Inside a list, as a menu's, it takes a position among the rows that the keyboard passes straight over.
+pub struct Props {
+    /// What stands in the rule's middle: words, or an icon beside them. With none, the rule is drawn whole.
+    #[props(default)]
+    pub children: Children,
+    /// Which way the rule runs: across (`horizontal`, the default), between parts stacked one over the other, or down (`vertical`), between parts side by side, as tall as the row holding it.
+    #[props(default = Axis::Horizontal)]
+    pub orientation: Axis,
+    /// How far the rule stands from the parts either side, and how large its words are drawn, as [`ControlSize`] works them out: the size of what it divides.
+    #[props(default)]
+    pub size: ControlSize,
+}
+
+/// `value` when the rule runs along `wanted`, and nothing otherwise: a rule takes its thickness and its clearance from the parts on the axis across the way it runs, and none along it.
+fn across(along: Axis, wanted: Axis, value: f32) -> f32 {
+    match along == wanted {
+        true => value,
+        false => 0.0,
+    }
+}
+
+let list = use_context::<ListContext>();
+if let Some(list) = &list {
+    list.claim_unreachable();
+}
+if let Some(bare) = declared_placeholder(&list) {
+    return bare;
+}
+let size = props.size;
+let along = props.orientation;
+let caption = size.text_scale() * shared::CAPTION_RATIO;
+
+[view]
+if props.children.is_handed()
+    col axis:(along) self:stretch align:center gap:(shared::gap_md(size)) font_size:(caption)em
+            color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
+            margin_top:(across(along, Axis::Horizontal, shared::gap_xs(size))) margin_bottom:(across(along, Axis::Horizontal, shared::gap_xs(size)))
+            margin_start:(across(along, Axis::Vertical, shared::gap_xs(size))) margin_end:(across(along, Axis::Vertical, shared::gap_xs(size)))
+        box grow:1 fill:(shared::border())
+                min_height:(across(along, Axis::Horizontal, shared::border_width())) min_width:(across(along, Axis::Vertical, shared::border_width()))
+        children props.children
+        box grow:1 fill:(shared::border())
+                min_height:(across(along, Axis::Horizontal, shared::border_width())) min_width:(across(along, Axis::Vertical, shared::border_width()))
+else
+    box role:separator oriented:(along) self:stretch fill:(shared::border())
+            min_height:(across(along, Axis::Horizontal, shared::border_width())) min_width:(across(along, Axis::Vertical, shared::border_width()))
+            margin_top:(across(along, Axis::Horizontal, shared::gap_xs(size))) margin_bottom:(across(along, Axis::Horizontal, shared::gap_xs(size)))
+            margin_start:(across(along, Axis::Vertical, shared::gap_xs(size))) margin_end:(across(along, Axis::Vertical, shared::gap_xs(size)))

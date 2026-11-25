@@ -564,6 +564,70 @@ impl Play {
         self.step(format!("expect {query} {}", word(expanded)), outcome)
     }
 
+    /// That a reader is told `description` after the name, role and state of the node `query` matches: the hint and the error a field describes its control with, or a group's. `None` is a node described by nothing.
+    pub fn expect_described<'a>(
+        &mut self,
+        query: Query,
+        description: impl Into<Option<&'a str>>,
+    ) -> PlayResult {
+        let expected = description.into();
+        let words = |said: Option<&str>| {
+            said.map_or_else(|| String::from("nothing"), |said| format!("{said:?}"))
+        };
+        let outcome = self.find(&query).and_then(|node| {
+            let said = node.description.as_deref();
+            match said == expected {
+                true => Ok(()),
+                false => Err(PlayError::new(format!(
+                    "expected {query} to be described by {}, but it is described by {}",
+                    words(expected),
+                    words(said)
+                ))),
+            }
+        });
+        self.step(
+            format!("expect {query} described by {}", words(expected)),
+            outcome,
+        )
+    }
+
+    /// That the node `query` matches is announced invalid, what it holds failing its checks, or not.
+    pub fn expect_invalid(&mut self, query: Query, invalid: bool) -> PlayResult {
+        self.expect_flag(query, "invalid", invalid, |node| node.invalid)
+    }
+
+    /// That the node `query` matches is announced required, to be filled in before what it belongs to is submitted, or not.
+    pub fn expect_required(&mut self, query: Query, required: bool) -> PlayResult {
+        self.expect_flag(query, "required", required, |node| node.required)
+    }
+
+    /// That the node `query` matches is announced unavailable, and takes no press, or is available.
+    pub fn expect_disabled(&mut self, query: Query, disabled: bool) -> PlayResult {
+        self.expect_flag(query, "disabled", disabled, |node| !node.enabled)
+    }
+
+    fn expect_flag(
+        &mut self,
+        query: Query,
+        word: &str,
+        expected: bool,
+        read: impl Fn(&AccessNode) -> bool,
+    ) -> PlayResult {
+        let said = |on: bool| match on {
+            true => word.to_string(),
+            false => format!("not {word}"),
+        };
+        let outcome = self.find(&query).and_then(|node| match read(&node) {
+            held if held == expected => Ok(()),
+            held => Err(PlayError::new(format!(
+                "expected {query} to be {}, but it is {}",
+                said(expected),
+                said(held)
+            ))),
+        });
+        self.step(format!("expect {query} {}", said(expected)), outcome)
+    }
+
     /// That the node `query` matches reads `value` now, as a slider or a spin button tells a reader.
     pub fn expect_value(&mut self, query: Query, value: f64) -> PlayResult {
         let outcome = self.find(&query).and_then(|node| match &node.value {

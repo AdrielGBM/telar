@@ -36,6 +36,12 @@ mod consistency_test;
 #[path = "control_boundary.test.rs"]
 mod control_boundary_test;
 #[cfg(test)]
+#[path = "inputs/field_group/field_group.test.rs"]
+mod field_group_test;
+#[cfg(test)]
+#[path = "inputs/field/field.test.rs"]
+mod field_test;
+#[cfg(test)]
 #[path = "focus_ring.test.rs"]
 mod focus_ring_test;
 #[cfg(test)]
@@ -51,6 +57,9 @@ mod look;
 #[cfg(test)]
 #[path = "feedback/progress/progress.test.rs"]
 mod progress_test;
+#[cfg(test)]
+#[path = "layout/separator/separator.test.rs"]
+mod separator_test;
 mod shared;
 #[cfg(test)]
 #[path = "feedback/spinner/spinner.test.rs"]
@@ -83,6 +92,10 @@ pub use feedback::progress::progress::{ProgressProps, ProgressTokens, progress};
 pub use feedback::spinner::spinner::{SpinnerProps, spinner};
 pub use inputs::button::button::{ButtonProps, ButtonTokens, button};
 pub use inputs::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
+pub use inputs::field::context::FieldContext;
+pub use inputs::field::field::{FieldProps, field};
+pub use inputs::field_group::context::FieldGroupContext;
+pub use inputs::field_group::field_group::{FieldGroupProps, field_group};
 pub use inputs::handle::handle::{HandleProps, HandleTokens, ToPoint, ToValue, handle};
 pub use inputs::radio_group::radio_group::{RadioGroupProps, RadioTokens, radio_group};
 pub use inputs::scrub_field::scrub_field::{
@@ -100,15 +113,14 @@ pub use inputs::toggle::toggle::{ToggleProps, ToggleTokens, toggle};
 pub use layout::accordion::accordion::{AccordionProps, AccordionTokens, accordion};
 pub use layout::heading::heading::{HeadingProps, heading};
 pub use layout::joined::joined::{JoinedContext, JoinedPlace, JoinedSides};
-pub use layout::list::list::{
-    GroupProps, ItemProps, ListTokens, SeparatorProps, group, item, separator,
-};
+pub use layout::list::list::{GroupProps, ItemProps, ListTokens, group, item};
 pub use layout::reorder_zones::reorder_zones::{
     DropPreview, ItemBuilder, KeyedItemBuilder, Reach, ReorderGroup, ReorderZoneProps, Slot,
     VirtualZoneProps, apply_zone_move,
 };
 pub use layout::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use layout::section::section::{SectionProps, section};
+pub use layout::separator::separator::{SeparatorProps, separator};
 pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
 pub use layout::virtual_list::virtual_list::{ListRow, RowBuilder, VirtualListProps, virtual_list};
 pub use navigation::link::link::{LinkProps, LinkTokens, link};

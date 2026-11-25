@@ -109,6 +109,41 @@ impl IntoReading<String> for &'static str {
     }
 }
 
+/// Words written for text that may be absent, as a field's description is: written, they are there. Without it `description:"…"` would need a `Some(….into())`.
+impl IntoReading<Option<String>> for &'static str {
+    fn into_reading(self) -> Reactive<Option<String>> {
+        Reactive::Const(Some(self.to_string()))
+    }
+}
+
+/// The text a call site formats for text that may be absent: `description:"{count} layers"` is there as it reads.
+impl IntoReading<Option<String>> for String {
+    fn into_reading(self) -> Reactive<Option<String>> {
+        Reactive::Const(Some(self))
+    }
+}
+
+/// One message written where several may be said, as a field's errors are: `error:"Choose a layer"` is a list of that one.
+impl IntoReading<Vec<String>> for &'static str {
+    fn into_reading(self) -> Reactive<Vec<String>> {
+        Reactive::Const(vec![self.to_string()])
+    }
+}
+
+/// One formatted message where several may be said: `error:"{count} layers are locked"` is a list of that one.
+impl IntoReading<Vec<String>> for String {
+    fn into_reading(self) -> Reactive<Vec<String>> {
+        Reactive::Const(vec![self])
+    }
+}
+
+/// A message that may be absent where several may be said: `None` is no message, and `Some` a list of one, so a check that finds one thing wrong at most hands over what it found.
+impl IntoReading<Vec<String>> for Option<String> {
+    fn into_reading(self) -> Reactive<Vec<String>> {
+        Reactive::Const(self.into_iter().collect())
+    }
+}
+
 #[cfg(test)]
 #[path = "reactive.test.rs"]
 mod tests;

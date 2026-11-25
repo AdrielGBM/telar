@@ -322,6 +322,48 @@ the frame is dropped on the joined start side only, so the frame of the member b
 them. The start side follows the writing direction in a horizontal group, the right one in right-to-left text, and
 is the top in a vertical one. `telar-components`' `button` is a member this way.
 
+### Controls in a field or a field group
+
+`telar-components`' `field` wraps one control and `field_group` holds a set of them under a legend; neither names a
+control, which names itself through its own `label`. Both make what they hold members, `field` through a
+`FieldContext` and `field_group` through a `FieldGroupContext`, and a control of a plugin's own reads them as
+`checkbox` does:
+
+```rsx
+[logic]
+let field = use_membership::<FieldContext>();
+let group = use_membership::<FieldGroupContext>();
+let disabled = {
+    let (own, group) = (props.disabled.clone(), group.clone());
+    move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled)
+};
+let invalid = {
+    let field = field.clone();
+    move || field.as_ref().is_some_and(FieldContext::invalid)
+};
+if let Some(field) = &field {
+    field.label_starts_at(move || box_side(size) + gap(size));
+}
+
+[view]
+row role:checkbox disabled:(disabled()) described:(field.as_ref().and_then(FieldContext::description))
+        invalid:(invalid()) required:(field.as_ref().is_some_and(FieldContext::required))
+    box stroke:(if invalid() { danger() } else { frame() })
+    text "{$props.label}"
+```
+
+What the field says is the control's to show: `description()` is the field's description and then each of its errors,
+which `described:` says after the control's name, role and state as the control's own part of its description, before what a tooltip around it says; `invalid()` holds while the field has any error,
+so a control announces it and draws itself in the danger tone in whatever way fits it, a frame or a box, and never
+takes an `invalid` of its own; `required()` is announced the same way. A control whose label sits beside it on one
+line says where the label's words begin with `label_starts_at`, read as it changes and withdrawn when the control is
+cleaned up, so the field's description and error line up with those words rather than with the box; a control that
+says nothing has them under its start edge. A member of a group is disabled while the group is, as well as while it
+is itself, and a group inside a member of a disabled group is disabled with it. The group's own description and
+error describe the group, which a reader enters hearing its name, and a required group says so first in that
+description rather than as a state, which only a control has; a member wrapped in a `field` is described by that
+field. Content shown in an overlay opened from a member is built outside both memberships.
+
 ### Theme tokens
 
 A plugin cannot name the application's theme type, so it reads the shared vocabulary instead:

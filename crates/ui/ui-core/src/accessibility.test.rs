@@ -2247,3 +2247,92 @@ fn an_operated_structure_is_not_named_by_what_it_shows() {
     let list = at(&nodes, Role::ListBox, "");
     assert_eq!(held(&nodes, Some(list)), [(Role::Label, "No results")]);
 }
+
+fn drawn_checkbox(caption: &'static str) -> StyledContainer {
+    StyledContainer::new(
+        LayoutStyle::new().padding_all(5.0),
+        |_r| RectStyle::default(),
+        vec![box_item(words(caption))],
+    )
+    .unwrap()
+    .control(Role::CheckBox)
+}
+
+/// A set of controls under one name is a node of its own that holds them, named even where it draws a legend of its own, said with what describes it and whether it is invalid, and never lending its name to a control inside it.
+#[test]
+fn a_field_group_holds_its_controls_under_its_name_and_says_what_describes_it() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let invalid = reactive_core::signal(true);
+    let legend = words("Show on canvas").a11y_hidden();
+    let group = StyledContainer::new(
+        LayoutStyle::new().flex_column(),
+        |_r| RectStyle::default(),
+        vec![
+            box_item(legend),
+            box_item(drawn_checkbox("Rulers")),
+            box_item(drawn_checkbox("Guides")),
+        ],
+    )
+    .unwrap()
+    .role(Role::FieldGroup)
+    .described(|| Some(String::from("Drawn over the canvas")))
+    .invalid(move || invalid.get())
+    .a11y_label(|| "Show on canvas");
+    let lone = StyledContainer::new(
+        LayoutStyle::new().flex_column(),
+        |_r| RectStyle::default(),
+        vec![box_item(drawn_checkbox("Grid"))],
+    )
+    .unwrap()
+    .role(Role::FieldGroup)
+    .a11y_label(|| "Grid lines");
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![box_item(group), box_item(lone)],
+    )
+    .unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_eq!(
+        held(&nodes, None),
+        [
+            (Role::FieldGroup, "Show on canvas"),
+            (Role::FieldGroup, "Grid lines"),
+        ]
+    );
+    let shown = at(&nodes, Role::FieldGroup, "Show on canvas");
+    assert_eq!(
+        held(&nodes, Some(shown)),
+        [(Role::CheckBox, "Rulers"), (Role::CheckBox, "Guides")]
+    );
+    assert_eq!(
+        nodes[shown].description.as_deref(),
+        Some("Drawn over the canvas")
+    );
+    assert!(nodes[shown].invalid);
+    let lone = at(&nodes, Role::FieldGroup, "Grid lines");
+    assert_eq!(held(&nodes, Some(lone)), [(Role::CheckBox, "Grid")]);
+    assert!(!nodes[lone].invalid);
+    assert_eq!(nodes[lone].description, None);
+}
+
+/// A rule with no name is still read, as a separator running the way it does, and holds nothing.
+#[test]
+fn a_rule_is_read_with_the_way_it_runs() {
+    reset_layout_runtime();
+    focus::clear();
+    let rule = StyledContainer::new(
+        LayoutStyle::new().width(1.0).height(40.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .role(Role::Separator)
+    .oriented(platform_core::Axis::Vertical);
+    let root = Container::new(LayoutStyle::new().flex_row(), vec![box_item(rule)]).unwrap();
+    let nodes = snapshot_of(root);
+    assert_eq!(held(&nodes, None), [(Role::Separator, "")]);
+    assert_eq!(nodes[0].orientation, Some(platform_core::Axis::Vertical));
+}

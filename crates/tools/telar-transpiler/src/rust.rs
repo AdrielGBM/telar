@@ -200,6 +200,7 @@ pub(crate) fn item_value_names(items: &str) -> Vec<String> {
     names
 }
 
+/// The names an `if` condition binds, `if let Some(note) = $props.note` binding `note`; `None` for a condition that binds none, or is no Rust once its reads are written bare.
 pub(crate) fn condition_bindings(condition: &str) -> Option<Vec<String>> {
     fn collect(expr: &syn::Expr, names: &mut Vec<String>) {
         match expr {
@@ -215,7 +216,9 @@ pub(crate) fn condition_bindings(condition: &str) -> Option<Vec<String>> {
             _ => {}
         }
     }
-    let expr: syn::Expr = Fallback::forced(|| syn::parse_str(condition)).ok()?;
+    // A read is a `$` before a name, which is no Rust; the names it binds are the same without it.
+    let bare = condition.replace('$', "");
+    let expr: syn::Expr = Fallback::forced(|| syn::parse_str(&bare)).ok()?;
     let mut names = Vec::new();
     collect(&expr, &mut names);
     (!names.is_empty()).then_some(names)

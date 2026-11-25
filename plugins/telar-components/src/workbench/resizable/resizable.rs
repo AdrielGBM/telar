@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use telar::{
-    Accessible, Color, Cursor, Direction, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey,
-    NumericValue, Orientation, Props, Reactive, RectStyle, ShapeStyle, Size, StyledContainer,
+    Accessible, Axis, Color, Cursor, Direction, Key, LayoutError, LayoutItem, LayoutStyle,
+    NamedKey, NumericValue, Props, Reactive, RectStyle, ShapeStyle, Size, StyledContainer,
     SurfaceAmendment, Transaction, amend_surface, box_item, current_direction, focus::Role, signal,
     step_factor, track_layout,
 };
@@ -64,10 +64,10 @@ impl ResizeEdge {
         }
     }
 
-    fn orientation(self) -> Option<Orientation> {
+    fn orientation(self) -> Option<Axis> {
         match self {
-            Self::End => Some(Orientation::Vertical),
-            Self::Bottom => Some(Orientation::Horizontal),
+            Self::End => Some(Axis::Vertical),
+            Self::Bottom => Some(Axis::Horizontal),
             Self::Corner => None,
         }
     }

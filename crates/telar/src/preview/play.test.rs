@@ -312,6 +312,50 @@ fn a_play_reads_the_value_and_the_expanded_state_a_reader_hears() {
     assert!(error.message.contains("neither expands"), "{error}");
 }
 
+fn licensed(_: &PreviewCtx) -> Built {
+    let accepted = signal(false);
+    let license = StyledContainer::new(
+        LayoutStyle::new().padding_all(8.0),
+        |_| RectStyle::default(),
+        vec![label(|| String::from("Accept the license"))],
+    )?
+    .control(Role::CheckBox)
+    .toggled(move || accepted.get())
+    .on_press(move || accepted.update(|on| *on = !*on))
+    .described(move || (!accepted.get()).then(|| String::from("Accept it to export")))
+    .invalid(move || !accepted.get())
+    .required(|| true);
+    let locked = StyledContainer::new(
+        LayoutStyle::new().padding_all(8.0),
+        |_| RectStyle::default(),
+        vec![label(|| String::from("Locked"))],
+    )?
+    .control(Role::Button)
+    .disabled(|| true);
+    Ok(box_item(Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![box_item(license), box_item(locked)],
+    )?))
+}
+
+#[test]
+fn a_play_reads_what_describes_a_control_and_whether_it_is_invalid_required_or_disabled() {
+    let mut play = Play::mount(&entry(licensed)).unwrap();
+    let license = by_role(Role::CheckBox);
+    play.expect_described(license.clone(), "Accept it to export")
+        .unwrap();
+    play.expect_invalid(license.clone(), true).unwrap();
+    play.expect_required(license.clone(), true).unwrap();
+    play.expect_disabled(license.clone(), false).unwrap();
+    play.expect_disabled(by_role(Role::Button), true).unwrap();
+    let error = play.expect_described(license.clone(), None).unwrap_err();
+    assert!(error.message.contains("\"Accept it to export\""), "{error}");
+    play.click(license.clone()).unwrap();
+    play.expect_described(license.clone(), None).unwrap();
+    let error = play.expect_invalid(license, true).unwrap_err();
+    assert!(error.message.contains("it is not invalid"), "{error}");
+}
+
 fn grip(_: &PreviewCtx) -> Built {
     let traveled = signal(None::<(f32, f32)>);
     let grip = StyledContainer::new(

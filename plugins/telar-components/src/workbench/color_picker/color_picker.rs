@@ -5,9 +5,9 @@ use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, Canvas, Clip, ClippedItem, Color, Container,
     Cursor, Gradient, Handler, Key, LayoutError, LayoutItem, LayoutStyle, ModifiersState, NamedKey,
-    NumericValue, Orientation, Paint, Point, Props, Reactive, Rect, RectStyle, RenderNode,
-    RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer, SurfaceAmendment,
-    amend_surface, box_item, box_transform, children, effect,
+    NumericValue, Paint, Point, Props, Reactive, Rect, RectStyle, RenderNode, RovingAxis,
+    RovingGroup, RwSignal, ShapeStyle, StyledContainer, SurfaceAmendment, amend_surface, box_item,
+    box_transform, children, effect,
     focus::{self, FocusId, Role, Step},
     signal, step_factor,
 };
@@ -320,10 +320,10 @@ impl Axis {
         }
     }
 
-    fn orientation(self) -> Orientation {
+    fn orientation(self) -> telar::Axis {
         match self {
-            Self::Saturation => Orientation::Horizontal,
-            Self::Brightness => Orientation::Vertical,
+            Self::Saturation => telar::Axis::Horizontal,
+            Self::Brightness => telar::Axis::Vertical,
         }
     }
 

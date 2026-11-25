@@ -6,13 +6,12 @@ use telar::testing::{
 use telar::{ComponentList, Container, ModifiersState, RectStyle, ThemeTokens, relayout_if_dirty};
 
 use super::*;
-use crate::layout::list::list::{
-    GroupProps, ItemProps, ListTokens, SeparatorProps, group, item, separator,
-};
+use crate::layout::list::list::{GroupProps, ItemProps, ListTokens, group, item};
 use crate::overlays::menu::menu::{
     ContextMenuProps, MenuProps, context_menu, is_context_menu_key, menu,
 };
 use crate::test_support::{drawn, fresh_layout_runtime};
+use crate::{SeparatorProps, separator};
 use telar::focus::Role;
 
 const WINDOW: Rect = Rect {

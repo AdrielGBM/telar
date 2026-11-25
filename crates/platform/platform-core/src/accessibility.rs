@@ -9,8 +9,8 @@ use semantics_core::{LocaleTag, SurfaceKey};
 
 /// The vocabulary itself lives a layer down, where a renderer can reach it too: the desktop announcing a checkbox and a document drawing one have to be describing the same box.
 pub use semantics_core::{
-    CurrentKind, HasPopup, HeadingLevel, Link, Live, Modal, NumericValue, NumericValueError,
-    Orientation, Positioning, Role, SetPosition, SortDirection, Toggle, ToggleKind, Value,
+    Axis, CurrentKind, HasPopup, HeadingLevel, Link, Live, Modal, NumericValue, NumericValueError,
+    Positioning, Role, SetPosition, SortDirection, Toggle, ToggleKind, Value,
 };
 
 /// An opaque focus identity, one per focusable widget, as the surface that registered the widget numbers it.
@@ -91,7 +91,7 @@ pub struct AccessNode {
     /// The language the node is in, where the application said. `None` is the surface's own.
     pub lang: Option<LocaleTag>,
     /// The axis a control that has one runs along: the bar of a splitter, the track of a slider. `None` for every role without an axis.
-    pub orientation: Option<Orientation>,
+    pub orientation: Option<Axis>,
     /// Whether a tree row with rows under it shows them. `None` for a leaf and for every role that does not expand this way.
     pub expanded: Option<bool>,
     /// The level, and the place among its siblings, of an item a reader cannot count for itself: a row of a virtualized tree.
@@ -198,6 +198,7 @@ pub fn transcript(nodes: &[AccessNode]) -> String {
         if !matches!(node.role, Role::Label | Role::KeyboardInput) {
             let role = match &node.role {
                 Role::Drawing => "image",
+                Role::FieldGroup => "group",
                 role => role.as_str(),
             };
             if !node.name.is_empty() {

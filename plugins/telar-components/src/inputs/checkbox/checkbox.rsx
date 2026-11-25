@@ -1,7 +1,9 @@
 [logic]
+use crate::inputs::field::context::FieldContext;
+use crate::inputs::field_group::context::FieldGroupContext;
 use crate::look::ToneLook;
 use crate::shared::{self, GlyphProps, Mark, glyph};
-use telar::{Binding, ControlSize, Handler, Look, Toggle, Tone, Variant};
+use telar::{Binding, ControlSize, Handler, Look, Toggle, Tone, Variant, use_membership};
 
 /// A checkbox's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -24,6 +26,8 @@ pub struct CheckboxTokens {
 /// Off, the box is the surface in the theme's control frame; on, it is filled in its tone and marked in an ink worked out to read on that fill. While `indeterminate`, it stands for a set of which only some are on: filled as when on, and announced as mixed.
 ///
 /// The whole row is the control, so a press on the label toggles it too, and the focus ring goes round both. With `label_hidden` the box is drawn alone and the label is still its name.
+///
+/// Inside a [`field`](crate::field), it is described by the field's description and error, announced invalid while there is an error and required while the field is, with the required mark after its label unless the label is hidden, and its box's frame is drawn in the danger tone while off and invalid; the field's texts line up with its label. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// What the checkbox is called: the words drawn beside the box, and its name to assistive technology.
     #[props(into)]
@@ -43,7 +47,7 @@ pub struct Props {
     /// How large the checkbox is drawn: its box, mark and label, and the control height its row stands at, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
-    /// Whether the checkbox is unavailable. While true it takes no pointer, key or assistive press, is skipped by Tab, is announced as disabled, and draws muted.
+    /// Whether the checkbox is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it takes no pointer, key or assistive press, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
     /// Fires with the new state on every toggle.
@@ -72,11 +76,18 @@ fn box_fill(look: &ToneLook, around: Color, lit: bool, disabled: bool) -> Color 
     }
 }
 
-fn box_frame(look: &ToneLook, around: Color, lit: bool, disabled: bool) -> Color {
-    match (lit, disabled) {
-        (true, _) => look.frame(around),
-        (false, false) => shared::control_border(),
-        (false, true) => shared::muted(),
+fn box_frame(
+    look: &ToneLook,
+    around: Color,
+    lit: bool,
+    disabled: bool,
+    invalid: bool,
+) -> Color {
+    match (lit, disabled, invalid) {
+        (true, _, _) => look.frame(around),
+        (false, true, _) => shared::muted(),
+        (false, false, true) => shared::error_ink(),
+        (false, false, false) => shared::control_border(),
     }
 }
 
@@ -119,16 +130,38 @@ let press = {
         }
     }
 };
+let field = use_membership::<FieldContext>();
+let group = use_membership::<FieldGroupContext>();
+let disabled = {
+    let (own, group) = (props.disabled.clone(), group.clone());
+    move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled)
+};
+let invalid = {
+    let field = field.clone();
+    move || field.as_ref().is_some_and(FieldContext::invalid)
+};
+let described = {
+    let field = field.clone();
+    move || field.as_ref().and_then(FieldContext::description)
+};
+let required = {
+    let field = field.clone();
+    move || field.as_ref().is_some_and(FieldContext::required)
+};
 let tokens = memo(CheckboxTokens::current);
+if let Some(field) = field.as_ref().filter(|_| !props.label_hidden) {
+    field.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
+}
 
 [view]
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
 row gap:(shared::gap_md(size)) min_height:(shared::control_height(size)) align:center font_size:(size.text_scale())em
-        color:(if $props.disabled { shared::muted() } else { $text.ink })
-        role:checkbox toggled:(state()) disabled:$props.disabled a11y_label:$props.label on_press:press
+        color:(if disabled() { shared::muted() } else { $text.ink })
+        role:checkbox toggled:(state()) disabled:(disabled()) a11y_label:$props.label on_press:press
+        described:(described()) invalid:(invalid()) required:(required())
     row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
-            fill:(box_fill(&look, $text.ink, lit(), $props.disabled)) stroke:(box_frame(&look, $text.ink, lit(), $props.disabled))
-            color:(mark_ink(&look, $text.ink, lit(), $props.disabled))
+            fill:(box_fill(&look, $text.ink, lit(), disabled())) stroke:(box_frame(&look, $text.ink, lit(), disabled(), invalid()))
+            color:(mark_ink(&look, $text.ink, lit(), disabled()))
             stroke_width:($tokens.border_width()) radius:($tokens.radius()) surface:props.style
         // The mark is always laid out and only inked while lit, so toggling never reflows.
         if $props.indeterminate
@@ -136,4 +169,10 @@ row gap:(shared::gap_md(size)) min_height:(shared::control_height(size)) align:c
         else
             glyph shape:Mark::Check size:size width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
     if !props.label_hidden
-        text "{$props.label}"
+        // The mark and its row are built only while required, so any other checkbox draws its label alone.
+        if required()
+            row gap:(shared::gap_xs(size))
+                text "{$props.label}"
+                text "{shared::REQUIRED_MARK}" color:(shared::error_ink()) a11y:hidden
+        else
+            text "{$props.label}"

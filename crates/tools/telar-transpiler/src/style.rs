@@ -149,6 +149,7 @@ pub fn layout_prop_call(key: &str, value: &str, theme: ThemeAccess) -> PropCall 
 }
 
 fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<String>, String> {
+    let written = value;
     // The markup's delimiting parens, dropped once here rather than at each key that splices the value as Rust: a key that forgot warned `unused_parens` in code the author cannot edit. An empty pair is a value of its own (`()`), not a delimiter around nothing.
     let value = crate::view::redundant_parens(value)
         .filter(|inner| !inner.trim().is_empty())
@@ -213,7 +214,10 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
             })?;
             format!(".display_grid().grid_template_columns(vec![{tracks}])")
         }
-        "axis" => format!(".{}()", keyword(key, value, registry::AXIS_VALUES)?),
+        "axis" => match keyword_or_expression(key, written, registry::AXIS_VALUES, theme)? {
+            Spelled::Keyword(call) => format!(".{call}()"),
+            Spelled::Expression(axis) => format!(".flex_axis({axis})"),
+        },
         "align" => format!(
             ".align_items({})",
             keyword(key, value, registry::ALIGN_VALUES)?

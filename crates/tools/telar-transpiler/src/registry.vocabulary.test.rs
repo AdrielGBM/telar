@@ -5,7 +5,9 @@ use crate::theme_access::ThemeAccess;
 #[test]
 fn every_layout_key_offered_is_one_the_emitter_accepts() {
     let probe = |key: &str| match value_kind("box", key) {
-        Some(ValueKind::Keywords(table)) | Some(ValueKind::KeywordsOrNumber(table)) => {
+        Some(ValueKind::Keywords(table))
+        | Some(ValueKind::KeywordsOrNumber(table))
+        | Some(ValueKind::KeywordsOrExpression(table)) => {
             table.first().map(|(name, _)| *name).unwrap_or("")
         }
         Some(ValueKind::Boolean) => "true",

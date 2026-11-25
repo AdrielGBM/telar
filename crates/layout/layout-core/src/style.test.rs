@@ -71,6 +71,15 @@ fn a_column_keeps_its_axis_and_is_told_the_direction() {
     }
 }
 
+/// Children laid along an axis run as a row does horizontally, following the writing direction, and as a column vertically.
+#[test]
+fn an_axis_lays_children_as_the_row_or_the_column_along_it() {
+    assert!(LayoutStyle::new().flex_axis(crate::Axis::Horizontal) == LayoutStyle::new().flex_row());
+    assert!(
+        LayoutStyle::new().flex_axis(crate::Axis::Vertical) == LayoutStyle::new().flex_column()
+    );
+}
+
 /// The point of keeping the style a node was built from: a logical edge resolves against whichever direction is current, from the intent, rather than being un-swapped from a physical edge that no longer says which one it was.
 #[test]
 fn a_logical_edge_resolves_to_the_side_the_direction_chose() {

@@ -37,7 +37,7 @@ fn bound(size: RwSignal<Size>) -> ResizableProps {
     ResizableProps::props().size(size).build()
 }
 
-fn splitter(orientation: Orientation) -> focus::Exposed {
+fn splitter(orientation: Axis) -> focus::Exposed {
     focus::exposed()
         .into_iter()
         .find(|e| e.role == Role::Splitter && e.orientation == Some(orientation))
@@ -45,13 +45,13 @@ fn splitter(orientation: Orientation) -> focus::Exposed {
 }
 
 fn width_handle() -> Rect {
-    telar::track_layout(splitter(Orientation::Vertical).node)
+    telar::track_layout(splitter(Axis::Vertical).node)
         .unwrap()
         .get()
 }
 
 fn height_handle() -> Rect {
-    telar::track_layout(splitter(Orientation::Horizontal).node)
+    telar::track_layout(splitter(Axis::Horizontal).node)
         .unwrap()
         .get()
 }
@@ -93,12 +93,12 @@ fn the_content_takes_the_bound_size_and_each_edge_reports_its_side() {
             .max(Size::new(500.0, 400.0))
             .build(),
     );
-    let width = splitter(Orientation::Vertical)
+    let width = splitter(Axis::Vertical)
         .value
         .as_ref()
         .and_then(telar::Value::reading)
         .unwrap();
-    let height = splitter(Orientation::Horizontal)
+    let height = splitter(Axis::Horizontal)
         .value
         .as_ref()
         .and_then(telar::Value::reading)
@@ -119,7 +119,7 @@ fn the_content_takes_the_bound_size_and_each_edge_reports_its_side() {
 fn an_unbound_resizable_starts_at_its_default_size() {
     let _tree = mount(ResizableProps::props().build());
     assert_eq!(
-        splitter(Orientation::Vertical)
+        splitter(Axis::Vertical)
             .value
             .as_ref()
             .and_then(telar::Value::reading)
@@ -128,7 +128,7 @@ fn an_unbound_resizable_starts_at_its_default_size() {
         240.0
     );
     assert_eq!(
-        splitter(Orientation::Horizontal)
+        splitter(Axis::Horizontal)
             .value
             .as_ref()
             .and_then(telar::Value::reading)
@@ -308,7 +308,7 @@ fn one_edge_draws_one_splitter_and_no_corner() {
         .filter(|e| e.role == Role::Splitter)
         .collect();
     assert_eq!(splitters.len(), 1);
-    assert_eq!(splitters[0].orientation, Some(Orientation::Horizontal));
+    assert_eq!(splitters[0].orientation, Some(Axis::Horizontal));
     assert_eq!(height_handle().width, 300.0);
     drop(bottom);
 
@@ -319,7 +319,7 @@ fn one_edge_draws_one_splitter_and_no_corner() {
             .build(),
     );
     assert_eq!(
-        splitter(Orientation::Vertical)
+        splitter(Axis::Vertical)
             .value
             .as_ref()
             .and_then(telar::Value::reading)

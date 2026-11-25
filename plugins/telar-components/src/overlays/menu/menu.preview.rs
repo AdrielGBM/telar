@@ -2,9 +2,10 @@ use super::sample::Given;
 use telar::preview::{Layout, Matrix, PreviewEntry, by_role, preview};
 use telar::{Children, Color, Key, NamedKey, Reactive, Role, RwSignal};
 
-use crate::layout::list::list::{ItemProps, SeparatorProps, item, separator};
+use crate::layout::list::list::{ItemProps, item};
 use crate::overlays::menu::menu::{MenuProps, menu};
 use crate::overlays::menu::menu_panel::{SubmenuProps, submenu};
+use crate::{SeparatorProps, separator};
 use telar::ControlSize;
 
 fn actions(size: ControlSize) -> Children {

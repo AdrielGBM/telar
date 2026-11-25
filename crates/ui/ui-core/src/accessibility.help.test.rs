@@ -144,3 +144,35 @@ fn a_control_that_says_nothing_is_read_as_plain() {
     assert_eq!(node.description, None);
     assert!(!node.invalid && !node.required && !node.readonly);
 }
+
+/// Each source describing a control says its own part: what the control says of itself is read first and what a box wrapped around it says after, whichever declared first, a source declaring again replaces only its own part, and a part saying nothing is left out.
+#[test]
+fn a_description_is_every_part_said_of_the_control_in_their_order() {
+    reset_layout_runtime();
+    focus::clear();
+    let hint = signal(None::<String>);
+    let field = control();
+    let id = field.focus_id().expect("a control holds focus");
+    focus::set_description(id, focus::DescriptionPart::Wrapper, || {
+        Some("Shown in the inspector".to_string())
+    });
+    let field = field.described(move || hint.get());
+    let tree = mounted(box_item(field));
+
+    assert_eq!(
+        the_field(&tree).description.as_deref(),
+        Some("Shown in the inspector")
+    );
+    hint.set(Some("At least 8 characters".to_string()));
+    assert_eq!(
+        the_field(&tree).description.as_deref(),
+        Some("At least 8 characters Shown in the inspector")
+    );
+    focus::set_description(id, focus::DescriptionPart::Wrapper, || None);
+    assert_eq!(
+        the_field(&tree).description.as_deref(),
+        Some("At least 8 characters")
+    );
+    hint.set(None);
+    assert_eq!(the_field(&tree).description, None);
+}

@@ -928,3 +928,114 @@ fn a_handle_in_redundant_parentheses_is_handed_like_a_bare_one() {
     assert!(code.contains(".maybe_to("), "{to}: {code}");
     assert!(!code.contains(".to(move ||"), "{to}: {code}");
 }
+
+#[test]
+fn a_control_is_described_invalid_and_required_once_it_is_a_control() {
+    let code = transpiled(
+        "box role:checkbox toggled:$open described:(Some(String::from(\"Hint\"))) invalid:$open required on_press:(|| ())\n    text \"x\"\n",
+    );
+    let control = code
+        .find(".control(::telar::Role::CheckBox)")
+        .unwrap_or_else(|| panic!("a control: {code}"));
+    for call in [".described(", ".invalid(", ".required(|| true)"] {
+        let said = code.find(call).unwrap_or_else(|| panic!("{call}: {code}"));
+        assert!(control < said, "{call}: {code}");
+    }
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn a_box_no_one_operates_is_described_on_itself() {
+    let code = transpiled(
+        "col role:fieldgroup a11y_label:\"Export\" described:(Some(String::from(\"Choose one\"))) invalid:$open\n    text \"x\"\n",
+    );
+    assert!(code.contains("StyledContainer::"), "{code}");
+    assert!(code.contains(".role(::telar::Role::FieldGroup)"), "{code}");
+    assert!(
+        code.contains(".described(move || Some(String::from(\"Choose one\")))"),
+        "{code}"
+    );
+    assert!(code.contains(".invalid("), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn described_needs_what_it_reads() {
+    let code = transpiled("box described\n    text \"x\"\n");
+    assert!(code.contains("`described:` needs"), "{code}");
+}
+
+#[test]
+fn an_axis_written_as_an_expression_lays_the_box_out_along_it_and_a_keyword_stays_a_keyword() {
+    let code = transpiled(
+        "col axis:(::telar::Axis::Horizontal)\n    text \"a\"\n    text \"b\"\nrow axis:col\n    text \"c\"\n",
+    );
+    assert!(
+        code.contains("Handed(::telar::Axis::Horizontal)") && code.contains("__s.flex_axis(__v)"),
+        "{code}"
+    );
+    assert!(code.contains(".flex_column()"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn an_axis_read_from_state_is_followed() {
+    let code = transpiled(
+        "col axis:(if $open { ::telar::Axis::Horizontal } else { ::telar::Axis::Vertical })\n    text \"a\"\n",
+    );
+    assert!(code.contains("__s.flex_axis(__v)"), "{code}");
+    assert!(code.contains("open.get()"), "{code}");
+    assert!(code.contains("styled_by("), "{code}");
+}
+
+#[test]
+fn a_misspelled_axis_keyword_is_refused_with_the_spellings() {
+    let code = transpiled("col axis:rows\n    text \"a\"\n");
+    assert!(code.contains("compile_error!"), "{code}");
+    assert!(code.contains("`row_reverse`"), "{code}");
+}
+
+#[test]
+fn a_branch_of_several_boxes_inside_an_axis_read_at_build_is_a_build_error() {
+    let src = "[logic]\nlet names = signal(vec![String::from(\"a\")]);\n[view]\ncol axis:(::telar::Axis::Horizontal)\n    for name in $names\n        text \"{name}\"\n        text \"{name}\"\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains("lays out only what it holds directly"),
+        "{code}"
+    );
+}
+
+#[test]
+fn required_on_a_box_no_one_operates_is_a_build_error() {
+    for view in [
+        "col required\n    text \"x\"\n",
+        "col role:fieldgroup a11y_label:\"Export\" required:$open\n    text \"x\"\n",
+    ] {
+        let code = transpiled(view);
+        assert!(
+            code.contains("`required:` says a control"),
+            "{view}: {code}"
+        );
+    }
+}
+
+#[test]
+fn oriented_tells_a_reader_the_axis_spelled_or_worked_out_once_the_box_is_what_it_is() {
+    let code = transpiled(
+        "box role:separator oriented:vertical\nbox role:separator oriented:(::telar::Axis::Horizontal)\n",
+    );
+    assert!(code.contains(".role(::telar::Role::Separator)"), "{code}");
+    assert!(
+        code.contains(".oriented(::telar::Axis::Vertical)"),
+        "{code}"
+    );
+    assert!(
+        code.contains(".oriented(::telar::Axis::Horizontal)"),
+        "{code}"
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+    let misspelled = transpiled("box role:separator oriented:sideways\n");
+    assert!(misspelled.contains("`vertical`"), "{misspelled}");
+}

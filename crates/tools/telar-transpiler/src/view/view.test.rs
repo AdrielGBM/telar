@@ -2718,3 +2718,20 @@ fn a_loop_variable_read_by_a_text_and_its_style_reaches_both() {
         "{block}"
     );
 }
+
+/// An `if let` over a reading binds what it matched, and is rebuilt as what it read changes, rather than read once as a plain truth.
+#[test]
+fn an_if_let_over_a_reading_binds_what_it_matched() {
+    let code = transpile_view(
+        "[logic]\nlet note = signal(None::<String>);\n[view]\ncol\n    if let Some(said) = $note\n        text \"{said}\"\n",
+    );
+    assert!(!code.contains("vec![let"), "{code}");
+    assert!(
+        code.contains("if let Some(said) = note.get() { true } else { false }"),
+        "{code}"
+    );
+    assert!(code.contains("format!(\"{}\", said)"), "{code}");
+    if let Err(e) = syn::parse_file(&code) {
+        panic!("generated code does not parse: {e}\n{code}");
+    }
+}

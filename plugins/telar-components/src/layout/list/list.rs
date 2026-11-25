@@ -1,4 +1,4 @@
-//! The pieces a list-shaped control is made of — [`item`], [`separator`], [`group`] — and the [`ListContext`] their parent provides so they can be written as siblings instead of passed in as data.
+//! The pieces a list-shaped control is made of — [`item`], [`separator`](crate::separator), [`group`] — and the [`ListContext`] their parent provides so they can be written as siblings instead of passed in as data.
 //!
 //! This is the compound-component half of the catalog: the parent publishes a context, and each piece reads it, so a row can be disabled, carry a shortcut or show a tick while still being written in markup. The piece is an ordinary component with ordinary props, and `disabled:$x` on a row means what it means on any other widget. See [`Children`] for why a row is not built before the menu it belongs to exists, though a child is an argument.
 
@@ -6,8 +6,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, BorderRadius, Children, Color, Container, Handler, KeySequence,
-    LayoutError, LayoutItem, LayoutStyle, Margin, NodeId, Props, Reactive, RectStyle, RwSignal,
-    ShapeStyle, StyledContainer, Text, TextWrap, box_item,
+    LayoutError, LayoutItem, LayoutStyle, NodeId, Props, Reactive, RectStyle, RwSignal, ShapeStyle,
+    StyledContainer, Text, TextWrap, box_item,
     focus::{FocusId, Role},
     signal, use_context,
 };
@@ -251,7 +251,7 @@ impl ListContext {
     }
 
     /// Registers a piece that holds a position without being one — a rule, a heading. It takes an index so the rows around it keep the ones they commit with, and the keyboard passes straight over it.
-    fn claim_unreachable(&self) {
+    pub(crate) fn claim_unreachable(&self) {
         self.claim(Reactive::of(|| false), Reactive::default());
     }
 
@@ -656,38 +656,6 @@ pub(crate) fn hint_text(
 
 fn look_of(list: &Option<ListContext>) -> RowLook {
     list.as_ref().map_or_else(RowLook::list, ListContext::look)
-}
-
-/// A rule between groups of rows. Registered like a row so it takes a position in the list, and unreachable so the keyboard passes straight over it.
-#[derive(Props)]
-pub struct SeparatorProps {
-    /// How far the rule stands from the rows either side of it, as [`ControlSize`] works it out, written to match theirs.
-    #[props(default)]
-    pub size: ControlSize,
-}
-
-/// A rule between groups of rows. Never takes the keyboard cursor.
-pub fn separator(props: SeparatorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let list = use_context::<ListContext>();
-    if let Some(ctx) = &list {
-        ctx.claim_unreachable();
-    }
-    if let Some(bare) = declared_placeholder(&list) {
-        return bare;
-    }
-    let size = props.size;
-    let rule_box = move || {
-        LayoutStyle::new()
-            .height(shared::border_width())
-            .margin(Margin::symmetric(shared::gap_xs(size), 0.0))
-    };
-    let rule = StyledContainer::new(
-        rule_box(),
-        |_r| RectStyle::default().with_fill(shared::border()),
-        vec![],
-    )?
-    .styled_by(rule_box);
-    Ok(box_item(rule))
 }
 
 /// A heading over the rows beneath it. Also unreachable: it names a group, it is not one of its members.

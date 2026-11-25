@@ -122,7 +122,9 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
     AttrSpec::keywords("wrap", WRAP_VALUES),
     AttrSpec::free("cursor"),
     AttrSpec::keywords("self", SELF_VALUES),
-    AttrSpec::keywords("axis", AXIS_VALUES),
+    AttrSpec::keywords_or_expression("axis", AXIS_VALUES).doc(
+        "Which way the box lays out what it holds, over what its tag says: `row`, following the writing direction, `row_reverse`, reversed in both, or `col`; or an expression yielding an `Axis`, re-read when what it reads changes, so `axis:(props.orientation)` lays a component's children the way its caller chose.",
+    ),
     AttrSpec::keywords("align", ALIGN_VALUES),
     AttrSpec::keywords("justify", JUSTIFY_VALUES),
 ];
@@ -426,6 +428,18 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("valued").doc(
         "The value the box carries for a reader, re-read when what it reads changes: an expression yielding an `Option` of a `NumericValue` or a `Value`, `None` while there is nothing to say. `valued:(NumericValue::new(0.0..=100.0, $done).ok())` on a `role:progressbar` says how far the bar has filled. Any box may carry one, a control or not.",
     ),
+    AttrSpec::keywords_or_expression("oriented", ORIENTED_VALUES).doc(
+        "The axis the box runs along, which a reader is told: `horizontal` or `vertical`, or an expression yielding an `Axis`, decided when the box is built. A separator says which way it divides, a splitter which way it is dragged.",
+    ),
+    AttrSpec::free("described").doc(
+        "What a reader says after the box's name, role and state, as help rather than identity, re-read when what it reads changes: an expression yielding an `Option<String>`, `None` while there is nothing to say. The hint under a control, the message saying why what it holds is wrong: `aria-description` in a document, AccessKit's description on the desktop, said after the state in a terminal. Any box may carry one, a control or a group of controls.",
+    ),
+    AttrSpec::free("invalid").doc(
+        "Says what the box holds fails its checks while it reads true, re-read when what it reads changes: `invalid:($error.is_some())`. A reader hears it invalid (`aria-invalid` in a document). Any box may say it, a control or a group of controls; give the reason with `described:`.",
+    ),
+    AttrSpec::free("required").doc(
+        "Says a control must be filled in before what it belongs to is submitted while it reads true, re-read when what it reads changes. A reader hears it required (`aria-required` in a document). Needs a role a person operates, such as `role:checkbox`: a group one of whose controls must be chosen says so in its `described:`.",
+    ),
     AttrSpec::free("to").doc(
         "Makes the box a link: a typed route, `anchor(\"name\")` on this page, `in_locale(\"en\")` for this place in another language, or `external(\"https://…\")` outside the app, re-read when what it reads changes. Focusable, followed on a tap or Enter, and a real `<a href>` in a document. A handle written bare, `to:target` or `to:props.to`, is a `LinkTarget` or an `Option` of one a component may not have been handed, decided when the box is built, in redundant parentheses or not; any other expression is read as it changes. `None` leaves the box what its `role:` makes it, so `role:button to:props.to` is a button unless handed a target, and a link over its role when it is; a plain `LinkTarget` handle always makes a link. With `reached_by:`, the link is an item its owner presents.",
     ),
@@ -525,6 +539,12 @@ pub const AXIS_VALUES: &[(&str, &str)] = &[
     ("column", "flex_column"),
     ("row", "flex_row"),
     ("row_reverse", "flex_row_reverse"),
+];
+
+/// `oriented:` — the axis a box runs along, as a reader is told it.
+pub const ORIENTED_VALUES: &[(&str, &str)] = &[
+    ("horizontal", "::telar::Axis::Horizontal"),
+    ("vertical", "::telar::Axis::Vertical"),
 ];
 
 /// `absolute` — out of flow, pinned by the insets the author names; `absolute:fill` is the all-four-at-zero shorthand. The empty spelling is the bare flag.
@@ -920,9 +940,14 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             specs
         }
         // Spliced children own their own style, so the placeholder takes no layout or paint keys.
-        "children" => vec![AttrSpec::free("in").doc(
-            "A value the placed children read with `use_context`, while they are built and whenever they draw or handle an event later.",
-        )],
+        "children" => vec![
+            AttrSpec::free("in").doc(
+                "A value the placed children read with `use_context`, while they are built and whenever they draw or handle an event later.",
+            ),
+            AttrSpec::free("member_of").doc(
+                "A `Membership` the placed children read with `use_membership`: the group they are members of, as a field's control or a toolbar's items are. Unlike `in:`, content drawn apart from where it is declared, an overlay's or a layer's, is built outside it, so a menu opened from a member holds no members.",
+            ),
+        ],
         // box/col/row/grid share one paint set; grid adds its track keys.
         "grid" => {
             let mut specs = with(CONTAINER_PAINT);
@@ -1070,6 +1095,7 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("section", "Section"),
     ("form", "Form"),
     ("search", "Search"),
+    ("fieldgroup", "FieldGroup"),
     ("h1", "Heading(::telar::HeadingLevel::One)"),
     ("h2", "Heading(::telar::HeadingLevel::Two)"),
     ("h3", "Heading(::telar::HeadingLevel::Three)"),
@@ -1107,7 +1133,7 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("treeitem", "TreeItem"),
     ("toolbar", "Toolbar"),
     ("splitter", "Splitter"),
-    ("separator", "Splitter"),
+    ("separator", "Separator"),
     ("status", "Status"),
     ("log", "Log"),
     ("label", "Label"),

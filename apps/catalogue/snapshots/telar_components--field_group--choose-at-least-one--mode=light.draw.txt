@@ -1,0 +1,82 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element fieldgroup
+          element group
+            element group
+              matrix 1,0,0,1,302,227
+                text 0,0 56x21 "Export" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+              end
+            end
+            element group
+              matrix 1,0,0,1,360,227
+                text 0,0 9.45x21 "*" size=17.5 family=sans-serif weight=600 color=#cc3342ff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              element checkbox
+                element group
+                  rect 302,260 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                  element group
+                    matrix 1,0,0,1,306,264
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,326,252
+                    text 0,8 51.05x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+              element checkbox
+                rect 302,288 196x32 border=2 border-color=#171a2eff
+                rect 304,290 192x28 border=1 border-color=#ffffffff
+                element group
+                  rect 302,296 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                  element group
+                    matrix 1,0,0,1,306,300
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,326,288
+                    text 0,8 33.3x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+              element checkbox
+                element group
+                  rect 302,332 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                  element group
+                    matrix 1,0,0,1,306,336
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,326,324
+                    text 0,8 79.53x16.8 "Background" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+            element status
+              element group
+                matrix 1,0,0,1,302,358
+                  text 0,0 196.11x14.28 "Choose at least one layer to export" size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

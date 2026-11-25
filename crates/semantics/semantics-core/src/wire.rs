@@ -11,8 +11,8 @@ use wire_core::{
 
 use crate::{
     ConsumedKeys, CurrentKind, Destination, ElementId, Focusable, ForcedColors, HasPopup,
-    HeadingLevel, Link, LocaleTag, Location, Modal, NumericValue, Orientation, Role, RouteAddress,
-    Semantics, SetPosition, SortDirection, SurfaceKey, Toggle, Uri, UriSchemes, Value,
+    HeadingLevel, Link, LocaleTag, Location, Modal, NumericValue, Role, RouteAddress, Semantics,
+    SetPosition, SortDirection, SurfaceKey, Toggle, Uri, UriSchemes, Value,
 };
 
 wire_enum!(Role {
@@ -67,6 +67,8 @@ wire_enum!(Role {
     KeyboardInput = 48,
     Alert = 49,
     RadioGroup = 50,
+    FieldGroup = 51,
+    Separator = 52,
 });
 wire_enum!(HeadingLevel {
     One = 1,
@@ -84,10 +86,6 @@ wire_enum!(Toggle {
 wire_enum!(ForcedColors {
     Adjust = 0,
     Keep = 1
-});
-wire_enum!(Orientation {
-    Horizontal = 0,
-    Vertical = 1
 });
 wire_enum!(SortDirection {
     Ascending = 0,

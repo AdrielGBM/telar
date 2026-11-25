@@ -54,7 +54,7 @@ element group
                   end
                 end
               end
-              element group
+              element separator
                 rect 0,38 174x1 fill=#dbdeedff
               end
               element menuitemcheckbox
