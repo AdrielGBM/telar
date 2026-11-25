@@ -10,10 +10,10 @@ use crate::{FieldGroupProps, FieldProps, field, field_group};
 const RECEIPT: &str = "Only used to send your receipt";
 const NO_AT: &str = "Enter an address with an @";
 
-fn wrapped(field_props: FieldProps, props: TextFieldPropsBuilder) -> Children {
+fn wrapped(field_props: FieldProps, props: TextInputPropsBuilder) -> Children {
     let props = std::cell::RefCell::new(Some(props));
     let control = Children::one(move || {
-        text_field(
+        text_input(
             props
                 .borrow_mut()
                 .take()
@@ -46,7 +46,7 @@ fn mounted(build: Children, width: f32) -> ComponentList {
     tree
 }
 
-fn in_field(field_props: FieldProps, props: TextFieldPropsBuilder) -> ComponentList {
+fn in_field(field_props: FieldProps, props: TextInputPropsBuilder) -> ComponentList {
     mounted(wrapped(field_props, props), 400.0)
 }
 
@@ -101,16 +101,16 @@ fn frame_of(tree: &ComponentList) -> (Rect, Color) {
         .expect("the field draws its frame")
 }
 
-/// A field around a text field describes it with its description and then its error, makes it invalid while the error lasts, and draws both under the box.
+/// A field around a text input describes it with its description and then its error, makes it invalid while the error lasts, and draws both under the box.
 #[test]
-fn a_field_s_error_makes_the_text_field_invalid_and_is_said_after_the_description() {
+fn a_field_s_error_makes_the_text_input_invalid_and_is_said_after_the_description() {
     let error = signal(Some(NO_AT.to_string()));
     let tree = in_field(
         FieldProps::props()
             .description(RECEIPT)
             .error(Reactive::of(move || error.get().into_iter().collect()))
             .build(),
-        TextFieldProps::props().label("Email"),
+        TextInputProps::props().label("Email"),
     );
     let read = the_field(&tree);
     assert!(read.invalid);
@@ -129,12 +129,12 @@ fn a_field_s_error_makes_the_text_field_invalid_and_is_said_after_the_descriptio
     assert!(drawn_text(&tree, RECEIPT).is_some());
 }
 
-/// A text field in no field is described by nothing and is neither invalid nor required, with no mark after its caption.
+/// A text input in no field is described by nothing and is neither invalid nor required, with no mark after its caption.
 #[test]
-fn a_text_field_in_no_field_is_described_by_nothing() {
+fn a_text_input_in_no_field_is_described_by_nothing() {
     crate::test_support::fresh_layout_runtime();
     focus::clear();
-    let item = text_field(TextFieldProps::props().label("Name").build()).unwrap();
+    let item = text_input(TextInputProps::props().label("Name").build()).unwrap();
     lay_out(item.layout_node(), 400.0, 400.0);
     let tree = ComponentList::new(item);
     settle(&tree);
@@ -144,15 +144,15 @@ fn a_text_field_in_no_field_is_described_by_nothing() {
     assert!(drawn_text(&tree, shared::REQUIRED_MARK).is_none());
 }
 
-/// While the field is required, the text field is announced required and its caption is followed by the mark, which a reader does not hear as a word of its name.
+/// While the field is required, the text input is announced required and its caption is followed by the mark, which a reader does not hear as a word of its name.
 #[test]
-fn a_required_field_announces_the_text_field_required_and_marks_its_caption() {
+fn a_required_field_announces_the_text_input_required_and_marks_its_caption() {
     let required = signal(true);
     let tree = in_field(
         FieldProps::props()
             .required(Reactive::of(move || required.get()))
             .build(),
-        TextFieldProps::props().label("Name"),
+        TextInputProps::props().label("Name"),
     );
     assert!(the_field(&tree).required);
     let drawn = telar::testing::texts(&tree);
@@ -205,7 +205,7 @@ fn the_error_and_the_mark_read_at_body_contrast_in_either_mode() {
             set_mode(&id);
             let tree = in_field(
                 FieldProps::props().required(true).error(NO_AT).build(),
-                TextFieldProps::props().label("Email"),
+                TextInputProps::props().label("Email"),
             );
             let surface = telar::use_theme_tokens().surface();
             for drawn in [NO_AT, shared::REQUIRED_MARK] {
@@ -224,10 +224,10 @@ fn the_error_and_the_mark_read_at_body_contrast_in_either_mode() {
 fn the_frame_takes_the_error_color_while_the_field_has_an_error() {
     let wrong = in_field(
         FieldProps::props().error("Required").build(),
-        TextFieldProps::props(),
+        TextInputProps::props(),
     );
     assert_eq!(frame_of(&wrong).1, shared::error_ink());
-    let fine = in_field(FieldProps::props().build(), TextFieldProps::props());
+    let fine = in_field(FieldProps::props().build(), TextInputProps::props());
     assert_ne!(frame_of(&fine).1, shared::error_ink());
 }
 
@@ -236,7 +236,7 @@ fn the_frame_takes_the_error_color_while_the_field_has_an_error() {
 fn the_count_ends_the_line_the_description_starts() {
     let tree = in_field(
         FieldProps::props().description(RECEIPT).build(),
-        TextFieldProps::props()
+        TextInputProps::props()
             .label("Email")
             .counter(true)
             .max_length(40),
@@ -257,7 +257,7 @@ fn a_long_description_wraps_beside_the_count() {
         "Shown beside this version in the history, where everyone who opens the file can read it";
     let tree = in_field(
         FieldProps::props().description(long).build(),
-        TextFieldProps::props().counter(true).max_length(40),
+        TextInputProps::props().counter(true).max_length(40),
     );
     let (frame, _) = frame_of(&tree);
     let description = read_at(&tree, long);
@@ -267,20 +267,20 @@ fn a_long_description_wraps_beside_the_count() {
     assert_eq!(count.x + count.width, frame.x + frame.width);
 }
 
-/// The field around a text field takes the text field's width where what holds it leaves the room, and narrows with a column narrower than that, the box with it.
+/// The field around a text input takes the text input's width where what holds it leaves the room, and narrows with a column narrower than that, the box with it.
 #[test]
-fn the_field_takes_the_text_field_s_width() {
+fn the_field_takes_the_text_input_s_width() {
     for (room, expected) in [
         (
             800.0,
-            TextFieldTokens::current().width(ControlSize::Regular),
+            TextInputTokens::current().width(ControlSize::Regular),
         ),
         (120.0, 120.0),
     ] {
         let tree = mounted(
             wrapped(
                 FieldProps::props().description(RECEIPT).build(),
-                TextFieldProps::props().label("Email"),
+                TextInputProps::props().label("Email"),
             ),
             room,
         );
@@ -288,9 +288,9 @@ fn the_field_takes_the_text_field_s_width() {
     }
 }
 
-/// Inside a disabled field group, a text field is announced disabled, its frame and text are drawn muted, and it is enabled again once the group is.
+/// Inside a disabled field group, a text input is announced disabled, its frame and text are drawn muted, and it is enabled again once the group is.
 #[test]
-fn a_disabled_group_disables_and_mutes_the_text_field() {
+fn a_disabled_group_disables_and_mutes_the_text_input() {
     let disabled = signal(true);
     let value = signal(String::from("Ada"));
     let tree = mounted(
@@ -300,7 +300,7 @@ fn a_disabled_group_disables_and_mutes_the_text_field() {
                     .label("Profile")
                     .disabled(Reactive::of(move || disabled.get()))
                     .children(Children::one(move || {
-                        text_field(TextFieldProps::props().label("Name").value(value).build())
+                        text_input(TextInputProps::props().label("Name").value(value).build())
                     }))
                     .build(),
             )

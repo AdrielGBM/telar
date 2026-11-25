@@ -2,9 +2,9 @@ use super::sample::at_width;
 use telar::preview::{Layout, Matrix, PreviewEntry, by_role, preview};
 use telar::{Children, Key, NamedKey, Reactive, Role, Variant, signal};
 
-use crate::controls::text_field::text_field::{TextFieldProps, text_field};
-use crate::shared::{GlyphProps, Mark, glyph};
-use crate::{ButtonProps, FieldProps, button, field};
+use crate::controls::text_input::text_input::{TextInputProps, text_input};
+use crate::strings;
+use crate::{ButtonProps, FieldProps, GlyphProps, Mark, button, field, glyph};
 use telar::ControlSize;
 
 const WRAPPED: &str = "Ring twice and leave the parcel with the neighbor at number twelve if nobody answers; the side gate is open until six.";
@@ -18,9 +18,9 @@ const SHARE_LINK: &str = "files.example.com/logo";
 
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     vec![
-        preview!(text_field: TextFieldProps, "Default", |p| {
-            text_field(
-                TextFieldProps::props()
+        preview!(text_input: TextInputProps, "Default", |p| {
+            text_input(
+                TextInputProps::props()
                     .on_submit(|| {})
                     .label(p.arg("label", "Name"))
                     .placeholder(p.arg("placeholder", "Type here"))
@@ -29,7 +29,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             )
             .map(|field| at_width(field, p.arg("width", 300.0f32)))
         })
-        .title("Controls/Text field")
+        .title("Controls/Text input")
         .layout(Layout::Centered)
         .matrix(Matrix::Named("themes"))
         .play(|canvas| {
@@ -40,17 +40,17 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.press(Key::Named(NamedKey::Enter))?;
             canvas.expect_action("on_submit", 1)
         }),
-        preview!(text_field: TextFieldProps, "Bound value", |p| {
+        preview!(text_input: TextInputProps, "Bound value", |p| {
             let value = p.signal("value", String::new());
-            text_field(
-                TextFieldProps::props()
+            text_input(
+                TextInputProps::props()
                     .label("Name")
                     .placeholder("Type here")
                     .value(value)
                     .build(),
             )
         })
-        .title("Controls/Text field")
+        .title("Controls/Text input")
         .layout(Layout::Centered)
         .tags(&["stateful"])
         .play(|canvas| {
@@ -60,10 +60,10 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.expect_no_text("Ada")?;
             canvas.expect_text("Ad")
         }),
-        preview!(text_field: TextFieldProps, "Leading and trailing", |p| {
+        preview!(text_input: TextInputProps, "Leading and trailing", |p| {
             let copied = p.signal("copied", false);
-            text_field(
-                TextFieldProps::props()
+            text_input(
+                TextInputProps::props()
                     .label(p.arg("label", "Share link"))
                     .value(signal(String::from(SHARE_LINK)))
                     .leading(Children::one(|| {
@@ -86,7 +86,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             )
             .map(|field| at_width(field, p.arg("width", 300.0f32)))
         })
-        .title("Controls/Text field")
+        .title("Controls/Text input")
         .layout(Layout::Centered)
         .matrix(Matrix::Named("themes"))
         .play(|canvas| {
@@ -95,7 +95,62 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.expect(by_role(Role::Button).named("Copied"))?;
             canvas.expect_text(SHARE_LINK)
         }),
-        preview!(text_field: TextFieldProps, "Required with a description", |p| {
+        preview!(text_input: TextInputProps, "Search", |p| {
+            let value = p.signal("query", String::new());
+            let size = p.arg("size", ControlSize::Regular);
+            text_input(
+                TextInputProps::props()
+                    .on_submit(|| {})
+                    .on_clear(|| {})
+                    .value(value)
+                    .placeholder(Reactive::of(|| strings::text(strings::SEARCH)))
+                    .leading(Children::one(move || {
+                        glyph(GlyphProps::props().shape(Mark::Search).size(size).build())
+                    }))
+                    .size(size)
+                    .build(),
+            )
+            .map(|field| at_width(field, p.arg("width", 280.0f32)))
+        })
+        .title("Controls/Text input")
+        .layout(Layout::Centered)
+        .matrix(Matrix::Named("themes"))
+        .tags(&["stateful"])
+        .play(|canvas| {
+            canvas.expect_absent(by_role(Role::Button).named("Clear"))?;
+            canvas.type_text(by_role(Role::TextInput).named("Search"), "tree")?;
+            canvas.press(Key::Named(NamedKey::Enter))?;
+            canvas.expect_action("on_submit", 1)?;
+            canvas.click(by_role(Role::Button).named("Clear"))?;
+            canvas.expect_action("on_clear", 1)?;
+            canvas.expect_absent(by_role(Role::Button).named("Clear"))?;
+            canvas.type_text(by_role(Role::TextInput), "list")?;
+            canvas.tab()?;
+            canvas.expect_focused(by_role(Role::Button).named("Clear"))?;
+            canvas.tab_back()?;
+            canvas.press(Key::Named(NamedKey::Escape))?;
+            canvas.expect_no_text("list")?;
+            canvas.expect_action("on_clear", 2)
+        }),
+        preview!(text_input: TextInputProps, "Disabled", |p| {
+            text_input(
+                TextInputProps::props()
+                    .label(p.arg("label", "Layer name"))
+                    .value(signal(String::from("Logo")))
+                    .disabled(p.arg("disabled", true))
+                    .build(),
+            )
+            .map(|field| at_width(field, p.arg("width", 300.0f32)))
+        })
+        .title("Controls/Text input")
+        .layout(Layout::Centered)
+        .matrix(Matrix::Named("themes"))
+        .play(|canvas| {
+            let name = by_role(Role::TextInput).named("Layer name");
+            canvas.expect_disabled(name, true)?;
+            canvas.expect_text("Logo")
+        }),
+        preview!(text_input: TextInputProps, "Required with a description", |p| {
             let (label, placeholder) = (
                 p.arg("label", "Email"),
                 p.arg("placeholder", "name@example.com"),
@@ -108,8 +163,8 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                     ))
                     .required(p.arg("required", true))
                     .children(Children::one(move || {
-                        text_field(
-                            TextFieldProps::props()
+                        text_input(
+                            TextInputProps::props()
                                 .label(label)
                                 .placeholder(placeholder)
                                 .build(),
@@ -119,7 +174,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             )
             .map(|field| at_width(field, p.arg("width", 300.0f32)))
         })
-        .title("Controls/Text field")
+        .title("Controls/Text input")
         .layout(Layout::Centered)
         .matrix(Matrix::Named("themes"))
         .play(|canvas| {
@@ -129,7 +184,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.expect_required(email.clone(), true)?;
             canvas.expect_invalid(email, false)
         }),
-        preview!(text_field: TextFieldProps, "Error", |p| {
+        preview!(text_input: TextInputProps, "Error", |p| {
             let value = p.signal("value", "ada.example.com".to_string());
             let error = Reactive::of(move || match value.get() {
                 typed if typed.is_empty() || typed.contains('@') => Vec::new(),
@@ -141,13 +196,13 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                     .error(error)
                     .required(true)
                     .children(Children::one(move || {
-                        text_field(TextFieldProps::props().label("Email").value(value).build())
+                        text_input(TextInputProps::props().label("Email").value(value).build())
                     }))
                     .build(),
             )
             .map(|field| at_width(field, p.arg("width", 300.0f32)))
         })
-        .title("Controls/Text field")
+        .title("Controls/Text input")
         .layout(Layout::Centered)
         .matrix(Matrix::Named("themes"))
         .play(|canvas| {
@@ -165,7 +220,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.expect_text(ADDRESS_ERROR)?;
             canvas.expect_invalid(email, true)
         }),
-        preview!(text_field: TextFieldProps, "Counted in a field", |p| {
+        preview!(text_input: TextInputProps, "Counted in a field", |p| {
             let value = p.signal("value", String::from(LONG_NOTE));
             let error = Reactive::of(move || {
                 match value.with(|note| note.chars().count() > NOTE_LIMIT) {
@@ -178,8 +233,8 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                     .description(HISTORY)
                     .error(error)
                     .children(Children::one(move || {
-                        text_field(
-                            TextFieldProps::props()
+                        text_input(
+                            TextInputProps::props()
                                 .label("Version note")
                                 .value(value)
                                 .counter(true)
@@ -191,7 +246,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             )
             .map(|field| at_width(field, p.arg("width", 300.0f32)))
         })
-        .title("Controls/Text field")
+        .title("Controls/Text input")
         .layout(Layout::Centered)
         .matrix(Matrix::Named("themes"))
         .play(|canvas| {
@@ -209,9 +264,9 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.expect_no_text(NOTE_ERROR)?;
             canvas.expect_invalid(note, false)
         }),
-        preview!(text_field: TextFieldProps, "Multiline", |p| {
-            text_field(
-                TextFieldProps::props()
+        preview!(text_input: TextInputProps, "Multiline", |p| {
+            text_input(
+                TextInputProps::props()
                     .label(p.arg("label", "Notes"))
                     .placeholder(p.arg("placeholder", "Anything we should know?"))
                     .multiline(true)
@@ -223,7 +278,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             )
             .map(|field| at_width(field, p.arg("width", 300.0f32)))
         })
-        .title("Controls/Text field")
+        .title("Controls/Text input")
         .layout(Layout::Centered)
         .matrix(Matrix::Named("themes"))
         .play(|canvas| {
@@ -238,10 +293,10 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.expect_text("31 / 120")?;
             canvas.expect_no_text("Anything we should know?")
         }),
-        preview!(text_field: TextFieldProps, "Multiline wrapped", |p| {
+        preview!(text_input: TextInputProps, "Multiline wrapped", |p| {
             let value = p.signal("value", WRAPPED.to_string());
-            text_field(
-                TextFieldProps::props()
+            text_input(
+                TextInputProps::props()
                     .label("Delivery notes")
                     .value(value)
                     .multiline(true)
@@ -251,7 +306,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             )
             .map(|field| at_width(field, p.arg("width", 300.0f32)))
         })
-        .title("Controls/Text field")
+        .title("Controls/Text input")
         .layout(Layout::Centered)
         .matrix(Matrix::Named("themes"))
         .play(|canvas| {

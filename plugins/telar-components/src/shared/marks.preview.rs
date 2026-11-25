@@ -9,8 +9,8 @@ use super::sample;
 use crate::layout::list::list::{ItemProps, item};
 use crate::shared::{gap_lg, gap_md, radius_surface};
 use crate::{
-    AccordionProps, CheckboxProps, LinkProps, Mark, MarkTokens, SearchFieldProps, SelectProps,
-    TagProps, accordion, checkbox, link, search_field, select, tag,
+    AccordionProps, CheckboxProps, GlyphProps, LinkProps, Mark, MarkTokens, SelectProps, TagProps,
+    TextInputProps, accordion, checkbox, glyph, link, select, tag, text_input,
 };
 
 #[derive(Clone, telar::ThemeTokens)]
@@ -120,9 +120,13 @@ fn editor_panel() -> Result<Box<dyn LayoutItem>, LayoutError> {
             .children(sample::paragraph("Inside, 1 px"))
             .build(),
     )?;
-    let search = search_field(
-        SearchFieldProps::props()
+    let search = text_input(
+        TextInputProps::props()
             .label("Search layers")
+            .leading(Children::one(|| {
+                glyph(GlyphProps::props().shape(Mark::Search).build())
+            }))
+            .on_clear(|| {})
             .value(signal("Logo".to_string()))
             .build(),
     )?;

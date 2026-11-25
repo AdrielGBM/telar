@@ -1,7 +1,8 @@
 [logic]
+use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::shared::{self, GlyphProps, Mark, glyph};
-use telar::{Binding, ControlSize, Tone, Variant};
+use telar::{Binding, ControlSize, Tone, Variant, use_membership};
 
 /// A tag's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -26,6 +27,8 @@ pub struct TagTokens {
 /// A filter's toggle answers the pointer in every variant: a filled tag steps its fill away from its ink, a soft or outline one deepens a wash of its color, and a ghost one shows the theme's wash. A static tag never reacts to the pointer.
 ///
 /// A ghost tag has no surface: its label, and what sits beside it, carry the tone alone, in an ink that reads on the surface under it; its toggle shows a surface only under the pointer.
+///
+/// What it holds in `action` is set into its frame ([`FramedContext`]): a remove button there stands as far from the tag's end as from its top and bottom, and is rounded concentric with the corner the tag paints, a pill's included. A tag set at the edge of a framed box is rounded concentric with that frame in turn.
 pub struct Props {
     /// The words on the tag, which also name it to assistive technology.
     #[props(into)]
@@ -58,6 +61,15 @@ pub struct Props {
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
 }
+/// The corner a tag paints: `corner` as a caller's class amends it, a pill's included.
+fn painted_radius(corner: f32, style: &Option<SurfaceAmendment>) -> f32 {
+    amend_surface(
+        RectStyle::default().with_radius(BorderRadius::all(corner)),
+        style,
+    )
+    .radius
+    .top_left
+}
 
 /// How tall the tag's body stands at `size`: half a control and a spacing unit, so a tag moves half as far between sizes as a control does, and never below the smallest pointer target where it is a filter.
 fn body_height(size: ControlSize, filter: bool) -> f32 {
@@ -79,6 +91,36 @@ let look = ToneLook {
     interactive: filter.is_some(),
 };
 let tokens = memo(TagTokens::current);
+let framed = use_membership::<FramedContext>();
+if let Some(frame) = &framed {
+    let filtered = filter.is_some();
+    frame.stands(move || body_height(size, filtered));
+}
+let corner = {
+    let (framed, filtered) = (framed.clone(), filter.is_some());
+    move || {
+        corner_in(
+            framed.as_ref(),
+            tokens.get().radius(),
+            body_height(size, filtered),
+        )
+    }
+};
+let own_frame = {
+    let (filtered, style, corner) = (filter.is_some(), props.style.clone(), corner.clone());
+    FramedContext::new(
+        move || painted_radius(corner(), &style),
+        move |height| (body_height(size, filtered).max(height) - height) / 2.0,
+    )
+};
+let action_end = {
+    let frame = own_frame.clone();
+    move || {
+        frame
+            .standing_height()
+            .map_or(0.0, |height| frame.inset(height))
+    }
+};
 let press = filter
     .clone()
     .map(|selected| Handler::from(move || shared::flip(&selected, on_toggle.as_ref())));
@@ -98,10 +140,10 @@ let min_width = if filter.is_some() {
 [view]
 row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_wrap:nowrap surface:props.style
         fill:(look.fill($text.ink)) stroke:(look.frame($text.ink))
-        radius:($tokens.radius()) stroke_width:($tokens.border_width())
+        radius:(corner()) stroke_width:($tokens.border_width())
     row @body role:(filter.is_some().then_some(Role::Button)) toggled:filter cursor:pointer on_press:(press.clone())
             min_height:(body_height(size, filter.is_some())) min_width:(min_width)
-            radius:($tokens.radius()) fill:transparent
+            radius:(corner()) fill:transparent
             hover_style(fill:(look.hovered($text.ink))) active_style(fill:(look.pressed($text.ink)))
         if let Some(selected) = filter.clone()
             row shown:$selected
@@ -110,5 +152,5 @@ row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_w
         text "{$props.label}"
         children props.trailing
     // The ink is declared on each part rather than on the tag, so every part reads the ink of the place the tag sits in rather than the one it works out from it.
-    row align:center color:(look.ink($text.ink))
-        children props.action
+    row align:center pad_end:(action_end()) color:(look.ink($text.ink))
+        children props.action member_of:own_frame

@@ -339,7 +339,7 @@ fn a_toggle_sets_its_arg_and_the_preview_builds_again() {
 }
 
 #[test]
-fn a_text_field_sets_its_arg_as_it_is_typed() {
+fn a_text_input_sets_its_arg_as_it_is_typed() {
     let mut workshop = Workshop::open(entries(), BADGE);
     workshop.click(Role::TextInput, "label");
     workshop.key(Key::Named(NamedKey::End));

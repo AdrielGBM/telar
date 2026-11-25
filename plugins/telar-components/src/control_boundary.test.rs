@@ -16,12 +16,26 @@ struct Probe {
 fn probes() -> Vec<Probe> {
     vec![
         Probe {
-            name: "text field",
-            build: || crate::text_field(crate::TextFieldProps::props().label("Name").build()),
+            name: "text input",
+            build: || crate::text_input(crate::TextInputProps::props().label("Name").build()),
         },
         Probe {
-            name: "search field",
-            build: || crate::search_field(crate::SearchFieldProps::props().build()),
+            name: "text input for a query",
+            build: || {
+                crate::text_input(
+                    crate::TextInputProps::props()
+                        .placeholder("Search")
+                        .leading(telar::Children::one(|| {
+                            crate::glyph(
+                                crate::GlyphProps::props()
+                                    .shape(crate::Mark::Search)
+                                    .build(),
+                            )
+                        }))
+                        .on_clear(|| {})
+                        .build(),
+                )
+            },
         },
         Probe {
             name: "unchecked checkbox",

@@ -10,8 +10,8 @@ use telar::{
     Reactive, ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item, effect, signal,
 };
 use telar_components::{
-    ItemProps, ScrubFieldProps, SelectProps, SliderProps, TabsProps, TextFieldProps, ToggleProps,
-    item, scrub_field, select, slider, tabs, text_field, toggle,
+    ItemProps, ScrubFieldProps, SelectProps, SliderProps, TabsProps, TextInputProps, ToggleProps,
+    item, scrub_field, select, slider, tabs, text_input, toggle,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_card, workbench_mono};
 
@@ -250,8 +250,8 @@ fn text_editor(binding: &Binding, multiline: bool) -> Result<Editor, LayoutError
         },
         |text| Some(ArgValue::Text(text.clone())),
     );
-    let item = text_field(
-        TextFieldProps::props()
+    let item = text_input(
+        TextInputProps::props()
             .value(bound.shown)
             .placeholder(binding.name)
             .multiline(multiline)
@@ -288,8 +288,8 @@ fn color_editor(binding: &Binding) -> Result<Editor, LayoutError> {
         Vec::new(),
     )?
     .a11y_hidden();
-    let field = text_field(
-        TextFieldProps::props()
+    let field = text_input(
+        TextInputProps::props()
             .value(bound.shown)
             .placeholder(name)
             .build(),

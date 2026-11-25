@@ -322,6 +322,20 @@ the frame is dropped on the joined start side only, so the frame of the member b
 them. The start side follows the writing direction in a horizontal group, the right one in right-to-left text, and
 is the top in a vertical one. `telar-components`' `button` is a member this way.
 
+### Controls set in a framed box
+
+A box that frames what it holds and sets controls at its edges, as `telar-components`' `text_input` sets what its
+`leading` and `trailing` hold and `tag` what its `action` holds, builds them with
+`build_with_membership(FramedContext::new(radius, inset))`: `radius` reads the corner the frame paints, whatever set
+it, a class or `full` included, and `inset` says how far in from the frame's outer edge a control of a given height
+stands. A control reads it as `button` does: it says how tall it stands with `stands`, and the frame keeps it that
+`inset` from its side as from its top and bottom; and it rounds its corners to `concentric(height)`, the frame's
+radius less that inset and never below 0, in place of its own radius, so the two curve about one center whatever
+radius a theme gives the control on its own. Content that says nothing, a glyph or a picture, stands where the
+frame places content of its own. Every corner of the frame is rounded alike, so the rule needs no writing
+direction. Content shown in an overlay is built outside the membership. A button's own `leading` and `trailing` are
+no such edge: what they hold is part of its label's line, padded as the label is.
+
 ### Controls in a field or a field group
 
 `telar-components`' `field` wraps one control and `field_group` holds a set of them under a legend; neither names a
@@ -359,9 +373,9 @@ takes an `invalid` of its own; `required()` is announced the same way. A control
 line says where the label's words begin with `label_starts_at`, read as it changes and withdrawn when the control is
 cleaned up, so the field's description and error line up with those words rather than with the box; a control that
 says nothing has them under its start edge. A control that takes a width of its own where what holds it leaves the
-room, as `text_field` does, hands it to the field with `prefers_width`: the field is then the box its call places, at
+room, as `text_input` does, hands it to the field with `prefers_width`: the field is then the box its call places, at
 that width, and the control takes the field's width, so the line under it ends where the control does. What a control
-keeps under it of its own, as `text_field`'s count of what was typed, goes to the field with `ends_line_with` as a
+keeps under it of its own, as `text_input`'s count of what was typed, goes to the field with `ends_line_with` as a
 `Children` recipe the field builds at the end of the line under the control; the description and errors grow in that
 line and wrap in the room it leaves them, so neither side is measured to place the other. Both are withdrawn when the
 control is cleaned up, as `label_starts_at` is. A member of a group is disabled while the group is, as well as while it

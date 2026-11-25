@@ -405,7 +405,7 @@ fn the_clear_button_empties_the_search() {
     let nodes = sidebar.runtime.access_snapshot(&sidebar.tree.commands());
     let clear = nodes
         .iter()
-        .find(|node| node.role == Role::Button && node.name == "Clear search")
+        .find(|node| node.role == Role::Button && node.name == "Clear")
         .expect("a clear button shows while there is a query")
         .rect;
     sidebar.click(clear);

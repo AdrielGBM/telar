@@ -1,7 +1,8 @@
 [logic]
+use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::shared::{self, shown_chord};
-use telar::{ControlSize, KeySequence, Tone, Variant, keyboard_convention};
+use telar::{ControlSize, KeySequence, Tone, Variant, keyboard_convention, use_membership};
 
 /// The key caps' own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -19,6 +20,8 @@ pub struct KbdTokens {
 /// The keys of a shortcut, each on its own cap, for hints beside a command.
 ///
 /// A reader hears the chord once, as the platform writes it (`Ctrl+K, then S`), as keyboard input: text, never a stop, the caps silent. A document writes it as `<kbd>`. It is the hint a person sees; the control that runs the command says the shortcut to a reader itself, through `keyboard_shortcut`, where it can be used.
+///
+/// Set at the edge of a framed box ([`FramedContext`]), as in a text input's `trailing`, its caps are rounded concentric with the frame.
 pub struct Props {
     /// The chord, written portably as [`KeySequence`] reads it: `"Mod+K"`, `"Alt+Shift+P"`, `"Ctrl++"`, or a sequence of them step after step, `"Mod+K S"`. Its caps are the keys the platform names, `⌘` `K` on a Mac and `Ctrl` `K` elsewhere; the steps of a sequence stand further apart than the keys of one, and it is heard as `Ctrl+K, then S`.
     #[props(into)]
@@ -37,6 +40,11 @@ pub struct Props {
     /// Amends the paint of every cap — the chord's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`KbdTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
+}
+
+/// How tall a cap stands for text `em` in size: one line of it, and the space above and below it.
+fn cap_height(em: f32, size: ControlSize) -> f32 {
+    telar::line_box(&telar::TextStyle::new(em, Color::TRANSPARENT)) + shared::gap_xs(size) * 2.0
 }
 
 /// How the keys of one step of a chord are put on caps.
@@ -81,6 +89,7 @@ let steps = memo({
 });
 
 let tokens = memo(KbdTokens::current);
+let framed = use_membership::<FramedContext>();
 
 [style]
 @caption
@@ -99,5 +108,5 @@ row role:keyboardinput a11y_label:(shown_chord(&chord))
                     // Never narrower than it is tall, so a one-letter key is a square.
                     row @caption align:center justify:center look:look surface:props.style
                             min_width:(1lh + shared::gap_xs(size) * 2.0) pad_x:(shared::gap_sm(size)) pad_y:(shared::gap_xs(size))
-                            radius:($tokens.radius()) stroke_width:($tokens.border_width())
+                            radius:(corner_in(framed.as_ref(), $tokens.radius(), cap_height($text.em, size))) stroke_width:($tokens.border_width())
                         text "{key}"

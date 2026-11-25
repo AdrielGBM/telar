@@ -15,7 +15,7 @@ use telar::{
     memo, place_item, signal,
 };
 
-use crate::controls::text_field::text_field::{TextFieldProps, text_field};
+use crate::controls::text_input::text_input::{TextInputProps, text_input};
 use crate::layout::list::list::{ListTokens, row_paint, tinted};
 use crate::overlays::command_palette::fuzzy::fuzzy_match;
 use crate::shared;
@@ -546,8 +546,8 @@ fn build_open_palette(
         let palette = palette.clone();
         Rc::new(move || palette.cursor_row())
     };
-    let field = text_field(
-        TextFieldProps::props()
+    let field = text_input(
+        TextInputProps::props()
             .value(query)
             .placeholder(Reactive::of(move || match &placeholder {
                 Some(placeholder) => placeholder.get(),

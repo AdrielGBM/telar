@@ -7,7 +7,7 @@ const NAMESPACE: &str = "telar_components";
 pub(crate) const BRIGHTNESS: &str = "brightness";
 pub(crate) const CHARACTERS: &str = "characters";
 pub(crate) const CHARACTERS_OF: &str = "characters_of";
-pub(crate) const CLEAR_SEARCH: &str = "clear_search";
+pub(crate) const CLEAR: &str = "clear";
 pub(crate) const CLOSE: &str = "close";
 pub(crate) const CODE: &str = "code";
 pub(crate) const COMMAND_PALETTE: &str = "command_palette";
@@ -109,11 +109,11 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
-            key: CLEAR_SEARCH,
+            key: CLEAR,
             messages: &[
-                (locale_tag!("ar"), Message::Plain("مسح البحث")),
-                (locale_tag!("en"), Message::Plain("Clear search")),
-                (locale_tag!("es"), Message::Plain("Borrar búsqueda")),
+                (locale_tag!("ar"), Message::Plain("مسح")),
+                (locale_tag!("en"), Message::Plain("Clear")),
+                (locale_tag!("es"), Message::Plain("Borrar")),
             ],
         },
         Entry {

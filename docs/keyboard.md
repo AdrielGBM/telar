@@ -186,7 +186,7 @@ Every element that can hold focus shows it, on every target:
 | headless | Nothing is shown. The snapshot's `AccessNode::focused` still says which node holds focus. |
 
 A box that frames a control without being one, such as a field's border around the line it types into,
-draws the ring for it with `StyledContainer::frames_focus_of(inner)`. `text_field` and the typed-entry half of
+draws the ring for it with `StyledContainer::frames_focus_of(inner)`. `text_input` and the typed-entry half of
 `scrub_field` do. A bare `input` in `.rsx` is the unstyled kernel primitive and shows only its caret, so the
 box around it should frame it.
 
@@ -278,7 +278,7 @@ brings the caret's row into view of it as the caret moves, rows typed past the b
 ### Pasting
 
 Every paste reaches an editor as one piece of text, whichever gesture asked for it, and `on_paste` on `Input`,
-`TextArea` and `text_field` hears it before anything is inserted. The hook takes a `PasteRequest` and answers a
+`TextArea` and `text_input` hears it before anything is inserted. The hook takes a `PasteRequest` and answers a
 `PasteAnswer`. The request carries `pasted`, the text arriving as the gesture brought it; `text`, the field's
 current value; and `selection`, the byte range of `text` the paste replaces (empty at the caret). An application
 that spreads a paste over several fields reads the last two to tell, for instance, whether it lands mid-line:

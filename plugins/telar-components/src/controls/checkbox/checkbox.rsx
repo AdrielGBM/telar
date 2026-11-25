@@ -1,6 +1,7 @@
 [logic]
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
+use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::shared::{self, GlyphProps, Mark, glyph};
 use telar::{Binding, ControlSize, Handler, Look, Toggle, Tone, Variant, use_membership};
@@ -28,6 +29,8 @@ pub struct CheckboxTokens {
 /// The whole row is the control, so a press on the label toggles it too, and the focus ring goes round both. With `label_hidden` the box is drawn alone and the label is still its name.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and error, announced invalid while there is an error and required while the field is, with the required mark after its label unless the label is hidden, and its box's frame is drawn in the danger tone while off and invalid; the field's texts line up with its label. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+///
+/// Set at the edge of a framed box ([`FramedContext`]), its box is rounded concentric with the frame.
 pub struct Props {
     /// What the checkbox is called: the words drawn beside the box, and its name to assistive technology.
     #[props(into)]
@@ -149,6 +152,10 @@ let required = {
     move || field.as_ref().is_some_and(FieldContext::required)
 };
 let tokens = memo(CheckboxTokens::current);
+let framed = use_membership::<FramedContext>();
+if let Some(frame) = &framed {
+    frame.stands(move || tokens.get().size(size));
+}
 if let Some(field) = field.as_ref().filter(|_| !props.label_hidden) {
     field.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
 }
@@ -162,7 +169,7 @@ row gap:(shared::gap_md(size)) min_height:(shared::control_height(size)) align:c
     row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
             fill:(box_fill(&look, $text.ink, lit(), disabled())) stroke:(box_frame(&look, $text.ink, lit(), disabled(), invalid()))
             color:(mark_ink(&look, $text.ink, lit(), disabled()))
-            stroke_width:($tokens.border_width()) radius:($tokens.radius()) surface:props.style
+            stroke_width:($tokens.border_width()) radius:(corner_in(framed.as_ref(), $tokens.radius(), $tokens.size(size))) surface:props.style
         // The mark is always laid out and only inked while lit, so toggling never reflows.
         if $props.indeterminate
             glyph shape:Mark::Dash size:size width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))

@@ -199,10 +199,10 @@ const SECTIONS: &[SectionDef] = sections![
         "sliders.rsx"
     ),
     (
-        "Text fields",
-        crate::features::text_fields::text_fields,
-        crate::features::text_fields::TextFieldsProps,
-        "text_fields.rsx"
+        "Text inputs",
+        crate::features::text_inputs::text_inputs,
+        crate::features::text_inputs::TextInputsProps,
+        "text_inputs.rsx"
     ),
     (
         "Stepper",

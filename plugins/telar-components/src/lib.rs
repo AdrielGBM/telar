@@ -88,13 +88,12 @@ pub use controls::radio_group::radio_group::{RadioGroupProps, RadioTokens, radio
 pub use controls::scrub_field::scrub_field::{
     Format, Parse, ScrubFieldProps, ScrubFieldTokens, scrub_field,
 };
-pub use controls::search_field::search_field::{SearchFieldProps, search_field};
 pub use controls::select::select::{SelectProps, SelectTokens, select};
 pub use controls::slider::slider::{SliderProps, SliderTokens, slider};
 pub use controls::stepper::stepper::{StepperProps, StepperTokens, stepper};
 pub use controls::swatches::swatches::{SwatchesProps, SwatchesTokens, swatches};
-pub use controls::text_field::text_field::{
-    FieldKeyHandler, FieldPasteHandler, TextFieldProps, TextFieldTokens, text_field,
+pub use controls::text_input::text_input::{
+    InputKeyHandler, InputPasteHandler, TextInputProps, TextInputTokens, text_input,
 };
 pub use controls::toggle::toggle::{ToggleProps, ToggleTokens, toggle};
 pub use display::data_table::data_table::{
@@ -111,6 +110,7 @@ pub use forms::field::field::{FieldProps, field};
 pub use forms::field_group::context::FieldGroupContext;
 pub use forms::field_group::field_group::{FieldGroupProps, field_group};
 pub use layout::accordion::accordion::{AccordionProps, AccordionTokens, accordion};
+pub use layout::framed::framed::FramedContext;
 pub use layout::heading::heading::{HeadingProps, heading};
 pub use layout::joined::joined::{JoinedContext, JoinedPlace, JoinedSides};
 pub use layout::list::list::{GroupProps, ItemProps, ListTokens, group, item};
@@ -145,7 +145,7 @@ pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
 pub use shared::DOUBLE_CLICK;
 pub use shared::rows::RowKey;
 pub use shared::selection::SelectionMode;
-pub use shared::{Mark, MarkTokens};
+pub use shared::{GlyphProps, Mark, MarkTokens, Picture, glyph};
 pub use workbench::code_view::code_view::{
     CodeSpan, CodeViewProps, CodeViewTokens, TokenKind, TokenStyler, code_view,
 };

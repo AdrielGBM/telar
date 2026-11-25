@@ -62,6 +62,22 @@ impl ThemeTokens for Distinct {
     }
 }
 
+/// A text input for a query, as the catalog's places for one draw it: the glass as its `leading` and a clear button.
+fn searching(size: ControlSize) -> crate::controls::text_input::text_input::TextInputPropsBuilder {
+    crate::TextInputProps::props()
+        .placeholder("Search")
+        .leading(Children::one(move || {
+            crate::glyph(
+                crate::GlyphProps::props()
+                    .shape(crate::Mark::Search)
+                    .size(size)
+                    .build(),
+            )
+        }))
+        .on_clear(|| {})
+        .size(size)
+}
+
 fn probes() -> Vec<Probe> {
     #[allow(unused_mut)]
     let mut probes = vec![
@@ -73,10 +89,10 @@ fn probes() -> Vec<Probe> {
             surface: Surface::First(Role::Button),
         },
         Probe {
-            name: "text_field",
+            name: "text_input",
             build: |size| {
-                crate::text_field(
-                    crate::TextFieldProps::props()
+                crate::text_input(
+                    crate::TextInputProps::props()
                         .placeholder("Name")
                         .size(size)
                         .build(),
@@ -85,15 +101,15 @@ fn probes() -> Vec<Probe> {
             surface: Surface::Root,
         },
         Probe {
-            name: "search_field",
-            build: |size| crate::search_field(crate::SearchFieldProps::props().size(size).build()),
+            name: "text_input for a query",
+            build: |size| crate::text_input(searching(size).build()),
             surface: Surface::Root,
         },
         Probe {
-            name: "multiline text_field of one row",
+            name: "multiline text_input of one row",
             build: |size| {
-                crate::text_field(
-                    crate::TextFieldProps::props()
+                crate::text_input(
+                    crate::TextInputProps::props()
                         .multiline(true)
                         .rows(1)
                         .size(size)
@@ -814,7 +830,7 @@ fn pointed() -> Vec<Pointed> {
     let mut pointed: Vec<Pointed> = probes()
         .into_iter()
         // A field of several lines takes presses on its text area alone, which at one row is a line tall inside the frame's padding; growing it reaches into `TextArea` itself.
-        .filter(|probe| probe.name != "multiline text_field of one row")
+        .filter(|probe| probe.name != "multiline text_input of one row")
         .map(|probe| Pointed {
             name: probe.name,
             build: probe.build,
@@ -888,12 +904,11 @@ fn pointed() -> Vec<Pointed> {
             open: nothing_to_open,
         },
         Pointed {
-            name: "search_field with text",
+            name: "text_input for a query, with text",
             build: |size| {
-                crate::search_field(
-                    crate::SearchFieldProps::props()
+                crate::text_input(
+                    searching(size)
                         .value(telar::signal(String::from("lib")))
-                        .size(size)
                         .build(),
                 )
             },

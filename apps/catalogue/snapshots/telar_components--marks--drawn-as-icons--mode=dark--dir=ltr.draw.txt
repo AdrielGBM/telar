@@ -164,27 +164,35 @@ element group
                 element group
                   matrix 1,0,0,1,39,279
                     matrix 1,0,0,1,-3.33,-3.33
-                      path M14.58,14.58 L11.57,11.57 stroke=1.39 stroke-color=#fafaffb3 cap=round join=round
-                      path M13.19,7.64 C13.19,10.71 10.71,13.19 7.64,13.19 C4.57,13.19 2.08,10.71 2.08,7.64 C2.08,4.57 4.57,2.08 7.64,2.08 C10.71,2.08 13.19,4.57 13.19,7.64 Z stroke=1.39 stroke-color=#fafaffb3 cap=round join=round
+                      path M14.58,14.58 L11.57,11.57 stroke=1.39 stroke-color=#fafaffff cap=round join=round
+                      path M13.19,7.64 C13.19,10.71 10.71,13.19 7.64,13.19 C4.57,13.19 2.08,10.71 2.08,7.64 C2.08,4.57 4.57,2.08 7.64,2.08 C10.71,2.08 13.19,4.57 13.19,7.64 Z stroke=1.39 stroke-color=#fafaffff cap=round join=round
                     end
                   end
                 end
               end
               element group
                 matrix 1,0,0,1,56,268
-                  clip 0,0 245x32
-                    text 0,8 245x16.8 "Logo" size=14 family=sans-serif weight=400 color=#fafaffff line-height=1.2 wrap=none
+                  clip 0,0 241x32
+                    text 0,8 241x16.8 "Logo" size=14 family=sans-serif weight=400 color=#fafaffff line-height=1.2 wrap=none
                   end
                 end
               end
               element group
                 element group
-                  element button
+                  element group
                     element group
-                      matrix 1,0,0,1,308,279
-                        matrix 1,0,0,1,-3.33,-3.33
-                          path M12.5,4.17 L4.17,12.5 M4.17,4.17 L12.5,12.5 stroke=1.39 stroke-color=#fafaffb3 cap=round join=round
+                      element button
+                        element group
+                          matrix 1,0,0,1,309,280
+                            matrix 1,0,0,1,-2.67,-2.67
+                              path M10,3.33 L3.33,10 M3.33,3.33 L10,10 stroke=1.11 stroke-color=#fafaffff cap=round join=round
+                            end
+                          end
                         end
+                      end
+                    end
+                    element group
+                      element group
                       end
                     end
                   end

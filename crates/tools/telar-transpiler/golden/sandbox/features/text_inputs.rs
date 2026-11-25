@@ -12,10 +12,10 @@
 #[allow(unused_imports)] use crate::shared::components::example::{ExampleProps, example};
 
 #[derive(::telar::Props)]
-pub struct TextFieldsProps {}
+pub struct TextInputsProps {}
 
 #[allow(dead_code, unused_variables, unused_mut)]
-pub fn text_fields(props: TextFieldsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn text_inputs(props: TextInputsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
@@ -23,7 +23,7 @@ pub fn text_fields(props: TextFieldsProps) -> Result<Box<dyn LayoutItem>, Layout
     let query = signal(String::new());
 
     let __col_0 = {
-        let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Text field").desc("text_field wraps the input primitive in a bordered, padded box (from the components catalog, not a base tag): an optional label stacks above it, and a muted placeholder shows while the bound value is empty.").build())?;
+        let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Text input").desc("text_input wraps the input primitive in a bordered, padded box (from the components catalog, not a base tag): an optional label stacks above it, and a muted placeholder shows while the bound value is empty.").build())?;
         let __node_1 = {
             let __recipe_children = Children::new(
                 {
@@ -39,9 +39,9 @@ pub fn text_fields(props: TextFieldsProps) -> Result<Box<dyn LayoutItem>, Layout
                                 let query = query.clone();
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_3 = text_field(TextFieldProps::props().__forward_value(::core::clone::Clone::clone(&name)).label("Name").placeholder("Type your name").build())?;
+                                let __node_3 = text_input(TextInputProps::props().__forward_value(::core::clone::Clone::clone(&name)).label("Name").placeholder("Type your name").build())?;
                                 __children.push(box_item(__node_3));
-                                let __node_4 = text_field(TextFieldProps::props().__forward_value(::core::clone::Clone::clone(&query)).placeholder("Search…").build())?;
+                                let __node_4 = text_input(TextInputProps::props().__forward_value(::core::clone::Clone::clone(&query)).placeholder("Search…").build())?;
                                 __children.push(box_item(__node_4));
                                 let __text_0 = {
                                     Text::declaring(
@@ -58,13 +58,13 @@ pub fn text_fields(props: TextFieldsProps) -> Result<Box<dyn LayoutItem>, Layout
                         card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
                     };
                     __children.push(box_item(__node_2));
-                    let __node_5 = code_line(CodeLineProps::props().code("text_field value:name label:'Name' placeholder:'Type your name'   (bordered box + label + muted placeholder while empty)").build())?;
+                    let __node_5 = code_line(CodeLineProps::props().code("text_input value:name label:'Name' placeholder:'Type your name'   (bordered box + label + muted placeholder while empty)").build())?;
                     __children.push(box_item(__node_5));
                     Ok(__children)
                 }
                 }
             );
-            example(ExampleProps::props().title("A labeled field and a placeholder-only field, both bound to their own signal").children(__recipe_children).build())?
+            example(ExampleProps::props().title("A labeled input and a placeholder-only input, both bound to their own signal").children(__recipe_children).build())?
         };
         Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1])?
     };

@@ -476,32 +476,57 @@ pub(crate) fn dismissed_by_press(
 
 /// What [`glyph`] draws.
 #[derive(telar::Props)]
-pub(crate) struct GlyphProps {
+pub struct GlyphProps {
+    /// Which of the catalog's marks it draws.
     pub shape: Mark,
+    /// How large it is drawn: an icon of this size, as [`ControlSize`] works it out.
     #[props(default)]
     pub size: ControlSize,
 }
 
-/// [`mark`] as a component a `.rsx` view places, at its `size`, in the ink of the text around it.
-pub(crate) fn glyph(props: GlyphProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+/// One of the catalog's marks as a component, at its `size`, in the ink of the text around it: the magnifying glass a text input for a query takes as its `leading`, a chevron, a check. Drawn as the icon the theme maps the mark to where [`MarkTokens`] names one.
+pub fn glyph(props: GlyphProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let GlyphProps { shape, size } = props;
     mark(size, move || shape, |text| text.color)
+}
+
+/// What a control shows in place of its words: an icon named `set:name`, or one of the catalog's own marks, drawn as the theme maps it ([`MarkTokens`]). Converts from an [`IconName`] and from anything one is written as (`"lucide:search"`), and from a [`Mark`] (`Mark::Close`).
+#[derive(Clone)]
+pub enum Picture {
+    /// An icon from a set: under the `icons` feature `telar-icons` draws it; without it, a Unicode glyph read from its name alone stands in.
+    Icon(IconName),
+    /// One of the catalog's marks, drawn as the marks are in every build, or as the icon the theme maps it to.
+    Mark(Mark),
+}
+
+impl<T: Into<IconName>> From<T> for Picture {
+    fn from(icon: T) -> Self {
+        Self::Icon(icon.into())
+    }
+}
+
+impl From<Mark> for Picture {
+    fn from(mark: Mark) -> Self {
+        Self::Mark(mark)
+    }
 }
 
 /// What [`picture`] draws.
 #[derive(telar::Props)]
 pub(crate) struct PictureProps {
-    /// The icon, `set:name`. Under the `icons` feature `telar-icons` draws it; without it, a Unicode glyph read from its name alone stands in ([`glyph_for`]).
     #[props(into)]
-    pub icon: IconName,
+    pub icon: Picture,
     #[props(default)]
     pub size: ControlSize,
 }
 
-/// An icon as a control of `size` draws one, at the theme's icon size, in the ink of the text around it: what a button or a tab shows in place of its words. Hidden from readers: the control it sits in has the name.
+/// A picture as a control of `size` draws one, at the theme's icon size, in the ink of the text around it: what a button or a tab shows in place of its words. Hidden from readers: the control it sits in has the name.
 pub(crate) fn picture(props: PictureProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let PictureProps { icon, size } = props;
-    drawn(icon, size)
+    match icon {
+        Picture::Icon(icon) => drawn(icon, size),
+        Picture::Mark(shape) => mark(size, move || shape, |text| text.color),
+    }
 }
 
 #[cfg(feature = "icons")]

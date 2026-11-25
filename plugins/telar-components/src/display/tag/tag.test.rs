@@ -904,3 +904,133 @@ fn a_press_at_the_toggle_s_label_edge_toggles_and_does_not_reach_the_action() {
         assert_eq!(removed.get(), 0, "and a {size:?} one never removes");
     }
 }
+
+/// A button in a tag's `action` is rounded concentric with the tag, the tag's corner less the space between them, at every size, in either writing direction, on a static tag and on a filter; the tag's own corner is its token's.
+#[test]
+fn a_button_in_the_action_is_rounded_concentric_with_the_tag() {
+    for direction in [telar::Direction::Ltr, telar::Direction::Rtl] {
+        for filter in [false, true] {
+            for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
+                telar::set_direction(direction);
+                let mut props = TagProps::props()
+                    .label("Logo")
+                    .size(size)
+                    .variant(Variant::Outline)
+                    .action(telar::Children::one(|| {
+                        crate::button(
+                            crate::ButtonProps::props()
+                                .label("Remove")
+                                .variant(Variant::Outline)
+                                .size(ControlSize::Small)
+                                .build(),
+                        )
+                    }))
+                    .build();
+                if filter {
+                    props.selected = Some(telar::signal(false).into());
+                }
+                let (tree, _) = mounted(props);
+                let tag = drawn_rect(&tree);
+                let remove = telar::inspect::snapshot(&tree.commands())
+                    .into_iter()
+                    .find(|node| node.role == Role::Button && node.name == "Remove")
+                    .expect("the remove button is read")
+                    .rect;
+                let corner = first_painted(&tree).radius.top_left;
+                assert_eq!(corner, TagTokens::current().radius());
+                let expected = (corner - (tag.height - remove.height) / 2.0).max(0.0);
+                let drawn = crate::test_support::painted_at(&tree, remove).radius;
+                assert_eq!(
+                    drawn,
+                    BorderRadius::all(expected),
+                    "{direction:?} filter {filter} {size:?}"
+                );
+                telar::set_direction(telar::Direction::Ltr);
+            }
+        }
+    }
+}
+
+/// What a tag's `action` holds is set into the corner the tag paints, whatever set it: a class making the tag a pill makes a control there a pill too.
+#[test]
+fn a_pill_tag_states_its_painted_corner_to_what_its_action_holds() {
+    for (pill, label) in [(true, "Pill"), (false, "Tag")] {
+        let seen: Rc<std::cell::RefCell<Option<crate::FramedContext>>> = Rc::default();
+        let held = seen.clone();
+        let mut props = TagProps::props()
+            .label(label)
+            .size(ControlSize::Large)
+            .action(telar::Children::one(move || {
+                *held.borrow_mut() = telar::use_membership::<crate::FramedContext>();
+                crate::button(
+                    crate::ButtonProps::props()
+                        .label("Remove")
+                        .variant(Variant::Outline)
+                        .size(ControlSize::Small)
+                        .build(),
+                )
+            }))
+            .build();
+        if pill {
+            let rounded: SurfaceAmendment = Rc::new(|style: RectStyle| {
+                style.with_radius(BorderRadius::all(BorderRadius::FULL))
+            });
+            props.style = Some(rounded);
+        }
+        let (tree, _) = mounted(props);
+        let frame = seen
+            .borrow()
+            .clone()
+            .expect("the action is set into the tag's frame");
+        let height = crate::metrics::control_height(ControlSize::Small);
+        let expected = match pill {
+            true => height / 2.0,
+            false => (TagTokens::current().radius() - frame.inset(height)).max(0.0),
+        };
+        assert_eq!(frame.concentric(height), expected, "{label}");
+        let remove = telar::inspect::snapshot(&tree.commands())
+            .into_iter()
+            .find(|node| node.role == Role::Button)
+            .expect("the remove button is read")
+            .rect;
+        assert_eq!(
+            crate::test_support::painted_at(&tree, remove).radius,
+            BorderRadius::all(expected),
+            "{label}"
+        );
+    }
+}
+
+/// A control in a tag's `action` stands as far from the tag's end as from its top and bottom.
+#[test]
+fn what_the_action_holds_stands_as_far_from_the_end_as_from_the_top() {
+    for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
+        let (tree, _) = mounted(
+            TagProps::props()
+                .label("Logo")
+                .size(size)
+                .variant(Variant::Outline)
+                .action(telar::Children::one(|| {
+                    crate::button(
+                        crate::ButtonProps::props()
+                            .label("Remove")
+                            .variant(Variant::Outline)
+                            .size(ControlSize::Small)
+                            .build(),
+                    )
+                }))
+                .build(),
+        );
+        let tag = drawn_rect(&tree);
+        let remove = telar::inspect::snapshot(&tree.commands())
+            .into_iter()
+            .find(|node| node.role == Role::Button)
+            .expect("the remove button is read")
+            .rect;
+        assert_eq!(
+            (tag.x + tag.width) - (remove.x + remove.width),
+            remove.y - tag.y,
+            "{size:?}"
+        );
+    }
+}

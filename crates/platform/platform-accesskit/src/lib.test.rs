@@ -613,8 +613,8 @@ mod from_a_screen {
         Ok(box_item(control))
     }
 
-    /// What the catalog's `text_field` is to a reader: a caption over a framed `Input` that carries the caption as its name.
-    fn text_field(
+    /// What the catalog's `text_input` is to a reader: a caption over a framed `Input` that carries the caption as its name.
+    fn text_input(
         caption: &'static str,
         placeholder: &'static str,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -666,7 +666,7 @@ mod from_a_screen {
         let save = button("Save")?;
         let source = link("Source code", || external("https://example.com/telar"))?;
         let about = link("About", || Location::root().segment("about"))?;
-        let name = text_field("Name", "Ada Lovelace")?;
+        let name = text_input("Name", "Ada Lovelace")?;
         let subscribe = checkbox("Send me the newsletter")?;
         let calm = stateful_control(platform_core::Role::Switch, "Reduce motion", "≈", true)?;
         let bold = stateful_control(platform_core::Role::Button, "Bold", "B", false)?;

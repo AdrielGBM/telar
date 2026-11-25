@@ -1,9 +1,13 @@
 use std::cell::RefCell;
 
 use telar::testing::{center, key_with, lay_out, named, press, release, route};
-use telar::{AccessNode, ComponentList, DrawCommand, Event, relayout_if_dirty};
+use telar::{
+    AccessNode, ComponentList, DrawCommand, Event, NamedKey, Role, focus, relayout_if_dirty,
+};
 
 use super::*;
+
+const SEARCH: &str = "Search";
 
 struct Mounted {
     tree: ComponentList,
@@ -12,16 +16,29 @@ struct Mounted {
 }
 
 impl Mounted {
-    fn new(props: SearchFieldPropsBuilder) -> Self {
+    /// A text input for a query: the glass as its `leading`, called "Search" by its placeholder, and cleared through `on_clear`.
+    fn new(props: TextInputPropsBuilder) -> Self {
         crate::test_support::fresh_layout_runtime();
         focus::clear();
         let value = signal(String::new());
         let log = Rc::new(RefCell::new(Vec::new()));
         let (submitted, cleared) = (log.clone(), log.clone());
-        let item = search_field(
+        let item = text_input(
             props
                 .value(value)
-                .on_submit(move |query| submitted.borrow_mut().push(format!("submit {query}")))
+                .placeholder(SEARCH)
+                .leading(Children::one(|| {
+                    crate::glyph(
+                        crate::GlyphProps::props()
+                            .shape(crate::Mark::Search)
+                            .build(),
+                    )
+                }))
+                .on_submit(move || {
+                    submitted
+                        .borrow_mut()
+                        .push(format!("submit {}", value.get()))
+                })
                 .on_clear(move || cleared.borrow_mut().push("clear".into()))
                 .build(),
         )
@@ -54,7 +71,7 @@ impl Mounted {
     }
 
     fn field(&self) -> AccessNode {
-        self.node(Role::TextInput).expect("a text field")
+        self.node(Role::TextInput).expect("a text input")
     }
 
     fn focus_field(&mut self) {
@@ -79,8 +96,8 @@ impl Mounted {
 }
 
 #[test]
-fn an_empty_field_is_called_search_and_shows_only_its_glass() {
-    let mounted = Mounted::new(SearchFieldProps::props());
+fn an_empty_query_input_is_called_by_its_placeholder_and_shows_only_its_glass() {
+    let mounted = Mounted::new(TextInputProps::props());
     assert_eq!(mounted.field().name, "Search");
     assert!(telar::testing::find_text(&mounted.tree, "Search"));
     assert_eq!(mounted.marks(), 1, "the magnifying glass");
@@ -88,20 +105,14 @@ fn an_empty_field_is_called_search_and_shows_only_its_glass() {
 }
 
 #[test]
-fn a_query_brings_a_clear_button_that_empties_the_field_and_keeps_the_keyboard_there() {
-    let mut mounted = Mounted::new(SearchFieldProps::props().label("Find files"));
+fn a_query_brings_a_clear_button_that_empties_the_input_and_keeps_the_keyboard_there() {
+    let mut mounted = Mounted::new(TextInputProps::props().label("Find files"));
     mounted.focus_field();
     mounted.type_text("main");
     assert_eq!(mounted.value.get(), "main");
     let clear = mounted.node(Role::Button).expect("a clear button");
-    assert_eq!(clear.name, "Clear search");
+    assert_eq!(clear.name, "Clear");
     assert_eq!(mounted.marks(), 2, "the glass and the cross");
-    assert!(
-        focus::tab_order()
-            .iter()
-            .all(|stop| Some(telar::AccessId::own(stop.id)) != clear.id),
-        "the button is no Tab stop: Escape does the same"
-    );
 
     let at = center(clear.rect);
     mounted.send(press(at.0, at.1));
@@ -116,8 +127,26 @@ fn a_query_brings_a_clear_button_that_empties_the_field_and_keeps_the_keyboard_t
 }
 
 #[test]
-fn escape_clears_a_query_and_only_then_lets_the_field_go() {
-    let mut mounted = Mounted::new(SearchFieldProps::props());
+fn the_clear_button_is_the_tab_stop_after_the_line_and_enter_on_it_clears() {
+    let mut mounted = Mounted::new(TextInputProps::props());
+    mounted.focus_field();
+    mounted.type_text("main");
+    mounted.send(named(NamedKey::Tab));
+    let clear = mounted.node(Role::Button).expect("a clear button");
+    assert_eq!(focus::current().map(telar::AccessId::own), clear.id);
+    mounted.send(named(NamedKey::Enter));
+    assert_eq!(mounted.value.get(), "");
+    assert_eq!(*mounted.log.borrow(), ["clear"]);
+    assert_eq!(
+        focus::current().map(telar::AccessId::own),
+        mounted.field().id,
+        "the button goes with the text, and the keyboard returns to the line"
+    );
+}
+
+#[test]
+fn escape_clears_a_query_and_only_then_lets_the_input_go() {
+    let mut mounted = Mounted::new(TextInputProps::props());
     mounted.focus_field();
     mounted.type_text("kite");
     mounted.send(named(NamedKey::Escape));
@@ -132,13 +161,13 @@ fn escape_clears_a_query_and_only_then_lets_the_field_go() {
     assert_ne!(
         focus::current().map(telar::AccessId::own),
         mounted.field().id,
-        "with nothing to clear, Escape leaves the field"
+        "with nothing to clear, Escape leaves the input"
     );
 }
 
 #[test]
 fn enter_submits_the_query_as_it_stands() {
-    let mut mounted = Mounted::new(SearchFieldProps::props());
+    let mut mounted = Mounted::new(TextInputProps::props());
     mounted.focus_field();
     mounted.type_text("telar");
     mounted.send(named(NamedKey::Enter));
@@ -146,10 +175,10 @@ fn enter_submits_the_query_as_it_stands() {
 }
 
 #[test]
-fn a_list_under_the_field_hears_its_keys_first() {
+fn a_list_under_the_input_hears_its_keys_first() {
     let heard = Rc::new(RefCell::new(Vec::new()));
     let sink = heard.clone();
-    let mut mounted = Mounted::new(SearchFieldProps::props().on_key(Rc::new(
+    let mut mounted = Mounted::new(TextInputProps::props().on_key(Rc::new(
         move |key: &Key, _modifiers: ModifiersState| {
             sink.borrow_mut().push(format!("{key:?}"));
             matches!(key, Key::Named(NamedKey::ArrowDown | NamedKey::Escape))
@@ -170,8 +199,29 @@ fn a_list_under_the_field_hears_its_keys_first() {
 #[test]
 fn the_focus_id_is_published_and_requesting_it_focuses_the_line() {
     let published = signal(None);
-    let _mounted = Mounted::new(SearchFieldProps::props().focus_id(published));
-    let id = published.get().expect("the field publishes its id");
+    let _mounted = Mounted::new(TextInputProps::props().focus_id(published));
+    let id = published.get().expect("the input publishes its id");
     focus::request(id);
     assert!(focus::text_entry_focused());
+}
+
+#[test]
+fn an_input_without_on_clear_keeps_its_text_and_draws_no_clear_button() {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let value = signal(String::from("kite"));
+    let item = text_input(TextInputProps::props().label("Name").value(value).build()).unwrap();
+    lay_out(item.layout_node(), 400.0, 200.0);
+    let mut tree = ComponentList::new(item);
+    let read = |tree: &ComponentList| telar::inspect::snapshot(&tree.commands());
+    assert!(read(&tree).iter().all(|node| node.role != Role::Button));
+    let line = read(&tree)
+        .into_iter()
+        .find(|node| node.role == Role::TextInput)
+        .expect("the input is read");
+    let at = center(line.rect);
+    route(&mut tree, &press(at.0, at.1));
+    route(&mut tree, &release(at.0, at.1));
+    route(&mut tree, &named(NamedKey::Escape));
+    assert_eq!(value.get(), "kite");
 }

@@ -255,7 +255,7 @@ the name, role and state, as help rather than identity: a field's description, w
 and that it can be read but not changed. A control declares them with `focus::set_description`,
 `set_invalid`, `set_required` and `set_readonly` (or `StyledContainer::described`, `invalid`, `required` and
 `readonly`; `described:`, `invalid:` and `required:` in a view), each read again whenever what it reads changes, and every target reads them from there. A box that is no control says a description and `invalid` the same way, as a group of controls does; `required` is a control's alone. A control's description is made of parts, one per source, each declared with its `focus::DescriptionPart`: what the control says of itself (`Own`, which `described:` declares), then what a box wrapped around it says (`Wrapper`, a tooltip's text), read in that order and joined by a space whichever was declared first; a source declaring again replaces only its own part. A
-control inside a `field`, a `checkbox` or a `text_field`, sets them from the field's `description`, `error` and `required` (see [Fields and field groups](#fields-and-field-groups)), and a `tooltip` describes the controls in its
+control inside a `field`, a `checkbox` or a `text_input`, sets them from the field's `description`, `error` and `required` (see [Fields and field groups](#fields-and-field-groups)), and a `tooltip` describes the controls in its
 trigger by what it says, showing for the keyboard as it does for the pointer and put away with Escape. `busy`
 says a control is at work on what it was last asked and takes no other press until it is done; it keeps focus,
 unlike a disabled one. It is declared with `focus::set_busy` (`StyledContainer::busy`, `busy:` in a view), and a
@@ -276,8 +276,8 @@ announced invalid while there is any error and required while the field is; ther
 control's own, so invalid always comes with its reason. The errors are drawn a line each in a `status` region that is there
 before any error is, so a reader hears an error as it appears without focus moving. `error` holds a list of
 messages; one written alone, or an `Option` of one, is a list of that one or of none. A control that draws its
-name marks a required field after it, a `checkbox` after its label and a `text_field` after its caption, with a
-mark a reader skips: the control is announced required instead. A `text_field` keeps its count of what was typed
+name marks a required field after it, a `checkbox` after its label and a `text_input` after its caption, with a
+mark a reader skips: the control is announced required instead. A `text_input` keeps its count of what was typed
 at the end of the field's line, which a reader hears as the count's own words ("12 of 40 characters").
 
 A `field_group` is a `fieldgroup`: a set of controls under one name. Its `label` is its
@@ -376,7 +376,7 @@ cursor is on it. The command palette's results are a `listbox` named "Commands" 
 controls; there nothing is chosen until it runs, so the option the cursor is on is the selected one.
 
 Two relations carry the rest, from Rust `StyledContainer::controls(|| …)` and `active_descendant(|| …)`
-(a scroll area takes the second, a `text_field` both as props): the list a control opened, or the panel a
+(a scroll area takes the second, a `text_input` both as props): the list a control opened, or the panel a
 chosen tab shows (see [Tabs and radio groups](#tabs-and-radio-groups)), and the row its cursor rests on while
 focus stays where it is. The row may sit inside the control or inside the list it controls.
 
@@ -618,10 +618,15 @@ and a node with no name reads as its role alone (`row, 1 of 501`).
 
 ## Names the catalog gives
 
-A `text_field` is named by its `label`, or by its `placeholder` when it has no label: the caption drawn above
+A `text_input` is named by its `label`, or by its `placeholder` when it has no label: the caption drawn above
 the box is not inside the line a reader lands on, so without the name a field is announced as an edit box
 with no name. `a11y_label:` with an empty string is no name at all: the box goes by what it draws, as if
 nothing had been said.
+
+The clear button of a `text_input` given `on_clear` is a `button` named "Clear" in the reader's locale, the Tab
+stop after the line; Escape in the input does the same, and either hands the keyboard back to the line once the
+text and the button are gone. A text input for a query is announced as an edit box named by its placeholder, "Search" where the
+catalog's own places put one; a region that holds such a query and what it finds is the place for `role:search`.
 
 In the document, a combobox, a slider, a spin button or a splitter that nothing named is named by the text
 drawn inside it, the name every other target gives it. A browser takes that text as the value of those roles

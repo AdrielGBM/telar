@@ -10,13 +10,14 @@ use std::sync::Arc;
 use telar::focus::{self, Role};
 use telar::preview::PreviewEntry;
 use telar::{
-    Accessible, AlignItems, BorderRadius, Container, Key, LayoutError, LayoutItem, LayoutStyle,
-    Memo, NamedKey, NodeId, PointerButton, Reactive, ReactiveList, RectStyle, RwSignal,
-    StyledContainer, Text, box_item, children, effect, memo, pointer_position, signal,
+    Accessible, AlignItems, BorderRadius, Children, Container, Key, LayoutError, LayoutItem,
+    LayoutStyle, Memo, NamedKey, NodeId, PointerButton, Reactive, ReactiveList, RectStyle,
+    RwSignal, StyledContainer, Text, box_item, children, effect, memo, pointer_position, signal,
     use_theme_tokens,
 };
 use telar_components::{
-    MenuPlace, SearchFieldProps, TreeNode, TreeRowBuilder, TreeViewProps, search_field, tree_view,
+    GlyphProps, Mark, MenuPlace, TextInputProps, TreeNode, TreeRowBuilder, TreeViewProps, glyph,
+    text_input, tree_view,
 };
 use telar_devtools::{WORKBENCH_GRID, WORKBENCH_RADIUS, workbench_muted};
 
@@ -145,12 +146,16 @@ fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutErr
     let submit = panel.clone();
     let search = panel.state.search();
     let focus = signal(None);
-    let field = search_field(
-        SearchFieldProps::props()
+    let field = text_input(
+        TextInputProps::props()
             .value(search)
             .placeholder(Reactive::of(|| strings::text(SEARCH)))
+            .leading(Children::one(|| {
+                glyph(GlyphProps::props().shape(Mark::Search).build())
+            }))
+            .on_clear(|| {})
             .focus_id(focus)
-            .on_submit(move |_| submit.select_first_match())
+            .on_submit(move || submit.select_first_match())
             .on_key(Rc::new(move |key: &Key, _modifiers| match key {
                 Key::Named(NamedKey::ArrowDown) => {
                     keys.focus_tree();

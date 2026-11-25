@@ -6,6 +6,7 @@ use telar::{
     amend_surface, box_item, box_transform, children, focus::Role, signal,
 };
 
+use crate::layout::framed::framed::concentric;
 use crate::shared;
 use telar::ControlSize;
 
@@ -35,7 +36,7 @@ impl ToggleTokens {
     pub fn knob_radius(&self, rect: telar::Rect, inset: f32) -> BorderRadius {
         self.radius.map_or_else(
             || shared::pill(rect),
-            |radius| BorderRadius::all((radius - inset).max(0.0)),
+            |radius| BorderRadius::all(concentric(radius, inset)),
         )
     }
 }

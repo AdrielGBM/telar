@@ -39,8 +39,6 @@ mod resizable;
 mod sample;
 #[path = "../controls/scrub_field/scrub_field.preview.rs"]
 mod scrub_field;
-#[path = "../controls/search_field/search_field.preview.rs"]
-mod search_field;
 #[path = "../layout/section/section.preview.rs"]
 mod section;
 #[path = "../controls/select/select.preview.rs"]
@@ -55,8 +53,8 @@ mod stepper;
 mod swatches;
 #[path = "../navigation/tabs/tabs.preview.rs"]
 mod tabs;
-#[path = "../controls/text_field/text_field.preview.rs"]
-mod text_field;
+#[path = "../controls/text_input/text_input.preview.rs"]
+mod text_input;
 #[path = "../overlays/toast/toast.preview.rs"]
 mod toast;
 #[path = "../controls/toggle/toggle.preview.rs"]
@@ -82,8 +80,7 @@ use telar::preview::PreviewEntry;
 
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
-    entries.extend(text_field::previews());
-    entries.extend(search_field::previews());
+    entries.extend(text_input::previews());
     entries.extend(select::previews());
     entries.extend(toggle::previews());
     entries.extend(radio_group::previews());

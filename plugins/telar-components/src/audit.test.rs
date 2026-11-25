@@ -12,9 +12,9 @@ use telar::{
     TextRun, TextStyle, Variant, WindowRoot, box_item, external, focus,
 };
 use telar_components::{
-    ButtonProps, CheckboxProps, ImageProps, ImageSource, ItemProps, LinkProps, ScrubFieldProps,
-    SearchFieldProps, SelectProps, TabsProps, TextFieldProps, button, checkbox, image, item,
-    link as text_link, scrub_field, search_field, select, tabs, text_field,
+    ButtonProps, CheckboxProps, GlyphProps, ImageProps, ImageSource, ItemProps, LinkProps, Mark,
+    ScrubFieldProps, SelectProps, TabsProps, TextInputProps, button, checkbox, glyph, image, item,
+    link as text_link, scrub_field, select, tabs, text_input,
 };
 use telar_components::{
     Command, CommandPaletteProps, MenuProps, ModalProps, SubmenuProps, command_palette, menu,
@@ -140,8 +140,8 @@ fn controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?;
     let source = link("Source code", || external("https://example.com/telar"))?;
     let about = link("About", || Location::root().segment("about"))?;
-    let name = text_field(
-        TextFieldProps::props()
+    let name = text_input(
+        TextInputProps::props()
             .label("Name")
             .placeholder("Ada Lovelace")
             .build(),
@@ -1293,8 +1293,8 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             ),
         ],
     )?;
-    let notes = text_field(
-        TextFieldProps::props()
+    let notes = text_input(
+        TextInputProps::props()
             .label("Notes")
             .multiline(true)
             .rows(2)
@@ -1302,8 +1302,13 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             .max_length(80)
             .build(),
     )?;
-    let search = search_field(
-        SearchFieldProps::props()
+    let search = text_input(
+        TextInputProps::props()
+            .placeholder("Search")
+            .leading(telar::Children::one(|| {
+                glyph(GlyphProps::props().shape(Mark::Search).build())
+            }))
+            .on_clear(|| {})
             .value(telar::signal("buttons".to_string()))
             .build(),
     )?;
@@ -1424,9 +1429,9 @@ fn a_link_out_of_the_application_says_where_it_goes() {
     );
 }
 
-/// The text area and the search field are named fields, and the search field's clear button is named and no Tab stop.
+/// The text area and the text input for a query are named, and the clear button of the one for a query is named and a Tab stop.
 #[wasm_bindgen_test]
-async fn a_text_area_and_a_search_field_are_named_and_add_no_violations() {
+async fn a_text_area_and_a_query_input_are_named_and_add_no_violations() {
     focus::clear();
     let host = render();
     assert!(
@@ -1435,10 +1440,10 @@ async fn a_text_area_and_a_search_field_are_named_and_add_no_violations() {
             .is_some()
     );
     let clear = host
-        .query_selector(r#"button[aria-label="Clear search"]"#)
+        .query_selector(r#"button[aria-label="Clear"]"#)
         .expect("a valid selector")
         .expect("a query brings a clear button");
-    assert_eq!(clear.get_attribute("tabindex").as_deref(), Some("-1"));
+    assert_ne!(clear.get_attribute("tabindex").as_deref(), Some("-1"));
     focus::request(
         focus::exposed()
             .into_iter()

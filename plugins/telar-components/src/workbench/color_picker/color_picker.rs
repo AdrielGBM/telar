@@ -13,7 +13,7 @@ use telar::{
 };
 
 use crate::controls::swatches::swatches::{SwatchesProps, swatches};
-use crate::controls::text_field::text_field::{TextFieldProps, text_field};
+use crate::controls::text_input::text_input::{TextInputProps, text_input};
 use crate::shared;
 use crate::strings;
 use telar::ControlSize;
@@ -781,8 +781,8 @@ fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, Layout
             false
         })
     };
-    let field = text_field(
-        TextFieldProps::props()
+    let field = text_input(
+        TextInputProps::props()
             .value(text)
             .placeholder(Reactive::of(|| strings::text(strings::HEX)))
             .size(picker.size)

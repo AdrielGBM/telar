@@ -1,7 +1,8 @@
 [logic]
+use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::shared::{self, GlyphProps, Mark, glyph};
-use telar::{ControlSize, Handler, LinkTarget, Tone, Variant};
+use telar::{ControlSize, Handler, LinkTarget, Tone, Variant, use_membership};
 
 /// A link's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -18,6 +19,8 @@ pub struct LinkTokens {
 /// Drawn in its tone, the theme's accent unless the call names one, made readable on the surface, at the size of the text around it and always underlined, so it is told from the words around it by more than its color. One that leaves the application says so twice: a drawn arrow after it, and a reader hears it named an external link. Ctrl, Cmd or Shift on the press ask for a view beside this one where there is one, as on a web page.
 ///
 /// It is one box sized to its words: for a link inside a wrapping paragraph, write the paragraph as [`Text::runs`](telar::Text::runs) with a [`TextRun::to`](telar::TextRun::to) run instead.
+///
+/// Set at the edge of a framed box ([`FramedContext`]), the wash under the pointer is rounded concentric with the frame.
 pub struct Props {
     /// What the link says.
     #[props(into)]
@@ -53,9 +56,10 @@ let look = ToneLook {
     interactive: true,
 };
 let tokens = memo(LinkTokens::current);
+let framed = use_membership::<FramedContext>();
 
 [view]
-row align:center text_wrap:nowrap radius:($tokens.radius()) surface:props.style
+row align:center text_wrap:nowrap radius:(corner_in(framed.as_ref(), $tokens.radius(), $text.lh)) surface:props.style
         color:(look.ink($text.ink)) hover_style(fill:(look.hovered($text.ink)))
         to:props.to current:$props.current on_press:props.on_press
         a11y_label:(shared::link_name($props.label, to.leaves()))

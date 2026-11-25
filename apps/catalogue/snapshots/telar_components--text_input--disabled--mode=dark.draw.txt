@@ -1,0 +1,27 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,250,273
+              text 0,1 300x14.28 "Layer name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            end
+          end
+          element group
+            rect 250,296 300x32 fill=#12141cff border=1 border-color=#99a1b8ff radius=10
+            element group
+              matrix 1,0,0,1,262,296
+                clip 0,0 276x32
+                  text 0,8 276x16.8 "Logo" size=14 family=sans-serif weight=400 color=#99a1b8ff line-height=1.2 wrap=none
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

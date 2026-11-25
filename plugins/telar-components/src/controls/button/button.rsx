@@ -1,13 +1,13 @@
 [logic]
+use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
 use crate::layout::toolbar::toolbar::ToolbarContext;
 use crate::look::ToneLook;
-use crate::shared::{self, GlyphProps, Mark, PictureProps, glyph, picture};
+use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{
-    Binding, ControlSize, Handler, IconName, KeySequence, LinkTarget, Tone, Variant,
-    use_membership,
+    Binding, ControlSize, Handler, KeySequence, LinkTarget, Tone, Variant, use_membership,
 };
 
 /// A button's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -39,13 +39,15 @@ pub struct ButtonTokens {
 /// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own.
 ///
 /// Inside a group that joins controls into one shape, one that makes it a member through a [`JoinedContext`], it is one of the group's members: square on the sides that meet a neighbor, with no frame of its own on the side that meets the one before it.
+///
+/// Set at the edge of a framed box, one that makes it a member through a [`FramedContext`] as a text input's `leading` and `trailing` do, its corners are concentric with the frame's: rounded to the frame's radius less the space between them, in place of its own.
 pub struct Props {
     /// What the button is called: the words drawn on it, or with an `icon` the words its tooltip shows, and always its name to assistive technology.
     #[props(into)]
     pub label: Reactive<String>,
-    /// Drawn in place of the label, `set:name` (`icon:"lucide:search"`), in a square button. Under the `icons` feature `telar-icons` draws it; without it, a Unicode glyph read from its name alone stands in.
+    /// Drawn in place of the label, in a square button: an icon, `set:name` (`icon:"lucide:search"`), which `telar-icons` draws under the `icons` feature and a Unicode glyph read from its name stands in for without it; or one of the catalog's marks (`icon:Mark::Close`), drawn in every build as the theme maps it.
     #[props(some, into, default)]
-    pub icon: Option<IconName>,
+    pub icon: Option<Picture>,
     /// The key binding that runs the same command, written portably as [`KeySequence`] reads it (`"Mod+S"`), shown in the button's tooltip as the platform writes it and announced with it.
     #[props(some, into, default)]
     pub shortcut: Option<KeySequence>,
@@ -96,7 +98,6 @@ fn disabled_fill(variant: Variant) -> Option<Color> {
         Variant::Outline | Variant::Ghost => None,
     }
 }
-
 fn disabled_frame(variant: Variant) -> Option<Color> {
     match variant {
         Variant::Outline => Some(shared::muted()),
@@ -116,6 +117,10 @@ let item = use_membership::<ToolbarContext>().map(|toolbar| {
     (toolbar, member)
 });
 let joined = use_membership::<JoinedContext>().map(|group| group.claim(held));
+let framed = use_membership::<FramedContext>();
+if let Some(frame) = &framed {
+    frame.stands(move || shared::control_height(size));
+}
 let surface = JoinedPlace::surface(joined.as_ref(), props.style.clone());
 let reach = item
     .clone()
@@ -164,6 +169,16 @@ let leaves = {
     move || to.as_ref().is_some_and(LinkTarget::leaves)
 };
 let tokens = memo(ButtonTokens::current);
+let corner = {
+    let framed = framed.clone();
+    move || {
+        corner_in(
+            framed.as_ref(),
+            tokens.get().radius(),
+            shared::control_height(size),
+        )
+    }
+};
 let face = memo(move || shared::face(size, square, tokens.get().pad_x(size)));
 
 [view]
@@ -171,7 +186,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
     row align:center justify:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
             pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
             text_wrap:nowrap font_size:($face.font_scale)em
-            look:look radius:($tokens.radius()) stroke_width:($tokens.border_width())
+            look:look radius:(corner()) stroke_width:($tokens.border_width())
             color:(if $props.disabled { shared::muted() } else { look.ink($text.ink) })
             disabled_style(fill:(disabled_fill(variant)) stroke:(disabled_frame(variant)))
             role:button disabled:$props.disabled busy:$props.loading toggled:toggle surface:surface
