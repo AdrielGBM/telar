@@ -5,6 +5,7 @@
 pub(crate) mod drag_label;
 pub(crate) mod dropdown;
 pub(crate) mod edit;
+mod marks;
 pub(crate) mod members;
 pub(crate) mod popup;
 pub(crate) mod resize;
@@ -20,6 +21,7 @@ use telar::{
     use_theme_tokens,
 };
 
+pub use marks::{Mark, MarkTokens, mark};
 pub use telar::{DOUBLE_CLICK, MIN_TARGET};
 
 use telar::ControlSize;
@@ -465,198 +467,6 @@ pub(crate) fn dismissed_by_press(
     dismiss: impl Into<Handler>,
 ) -> StyledContainer {
     backdrop.role(Role::Group).on_press(dismiss)
-}
-
-/// A drawn mark: what a control wears where a text glyph would depend on a face carrying it. `ChevronForward` is toward the end of the line and `ChevronBack` toward its start, so both turn round in a right-to-left region.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mark {
-    ChevronDown,
-    ChevronUp,
-    ChevronForward,
-    ChevronBack,
-    Close,
-    Check,
-    /// A level stroke across the middle: a checkbox standing for a set of which only some are on.
-    Dash,
-    Minimize,
-    Maximize,
-    Restore,
-    Ring,
-    /// Three quarters of a circle, open over its upper left quarter: what a spinner turns.
-    Arc,
-    /// A magnifying glass: a search field's.
-    Search,
-    /// An arrow leaving its box up and toward the end of the line: a link that leaves the application. Turns round in a right-to-left region.
-    External,
-}
-
-/// A chevron's long side as a share of the icon size: wide enough to read beside a label at the body size, narrow enough not to compete with it.
-const CHEVRON_RATIO: f32 = 0.7;
-
-/// The side of the square the other marks fill, as a share of the icon size: smaller than a chevron's span, since a cross or a box is dense where a chevron is two strokes.
-const SQUARE_RATIO: f32 = 0.6;
-
-/// The side of the square an arc fills, as a share of the icon size: two strokes with nothing inside, so it stands as large as an icon's drawing in its box.
-const ARC_RATIO: f32 = 0.875;
-
-/// How far the square behind a restore mark stands up and across from the one in front, as a share of the mark's side.
-const RESTORE_OFFSET: f32 = 0.3;
-
-/// The distance of a cubic handle from its end, as a share of the radius, that best fits a quarter circle.
-const CIRCLE_HANDLE: f32 = 0.552_284_8;
-
-/// A magnifying glass's lens, as a share of the mark's side; the handle runs from the lens's edge to the far corner.
-const SEARCH_LENS: f32 = 0.7;
-
-/// Where a circle's edge crosses its diagonal toward the far corner, as a share of its diameter: the middle plus the radius times one over the square root of two.
-const CIRCLE_EDGE: f32 = 0.5 + std::f32::consts::FRAC_1_SQRT_2 / 2.0;
-
-/// How far an arrowhead's two strokes run back from its point, as a share of the mark's side.
-const EXTERNAL_HEAD: f32 = 0.6;
-
-/// Where a check's ends and elbow sit in its box, as shares of its width and height.
-const CHECK_POINTS: [(f32, f32); 3] = [(0.0, 0.55), (0.38, 0.95), (1.0, 0.1)];
-
-fn mark_box(size: ControlSize, shape: Mark) -> LayoutStyle {
-    // Whole, even pixels on both sides, so the strokes meet at the same point wherever the box lands on the pixel grid.
-    let whole = |ratio: f32| (icon_size(size) * ratio / 2.0).round() * 2.0;
-    let (width, height) = match shape {
-        Mark::ChevronDown | Mark::ChevronUp => (whole(CHEVRON_RATIO), whole(CHEVRON_RATIO) / 2.0),
-        Mark::ChevronForward | Mark::ChevronBack => {
-            (whole(CHEVRON_RATIO) / 2.0, whole(CHEVRON_RATIO))
-        }
-        Mark::Close
-        | Mark::Check
-        | Mark::Dash
-        | Mark::Minimize
-        | Mark::Maximize
-        | Mark::Restore
-        | Mark::Ring
-        | Mark::Search
-        | Mark::External => (whole(SQUARE_RATIO), whole(SQUARE_RATIO)),
-        Mark::Arc => (whole(ARC_RATIO), whole(ARC_RATIO)),
-    };
-    LayoutStyle::new()
-        .width(width)
-        .height(height)
-        .flex_shrink(0.0)
-}
-
-fn mark_path(shape: Mark, rect: Rect) -> telar::PathData {
-    let (w, h) = (rect.width, rect.height);
-    let at = |(x, y): (f32, f32)| telar::Point::new(x, y);
-    let stroke = |points: &[(f32, f32)]| {
-        let mut path = telar::PathData::new().move_to(at(points[0]));
-        for point in &points[1..] {
-            path = path.line_to(at(*point));
-        }
-        path
-    };
-    match (shape, telar::current_direction()) {
-        (Mark::ChevronDown, _) => stroke(&[(0.0, 0.0), (w / 2.0, h), (w, 0.0)]),
-        (Mark::ChevronUp, _) => stroke(&[(0.0, h), (w / 2.0, 0.0), (w, h)]),
-        (Mark::ChevronForward, telar::Direction::Rtl)
-        | (Mark::ChevronBack, telar::Direction::Ltr) => stroke(&[(w, 0.0), (0.0, h / 2.0), (w, h)]),
-        (Mark::ChevronForward | Mark::ChevronBack, _) => {
-            stroke(&[(0.0, 0.0), (w, h / 2.0), (0.0, h)])
-        }
-        (Mark::Close, _) => stroke(&[(0.0, 0.0), (w, h)])
-            .move_to(at((w, 0.0)))
-            .line_to(at((0.0, h))),
-        (Mark::Check, _) => stroke(&CHECK_POINTS.map(|(x, y)| (x * w, y * h))),
-        (Mark::Dash, _) => stroke(&[(0.0, h / 2.0), (w, h / 2.0)]),
-        (Mark::Minimize, _) => stroke(&[(0.0, h / 2.0), (w, h / 2.0)]),
-        (Mark::Maximize, _) => stroke(&[(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]).close(),
-        (Mark::Restore, _) => {
-            let offset = (w * RESTORE_OFFSET).round();
-            stroke(&[
-                (0.0, offset),
-                (w - offset, offset),
-                (w - offset, h),
-                (0.0, h),
-            ])
-            .close()
-            .move_to(at((offset, offset)))
-            .line_to(at((offset, 0.0)))
-            .line_to(at((w, 0.0)))
-            .line_to(at((w, h - offset)))
-            .line_to(at((w - offset, h - offset)))
-        }
-        (Mark::Ring, _) => ring(rect),
-        (Mark::Arc, _) => arc(rect),
-        (Mark::Search, _) => {
-            let lens = (w * SEARCH_LENS).round();
-            let reach = lens * CIRCLE_EDGE;
-            ring(Rect::new(0.0, 0.0, lens, lens))
-                .move_to(at((reach, reach)))
-                .line_to(at((w, h)))
-        }
-        (Mark::External, telar::Direction::Rtl) => {
-            let (head_x, head_y) = (w * EXTERNAL_HEAD, h * EXTERNAL_HEAD);
-            stroke(&[(head_x, 0.0), (0.0, 0.0), (0.0, head_y)])
-                .move_to(at((0.0, 0.0)))
-                .line_to(at((w, h)))
-        }
-        (Mark::External, _) => {
-            let (head_x, head_y) = (w * EXTERNAL_HEAD, h * EXTERNAL_HEAD);
-            stroke(&[(w - head_x, 0.0), (w, 0.0), (w, head_y)])
-                .move_to(at((w, 0.0)))
-                .line_to(at((0.0, h)))
-        }
-    }
-}
-
-/// A circle inscribed in `rect`, from four cubic curves.
-fn ring(rect: Rect) -> telar::PathData {
-    let (rx, ry) = (rect.width / 2.0, rect.height / 2.0);
-    let (kx, ky) = (rx * CIRCLE_HANDLE, ry * CIRCLE_HANDLE);
-    let at = |x: f32, y: f32| telar::Point::new(x, y);
-    telar::PathData::new()
-        .move_to(at(rx * 2.0, ry))
-        .cubic_to(
-            at(rx * 2.0, ry + ky),
-            at(rx + kx, ry * 2.0),
-            at(rx, ry * 2.0),
-        )
-        .cubic_to(at(rx - kx, ry * 2.0), at(0.0, ry + ky), at(0.0, ry))
-        .cubic_to(at(0.0, ry - ky), at(rx - kx, 0.0), at(rx, 0.0))
-        .cubic_to(at(rx + kx, 0.0), at(rx * 2.0, ry - ky), at(rx * 2.0, ry))
-        .close()
-}
-
-/// Three quarters of the circle inscribed in `rect`: from its top clockwise round to its left side.
-fn arc(rect: Rect) -> telar::PathData {
-    let (rx, ry) = (rect.width / 2.0, rect.height / 2.0);
-    let (kx, ky) = (rx * CIRCLE_HANDLE, ry * CIRCLE_HANDLE);
-    let at = |x: f32, y: f32| telar::Point::new(x, y);
-    telar::PathData::new()
-        .move_to(at(rx, 0.0))
-        .cubic_to(at(rx + kx, 0.0), at(rx * 2.0, ry - ky), at(rx * 2.0, ry))
-        .cubic_to(
-            at(rx * 2.0, ry + ky),
-            at(rx + kx, ry * 2.0),
-            at(rx, ry * 2.0),
-        )
-        .cubic_to(at(rx - kx, ry * 2.0), at(0.0, ry + ky), at(0.0, ry))
-}
-
-/// A mark drawn rather than spelled, since a face cannot be relied on to carry a caret, a tick or a cross at the size and weight of the label beside it. Strokes are sized from the icon size at `size`. `ink` picks its color from the text the tree above it declared, so it follows a region that declared its own. Hidden from readers: the control it sits in has the name.
-pub fn mark(
-    size: ControlSize,
-    shape: impl Fn() -> Mark + Clone + 'static,
-    ink: impl Fn(&TextStyle) -> telar::Paint + 'static,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let current = shape.clone();
-    let path = telar::Path::declaring(mark_box(size, shape()), move |rect, text| {
-        (
-            std::sync::Arc::new(mark_path(current(), rect)),
-            telar::PathStyle::default()
-                .with_stroke(telar::Stroke::new(ink(text), border_width_strong())),
-        )
-    })?
-    .a11y_hidden();
-    style_follows(path.layout_node(), move || mark_box(size, shape()));
-    Ok(box_item(path))
 }
 
 /// What [`glyph`] draws.

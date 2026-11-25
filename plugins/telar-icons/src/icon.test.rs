@@ -202,3 +202,16 @@ fn a_color_given_tints_even_a_palette_icon() {
         "{fills:?}"
     );
 }
+
+#[test]
+fn the_artwork_of_a_baked_id_is_what_the_bake_stored() {
+    let stored = svg(MONOTONE);
+    let name = IconName::from(("demo:glyph", Arc::clone(&stored), true));
+    let found = artwork(&name).expect("a baked id always has its artwork");
+    assert!(Arc::ptr_eq(&found, &stored));
+}
+
+#[test]
+fn an_id_nothing_resolves_has_no_artwork() {
+    assert!(artwork(&IconName::from("demo:unbaked")).is_none());
+}

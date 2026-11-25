@@ -11,7 +11,7 @@ use telar::{
     StyledContainer, Text, box_item, children, use_theme_tokens,
 };
 use telar::{ControlSize, Variant};
-use telar_components::{ButtonProps, TagProps, ToggleProps, button, metrics, tag, toggle};
+use telar_components::{ButtonProps, Mark, TagProps, ToggleProps, button, metrics, tag, toggle};
 use telar_devtools::{
     WORKBENCH_GRID, WORKBENCH_RADIUS, use_workbench_tokens, workbench_fill, workbench_mono,
     workbench_muted,
@@ -434,11 +434,11 @@ fn head(index: usize, step: &Step) -> Result<StyledContainer, LayoutError> {
     Ok(head)
 }
 
-fn mark_of(status: &StepStatus) -> metrics::Mark {
+fn mark_of(status: &StepStatus) -> Mark {
     match status {
-        StepStatus::Pending => metrics::Mark::Ring,
-        StepStatus::Passed => metrics::Mark::Check,
-        StepStatus::Failed(_) => metrics::Mark::Close,
+        StepStatus::Pending => Mark::Ring,
+        StepStatus::Passed => Mark::Check,
+        StepStatus::Failed(_) => Mark::Close,
     }
 }
 

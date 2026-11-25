@@ -66,7 +66,7 @@ impl LayoutLeaf {
     }
 
     /// As [`Self::at_layout_position`], for a leaf that is more than a box — artwork, a bitmap — and has to say so where the box becomes an element. `semantics` is only called on that target.
-    pub(crate) fn at_layout_position_as(
+    pub fn at_layout_position_as(
         &self,
         semantics: impl FnOnce() -> renderer_core::Semantics,
         content: RenderNode,

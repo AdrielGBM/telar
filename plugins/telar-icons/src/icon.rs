@@ -43,7 +43,7 @@ pub(crate) struct Glyph {
 pub fn icon(props: IconProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let IconProps { name, size, color } = props;
 
-    let glyph = glyph(name);
+    let glyph: Rc<dyn Fn() -> Option<Glyph>> = Rc::new(move || resolved(&name));
     let node: Rc<Cell<Option<NodeId>>> = Rc::new(Cell::new(None));
     let tint = {
         let glyph = Rc::clone(&glyph);
@@ -92,16 +92,22 @@ telar::released_static! {
     static EMPTY: Arc<SvgData> = Arc::new(SvgData::from_baked_vector((1.0, 1.0), Vec::new()));
 }
 
-/// The artwork for `name`, as it reads now.
-fn glyph(name: IconName) -> Rc<dyn Fn() -> Option<Glyph>> {
+/// The artwork `name` stands for as it reads now, for a widget that draws an icon into a shape of its own rather than through [`icon()`], such as a drawn mark a theme maps to an icon.
+///
+/// A baked id's artwork, or what the runtime source answers for a named one, subscribing the caller to the id and to that answer; `None` until it arrives, and when nothing can answer for it. It is the artwork as its set draws it: tinting it, as [`icon()`] does a monochrome one, is the caller's to decide.
+pub fn artwork(name: &IconName) -> Option<Arc<SvgData>> {
+    resolved(name).map(|glyph| glyph.svg)
+}
+
+fn resolved(name: &IconName) -> Option<Glyph> {
     match name {
         IconName::Baked {
             svg, monochrome, ..
-        } => {
-            let glyph = Glyph { svg, monochrome };
-            Rc::new(move || Some(glyph.clone()))
-        }
-        IconName::Named(id) => Rc::new(move || crate::runtime::resolve(&id.get())),
+        } => Some(Glyph {
+            svg: Arc::clone(svg),
+            monochrome: *monochrome,
+        }),
+        IconName::Named(id) => crate::runtime::resolve(&id.get()),
     }
 }
 

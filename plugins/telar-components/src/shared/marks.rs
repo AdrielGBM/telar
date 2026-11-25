@@ -1,0 +1,357 @@
+//! The catalog's marks — a caret, a tick, a cross, a window control — drawn as strokes in the ink of the text around them, or as the icon the theme in force maps one to.
+
+use std::collections::BTreeMap;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use telar::{
+    Accessible, Color, Component, ControlSize, Direction, EventResult, IconName, LayoutError,
+    LayoutItem, LayoutLeaf, LayoutStyle, NodeId, ObjectFit, Paint, PathData, PathStyle, Point,
+    Rect, RenderNode, Semantics, Stroke, SvgData, TextStyle, Transform, box_item,
+    inherited_text_style, style_follows, use_direction,
+};
+
+use super::{border_width_strong, icon_size};
+
+/// A drawn mark: what a control wears where a text glyph would depend on a face carrying it. `ChevronForward` is toward the end of the line and `ChevronBack` toward its start, so both turn round in a right-to-left region.
+///
+/// Every mark is drawn by default, and a theme can draw any of them as an icon instead through [`MarkTokens`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Mark {
+    ChevronDown,
+    ChevronUp,
+    ChevronForward,
+    ChevronBack,
+    Close,
+    Check,
+    /// A level stroke across the middle: a checkbox standing for a set of which only some are on.
+    Dash,
+    Minimize,
+    Maximize,
+    Restore,
+    Ring,
+    /// Three quarters of a circle, open over its upper left quarter: what a spinner turns.
+    Arc,
+    /// A magnifying glass: a search field's.
+    Search,
+    /// An arrow leaving its box up and toward the end of the line: a link that leaves the application. Turns round in a right-to-left region.
+    External,
+}
+
+impl Mark {
+    fn share(self) -> f32 {
+        match self {
+            Self::ChevronDown | Self::ChevronUp | Self::ChevronForward | Self::ChevronBack => {
+                CHEVRON_RATIO
+            }
+            Self::Close
+            | Self::Check
+            | Self::Dash
+            | Self::Minimize
+            | Self::Maximize
+            | Self::Restore
+            | Self::Ring
+            | Self::Search
+            | Self::External => SQUARE_RATIO,
+            Self::Arc => ARC_RATIO,
+        }
+    }
+
+    /// Whether the mark points along the line, and so turns round in a right-to-left region.
+    fn follows_the_line(self) -> bool {
+        matches!(
+            self,
+            Self::ChevronForward | Self::ChevronBack | Self::External
+        )
+    }
+}
+
+/// The icons a theme draws the catalog's marks as, which an application's theme supplies through a `#[theme(extension)]` field: every component showing a mark it maps changes together, and every mark it leaves out stays drawn.
+///
+/// ```ignore
+/// use telar_components::{Mark, MarkTokens};
+///
+/// #[derive(Clone, ThemeTokens)]
+/// pub struct AppTheme {
+///     // …
+///     #[theme(extension)]
+///     pub marks: MarkTokens,
+/// }
+///
+/// let marks = MarkTokens::from([
+///     (Mark::Check, telar::icon!("lucide:check")),
+///     (Mark::ChevronDown, telar::icon!("lucide:chevron-down")),
+/// ]);
+/// ```
+///
+/// Name each icon with `telar::icon!`, so `cargo telar bake` finds it in the theme's source and bakes it with the application; an id handed over any other way is left to a runtime source. An icon is drawn through `telar-icons`, so only under this crate's `icons` feature: without it, and until a runtime source answers for an id the bake did not take, the mark draws itself.
+///
+/// A mapped icon stands where its mark is laid out, at the size the mark's own drawing would span, so mapping a mark moves nothing around it; it is inked as the mark is, a silhouette in the color the component works out for it, whatever colors its set gives it. Name it as it reads left to right: the marks that turn round in a right-to-left region ([`Mark::ChevronForward`], [`Mark::ChevronBack`], [`Mark::External`]) draw it mirrored there. It turns with a spinner as its arc does, and a reader hears no more of it than of the mark: the control it sits in has the name.
+#[derive(Clone, Default, telar::ComponentTokens)]
+pub struct MarkTokens {
+    icons: Rc<BTreeMap<Mark, IconName>>,
+}
+
+impl MarkTokens {
+    /// The icon `mark` is drawn as, `None` for a mark left drawn.
+    pub fn icon(&self, mark: Mark) -> Option<&IconName> {
+        self.icons.get(&mark)
+    }
+}
+
+impl<const N: usize> From<[(Mark, IconName); N]> for MarkTokens {
+    fn from(icons: [(Mark, IconName); N]) -> Self {
+        icons.into_iter().collect()
+    }
+}
+
+impl FromIterator<(Mark, IconName)> for MarkTokens {
+    fn from_iter<I: IntoIterator<Item = (Mark, IconName)>>(icons: I) -> Self {
+        Self {
+            icons: Rc::new(icons.into_iter().collect()),
+        }
+    }
+}
+
+/// A chevron's long side as a share of the icon size: wide enough to read beside a label at the body size, narrow enough not to compete with it.
+const CHEVRON_RATIO: f32 = 0.7;
+
+/// The side of the square the other marks fill, as a share of the icon size: smaller than a chevron's span, since a cross or a box is dense where a chevron is two strokes.
+const SQUARE_RATIO: f32 = 0.6;
+
+/// The side of the square an arc fills, as a share of the icon size: two strokes with nothing inside, so it stands as large as an icon's drawing in its box.
+const ARC_RATIO: f32 = 0.875;
+
+/// How far the square behind a restore mark stands up and across from the one in front, as a share of the mark's side.
+const RESTORE_OFFSET: f32 = 0.3;
+
+/// The distance of a cubic handle from its end, as a share of the radius, that best fits a quarter circle.
+const CIRCLE_HANDLE: f32 = 0.552_284_8;
+
+/// A magnifying glass's lens, as a share of the mark's side; the handle runs from the lens's edge to the far corner.
+const SEARCH_LENS: f32 = 0.7;
+
+/// Where a circle's edge crosses its diagonal toward the far corner, as a share of its diameter: the middle plus the radius times one over the square root of two.
+const CIRCLE_EDGE: f32 = 0.5 + std::f32::consts::FRAC_1_SQRT_2 / 2.0;
+
+/// How far an arrowhead's two strokes run back from its point, as a share of the mark's side.
+const EXTERNAL_HEAD: f32 = 0.6;
+
+/// Where a check's ends and elbow sit in its box, as shares of its width and height.
+const CHECK_POINTS: [(f32, f32); 3] = [(0.0, 0.55), (0.38, 0.95), (1.0, 0.1)];
+
+fn mark_box(size: ControlSize, shape: Mark) -> LayoutStyle {
+    // Whole, even pixels on both sides, so the strokes meet at the same point wherever the box lands on the pixel grid.
+    let long = (icon_size(size) * shape.share() / 2.0).round() * 2.0;
+    let (width, height) = match shape {
+        Mark::ChevronDown | Mark::ChevronUp => (long, long / 2.0),
+        Mark::ChevronForward | Mark::ChevronBack => (long / 2.0, long),
+        _ => (long, long),
+    };
+    LayoutStyle::new()
+        .width(width)
+        .height(height)
+        .flex_shrink(0.0)
+}
+
+fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
+    let (w, h) = (rect.width, rect.height);
+    let at = |(x, y): (f32, f32)| Point::new(x, y);
+    let stroke = |points: &[(f32, f32)]| {
+        let mut path = PathData::new().move_to(at(points[0]));
+        for point in &points[1..] {
+            path = path.line_to(at(*point));
+        }
+        path
+    };
+    match (shape, direction) {
+        (Mark::ChevronDown, _) => stroke(&[(0.0, 0.0), (w / 2.0, h), (w, 0.0)]),
+        (Mark::ChevronUp, _) => stroke(&[(0.0, h), (w / 2.0, 0.0), (w, h)]),
+        (Mark::ChevronForward, Direction::Rtl) | (Mark::ChevronBack, Direction::Ltr) => {
+            stroke(&[(w, 0.0), (0.0, h / 2.0), (w, h)])
+        }
+        (Mark::ChevronForward | Mark::ChevronBack, _) => {
+            stroke(&[(0.0, 0.0), (w, h / 2.0), (0.0, h)])
+        }
+        (Mark::Close, _) => stroke(&[(0.0, 0.0), (w, h)])
+            .move_to(at((w, 0.0)))
+            .line_to(at((0.0, h))),
+        (Mark::Check, _) => stroke(&CHECK_POINTS.map(|(x, y)| (x * w, y * h))),
+        (Mark::Dash, _) => stroke(&[(0.0, h / 2.0), (w, h / 2.0)]),
+        (Mark::Minimize, _) => stroke(&[(0.0, h / 2.0), (w, h / 2.0)]),
+        (Mark::Maximize, _) => stroke(&[(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]).close(),
+        (Mark::Restore, _) => {
+            let offset = (w * RESTORE_OFFSET).round();
+            stroke(&[
+                (0.0, offset),
+                (w - offset, offset),
+                (w - offset, h),
+                (0.0, h),
+            ])
+            .close()
+            .move_to(at((offset, offset)))
+            .line_to(at((offset, 0.0)))
+            .line_to(at((w, 0.0)))
+            .line_to(at((w, h - offset)))
+            .line_to(at((w - offset, h - offset)))
+        }
+        (Mark::Ring, _) => ring(rect),
+        (Mark::Arc, _) => arc(rect),
+        (Mark::Search, _) => {
+            let lens = (w * SEARCH_LENS).round();
+            let reach = lens * CIRCLE_EDGE;
+            ring(Rect::new(0.0, 0.0, lens, lens))
+                .move_to(at((reach, reach)))
+                .line_to(at((w, h)))
+        }
+        (Mark::External, Direction::Rtl) => {
+            let (head_x, head_y) = (w * EXTERNAL_HEAD, h * EXTERNAL_HEAD);
+            stroke(&[(head_x, 0.0), (0.0, 0.0), (0.0, head_y)])
+                .move_to(at((0.0, 0.0)))
+                .line_to(at((w, h)))
+        }
+        (Mark::External, _) => {
+            let (head_x, head_y) = (w * EXTERNAL_HEAD, h * EXTERNAL_HEAD);
+            stroke(&[(w - head_x, 0.0), (w, 0.0), (w, head_y)])
+                .move_to(at((w, 0.0)))
+                .line_to(at((0.0, h)))
+        }
+    }
+}
+
+/// A circle inscribed in `rect`, from four cubic curves.
+fn ring(rect: Rect) -> PathData {
+    let (rx, ry) = (rect.width / 2.0, rect.height / 2.0);
+    let (kx, ky) = (rx * CIRCLE_HANDLE, ry * CIRCLE_HANDLE);
+    let at = |x: f32, y: f32| Point::new(x, y);
+    PathData::new()
+        .move_to(at(rx * 2.0, ry))
+        .cubic_to(
+            at(rx * 2.0, ry + ky),
+            at(rx + kx, ry * 2.0),
+            at(rx, ry * 2.0),
+        )
+        .cubic_to(at(rx - kx, ry * 2.0), at(0.0, ry + ky), at(0.0, ry))
+        .cubic_to(at(0.0, ry - ky), at(rx - kx, 0.0), at(rx, 0.0))
+        .cubic_to(at(rx + kx, 0.0), at(rx * 2.0, ry - ky), at(rx * 2.0, ry))
+        .close()
+}
+
+/// Three quarters of the circle inscribed in `rect`: from its top clockwise round to its left side.
+fn arc(rect: Rect) -> PathData {
+    let (rx, ry) = (rect.width / 2.0, rect.height / 2.0);
+    let (kx, ky) = (rx * CIRCLE_HANDLE, ry * CIRCLE_HANDLE);
+    let at = |x: f32, y: f32| Point::new(x, y);
+    PathData::new()
+        .move_to(at(rx, 0.0))
+        .cubic_to(at(rx + kx, 0.0), at(rx * 2.0, ry - ky), at(rx * 2.0, ry))
+        .cubic_to(
+            at(rx * 2.0, ry + ky),
+            at(rx + kx, ry * 2.0),
+            at(rx, ry * 2.0),
+        )
+        .cubic_to(at(rx - kx, ry * 2.0), at(0.0, ry + ky), at(0.0, ry))
+}
+
+fn mapped_artwork(shape: Mark) -> Option<Arc<SvgData>> {
+    MarkTokens::current().icon(shape).and_then(icon_artwork)
+}
+
+#[cfg(feature = "icons")]
+fn icon_artwork(icon: &IconName) -> Option<Arc<SvgData>> {
+    telar_icons::artwork(icon)
+}
+
+#[cfg(not(feature = "icons"))]
+fn icon_artwork(_icon: &IconName) -> Option<Arc<SvgData>> {
+    None
+}
+
+/// An icon set pads its artwork inside its square, so the square stands as much larger than the mark's box as the drawn mark is smaller than an icon, centered on it: the artwork then spans what the strokes would, overflowing a box only where its padding is.
+fn icon_drawing(
+    shape: Mark,
+    artwork: &SvgData,
+    rect: Rect,
+    ink: Color,
+    direction: Direction,
+) -> RenderNode {
+    let side = rect.width.max(rect.height) / shape.share();
+    let commands = artwork.commands_for(side, side, Some(ink), None, ObjectFit::Contain);
+    let placed = RenderNode::translate(
+        (rect.width - side) / 2.0,
+        (rect.height - side) / 2.0,
+        [RenderNode::group(
+            commands.iter().cloned().map(RenderNode::Primitive),
+        )],
+    );
+    match shape.follows_the_line() && direction == Direction::Rtl {
+        true => RenderNode::transform_with(
+            Transform::scale_around(-1.0, 1.0, rect.width / 2.0, rect.height / 2.0),
+            [placed],
+        ),
+        false => placed,
+    }
+}
+
+/// One mark in a leaf of its own, drawn or as the theme's icon for it on each paint, so a theme that maps it, or stops, redraws it where it stands.
+struct MarkLeaf {
+    leaf: LayoutLeaf,
+    shape: Box<dyn Fn() -> Mark>,
+    ink: Box<dyn Fn(&TextStyle) -> Paint>,
+}
+
+impl Component for MarkLeaf {
+    fn view(&self) -> RenderNode {
+        let rect = self.leaf.rect.get();
+        // The geometry is in its own coordinates, so a collapsed box would paint over whatever made room for it.
+        if rect.width <= 0.0 || rect.height <= 0.0 {
+            return RenderNode::Empty;
+        }
+        let local = Rect::new(0.0, 0.0, rect.width, rect.height);
+        let shape = (self.shape)();
+        let ink = (self.ink)(&inherited_text_style(self.leaf.node));
+        let direction = use_direction();
+        let drawing = match mapped_artwork(shape) {
+            Some(artwork) => icon_drawing(shape, &artwork, local, ink.solid_color(), direction),
+            None => RenderNode::path(
+                Arc::new(mark_path(shape, local, direction)),
+                PathStyle::default().with_stroke(Stroke::new(ink, border_width_strong())),
+            ),
+        };
+        self.leaf.at_layout_position_as(Semantics::drawing, drawing)
+    }
+
+    fn on_event(&mut self, _event: &telar::Event) -> EventResult {
+        EventResult::Ignored
+    }
+
+    fn debug_name(&self) -> &'static str {
+        "Mark"
+    }
+}
+
+impl LayoutItem for MarkLeaf {
+    fn layout_node(&self) -> NodeId {
+        self.leaf.node
+    }
+}
+
+/// A mark drawn rather than spelled, since a face cannot be relied on to carry a caret, a tick or a cross at the size and weight of the label beside it, or the icon the theme in force draws it as ([`MarkTokens`]). Strokes are sized from the icon size at `size`. `ink` picks its color from the text the tree above it declared, so it follows a region that declared its own. Hidden from readers: the control it sits in has the name.
+pub fn mark(
+    size: ControlSize,
+    shape: impl Fn() -> Mark + Clone + 'static,
+    ink: impl Fn(&TextStyle) -> Paint + 'static,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let drawn = MarkLeaf {
+        leaf: LayoutLeaf::register(mark_box(size, shape()))?,
+        shape: Box::new(shape.clone()),
+        ink: Box::new(ink),
+    }
+    .a11y_hidden();
+    style_follows(drawn.layout_node(), move || mark_box(size, shape()));
+    Ok(box_item(drawn))
+}
+
+#[cfg(test)]
+#[path = "marks.test.rs"]
+mod tests;

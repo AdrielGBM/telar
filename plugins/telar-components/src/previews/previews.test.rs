@@ -36,8 +36,8 @@ fn every_preview_has_its_own_id() {
     assert_eq!(ids.len(), entries.len());
 }
 
-/// Building blocks called with plain arguments rather than as a tag with derived props.
-const WITHOUT_PROPS: [&str; 1] = ["line_gutter"];
+/// Building blocks called with plain arguments rather than as a tag with derived props, and what a theme does to every component rather than one of them.
+const WITHOUT_PROPS: [&str; 2] = ["line_gutter", "marks"];
 
 #[test]
 fn every_preview_describes_its_component_by_its_props() {

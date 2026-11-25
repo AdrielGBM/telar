@@ -2,7 +2,7 @@
 //!
 //! An application depends on it beside `telar`. Every widget is in every build, and an application links only the ones it calls; a feature brings in a dependency, and none is on by default:
 //!
-//! - `icons`: draws `icon:"set:name"` ids through `telar-icons`, baked with the application. Without it, icon buttons and icon tabs take the same ids, a [`telar::IconName`] in every build, and draw a Unicode stand-in read from the icon's name.
+//! - `icons`: draws `icon:"set:name"` ids through `telar-icons`, baked with the application. Without it, icon buttons and icon tabs take the same ids, a [`telar::IconName`] in every build, and draw a Unicode stand-in read from the icon's name. The icons a theme maps marks to ([`MarkTokens`]) are drawn through it too; without it, those marks stay drawn.
 //! - `async-assets`: lets an [`image`] follow an `AssetLoader`, whose load state converts into what the image shows.
 //!
 //! ```toml
@@ -133,6 +133,7 @@ pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
 pub use shared::DOUBLE_CLICK;
 pub use shared::rows::RowKey;
 pub use shared::selection::SelectionMode;
+pub use shared::{Mark, MarkTokens};
 pub use workbench::code_view::code_view::{
     CodeSpan, CodeViewProps, CodeViewTokens, TokenKind, TokenStyler, code_view,
 };
@@ -171,11 +172,11 @@ pub use workbench::tree_view::tree_view::{
 /// Read them inside the closure that builds the style, so a theme switch re-runs it. Every control height is at least [`MIN_TARGET`](telar::MIN_TARGET), and the runtime finds anything a pointer operates across at least that much each way, however small it is drawn.
 pub mod metrics {
     pub use crate::shared::{
-        Mark, border_width, border_width_strong, control_height, control_pad_x, control_text,
-        focus_ring, gap_lg, gap_md, gap_sm, gap_xl, gap_xs, held_wash, hover_wash, hovered_fill,
-        icon_pad, icon_size, ink_on, mark, measure, panel_pad, pill, pill_radius, popup_offset,
-        pressed_fill, pressed_wash, radius_control, radius_dialog, radius_item, radius_surface,
-        row_height, spacing, strong_weight, thumb_on,
+        border_width, border_width_strong, control_height, control_pad_x, control_text, focus_ring,
+        gap_lg, gap_md, gap_sm, gap_xl, gap_xs, held_wash, hover_wash, hovered_fill, icon_pad,
+        icon_size, ink_on, mark, measure, panel_pad, pill, pill_radius, popup_offset, pressed_fill,
+        pressed_wash, radius_control, radius_dialog, radius_item, radius_surface, row_height,
+        spacing, strong_weight, thumb_on,
     };
 }
 telar::__previews! {

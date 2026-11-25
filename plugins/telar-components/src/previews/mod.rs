@@ -22,6 +22,8 @@ mod image;
 mod line_gutter;
 #[path = "../layout/list/list.preview.rs"]
 mod list;
+#[path = "../shared/marks.preview.rs"]
+mod marks;
 #[path = "../overlays/menu/menu.preview.rs"]
 mod menu;
 #[path = "../overlays/modal/modal.preview.rs"]
@@ -115,5 +117,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(line_gutter::previews());
     entries.extend(window_controls::previews());
     entries.extend(window_frame::previews());
+    entries.extend(marks::previews());
     entries
 }
