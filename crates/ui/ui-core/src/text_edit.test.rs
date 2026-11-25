@@ -25,6 +25,15 @@ fn a_word_is_the_run_of_letters_a_press_lands_in() {
 }
 
 #[test]
+fn a_number_with_its_separators_is_one_word() {
+    let text = "costó 1.25 o 1,000 (v3.14)";
+    assert_eq!(&text[word_at(text, text.find("25").unwrap())], "1.25");
+    assert_eq!(&text[word_at(text, text.find("000").unwrap())], "1,000");
+    assert_eq!(&text[word_at(text, text.find("14").unwrap())], "v3.14");
+    assert_eq!(&text[word_at(text, text.find('(').unwrap())], "(");
+}
+
+#[test]
 fn a_press_past_the_end_of_a_line_takes_the_word_before_it() {
     let text = "uno dos\ntres";
     assert_eq!(&text[word_at(text, text.find('\n').unwrap())], "dos");

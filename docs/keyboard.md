@@ -265,8 +265,8 @@ handler. A test pins what a shortcut shows by putting its surface on conventions
 Enter runs `on_submit`, and `TextArea` the editor of several, where Enter breaks the line and the vertical
 arrows move by the rows on screen. In both, Tab moves focus on and Shift+Tab back, unless the area indents
 (below). In both, a press puts the caret beside the
-letter under it, a drag selects from there (on a mouse; a finger drags the page), a double-click takes a word,
-a triple-click takes the line in `TextArea` and the whole value in `Input`, and Shift with a press extends the
+letter under it, a drag selects from there (on a mouse; a finger drags the page), a double-click takes a word
+(a number with its separators, `1.25` or `1,000`, is one), a triple-click takes the line in `TextArea` and the whole value in `Input`, and Shift with a press extends the
 selection. A drag after a double- or triple-click goes on by whole words or lines. `Shift` with the arrows,
 Home and End, and `Mod+A`, select from the keyboard; copy, cut and paste are on the primary modifier.
 

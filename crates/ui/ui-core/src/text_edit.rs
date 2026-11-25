@@ -60,7 +60,7 @@ fn class(cluster: &str) -> Class {
     }
 }
 
-/// The run of like clusters the cluster starting at byte `under` belongs to: a word, a stretch of spaces, a run of punctuation. What a double-click selects. A press past the end of a line takes the run before it.
+/// What a double-click on the cluster starting at byte `under` selects: the word it is in, as Unicode word boundaries draw it (`1.25`, `1,000`, `don't` and `y_se` whole), or else the run of spaces or of punctuation it is in. A press past the end of a line takes what is before it.
 pub(crate) fn word_at(text: &str, under: usize) -> Range<usize> {
     let mut at = floor_boundary(text, under);
     let starts_a_break = text[at..].starts_with('\n') || at == text.len();
@@ -75,6 +75,9 @@ pub(crate) fn word_at(text: &str, under: usize) -> Range<usize> {
         .graphemes(true)
         .next()
         .map_or(Class::Break, class);
+    if kind == Class::Word {
+        return word_bound_at(text, at);
+    }
     let start = text[..at]
         .grapheme_indices(true)
         .rev()
@@ -86,6 +89,14 @@ pub(crate) fn word_at(text: &str, under: usize) -> Range<usize> {
         .find(|(_, cluster)| class(cluster) != kind)
         .map_or(text.len(), |(i, _)| at + i);
     start..end
+}
+
+/// The segment between Unicode word boundaries that holds byte `at`.
+fn word_bound_at(text: &str, at: usize) -> Range<usize> {
+    text.split_word_bound_indices()
+        .map(|(start, word)| start..start + word.len())
+        .find(|word| word.contains(&at))
+        .unwrap_or(at..at)
 }
 
 /// The line between the `\n`s around byte `under`, without them: what a triple-click selects in an editor of several lines.
