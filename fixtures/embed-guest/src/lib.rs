@@ -5,9 +5,9 @@ use std::time::Duration;
 
 use telar::{
     AppCtx, Color, Container, DragActions, DragData, DrawCommand, DropTarget, Event, EventResult,
-    ImageData, Input, Lines, Key, LayoutItem, LayoutStyle, MimeType, NodeId, OutgoingDrag, PointerButton,
-    Rect, RectStyle, RenderNode, RwSignal, StyledContainer, Text, TextStyle, Timer, WindowCommand,
-    box_item, focus, push_window_command, run_after, signal,
+    ImageData, Input, Key, LayoutItem, LayoutStyle, Lines, MimeType, NodeId, OutgoingDrag,
+    PointerButton, Rect, RectStyle, RenderNode, RwSignal, StyledContainer, Text, TextStyle, Timer,
+    WindowCommand, box_item, focus, push_window_command, run_after, signal,
 };
 use telar_embed::EmbeddedApp;
 
