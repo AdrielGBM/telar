@@ -869,7 +869,7 @@ const INHERITABLE_TEXT_ATTRS: &[AttrSpec] = &[
     AttrSpec::keywords_or_number("font_weight", FONT_WEIGHT_VALUES),
     AttrSpec::keywords("font_style", FONT_STYLE_VALUES),
     AttrSpec::color("color"),
-    AttrSpec::keywords("text_align", TEXT_ALIGN_VALUES),
+    AttrSpec::keywords_or_expression("text_align", TEXT_ALIGN_VALUES),
     AttrSpec::keywords("text_wrap", TEXT_WRAP_VALUES),
     AttrSpec::num("line_height"),
     AttrSpec::num("letter_spacing"),
@@ -1050,6 +1050,21 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 ),
                 AttrSpec::free("controls").doc(
                     "The list of suggestions the field opens, re-read when what it reads changes: an expression yielding an `Option<FocusId>`.",
+                ),
+                AttrSpec::free("role").doc(
+                    "`spinbutton` makes the field a number typed as text, which a reader steps and sets whole: say its reading with `valued:`, how a step moves it with `stepped:` and how it takes a value with `assigned:`. A field takes no other role.",
+                ),
+                AttrSpec::free("valued").doc(
+                    "With `role:spinbutton`, the number a reader hears the field hold, re-read when what it reads changes: an expression yielding an `Option<NumericValue>`.",
+                ),
+                AttrSpec::free("stepped").doc(
+                    "With `role:spinbutton`, how a step a reader asks for moves the number: a closure taking a `Step` and answering whether it moved.",
+                ),
+                AttrSpec::free("assigned").doc(
+                    "With `role:spinbutton`, how the field takes a value a reader sets whole: a closure taking a `&Value` and answering whether it took it.",
+                ),
+                AttrSpec::free("scrubbed").doc(
+                    "Hears a drag across the field, once past the slop of a click, in place of selecting: a closure taking a `Scrub`, each move's travel across and then the release, or an `Option` of one. A press still puts the caret and a double-click still selects.",
                 ),
                 AttrSpec::free("track_text").doc(
                     "Mirrors the text the field draws, its own `font_size` included, into a signal of `BoxText`, written bare (`track_text:held`): the size and line heights a box around it sizes itself from.",

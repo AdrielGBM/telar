@@ -2786,3 +2786,50 @@ fn an_input_mirrors_the_text_it_draws_into_a_signal() {
         .rust_code;
     assert!(code.contains(".following_text(held.clone())"), "{code}");
 }
+
+#[test]
+fn an_input_is_a_spin_button_with_its_reading_steps_and_assignment() {
+    let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text role:spinbutton valued:(reading()) stepped:(|step| step_by(step)) assigned:(|value| take(value)) scrubbed:(|scrub| drag(scrub))\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains(".spin_button(move || reading(), move "),
+        "{code}"
+    );
+    assert!(code.contains(".scrubbed(move "), "{code}");
+}
+
+#[test]
+fn an_input_takes_no_role_but_a_spin_button_and_that_one_whole() {
+    for (attrs, refusal) in [
+        ("role:button", "is neither"),
+        ("role:spinbutton valued:(reading())", "needs `valued:`"),
+    ] {
+        let src = format!(
+            "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text {attrs}\n"
+        );
+        let code = crate::transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(
+            code.contains("compile_error!") && code.contains(refusal),
+            "{attrs}:\n{code}"
+        );
+    }
+}
+
+#[test]
+fn text_align_takes_an_expression_beside_its_keywords() {
+    let src = "[logic]\nlet text = signal(String::new());\nlet centered = true;\n[view]\ninput value:text text_align:(if centered { TextAlign::Center } else { TextAlign::Start })\ntext \"x\" text_align:end\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains(
+            ".with_text_align(if centered { TextAlign::Center } else { TextAlign::Start })"
+        ),
+        "{code}"
+    );
+    assert!(code.contains(".with_text_align(TextAlign::End)"), "{code}");
+}

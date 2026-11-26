@@ -376,12 +376,16 @@ impl ViewGen<'_> {
         {
             modifiers.push_str(&format!(".with_font_style({variant})"));
         }
-        if let Some(variant) = attrs
-            .iter()
-            .find(|a| a.key == "text_align")
-            .and_then(|a| registry::keyword(registry::TEXT_ALIGN_VALUES, a.value.text().trim()))
-        {
-            modifiers.push_str(&format!(".with_text_align({variant})"));
+        if let Some(align) = attrs.iter().find(|a| a.key == "text_align").and_then(|a| {
+            let written = a.value.text().trim();
+            registry::keyword(registry::TEXT_ALIGN_VALUES, written)
+                .map(str::to_string)
+                .or_else(|| {
+                    super::redundant_parens(written)
+                        .map(|inner| super::substitute_reads(inner, self.theme_access))
+                })
+        }) {
+            modifiers.push_str(&format!(".with_text_align({align})"));
         }
         if let Some(variant) = attrs
             .iter()

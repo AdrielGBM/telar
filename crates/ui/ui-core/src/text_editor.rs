@@ -50,6 +50,22 @@ type KeyHandler = dyn Fn(&Key, ModifiersState) -> bool;
 /// What hears the text about to be pasted, and says what becomes of it.
 type PasteHandler = dyn for<'a> Fn(PasteRequest<'a>) -> PasteAnswer;
 
+/// What hears a drag across the field.
+type ScrubHandler = dyn Fn(Scrub);
+
+/// What a drag across a scrubbed field says, as it goes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Scrub {
+    /// The pointer has travelled `across`, toward the right, and `up` since the press, with `modifiers` held: the first once it has gone past the slop of a click either way.
+    Moved {
+        across: f32,
+        up: f32,
+        modifiers: ModifiersState,
+    },
+    /// The press that dragged was let go.
+    Ended,
+}
+
 /// What an editor's paste hook is asked: the text arriving and where in the field it lands.
 ///
 /// `pasted` is whatever the gesture brought, before the editor admits it. `text` is the field's value as it stands and `selection` the bytes of it the paste replaces: an empty range is the caret, where the paste is inserted.
@@ -157,9 +173,16 @@ pub(crate) struct Shape {
     measured: RefCell<Option<(usize, Option<f32>, TextStyle)>>,
     /// How far the text is scrolled sideways under a box it runs past.
     scroll_x: RwSignal<f32>,
+    /// The text the editor last wrote itself, so a change it did not make is told apart: one set from outside.
+    wrote: RefCell<Option<String>>,
 }
 
 impl Shape {
+    /// Notes `text` as the editor's own write, about to be set.
+    fn wrote(&self, text: &str) {
+        *self.wrote.borrow_mut() = Some(text.to_string());
+    }
+
     fn wrap_width(&self, width: f32) -> Option<f32> {
         (self.lines.several() && self.wrap == TextWrap::Wrap && width > 0.0).then_some(width)
     }
@@ -202,6 +225,14 @@ impl Shape {
 struct Drag {
     granularity: Granularity,
     origin: (usize, usize),
+    scrub: Option<ScrubPress>,
+}
+
+/// A press on a field that a drag across scrubs: where it began, where the pointer last was, and whether it has moved far enough to be a drag rather than a click.
+#[derive(Clone, Copy)]
+struct ScrubPress {
+    from: (f32, f32),
+    moving: bool,
 }
 
 /// The editing core of [`Input`](crate::Input).
@@ -230,6 +261,12 @@ pub(crate) struct Editor {
     pub(crate) on_paste: Option<Box<PasteHandler>>,
     pub(crate) tab_key: TabKey,
     pub(crate) underlines: Option<Box<dyn Fn() -> Vec<Underline>>>,
+    pub(crate) on_scrub: Option<Box<ScrubHandler>>,
+    /// The cursor the field asks for while the pointer is over it: the text cursor, or the one that says it scrubs.
+    pub(crate) cursor: crate::cursor::CursorClaim,
+    hovered: bool,
+    /// Whether a reader hears a spin button: a number edited as text, whose double-click takes the whole value.
+    pub(crate) spin: bool,
     _input: InputHandle,
 }
 
@@ -255,6 +292,7 @@ impl Editor {
             cap_band: CapBandCache::default(),
             measured: RefCell::new(None),
             scroll_x: signal(0.0),
+            wrote: RefCell::new(None),
         });
         // A case that changed a letter's length would put the caret and the selection, which index the value, between the wrong letters.
         let style: Rc<dyn Fn() -> TextStyle> = {
@@ -312,6 +350,7 @@ impl Editor {
             affinity,
         );
         answer_line_starts(id, &shape, &style, LayoutLeaf { node, rect }, value);
+        caret_ends_what_is_set(&shape, value, Caret { at: caret, anchor });
         match lines.several() {
             true => remeasure(&shape, &style, node, rect, value, caret, composition),
             false => remeasure_line(&style, node),
@@ -375,6 +414,10 @@ impl Editor {
                 Lines::Several { tab_key, .. } => tab_key,
             },
             underlines: None,
+            on_scrub: None,
+            cursor: crate::cursor::CursorClaim::new(platform_core::Cursor::Text),
+            hovered: false,
+            spin: false,
             _input: input,
         })
     }
@@ -626,6 +669,7 @@ impl Editor {
             _ => return EventResult::Ignored,
         }
         if edited {
+            self.shape.wrote(&text);
             self.value.set(text);
         }
         self.caret.set(caret);
@@ -667,6 +711,7 @@ impl Editor {
         }
         let at = self.take_selection(&mut text).unwrap_or(caret);
         text.insert_str(at, &inserted);
+        self.shape.wrote(&text);
         self.value.set(text);
         self.caret.set(at + inserted.len());
         self.affinity.set(Affinity::Downstream);
@@ -719,6 +764,7 @@ impl Editor {
             Step::Began => {
                 let mut text = self.value.get();
                 if let Some(at) = self.take_selection(&mut text) {
+                    self.shape.wrote(&text);
                     self.value.set(text);
                     self.caret.set(at);
                 }
@@ -744,6 +790,7 @@ impl Editor {
             .take_selection(&mut text)
             .unwrap_or_else(|| self.caret_at(&text));
         text.insert_str(caret, &inserted);
+        self.shape.wrote(&text);
         self.value.set(text);
         self.caret.set(caret + inserted.len());
         self.anchor.set(None);
@@ -753,6 +800,7 @@ impl Editor {
     fn run_at(&self, text: &str, hit: Hit, granularity: Granularity) -> (usize, usize) {
         let range = match granularity {
             Granularity::Cluster => hit.at..hit.at,
+            Granularity::Word if self.spin => 0..text.len(),
             Granularity::Word => word_at(text, hit.under),
             Granularity::Line => match self.shape.lines {
                 Lines::One => 0..text.len(),
@@ -797,7 +845,59 @@ impl Editor {
         self.drag = matches!(source, PointerSource::Mouse).then_some(Drag {
             granularity,
             origin,
+            scrub: None,
         });
+    }
+
+    /// The pointer moved across to `x` with a press held on a field a drag scrubs: once it has gone past the slop of a click, every move is handed to the scrub as the travel since the last.
+    fn scrub_to(&mut self, scrub: ScrubPress, x: f32, y: f32) {
+        let (across, up) = (x - scrub.from.0, scrub.from.1 - y);
+        let slop = platform_core::TAP_SLOP;
+        if !scrub.moving && across.abs().max(up.abs()) < slop {
+            return;
+        }
+        if let (Some(hook), Some(drag)) = (&self.on_scrub, self.drag.as_mut()) {
+            drag.scrub = Some(ScrubPress {
+                moving: true,
+                ..scrub
+            });
+            self.cursor.drag(crate::cursor::depth(), true);
+            hook(Scrub::Moved {
+                across,
+                up,
+                modifiers: crate::keyboard::modifiers(),
+            });
+        }
+    }
+
+    /// Whether a press from `source` now is the start of a scrub rather than of an edit: a mouse on a field that scrubs and does not hold the keyboard, since once it does the pointer means the caret again.
+    fn scrubs_from(&self, source: &PointerSource) -> bool {
+        self.on_scrub.is_some()
+            && matches!(source, PointerSource::Mouse)
+            && !focus::is_focused(self.id)
+    }
+
+    /// A scrub's press let go: the end of the drag it became, or, where it never moved, a click, which focuses the field holding its whole value selected.
+    fn scrub_released(&mut self, scrub: ScrubPress) {
+        self.cursor.drag(crate::cursor::depth(), false);
+        if scrub.moving {
+            if let Some(hook) = &self.on_scrub {
+                hook(Scrub::Ended);
+            }
+            return;
+        }
+        focus::request_from_pointer(self.id);
+        let end = self.value.with(String::len);
+        self.select(0, end, Affinity::Downstream);
+    }
+
+    /// The pointer moved to `(x, y)` with no press held: the cursor the field asks for follows whether it is over the field.
+    fn hover_at(&mut self, x: f32, y: f32, source: &PointerSource) {
+        let inside = self.leaf.rect.get().contains(x, y);
+        if matches!(source, PointerSource::Mouse) && inside != self.hovered {
+            self.hovered = inside;
+            self.cursor.hover(crate::cursor::depth(), inside);
+        }
     }
 
     /// The pointer moved to `(x, y)` with a press held: the selection runs from what the press took to where the pointer is, by the press's granularity.
@@ -851,18 +951,40 @@ impl Editor {
                 if !input_region::target_for(self.leaf.node, rect, event).contains(x, y) {
                     return EventResult::Ignored;
                 }
+                if self.scrubs_from(source) {
+                    self.drag = Some(Drag {
+                        granularity: Granularity::Cluster,
+                        origin: (0, 0),
+                        scrub: Some(ScrubPress {
+                            from: (x, y),
+                            moving: false,
+                        }),
+                    });
+                    return EventResult::Handled;
+                }
                 self.press(x, y, source);
                 EventResult::Handled
             }
-            Event::PointerMoved { x, y, .. } => match self.drag {
+            Event::PointerMoved { x, y, source } => match self.drag {
+                Some(Drag {
+                    scrub: Some(scrub), ..
+                }) => {
+                    self.scrub_to(scrub, *x as f32, *y as f32);
+                    EventResult::Handled
+                }
                 Some(drag) => {
                     self.drag_to(drag, *x as f32, *y as f32);
                     EventResult::Handled
                 }
-                None => EventResult::Ignored,
+                None => {
+                    self.hover_at(*x as f32, *y as f32, source);
+                    EventResult::Ignored
+                }
             },
             Event::PointerReleased { .. } => {
-                self.drag = None;
+                if let Some(scrub) = self.drag.take().and_then(|drag| drag.scrub) {
+                    self.scrub_released(scrub);
+                }
                 EventResult::Ignored
             }
             Event::Scrolled { delta, x, y } if rect.contains(*x as f32, *y as f32) => {
@@ -898,9 +1020,10 @@ impl Editor {
 
     /// Whether the keyboard is in the editor, and what a reader is told it is.
     pub(crate) fn semantics(&self) -> Semantics {
-        let role = match self.shape.lines {
-            Lines::One => renderer_core::Role::TextInput,
-            Lines::Several { .. } => renderer_core::Role::MultilineTextInput,
+        let role = match (self.spin, self.shape.lines) {
+            (true, _) => renderer_core::Role::SpinButton,
+            (false, Lines::One) => renderer_core::Role::TextInput,
+            (false, Lines::Several { .. }) => renderer_core::Role::MultilineTextInput,
         };
         let consumes = match self.tab_key {
             TabKey::MovesFocus => role.consumed_keys(),
@@ -1051,6 +1174,19 @@ fn answer_line_starts(
 }
 
 /// Tells a reader what the editor `id` shows, as its value, and takes from one a whole text to hold and a place to put the caret or the selection, each counted in what it shows: a secret field is read, and selected in, as its mask.
+/// Puts the caret at the end of a text set from outside the editor, with nothing selected, as a field whose text is replaced does; what the editor wrote itself keeps the caret where the edit left it.
+fn caret_ends_what_is_set(shape: &Rc<Shape>, value: RwSignal<String>, caret: Caret) {
+    let shape = Rc::clone(shape);
+    effect(move || {
+        let len = value.with(String::len);
+        let own = shape.wrote.borrow_mut().take();
+        if own.is_none_or(|own| own.len() != len || value.with(|text| *text != own)) {
+            caret.at.set(len);
+            caret.anchor.set(None);
+        }
+    });
+}
+
 fn answer_readers(
     id: FocusId,
     lines: Lines,
@@ -1088,12 +1224,14 @@ fn answer_readers(
             })
         }
     });
+    let wrote = Rc::clone(shape);
     focus::set_assignment(id, move |assigned| {
         let Value::Text(text) = assigned else {
             return false;
         };
         let text = admitted(lines, text);
         caret.set(text.len());
+        wrote.wrote(&text);
         value.set(text);
         true
     });

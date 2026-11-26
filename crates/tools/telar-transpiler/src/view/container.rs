@@ -723,13 +723,15 @@ impl ViewGen<'_> {
             errors.push(format!("`{key}:` needs {needs}"));
             return String::new();
         }
+        format!(".{key}({})", self.reading_closure(attr))
+    }
+
+    /// The closure that reads what `attr` says, as it changes: `move || …`, with what it reads cloned in.
+    pub(super) fn reading_closure(&self, attr: &Attr) -> String {
         let value = attr.value.text().trim();
         let value = super::redundant_parens(value).unwrap_or(value);
         let read = substitute_reads(value, self.theme_access);
-        format!(
-            ".{key}({})",
-            self.owning(&[value], &format!("move || {read}"))
-        )
+        self.owning(&[value], &format!("move || {read}"))
     }
 
     /// The `Option<Handler>` a `reached_by:` hands over, through `IntoHandler` as an event is: a closure written in place, a `Handler`, or an `Option` of one a caller may have left unset. `None` without the attribute.
@@ -810,7 +812,7 @@ impl ViewGen<'_> {
     }
 
     /// The expression a non-closure event attribute forwards, marked so a cursor on it maps to the generated code, and cloned where it is still needed after.
-    fn forwarded_handler(&self, attr: &Attr) -> String {
+    pub(super) fn forwarded_handler(&self, attr: &Attr) -> String {
         self.bare_handle(attr).unwrap_or_else(|| {
             let (inner, offset) = unparenthesized(attr);
             let marker = expr_marker(attr.value_start + offset, inner.len());

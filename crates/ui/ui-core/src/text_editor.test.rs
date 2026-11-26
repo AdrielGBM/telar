@@ -750,3 +750,111 @@ fn a_selection_into_hebrew_is_painted_where_its_letters_are() {
     assert_eq!(bands.len(), 2, "{bands:?}");
     assert!(bands[0].x + bands[0].width <= bands[1].x, "{bands:?}");
 }
+
+/// A spin button: what a reader hears it as, the steps a reader asks for, and a double-click that takes the whole number, sign and all.
+#[test]
+fn a_spin_button_is_one_number_a_reader_steps() {
+    let (input, value) = field("-12.5", 300.0);
+    let steps = Rc::new(RefCell::new(Vec::new()));
+    let heard = Rc::clone(&steps);
+    let mut input = input.spin_button(
+        || platform_core::NumericValue::new(-100.0..=100.0, -12.5).ok(),
+        move |step| {
+            heard.borrow_mut().push(step);
+            true
+        },
+        |_| false,
+    );
+    let id = input.editor.id;
+    assert_eq!(
+        focus::tab_order()
+            .into_iter()
+            .map(|stop| stop.role)
+            .collect::<Vec<_>>(),
+        [focus::Role::SpinButton]
+    );
+    assert!(focus::perform(id, focus::AccessAction::Increment));
+    assert_eq!(*steps.borrow(), [focus::Step::Increment]);
+
+    let x = middle_of(&value.get(), 2);
+    click(&mut input.editor, x, 12.0);
+    click(&mut input.editor, x, 12.0);
+    assert_eq!(selected(&input.editor).as_deref(), Some("-12.5"));
+}
+
+/// What a scrubbed field reports: where the pointer is since the press, across and up, and the release.
+fn scrubbing(initial: &str) -> (Input, Rc<RefCell<Vec<crate::Scrub>>>) {
+    let (input, _) = field(initial, 300.0);
+    focus::clear();
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&heard);
+    let input = input.scrubbed(move |scrub| log.borrow_mut().push(scrub));
+    (input, heard)
+}
+
+/// A drag on a field that does not hold the keyboard scrubs, either way, once past a click's slop, and reports how far it went from the press rather than from the last move.
+#[test]
+fn a_drag_on_a_field_without_the_keyboard_scrubs_it() {
+    let (mut input, heard) = scrubbing("42");
+    press_at(&mut input.editor, 4.0, 12.0);
+    move_to(&mut input.editor, 4.0 + platform_core::TAP_SLOP / 2.0, 12.0);
+    assert!(heard.borrow().is_empty(), "within a click's slop");
+    move_to(&mut input.editor, 40.0, 2.0);
+    move_to(&mut input.editor, 60.0, -8.0);
+    release(&mut input.editor);
+    let moves: Vec<(f32, f32)> = heard
+        .borrow()
+        .iter()
+        .filter_map(|scrub| match scrub {
+            crate::Scrub::Moved { across, up, .. } => Some((*across, *up)),
+            crate::Scrub::Ended => None,
+        })
+        .collect();
+    assert_eq!(moves, [(36.0, 10.0), (56.0, 20.0)]);
+    assert_eq!(heard.borrow().last(), Some(&crate::Scrub::Ended));
+    assert!(
+        !focus::is_focused(input.editor.id),
+        "a scrub leaves the keyboard where it was"
+    );
+    assert_eq!(selected(&input.editor), None);
+}
+
+/// A press that never moves is a click: it focuses the field with its whole text selected, for typing over.
+#[test]
+fn a_click_on_a_scrubbed_field_focuses_it_with_its_text_selected() {
+    let (mut input, heard) = scrubbing("1280");
+    click(&mut input.editor, 4.0, 12.0);
+    assert!(heard.borrow().is_empty());
+    assert!(focus::is_focused(input.editor.id));
+    assert_eq!(selected(&input.editor).as_deref(), Some("1280"));
+}
+
+/// Once the field holds the keyboard, the pointer selects as in any field.
+#[test]
+fn a_drag_on_a_focused_scrubbed_field_selects() {
+    let (mut input, heard) = scrubbing("1280");
+    focus::request(input.editor.id);
+    press_at(&mut input.editor, 2.0, 12.0);
+    move_to(&mut input.editor, 200.0, 12.0);
+    release(&mut input.editor);
+    assert!(heard.borrow().is_empty());
+    assert_eq!(selected(&input.editor).as_deref(), Some("1280"));
+}
+
+/// A text set from outside the field, a button stepping its number or an app filling it, puts the caret at its end with nothing selected; what the field types itself keeps the caret where the edit left it.
+#[test]
+fn a_text_set_from_outside_puts_the_caret_at_its_end() {
+    let (mut input, value) = field("hello", 300.0);
+    click(&mut input.editor, middle_of("hello", 2), 12.0);
+    input.on_event(&key(Key::Char('X')));
+    assert_eq!(value.get(), "helXlo");
+    assert_eq!(
+        input.editor.caret.get(),
+        4,
+        "typing keeps the caret by the edit"
+    );
+    value.set("1280 px".to_string());
+    reactive_core::batch(|| {});
+    assert_eq!(input.editor.caret.get(), 7);
+    assert_eq!(selected(&input.editor), None);
+}

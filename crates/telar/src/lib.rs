@@ -409,7 +409,7 @@ pub use ui_core::{
     LayoutTransition, Lazy, Lines, LinkTarget, Look, MIN_TARGET, Mask, Membership, NodeId, NodeVec,
     Overlay, OverlayControl, OverlayName, PasteAnswer, PasteRequest, Path, PointerButtons,
     Presence, ReactiveList, Rectangle, RelayoutHook, RenderNode, RovingAxis, RovingGroup,
-    ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle, Side, StyledContainer,
+    ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle, Scrub, Side, StyledContainer,
     SurfaceFade, SurfaceScaffold, SurfaceTransition, TabKey, Text, TextRun, TransformOrigin,
     Transition, Underline, VirtualList, VirtualRows, WindowRoot, absolute_rect, anchor_rect,
     animate_layout, apply_move, box_item, box_transform, box_transform_about, branch_cell,

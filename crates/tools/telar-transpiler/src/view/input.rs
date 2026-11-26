@@ -7,6 +7,44 @@ use crate::style::{PropCall, layout_prop_call};
 use super::{ChildEmit, ViewGen};
 
 impl ViewGen<'_> {
+    /// `role:spinbutton` with its `valued:`, `stepped:` and `assigned:` as `.spin_button(…)`, the one role a field takes besides its own: a number typed as text. Any other role is refused, and so is a spin button missing one of the three.
+    fn spin_call(&self, el: &Element, errors: &mut Vec<String>) -> String {
+        let Some(role) = el.attributes.iter().find(|a| a.key == "role") else {
+            return String::new();
+        };
+        if role.value.text().trim() != "spinbutton" {
+            errors.push(format!(
+                "an `input` is a text field, or a number typed as text with `role:spinbutton`; `role:{}` is neither",
+                role.value.text().trim()
+            ));
+            return String::new();
+        }
+        let part = |key: &str| {
+            el.attributes
+                .iter()
+                .find(|a| a.key == key && !a.value.is_flag())
+        };
+        let (Some(valued), Some(stepped), Some(assigned)) =
+            (part("valued"), part("stepped"), part("assigned"))
+        else {
+            errors.push(
+                "`role:spinbutton` on an `input` needs `valued:` (its reading), `stepped:` (how a step moves it) and `assigned:` (how it takes a value set whole)"
+                    .to_string(),
+            );
+            return String::new();
+        };
+        let handler = |attr: &telar_parser::Attr| match attr.value.is_closure() {
+            true => self.emit_closure_value(attr),
+            false => self.forwarded_handler(attr),
+        };
+        format!(
+            ".spin_button({}, {}, {})",
+            self.reading_closure(valued),
+            handler(stepped),
+            handler(assigned)
+        )
+    }
+
     pub(super) fn emit_input(&mut self, el: &Element) -> ChildEmit {
         let var = self.next_variable_name("input");
         let pad = self.indent_str();
@@ -62,6 +100,11 @@ impl ViewGen<'_> {
                     | "active_descendant"
                     | "controls"
                     | "track_text"
+                    | "role"
+                    | "valued"
+                    | "stepped"
+                    | "assigned"
+                    | "scrubbed"
             ) {
                 continue;
             }
@@ -105,6 +148,8 @@ impl ViewGen<'_> {
             self.event_call(el, "on_cancel"),
             self.hook_call(el, "on_key"),
             self.hook_call(el, "on_paste"),
+            self.hook_call(el, "scrubbed"),
+            self.spin_call(el, &mut errors),
             self.reading_call(
                 el,
                 "described",

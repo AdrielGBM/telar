@@ -12,7 +12,7 @@ use crate::Handler;
 use crate::focus;
 use crate::layout_item::LeafWidget;
 use crate::layout_leaf::LayoutLeaf;
-use crate::text_editor::{Caret, Editor, Lines, PasteAnswer, PasteRequest, Underline};
+use crate::text_editor::{Caret, Editor, Lines, PasteAnswer, PasteRequest, Scrub, Underline};
 
 /// An editable text field bound to a `RwSignal<String>`, of one line or of several as its [`Lines`] say. A base primitive: unstyled (no border or background — wrap it in a `box` for the look). It requests focus on a press, and edits the bound signal from key events while focused, drawing a caret at the insertion point.
 ///
@@ -207,6 +207,48 @@ impl Input {
     pub fn controls(self, read: impl Fn() -> Option<focus::FocusId> + 'static) -> Self {
         focus::set_controls(self.editor.id, read);
         self
+    }
+
+    /// Makes the field a spin button: a number typed as text, which a reader hears with the reading `value` gives, a [`NumericValue`](platform_core::NumericValue) or a [`Value`](platform_core::Value) that also says it in words, a unit included (`None` while there is none), steps as `step` answers whether it moved, and sets whole as `assign` answers whether it took the value. A double-click takes the whole number, which is one value however it is written. The keys that step it are the caller's, heard through [`on_key`](Self::on_key) before the field acts on them.
+    pub fn spin_button<V: Into<platform_core::Value>>(
+        mut self,
+        value: impl Fn() -> Option<V> + 'static,
+        step: impl Fn(focus::Step) -> bool + 'static,
+        assign: impl Fn(&platform_core::Value) -> bool + 'static,
+    ) -> Self {
+        let id = self.editor.id;
+        self.editor.spin = true;
+        focus::register_with_role(
+            id,
+            focus::FocusKind::TextEntry,
+            self.editor.leaf.node,
+            focus::Role::SpinButton,
+        );
+        focus::set_value(id, value);
+        focus::set_stepping(id, step);
+        focus::set_assignment(id, assign);
+        self
+    }
+
+    /// Hands a drag on the field to `scrub` while the field does not hold the keyboard, once the pointer has gone past the slop of a click either way: each move as the travel across and up since the press and the modifiers held, and then the release ([`Scrub`]). A press that never moved is a click, which focuses the field with its whole text selected; once the field holds the keyboard the pointer puts the caret and selects as in any field, and a finger still drags the page. The pointer shows it can drag the field while it can. What a number scrubbed by dragging it needs.
+    pub fn scrubbed(mut self, scrub: impl Fn(Scrub) + 'static) -> Self {
+        self.editor.on_scrub = Some(Box::new(scrub));
+        let (id, claim) = (self.editor.id, self.editor.cursor.id());
+        effect(move || {
+            claim.set_shape(match focus::is_focused(id) {
+                true => platform_core::Cursor::Text,
+                false => platform_core::Cursor::EwResize,
+            });
+        });
+        self
+    }
+
+    /// [`scrubbed`](Self::scrubbed) for a hook the caller may not have been handed.
+    pub fn maybe_scrubbed(self, scrub: Option<impl Fn(Scrub) + 'static>) -> Self {
+        match scrub {
+            Some(scrub) => self.scrubbed(scrub),
+            None => self,
+        }
     }
 
     /// Keeps `text` at the text the field draws, its own amendment included: the size and line heights a box around it sizes itself from, as [`StyledContainer::following_text`](crate::StyledContainer::following_text) keeps a box's.
