@@ -269,7 +269,13 @@ impl Editor {
         let affinity = signal(Affinity::Downstream);
         let composition = Composition::new();
         let leaf = match lines {
-            Lines::One => LayoutLeaf::register(layout_style)?,
+            // No width of its own: a line longer than the box scrolls under it rather than widening the layout.
+            Lines::One => {
+                let style = Rc::clone(&style);
+                LayoutLeaf::measured(layout_style, move |_| {
+                    (0.0, crate::text_metrics::single_line_box(style().font_size))
+                })?
+            }
             // Width is left to the parent: a line that does not wrap scrolls under the box rather than widening the layout, and one that wraps does so at whatever width the parent gives.
             Lines::Several { .. } => {
                 let (style, shape) = (Rc::clone(&style), Rc::clone(&shape));
@@ -306,8 +312,9 @@ impl Editor {
             affinity,
         );
         answer_line_starts(id, &shape, &style, LayoutLeaf { node, rect }, value);
-        if lines.several() {
-            remeasure(&shape, &style, node, rect, value, caret, composition);
+        match lines.several() {
+            true => remeasure(&shape, &style, node, rect, value, caret, composition),
+            false => remeasure_line(&style, node),
         }
         {
             let (style, shape) = (Rc::clone(&style), Rc::clone(&shape));
@@ -1276,6 +1283,19 @@ fn remeasure(
         }
         *shape.measured.borrow_mut() = Some((shown, width, style));
         mark_dirty(node).ok();
+    });
+}
+
+/// Asks the layout to measure an editor of one line again whenever the size of the text it draws changes.
+fn remeasure_line(style: &Rc<dyn Fn() -> TextStyle>, node: NodeId) {
+    let style = Rc::clone(style);
+    let measured = Cell::new(None);
+    effect(move || {
+        let _ = crate::text_metrics::use_text_metrics_generation();
+        let height = crate::text_metrics::single_line_box(style().font_size);
+        if measured.replace(Some(height)) != Some(height) {
+            mark_dirty(node).ok();
+        }
     });
 }
 

@@ -42,7 +42,7 @@ fn setting_value_after_build_does_not_panic() {
 /// The reason this prop is a closure. A reading derived from two services has no signal behind it, and a bar that insisted on one is a bar an application reimplements next to the catalog.
 #[test]
 fn a_derived_reading_can_drive_the_bar() {
-    telar::reset_runtime();
+    crate::test_support::fresh_layout_runtime();
     let used = signal(3.0f32);
     let total = signal(4.0f32);
     let fraction = telar::derive_pair(used, total, |u, t| u / t);

@@ -308,6 +308,24 @@ fn a_style_in_the_box_s_text_follows_the_size_it_declares() {
     assert_eq!(laid(), (60.0, crate::single_line_box(20.0)));
 }
 
+/// The rows of the box's text are as tall as the line height it declares, where its single line keeps its own box.
+#[test]
+fn the_rows_of_the_box_s_text_follow_the_line_height_it_declares() {
+    reset_layout_runtime();
+    let text = reactive_core::signal(crate::BoxText::initial());
+    let held = Container::new(LayoutStyle::new(), vec![])
+        .unwrap()
+        .declaring(|| {
+            Declared::default()
+                .with_font_size(10.0)
+                .with_line_height(2.0)
+        })
+        .following_text(text);
+    let _root = Container::new(LayoutStyle::new(), vec![Box::new(held)]).unwrap();
+    assert_eq!(text.get().line, 20.0);
+    assert_eq!(text.get().lh, crate::single_line_box(10.0));
+}
+
 /// The ink a box sits in is its parent's, never the color it declares for its own text, so a box that works its text color out from it reads a value its own declaration cannot move.
 #[test]
 fn a_box_s_ink_is_the_one_around_it_and_not_its_own() {

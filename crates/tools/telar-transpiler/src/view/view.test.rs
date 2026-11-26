@@ -2735,3 +2735,54 @@ fn an_if_let_over_a_reading_binds_what_it_matched() {
         panic!("generated code does not parse: {e}\n{code}");
     }
 }
+
+#[test]
+fn input_takes_its_lines_hooks_and_what_a_reader_hears() {
+    let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text lines:(Lines::Several { wrap: TextWrap::Wrap, tab_key: TabKey::Indents }) on_key:(|_key, _modifiers| false) on_paste:hook described:($hint) invalid:($wrong) required controls:(list.get()) active_descendant:(row.get()) on_submit:submit\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    for call in [
+        "Input::declaring(text.clone(), Lines::Several { wrap: TextWrap::Wrap, tab_key: TabKey::Indents },",
+        ".on_key(move ",
+        ".maybe_on_paste(",
+        ".maybe_on_submit(",
+        ".described(",
+        ".invalid(",
+        ".required(|| true)",
+        ".controls(",
+        ".active_descendant(",
+    ] {
+        assert!(code.contains(call), "{call}:\n{code}");
+    }
+}
+
+#[test]
+fn an_input_of_one_line_unless_it_says_otherwise() {
+    let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains("Input::declaring(text.clone(), ::telar::Lines::One,"),
+        "{code}"
+    );
+}
+
+#[test]
+fn an_input_lines_written_bare_is_refused() {
+    let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text lines\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(code.contains("compile_error!(\"`lines:` needs"), "{code}");
+}
+
+#[test]
+fn an_input_mirrors_the_text_it_draws_into_a_signal() {
+    let src = "[logic]\nlet text = signal(String::new());\nlet held = signal(BoxText::initial());\n[view]\ninput value:text track_text:held\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(code.contains(".following_text(held.clone())"), "{code}");
+}

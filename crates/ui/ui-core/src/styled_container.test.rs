@@ -1235,7 +1235,7 @@ fn a_frame_draws_the_ring_of_the_focusable_it_frames() {
         vec![],
     )
     .unwrap()
-    .frames_focus_of(inner);
+    .frames_focus_of(move || Some(inner));
     assert_eq!(frame.focusable.id, None, "the frame takes no focus itself");
     assert_eq!(rect_style(&frame.view()).and_then(|s| s.border), None);
 

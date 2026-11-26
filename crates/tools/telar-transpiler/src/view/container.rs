@@ -266,6 +266,14 @@ impl ViewGen<'_> {
             ),
             false => styled_by,
         };
+        let styled_by = match el.attributes.iter().find(|a| a.key == "track_text") {
+            None => styled_by,
+            Some(attr) => match super::signals::written_handle("track_text", attr.value.text()) {
+                Ok(target) if target.is_empty() => styled_by,
+                Ok(target) => format!("{styled_by}.following_text({target}.clone())"),
+                Err(message) => format!("{styled_by}.following_text(compile_error!({message:?}))"),
+            },
+        };
         // `cursor:pointer` names a variant; anything else is the expression it is, and a reactive value becomes a reading so the shape follows it the way a color does.
         let cursor = el
             .attributes
@@ -381,6 +389,12 @@ impl ViewGen<'_> {
             "the ring to read: an expression yielding an `Option<FocusRing>`",
             &mut errors,
         );
+        let frames_focus_of = self.reading_call(
+            el,
+            "frames_focus_of",
+            "the control to read: an expression yielding an `Option<FocusId>`",
+            &mut errors,
+        );
         let valued = self.reading_call(
             el,
             "valued",
@@ -417,7 +431,7 @@ impl ViewGen<'_> {
         let focus_ring = self.state_style_call(el, "focus_style", &[], None);
         let on_hover = self.event_call(el, "on_hover");
         let on_pointer_move = self.event_call(el, "on_pointer_move");
-        let on_key = self.on_key_call(el);
+        let on_key = self.hook_call(el, "on_key");
         let on_drag = self.event_call(el, "on_drag");
         let on_drag_end = self.event_call(el, "on_drag_end");
         let on_scroll = self.event_call(el, "on_scroll");
@@ -433,7 +447,7 @@ impl ViewGen<'_> {
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, a role worked out and `reach` make a control or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{disabled}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{help}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{disabled}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{help}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -496,7 +510,7 @@ impl ViewGen<'_> {
         match pieces {
             Some((closure, layer_calls)) => {
                 let built = format!(
-                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{disabled}{on_press}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{disabled}{on_press}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
                 );
                 let states = format!(
                     "{toggled}{busy}{keyboard_shortcut}{valued}{help}{to}{current}{styled_by}{declaring}"
@@ -504,7 +518,7 @@ impl ViewGen<'_> {
                 match reach {
                     None if let Some(computed_role) = &computed => {
                         let kept = format!(
-                            "{keyboard_cursor}{disabled}{on_key}{on_focus}{input}{inert}{consumes_keys}"
+                            "{keyboard_cursor}{frames_focus_of}{disabled}{on_key}{on_focus}{input}{inert}{consumes_keys}"
                         );
                         let styled_kept = [
                             &keyboard_cursor,
@@ -678,7 +692,7 @@ impl ViewGen<'_> {
         }
     }
 
-    fn predicate_call(&self, el: &Element, key: &str) -> String {
+    pub(super) fn predicate_call(&self, el: &Element, key: &str) -> String {
         let Some(attr) = el.attributes.iter().find(|a| a.key == key) else {
             return String::new();
         };
@@ -695,7 +709,7 @@ impl ViewGen<'_> {
     }
 
     /// `key:` as `.key(move || …)`, for `valued:`, `keyboard_shortcut:` and `keyboard_cursor:`: a closure, so a reading built from `$state` follows it. Written bare it reads nothing, which is a build error saying what it `needs`.
-    fn reading_call(
+    pub(super) fn reading_call(
         &self,
         el: &Element,
         key: &str,
@@ -761,7 +775,7 @@ impl ViewGen<'_> {
     }
 
     /// Builds a trailing `.{event}(...)` from an event attribute (`on_press`, `on_hover`, `on_drag`, …), or an empty string when the attribute is absent: a closure as `.{event}(move …)`, with `$name` signals cloned in and a `$`-free closure keeping its source span, and anything else as `.maybe_{event}(…)` through `IntoHandler`, so a forwarded closure binding, `Handler` or `Option<Handler>` each type-check without the markup saying which it is, and one left unset leaves the box untouched.
-    fn event_call(&self, el: &Element, event: &str) -> String {
+    pub(super) fn event_call(&self, el: &Element, event: &str) -> String {
         let Some(attr) = el.attributes.iter().find(|a| a.key == event) else {
             return String::new();
         };
@@ -774,15 +788,15 @@ impl ViewGen<'_> {
         )
     }
 
-    /// `on_key:` as `.on_key(move …)` for a closure, and for anything else as `.maybe_on_key(…)`: a key handler answers whether it took the key, so it is no [`Handler`](telar::Handler), and what is forwarded is the `Option` of one.
-    fn on_key_call(&self, el: &Element) -> String {
-        let Some(attr) = el.attributes.iter().find(|a| a.key == "on_key") else {
+    /// A hook `key:` as `.key(move …)` for a closure, and for anything else as `.maybe_key(…)`: a hook answers something, whether it took a key or what becomes of a paste, so it is no [`Handler`](telar::Handler), and what is forwarded is the `Option` of one.
+    pub(super) fn hook_call(&self, el: &Element, key: &str) -> String {
+        let Some(attr) = el.attributes.iter().find(|a| a.key == key) else {
             return String::new();
         };
         if attr.value.is_closure() {
-            return format!(".on_key({})", self.emit_closure_value(attr));
+            return format!(".{key}({})", self.emit_closure_value(attr));
         }
-        format!(".maybe_on_key({})", self.forwarded_handler(attr))
+        format!(".maybe_{key}({})", self.forwarded_handler(attr))
     }
 
     /// The handle an attribute names bare: a binding or a `props` place, with no `$` and with or without redundant parentheses, marked so a cursor on it maps to the generated code and cloned where it is still needed after. `None` for anything else, which is read as it changes.

@@ -725,14 +725,14 @@
 5911..5933	25872	`|| show_panel.toggle()`
 5985..6025	26773	`let _ = panel_builds.update(|n| *n += 1)`
 6108..6120	27180	`panel_builds`
-7026..7030	32810	`name`
-7036..7041	32822	`email`
-7465..7476	35047	`box_focused`
-7394..7416	35702	`|f| box_focused.set(f)`
-7821..7871	38372	`|px, _py| slider.set((px / 280.0).clamp(0.0, 1.0))`
-7991..7994	38730	`pct`
-8322..8345	40724	`|| show_modal.set(true)`
-8874..8881	43296	`outline`
-8892..8916	43358	`|| show_modal.set(false)`
-8595..8600	43817	`|| ()`
-8470..8494	44275	`|| show_modal.set(false)`
+7026..7030	32753	`name`
+7036..7041	32765	`email`
+7465..7476	34990	`box_focused`
+7394..7416	35645	`|f| box_focused.set(f)`
+7821..7871	38315	`|px, _py| slider.set((px / 280.0).clamp(0.0, 1.0))`
+7991..7994	38673	`pct`
+8322..8345	40667	`|| show_modal.set(true)`
+8874..8881	43239	`outline`
+8892..8916	43301	`|| show_modal.set(false)`
+8595..8600	43760	`|| ()`
+8470..8494	44218	`|| show_modal.set(false)`

@@ -218,14 +218,14 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
             Spelled::Keyword(call) => format!(".{call}()"),
             Spelled::Expression(axis) => format!(".flex_axis({axis})"),
         },
-        "align" => format!(
-            ".align_items({})",
-            keyword(key, value, registry::ALIGN_VALUES)?
-        ),
-        "justify" => format!(
-            ".justify_content({})",
-            keyword(key, value, registry::JUSTIFY_VALUES)?
-        ),
+        "align" => match keyword_or_expression(key, written, registry::ALIGN_VALUES, theme)? {
+            Spelled::Keyword(align) => format!(".align_items({align})"),
+            Spelled::Expression(align) => format!(".align_items({align})"),
+        },
+        "justify" => match keyword_or_expression(key, written, registry::JUSTIFY_VALUES, theme)? {
+            Spelled::Keyword(justify) => format!(".justify_content({justify})"),
+            Spelled::Expression(justify) => format!(".justify_content({justify})"),
+        },
         // Visual-only props are applied at node level, not in LayoutStyle.
         _ => return Ok(None),
     };

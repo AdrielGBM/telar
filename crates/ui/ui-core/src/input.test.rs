@@ -1264,3 +1264,22 @@ fn a_hook_is_told_the_text_and_the_selection_the_paste_replaces() {
     assert_eq!(heard[0], ("hello world".to_string(), 11..11));
     assert_eq!(heard[1], ("hello world".to_string(), 0..11));
 }
+
+/// What a field draws in is followed with its own amendment, so a box sizing itself from the field's lines reads the lines the field draws.
+#[test]
+fn a_field_s_text_follows_the_size_it_draws_at() {
+    reset_layout_runtime();
+    let size = signal(10.0f32);
+    let text = signal(crate::BoxText::initial());
+    let _field = Input::new(
+        signal(String::new()),
+        Lines::One,
+        LayoutStyle::new(),
+        move || TextStyle::new(size.get(), Color::BLACK).with_line_height(2.0),
+    )
+    .unwrap()
+    .following_text(text);
+    assert_eq!((text.get().em, text.get().line), (10.0, 20.0));
+    size.set(12.0);
+    assert_eq!((text.get().em, text.get().line), (12.0, 24.0));
+}

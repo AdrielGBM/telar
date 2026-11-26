@@ -5,8 +5,8 @@ use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use telar::{
-    AlignItems, Border, BorderRadius, Container, Cursor, DragAxis, Input, Lines, Key, LayoutError,
-    LayoutItem, LayoutStyle, NamedKey, Props, Reactive, RectStyle, RwSignal, ShapeStyle,
+    AlignItems, Border, BorderRadius, Container, Cursor, DragAxis, Input, Key, LayoutError,
+    LayoutItem, LayoutStyle, Lines, NamedKey, Props, Reactive, RectStyle, RwSignal, ShapeStyle,
     StyledContainer, SurfaceAmendment, Text, Transaction, amend_surface, box_item, children,
     effect,
     focus::{self, Role},
@@ -285,7 +285,7 @@ pub fn scrub_field(props: ScrubFieldProps) -> Result<Box<dyn LayoutItem>, Layout
         },
         children![input],
     )?
-    .frames_focus_of(input_id);
+    .frames_focus_of(move || Some(input_id));
     style_follows(typed.layout_node(), move || match editing.get() {
         true => typed_box(size),
         false => LayoutStyle::new().display_none(),

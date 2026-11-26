@@ -4,7 +4,6 @@ use telar_parser::{Element, Value};
 
 use crate::style::{PropCall, layout_prop_call};
 
-use super::signals::{normalize_closure, substitute_reads};
 use super::{ChildEmit, ViewGen};
 
 impl ViewGen<'_> {
@@ -40,14 +39,6 @@ impl ViewGen<'_> {
             &super::text::raw_reactive_values(&el.attributes),
             &format!("move |__inherited: TextStyle| __inherited{modifiers}"),
         );
-        let size = el
-            .attributes
-            .iter()
-            .find(|a| a.key == "font_size")
-            .map(|a| crate::style::number_or(a.value.text(), "14.0", self.theme_access))
-            .unwrap_or_else(|| "14.0".to_string());
-
-        // `value`/`size`/`color`/`on_submit` are consumed above; the rest is layout.
         let mut extra = String::new();
         for a in &el.attributes {
             if matches!(
@@ -62,6 +53,15 @@ impl ViewGen<'_> {
                     | "focus_id"
                     | "placeholder"
                     | "secret"
+                    | "lines"
+                    | "on_key"
+                    | "on_paste"
+                    | "described"
+                    | "invalid"
+                    | "required"
+                    | "active_descendant"
+                    | "controls"
+                    | "track_text"
             ) {
                 continue;
             }
@@ -71,50 +71,69 @@ impl ViewGen<'_> {
                 extra.push_str(&call);
             }
         }
-        // A leaf has no intrinsic size, so default the height to one line unless the caller pins it.
-        let has_height = el.attributes.iter().any(|a| a.key == "height");
-        let layout_style = if has_height {
-            format!("LayoutStyle::new(){extra}")
-        } else {
-            format!("LayoutStyle::new(){extra}.height({size} * 1.4)")
-        };
-
-        let on_submit = el
-            .attributes
-            .iter()
-            .find(|a| a.key == "on_submit")
-            .map(|a| {
-                let closure =
-                    substitute_reads(&normalize_closure(a.value.text()), self.theme_access);
-                self.owning(&[a.value.text()], &format!("move {closure}"))
-            });
-
         let placeholder = el
             .attributes
             .iter()
             .find(|a| a.key == "placeholder")
             .map(|a| match &a.value {
                 Value::Quoted(text) => format!("{text:?}.to_string()"),
-                value => value.text().trim().to_string(),
+                value => {
+                    let value = value.text().trim();
+                    super::redundant_parens(value).unwrap_or(value).to_string()
+                }
             });
 
-        // Escape is eaten by a focused field, so without this an application cannot tell giving up from clicking away.
-        let on_cancel = el
-            .attributes
-            .iter()
-            .find(|a| a.key == "on_cancel")
-            .map(|a| {
-                let closure =
-                    substitute_reads(&normalize_closure(a.value.text()), self.theme_access);
-                self.owning(&[a.value.text()], &format!("move {closure}"))
-            });
-
-        let mut tail = String::new();
-        if let Some(c) = on_submit {
-            tail.push_str(&format!(".on_submit({c})"));
-        }
-        if let Some(c) = on_cancel {
-            tail.push_str(&format!(".on_cancel({c})"));
+        let mut errors = Vec::new();
+        let lines = match el.attributes.iter().find(|a| a.key == "lines") {
+            Some(attr) if attr.value.is_flag() => {
+                errors.push(
+                    "`lines:` needs the lines the field holds: an expression yielding a `Lines`"
+                        .to_string(),
+                );
+                "::telar::Lines::One".to_string()
+            }
+            Some(attr) => {
+                let value = attr.value.text().trim();
+                super::redundant_parens(value).unwrap_or(value).to_string()
+            }
+            None => "::telar::Lines::One".to_string(),
+        };
+        let layout_style = format!("LayoutStyle::new(){extra}");
+        // Escape is eaten by a focused field, so without `on_cancel` an application cannot tell giving up from clicking away.
+        let mut tail = [
+            self.event_call(el, "on_submit"),
+            self.event_call(el, "on_cancel"),
+            self.hook_call(el, "on_key"),
+            self.hook_call(el, "on_paste"),
+            self.reading_call(
+                el,
+                "described",
+                "the description to read: an expression yielding an `Option<String>`",
+                &mut errors,
+            ),
+            self.predicate_call(el, "invalid"),
+            self.predicate_call(el, "required"),
+            self.reading_call(
+                el,
+                "active_descendant",
+                "the suggestion to read: an expression yielding an `Option<FocusId>`",
+                &mut errors,
+            ),
+            self.reading_call(
+                el,
+                "controls",
+                "the list to read: an expression yielding an `Option<FocusId>`",
+                &mut errors,
+            ),
+        ]
+        .concat();
+        match el.attributes.iter().find(|a| a.key == "track_text") {
+            None => {}
+            Some(attr) => match super::signals::written_handle("track_text", attr.value.text()) {
+                Ok(target) if target.is_empty() => {}
+                Ok(target) => tail.push_str(&format!(".following_text({target}.clone())")),
+                Err(message) => errors.push(message),
+            },
         }
         if let Some(p) = placeholder {
             tail.push_str(&format!(".placeholder({p})"));
@@ -132,19 +151,22 @@ impl ViewGen<'_> {
             .find(|a| a.key == "focus_id")
             .map(|a| super::signals::written_handle("focus_id", a.value.text()))
             .filter(|target| !matches!(target, Ok(target) if target.is_empty()));
+        let errors: String = errors
+            .iter()
+            .map(|e| format!("{pad}compile_error!({e:?});\n"))
+            .collect();
+        let follows = self.style_follows_call(&var, &el.tag, &el.attributes, &layout_style, &pad);
         let code = match held {
             Some(Err(message)) => format!("{pad}let {var} = compile_error!({message:?});"),
-            None => {
-                format!(
-                    "{pad}let {var} = Input::declaring({value_expr}, ::telar::Lines::One, {layout_style}, {style})?{tail};"
-                )
-            }
+            None => format!(
+                "{errors}{pad}let {var} = Input::declaring({value_expr}, {lines}, {layout_style}, {style})?{tail};{follows}"
+            ),
             Some(Ok(target)) => format!(
-                "{pad}let {var} = {{\n\
-                 {pad}    let __field = Input::declaring({value_expr}, ::telar::Lines::One, {layout_style}, {style})?{tail};\n\
+                "{errors}{pad}let {var} = {{\n\
+                 {pad}    let __field = Input::declaring({value_expr}, {lines}, {layout_style}, {style})?{tail};\n\
                  {}\
                  {pad}    __field\n\
-                 {pad}}};",
+                 {pad}}};{follows}",
                 super::signals::publish_focus_id(
                     &target,
                     "Some(__field.focus_id())",

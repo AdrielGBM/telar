@@ -16,7 +16,7 @@ use crate::text_editor::{Caret, Editor, Lines, PasteAnswer, PasteRequest, Underl
 
 /// An editable text field bound to a `RwSignal<String>`, of one line or of several as its [`Lines`] say. A base primitive: unstyled (no border or background — wrap it in a `box` for the look). It requests focus on a press, and edits the bound signal from key events while focused, drawing a caret at the insertion point.
 ///
-/// Of [`Lines::One`], the line never wraps: one longer than the box is cut at its edges and scrolls sideways under it, so the caret and what an input method is composing are always in view. A press puts the caret where it lands, a drag selects from there, a double-click takes a word and a triple-click the whole line, and Shift with a press extends the selection; so do `Shift`+arrows/Home/End and `Mod+A`, with copy, cut and paste on the primary modifier, Command on a Mac and Ctrl elsewhere. An input method composes in place: what it has not decided on yet is drawn at the caret, underlined, and what it commits is typed there (see `docs/keyboard.md`). Enter runs [`on_submit`](Self::on_submit) and Tab moves on.
+/// Of [`Lines::One`], the field is as tall as its one line where its call names no height, and the line never wraps: one longer than the box is cut at its edges and scrolls sideways under it, so the caret and what an input method is composing are always in view. A press puts the caret where it lands, a drag selects from there, a double-click takes a word and a triple-click the whole line, and Shift with a press extends the selection; so do `Shift`+arrows/Home/End and `Mod+A`, with copy, cut and paste on the primary modifier, Command on a Mac and Ctrl elsewhere. An input method composes in place: what it has not decided on yet is drawn at the caret, underlined, and what it commits is typed there (see `docs/keyboard.md`). Enter runs [`on_submit`](Self::on_submit) and Tab moves on.
 ///
 /// Of [`Lines::Several`], Enter breaks the line, Backspace/Delete join lines, the arrows move in all four directions and Home/End go to the ends of the row, and a triple-click takes the line it lands in; Tab moves focus on unless its [`TabKey`](crate::TabKey) makes it indent. Its measured height grows with the rows it is drawn in, so wrapping it in a [`LayoutScrollArea`](crate::LayoutScrollArea) gives a scrolling editor whose view follows the caret.
 pub struct Input {
@@ -76,11 +76,23 @@ impl Input {
         self
     }
 
+    /// [`on_submit`](Self::on_submit) for a handler the caller may not have been handed: `None` leaves Enter to the field.
+    pub fn maybe_on_submit(mut self, on_submit: Option<Handler>) -> Self {
+        self.editor.on_submit = on_submit;
+        self
+    }
+
     /// Runs when Escape is pressed while focused, just before the field hands the keyboard back.
     ///
     /// **The other half of [`on_submit`](Self::on_submit).** A field that can be committed but not abandoned is half a contract, and the missing half is the one a caller cannot write for itself: Escape is a key a focused field eats, so an application watching from outside sees the keyboard leave and has no way to tell «they gave up» from «they clicked somewhere else» — opposite answers wherever losing focus commits.
     pub fn on_cancel(mut self, on_cancel: impl Into<Handler>) -> Self {
         self.editor.on_cancel = Some(on_cancel.into());
+        self
+    }
+
+    /// [`on_cancel`](Self::on_cancel) for a handler the caller may not have been handed.
+    pub fn maybe_on_cancel(mut self, on_cancel: Option<Handler>) -> Self {
+        self.editor.on_cancel = on_cancel;
         self
     }
 
@@ -92,6 +104,14 @@ impl Input {
         self
     }
 
+    /// [`on_key`](Self::on_key) for a hook the caller may not have been handed: `None` hears nothing.
+    pub fn maybe_on_key(self, f: Option<impl Fn(&Key, ModifiersState) -> bool + 'static>) -> Self {
+        match f {
+            Some(f) => self.on_key(f),
+            None => self,
+        }
+    }
+
     /// Hears the paste about to happen, however it was asked for: the shortcut or, where the target reports it, a menu or a middle click (see `docs/keyboard.md`). The [`PasteRequest`] carries the pasted text, the field's current text and the byte range of it the paste replaces (empty at the caret). It answers [`PasteAnswer::Insert`] with the text to put in place of the selection, or [`PasteAnswer::HandledByApp`] when it took the paste and nothing is to be inserted. A field with no hook inserts what was pasted.
     ///
     /// What a field that must not take the clipboard as it is needs: a hook on the key could not see a paste that never came through the keyboard. A paste the hook transforms is one change of the bound value.
@@ -101,6 +121,17 @@ impl Input {
     ) -> Self {
         self.editor.on_paste = Some(Box::new(f));
         self
+    }
+
+    /// [`on_paste`](Self::on_paste) for a hook the caller may not have been handed: `None` inserts what was pasted.
+    pub fn maybe_on_paste(
+        self,
+        f: Option<impl for<'a> Fn(PasteRequest<'a>) -> PasteAnswer + 'static>,
+    ) -> Self {
+        match f {
+            Some(f) => self.on_paste(f),
+            None => self,
+        }
     }
 
     /// Draws a line under each run `spans` answers, re-read every frame: where a checker found something wrong.
@@ -144,6 +175,49 @@ impl Input {
                 anchor.set(Some(0));
             }
             had.set(now);
+        });
+        self
+    }
+
+    /// Declares what a reader says after the field's name, role and state, as help rather than identity: the hint under it, the message saying why what it holds is wrong; `None` says nothing. See [`focus::set_description`].
+    pub fn described(self, read: impl Fn() -> Option<String> + 'static) -> Self {
+        focus::set_description(self.editor.id, focus::DescriptionPart::Own, read);
+        self
+    }
+
+    /// Declares how to read whether what the field holds fails its checks; give the reason with [`described`](Self::described). See [`focus::set_invalid`].
+    pub fn invalid(self, read: impl Fn() -> bool + 'static) -> Self {
+        focus::set_invalid(self.editor.id, read);
+        self
+    }
+
+    /// Declares how to read whether the field must be filled in before what it belongs to is submitted. See [`focus::set_required`].
+    pub fn required(self, read: impl Fn() -> bool + 'static) -> Self {
+        focus::set_required(self.editor.id, read);
+        self
+    }
+
+    /// Declares how to read which suggestion a cursor rests on while the keyboard stays in the field, which a reader announces as the cursor moves; `None` names none. See [`focus::set_active_descendant`].
+    pub fn active_descendant(self, read: impl Fn() -> Option<focus::FocusId> + 'static) -> Self {
+        focus::set_active_descendant(self.editor.id, read);
+        self
+    }
+
+    /// Declares the list of suggestions the field opens, and how to read which one it is now; `None` names none. See [`focus::set_controls`].
+    pub fn controls(self, read: impl Fn() -> Option<focus::FocusId> + 'static) -> Self {
+        focus::set_controls(self.editor.id, read);
+        self
+    }
+
+    /// Keeps `text` at the text the field draws, its own amendment included: the size and line heights a box around it sizes itself from, as [`StyledContainer::following_text`](crate::StyledContainer::following_text) keeps a box's.
+    pub fn following_text(self, text: RwSignal<crate::BoxText>) -> Self {
+        let style = Rc::clone(&self.editor.style);
+        effect(move || {
+            let _ = crate::text_metrics::use_text_metrics_generation();
+            let now = crate::BoxText::drawn_in(&style());
+            if text.peek() != now {
+                text.set(now);
+            }
         });
         self
     }

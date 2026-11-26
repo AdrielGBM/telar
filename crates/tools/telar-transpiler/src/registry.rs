@@ -54,6 +54,9 @@ pub fn builtin_tag_doc(tag: &str) -> Option<&'static str> {
 /// Mirrors the recognized `match` arms in `style::layout_prop_call` that map to `LayoutStyle` builder calls, excluding the grid-only keys (`cols`, `span`, `row_span`) which downstream tooling offers solely on the `grid` tag. Aliases (`pad`/`padding`) are listed individually so completion offers both.
 const LAYOUT_ATTRS: &[AttrSpec] = &[
     AttrSpec::free("track_rect"),
+    AttrSpec::free("track_text").doc(
+        "Mirrors what the box knows of its text into a signal of `BoxText`, written bare (`track_text:held`), as `$text` reads it: the size and line heights of the text it holds and the ink it sits in. For what `[logic]` works out from the box's text, as `track_rect:` is for its rect.",
+    ),
     AttrSpec::free("clip").doc(
         "Cuts a node's output to its laid-out rect: bare, along the corner the box paints, followed as a theme, its `radius:` or a caller's amendment of its paint change it, and square on a node that paints nothing; or a `Clip` shape naming axis, radius and inset, one that names no radius cutting along the painted corner too. A written shape is followed as it reads, and may yield a `Clip`, an `Option<Clip>` or a `bool`, so `clip:$cut` stops and starts cutting without a rebuild.",
     ),
@@ -125,8 +128,12 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
     AttrSpec::keywords_or_expression("axis", AXIS_VALUES).doc(
         "Which way the box lays out what it holds, over what its tag says: `row`, following the writing direction, `row_reverse`, reversed in both, or `col`; or an expression yielding an `Axis`, re-read when what it reads changes, so `axis:(props.orientation)` lays a component's children the way its caller chose.",
     ),
-    AttrSpec::keywords("align", ALIGN_VALUES),
-    AttrSpec::keywords("justify", JUSTIFY_VALUES),
+    AttrSpec::keywords_or_expression("align", ALIGN_VALUES).doc(
+        "Where the box places what it holds across the way it lays it out: `start`, `center`, `end`, `stretch`, `flex-start` or `flex-end`; or an expression yielding an `AlignItems`, re-read when what it reads changes.",
+    ),
+    AttrSpec::keywords_or_expression("justify", JUSTIFY_VALUES).doc(
+        "Where the box places what it holds along the way it lays it out, and how it spreads the room left; or an expression yielding a `JustifyContent`, re-read when what it reads changes.",
+    ),
 ];
 
 /// What any built-in tag may say about itself: to assistive technology (see [`A11Y_VALUES`]), and as a place on the page a link reaches.
@@ -415,6 +422,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     ),
     AttrSpec::free("keyboard_shortcut").doc(
         "The chord that runs the control's command without the control, re-read when what it reads changes: an expression yielding an `Option<Chord>`, `None` while no chord runs it. A reader is told the keys in the form its platform takes (`aria-keyshortcuts` in a document); the name still carries the shortcut it shows. Needs a role a person operates, such as `role:button`.",
+    ),
+    AttrSpec::free("frames_focus_of").doc(
+        "Draws the focus ring round the box while the control inside it that this reads shows focus, for a box that frames a control without being one: a field's border around the line typed into, named by the `focus_id:` that control publishes (`frames_focus_of:(line.get())`). Re-read as the box is drawn, so the control may be built after the box; `None` frames none. The box joins no tab order and takes no keys.",
     ),
     AttrSpec::free("keyboard_cursor").doc(
         "The ring drawn round the box while it reads `Some`, re-read when what it reads changes: an expression yielding an `Option<FocusRing>`, for the item a list, a tree or a toolbar moves its cursor over while focus stays with the owner. Drawn as a focused control's ring is; while the box itself shows focus, its focus ring is drawn instead.",
@@ -1017,6 +1027,33 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 // Opens holding the keyboard, and says which id it holds it under.
                 AttrSpec::free("autofocus"),
                 AttrSpec::free("focus_id"),
+                AttrSpec::free("lines").doc(
+                    "How many lines the field holds, decided when it is built: an expression yielding a `Lines`. `Lines::One` (the default) never wraps and runs `on_submit` on Enter; `Lines::Several { wrap, tab_key }` breaks the line on Enter, grows with the rows it is drawn in, and says whether a long line wraps and what Tab does.",
+                ),
+                AttrSpec::free("on_key").doc(
+                    "Hears every key pressed while the field holds the keyboard, before the field acts on it: a closure `|key, modifiers| …` answering `true` to take the key, or an `Option` of one a component may not have been handed.",
+                ),
+                AttrSpec::free("on_paste").doc(
+                    "Hears the paste about to happen, however it was asked for: a closure taking a `PasteRequest` and answering a `PasteAnswer`, or an `Option` of one a component may not have been handed. Without it the field inserts what was pasted.",
+                ),
+                AttrSpec::free("described").doc(
+                    "What a reader says after the field's name, role and state, as help rather than identity, re-read when what it reads changes: an expression yielding an `Option<String>`.",
+                ),
+                AttrSpec::free("invalid").doc(
+                    "Says what the field holds fails its checks while it reads true, re-read when what it reads changes; give the reason with `described:`.",
+                ),
+                AttrSpec::free("required").doc(
+                    "Says the field must be filled in before what it belongs to is submitted while it reads true, re-read when what it reads changes.",
+                ),
+                AttrSpec::free("active_descendant").doc(
+                    "The suggestion a cursor rests on while the keyboard stays in the field, which a reader announces as it moves, re-read when what it reads changes: an expression yielding an `Option<FocusId>`.",
+                ),
+                AttrSpec::free("controls").doc(
+                    "The list of suggestions the field opens, re-read when what it reads changes: an expression yielding an `Option<FocusId>`.",
+                ),
+                AttrSpec::free("track_text").doc(
+                    "Mirrors the text the field draws, its own `font_size` included, into a signal of `BoxText`, written bare (`track_text:held`): the size and line heights a box around it sizes itself from.",
+                ),
             ]);
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
             specs

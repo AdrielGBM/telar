@@ -307,7 +307,7 @@ pub struct StyledContainer {
     on_key: Option<KeyTable>,
     focusable: Focusable,
     // A focusable inside this box whose ring this box draws, for a frame around a control that is not one itself.
-    frames_focus_of: Option<FocusId>,
+    frames_focus_of: Option<Box<dyn Fn() -> Option<FocusId>>>,
     input: InputMode,
     inert: Option<Rc<dyn Fn() -> bool>>,
     registration: InputHandle,
@@ -1083,11 +1083,11 @@ impl StyledContainer {
         self
     }
 
-    /// Draws the focus ring while `inner` — a focusable inside this box — shows focus, for a box that frames a control without being one: a field's border around the line it types into.
+    /// Draws the focus ring while the focusable inside this box that `inner` reads shows focus, for a box that frames a control without being one: a field's border around the line it types into. Read as the box is drawn, so the control may be built after the box names it; `None` frames none.
     ///
-    /// The box joins no tab order and takes no keys; `inner` keeps both. The ring is the theme's unless [`focus_style`](Self::focus_style) names one, which makes this box focusable too.
-    pub fn frames_focus_of(mut self, inner: FocusId) -> Self {
-        self.frames_focus_of = Some(inner);
+    /// The box joins no tab order and takes no keys; the control keeps both. The ring is the theme's unless [`focus_style`](Self::focus_style) names one, which makes this box focusable too.
+    pub fn frames_focus_of(mut self, inner: impl Fn() -> Option<FocusId> + 'static) -> Self {
+        self.frames_focus_of = Some(Box::new(inner));
         self.ring_by_default();
         self
     }
@@ -1520,7 +1520,8 @@ impl Component for StyledContainer {
     fn view(&self) -> RenderNode {
         let r = self.rect.get();
         let style = self.paint();
-        let shows_focus = [self.focusable.id, self.frames_focus_of]
+        let framed = self.frames_focus_of.as_ref().and_then(|inner| inner());
+        let shows_focus = [self.focusable.id, framed]
             .into_iter()
             .flatten()
             .any(focus::is_focus_visible);

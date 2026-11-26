@@ -1039,3 +1039,28 @@ fn oriented_tells_a_reader_the_axis_spelled_or_worked_out_once_the_box_is_what_i
     let misspelled = transpiled("box role:separator oriented:sideways\n");
     assert!(misspelled.contains("`vertical`"), "{misspelled}");
 }
+
+#[test]
+fn a_box_frames_the_focus_of_the_control_it_reads() {
+    let code = transpiled("row frames_focus_of:(line.get())\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::new("), "{code}");
+    assert!(
+        code.contains(".frames_focus_of(move || line.get())"),
+        "{code}"
+    );
+}
+
+#[test]
+fn a_box_mirrors_what_it_knows_of_its_text_into_a_signal() {
+    let code = transpiled("col track_text:held\n    text \"x\"\n");
+    assert!(code.contains(".following_text(held.clone())"), "{code}");
+    let refused = transpiled("col track_text:$held\n    text \"x\"\n");
+    assert!(refused.contains("compile_error!"), "{refused}");
+}
+
+#[test]
+fn a_box_reads_the_rows_of_the_text_it_holds() {
+    let code = transpiled("col min_height:($text.line * 3.0)\n    text \"x\"\n");
+    assert!(code.contains(".following_text("), "{code}");
+    assert!(code.contains(".line * 3.0"), "{code}");
+}

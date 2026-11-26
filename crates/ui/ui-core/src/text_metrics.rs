@@ -161,6 +161,8 @@ pub struct BoxText {
     pub em: f32,
     /// The height a single line of that text takes, as [`single_line_box`] reserves one.
     pub lh: f32,
+    /// The height each row of that text takes in a text of several lines, as [`line_box`] sets them: the multiple the text declares, or its face's own.
+    pub line: f32,
     /// The ink the box is placed in: what it inherits, without what it declares itself, so a box that works its own text color out from this one reads the same value it writes over.
     pub ink: Color,
 }
@@ -189,6 +191,7 @@ impl BoxText {
         Self {
             em: held.font_size,
             lh: single_line_box(held.font_size),
+            line: line_box(held),
             ink: around.color.solid_color(),
         }
     }

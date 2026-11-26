@@ -627,7 +627,7 @@ mod from_a_screen {
             |_| RectStyle::default(),
             vec![box_item(input)],
         )?
-        .frames_focus_of(line);
+        .frames_focus_of(move || Some(line));
         let column = Container::new(
             LayoutStyle::new().flex_column().gap(4.0),
             vec![box_item(words(caption)?), box_item(frame)],

@@ -366,6 +366,26 @@ impl ViewGen<'_> {
             .map(|a| a.value.text().to_string())
             .collect()
     }
+
+    /// The statement that keeps `var`'s layout at `style` while it reads a value worked out at run time, for a widget built from a style it is handed once, as a field and a scroll are: empty when every layout value is a literal.
+    pub(super) fn style_follows_call(
+        &self,
+        var: &str,
+        tag: &str,
+        attrs: &[Attr],
+        style: &str,
+        pad: &str,
+    ) -> String {
+        let reactive = self.reactive_layout_values(tag, attrs);
+        if reactive.is_empty() {
+            return String::new();
+        }
+        let raw: Vec<&str> = reactive.iter().map(String::as_str).collect();
+        format!(
+            "\n{pad}::telar::style_follows({var}.layout_node(), {});",
+            self.owning(&raw, &format!("move || {style}"))
+        )
+    }
 }
 
 /// Which way this container lays its children out, resolved the way [`ViewGen::make_layout_style`] resolves the direction: its `axis:` wins, then the tag's own default. An `axis:` written as an expression is read when the box is built.

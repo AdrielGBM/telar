@@ -385,7 +385,7 @@ pub fn text_input(props: TextInputProps) -> Result<Box<dyn LayoutItem>, LayoutEr
         }
     };
     let box_ = StyledContainer::new(arranged(), paint, content)?
-        .frames_focus_of(line_focus)
+        .frames_focus_of(move || Some(line_focus))
         .styled_by(arranged);
     let box_ = match may_disable {
         true => box_
