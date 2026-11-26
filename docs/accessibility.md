@@ -318,8 +318,8 @@ a link, and any box with a press, a long press or a drag. The runtime grows the 
 its layout: a 16 px mark stays 16 px where it is drawn and takes the room it took, and the pointer finds it across
 24 px centered on it, 4 px past each edge. A box that only watches the pointer, as a hover, a cursor, the wheel or a
 scroll area does, grows nothing, and neither does a box laid out with no area. `hit_outset:` is for a grab area
-deliberately larger than that, such as a splitter reaching half a gap over the panes beside it or a slider's track
-as tall as its thumb; it adds to the minimum edge by edge.
+deliberately larger than that, such as a splitter reaching half a gap over the panes beside it or a slider's
+track taken hold of across the smallest target; it adds to the minimum edge by edge.
 
 A grown area never takes a point from a box that holds it in its own laid-out rect:
 

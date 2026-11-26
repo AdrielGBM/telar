@@ -39,8 +39,6 @@ mod resizable;
 mod sample;
 #[path = "../layout/section/section.preview.rs"]
 mod section;
-#[path = "../controls/slider/slider.preview.rs"]
-mod slider;
 #[path = "../workbench/split_pane/split_pane.preview.rs"]
 mod split_pane;
 #[path = "../controls/swatches/swatches.preview.rs"]
@@ -77,7 +75,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(text_input::previews());
     entries.extend(toggle::previews());
     entries.extend(radio_group::previews());
-    entries.extend(slider::previews());
     entries.extend(swatches::previews());
     entries.extend(handle::previews());
     entries.extend(image::previews());

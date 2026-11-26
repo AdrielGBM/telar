@@ -383,8 +383,8 @@ fn a_ranged_number_is_a_slider() {
     workshop.click(Role::Slider, "count");
     workshop.key(Key::Named(NamedKey::ArrowRight));
     assert!(
-        workshop.draws("count=6"),
-        "a press at the middle sets 5, and → steps once"
+        workshop.draws("count=4"),
+        "a press on the thumb takes the keyboard where it stands, at 3, and → steps once"
     );
 }
 

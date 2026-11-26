@@ -131,7 +131,7 @@ fn the_catalog_says_what_each_control_is() {
         button(ButtonProps::props().label("Save").build()).unwrap(),
         checkbox(CheckboxProps::props().label("Wireframe").build()).unwrap(),
         toggle(ToggleProps::props().label("Snap").build()).unwrap(),
-        slider(SliderProps::props().build()).unwrap(),
+        slider(SliderProps::props().value(signal(0.5f32)).build()).unwrap(),
     ];
     let _tree = mount(items);
 

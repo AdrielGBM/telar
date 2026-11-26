@@ -38,10 +38,9 @@ pub fn sliders(props: SlidersProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 let theme = theme.clone();
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_3 = slider(SliderProps::props().__forward_value(::core::clone::Clone::clone(&volume)).__follow_range(move || 0.0..=100.0).step(::telar::Int(1)).build())?;
+                                let __node_3 = slider(SliderProps::props().__forward_value(::core::clone::Clone::clone(&volume)).__follow_range(move || 0.0..=100.0).step(::telar::Int(1)).label("Volume").label_hidden(true).build())?;
                                 const { assert!(SliderProps::IN_FLOW, "`slider` draws on a layer of its own, not where its call stands, so a call has nothing to place: size it through its props") };
                                 place_item(__node_3.layout_node(), move |__style: LayoutStyle| __style.width(260.0));
-                                let __node_3 = __node_3.a11y_label(|| "Volume");
                                 __children.push(box_item(__node_3));
                                 let __text_0 = {
                                     Text::declaring(
@@ -58,7 +57,7 @@ pub fn sliders(props: SlidersProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                         card(CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build())?
                     };
                     __children.push(box_item(__node_2));
-                    let __node_4 = code_line(CodeLineProps::props().code("slider value:volume range:(0.0..=100.0) step:1 width:260 a11y_label:'Volume'").build())?;
+                    let __node_4 = code_line(CodeLineProps::props().code("slider value:volume range:(0.0..=100.0) step:1 width:260 label:'Volume' label_hidden:true").build())?;
                     __children.push(box_item(__node_4));
                     Ok(__children)
                 }

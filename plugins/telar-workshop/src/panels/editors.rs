@@ -184,12 +184,14 @@ fn number_editor(binding: &Binding, number: NumberControl) -> Result<Editor, Lay
             let mut props = SliderProps::props()
                 .value(bound.shown)
                 .range(min as f32..=max as f32)
+                .label(name)
+                .label_hidden(true)
                 .build();
             props.step = number
                 .step
                 .map(|step| step as f32)
                 .or(number.integer.then_some(1.0));
-            let slider = slider(props)?.a11y_label(move || name);
+            let slider = slider(props)?;
             telar::place_item(slider.layout_node(), |style| style.width(SLIDER_WIDTH));
             let shown = binding.clone();
             let value = Text::declaring(

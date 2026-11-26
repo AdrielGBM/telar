@@ -1,0 +1,77 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,288,281
+              text 0,1 224x14.28 "Corner radius" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+            end
+          end
+          element group
+            element group
+              element group
+                rect 288,308 224x8 fill=#4261ed14 radius=4
+                element group
+                  rect 288,308 28x8 fill=#4261edff radius=4
+                end
+              end
+              element group
+                element group
+                  element group
+                    rect 294,310 4x4 fill=#ffffffff radius=2
+                  end
+                end
+                element group
+                  element group
+                    rect 320,310 4x4 fill=#ffffffff radius=2
+                  end
+                end
+                element group
+                  element group
+                    rect 346,310 4x4 fill=#616680ff radius=2
+                  end
+                end
+                element group
+                  element group
+                    rect 372,310 4x4 fill=#616680ff radius=2
+                  end
+                end
+                element group
+                  element group
+                    rect 398,310 4x4 fill=#616680ff radius=2
+                  end
+                end
+                element group
+                  element group
+                    rect 424,310 4x4 fill=#616680ff radius=2
+                  end
+                end
+                element group
+                  element group
+                    rect 450,310 4x4 fill=#616680ff radius=2
+                  end
+                end
+                element group
+                  element group
+                    rect 476,310 4x4 fill=#616680ff radius=2
+                  end
+                end
+                element group
+                  element group
+                    rect 502,310 4x4 fill=#616680ff radius=2
+                  end
+                end
+                element slider
+                  rect 314,304 16x16 fill=#4261edff border=1.5 border-color=#ffffffff radius=8
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

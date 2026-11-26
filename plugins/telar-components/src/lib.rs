@@ -102,7 +102,7 @@ pub use controls::number_input::number_input::{
 };
 pub use controls::radio_group::radio_group::{RadioGroupProps, RadioTokens, radio_group};
 pub use controls::select::select::{SelectOption, SelectProps, SelectTokens, select};
-pub use controls::slider::slider::{SliderProps, SliderTokens, slider};
+pub use controls::slider::slider::{SliderMark, SliderProps, SliderTokens, SliderValue, slider};
 pub use controls::swatches::swatches::{SwatchesProps, SwatchesTokens, swatches};
 pub use controls::text_input::text_input::{
     InputKeyHandler, InputPasteHandler, TextInputProps, TextInputTokens, text_input,

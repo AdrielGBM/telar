@@ -45,6 +45,7 @@ pub(crate) const SELECT: &str = "select";
 pub(crate) const SUCCESS: &str = "success";
 pub(crate) const SWATCHES: &str = "swatches";
 pub(crate) const THEN: &str = "then";
+pub(crate) const THUMB_OF: &str = "thumb_of";
 pub(crate) const TITLED_NOTICE: &str = "titled_notice";
 pub(crate) const WARNING: &str = "warning";
 pub(crate) const WINDOW: &str = "window";
@@ -467,6 +468,41 @@ static CATALOG: Catalog = Catalog {
                         Part::Arg("first"),
                         Part::Lit(", luego "),
                         Part::Arg("next"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: THUMB_OF,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit("، "),
+                        Part::Arg("position"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit(", "),
+                        Part::Arg("position"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit(", "),
+                        Part::Arg("position"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
                     ]),
                 ),
             ],

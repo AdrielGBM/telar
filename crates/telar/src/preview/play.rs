@@ -658,7 +658,7 @@ impl Play {
         self.step(format!("expect {query} {}", said(expected)), outcome)
     }
 
-    /// That the node `query` matches reads `value` now, as a slider or a spin button tells a reader its number, or a select the choice it holds.
+    /// That the node `query` matches reads `value` now, as a slider or a spin button tells a reader its number, or a select the choice it holds. Text is matched against the words a reader hears: a choice's text, or the words a number is said in, as a slider's "45%".
     pub fn expect_value(&mut self, query: Query, value: impl Into<ExpectedValue>) -> PlayResult {
         let value = value.into();
         let outcome = self
@@ -669,8 +669,8 @@ impl Play {
                 {
                     Ok(())
                 }
-                (ExpectedValue::Text(expected), Some(Value::Text(text)))
-                    if **text == **expected =>
+                (ExpectedValue::Text(expected), Some(said))
+                    if said.text() == Some(expected.as_str()) =>
                 {
                     Ok(())
                 }

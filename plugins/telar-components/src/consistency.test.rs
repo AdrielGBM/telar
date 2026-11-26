@@ -888,6 +888,7 @@ fn pointed() -> Vec<Pointed> {
             build: |size| {
                 crate::slider(
                     crate::SliderProps::props()
+                        .value(telar::signal(0.5f32))
                         .label("Volume")
                         .size(size)
                         .build(),

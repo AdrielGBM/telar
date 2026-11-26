@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::testing::{moved, press, release};
-use telar::{Component, LayoutItem, NodeId, Rect, signal};
+use telar::{Color, Component, LayoutItem, NodeId, Rect, Tone, signal};
 
 use super::*;
 
@@ -11,85 +11,71 @@ fn lay_out(node: NodeId) -> Rect {
 }
 
 /// A slider its call places `width` wide.
-fn placed(props: SliderProps, width: f32) -> Box<dyn LayoutItem> {
+fn placed<T: SliderValue>(props: SliderProps<T>, width: f32) -> Box<dyn LayoutItem> {
     let item = slider(props).unwrap();
     telar::place_item(item.layout_node(), move |style| style.width(width));
     item
 }
 
+/// Where across `rect`, a horizontal slider's lane, a thumb's center stands at `share` of its range.
+fn across(rect: Rect, share: f32) -> f64 {
+    let thumb = thumb_size(ControlSize::Regular);
+    f64::from(rect.x + thumb / 2.0 + share * (rect.width - thumb))
+}
+
+fn middle(rect: Rect) -> f64 {
+    f64::from(rect.y + rect.height / 2.0)
+}
+
+/// The names a reader hears the sliders of `item` by, in order.
+fn heard_sliders(build: impl FnOnce() -> Box<dyn LayoutItem>) -> Vec<String> {
+    let tree = telar::testing::scoped(|| {
+        let item = build();
+        lay_out(item.layout_node());
+        telar::ComponentList::new(item)
+    });
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.role == telar::Role::Slider)
+        .map(|node| node.name)
+        .collect()
+}
+
 #[test]
-fn drag_to_midpoint_sets_value_half() {
+fn a_press_takes_the_thumb_there_and_a_drag_carries_it_to_the_end() {
     crate::test_support::fresh_layout_runtime();
     let value = signal(0.0f32);
     let mut widget = placed(SliderProps::props().value(value).build(), 200.0);
     let rect = lay_out(widget.layout_node());
 
-    widget.on_event(&press((rect.x + 100.0) as f64, (rect.y + 4.0) as f64));
-    assert!(
-        (value.get() - 0.5).abs() < 1e-4,
-        "midpoint press should map to 0.5, got {}",
-        value.get()
-    );
+    widget.on_event(&press(across(rect, 0.5), middle(rect)));
+    assert!((value.get() - 0.5).abs() < 1e-4, "got {}", value.get());
 
-    widget.on_event(&moved((rect.x + 200.0) as f64, (rect.y + 4.0) as f64));
-    assert!(
-        (value.get() - 1.0).abs() < 1e-4,
-        "dragging to the far edge should clamp to 1.0, got {}",
-        value.get()
-    );
-    widget.on_event(&release((rect.x + 200.0) as f64, (rect.y + 4.0) as f64));
-}
-
-// An unset `value` prop must fall back to a working internal signal, not panic.
-#[test]
-fn uncontrolled_slider_builds_with_default_value() {
-    crate::test_support::fresh_layout_runtime();
-    let result = slider(SliderProps::props().build());
-    assert!(
-        result.is_ok(),
-        "an uncontrolled slider builds from its default"
-    );
+    widget.on_event(&moved(f64::from(rect.x + rect.width + 40.0), middle(rect)));
+    assert!((value.get() - 1.0).abs() < 1e-4, "got {}", value.get());
+    widget.on_event(&release(f64::from(rect.x + rect.width), middle(rect)));
 }
 
 #[test]
-fn on_change_fires_with_mapped_value() {
+fn on_change_hears_where_a_press_puts_the_thumb() {
     let seen: Rc<Cell<f32>> = Rc::new(Cell::new(-1.0));
     let sink = seen.clone();
     crate::test_support::fresh_layout_runtime();
     let mut widget = placed(
-        SliderProps::props().on_change(move |v| sink.set(v)).build(),
+        SliderProps::props()
+            .value(signal(0.0f32))
+            .on_change(move |v| sink.set(v))
+            .build(),
         100.0,
     );
     let rect = lay_out(widget.layout_node());
 
-    widget.on_event(&press((rect.x + 25.0) as f64, (rect.y + 4.0) as f64));
-    assert!(
-        (seen.get() - 0.25).abs() < 1e-4,
-        "on_change should see the same mapped value, got {}",
-        seen.get()
-    );
+    widget.on_event(&press(across(rect, 0.25), middle(rect)));
+    assert!((seen.get() - 0.25).abs() < 1e-4, "got {}", seen.get());
 }
 
 #[test]
-fn custom_range_maps_midpoint_to_range_midpoint() {
-    crate::test_support::fresh_layout_runtime();
-    let value = signal(0.0f32);
-    let mut widget = placed(
-        SliderProps::props().value(value).range(0.0..=100.0).build(),
-        200.0,
-    );
-    let rect = lay_out(widget.layout_node());
-
-    widget.on_event(&press((rect.x + 100.0) as f64, (rect.y + 4.0) as f64));
-    assert!(
-        (value.get() - 50.0).abs() < 1e-3,
-        "midpoint press over 0..100 should map to 50.0, got {}",
-        value.get()
-    );
-}
-
-#[test]
-fn step_snaps_value_to_nearest_step() {
+fn a_press_reads_in_the_slider_s_range_and_snaps_to_its_step() {
     crate::test_support::fresh_layout_runtime();
     let value = signal(0.0f32);
     let mut widget = placed(
@@ -98,17 +84,15 @@ fn step_snaps_value_to_nearest_step() {
             .range(0.0..=100.0)
             .step(10.0)
             .build(),
-        100.0,
+        200.0,
     );
     let rect = lay_out(widget.layout_node());
 
-    // px=23 -> raw 23.0 -> 2.3 steps, which rounds down to the 20.0 step.
-    widget.on_event(&press((rect.x + 23.0) as f64, (rect.y + 4.0) as f64));
-    assert!(
-        (value.get() - 20.0).abs() < 1e-4,
-        "a drag near 0.23 with step 10 should snap to 20.0, got {}",
-        value.get()
-    );
+    widget.on_event(&press(across(rect, 0.5), middle(rect)));
+    assert!((value.get() - 50.0).abs() < 1e-3, "got {}", value.get());
+    widget.on_event(&release(across(rect, 0.5), middle(rect)));
+    widget.on_event(&press(across(rect, 0.23), middle(rect)));
+    assert!((value.get() - 20.0).abs() < 1e-4, "got {}", value.get());
 }
 
 /// A column narrower than the track's length narrows the track instead of letting it overflow, captioned or not, and a press is measured against the length it was laid out to.
@@ -122,21 +106,14 @@ fn a_column_narrower_than_the_track_narrows_it() {
         let rect = telar::testing::lay_out(widget.layout_node(), 120.0, 100.0);
         assert_eq!(rect.width, 120.0, "{label:?}");
 
-        let track_y = rect.y + rect.height - 2.0;
-        widget.on_event(&press((rect.x + 60.0) as f64, track_y as f64));
+        let lane_y = rect.y + rect.height - thumb_size(ControlSize::Regular) / 2.0;
+        widget.on_event(&press(f64::from(rect.x + 60.0), f64::from(lane_y)));
         assert!(
             (value.get() - 0.5).abs() < 1e-4,
             "{label:?}: got {}",
             value.get()
         );
     }
-}
-
-#[test]
-fn label_builds_without_panicking() {
-    crate::test_support::fresh_layout_runtime();
-    let result = slider(SliderProps::props().label("Volume").build());
-    assert!(result.is_ok(), "a labeled slider builds");
 }
 
 #[test]
@@ -250,6 +227,162 @@ fn a_page_of_a_stepped_slider_is_whole_steps() {
     assert_eq!(value.peek(), 9.0);
 }
 
+/// Each thumb of a range is called by the label and its place.
+#[test]
+fn the_thumbs_of_a_range_are_called_by_the_label_and_their_place() {
+    crate::test_support::fresh_layout_runtime();
+    let named = heard_sliders(|| {
+        slider(
+            SliderProps::props()
+                .value(signal([20.0f32, 60.0]))
+                .label("Frames")
+                .build(),
+        )
+        .unwrap()
+    });
+    assert_eq!(named, ["Frames, 1 of 2", "Frames, 2 of 2"]);
+}
+
+/// Each thumb of a range is a Tab stop of its own, and stops where the other stands.
+#[test]
+fn the_thumbs_of_a_range_never_pass_each_other() {
+    crate::test_support::fresh_layout_runtime();
+    telar::testing::reset_keyboard();
+    telar::focus::clear();
+    let value = signal([20.0f32, 60.0]);
+    let mut widget = slider(
+        SliderProps::props()
+            .value(value)
+            .label("Frames")
+            .range(0.0..=100.0)
+            .step(1.0)
+            .build(),
+    )
+    .unwrap();
+    telar::focus::focus_next();
+    widget.on_event(&telar::testing::named(telar::NamedKey::End));
+    assert_eq!(value.peek(), [60.0, 60.0], "the first stops at the second");
+    telar::focus::focus_next();
+    widget.on_event(&telar::testing::named(telar::NamedKey::Home));
+    assert_eq!(value.peek(), [60.0, 60.0], "the second stops at the first");
+    widget.on_event(&telar::testing::named(telar::NamedKey::ArrowRight));
+    assert_eq!(value.peek(), [60.0, 61.0]);
+}
+
+/// A press on a range's track moves the thumb nearest it and hands that thumb the keyboard.
+#[test]
+fn a_press_moves_the_nearest_thumb_and_focuses_it() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let value = signal([0.2f32, 0.6]);
+    let mut widget = placed(
+        SliderProps::props()
+            .value(value)
+            .label("Frames")
+            .label_hidden(true)
+            .build(),
+        200.0,
+    );
+    let rect = lay_out(widget.layout_node());
+
+    widget.on_event(&press(across(rect, 0.9), middle(rect)));
+    assert!((value.peek()[1] - 0.9).abs() < 1e-4, "{:?}", value.peek());
+    assert!((value.peek()[0] - 0.2).abs() < 1e-4, "{:?}", value.peek());
+    let second = telar::focus::tab_order()[1].id;
+    assert_eq!(telar::focus::current(), Some(second));
+    widget.on_event(&release(across(rect, 0.9), middle(rect)));
+
+    widget.on_event(&press(across(rect, 0.1), middle(rect)));
+    assert!((value.peek()[0] - 0.1).abs() < 1e-4, "{:?}", value.peek());
+    widget.on_event(&release(across(rect, 0.1), middle(rect)));
+}
+
+/// Two thumbs standing together part toward the press: the one that can move that way is taken.
+#[test]
+fn of_thumbs_standing_together_the_one_that_can_move_toward_the_press_is_taken() {
+    assert_eq!(nearest(&[0.5f32, 0.5], 0.7), 1);
+    assert_eq!(nearest(&[0.5f32, 0.5], 0.3), 0);
+    assert_eq!(nearest(&[0.1f32, 0.5, 0.9], 0.6), 1);
+}
+
+/// Across a right-to-left surface the track starts at the right: a press near the right end reads near the start, and the arrow pointing left moves toward the end.
+#[test]
+fn a_right_to_left_slider_runs_from_the_right() {
+    crate::test_support::fresh_layout_runtime();
+    telar::testing::reset_keyboard();
+    telar::focus::clear();
+    telar::set_direction(telar::Direction::Rtl);
+    let value = signal(0.5f32);
+    let mut widget = placed(SliderProps::props().value(value).step(0.1).build(), 200.0);
+    let rect = lay_out(widget.layout_node());
+
+    widget.on_event(&press(across(rect, 0.8), middle(rect)));
+    assert!((value.peek() - 0.2).abs() < 1e-4, "got {}", value.peek());
+    widget.on_event(&release(across(rect, 0.8), middle(rect)));
+    telar::focus::focus_next();
+    widget.on_event(&telar::testing::named(telar::NamedKey::ArrowLeft));
+    assert!((value.peek() - 0.3).abs() < 1e-4, "got {}", value.peek());
+    telar::set_direction(telar::Direction::Ltr);
+}
+
+/// A vertical slider rises: a press near its top reads near its end, and every arrow pointing up or right moves toward the end.
+#[test]
+fn a_vertical_slider_rises() {
+    crate::test_support::fresh_layout_runtime();
+    telar::testing::reset_keyboard();
+    telar::focus::clear();
+    let value = signal(0.5f32);
+    let mut widget = slider(
+        SliderProps::props()
+            .value(value)
+            .step(0.1)
+            .orientation(Axis::Vertical)
+            .build(),
+    )
+    .unwrap();
+    let rect = lay_out(widget.layout_node());
+    let thumb = thumb_size(ControlSize::Regular);
+    assert_eq!(
+        rect.height,
+        SliderTokens::current().width(ControlSize::Regular)
+    );
+    assert_eq!(
+        telar::focus::orientation_state(telar::focus::tab_order()[0].id),
+        Some(Axis::Vertical)
+    );
+
+    let near_top = rect.y + thumb / 2.0 + 0.1 * (rect.height - thumb);
+    widget.on_event(&press(f64::from(rect.x + thumb / 2.0), f64::from(near_top)));
+    assert!((value.peek() - 0.9).abs() < 1e-4, "got {}", value.peek());
+    widget.on_event(&release(
+        f64::from(rect.x + thumb / 2.0),
+        f64::from(near_top),
+    ));
+    telar::focus::focus_next();
+    widget.on_event(&telar::testing::named(telar::NamedKey::ArrowDown));
+    widget.on_event(&telar::testing::named(telar::NamedKey::ArrowDown));
+    assert!((value.peek() - 0.7).abs() < 1e-4, "got {}", value.peek());
+    widget.on_event(&telar::testing::named(telar::NamedKey::ArrowRight));
+    assert!((value.peek() - 0.8).abs() < 1e-4, "got {}", value.peek());
+}
+
+/// A disabled slider takes no press and its thumb is no Tab stop.
+#[test]
+fn a_disabled_slider_takes_no_press_and_no_tab() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let value = signal(0.5f32);
+    let mut widget = placed(
+        SliderProps::props().value(value).disabled(true).build(),
+        200.0,
+    );
+    let rect = lay_out(widget.layout_node());
+
+    widget.on_event(&press(across(rect, 0.9), middle(rect)));
+    assert_eq!(value.peek(), 0.5);
+    assert!(telar::focus::tab_order().is_empty());
+}
+
 #[derive(Clone, Default)]
 struct Plain {
     sliders: Option<SliderTokens>,
@@ -266,28 +399,28 @@ impl telar::ThemeTokens for Plain {
     }
 }
 
-/// The track and the thumb a laid-out slider paints.
-fn track_and_thumb(
-    build: impl FnOnce() -> Box<dyn LayoutItem>,
-) -> ((Rect, RectStyle), (Rect, RectStyle)) {
+/// The track, the fill and the thumb a laid-out slider paints.
+fn painted(build: impl FnOnce() -> Box<dyn LayoutItem>) -> [(Rect, RectStyle); 3] {
     let tree = telar::testing::scoped(|| {
         let item = build();
         telar::testing::lay_out(item.layout_node(), 400.0, 100.0);
         telar::ComponentList::new(item)
     });
-    let painted: Vec<(Rect, RectStyle)> = tree
+    let rects: Vec<(Rect, RectStyle)> = tree
         .commands()
         .iter()
         .filter_map(|command| match command {
-            telar::DrawCommand::Rect { rect, style } => Some((*rect, **style)),
+            telar::DrawCommand::Rect { rect, style } if style.fill.is_some() => {
+                Some((*rect, **style))
+            }
             _ => None,
         })
         .collect();
-    let thumb = *painted
+    let thumb = *rects
         .iter()
         .find(|(_, style)| style.border.is_some())
         .expect("the thumb is ringed");
-    (painted[0], thumb)
+    [rects[0], rects[1], thumb]
 }
 
 fn plain_slider(style: Option<telar::SurfaceAmendment>) -> Box<dyn LayoutItem> {
@@ -300,7 +433,7 @@ fn plain_slider(style: Option<telar::SurfaceAmendment>) -> Box<dyn LayoutItem> {
 fn the_track_and_thumb_follow_the_roles_until_the_slider_tokens_name_their_own() {
     crate::test_support::fresh_layout_runtime();
     telar::set_theme(Plain::default());
-    let ((track, track_style), (thumb, thumb_style)) = track_and_thumb(|| plain_slider(None));
+    let [(track, track_style), _, (thumb, thumb_style)] = painted(|| plain_slider(None));
     assert_eq!(
         track.height,
         crate::metrics::spacing(telar::ControlSize::Regular)
@@ -323,7 +456,7 @@ fn the_track_and_thumb_follow_the_roles_until_the_slider_tokens_name_their_own()
             ring: Some(1.0),
         }),
     });
-    let ((track, _), (thumb, thumb_style)) = track_and_thumb(|| plain_slider(None));
+    let [(track, _), _, (thumb, thumb_style)] = painted(|| plain_slider(None));
     assert_eq!((track.width, track.height), (300.0, 4.0));
     assert_eq!(thumb.width, 20.0);
     assert_eq!(thumb_style.border.map(|b| b.widths[0]), Some(1.0));
@@ -333,10 +466,10 @@ fn the_track_and_thumb_follow_the_roles_until_the_slider_tokens_name_their_own()
 #[test]
 fn the_slider_scales_with_its_size() {
     crate::test_support::fresh_layout_runtime();
-    let ((regular, _), (regular_thumb, _)) = track_and_thumb(|| plain_slider(None));
+    let [(regular, _), _, (regular_thumb, _)] = painted(|| plain_slider(None));
     for size in [ControlSize::Small, ControlSize::Large] {
         crate::test_support::fresh_layout_runtime();
-        let ((track, _), (thumb, _)) = track_and_thumb(|| {
+        let [(track, _), _, (thumb, _)] = painted(|| {
             slider(
                 SliderProps::props()
                     .value(signal(0.5f32))
@@ -362,7 +495,7 @@ fn a_style_amendment_reshapes_the_track() {
     crate::test_support::fresh_layout_runtime();
     let square: telar::SurfaceAmendment =
         Rc::new(|s: RectStyle| s.with_radius(telar::BorderRadius::all(0.0)));
-    let ((_, track), (_, thumb)) = track_and_thumb(|| plain_slider(Some(square)));
+    let [(_, track), _, (_, thumb)] = painted(|| plain_slider(Some(square)));
     assert_eq!(track.radius, telar::BorderRadius::all(0.0));
     assert_ne!(thumb.radius, telar::BorderRadius::all(0.0));
 }
@@ -371,45 +504,84 @@ fn a_style_amendment_reshapes_the_track() {
 fn a_press_beside_the_thin_track_still_takes_hold_of_it() {
     crate::test_support::fresh_layout_runtime();
     let value = signal(0.0f32);
-    let mut widget = placed(SliderProps::props().value(value).build(), 200.0);
+    let mut widget = placed(
+        SliderProps::props()
+            .value(value)
+            .size(ControlSize::Small)
+            .build(),
+        200.0,
+    );
     let rect = lay_out(widget.layout_node());
+    assert!(rect.height < telar::MIN_TARGET, "{rect:?}");
     let below = rect.y + rect.height + (telar::MIN_TARGET - rect.height) / 2.0 - 1.0;
-    widget.on_event(&press((rect.x + 100.0) as f64, below as f64));
+    let thumb = thumb_size(ControlSize::Small);
+    let x = rect.x + thumb / 2.0 + 0.5 * (rect.width - thumb);
+    widget.on_event(&press(f64::from(x), f64::from(below)));
     assert!((value.get() - 0.5).abs() < 1e-4, "got {}", value.get());
 }
 
 #[test]
-fn a_range_with_nothing_to_slide_over_or_a_step_that_moves_nothing_is_refused() {
+fn a_range_with_nothing_to_slide_over_a_step_that_moves_nothing_or_a_mark_outside_is_refused() {
     crate::test_support::fresh_layout_runtime();
-    assert!(slider(SliderProps::props().range(1.0..=0.0).build()).is_err());
-    assert!(slider(SliderProps::props().range(2.0..=2.0).build()).is_err());
-    assert!(slider(SliderProps::props().step(-1.0).build()).is_err());
+    let value = || signal(0.0f32);
+    assert!(slider(SliderProps::props().value(value()).range(1.0..=0.0).build()).is_err());
+    assert!(slider(SliderProps::props().value(value()).range(2.0..=2.0).build()).is_err());
+    assert!(slider(SliderProps::props().value(value()).step(-1.0).build()).is_err());
+    assert!(
+        slider(
+            SliderProps::props()
+                .value(value())
+                .marks(vec![SliderMark::at(2.0)])
+                .build()
+        )
+        .is_err()
+    );
+    assert!(slider(SliderProps::props().value(signal([0.0f32; 0])).build()).is_err());
 }
 
 #[test]
-fn a_transparent_track_and_fill_are_drawn_transparent_and_absent_colors_follow_the_theme() {
+fn the_steps_of_a_range_mark_each_step_from_its_start_to_its_end() {
+    let at: Vec<f32> = SliderMark::steps(0.0..=1.0, 0.25)
+        .iter()
+        .map(|mark| mark.value)
+        .collect();
+    assert_eq!(at, [0.0, 0.25, 0.5, 0.75, 1.0]);
+}
+
+/// The fill and thumb carry the tone whole and the track a wash of it, and a transparent tone draws all three transparent.
+#[test]
+fn the_fill_and_thumb_carry_the_tone_and_the_track_a_wash_of_it() {
     crate::test_support::fresh_layout_runtime();
-    let ((_, track), _) = track_and_thumb(|| {
-        slider(
+    let [(_, track), (_, fill), (_, thumb)] = painted(|| plain_slider(None));
+    let accent = shared::accent();
+    assert_eq!(fill.fill.map(|paint| paint.solid_color()), Some(accent));
+    assert_eq!(thumb.fill.map(|paint| paint.solid_color()), Some(accent));
+    assert_eq!(
+        track.fill.map(|paint| paint.solid_color()),
+        Some(accent.with_alpha(accent.a * shared::held_wash().a))
+    );
+
+    let tree = telar::testing::scoped(|| {
+        let item = slider(
             SliderProps::props()
                 .value(signal(0.5f32))
-                .color(Color::TRANSPARENT)
-                .track_color(Color::TRANSPARENT)
+                .tone(Tone::Color(Color::TRANSPARENT))
                 .build(),
         )
-        .unwrap()
+        .unwrap();
+        telar::testing::lay_out(item.layout_node(), 400.0, 100.0);
+        telar::ComponentList::new(item)
     });
-    assert_eq!(
-        track.fill.map(|paint| paint.solid_color()),
-        Some(Color::TRANSPARENT)
-    );
-    let ((_, track), (_, thumb)) = track_and_thumb(|| plain_slider(None));
-    assert_eq!(
-        track.fill.map(|paint| paint.solid_color()),
-        Some(shared::muted())
-    );
-    assert_eq!(
-        thumb.fill.map(|paint| paint.solid_color()),
-        Some(shared::accent())
+    let fills: Vec<Color> = tree
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            telar::DrawCommand::Rect { style, .. } => style.fill.map(|paint| paint.solid_color()),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        fills.iter().all(|fill| *fill == Color::TRANSPARENT),
+        "{fills:?}"
     );
 }

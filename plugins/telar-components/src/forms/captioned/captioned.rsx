@@ -39,6 +39,12 @@ pub struct Props {
     /// Receives the node of the box holding [`note`](Self::note) once it is built, and is emptied when it goes: what the control names as described by it. `None` (the default) hands it to no one.
     #[props(some, default)]
     pub note_id: Option<RwSignal<Option<NodeId>>>,
+    /// What the control holds, written out, as a slider's reading: at the end of the caption's line while the caption stands above the control, and after the control on its line otherwise, or while there is no caption. Drawn and not heard: the control says its own value.
+    #[props(default)]
+    pub value: Children,
+    /// How tall the control's first line is, which a caption beside it is centered on. `None` (the default) is a control's height at this size, as a field's frame is.
+    #[props(some, into, default)]
+    pub line: Option<Reactive<f32>>,
     /// The control the caption names.
     #[props(default)]
     pub children: Children,
@@ -46,6 +52,12 @@ pub struct Props {
 
 let size = props.size;
 let noted = props.note.is_handed();
+let valued = props.value.is_handed();
+let line = props.line.clone();
+let first_line = move || {
+    line.as_ref()
+        .map_or_else(|| shared::control_height(size), Reactive::get)
+};
 let note_box = props.note_id.unwrap_or_else(|| signal(None));
 let has_caption = shared::is_captioned(&props.label);
 let beside = has_caption && props.placement == LabelPlacement::Beside;
@@ -93,17 +105,34 @@ if beside
     row gap:(gap()) align:start track_text:caption_text
             width:(width()) max_width:(if bounded { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
             min_width:(if bounded { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
-        col shrink:0 justify:center min_width:(column()) min_height:(shared::control_height(size)) track_rect:label_box
+        col shrink:0 justify:center min_width:(column()) min_height:(first_line()) track_rect:label_box
             row track_rect:own_label
                 view heading
         col grow:1 min_width:0
-            children props.children
+            view control
 else if has_caption
     col gap:(shared::spacing(size) * 0.75) track_text:caption_text
             width:(width()) max_width:(if bounded { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
             min_width:(if bounded { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
-        view heading
+        if valued
+            row gap:(shared::gap_sm(size)) align:center
+                row grow:1 min_width:0
+                    view heading
+                row shrink:0
+                    children props.value
+        else
+            view heading
         children props.children
+else
+    view control
+
+[view "control"]
+if valued
+    row gap:(shared::gap_sm(size)) align:center
+        col grow:1 min_width:0
+            children props.children
+        row shrink:0
+            children props.value
 else
     children props.children
 
