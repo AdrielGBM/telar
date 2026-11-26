@@ -1433,7 +1433,7 @@ impl StyledContainer {
         self
     }
 
-    /// Fire `f(dx, dy)` with the wheel delta while the pointer is over the box — scroll-to-adjust on a control (a volume or brightness chip, a stepper), or zoom on a viewport. Deltas are normalized to pixels, matching [`LayoutScrollArea`](crate::LayoutScrollArea): a line delta counts as 20px, so one wheel notch is roughly ±60.
+    /// Fire `f(dx, dy)` with the wheel delta while the pointer is over the box — scroll-to-adjust on a control (a volume or brightness chip, a number), or zoom on a viewport. Deltas are normalized to pixels, matching [`LayoutScrollArea`](crate::LayoutScrollArea): a line delta counts as 20px, so one wheel notch is roughly ±60.
     ///
     /// Targeted by hit-testing the wheel's own position, so it answers a wheel that arrives before the pointer has moved at all. A scrollable child (a scroll area inside the box) gets first refusal and keeps it.
     pub fn on_scroll(self, f: impl Fn(f32, f32) + 'static) -> Self {

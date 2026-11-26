@@ -24,8 +24,10 @@ pub enum Mark {
     ChevronBack,
     Close,
     Check,
-    /// A level stroke across the middle: a checkbox standing for a set of which only some are on.
+    /// A level stroke across the middle: a checkbox standing for a set of which only some are on, and what takes one away.
     Dash,
+    /// A level and an upright stroke crossing in the middle: what adds one more.
+    Plus,
     Minimize,
     Maximize,
     Restore,
@@ -47,6 +49,7 @@ impl Mark {
             Self::Close
             | Self::Check
             | Self::Dash
+            | Self::Plus
             | Self::Minimize
             | Self::Maximize
             | Self::Restore
@@ -178,6 +181,9 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
             .line_to(at((0.0, h))),
         (Mark::Check, _) => stroke(&CHECK_POINTS.map(|(x, y)| (x * w, y * h))),
         (Mark::Dash, _) => stroke(&[(0.0, h / 2.0), (w, h / 2.0)]),
+        (Mark::Plus, _) => stroke(&[(0.0, h / 2.0), (w, h / 2.0)])
+            .move_to(at((w / 2.0, 0.0)))
+            .line_to(at((w / 2.0, h))),
         (Mark::Minimize, _) => stroke(&[(0.0, h / 2.0), (w, h / 2.0)]),
         (Mark::Maximize, _) => stroke(&[(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]).close(),
         (Mark::Restore, _) => {

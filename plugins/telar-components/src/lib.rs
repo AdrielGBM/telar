@@ -55,6 +55,9 @@ mod kbd_test;
 mod link_test;
 mod look;
 #[cfg(test)]
+#[path = "controls/number_input/number_input.test.rs"]
+mod number_input_test;
+#[cfg(test)]
 #[path = "feedback/progress/progress.test.rs"]
 mod progress_test;
 #[cfg(test)]
@@ -93,16 +96,14 @@ pub use chrome::window_frame::window_frame::{
 pub use controls::button::button::{ButtonProps, ButtonTokens, button};
 pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
 pub use controls::handle::handle::{HandleProps, HandleTokens, ToPoint, ToValue, handle};
-pub use controls::radio_group::radio_group::{RadioGroupProps, RadioTokens, radio_group};
-pub use controls::scrub_field::scrub_field::{
-    Format, Parse, ScrubFieldProps, ScrubFieldTokens, scrub_field,
+pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};
+pub use controls::number_input::number_input::{
+    Format, NumberButtons, NumberInputProps, NumberInputTokens, Parse, number_input,
 };
+pub use controls::radio_group::radio_group::{RadioGroupProps, RadioTokens, radio_group};
 pub use controls::select::select::{SelectProps, SelectTokens, select};
 pub use controls::slider::slider::{SliderProps, SliderTokens, slider};
-pub use controls::stepper::stepper::{StepperProps, StepperTokens, stepper};
 pub use controls::swatches::swatches::{SwatchesProps, SwatchesTokens, swatches};
-pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};
-pub use forms::captioned::captioned::{CaptionedProps, captioned};
 pub use controls::text_input::text_input::{
     InputKeyHandler, InputPasteHandler, TextInputProps, TextInputTokens, text_input,
 };
@@ -116,6 +117,7 @@ pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
 pub use feedback::progress::progress::{ProgressProps, ProgressTokens, progress};
 pub use feedback::spinner::spinner::{SpinnerProps, spinner};
+pub use forms::captioned::captioned::{CaptionedProps, captioned};
 pub use forms::field::context::FieldContext;
 pub use forms::field::field::{FieldProps, field};
 pub use forms::field_group::context::FieldGroupContext;

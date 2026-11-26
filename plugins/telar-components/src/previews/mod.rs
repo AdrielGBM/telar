@@ -37,8 +37,6 @@ mod reorderable;
 #[path = "../workbench/resizable/resizable.preview.rs"]
 mod resizable;
 mod sample;
-#[path = "../controls/scrub_field/scrub_field.preview.rs"]
-mod scrub_field;
 #[path = "../layout/section/section.preview.rs"]
 mod section;
 #[path = "../controls/select/select.preview.rs"]
@@ -47,8 +45,6 @@ mod select;
 mod slider;
 #[path = "../workbench/split_pane/split_pane.preview.rs"]
 mod split_pane;
-#[path = "../controls/stepper/stepper.preview.rs"]
-mod stepper;
 #[path = "../controls/swatches/swatches.preview.rs"]
 mod swatches;
 #[path = "../navigation/tabs/tabs.preview.rs"]
@@ -85,10 +81,8 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(toggle::previews());
     entries.extend(radio_group::previews());
     entries.extend(slider::previews());
-    entries.extend(scrub_field::previews());
     entries.extend(swatches::previews());
     entries.extend(handle::previews());
-    entries.extend(stepper::previews());
     entries.extend(image::previews());
     entries.extend(section::previews());
     entries.extend(list::previews());

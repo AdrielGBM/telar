@@ -19,15 +19,6 @@ pub(crate) fn write_through<T: Clone + PartialEq + 'static>(transaction: Transac
     }
 }
 
-pub(crate) fn snap(raw: f32, increment: f32, min: f32, max: f32) -> f32 {
-    let snapped = if increment > 0.0 {
-        (raw / increment).round() * increment
-    } else {
-        raw
-    };
-    snapped.clamp(min, max)
-}
-
 /// A drag under way, so a widget's `on_end` answers each `on_start` exactly once: at the release, at a cancel, or — when neither comes because the widget is gone — as the last closure holding it drops.
 pub(crate) struct Stroke {
     on_start: Option<Handler>,

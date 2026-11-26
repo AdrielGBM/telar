@@ -82,7 +82,7 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 
 | Role | For | Default |
 | --- | --- | --- |
-| `radius_control` | buttons, fields, select and menu triggers, tabs, steppers | `radius` |
+| `radius_control` | buttons, fields, select and menu triggers, tabs, number inputs | `radius` |
 | `radius_surface` | popups and menus, tooltips, toasts, context menus, code blocks | `radius × 1.5` |
 | `radius_dialog` | modals, the command palette, drawers | `radius × 3` |
 | `radius_item` | rows, options and items inside a surface; key caps and tags | `radius_sm` |
@@ -183,7 +183,7 @@ theme's `FocusRing`, which a control of an application's own draws on the item i
 `StyledContainer::keyboard_cursor` (`keyboard_cursor:` in a view), the way a list, a tree and a toolbar do; a list or a tree that scrolls wears the
 same ring itself with `LayoutScrollArea::focus_ring` while it has no row for the cursor to rest on. A control of an
 application's own draws its boundary at rest in the theme's `control_border`. Every single-line control is
-`control_height` tall and centers its line in it, so a button, a field, a select, a tab and a stepper stand level
+`control_height` tall and centers its line in it, so a button, a field, a select, a tab and a number input stand level
 in one row; every row of a list, a menu, a select, a tree or a context menu is `row_height` tall; and a panel that drops
 from a control — a menu's, a select's — stands `popup_offset` away from it, on whichever side it opens.
 
@@ -264,18 +264,17 @@ box radius:$tokens.radius() { … }
 | `MenuTokens` | a `menu`'s and a `context_menu`'s panels alike: `background` → `surface`; `border` → `border`; `label` → the inherited ink; `faint` → `muted`; `highlight` → `highlight_low`; `radius` → `radius_surface`; `row_height` → `ListTokens::row_height`; `padding` → `panel_pad`; `width` (the least; a panel widens to its widest row) → `measure(13)`; `offset` → `popup_offset` |
 | `MenuTriggerTokens` | the button a `menu` drops from: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(13)` |
 | `ModalTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `min_width` → `measure(24)`; `max_width` → `measure(32)` |
+| `NumberInputTokens` | `width` (where what holds it leaves the room) → `measure(12)`; its frame is a `text_input`'s |
 | `ProgressTokens` | `radius` → a pill; `width` (where what holds it leaves the room) → `measure(16)`; `height` → `gap_md` |
 | `RadioTokens` | `size` → `icon_size`; `border_width` → `border_width_strong` |
 | `ResizableTokens` | a `resizable`'s and a `resize_handle`'s handles, a `data_table`'s column splitters among them: `thickness` → `spacing`; `grip` (the corner at rest) → `border`; `active` (under the pointer or dragged) → the accent |
-| `ScrubFieldTokens` | `radius` → `radius_control`; `pad_x` → `control_pad_x` |
 | `SelectTokens` | `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(13)`; `offset` → `popup_offset` |
 | `SliderTokens` | `width` → `measure(16)`; `track` → `spacing`; `thumb` → `icon_size`; `ring` → `border_width_strong` |
 | `SplitPaneTokens` | `thickness` → `gap_sm`; `radius` → a pill |
-| `StepperTokens` | `radius` → `radius_control` |
 | `SwatchesTokens` | `size` → `icon_size` and `gap_sm`; `ring` → `border_width_strong` |
 | `TabsTokens` | `radius` → `radius_control`; `pad_x` → `control_pad_x` |
 | `TagTokens` | `radius` → `radius_item` (a pill is `radius:full` in a class); `pad_x` → `gap_md`; `border_width` (an outline's frame, and an unselected filter's) → `border_width` |
-| `TextInputTokens` | a `text_input`'s frame, of one line or several: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(21.5)` |
+| `TextInputTokens` | a `text_input`'s frame, of one line or several, and every `input_frame`'s, a `number_input`'s included: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(21.5)` |
 | `ToastTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `width` → `measure(26)`; `stripe_width` → `gap_xs` |
 | `ToggleTokens` | `knob` → `icon_size`; `inset` → `gap_xs`; `radius` → a pill. A menu row's `switch` draws the same track as tall as `icon_size`, its knob what the inset leaves |
 | `TooltipTokens` | `radius` → `radius_surface`; `pad_x` → `gap_md`; `pad_y` → `gap_sm`; `max_width` → `measure(17)` |

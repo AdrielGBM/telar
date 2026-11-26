@@ -490,6 +490,15 @@ underscores. In `locales/en.toml`:
 close = "Dismiss"
 ```
 
+Not every message is words. `decimal_separator` is the mark a `number_input` writes a number's decimals after and
+reads them back by, a point always read as well, which is how a language the catalog does not carry gets its own.
+In `locales/fr.toml`:
+
+```toml
+[telar_components]
+decimal_separator = ","
+```
+
 Resolution, first hit wins: the application's message for the active locale, the plugin's message for the
 active locale, the application's default-locale message, the plugin's default-locale message, then the key
 itself. An active-locale message always beats a default-locale one, so an application that overrides only its

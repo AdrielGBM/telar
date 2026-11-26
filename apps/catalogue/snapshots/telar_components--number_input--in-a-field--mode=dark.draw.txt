@@ -1,0 +1,79 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,316,265
+                  text 0,1 33x14.28 "Width" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,316,265
+                  text 0,0 0x0 "" size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
+                end
+              end
+            end
+            element group
+              rect 316,288 168x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+              element group
+                matrix 1,0,0,1,328,288
+                  clip 0,0 98x32
+                    text 0,8 98x16.8 "1280 px" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      element button
+                        element group
+                          matrix 1,0,0,1,438,300
+                            path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element button
+                        element group
+                          matrix 1,0,0,1,464,300
+                            path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              matrix 1,0,0,1,316,322
+                text 0,0 168x14.28 "In pixels, from 1 to 4096." size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=en
+              end
+            end
+            element status
+            end
+          end
+        end
+      end
+    end
+  end
+end

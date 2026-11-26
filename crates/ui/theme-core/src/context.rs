@@ -55,7 +55,7 @@ pub trait ThemeTokens: 'static {
     fn radius_lg(&self) -> f32 {
         self.radius()
     }
-    /// Corner of a control a pointer presses or types into: a button, a field, a select or menu trigger, a tab, an icon button, a stepper.
+    /// Corner of a control a pointer presses or types into: a button, a field, a select or menu trigger, a tab, an icon button, a number input.
     fn radius_control(&self) -> f32 {
         self.radius()
     }

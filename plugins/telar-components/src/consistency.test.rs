@@ -25,20 +25,14 @@ enum Surface {
     Root,
     /// The first focusable of this role inside the control: a tab of a tab list.
     First(Role),
-    /// The first box the control fills, for a surface the pointer alone reaches: the − of a stepper.
-    FirstFilled,
 }
 
 impl Surface {
-    /// Where the surface is drawn, in a control laid out at `own` that draws `commands`.
-    fn located(&self, own: Rect, commands: &[DrawCommand]) -> Option<Rect> {
+    /// Where the surface is drawn, in a control laid out at `own`.
+    fn located(&self, own: Rect) -> Option<Rect> {
         match self {
             Self::Root => Some(own),
             Self::First(role) => drawn(role.clone()).into_iter().next(),
-            Self::FirstFilled => commands.iter().find_map(|command| match command {
-                DrawCommand::Rect { rect, style, .. } if style.fill.is_some() => Some(*rect),
-                _ => None,
-            }),
         }
     }
 }
@@ -136,15 +130,8 @@ fn probes() -> Vec<Probe> {
             surface: Surface::First(Role::Tab),
         },
         Probe {
-            name: "scrub_field",
-            build: |size| {
-                crate::scrub_field(
-                    crate::ScrubFieldProps::props()
-                        .label("X")
-                        .size(size)
-                        .build(),
-                )
-            },
+            name: "number_input",
+            build: |size| crate::number_input(crate::NumberInputProps::props().size(size).build()),
             surface: Surface::Root,
         },
     ];
@@ -173,11 +160,6 @@ fn probes() -> Vec<Probe> {
             )
         },
         surface: Surface::First(Role::Button),
-    });
-    probes.push(Probe {
-        name: "stepper",
-        build: |size| crate::stepper(crate::StepperProps::props().size(size).build()),
-        surface: Surface::FirstFilled,
     });
     probes
 }
@@ -221,7 +203,7 @@ fn measure(probe: &Probe, size: ControlSize) -> Measured {
     let mut built = in_a_row(size, probe.build);
     let (rect, tree) = &mut *built;
     let root = rect.get();
-    let surface = probe.surface.located(root, &tree.commands());
+    let surface = probe.surface.located(root);
     // A ghost control paints its shape only under the pointer, so every corner is read there.
     if let Some(surface) = surface {
         let (x, y) = center(surface);
@@ -594,7 +576,7 @@ fn every_row_of_every_list_is_the_one_row_height_at_every_size() {
             let (own, tree) = &mut *built;
             (probe.open)(tree);
             settle(tree);
-            let row = probe.row.located(own.get(), &tree.commands());
+            let row = probe.row.located(own.get());
             match row {
                 None => failures.push(format!("`{}` at {size:?} shows no row", probe.name)),
                 Some(row) if (row.height - want).abs() >= 0.5 => failures.push(format!(

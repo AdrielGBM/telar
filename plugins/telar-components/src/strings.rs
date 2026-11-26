@@ -14,12 +14,15 @@ pub(crate) const COMMAND_PALETTE: &str = "command_palette";
 pub(crate) const COMMANDS: &str = "commands";
 pub(crate) const COPIED: &str = "copied";
 pub(crate) const COPY: &str = "copy";
+pub(crate) const DECIMAL_SEPARATOR: &str = "decimal_separator";
+pub(crate) const DECREASE: &str = "decrease";
 pub(crate) const DISMISS: &str = "dismiss";
 pub(crate) const DRAWER: &str = "drawer";
 pub(crate) const ERROR: &str = "error";
 pub(crate) const EXTERNAL_LINK: &str = "external_link";
 pub(crate) const HEX: &str = "hex";
 pub(crate) const HUE: &str = "hue";
+pub(crate) const INCREASE: &str = "increase";
 pub(crate) const INFORMATION: &str = "information";
 pub(crate) const MAXIMIZE: &str = "maximize";
 pub(crate) const MINIMIZE: &str = "minimize";
@@ -165,6 +168,22 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: DECIMAL_SEPARATOR,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain(".")),
+                (locale_tag!("en"), Message::Plain(".")),
+                (locale_tag!("es"), Message::Plain(",")),
+            ],
+        },
+        Entry {
+            key: DECREASE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("إنقاص")),
+                (locale_tag!("en"), Message::Plain("Decrease")),
+                (locale_tag!("es"), Message::Plain("Disminuir")),
+            ],
+        },
+        Entry {
             key: DISMISS,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("تجاهل")),
@@ -219,6 +238,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("درجة اللون")),
                 (locale_tag!("en"), Message::Plain("Hue")),
                 (locale_tag!("es"), Message::Plain("Tono")),
+            ],
+        },
+        Entry {
+            key: INCREASE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("زيادة")),
+                (locale_tag!("en"), Message::Plain("Increase")),
+                (locale_tag!("es"), Message::Plain("Aumentar")),
             ],
         },
         Entry {

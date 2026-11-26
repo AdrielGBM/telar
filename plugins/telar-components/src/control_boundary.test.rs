@@ -61,8 +61,8 @@ fn probes() -> Vec<Probe> {
             build: || crate::select(crate::SelectProps::props().build()),
         },
         Probe {
-            name: "scrub field",
-            build: || crate::scrub_field(crate::ScrubFieldProps::props().label("X").build()),
+            name: "number input",
+            build: || crate::number_input(crate::NumberInputProps::props().label("X").build()),
         },
         Probe {
             name: "unselected filter",

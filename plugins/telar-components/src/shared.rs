@@ -108,7 +108,7 @@ pub(crate) fn overlay() -> Color {
     use_theme_tokens().overlay()
 }
 
-/// Corner of a control a pointer presses or types into: a button, a field, a trigger, a tab, an icon button, a stepper. Not scaled by a [`ControlSize`]: a smaller control is smaller, not flatter.
+/// Corner of a control a pointer presses or types into: a button, a field, a trigger, a tab, an icon button, a number input. Not scaled by a [`ControlSize`]: a smaller control is smaller, not flatter.
 pub fn radius_control() -> f32 {
     use_theme_tokens().radius_control()
 }
@@ -216,7 +216,7 @@ pub fn gap_xl(size: ControlSize) -> f32 {
     use_theme_tokens().spacing_xl() * size.scale()
 }
 
-/// The height every single-line control of `size` is drawn at — a button, a field, a select or menu trigger, a tab, a stepper, a scrub field — so any of them stand in one row edge to edge: an icon with its padding, in whole pixels so every control snaps to the same edge, and never below [`MIN_TARGET`]. A control centers its line inside it rather than padding it vertically.
+/// The height every single-line control of `size` is drawn at — a button, a field, a select or menu trigger, a tab, a number input — so any of them stand in one row edge to edge: an icon with its padding, in whole pixels so every control snaps to the same edge, and never below [`MIN_TARGET`]. A control centers its line inside it rather than padding it vertically.
 pub fn control_height(size: ControlSize) -> f32 {
     (icon_size(size) + icon_pad(size) * 2.0)
         .max(MIN_TARGET)

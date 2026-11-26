@@ -205,10 +205,10 @@ const SECTIONS: &[SectionDef] = sections![
         "text_inputs.rsx"
     ),
     (
-        "Stepper",
-        crate::features::steppers::steppers,
-        crate::features::steppers::SteppersProps,
-        "steppers.rsx"
+        "Number input",
+        crate::features::number_inputs::number_inputs,
+        crate::features::number_inputs::NumberInputsProps,
+        "number_inputs.rsx"
     ),
     (
         "Progress & spinner",

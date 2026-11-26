@@ -10,8 +10,8 @@ use telar::{
     Reactive, ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item, effect, signal,
 };
 use telar_components::{
-    ItemProps, ScrubFieldProps, SelectProps, SliderProps, TabsProps, TextInputProps, ToggleProps,
-    item, scrub_field, select, slider, tabs, text_input, toggle,
+    ItemProps, NumberButtons, NumberInputProps, SelectProps, SliderProps, TabsProps,
+    TextInputProps, ToggleProps, item, number_input, select, slider, tabs, text_input, toggle,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_card, workbench_mono};
 
@@ -200,9 +200,17 @@ fn number_editor(binding: &Binding, number: NumberControl) -> Result<Editor, Lay
             inline(vec![slider, box_item(value)])?
         }
         None => {
-            let props = ScrubFieldProps::props()
+            let props = NumberInputProps::props()
                 .value(bound.shown)
-                .step(number.step.map_or(1.0, |step| step as f32));
+                .buttons(NumberButtons::None);
+            let props = match number
+                .step
+                .map(|step| step as f32)
+                .or(number.integer.then_some(1.0))
+            {
+                Some(step) => props.step(step),
+                None => props,
+            };
             let props = match number.integer {
                 true => props.parse(Rc::new(|text: &str| {
                     text.trim()
@@ -213,7 +221,7 @@ fn number_editor(binding: &Binding, number: NumberControl) -> Result<Editor, Lay
                 })),
                 false => props,
             };
-            scrub_field(props.build())?.a11y_label(move || name)
+            number_input(props.build())?.a11y_label(move || name)
         }
     };
     Ok(Editor {

@@ -186,9 +186,9 @@ Every element that can hold focus shows it, on every target:
 | headless | Nothing is shown. The snapshot's `AccessNode::focused` still says which node holds focus. |
 
 A box that frames a control without being one, such as a field's border around the line it types into,
-draws the ring for it with `StyledContainer::frames_focus_of(inner)`. `text_input` and the typed-entry half of
-`scrub_field` do. A bare `input` in `.rsx` is the unstyled kernel primitive and shows only its caret, so the
-box around it should frame it.
+draws the ring for it with `StyledContainer::frames_focus_of`, `frames_focus_of:` in `.rsx`, which reads the control
+as the box is drawn. `input_frame` does, and so `text_input` and `number_input`. A bare `input` in `.rsx` is the
+unstyled kernel primitive and shows only its caret, so the box around it should frame it.
 
 ## Shortcuts
 

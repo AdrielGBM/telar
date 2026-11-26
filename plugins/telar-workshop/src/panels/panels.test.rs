@@ -364,8 +364,8 @@ fn a_number_field_steps_its_arg() {
         .find(|node| node.role == Role::SpinButton && node.name.starts_with("size"))
         .expect("the size field is listed");
     workshop.click(Role::SpinButton, &size.name);
-    workshop.key(Key::Named(NamedKey::ArrowRight));
-    assert!(workshop.draws("size=3"));
+    workshop.key(Key::Named(NamedKey::ArrowUp));
+    assert!(workshop.draws("size=2.5"));
 }
 
 #[test]

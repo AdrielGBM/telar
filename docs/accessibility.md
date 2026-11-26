@@ -210,9 +210,9 @@ reader's `Click`) runs the control's activation, the code a tap on it runs, whic
 was built (`focus::set_activation`), so a control whose key handler answers Enter its own way is still
 pressed, and one that is disabled, by itself or by a box around it, or out of reach is not; `ScrollIntoView` brings it into view in every scroll
 it sits in. A value control steps by `Increment` and `Decrement` through the same code as its arrow keys
-(`focus::set_stepping`, `StyledContainer::stepped`), as the catalog's `slider`, `handle` and `scrub_field` do,
+(`focus::set_stepping`, `StyledContainer::stepped`), as the catalog's `slider`, `handle` and `number_input` do,
 and one that takes a value whole registers `SetValue` (`focus::set_assignment`, `StyledContainer::assigned`),
-as the `slider` does for a number. A field takes `SetValue` for its text and `SetSelection` for its caret or
+as the `slider` and the `number_input` do for a number. A field takes `SetValue` for its text and `SetSelection` for its caret or
 selection, counted in the characters it shows. A row that a list, tree, table, menu, toolbar or palette walks
 with a cursor while it keeps the keyboard (`StyledContainer::presented`) never takes focus: `Focus` on it moves
 its owner's cursor onto it and the owner keeps the keyboard, and `Activate` runs the row's press, so the next

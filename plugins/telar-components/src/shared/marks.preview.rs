@@ -45,6 +45,7 @@ fn icon_marks() -> EditorTheme {
         marks: MarkTokens::from([
             (Mark::Check, telar::icon!("lucide:check")),
             (Mark::Dash, telar::icon!("lucide:minus")),
+            (Mark::Plus, telar::icon!("lucide:plus")),
             (Mark::ChevronDown, telar::icon!("lucide:chevron-down")),
             (Mark::ChevronUp, telar::icon!("lucide:chevron-up")),
             (Mark::ChevronForward, telar::icon!("lucide:chevron-right")),

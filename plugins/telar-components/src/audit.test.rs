@@ -13,8 +13,8 @@ use telar::{
 };
 use telar_components::{
     ButtonProps, CheckboxProps, GlyphProps, ImageProps, ImageSource, ItemProps, LinkProps, Mark,
-    ScrubFieldProps, SelectProps, TabsProps, TextInputProps, button, checkbox, glyph, image, item,
-    link as text_link, scrub_field, select, tabs, text_input,
+    NumberInputProps, SelectProps, TabsProps, TextInputProps, button, checkbox, glyph, image, item,
+    link as text_link, number_input, select, tabs, text_input,
 };
 use telar_components::{
     Command, CommandPaletteProps, MenuProps, ModalProps, SubmenuProps, command_palette, menu,
@@ -98,9 +98,9 @@ fn stateful_control(
 /// One of everything an application builds most of its screens from.
 ///
 /// `platform-desktop/src/accessibility.test.rs` builds the same screen from `ui-core` primitives standing in for the catalog's button, field and checkbox, so a change here is mirrored there.
-/// A scrub field and a select, each in a box the application named: the box is the only name either control has.
+/// A number input and a select, each in a box the application named: the box is the only name either control has.
 fn labeled_fields() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-    let speed = scrub_field(ScrubFieldProps::props().label("X").build())?;
+    let speed = number_input(NumberInputProps::props().build())?;
     let speed = Container::new(LayoutStyle::new(), vec![speed])?.a11y_label(|| "Speed");
     let sizes = Children::new(|| {
         let mut items = Vec::new();
