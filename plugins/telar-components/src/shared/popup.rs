@@ -1,9 +1,13 @@
 //! The panel a list opens in beside what it belongs to — a dropdown's under its trigger, a context menu's at a point, a submenu's beside its row — kept inside the surface, and scrolling when it holds more than fits there.
 
+use crate::shared;
+use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 use telar::{
-    Anchoring, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, NodeId, Rect, RectStyle,
-    Size, StyledContainer, Transform, children, effect,
+    AlignItems, Anchoring, Color, Container, ControlSize, JustifyContent, LayoutError, LayoutItem,
+    LayoutScrollArea, LayoutStyle, NodeId, Rect, RectStyle, ScrollViewport, ShapeStyle, Size,
+    StyledContainer, Timer, Transform, children, effect,
     focus::{self, FocusId, Role},
 };
 
@@ -16,6 +20,10 @@ pub(crate) struct Popup {
     /// The row the keyboard is on: kept scrolled into view.
     pub cursor: Rc<dyn Fn() -> Option<NodeId>>,
     pub keyboard: Keyboard,
+    /// The size of the control the list belongs to, which its end strips are drawn at.
+    pub size: ControlSize,
+    /// The panel's fill, which the strips at the ends of its list are drawn in, so the rows pass under them.
+    pub fill: Rc<dyn Fn() -> Color>,
 }
 
 /// How wide a panel is.
@@ -66,6 +74,8 @@ pub(crate) fn popup(
         padding,
         cursor,
         keyboard,
+        size,
+        fill,
     } = spec;
     let mut handed = None;
     let scroll = LayoutScrollArea::new_with(LayoutStyle::new().flex_shrink(1.0), |viewport| {
@@ -92,7 +102,14 @@ pub(crate) fn popup(
         effect(move || {
             view.rect().get();
             if let Some(node) = cursor() {
-                view.reveal(node, 0.0);
+                // Clear of the strip an end wears while there is more that way, and never past the end, where that strip is gone.
+                let max = view.max_offset_y().unwrap_or(0.0);
+                let margin = if max > 0.0 { edge_height(size) } else { 0.0 };
+                view.reveal(node, margin);
+                let (x, y) = view.peek_offset();
+                if y > max {
+                    view.scroll_to(x, max);
+                }
             }
         });
     }
@@ -116,7 +133,13 @@ pub(crate) fn popup(
             }
         }
     };
-    let panel = StyledContainer::new(sheet(), paint, children![scroll])?
+    let top = edge(&view, End::Top, size, Rc::clone(&fill))?;
+    let bottom = edge(&view, End::Bottom, size, fill)?;
+    let list_box = Container::new(
+        LayoutStyle::column().flex_shrink(1.0).min_height(0.0),
+        children![scroll, top, bottom],
+    )?;
+    let panel = StyledContainer::new(sheet(), paint, children![list_box])?
         .styled_by(sheet)
         .with_transform(move |laid| {
             let spot = anchoring().place(Size::new(laid.width, laid.height));
@@ -148,4 +171,107 @@ impl Handback {
             back.restore();
         }
     }
+}
+
+/// How far a list scrolls each tick while the pointer rests on one of its ends: about a row every tenth of a second.
+const EDGE_STEP: f32 = 5.0;
+
+/// How often a list scrolling under the pointer moves.
+const EDGE_TICK: Duration = Duration::from_millis(16);
+
+/// Which end of a list a strip stands at.
+#[derive(Clone, Copy)]
+enum End {
+    Top,
+    Bottom,
+}
+
+/// How tall the strip at an end of a list of `size` is: room for its chevron and a little either side.
+fn edge_height(size: ControlSize) -> f32 {
+    shared::icon_size(size) + 2.0 * shared::gap_xs(size)
+}
+
+/// Whether `view` holds more of its list beyond its `end`, read as it scrolls and as it is laid out.
+fn more(view: &ScrollViewport, end: End) -> impl Fn() -> bool + Clone + 'static {
+    let view = view.clone();
+    move || {
+        view.rect().get();
+        let at = view.offset().1.get();
+        match end {
+            End::Top => at > 0.5,
+            End::Bottom => view.max_offset_y().is_some_and(|max| at < max - 0.5),
+        }
+    }
+}
+
+/// A strip over one end of a list while there is more of it that way, with a chevron saying so, that scrolls the list that way while the pointer rests on it: a list too long for its panel is read by the pointer without a wheel. Drawn over the list in the panel's `fill`, so the rows pass under it and the list runs to the panel's edge once it is scrolled all the way; heard by no reader, whose keyboard walks the list.
+fn edge(
+    view: &ScrollViewport,
+    end: End,
+    size: ControlSize,
+    fill: Rc<dyn Fn() -> Color>,
+) -> Result<StyledContainer, LayoutError> {
+    let more = more(view, end);
+    let strip = {
+        let more = more.clone();
+        move || {
+            let strip = LayoutStyle::row()
+                .absolute()
+                .inset_start(0.0)
+                .inset_end(0.0)
+                .height(edge_height(size))
+                .align_items(AlignItems::CENTER)
+                .justify_content(JustifyContent::CENTER)
+                .shown(more());
+            match end {
+                End::Top => strip.inset_top(0.0),
+                End::Bottom => strip.inset_bottom(0.0),
+            }
+        }
+    };
+    let chevron = shared::mark(
+        size,
+        move || match end {
+            End::Top => shared::Mark::ChevronUp,
+            End::Bottom => shared::Mark::ChevronDown,
+        },
+        |text| text.color.faded(shared::QUIET_ALPHA),
+    )?;
+    let ticking: Rc<RefCell<Option<Timer>>> = Rc::default();
+    let view = view.clone();
+    let hover = move |resting: bool| {
+        let started = resting.then(|| {
+            let (view, ticking) = (view.clone(), Rc::clone(&ticking));
+            telar::run_after(EDGE_TICK, move || scroll_toward(view, end, ticking))
+        });
+        *ticking.borrow_mut() = started;
+    };
+    Ok(StyledContainer::new(
+        strip(),
+        move |_r| RectStyle::default().with_fill(fill()),
+        children![chevron],
+    )?
+    .styled_by(strip)
+    .inert(move || !more())
+    .on_hover(hover))
+}
+
+/// Scrolls `view` a step toward `end`, and again a tick later until it gets there or `ticking` is emptied.
+fn scroll_toward(view: ScrollViewport, end: End, ticking: Rc<RefCell<Option<Timer>>>) {
+    let (x, y) = view.peek_offset();
+    let max = view.max_offset_y().unwrap_or(0.0);
+    let next = match end {
+        End::Top => (y - EDGE_STEP).max(0.0),
+        End::Bottom => (y + EDGE_STEP).min(max),
+    };
+    view.scroll_to(x, next);
+    let more = match end {
+        End::Top => next > 0.0,
+        End::Bottom => next < max,
+    };
+    let again = more.then(|| {
+        let (view, ticking) = (view.clone(), Rc::clone(&ticking));
+        telar::run_after(EDGE_TICK, move || scroll_toward(view, end, ticking))
+    });
+    *ticking.borrow_mut() = again;
 }

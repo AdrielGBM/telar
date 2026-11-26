@@ -13,8 +13,8 @@ use telar::{
 };
 use telar_components::{
     ButtonProps, CheckboxProps, GlyphProps, ImageProps, ImageSource, ItemProps, LinkProps, Mark,
-    NumberInputProps, SelectProps, TabsProps, TextInputProps, button, checkbox, glyph, image, item,
-    link as text_link, number_input, select, tabs, text_input,
+    NumberInputProps, SelectOption, SelectProps, TabsProps, TextInputProps, button, checkbox,
+    glyph, image, item, link as text_link, number_input, select, tabs, text_input,
 };
 use telar_components::{
     Command, CommandPaletteProps, MenuProps, ModalProps, SubmenuProps, command_palette, menu,
@@ -102,21 +102,13 @@ fn stateful_control(
 fn labeled_fields() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let speed = number_input(NumberInputProps::props().build())?;
     let speed = Container::new(LayoutStyle::new(), vec![speed])?.a11y_label(|| "Speed");
-    let sizes = Children::new(|| {
-        let mut items = Vec::new();
-        for label in ["Small", "Large"] {
-            items.push(item(
-                ItemProps::props()
-                    .label(Reactive::of(move || label.to_string()))
-                    .build(),
-            )?);
-        }
-        Ok(items)
-    });
     let size = select(
         SelectProps::props()
-            .selected(telar::signal(Some(0)))
-            .children(sizes)
+            .value(telar::signal(Some("small")))
+            .options(vec![
+                SelectOption::new("small", "Small"),
+                SelectOption::new("large", "Large"),
+            ])
             .build(),
     )?;
     let size = Container::new(LayoutStyle::new(), vec![size])?.a11y_label(|| "Size");

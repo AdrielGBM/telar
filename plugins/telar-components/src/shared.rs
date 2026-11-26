@@ -466,6 +466,13 @@ pub(crate) fn labeled_control(
     )
 }
 
+/// Makes `backdrop`, the see-through sheet under a menu's or a select's list, close it on the stroke rather than the tap: a drag with no threshold reports from the press itself, so this fires the moment either button goes down, which also covers the hand that presses away and keeps moving. Waiting for a release a drag never delivers is how a list ends up standing over a window nobody asked it to be on.
+pub(crate) fn closed_by_stroke(backdrop: StyledContainer, close: Handler) -> StyledContainer {
+    backdrop
+        .on_drag(move |_x, _y| close.run())
+        .drag_button(telar::PointerButton::Secondary)
+}
+
 /// Makes `backdrop` close what it holds when it is pressed, around it rather than on it. That press is the pointer's way out, as Escape is the keyboard's, so the backdrop stays a box: a box that answers a press is otherwise a button, and a button wrapped around the dialog or the menu it holds is one a reader is offered and cannot make sense of.
 pub(crate) fn dismissed_by_press(
     backdrop: StyledContainer,

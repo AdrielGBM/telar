@@ -57,7 +57,7 @@ pub(crate) struct RowLook {
     pub(crate) row_height: Option<f32>,
     /// A row's label. `None` is the ink the list inherits.
     pub(crate) label: Option<Color>,
-    /// A hint, and a disabled row's label. `None` fades the ink a hint trails, and leaves a disabled label as it is.
+    /// A hint, and a disabled row's label. `None` fades the ink a hint trails, and draws a disabled label in the theme's muted ink, as every disabled control.
     pub(crate) faint: Option<Color>,
     /// Behind the row under the pointer or the keyboard. `None` is the theme's hover wash, tinted with the list's color.
     pub(crate) highlight: Option<Color>,
@@ -112,12 +112,10 @@ struct ListState {
     /// The keyboard cursor. Deliberately not the selection: moving it commits nothing.
     highlighted: RwSignal<Option<usize>>,
     /// The bound choice, for a list that has one (`select`) rather than one-shot actions (`menu`).
-    selected: Option<RwSignal<Option<usize>>>,
+    selected: Option<Reactive<Option<usize>>>,
     color: Option<Reactive<Color>>,
     rows: RefCell<Vec<Row>>,
     search: RefCell<TypeAhead>,
-    /// Set while the list is being walked for what its rows *say* rather than for the rows. See [`ListContext::declare`].
-    declaring: Cell<bool>,
     /// Whether any row draws a tick, so every row keeps the column the ticks stand in and the labels line up.
     ticked: RwSignal<bool>,
     menu: Option<Rc<crate::overlays::menu::menu_panel::Cascade>>,
@@ -146,7 +144,7 @@ impl ListContext {
     pub(crate) fn new(
         pick: Handler<fn(usize)>,
         highlighted: RwSignal<Option<usize>>,
-        selected: Option<RwSignal<Option<usize>>>,
+        selected: Option<Reactive<Option<usize>>>,
         color: Option<Reactive<Color>>,
     ) -> Self {
         Self(Rc::new(ListState {
@@ -156,7 +154,6 @@ impl ListContext {
             color,
             rows: RefCell::new(Vec::new()),
             search: RefCell::new(TypeAhead::default()),
-            declaring: Cell::new(false),
             ticked: signal(false),
             menu: None,
             holder: Cell::new(None),
@@ -177,7 +174,6 @@ impl ListContext {
             color,
             rows: RefCell::new(Vec::new()),
             search: RefCell::new(TypeAhead::default()),
-            declaring: Cell::new(false),
             ticked: signal(false),
             menu: Some(cascade),
             holder: Cell::new(None),
@@ -195,31 +191,6 @@ impl ListContext {
             return cascade.look();
         }
         RowLook::list()
-    }
-
-    /// Walks `rows` for their metadata alone: every piece registers what it is and hands back a bare node instead of building itself.
-    ///
-    /// This exists for one thing a bound list needs and a menu does not. A `select`'s trigger has to name the current choice *before the panel has ever been opened*, and the rows only exist once it has — so the labels could not be where that name came from, and the component kept a flat `options` prop instead. Asking the rows what they say, without asking them to be rows, is what removes that.
-    pub(crate) fn declare(&self, rows: &telar::Children) -> Result<(), LayoutError> {
-        self.begin();
-        self.0.declaring.set(true);
-        let declared = rows.build_with(self.clone());
-        self.0.declaring.set(false);
-        for item in declared? {
-            telar::remove_node(item.layout_node());
-        }
-        Ok(())
-    }
-
-    fn is_declaring(&self) -> bool {
-        self.0.declaring.get()
-    }
-
-    /// What the row at `index` says right now, for a trigger that names the chosen one.
-    pub(crate) fn label_of(&self, index: usize) -> Option<String> {
-        // Cloned out of the borrow before it is called: a label may read a signal, and reading one can flush effects that come back through the registry.
-        let label = self.0.rows.borrow().get(index)?.label.clone();
-        Some(label.get())
     }
 
     /// Puts the cursor on the first row that can take it. Called once the rows are built and their callers have placed them, so a row placed out of the list is passed over here as the keyboard passes over it.
@@ -443,9 +414,6 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let disabled = disabled.clone();
         ctx.claim(Reactive::of(move || !disabled.get()), label.clone())
     });
-    if let Some(bare) = declared_placeholder(&list) {
-        return bare;
-    }
 
     let checked = match switch {
         Some(_) => None,
@@ -628,6 +596,7 @@ pub(crate) fn label_text(
             let look = look_of(&list);
             match (disabled.get(), look.faint, look.label) {
                 (true, Some(faint), _) => text.with_color(faint),
+                (true, None, _) => text.with_color(shared::muted()),
                 (false, _, Some(label)) => text.with_color(label),
                 _ => text,
             }
@@ -682,9 +651,6 @@ pub fn group(props: GroupProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     if let Some(ctx) = &list {
         ctx.claim_unreachable();
     }
-    if let Some(bare) = declared_placeholder(&list) {
-        return bare;
-    }
     let mut supplied = children.build()?;
     if supplied.is_empty() {
         supplied.push(box_item(Text::declaring(
@@ -710,15 +676,6 @@ pub fn group(props: GroupProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(heading))
 }
 
-/// What a piece returns during [`ListContext::declare`]: a childless node and nothing else — no text shaped, no styles resolved, no focus or hit region registered. `None` when this is a real build.
-pub(crate) fn declared_placeholder(
-    list: &Option<ListContext>,
-) -> Option<Result<Box<dyn LayoutItem>, LayoutError>> {
-    list.as_ref()
-        .is_some_and(ListContext::is_declaring)
-        .then(|| Ok(box_item(Container::new(LayoutStyle::new(), vec![])?)))
-}
-
 fn row_layout(size: ControlSize, look: RowLook) -> LayoutStyle {
     LayoutStyle::row()
         .align_items(AlignItems::CENTER)
@@ -738,7 +695,7 @@ impl ListContext {
         let reach = move || {
             highlighted.set_if_changed(Some(index));
         };
-        match self.0.selected {
+        match self.0.selected.clone() {
             Some(selected) => row
                 .presented(Role::Option, reach)
                 .toggled(move || selected.get() == Some(index)),

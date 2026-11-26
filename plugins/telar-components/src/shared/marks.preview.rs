@@ -6,11 +6,11 @@ use telar::{
 };
 
 use super::sample;
-use crate::layout::list::list::{ItemProps, item};
 use crate::shared::{gap_lg, gap_md, radius_surface};
 use crate::{
-    AccordionProps, CheckboxProps, GlyphProps, LinkProps, Mark, MarkTokens, SelectProps, TagProps,
-    TextInputProps, accordion, checkbox, glyph, link, select, tag, text_input,
+    AccordionProps, CheckboxProps, GlyphProps, LinkProps, Mark, MarkTokens, SelectOption,
+    SelectProps, TagProps, TextInputProps, accordion, checkbox, glyph, link, select, tag,
+    text_input,
 };
 
 #[derive(Clone, telar::ThemeTokens)]
@@ -57,13 +57,11 @@ fn icon_marks() -> EditorTheme {
     }
 }
 
-fn formats() -> Children {
-    Children::new(|| {
-        ["PNG", "SVG", "PDF"]
-            .into_iter()
-            .map(|format| item(ItemProps::props().label(format).build()))
-            .collect()
-    })
+fn formats() -> Vec<SelectOption<&'static str>> {
+    ["PNG", "SVG", "PDF"]
+        .into_iter()
+        .map(|format| SelectOption::new(format, format))
+        .collect()
 }
 
 fn row(children: Vec<Box<dyn LayoutItem>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -103,8 +101,8 @@ fn editor_panel() -> Result<Box<dyn LayoutItem>, LayoutError> {
     ])?;
     let export = select(
         SelectProps::props()
-            .selected(signal(Some(0usize)))
-            .children(formats())
+            .value(signal(Some("PNG")))
+            .options(formats())
             .build(),
     )?;
     let fill = accordion(

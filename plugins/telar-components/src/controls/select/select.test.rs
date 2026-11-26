@@ -1,232 +1,321 @@
+use std::cell::RefCell;
 use std::rc::Rc;
 
-use telar::testing::{press, release, route};
+use telar::focus::{Exposed, Role};
+use telar::testing::{Scoped, center, key_with, named, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, compute_layout, dispatch_overlays, relayout_if_dirty, signal,
+    AvailableSpace, ComponentList, Container, Key, LayoutStyle, ModifiersState, NamedKey, Toggle,
+    compute_layout, relayout_if_dirty, track_layout,
 };
 
 use super::*;
+use crate::test_support::{drawn, fresh_layout_runtime};
+use telar::ShapeStyle;
 
-/// Three choices as `item` rows, which is how a select is written now.
-fn sizes() -> Children {
-    Children::new(|| {
-        let mut items = Vec::new();
-        for label in ["Small", "Medium", "Large"] {
-            items.push(crate::layout::list::list::item(
-                crate::layout::list::list::ItemProps::props()
-                    .label(Reactive::of(move || label.to_string()))
-                    .build(),
-            )?);
-        }
-        Ok(items)
-    })
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Size {
+    Small,
+    Medium,
+    Large,
 }
 
-#[test]
-fn builds_and_lays_out() {
-    crate::test_support::fresh_layout_runtime();
-    let picked = signal(Some(1usize));
-    let item = select(
-        SelectProps::props()
-            .selected(picked)
-            .children(sizes())
-            .build(),
-    )
-    .unwrap();
-    let root_node = item.layout_node();
-    let root_rect = track_layout(root_node).unwrap();
-    compute_layout(
-        root_node,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    assert!(
-        root_rect.get().height >= crate::shared::control_height(telar::ControlSize::Regular) - 0.5,
-        "closed select is at least the trigger tall: {:?}",
-        root_rect.get()
-    );
-    let tree = ComponentList::new(item);
-    let _ = tree.commands();
+fn sizes() -> Vec<SelectOption<Size>> {
+    vec![
+        SelectOption::new(Size::Small, "Small"),
+        SelectOption::new(Size::Medium, "Medium"),
+        SelectOption::new(Size::Large, "Large"),
+    ]
 }
 
-#[test]
-fn selecting_an_option_sets_the_signal_and_closes() {
-    use std::cell::Cell;
-    use std::rc::Rc;
-
-    crate::test_support::fresh_layout_runtime();
-    let picked = signal(Some(0usize));
-    let seen: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
-    let sink = seen.clone();
-    let item = select(
-        SelectProps::props()
-            .selected(picked)
-            .on_select(move |i| sink.set(Some(i)))
-            .children(sizes())
-            .build(),
-    )
-    .unwrap();
-    // The widget's own root is the parent-less layout host laid out at the origin, so the trigger sits at (0,0) and the panel anchors directly below it.
-    let root_node = item.layout_node();
-    compute_layout(
-        root_node,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    let mut tree = ComponentList::new(item);
-    let _ = tree.commands();
-
-    let tx = (panel_width() / 2.0) as f64;
-    let ty = (crate::shared::control_height(telar::ControlSize::Regular) / 2.0) as f64;
-    route(&mut tree, &press(tx, ty));
-    route(&mut tree, &release(tx, ty));
-    relayout_if_dirty();
-
-    let ox = panel_width() / 2.0;
-    let oy = (crate::shared::control_height(telar::ControlSize::Regular)
-        + crate::shared::popup_offset(telar::ControlSize::Regular)
-        + panel_pad(telar::ControlSize::Regular)
-        + 2.0 * row_height(telar::ControlSize::Regular)
-        + row_height(telar::ControlSize::Regular) / 2.0) as f64;
-    route(&mut tree, &press(ox as f64, oy));
-    route(&mut tree, &release(ox as f64, oy));
-
-    assert_eq!(
-        picked.get(),
-        Some(2),
-        "picking the third option sets the signal to 2"
-    );
-    assert_eq!(seen.get(), Some(2), "on_select fires with the picked index");
-    assert!(
-        !dispatch_overlays(&press(ox as f64, oy)),
-        "the panel closes after a selection"
-    );
-}
-
-/// The constraint that kept a select on a flat `options` prop, met head on: the trigger says the chosen row's own label *before the panel has ever been opened*, which is the only moment where there are no rows to read it from. The declaring walk is what supplies it.
-#[test]
-fn the_trigger_names_the_chosen_row_before_the_panel_has_ever_opened() {
-    crate::test_support::fresh_layout_runtime();
-    let picked = signal(Some(1usize));
-    let item = select(
-        SelectProps::props()
-            .selected(picked)
-            .children(sizes())
-            .build(),
-    )
-    .unwrap();
-    compute_layout(
-        item.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    let tree = ComponentList::new(item);
-
-    assert!(
-        drawn_text(&tree).iter().any(|t| t == "Medium"),
-        "the trigger reads the label off row 1 without the panel existing: {:?}",
-        drawn_text(&tree)
-    );
-}
-
-/// And what the flat prop could never say. A row is an ordinary component with ordinary props, so one of them can be disabled — and a disabled row is not a place the keyboard stops or a tap commits.
-#[test]
-fn a_choice_can_be_disabled_which_a_list_of_strings_could_not_say() {
-    use std::cell::Cell;
-    use std::rc::Rc;
-
-    crate::test_support::fresh_layout_runtime();
-    let picked = signal(Some(0usize));
-    let seen: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
-    let sink = seen.clone();
-    let rows = Children::new(|| {
-        let mut items = Vec::new();
-        for (label, disabled) in [("Small", false), ("Medium", true), ("Large", false)] {
-            items.push(crate::layout::list::list::item(
-                crate::layout::list::list::ItemProps::props()
-                    .label(Reactive::of(move || label.to_string()))
-                    .disabled(Reactive::of(move || disabled))
-                    .build(),
-            )?);
-        }
-        Ok(items)
-    });
-    let item = select(
-        SelectProps::props()
-            .selected(picked)
-            .on_select(move |i| sink.set(Some(i)))
-            .children(rows)
-            .build(),
-    )
-    .unwrap();
-    compute_layout(
-        item.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    let mut tree = ComponentList::new(item);
-    let _ = tree.commands();
-
-    let tx = (panel_width() / 2.0) as f64;
-    route(
-        &mut tree,
-        &press(
-            tx,
-            (crate::shared::control_height(telar::ControlSize::Regular) / 2.0) as f64,
-        ),
-    );
-    route(
-        &mut tree,
-        &release(
-            tx,
-            (crate::shared::control_height(telar::ControlSize::Regular) / 2.0) as f64,
-        ),
-    );
-    relayout_if_dirty();
-
-    let oy = (crate::shared::control_height(telar::ControlSize::Regular)
-        + crate::shared::popup_offset(telar::ControlSize::Regular)
-        + panel_pad(telar::ControlSize::Regular)
-        + row_height(telar::ControlSize::Regular)
-        + row_height(telar::ControlSize::Regular) / 2.0) as f64;
-    route(&mut tree, &press(tx, oy));
-    route(&mut tree, &release(tx, oy));
-
-    assert_eq!(seen.get(), None, "a disabled choice commits nothing");
-    assert_eq!(picked.get(), Some(0), "and leaves the bound signal alone");
-}
-
-/// Every string the tree draws, for asserting on what a trigger says.
-fn drawn_text(tree: &ComponentList) -> Vec<String> {
-    tree.commands()
-        .iter()
-        .filter_map(|c| match c {
-            telar::DrawCommand::Text { text, .. } => Some(text.to_string()),
-            _ => None,
-        })
+/// Choices of very different lengths, so a select sized from what it shows would change width with the pick.
+fn uneven() -> Vec<SelectOption<usize>> {
+    ["S", "Medium", "An extraordinarily long choice"]
+        .into_iter()
+        .enumerate()
+        .map(|(at, label)| SelectOption::new(at, label))
         .collect()
 }
 
-/// Choices of very different lengths, so a trigger sized from what it shows would change width with the pick.
-fn uneven() -> Children {
-    Children::new(|| {
-        let mut items = Vec::new();
-        for label in ["S", "Medium", "An extraordinarily long choice"] {
-            items.push(crate::layout::list::list::item(
-                crate::layout::list::list::ItemProps::props()
-                    .label(Reactive::of(move || label.to_string()))
-                    .build(),
-            )?);
-        }
-        Ok(items)
-    })
+fn regular_width() -> f32 {
+    SelectTokens::default().width(ControlSize::Regular)
 }
 
-/// The rects drawn, in draw order: the trigger's comes first.
+fn settle(tree: &ComponentList) {
+    for _ in 0..3 {
+        relayout_if_dirty();
+        let _ = tree.commands();
+    }
+}
+
+/// `select` built from `props` with a box under it to Tab to, laid out at the top of a 400 by 300 window.
+fn mounted<T: Clone + PartialEq + 'static>(props: SelectProps<T>) -> Scoped<ComponentList> {
+    fresh_layout_runtime();
+    let tree = telar::testing::scoped(|| {
+        let field = select(props).unwrap();
+        let after = crate::button(crate::ButtonProps::props().label("After").build()).unwrap();
+        let root = Container::new(LayoutStyle::new().flex_column(), vec![field, after]).unwrap();
+        compute_layout(
+            root.layout_node(),
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(300.0),
+        )
+        .unwrap();
+        ComponentList::new(root)
+    });
+    settle(&tree);
+    tree
+}
+
+fn exposed(role: Role) -> Exposed {
+    telar::focus::exposed()
+        .into_iter()
+        .find(|exposed| exposed.role == role)
+        .unwrap_or_else(|| panic!("a {role:?} is exposed"))
+}
+
+fn combobox() -> Exposed {
+    exposed(Role::ComboBox)
+}
+
+fn is_open() -> bool {
+    telar::focus::controls_state(combobox().id).is_some()
+}
+
+fn said() -> Option<String> {
+    combobox()
+        .value
+        .and_then(|value| value.text().map(str::to_string))
+}
+
+fn tap(tree: &mut ComponentList, rect: telar::Rect) {
+    let (x, y) = center(rect);
+    route(tree, &press(x, y));
+    route(tree, &release(x, y));
+    settle(tree);
+}
+
+fn key(tree: &mut ComponentList, key: NamedKey) {
+    route(tree, &named(key));
+    settle(tree);
+}
+
+fn alt(tree: &mut ComponentList, key: NamedKey) {
+    let modifiers = ModifiersState {
+        is_alt: true,
+        ..ModifiersState::default()
+    };
+    route(tree, &key_with(Key::Named(key), modifiers));
+    settle(tree);
+}
+
+/// The row the cursor is on in the open list, by its place among the options.
+fn cursor() -> Option<usize> {
+    let at = telar::focus::active_descendant_state(combobox().id)?;
+    telar::focus::exposed()
+        .into_iter()
+        .filter(|exposed| exposed.role == Role::Option)
+        .position(|exposed| exposed.id == at)
+}
+
+#[test]
+fn a_select_is_a_control_tall_and_its_regular_width() {
+    let _tree = mounted(SelectProps::props().options(sizes()).build());
+    let frame = drawn(Role::ComboBox)[0];
+    assert!(frame.height >= crate::shared::control_height(ControlSize::Regular) - 0.5);
+    assert!(frame.width <= regular_width());
+}
+
+#[test]
+fn picking_a_choice_keeps_its_value_says_it_and_closes() {
+    let value = signal(Some(Size::Small));
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&seen);
+    let mut tree = mounted(
+        SelectProps::props()
+            .value(value)
+            .options(sizes())
+            .on_select(move |size| sink.borrow_mut().push(size))
+            .build(),
+    );
+    assert_eq!(said().as_deref(), Some("Small"));
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    assert!(is_open());
+    tap(&mut tree, drawn(Role::Option)[2]);
+    assert_eq!(value.get(), Some(Size::Large));
+    assert_eq!(*seen.borrow(), [Size::Large]);
+    assert_eq!(said().as_deref(), Some("Large"));
+    assert!(!is_open());
+}
+
+#[test]
+fn nothing_chosen_shows_the_placeholder_and_says_no_value() {
+    let value = signal(None::<Size>);
+    let mut tree = mounted(SelectProps::props().value(value).options(sizes()).build());
+    assert!(telar::testing::find_text(&tree, "Select"));
+    assert_eq!(combobox().value, None);
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    tap(&mut tree, drawn(Role::Option)[0]);
+    assert_eq!(value.get(), Some(Size::Small));
+    assert!(telar::testing::find_text(&tree, "Small"));
+}
+
+#[test]
+fn a_value_no_choice_holds_shows_the_placeholder() {
+    let _tree = mounted(
+        SelectProps::props()
+            .value(signal(Some(7)))
+            .options(uneven())
+            .placeholder("Pick one")
+            .build(),
+    );
+    assert!(telar::testing::find_text(&_tree, "Pick one"));
+    assert_eq!(combobox().value, None);
+}
+
+#[test]
+fn a_disabled_choice_is_passed_over_and_commits_nothing() {
+    let value = signal(Some(Size::Small));
+    let options = vec![
+        SelectOption::new(Size::Small, "Small"),
+        SelectOption::new(Size::Medium, "Medium").disabled(true),
+        SelectOption::new(Size::Large, "Large"),
+    ];
+    let mut tree = mounted(SelectProps::props().value(value).options(options).build());
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    tap(&mut tree, drawn(Role::Option)[1]);
+    assert_eq!(value.get(), Some(Size::Small), "a tap commits nothing");
+    telar::focus::request(combobox().id);
+    key(&mut tree, NamedKey::ArrowDown);
+    assert_eq!(cursor(), Some(2), "the keyboard passes over it");
+}
+
+/// A group's heading takes a row of the list without being a choice, so the rows after it keep the values written beside them.
+#[test]
+fn a_group_heading_is_no_choice_and_moves_none_of_the_values() {
+    let value = signal(None::<Size>);
+    let options = vec![
+        SelectOption::new(Size::Small, "Small"),
+        SelectOption::new(Size::Medium, "Medium").group("Bigger"),
+        SelectOption::new(Size::Large, "Large"),
+    ];
+    let mut tree = mounted(SelectProps::props().value(value).options(options).build());
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    assert!(telar::testing::find_text(&tree, "Bigger"));
+    assert_eq!(drawn(Role::Option).len(), 3, "the heading is no option");
+    tap(&mut tree, drawn(Role::Option)[2]);
+    assert_eq!(value.get(), Some(Size::Large));
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    let chosen: Vec<Option<Toggle>> = telar::focus::exposed()
+        .into_iter()
+        .filter(|exposed| exposed.role == Role::Option)
+        .map(|exposed| exposed.toggled)
+        .collect();
+    assert_eq!(
+        chosen,
+        [Some(Toggle::Off), Some(Toggle::Off), Some(Toggle::On)]
+    );
+}
+
+/// Shut, the arrows, Enter and Space open the list on the choice held, Home and End on the first and last, and a character on the first choice it starts.
+#[test]
+fn the_keys_of_a_shut_select_open_it_where_they_say() {
+    let mut tree = mounted(
+        SelectProps::props()
+            .value(signal(Some(Size::Medium)))
+            .options(sizes())
+            .build(),
+    );
+    telar::focus::focus_next();
+    for (opening, lands) in [
+        (NamedKey::ArrowDown, Some(1)),
+        (NamedKey::ArrowUp, Some(1)),
+        (NamedKey::Enter, Some(1)),
+        (NamedKey::Space, Some(1)),
+        (NamedKey::Home, Some(0)),
+        (NamedKey::End, Some(2)),
+    ] {
+        key(&mut tree, opening.clone());
+        assert!(is_open(), "{opening:?} opens it");
+        assert_eq!(cursor(), lands, "{opening:?}");
+        key(&mut tree, NamedKey::Escape);
+        assert!(!is_open());
+    }
+    route(
+        &mut tree,
+        &key_with(Key::Char('l'), ModifiersState::default()),
+    );
+    settle(&tree);
+    assert!(is_open());
+    assert_eq!(cursor(), Some(2), "a character lands on what it starts");
+}
+
+/// Open, the arrows move the cursor and choose nothing; Escape shuts it leaving the value; Enter and Alt+Up choose.
+#[test]
+fn the_keys_of_an_open_select_move_the_cursor_and_choose_only_when_told() {
+    let value = signal(Some(Size::Small));
+    let mut tree = mounted(SelectProps::props().value(value).options(sizes()).build());
+    telar::focus::focus_next();
+    key(&mut tree, NamedKey::ArrowDown);
+    key(&mut tree, NamedKey::ArrowDown);
+    assert_eq!(cursor(), Some(1));
+    assert_eq!(value.get(), Some(Size::Small), "moving chooses nothing");
+    key(&mut tree, NamedKey::Escape);
+    assert_eq!(value.get(), Some(Size::Small), "Escape leaves it");
+
+    key(&mut tree, NamedKey::ArrowDown);
+    key(&mut tree, NamedKey::End);
+    alt(&mut tree, NamedKey::ArrowUp);
+    assert_eq!(value.get(), Some(Size::Large), "Alt+Up chooses");
+    assert!(!is_open());
+}
+
+/// Tab on an open select chooses the row under the cursor and takes the keyboard on, as a field keeps what was typed when it is left.
+#[test]
+fn tab_chooses_the_row_under_the_cursor_and_moves_on() {
+    let value = signal(Some(Size::Small));
+    let mut tree = mounted(SelectProps::props().value(value).options(sizes()).build());
+    telar::focus::focus_next();
+    let select = combobox().id;
+    key(&mut tree, NamedKey::ArrowDown);
+    key(&mut tree, NamedKey::ArrowDown);
+    key(&mut tree, NamedKey::Tab);
+    assert_eq!(value.get(), Some(Size::Medium));
+    assert!(!is_open());
+    assert_ne!(
+        telar::focus::current(),
+        Some(select),
+        "the keyboard moved on"
+    );
+    assert!(telar::focus::current().is_some());
+}
+
+/// A tap anywhere on the frame opens the list, the caret beside the choice and the padding included.
+#[test]
+fn a_tap_on_the_frame_outside_the_choice_opens_the_list() {
+    let mut tree = mounted(SelectProps::props().options(sizes()).build());
+    let frame = drawn(Role::ComboBox)[0];
+    let rects = drawn_rects(&tree);
+    let outer = rects
+        .iter()
+        .find(|rect| rect.width > frame.width && rect.contains(frame.x + 1.0, frame.y + 1.0))
+        .copied()
+        .expect("a frame is drawn round the choice");
+    let (x, y) = (outer.x + outer.width - 4.0, outer.y + outer.height / 2.0);
+    route(&mut tree, &press(x as f64, y as f64));
+    route(&mut tree, &release(x as f64, y as f64));
+    settle(&tree);
+    assert!(is_open());
+}
+
+#[test]
+fn a_disabled_select_says_so_and_does_not_open() {
+    let mut tree = mounted(SelectProps::props().options(sizes()).disabled(true).build());
+    assert!(!combobox().enabled);
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    assert!(!is_open());
+}
+
+/// The rects drawn, in draw order.
 fn drawn_rects(tree: &ComponentList) -> Vec<telar::Rect> {
     tree.commands()
         .iter()
@@ -240,29 +329,28 @@ fn drawn_rects(tree: &ComponentList) -> Vec<telar::Rect> {
 /// `item` as a call placing it with `place` leaves it.
 fn placed(
     item: Box<dyn LayoutItem>,
-    place: impl Fn(telar::LayoutStyle) -> telar::LayoutStyle + 'static,
+    place: impl Fn(LayoutStyle) -> LayoutStyle + 'static,
 ) -> Box<dyn LayoutItem> {
     telar::place_item(item.layout_node(), place);
     item
 }
 
-/// A select in a row narrower than its width narrows to the row, and stays the row's width whatever it shows. Sized from its label, it widened past the row as soon as a longer choice was picked from the panel.
+/// A select in a row narrower than its width narrows to the row, and stays the row's width whatever it shows.
 #[test]
 fn a_select_narrowed_by_its_row_keeps_the_row_s_width_after_a_longer_pick() {
-    use telar::LayoutStyle;
-    crate::test_support::fresh_layout_runtime();
-    assert!(panel_width() > 136.0);
-    let picked = signal(Some(0usize));
-    let item = select(
-        SelectProps::props()
-            .selected(picked)
-            .children(uneven())
-            .build(),
+    fresh_layout_runtime();
+    assert!(regular_width() > 136.0);
+    let value = signal(Some(0usize));
+    let item = select(SelectProps::props().value(value).options(uneven()).build()).unwrap();
+    let field_rect = track_layout(item.layout_node()).unwrap();
+    let row = telar::new_container(
+        LayoutStyle::new()
+            .flex_row()
+            .align_items(telar::AlignItems::START)
+            .width(136.0),
+        &[item.layout_node()],
     )
     .unwrap();
-    let field = item.layout_node();
-    let field_rect = track_layout(field).unwrap();
-    let row = telar::new_container(LayoutStyle::new().flex_row().width(136.0), &[field]).unwrap();
     let mut tree = ComponentList::new(item);
     compute_layout(
         row,
@@ -270,56 +358,32 @@ fn a_select_narrowed_by_its_row_keeps_the_row_s_width_after_a_longer_pick() {
         AvailableSpace::Definite(400.0),
     )
     .unwrap();
-    let _ = tree.commands();
+    settle(&tree);
     assert_eq!(field_rect.get().width, 136.0, "before the pick");
 
-    let ty = (crate::shared::control_height(telar::ControlSize::Regular) / 2.0) as f64;
-    route(&mut tree, &press(20.0, ty));
-    route(&mut tree, &release(20.0, ty));
-    relayout_if_dirty();
-    let oy = (crate::shared::control_height(telar::ControlSize::Regular)
-        + crate::shared::popup_offset(telar::ControlSize::Regular)
-        + panel_pad(telar::ControlSize::Regular)
-        + 2.0 * row_height(telar::ControlSize::Regular)
-        + row_height(telar::ControlSize::Regular) / 2.0) as f64;
-    route(&mut tree, &press(20.0, oy));
-    route(&mut tree, &release(20.0, oy));
-    relayout_if_dirty();
-
-    assert_eq!(picked.get(), Some(2), "the long choice was picked");
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    tap(&mut tree, drawn(Role::Option)[2]);
+    assert_eq!(value.get(), Some(2), "the long choice was picked");
     assert_eq!(field_rect.get().width, 136.0, "after the pick");
-    assert_eq!(
-        drawn_rects(&tree)[0].width,
-        136.0,
-        "the trigger is the row's width"
-    );
 }
 
 /// What a select placed to grow shows plays no part in its share of the row, so two of them split it evenly.
 #[test]
 fn selects_placed_to_grow_share_a_row_evenly_whatever_they_show() {
-    use telar::LayoutStyle;
-    crate::test_support::fresh_layout_runtime();
-    let short = placed(
-        select(
-            SelectProps::props()
-                .selected(signal(Some(0usize)))
-                .children(uneven())
-                .build(),
+    fresh_layout_runtime();
+    let grown = |held: usize| {
+        placed(
+            select(
+                SelectProps::props()
+                    .value(signal(Some(held)))
+                    .options(uneven())
+                    .build(),
+            )
+            .unwrap(),
+            |style| style.flex_grow(1.0),
         )
-        .unwrap(),
-        |style| style.flex_grow(1.0),
-    );
-    let long = placed(
-        select(
-            SelectProps::props()
-                .selected(signal(Some(2usize)))
-                .children(uneven())
-                .build(),
-        )
-        .unwrap(),
-        |style| style.flex_grow(1.0),
-    );
+    };
+    let (short, long) = (grown(0), grown(2));
     let (short_rect, long_rect) = (
         track_layout(short.layout_node()).unwrap(),
         track_layout(long.layout_node()).unwrap(),
@@ -341,18 +405,18 @@ fn selects_placed_to_grow_share_a_row_evenly_whatever_they_show() {
     assert_eq!(long_rect.get().width, 200.0);
 }
 
-/// A call placing a select wider than its width widens the trigger with it, and a row taller than the trigger stretches the select's box, not the trigger: growing the trigger to fill the row's width grew it down the column it sits in.
+/// A call placing a select wider than its width widens its frame with it.
 #[test]
-fn a_select_placed_across_a_taller_row_widens_its_trigger_and_keeps_its_height() {
-    use telar::LayoutStyle;
-    crate::test_support::fresh_layout_runtime();
-    assert!(panel_width() < 300.0);
+fn a_select_placed_across_a_row_widens_its_frame() {
+    fresh_layout_runtime();
+    assert!(regular_width() < 300.0);
     let item = placed(
-        select(SelectProps::props().children(sizes()).build()).unwrap(),
+        select(SelectProps::props().options(sizes()).build()).unwrap(),
         |style| style.width(telar::SizeDimension::Percent(1.0)),
     );
+    let field_rect = track_layout(item.layout_node()).unwrap();
     let row = telar::new_container(
-        LayoutStyle::new().flex_row().width(300.0).height(120.0),
+        LayoutStyle::new().flex_row().width(300.0),
         &[item.layout_node()],
     )
     .unwrap();
@@ -363,26 +427,19 @@ fn a_select_placed_across_a_taller_row_widens_its_trigger_and_keeps_its_height()
         AvailableSpace::Definite(120.0),
     )
     .unwrap();
+    settle(&tree);
 
-    let trigger = drawn_rects(&tree)[0];
-    assert_eq!(
-        (trigger.width, trigger.height),
-        (
-            300.0,
-            crate::shared::control_height(telar::ControlSize::Regular)
-        )
-    );
+    assert_eq!(field_rect.get().width, 300.0);
 }
 
 /// A row that sizes to its content has no width to offer, so there a select takes the width its tokens name, whatever it shows.
 #[test]
 fn a_select_in_a_content_sized_row_takes_its_width_whatever_it_shows() {
-    use telar::LayoutStyle;
-    crate::test_support::fresh_layout_runtime();
+    fresh_layout_runtime();
     let item = select(
         SelectProps::props()
-            .selected(signal(Some(2usize)))
-            .children(uneven())
+            .value(signal(Some(2usize)))
+            .options(uneven())
             .build(),
     )
     .unwrap();
@@ -404,90 +461,46 @@ fn a_select_in_a_content_sized_row_takes_its_width_whatever_it_shows() {
     )
     .unwrap();
 
-    assert_eq!(field_rect.get().width, panel_width());
+    assert_eq!(field_rect.get().width, regular_width());
 }
 
-fn many(count: u32) -> Children {
-    Children::new(move || {
-        let mut items = Vec::new();
-        for n in 0..count {
-            items.push(crate::layout::list::list::item(
-                crate::layout::list::list::ItemProps::props()
-                    .label(Reactive::of(move || format!("Row {n}")))
-                    .build(),
-            )?);
-        }
-        Ok(items)
-    })
-}
-
-/// A 25-row panel is 800px; in a 300px window it has to be cut to the room and scroll, with the keyboard cursor kept on screen.
+/// A list longer than the window is cut to the room it has and scrolls, with the keyboard's cursor kept in view.
 #[test]
-fn a_tall_panel_is_capped_to_the_window_and_follows_the_keyboard() {
-    crate::test_support::fresh_layout_runtime();
-    let picked = signal(Some(0usize));
-    let item = select(
-        SelectProps::props()
-            .selected(picked)
-            .children(many(25))
-            .build(),
-    )
-    .unwrap();
-    compute_layout(
-        item.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(300.0),
-    )
-    .unwrap();
-    let mut tree = ComponentList::new(item);
-    let _ = tree.commands();
-
-    let settle = |tree: &ComponentList| {
-        for _ in 0..3 {
-            relayout_if_dirty();
-            let _ = tree.commands();
-        }
-    };
-    let down = telar::testing::named(telar::NamedKey::ArrowDown);
-
+fn a_tall_list_is_capped_to_the_window_and_follows_the_keyboard() {
+    let value = signal(Some(0u32));
+    let options = (0..25)
+        .map(|n| SelectOption::new(n, format!("Row {n}")))
+        .collect();
+    let mut tree = mounted(SelectProps::props().value(value).options(options).build());
     telar::focus::focus_next();
-    route(&mut tree, &down);
-    settle(&tree);
+    key(&mut tree, NamedKey::ArrowDown);
 
-    let panel = crate::test_support::drawn(telar::focus::Role::ListBox)[0];
+    let list = drawn(Role::ListBox)[0];
     assert!(
-        panel.y + panel.height + panel_pad(telar::ControlSize::Regular) <= 300.0,
-        "the panel stays inside the window: {panel:?}"
+        list.y + list.height <= 300.0,
+        "the list stays inside the window: {list:?}"
     );
-    assert!(panel.height < 800.0, "and is cut to the room: {panel:?}");
-
-    for _ in 0..24 {
-        route(&mut tree, &down);
-    }
-    settle(&tree);
-
-    let tx = (panel.x + panel.width / 2.0) as f64;
-    let last_visible =
-        (panel.y + panel.height - row_height(telar::ControlSize::Regular) / 2.0) as f64;
-    route(&mut tree, &press(tx, last_visible));
-    route(&mut tree, &release(tx, last_visible));
-    assert_eq!(
-        picked.get(),
-        Some(24),
-        "the cursor on the last row scrolled it to the bottom of the panel"
+    key(&mut tree, NamedKey::End);
+    let rows = drawn(Role::Option);
+    let last = *rows.last().expect("rows are drawn");
+    assert!(
+        last.y + last.height <= list.y + list.height + 0.5,
+        "the last row was scrolled into view: {last:?} in {list:?}"
     );
+    key(&mut tree, NamedKey::Enter);
+    assert_eq!(value.get(), Some(24));
 }
 
 #[derive(Clone)]
 struct Themed {
-    selects: Option<SelectTokens>,
+    inputs: Option<crate::TextInputTokens>,
     lists: Option<crate::ListTokens>,
 }
 
 impl telar::ThemeTokens for Themed {
     fn register_extensions(&self, extensions: &mut telar::ThemeExtensions) {
-        if let Some(selects) = self.selects {
-            extensions.insert(selects);
+        if let Some(inputs) = self.inputs.clone() {
+            extensions.insert(inputs);
         }
         if let Some(lists) = self.lists {
             extensions.insert(lists);
@@ -495,12 +508,64 @@ impl telar::ThemeTokens for Themed {
     }
 }
 
-/// A select laid out at the origin of a 400px square, opened when `open` says so.
-fn mounted(props: SelectProps, open: bool) -> ComponentList {
-    let item = select(SelectProps {
-        children: sizes(),
-        ..props
-    })
+/// A select's frame is a text input's: shaped by the text input tokens, and amended by its caller.
+#[test]
+fn the_frame_is_a_text_input_s_and_amended_by_its_caller() {
+    use telar::{BorderRadius, Paint};
+
+    fresh_layout_runtime();
+    telar::set_theme(Themed {
+        inputs: Some(crate::TextInputTokens {
+            radius: Some(3.0),
+            border_width: Some(2.5),
+            ..crate::TextInputTokens::default()
+        }),
+        lists: None,
+    });
+    let red = Color::rgba(1.0, 0.0, 0.0, 1.0);
+    let item = select(
+        SelectProps::props()
+            .options(sizes())
+            .style(Rc::new(move |s: telar::RectStyle| s.with_fill(red)))
+            .build(),
+    )
+    .unwrap();
+    compute_layout(
+        item.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(400.0),
+    )
+    .unwrap();
+    let tree = ComponentList::new(item);
+    let frame = crate::test_support::first_painted(&tree);
+    assert_eq!(frame.radius, BorderRadius::all(3.0));
+    assert_eq!(frame.border.map(|border| border.widths), Some([2.5; 4]));
+    assert_eq!(
+        frame.fill,
+        Some(Paint::Solid(red)),
+        "the caller's fill wins"
+    );
+}
+
+/// Every list's rows stand at one height, which the theme's list tokens move for all of them, and the chosen one wears the theme's selection wash.
+#[test]
+fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_selection_wash() {
+    use telar::Paint;
+
+    fresh_layout_runtime();
+    telar::set_theme(Themed {
+        inputs: None,
+        lists: Some(crate::ListTokens {
+            row_height: Some(40.0),
+            ..crate::ListTokens::default()
+        }),
+    });
+    let item = select(
+        SelectProps::props()
+            .value(signal(Some(Size::Medium)))
+            .options(sizes())
+            .build(),
+    )
     .unwrap();
     compute_layout(
         item.layout_node(),
@@ -509,80 +574,9 @@ fn mounted(props: SelectProps, open: bool) -> ComponentList {
     )
     .unwrap();
     let mut tree = ComponentList::new(item);
-    let _ = tree.commands();
-    if open {
-        let (x, y) =
-            telar::testing::center(crate::test_support::drawn(telar::focus::Role::ComboBox)[0]);
-        route(&mut tree, &press(x, y));
-        route(&mut tree, &release(x, y));
-        relayout_if_dirty();
-        let _ = tree.commands();
-    }
-    tree
-}
-
-/// The paint of the first box drawn over exactly `rect`.
-fn painted(tree: &ComponentList, rect: telar::Rect) -> telar::RectStyle {
-    tree.commands()
-        .iter()
-        .find_map(|c| match c {
-            telar::DrawCommand::Rect { rect: at, style } if *at == rect => Some(**style),
-            _ => None,
-        })
-        .unwrap_or_else(|| panic!("a box is painted over {rect:?}"))
-}
-
-#[test]
-fn the_trigger_is_shaped_by_the_select_tokens_and_amended_by_its_caller() {
-    use telar::{BorderRadius, Paint, ShapeStyle};
-
-    crate::test_support::fresh_layout_runtime();
-    telar::set_theme(Themed {
-        selects: Some(SelectTokens {
-            radius: Some(3.0),
-            border_width: Some(2.5),
-            ..SelectTokens::default()
-        }),
-        lists: None,
-    });
-    let red = Color::rgba(1.0, 0.0, 0.0, 1.0);
-    let tree = mounted(
-        SelectProps::props()
-            .style(Rc::new(move |s: telar::RectStyle| s.with_fill(red)))
-            .build(),
-        false,
-    );
-    let trigger = painted(
-        &tree,
-        crate::test_support::drawn(telar::focus::Role::ComboBox)[0],
-    );
-    assert_eq!(trigger.radius, BorderRadius::all(3.0));
-    assert_eq!(trigger.border.map(|border| border.widths), Some([2.5; 4]));
-    assert_eq!(
-        trigger.fill,
-        Some(Paint::Solid(red)),
-        "the caller's fill wins"
-    );
-}
-
-/// Every list's rows stand at one height, which the theme's list tokens move for all of them, and the chosen one wears the theme's selection wash rather than a strength of the select's own.
-#[test]
-fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_selection_wash() {
-    use telar::Paint;
-
-    crate::test_support::fresh_layout_runtime();
-    telar::set_theme(Themed {
-        selects: None,
-        lists: Some(crate::ListTokens {
-            row_height: Some(40.0),
-            ..crate::ListTokens::default()
-        }),
-    });
-    let tree = mounted(
-        SelectProps::props().selected(signal(Some(1usize))).build(),
-        true,
-    );
-    let options = crate::test_support::drawn(telar::focus::Role::Option);
+    settle(&tree);
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    let options = drawn(Role::Option);
     assert_eq!(options.len(), 3);
     assert!(options.iter().all(|row| row.height == 40.0), "{options:?}");
     let chosen = crate::test_support::drawn_at(&tree, options[1]);
@@ -597,39 +591,55 @@ fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_selection_wash() 
     );
 }
 
+/// The pointer resting on the end of a list too long for its panel scrolls it that way, a chevron there saying there is more, until it reaches the end; moving off stops it.
 #[test]
-fn nothing_chosen_shows_the_placeholder_and_choosing_sets_the_index() {
-    crate::test_support::fresh_layout_runtime();
-    let picked: RwSignal<Option<usize>> = signal(None);
-    let item = select(
+fn the_pointer_resting_on_the_end_of_a_long_list_scrolls_it() {
+    let options = (0..25)
+        .map(|n| SelectOption::new(n, format!("Row {n}")))
+        .collect();
+    let mut tree = mounted(
         SelectProps::props()
-            .selected(picked)
-            .children(sizes())
+            .value(signal(Some(0u32)))
+            .options(options)
             .build(),
-    )
-    .unwrap();
-    compute_layout(
-        item.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    let mut tree = ComponentList::new(item);
-    let _ = tree.commands();
-    assert!(telar::testing::find_text(&tree, "Select"));
-    assert_eq!(picked.get(), None);
+    );
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    let list = drawn(Role::ListBox)[0];
+    let first = drawn(Role::Option)[0];
+    let (x, bottom) = (list.x + list.width / 2.0, list.y + list.height - 2.0);
+    route(&mut tree, &telar::testing::moved(x, bottom));
+    for _ in 0..10 {
+        telar::advance_timer_clock(std::time::Duration::from_millis(20));
+        telar::fire_timers();
+    }
+    settle(&tree);
+    let scrolled = drawn(Role::Option)[0];
+    assert!(
+        scrolled.y < first.y,
+        "it scrolled down: {first:?} to {scrolled:?}"
+    );
 
-    let tx = (panel_width() / 2.0) as f64;
-    let ty = (crate::shared::control_height(telar::ControlSize::Regular) / 2.0) as f64;
-    route(&mut tree, &press(tx, ty));
-    route(&mut tree, &release(tx, ty));
-    relayout_if_dirty();
-    let oy = (crate::shared::control_height(telar::ControlSize::Regular)
-        + crate::shared::popup_offset(telar::ControlSize::Regular)
-        + panel_pad(telar::ControlSize::Regular)
-        + row_height(telar::ControlSize::Regular) / 2.0) as f64;
-    route(&mut tree, &press(tx, oy));
-    route(&mut tree, &release(tx, oy));
-    assert_eq!(picked.get(), Some(0));
-    assert!(telar::testing::find_text(&tree, "Small"));
+    route(
+        &mut tree,
+        &telar::testing::moved(x, list.y + list.height / 2.0),
+    );
+    let resting = drawn(Role::Option)[0];
+    for _ in 0..10 {
+        telar::advance_timer_clock(std::time::Duration::from_millis(20));
+        telar::fire_timers();
+    }
+    settle(&tree);
+    assert_eq!(drawn(Role::Option)[0], resting, "moving off stopped it");
+}
+
+/// A press away closes the list as the button goes down, as a menu's does, without waiting for the release.
+#[test]
+fn a_press_away_closes_the_list_as_it_goes_down() {
+    let mut tree = mounted(SelectProps::props().options(sizes()).build());
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    assert!(is_open());
+    route(&mut tree, &press(390.0, 290.0));
+    settle(&tree);
+    assert!(!is_open(), "shut before the release");
+    route(&mut tree, &release(390.0, 290.0));
 }

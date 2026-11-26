@@ -101,7 +101,7 @@ pub use controls::number_input::number_input::{
     Format, NumberButtons, NumberInputProps, NumberInputTokens, Parse, number_input,
 };
 pub use controls::radio_group::radio_group::{RadioGroupProps, RadioTokens, radio_group};
-pub use controls::select::select::{SelectProps, SelectTokens, select};
+pub use controls::select::select::{SelectOption, SelectProps, SelectTokens, select};
 pub use controls::slider::slider::{SliderProps, SliderTokens, slider};
 pub use controls::swatches::swatches::{SwatchesProps, SwatchesTokens, swatches};
 pub use controls::text_input::text_input::{

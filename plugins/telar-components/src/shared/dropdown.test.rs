@@ -4,25 +4,17 @@ use telar::{
 };
 
 use super::*;
-use crate::controls::select::select::{SelectProps, select};
+use crate::controls::select::select::{SelectOption, SelectProps, select};
 use crate::shared::{panel_pad, row_height};
 use crate::test_support::{drawn, fresh_layout_runtime};
 
 const WINDOW_WIDTH: f32 = 400.0;
 const WINDOW_HEIGHT: f32 = 300.0;
 
-fn rows(count: u32) -> Children {
-    Children::new(move || {
-        let mut items = Vec::new();
-        for n in 0..count {
-            items.push(crate::layout::list::list::item(
-                crate::layout::list::list::ItemProps::props()
-                    .label(Reactive::of(move || format!("Row {n}")))
-                    .build(),
-            )?);
-        }
-        Ok(items)
-    })
+fn rows(count: usize) -> Vec<SelectOption<usize>> {
+    (0..count)
+        .map(|n| SelectOption::new(n, format!("Row {n}")))
+        .collect()
 }
 
 fn settle(tree: &ComponentList) {
@@ -33,14 +25,14 @@ fn settle(tree: &ComponentList) {
 }
 
 /// A select of `count` rows whose trigger stands `top` px down the window, opened from the keyboard.
-fn opened(count: u32, top: f32) -> (Scoped<ComponentList>, RwSignal<Option<usize>>) {
+fn opened(count: usize, top: f32) -> (Scoped<ComponentList>, RwSignal<Option<usize>>) {
     fresh_layout_runtime();
     let picked = signal(Some(0usize));
     let mut tree = telar::testing::scoped(|| {
         let field = select(
             SelectProps::props()
-                .selected(picked)
-                .children(rows(count))
+                .value(picked)
+                .options(rows(count))
                 .build(),
         )
         .unwrap();
@@ -325,7 +317,7 @@ fn controls_of_every_kind_standing_in_a_row_are_drawn_at_one_height() {
         )
         .unwrap(),
         menu(MenuProps::props().label("File").fit(true).build()).unwrap(),
-        select(SelectProps::props().build()).unwrap(),
+        select(SelectProps::props().options(rows(1)).build()).unwrap(),
     ];
     let root = telar::Container::new(
         telar::LayoutStyle::new()
@@ -379,13 +371,8 @@ fn a_list_keeps_the_popup_offset_from_its_field_on_either_side() {
         }),
     });
     let picked = signal(Some(0usize));
-    let field = select(
-        SelectProps::props()
-            .selected(picked)
-            .children(rows(3))
-            .build(),
-    )
-    .unwrap();
+    let field = select(SelectProps::props().value(picked).options(rows(3)).build()).unwrap();
+    let field = Container::new(LayoutStyle::new().flex_column(), vec![field]).unwrap();
     compute_layout(
         field.layout_node(),
         AvailableSpace::Definite(WINDOW_WIDTH),

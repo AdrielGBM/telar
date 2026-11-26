@@ -3,8 +3,13 @@ use crate::shared::components::card::{CardProps, card};
 use crate::shared::components::code_line::{CodeLineProps, code_line};
 use crate::shared::components::doc_header::{DocHeaderProps, doc_header};
 use crate::shared::components::example::{ExampleProps, example};
-// The select binds a signal (the chosen index); the menu is stateless — each item is a one-shot action.
-let picked = signal(Some(0usize));
+use telar_components::SelectOption;
+let picked = signal(Some("small"));
+let sizes = vec![
+    SelectOption::new("small", "Small"),
+    SelectOption::new("medium", "Medium"),
+    SelectOption::new("large", "Large"),
+];
 let action = signal(0usize);
 // Driven from the toggles below, so the disabled row and the ticked one can be seen changing.
 let cant_redo = signal(false);
@@ -18,14 +23,11 @@ let on_dark = Reactive::of(move || shade.get() == 2);
 [view]
 col gap:20
     doc_header kicker:"INTERACTION" title:"Menus & Selects" desc:"select and menu are components (from the components feature, not base tags) built on the overlay anchor: a trigger button opens a panel positioned next to it, and only that panel blocks clicks — taps elsewhere fall through and dismiss it."
-    example title:"select — a dropdown bound to a signal"
+    example title:"select — a field that keeps one of its choices"
         card gap:10
-            select selected:picked
-                item label:"Small"
-                item label:"Medium"
-                item label:"Large"
-            text "Size · {$picked.map_or(String::new(), |i| i.to_string())}" font_size:14 color:$theme.muted
-        code_line code:"select selected:picked / item label:'Small' / item label:'Medium'"
+            select label:"Size" value:picked options:sizes
+            text "Value · {$picked.unwrap_or_default()}" font_size:14 color:$theme.muted
+        code_line code:"select value:picked options:(vec![SelectOption::new('small', 'Small'), …])"
     example title:"menu — a click-triggered list of one-shot actions"
         card gap:10
             menu label:"Actions" on_select:(|i| action.set(i))

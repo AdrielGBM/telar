@@ -4,12 +4,12 @@ use std::rc::Rc;
 
 use telar::preview::{Matrices, PreviewEntry, ViewportPreset};
 use telar::{
-    Accessible, Binding, Children, Direction, Handler, LayoutError, LayoutItem, LocaleTag,
-    Reactive, RwSignal, Size, effect, signal,
+    Binding, Children, Direction, Handler, LayoutError, LayoutItem, LocaleTag, Reactive, RwSignal,
+    Size, effect, signal,
 };
 use telar_components::{
-    ButtonProps, GroupProps, ItemProps, MenuProps, SelectProps, SeparatorProps, SubmenuProps,
-    ToolbarProps, group, item, menu, select, separator, submenu, toolbar,
+    ButtonProps, GroupProps, ItemProps, MenuProps, SelectOption, SelectProps, SeparatorProps,
+    SubmenuProps, ToolbarProps, group, item, menu, select, separator, submenu, toolbar,
 };
 use telar_devtools::WORKBENCH_GRID;
 use telar_icons::icon;
@@ -458,28 +458,38 @@ fn choice_row<T: Clone + PartialEq + 'static>(
 
 impl<T: Clone + PartialEq + 'static> Setting for Choice<T> {
     fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let selected = signal(None);
-        let (shown, current) = (Rc::clone(&self.rows), Rc::clone(&self.current));
+        let current = Rc::clone(&self.current);
+        let value = signal(Some(current()));
         effect(move || {
-            let current = current();
-            let at = shown.iter().position(|row| row.holds(&current));
-            selected.set_if_changed(at);
+            value.set_if_changed(Some(current()));
         });
-        let (picked, pick) = (Rc::clone(&self.rows), self.pick.clone());
-        let on_select = move |at: usize| {
-            if let Some(Row::Choice { value, .. }) = picked.get(at) {
-                pick.run(value.clone());
+        let mut options = Vec::new();
+        let mut heading = None;
+        for row in self.rows.iter() {
+            match row {
+                Row::Heading(label) => heading = Some(label.reactive()),
+                Row::Choice { value, label, hint } => {
+                    let option = SelectOption::new(value.clone(), label.reactive());
+                    let option = match hint.clone() {
+                        Some(hint) => option.hint(hint),
+                        None => option,
+                    };
+                    options.push(match heading.take() {
+                        Some(heading) => option.group(heading),
+                        None => option,
+                    });
+                }
             }
-        };
-        let (rows, name) = (Rc::clone(&self.rows), self.name);
+        }
+        let (pick, name) = (self.pick.clone(), self.name);
         let field = select(
             SelectProps::props()
-                .selected(selected)
-                .on_select(on_select)
-                .children(Children::new(move || rows.iter().map(Row::build).collect()))
+                .value(value)
+                .options(options)
+                .placeholder(Reactive::of(move || strings::text(name)))
+                .on_select(move |picked: T| pick.run(picked))
                 .build(),
-        )?
-        .a11y_label(move || strings::text(name));
+        )?;
         let width = self.width;
         telar::place_item(field.layout_node(), move |style| {
             style.width(width).flex_shrink(0.0)
@@ -659,10 +669,6 @@ impl<T: PartialEq> Row<T> {
             label,
             hint: None,
         }
-    }
-
-    fn holds(&self, held: &T) -> bool {
-        matches!(self, Self::Choice { value, .. } if value == held)
     }
 
     fn build(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {

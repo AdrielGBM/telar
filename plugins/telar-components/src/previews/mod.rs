@@ -39,8 +39,6 @@ mod resizable;
 mod sample;
 #[path = "../layout/section/section.preview.rs"]
 mod section;
-#[path = "../controls/select/select.preview.rs"]
-mod select;
 #[path = "../controls/slider/slider.preview.rs"]
 mod slider;
 #[path = "../workbench/split_pane/split_pane.preview.rs"]
@@ -77,7 +75,6 @@ use telar::preview::PreviewEntry;
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
     entries.extend(text_input::previews());
-    entries.extend(select::previews());
     entries.extend(toggle::previews());
     entries.extend(radio_group::previews());
     entries.extend(slider::previews());

@@ -372,7 +372,7 @@ the context-menu key or Shift+F10, `is_context_menu_key` — opens under the foc
 its cursor on its first row. A
 `select` is a `combobox` whose list is a `listbox` of `option`s, the select-only combobox of WAI-ARIA: the
 keyboard stays on the combobox, and each option is `selected` while it is the bound choice, not while the
-cursor is on it. The command palette's results are a `listbox` named "Commands" that its search field
+cursor is on it. It is named by its label, or by its placeholder when it has none, and says the choice it holds as its value. Shut, Down, Up, Enter and Space open the list on that choice, Home and End on the first and last, and a character on the first choice it starts; open, the arrows move the cursor without choosing, Enter, Space, Alt+Up and Tab choose (Tab then moves on, as a field keeps what was typed when it is left), and Escape shuts it with the choice unchanged. The command palette's results are a `listbox` named "Commands" that its search field
 controls; there nothing is chosen until it runs, so the option the cursor is on is the selected one.
 
 Two relations carry the rest, from Rust `StyledContainer::controls(|| …)` and `active_descendant(|| …)`

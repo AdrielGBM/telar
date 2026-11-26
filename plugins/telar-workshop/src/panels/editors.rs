@@ -6,12 +6,12 @@ use std::rc::Rc;
 use telar::preview::host::{ArgState, Args};
 use telar::preview::{ArgValue, ControlKind, NumberControl};
 use telar::{
-    Accessible, AlignItems, Children, Color, Container, LayoutError, LayoutItem, LayoutStyle,
-    Reactive, ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item, effect, signal,
+    Accessible, AlignItems, Color, Container, LayoutError, LayoutItem, LayoutStyle, Reactive,
+    ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item, effect, signal,
 };
 use telar_components::{
-    ItemProps, NumberButtons, NumberInputProps, SelectProps, SliderProps, TabsProps,
-    TextInputProps, ToggleProps, item, number_input, select, slider, tabs, text_input, toggle,
+    NumberButtons, NumberInputProps, SelectOption, SelectProps, SliderProps, TabsProps,
+    TextInputProps, ToggleProps, number_input, select, slider, tabs, text_input, toggle,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_card, workbench_mono};
 
@@ -353,21 +353,28 @@ fn choice_editor(
         false => {
             let bound = binding.bind(
                 None,
-                move |value| position(value),
-                move |index| variant_at((*index)?),
+                move |value| match value {
+                    ArgValue::Choice(chosen) => {
+                        Some(variants.iter().find(|variant| *variant == chosen).copied())
+                    }
+                    _ => None,
+                },
+                move |variant: &Option<&'static str>| {
+                    Some(ArgValue::Choice((*variant)?.to_string()))
+                },
             );
             let item = select(
                 SelectProps::props()
-                    .selected(bound.shown)
-                    .children(Children::new(move || {
+                    .value(bound.shown)
+                    .options(
                         variants
                             .iter()
-                            .map(|variant| item(ItemProps::props().label(*variant).build()))
-                            .collect()
-                    }))
+                            .map(|variant| SelectOption::new(*variant, *variant))
+                            .collect(),
+                    )
+                    .placeholder(name)
                     .build(),
-            )?
-            .a11y_label(move || name);
+            )?;
             (item, bound.current)
         }
     };

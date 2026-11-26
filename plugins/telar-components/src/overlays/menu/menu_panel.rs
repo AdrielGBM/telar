@@ -7,9 +7,9 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use telar::{
     AnchorAlign, Anchoring, Border, Children, Color, Container, Handler, HasPopup, Key,
-    LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Overlay, PointerButton, Props,
-    Reactive, Rect, RectStyle, RwSignal, ScrollViewport, Side, StyledContainer, SurfaceStyle,
-    amend_surface, box_item, children, effect,
+    LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Overlay, Props, Reactive, Rect,
+    RectStyle, RwSignal, ScrollViewport, Side, StyledContainer, SurfaceStyle, amend_surface,
+    box_item, children, effect,
     focus::{self, FocusId},
     memo, on_cleanup, signal, track_layout, use_context,
 };
@@ -246,6 +246,11 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
             padding: config.look().padding(size),
             cursor,
             keyboard: popup::Keyboard::Held { pointed },
+            size,
+            fill: {
+                let config = config.clone();
+                Rc::new(move || config.look().background())
+            },
         },
         box_item(column),
         paint,
@@ -369,7 +374,7 @@ pub(crate) enum KeysAnswered {
 
 /// A menu's panels, built by `build`, in a blocking overlay of their own, with the keyboard taken into them; `keys` says whether the overlay answers the panels' keys or the opener does.
 ///
-/// A see-through sheet under the panels, so a press never reaches whatever the menu is about. It closes on the stroke rather than the tap: a drag with no threshold reports from the press itself, so this fires the moment the button goes down, which also covers the hand that presses away and keeps moving. Waiting for a release a drag never delivers is how a menu ends up standing over a window nobody asked it to be on.
+/// A see-through sheet under the panels, so a press never reaches whatever the menu is about, closing it on the stroke ([`shared::closed_by_stroke`]).
 pub(crate) fn overlay(
     build: impl FnOnce() -> Result<Built, LayoutError>,
     close: Handler,
@@ -393,9 +398,8 @@ pub(crate) fn overlay(
             LayoutStyle::column().flex_grow(1.0),
             |_| RectStyle::default(),
             layers,
-        )?
-        .on_drag(move |_x, _y| close.run())
-        .drag_button(PointerButton::Secondary);
+        )?;
+        let backdrop = shared::closed_by_stroke(backdrop, close);
         let backdrop = match keys {
             KeysAnswered::ByOverlay => backdrop.on_key(move |key: &Key| panel_keys(key)),
             KeysAnswered::ByOpener => backdrop,
@@ -470,9 +474,6 @@ pub fn submenu(props: SubmenuProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
         let disabled = disabled.clone();
         ctx.claim(Reactive::of(move || !disabled.get()), label.clone())
     };
-    if let Some(bare) = list::declared_placeholder(&list) {
-        return bare;
-    }
 
     let mut content = vec![
         list::tick_column(size, &list, None, false)?,

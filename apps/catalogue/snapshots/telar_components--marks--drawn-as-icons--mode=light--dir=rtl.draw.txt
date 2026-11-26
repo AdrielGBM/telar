@@ -80,25 +80,29 @@ element group
             end
           end
           element group
-            element combobox
-              rect 590,100 182x32 fill=#ffffffff border=1 border-color=#898a95ff radius=4
-              element group
-                clip 730,-1000000 30x2000000
-                  matrix 1,0,0,1,730,100
-                    text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#262633ff wrap=none lang=en
+            rect 590,100 182x32 fill=#80808c1a border=1 border-color=#898a95ff radius=4
+            element group
+              element combobox
+                element group
+                  clip 730,-1000000 30x2000000
+                    matrix 1,0,0,1,730,100
+                      text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#262633ff wrap=none lang=en
+                    end
                   end
                 end
               end
               element group
-                matrix 1,0,0,1,602,113
-                  matrix 1,0,0,1,-2.57,-5.57
-                    path M4.29,6.43 L8.57,10.71 L12.86,6.43 stroke=1.43 stroke-color=#262633b3 cap=round join=round
-                  end
+                element group
                 end
               end
             end
             element group
               element group
+                matrix 1,0,0,1,600,113
+                  matrix 1,0,0,1,-2.57,-5.57
+                    path M4.29,6.43 L8.57,10.71 L12.86,6.43 stroke=1.43 stroke-color=#262633b3 cap=round join=round
+                  end
+                end
               end
             end
           end

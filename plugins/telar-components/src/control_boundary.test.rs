@@ -58,7 +58,13 @@ fn probes() -> Vec<Probe> {
         },
         Probe {
             name: "select",
-            build: || crate::select(crate::SelectProps::props().build()),
+            build: || {
+                crate::select(
+                    crate::SelectProps::props()
+                        .options(vec![crate::SelectOption::new(0, "Zero")])
+                        .build(),
+                )
+            },
         },
         Probe {
             name: "number input",

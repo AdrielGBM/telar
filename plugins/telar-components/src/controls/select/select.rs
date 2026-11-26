@@ -1,118 +1,366 @@
-//! [`select`]: a field that opens a list and writes the picked index back.
+//! [`select`]: a field that opens a list of choices and keeps the one picked.
+
+use std::rc::Rc;
 
 use telar::{
-    Children, Color, Handler, LayoutError, LayoutItem, Props, Reactive, RwSignal, SurfaceAmendment,
-    signal,
+    AlignItems, Clip, ClippedItem, Color, ControlSize, Handler, IntoReading, LayoutError,
+    LayoutItem, LayoutStyle, Props, Reactive, RectStyle, RwSignal, StyledContainer,
+    SurfaceAmendment, Text, TextWrap, box_item, children, signal, use_membership,
 };
 
+use crate::forms::field::context::FieldContext;
+use crate::forms::field_group::context::FieldGroupContext;
+use crate::layout::list::list::{GroupProps, ItemProps, group, item};
 use crate::shared;
-use crate::shared::dropdown;
+use crate::shared::dropdown::{self, ListBox, Opening};
 use crate::strings;
-use telar::ControlSize;
-// What the test module below reads via `use super::*` to compute click points.
-#[cfg(test)]
-fn panel_width() -> f32 {
-    dropdown::width(ControlSize::Regular, None)
-}
-#[cfg(test)]
-use crate::shared::{panel_pad, row_height};
-#[cfg(test)]
-use telar::track_layout;
+use crate::{CaptionedProps, InputFrameProps, SeparatorProps, captioned, input_frame, separator};
 
-/// A select's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
-///
-/// Every field left `None` follows the theme role named beside it, read when the trigger is laid out or painted. The rows of the list it opens follow [`ListTokens`](crate::ListTokens).
+/// A select's own tokens, which an application's theme supplies through a `#[theme(extension)]` field. Its frame's paint and spacing are a text input's ([`TextInputTokens`](crate::TextInputTokens)), and the rows of the list it opens follow [`ListTokens`](crate::ListTokens).
 #[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
 pub struct SelectTokens {
-    /// Corner of the trigger. `None` is the theme's `radius_control`.
-    #[token(or = shared::radius_control)]
-    pub radius: Option<f32>,
-    /// Space between the trigger's edge and its value at the regular size, scaled with the select's own. `None` is [`metrics::control_pad_x`](crate::metrics::control_pad_x).
-    #[token(or = shared::control_pad_x, scaled)]
-    pub pad_x: Option<f32>,
-    /// Width of the trigger's frame. `None` is the theme's `border_width`.
-    #[token(or = shared::border_width)]
-    pub border_width: Option<f32>,
-    /// The width the trigger takes where what holds it leaves the room, and the least the list it opens takes, at the regular size and scaled with the select's own: the trigger is narrower where the room is less, and as its call places it (`width:100%`). `None` is 13 ems of the document's text.
+    /// The width the select takes where what holds it leaves the room, and the least the list it opens takes, at the regular size and scaled with the select's own: narrower where the room is less, and as its call places it (`width:100%`). `None` is 13 ems of the document's text.
     pub width: Option<f32>,
-    /// Space between the list and the trigger it drops from, at the regular size and scaled with the select's own. `None` is [`metrics::popup_offset`](crate::metrics::popup_offset).
+    /// Space between the list and the frame it drops from, at the regular size and scaled with the select's own. `None` is [`metrics::popup_offset`](crate::metrics::popup_offset).
     pub offset: Option<f32>,
 }
 
 impl SelectTokens {
-    /// The width the trigger of a select of `size` takes where it has the room, and the least the list it opens takes.
+    /// The width a select of `size` takes where it has the room, and the least the list it opens takes.
     pub fn width(&self, size: ControlSize) -> f32 {
         dropdown::width(size, self.width)
     }
 
-    /// The space between the list and the trigger of a select of `size`.
+    /// The space between the list and the frame of a select of `size`.
     pub fn offset(&self, size: ControlSize) -> f32 {
         dropdown::offset(size, self.offset)
+    }
+
+    fn current_width(size: ControlSize) -> f32 {
+        Self::current().width(size)
     }
 
     fn current_offset(size: ControlSize) -> f32 {
         Self::current().offset(size)
     }
+}
 
-    fn geometry(size: ControlSize) -> dropdown::Geometry {
-        let tokens = Self::current();
-        dropdown::Geometry {
-            radius: tokens.radius(),
-            pad_x: tokens.pad_x(size),
-            border_width: tokens.border_width(),
-            width: tokens.width(size),
+/// One choice of a [`select`]: the value it stands for, and what its row says.
+#[derive(Clone)]
+pub struct SelectOption<T> {
+    value: T,
+    label: Reactive<String>,
+    hint: Option<Reactive<String>>,
+    disabled: Reactive<bool>,
+    group: Option<Reactive<String>>,
+}
+
+impl<T> SelectOption<T> {
+    /// The choice of `value`, called `label` in its row, in the select once chosen and by a reader.
+    pub fn new(value: T, label: impl IntoReading<String>) -> Self {
+        Self {
+            value,
+            label: label.into_reading(),
+            hint: None,
+            disabled: Reactive::default(),
+            group: None,
         }
+    }
+
+    /// Quiet text at the end of its row: a size, a shortcut's worth of detail.
+    pub fn hint(mut self, hint: impl IntoReading<String>) -> Self {
+        self.hint = Some(hint.into_reading());
+        self
+    }
+
+    /// Whether it cannot be chosen now: its row is drawn muted, and the keyboard and a tap pass over it.
+    pub fn disabled(mut self, disabled: impl IntoReading<bool>) -> Self {
+        self.disabled = disabled.into_reading();
+        self
+    }
+
+    /// Opens a group of the choices from this one on, under a heading the keyboard passes over, ruled off from the choices before it.
+    pub fn group(mut self, heading: impl IntoReading<String>) -> Self {
+        self.group = Some(heading.into_reading());
+        self
     }
 }
 
-/// A dropdown bound to a signal: a trigger button showing the currently-selected option, and a click-opened anchored panel listing the choices. Picking one writes its index into `selected`, fires `on_select`, and closes. High-level sugar built on the overlay anchor + click-through primitives; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
+/// A field that opens a list of choices and keeps the one picked: a framed box, as a [`text_input`](crate::text_input)'s, showing the choice held or the placeholder, and a list dropped under it while it is open. High-level sugar; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
 ///
-/// Its choices are written as `item` children, the same pieces a `menu` is made of, so one can be disabled or carry an icon — which a list of strings could never say. What made that impossible for a select and not for a menu was the trigger: it has to name the current choice before the panel has ever been opened, and the rows only exist once it has. See `ListContext::declare`.
+/// A reader calls it by its [`label`](Self::label), or by its [`placeholder`](Self::placeholder) when it has none, and hears the choice held as its value. A press opens and shuts the list; from the keyboard, Down, Up, Enter and Space open it on the choice held, Home and End on the first and last choice, and a character on the first choice it starts. While it is open, the arrows move the cursor without choosing, Enter, Space, Alt+Up, Tab and a tap choose, and Escape shuts it with nothing changed.
+///
+/// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 #[derive(Props)]
-pub struct SelectProps {
-    /// The bound selection index, `None` inside the signal while nothing is chosen and the trigger shows its placeholder. Leaving the prop out makes the select uncontrolled — it owns an internal signal so it still tracks a choice, just not one the caller can read.
+pub struct SelectProps<T: Clone + PartialEq + 'static> {
+    /// The choice held, `None` inside the signal while there is none and the placeholder shows. Leaving the prop out makes the select uncontrolled: it owns a signal of its own, so it still keeps a choice, just not one the caller can read.
     #[props(some, into, default)]
-    pub selected: Option<RwSignal<Option<usize>>>,
-    /// How large the field and its list are drawn: the field's height, padding, value and caret, and the list's padding, width and offset, as [`ControlSize`] works them out. The choices are sized where they are written.
+    pub value: Option<RwSignal<Option<T>>>,
+    /// The choices, in the order the list shows them.
+    #[props(default)]
+    pub options: Vec<SelectOption<T>>,
+    /// A small caption stacked above the frame, and what a reader calls the select; omitted entirely, with no extra row, when empty.
+    #[props(into, default)]
+    pub label: Reactive<String>,
+    /// Muted text shown in the frame while nothing is chosen, and what a reader calls the select when it has no `label`. `None` (the default) is "Select" in the language in force.
+    #[props(some, into, default)]
+    pub placeholder: Option<Reactive<String>>,
+    /// How large the select and its list are drawn: the frame's height, padding and text, the caption, and the list's padding, width and offset, as [`ControlSize`] works them out. The rows take the same size.
     #[props(default)]
     pub size: ControlSize,
-    /// The color the trigger is framed in and the rows' washes are tinted with. `None` (the default) frames it in the theme's `control_border` and leaves the theme's washes as they are. A closure so a theme token re-reads on every render.
+    /// The color the rows' washes are tinted with. `None` (the default) leaves the theme's washes as they are.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
-    /// Fired with the picked index whenever a selection is made.
+    /// Whether the select is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it does not open, is skipped by Tab, is announced as disabled, and draws muted.
+    #[props(into, default)]
+    pub disabled: Reactive<bool>,
+    /// Runs with the value of the choice picked, whenever one is.
     #[props(some, default)]
-    pub on_select: Option<Handler<fn(usize)>>,
-    /// Amends the paint of the trigger — this component's **principal surface** — at rest, hovered and held open. See [`telar::SurfaceStyle`] for when a theme token or [`SelectTokens`] is the right instrument instead.
+    pub on_select: Option<Handler<fn(T)>>,
+    /// Amends the paint of the frame, the select's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`](crate::TextInputTokens) is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-    /// The choices, as [`item`](crate::item)s.
-    #[props(default)]
-    pub children: Children,
 }
 
-/// A field that opens a list and writes the picked index back.
-pub fn select(props: SelectProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+/// Where each choice stands among the rows of the list, a group's heading taking a row of its own before its first choice, and a rule another before the heading of every group the list does not open with.
+struct Rows {
+    of_choice: Vec<usize>,
+    choice_at: Vec<Option<usize>>,
+}
+
+impl Rows {
+    fn of<T>(options: &[SelectOption<T>]) -> Self {
+        let mut rows = Self {
+            of_choice: Vec::with_capacity(options.len()),
+            choice_at: Vec::with_capacity(options.len()),
+        };
+        for (choice, option) in options.iter().enumerate() {
+            if option.group.is_some() {
+                if choice > 0 {
+                    rows.choice_at.push(None);
+                }
+                rows.choice_at.push(None);
+            }
+            rows.of_choice.push(rows.choice_at.len());
+            rows.choice_at.push(Some(choice));
+        }
+        rows
+    }
+}
+
+/// A field that opens a list of choices and keeps the one picked.
+pub fn select<T: Clone + PartialEq + 'static>(
+    props: SelectProps<T>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let SelectProps {
-        selected,
+        value,
+        options,
+        label,
+        placeholder,
         size,
         color,
+        disabled,
         on_select,
         style,
-        children,
     } = props;
-    // `None` selection is uncontrolled: own an internal signal so the trigger still tracks a choice.
-    let selected = selected.unwrap_or_else(|| signal(None));
-    dropdown::dropdown(dropdown::Dropdown {
-        placeholder: || strings::text(strings::SELECT),
-        size,
-        rows: children,
-        color,
-        on_pick: on_select,
-        selected,
-        geometry: SelectTokens::geometry,
-        offset: SelectTokens::current_offset,
-        style,
-    })
+    let value = value.unwrap_or_else(|| signal(None));
+    let options: Rc<[SelectOption<T>]> = options.into();
+    let rows = Rc::new(Rows::of(&options));
+    let field = use_membership::<FieldContext>();
+    let group_of = use_membership::<FieldGroupContext>();
+
+    let held = {
+        let options = Rc::clone(&options);
+        move || {
+            let value = value.get()?;
+            options.iter().position(|option| option.value == value)
+        }
+    };
+    let chosen = {
+        let (held, rows) = (held.clone(), Rc::clone(&rows));
+        Reactive::of(move || held().map(|choice| rows.of_choice[choice]))
+    };
+    let pick = {
+        let (options, rows) = (Rc::clone(&options), Rc::clone(&rows));
+        Handler::from(move |row: usize| {
+            let Some(choice) = rows.choice_at[row] else {
+                return;
+            };
+            let picked = options[choice].value.clone();
+            value.set(Some(picked.clone()));
+            if let Some(on_select) = &on_select {
+                on_select.run(picked);
+            }
+        })
+    };
+    let list_rows = {
+        let options = Rc::clone(&options);
+        telar::Children::new(move || {
+            let mut built = Vec::with_capacity(options.len());
+            for (choice, option) in options.iter().enumerate() {
+                if let Some(heading) = &option.group {
+                    if choice > 0 {
+                        built.push(separator(SeparatorProps::props().size(size).build())?);
+                    }
+                    built.push(group(
+                        GroupProps::props()
+                            .label(heading.clone())
+                            .size(size)
+                            .build(),
+                    )?);
+                }
+                let disabled = option.disabled.clone();
+                let row = ItemProps::props()
+                    .label(option.label.clone())
+                    .size(size)
+                    .disabled(disabled);
+                built.push(item(match &option.hint {
+                    Some(hint) => row.hint(hint.clone()).build(),
+                    None => row.build(),
+                })?);
+            }
+            Ok(built)
+        })
+    };
+
+    let placeholder =
+        placeholder.unwrap_or_else(|| Reactive::of(|| strings::text(strings::SELECT)));
+    let shown = {
+        let (options, held, placeholder) = (Rc::clone(&options), held.clone(), placeholder.clone());
+        move || match held() {
+            Some(choice) => options[choice].label.get(),
+            None => placeholder.get(),
+        }
+    };
+    let is_held = held.clone();
+    let shown_text = Text::declaring(
+        shown,
+        LayoutStyle::new().min_width(0.0),
+        // `NoWrap`: the choice is one line, cut at the frame's edge rather than broken to make room.
+        move |text| {
+            match is_held().is_some() {
+                true => shared::control_text(size, text, 1.0),
+                false => shared::quiet(size, text, 1.0),
+            }
+            .with_text_wrap(TextWrap::NoWrap)
+        },
+    )?;
+    let shown_text = ClippedItem::new(box_item(shown_text), Clip::x());
+    let trigger_box = move || {
+        LayoutStyle::row()
+            .align_items(AlignItems::CENTER)
+            .min_height(shared::control_height(size))
+            .flex_grow(1.0)
+            .min_width(0.0)
+    };
+
+    let unavailable = {
+        let (own, group_of) = (disabled.clone(), group_of.clone());
+        move || own.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
+    };
+    let invalid = {
+        let field = field.clone();
+        move || field.as_ref().is_some_and(FieldContext::invalid)
+    };
+    let described = {
+        let field = field.clone();
+        move || field.as_ref().and_then(FieldContext::description)
+    };
+    let required = {
+        let field = field.clone();
+        move || field.as_ref().is_some_and(FieldContext::required)
+    };
+    let name = {
+        let (label, placeholder) = (label.clone(), placeholder);
+        move || match label.get() {
+            named if !named.is_empty() => named,
+            _ => placeholder.get(),
+        }
+    };
+    let said = {
+        let (options, held) = (Rc::clone(&options), held);
+        move || held().map(|choice| telar::Value::Text(options[choice].label.get().into()))
+    };
+
+    let trigger = StyledContainer::new(
+        trigger_box(),
+        |_r| RectStyle::default(),
+        children![shown_text],
+    )?
+    .styled_by(trigger_box);
+    let Opening {
+        trigger,
+        holder,
+        anchor,
+    } = dropdown::list_box(
+        ListBox {
+            size,
+            rows: list_rows,
+            color,
+            chosen,
+            pick,
+            width: SelectTokens::current_width,
+            offset: SelectTokens::current_offset,
+        },
+        trigger,
+    )?;
+    let trigger = telar::Accessible::a11y_label(trigger.ringed_by_frame(), name)
+        .disabled(unavailable.clone())
+        .valued(said)
+        .described(described)
+        .invalid(invalid.clone())
+        .required(required.clone());
+    let focus = signal(trigger.focus_id());
+    let control = Rc::new(std::cell::Cell::new(Some((trigger, holder))));
+
+    if let Some(field) = &field {
+        field.prefers_width(move || SelectTokens::current_width(size));
+    }
+    let has_caption = shared::is_captioned(&label);
+    let preferred = || Reactive::of(move || SelectTokens::current_width(size));
+    let caption_width = (field.is_none() && has_caption).then(preferred);
+    let frame_width = (field.is_none() && !has_caption).then(preferred);
+    let caption_mark = field.is_some().then(|| Reactive::of(required));
+
+    let frame = telar::Children::one(move || {
+        let (trigger, holder) = control.take().expect("a select's frame is built once");
+        let held = box_item(telar::Container::new(
+            LayoutStyle::column().flex_grow(1.0).min_width(0.0),
+            children![trigger, holder],
+        )?);
+        let frame = input_frame(
+            InputFrameProps::props()
+                .size(size)
+                .focus(focus)
+                .disabled(Reactive::of(unavailable.clone()))
+                .invalid(Reactive::of(invalid.clone()))
+                .maybe_preferred_width(frame_width.clone())
+                .maybe_style(style.clone())
+                .children(telar::Children::one({
+                    let held = std::cell::Cell::new(Some(held));
+                    move || Ok(held.take().expect("a select's control is placed once"))
+                }))
+                .trailing(telar::Children::one(move || {
+                    shared::mark(
+                        size,
+                        || shared::Mark::ChevronDown,
+                        |text| text.color.faded(shared::QUIET_ALPHA),
+                    )
+                }))
+                .build(),
+        )?;
+        anchor.set(frame.layout_node());
+        Ok(frame)
+    });
+    captioned(
+        CaptionedProps::props()
+            .size(size)
+            .label(label)
+            .maybe_required(caption_mark)
+            .maybe_preferred_width(caption_width)
+            .children(frame)
+            .build(),
+    )
 }
 
 #[cfg(test)]

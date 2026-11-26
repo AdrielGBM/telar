@@ -1,5 +1,6 @@
 [logic]
-use crate::layout::list::list::{ListContext, declared_placeholder};
+use crate::ListTokens;
+use crate::layout::list::list::ListContext;
 use crate::shared;
 use telar::{Axis, ControlSize, use_context};
 
@@ -9,7 +10,7 @@ use telar::{Axis, ControlSize, use_context};
 ///
 /// With content, the words stand in the rule's middle, as "Or continue with" between two ways to sign in, in the quieter ink of a caption, and the rule runs on either side of them; a reader reads the words as they are, rather than being told of a rule.
 ///
-/// Inside a list, as a menu's, it takes a position among the rows that the keyboard passes straight over.
+/// Inside a list, as a menu's, it takes a position among the rows that the keyboard passes straight over, and stands as far from them as the panel's padding, its ends drawn in by a row's corner so it runs as far as a row's straight edge.
 pub struct Props {
     /// What stands in the rule's middle: words, or an icon beside them. With none, the rule is drawn whole.
     #[props(default)]
@@ -34,19 +35,25 @@ let list = use_context::<ListContext>();
 if let Some(list) = &list {
     list.claim_unreachable();
 }
-if let Some(bare) = declared_placeholder(&list) {
-    return bare;
-}
 let size = props.size;
 let along = props.orientation;
 let caption = size.text_scale() * shared::CAPTION_RATIO;
+let clearance = match list.is_some() {
+    true => shared::panel_pad(size),
+    false => shared::gap_xs(size),
+};
+let in_list = list.is_some();
+let ends = move || match in_list {
+    true => ListTokens::current().radius(),
+    false => 0.0,
+};
 
 [view]
 if props.children.is_handed()
     col axis:(along) self:stretch align:center gap:(shared::gap_md(size)) font_size:(caption)em
             color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
-            margin_top:(across(along, Axis::Horizontal, shared::gap_xs(size))) margin_bottom:(across(along, Axis::Horizontal, shared::gap_xs(size)))
-            margin_start:(across(along, Axis::Vertical, shared::gap_xs(size))) margin_end:(across(along, Axis::Vertical, shared::gap_xs(size)))
+            margin_top:(across(along, Axis::Horizontal, clearance)) margin_bottom:(across(along, Axis::Horizontal, clearance))
+            margin_start:(across(along, Axis::Vertical, clearance)) margin_end:(across(along, Axis::Vertical, clearance))
         box grow:1 fill:(shared::border())
                 min_height:(across(along, Axis::Horizontal, shared::border_width())) min_width:(across(along, Axis::Vertical, shared::border_width()))
         children props.children
@@ -55,5 +62,5 @@ if props.children.is_handed()
 else
     box role:separator oriented:(along) self:stretch fill:(shared::border())
             min_height:(across(along, Axis::Horizontal, shared::border_width())) min_width:(across(along, Axis::Vertical, shared::border_width()))
-            margin_top:(across(along, Axis::Horizontal, shared::gap_xs(size))) margin_bottom:(across(along, Axis::Horizontal, shared::gap_xs(size)))
-            margin_start:(across(along, Axis::Vertical, shared::gap_xs(size))) margin_end:(across(along, Axis::Vertical, shared::gap_xs(size)))
+            margin_top:(across(along, Axis::Horizontal, clearance)) margin_bottom:(across(along, Axis::Horizontal, clearance))
+            margin_start:(across(along, Axis::Vertical, clearance) + across(along, Axis::Horizontal, ends())) margin_end:(across(along, Axis::Vertical, clearance) + across(along, Axis::Horizontal, ends()))
