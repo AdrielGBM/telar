@@ -426,6 +426,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("frames_focus_of").doc(
         "Draws the focus ring round the box while the control inside it that this reads shows focus, for a box that frames a control without being one: a field's border around the line typed into, named by the `focus_id:` that control publishes (`frames_focus_of:(line.get())`). Re-read as the box is drawn, so the control may be built after the box; `None` frames none. The box joins no tab order and takes no keys.",
     ),
+    AttrSpec::free("presses").doc(
+        "Passes a tap on the box that no control inside it handles to the control this reads, as a label passes one to the control it names: a field's frame passing a tap on its padding to the line typed into (`presses:(line.get())`). The control is activated, or focused when activating it does nothing, as a field is. Read on the tap, so the control may be built after the box; `None` passes nothing. Not with `on_press:`.",
+    ),
     AttrSpec::free("keyboard_cursor").doc(
         "The ring drawn round the box while it reads `Some`, re-read when what it reads changes: an expression yielding an `Option<FocusRing>`, for the item a list, a tree or a toolbar moves its cursor over while focus stays with the owner. Drawn as a focused control's ring is; while the box itself shows focus, its focus ring is drawn instead.",
     ),

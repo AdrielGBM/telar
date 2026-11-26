@@ -3170,3 +3170,77 @@ fn a_presented_link_is_its_owner_s_item_in_either_order() {
         assert_eq!(focus::current(), None, "link first: {link_first}");
     }
 }
+
+/// A field's frame passes a tap on its padding to the control it frames, as a label does, without being a button itself: the control is already one, and a reader offered a second would find it wrapping the first.
+#[test]
+fn a_frame_passes_a_tap_on_its_padding_to_the_control_it_frames() {
+    reset_layout_runtime();
+    focus::clear();
+    let fired: Rc<Cell<u32>> = Rc::new(Cell::new(0));
+    let sink = fired.clone();
+    let control = StyledContainer::new(
+        LayoutStyle::new().width(60.0).height(20.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_press(move || sink.set(sink.get() + 1))
+    .control(focus::Role::Button);
+    let inner = control.focus_id().expect("a control");
+    let mut frame = StyledContainer::new(
+        LayoutStyle::new()
+            .width(100.0)
+            .height(40.0)
+            .padding_all(10.0),
+        |_r| RectStyle::default(),
+        vec![crate::box_item(control)],
+    )
+    .unwrap()
+    .presses(move || Some(inner));
+    compute_layout(
+        frame.layout_node(),
+        AvailableSpace::Definite(100.0),
+        AvailableSpace::Definite(40.0),
+    )
+    .unwrap();
+
+    let _ = frame.view();
+    frame.on_event(&press(5.0, 5.0, PointerSource::Mouse));
+    frame.on_event(&release(5.0, 5.0, PointerSource::Mouse));
+    assert_eq!(fired.get(), 1, "the tap on the padding pressed the control");
+    frame.on_event(&press(40.0, 20.0, PointerSource::Mouse));
+    frame.on_event(&release(40.0, 20.0, PointerSource::Mouse));
+    assert_eq!(fired.get(), 2, "and a tap on the control presses it once");
+    assert_eq!(
+        roles_on_every_target(frame),
+        [renderer_core::Role::Group, renderer_core::Role::Group]
+    );
+}
+
+/// A control set in a frame that draws its ring draws none of its own, so its focus shows once, on the frame.
+#[test]
+fn a_control_ringed_by_its_frame_draws_no_ring_of_its_own() {
+    reset_layout_runtime();
+    focus::clear();
+    let control = StyledContainer::new(
+        LayoutStyle::new().width(60.0).height(20.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_press(|| ())
+    .control(focus::Role::ComboBox)
+    .ringed_by_frame();
+    let inner = control.focus_id().expect("a control");
+    focus::request(inner);
+    assert!(focus::is_focus_visible(inner));
+    assert_eq!(rect_style(&control.view()).and_then(|s| s.border), None);
+    let frame = StyledContainer::new(
+        LayoutStyle::new().width(100.0).height(40.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .frames_focus_of(move || Some(inner));
+    assert!(rect_style(&frame.view()).and_then(|s| s.border).is_some());
+}

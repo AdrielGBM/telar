@@ -420,6 +420,18 @@ impl ViewGen<'_> {
             .map(|_| ".holds_stroke()".to_string())
             .unwrap_or_default();
         let on_press = self.event_call(el, "on_press");
+        let presses = self.reading_call(
+            el,
+            "presses",
+            "the control to pass a tap to: an expression yielding an `Option<FocusId>`",
+            &mut errors,
+        );
+        if !presses.is_empty() && !on_press.is_empty() {
+            errors.push(
+                "`presses:` passes the box's tap to a control, so it cannot also run `on_press:`"
+                    .to_string(),
+            );
+        }
 
         let attrs = el.attributes.as_slice();
         let surface = attrs.iter().find(|a| a.key == "surface");
@@ -447,7 +459,7 @@ impl ViewGen<'_> {
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, a role worked out and `reach` make a control or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{disabled}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{help}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{presses}{disabled}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{help}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -510,7 +522,7 @@ impl ViewGen<'_> {
         match pieces {
             Some((closure, layer_calls)) => {
                 let built = format!(
-                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{disabled}{on_press}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{disabled}{on_press}{presses}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
                 );
                 let states = format!(
                     "{toggled}{busy}{keyboard_shortcut}{valued}{help}{to}{current}{styled_by}{declaring}"
@@ -529,6 +541,7 @@ impl ViewGen<'_> {
                             &inert,
                             &consumes_keys,
                             &holds_stroke,
+                            &presses,
                             &valued,
                             &help,
                         ]
@@ -536,7 +549,7 @@ impl ViewGen<'_> {
                         .any(|call| !call.is_empty());
                         let uncontrolled = match painted || styled_kept {
                             true => format!(
-                                "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{transform_call}{kept}{holds_stroke}{on_press}.maybe_role(__role)"
+                                "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{transform_call}{kept}{holds_stroke}{on_press}{presses}.maybe_role(__role)"
                             ),
                             false => format!(
                                 "Container::{ctor}({style}, {children})?{on_press}.maybe_described_role(__role)"

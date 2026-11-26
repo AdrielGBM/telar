@@ -29,6 +29,8 @@ pub(crate) struct PressGesture {
     armed_button: Option<PointerButton>,
     // Whether the pending press landed on the box's laid-out rect rather than only on the target grown past it.
     pressed_on_box: bool,
+    // Whether a tap here is passed on to a control that is its own button, so this box is none.
+    passes_on: bool,
 }
 
 /// What a primary press fires: the box's own handler, then where its link goes.
@@ -82,6 +84,12 @@ impl PressGesture {
         *self.primary.on_press.borrow_mut() = Some(on_press);
     }
 
+    /// A tap that runs `on_press` to pass it on to a control elsewhere, as a label passes one to the control it names: it fires as any tap does, and the box is no button for it, since the control is one already.
+    pub(crate) fn pass_on(&mut self, on_press: Handler) {
+        self.set(on_press);
+        self.passes_on = true;
+    }
+
     /// Makes the box a link `follow` goes along, opening it as the activation asked.
     pub(crate) fn set_follow(&mut self, follow: Handler<fn(Opening)>) {
         *self.primary.follow.borrow_mut() = Some(follow);
@@ -111,7 +119,7 @@ impl PressGesture {
 
     /// Whether a primary press or the keyboard does something here: what makes a box a button, where an alt or a long press alone only adds a gesture to it.
     pub(crate) fn activates(&self) -> bool {
-        self.primary.is_set()
+        self.primary.is_set() && !self.passes_on
     }
 
     pub(crate) fn set_long_press(&mut self, on_long_press: Handler) {
@@ -123,13 +131,13 @@ impl PressGesture {
     }
 
     pub(crate) fn is_set(&self) -> bool {
-        self.activates() || self.on_long_press.is_some() || self.on_alt_press.is_some()
+        self.primary.is_set() || self.on_long_press.is_some() || self.on_alt_press.is_some()
     }
 
     /// Whether `button` has a callback to complete. A container asks before consuming a non-primary press, so one keeps falling through to the widgets behind unless something asked for it; and without this a box that set only `on_alt_press` would arm on a primary press — and swallow it — having asked for nothing of the sort. A link takes the middle button, which follows it beside.
     pub(crate) fn accepts(&self, button: &PointerButton) -> bool {
         match button {
-            PointerButton::Primary => self.activates() || self.on_long_press.is_some(),
+            PointerButton::Primary => self.primary.is_set() || self.on_long_press.is_some(),
             PointerButton::Auxiliary => self.on_alt_press.is_some() || self.primary.is_link(),
             PointerButton::Secondary => self.on_alt_press.is_some(),
         }

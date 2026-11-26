@@ -308,6 +308,7 @@ pub struct StyledContainer {
     focusable: Focusable,
     // A focusable inside this box whose ring this box draws, for a frame around a control that is not one itself.
     frames_focus_of: Option<Box<dyn Fn() -> Option<FocusId>>>,
+    ringed_by_frame: bool,
     input: InputMode,
     inert: Option<Rc<dyn Fn() -> bool>>,
     registration: InputHandle,
@@ -389,6 +390,7 @@ impl StyledContainer {
             on_key: None,
             focusable: Focusable::default(),
             frames_focus_of: None,
+            ringed_by_frame: false,
             input: InputMode::Auto,
             inert: None,
             registration: InputHandle::new(),
@@ -1092,6 +1094,28 @@ impl StyledContainer {
         self
     }
 
+    /// Draws no focus ring of its own, for a control set in a frame that draws it with [`frames_focus_of`](Self::frames_focus_of): the choice a select shows inside its frame. It still takes focus and shows it through the frame, so there is one ring and not two.
+    pub fn ringed_by_frame(mut self) -> Self {
+        self.ringed_by_frame = true;
+        if matches!(self.state.focus, Some(FocusPaint::Theme)) {
+            self.state.focus = None;
+        }
+        self
+    }
+
+    /// Passes a tap on this box that no control inside it handles to the control `target` reads, as a label passes one to the control it names: the control is activated, or focused when activating it does nothing, as a field is. Read on the tap, so the control may be built after the box; `None` passes nothing.
+    pub fn presses(mut self, target: impl Fn() -> Option<FocusId> + 'static) -> Self {
+        self.press.pass_on(Handler::from(move || {
+            if let Some(id) = target()
+                && !focus::perform(id, focus::AccessAction::Activate)
+            {
+                focus::perform(id, focus::AccessAction::Focus);
+            }
+        }));
+        self.mark_interactive(Answering::Operated);
+        self
+    }
+
     /// Draws `ring` round this box while it answers one, for the cursor a list, a tree or a toolbar moves over items that do not hold focus themselves: the row the arrows reached.
     ///
     /// Drawn exactly as a focused control's ring is, so the keyboard's place never looks like two different things. While the box itself shows focus, its focus ring is drawn instead.
@@ -1102,7 +1126,7 @@ impl StyledContainer {
 
     /// Supplies the theme's ring, unless the caller already named one.
     fn ring_by_default(&mut self) {
-        if self.state.focus.is_none() {
+        if self.state.focus.is_none() && !self.ringed_by_frame {
             self.state.focus = Some(FocusPaint::Theme);
         }
     }
@@ -1761,6 +1785,16 @@ impl StyledContainer {
                 EventResult::Handled
             }
             Event::KeyPressed { key, modifiers, .. } => {
+                // Not while a field has the caret: this is the app's shortcut table, which would otherwise fire on every letter typed. Nor from a subtree that is out of the layout flow: a key carries no position to miss the box with, so the chain is the only thing that can keep the shortcuts of a table nobody can see from firing.
+                if let Some(cb) = &self.on_key
+                    && (!self.focusable.keys_need_focus
+                        || self.focusable.id.is_some_and(focus::is_key_target))
+                    && !focus::text_entry_takes_key(key, *modifiers)
+                    && input_region::receives_input(self.node)
+                    && cb(key)
+                {
+                    return EventResult::Handled;
+                }
                 if let Some(id) = self.focusable.id
                     && focus::is_key_target(id)
                     && matches!(key, Key::Named(NamedKey::Tab))
@@ -1770,16 +1804,6 @@ impl StyledContainer {
                     } else {
                         focus::focus_next();
                     }
-                    return EventResult::Handled;
-                }
-                // Not while a field has the caret: this is the app's shortcut table, which would otherwise fire on every letter typed. Nor from a subtree that is out of the layout flow: a key carries no position to miss the box with, so the chain is the only thing that can keep the shortcuts of a table nobody can see from firing.
-                if let Some(cb) = &self.on_key
-                    && (!self.focusable.keys_need_focus
-                        || self.focusable.id.is_some_and(focus::is_key_target))
-                    && !focus::text_entry_takes_key(key, *modifiers)
-                    && input_region::receives_input(self.node)
-                    && cb(key)
-                {
                     return EventResult::Handled;
                 }
                 if let Some((group, index)) = &self.focusable.roving

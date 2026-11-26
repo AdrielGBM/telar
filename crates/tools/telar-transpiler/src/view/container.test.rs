@@ -1064,3 +1064,12 @@ fn a_box_reads_the_rows_of_the_text_it_holds() {
     assert!(code.contains(".following_text("), "{code}");
     assert!(code.contains(".line * 3.0"), "{code}");
 }
+
+#[test]
+fn a_box_passes_its_tap_to_the_control_it_reads() {
+    let code = transpiled("row presses:(line.get())\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::new("), "{code}");
+    assert!(code.contains(".presses(move || line.get())"), "{code}");
+    let both = transpiled("row presses:(line.get()) on_press:(|| {})\n    text \"x\"\n");
+    assert!(both.contains("cannot also run `on_press:`"), "{both}");
+}

@@ -23,7 +23,7 @@ pub struct Props {
     /// The text of the lines it holds, when it holds several (`track_text:` on the `input`): the frame then pads them so one line stands as tall as an input of one line, and sets what its edges hold level with the first. `None` (the default) holds one line.
     #[props(some, default)]
     pub lines: Option<RwSignal<BoxText>>,
-    /// The control whose focus the frame shows, as the `focus_id:` its `input` publishes. `None` (the default) shows none.
+    /// The control whose focus the frame shows and that a tap on the frame outside it reaches, as the `focus_id:` its `input` publishes. `None` (the default) shows none and passes no tap.
     #[props(some, into, default)]
     pub focus: Option<RwSignal<Option<FocusId>>>,
     /// Whether what it holds is unavailable: the frame, its ink and what its edges hold draw muted, and none of it takes a press.
@@ -101,6 +101,7 @@ row axis:(if slotted { Axis::Horizontal } else { Axis::Vertical })
         min_width:(if bounded { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
         fill:(shared::surface_alt()) stroke:(edge_ink()) stroke_width:($tokens.border_width()) radius:($tokens.radius())
         surface:props.style frames_focus_of:(focus.and_then(|focus| focus.get()))
+        presses:(focus.and_then(|focus| focus.get()))
         disabled:(disabled.get()) color:(if disabled.get() { shared::muted() } else { $text.ink })
     if leads
         row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
