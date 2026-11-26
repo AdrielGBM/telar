@@ -125,9 +125,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.expect_action("on_clear", 1)?;
             canvas.expect_absent(by_role(Role::Button).named("Clear"))?;
             canvas.type_text(by_role(Role::TextInput), "list")?;
-            canvas.tab()?;
-            canvas.expect_focused(by_role(Role::Button).named("Clear"))?;
-            canvas.tab_back()?;
+            canvas.expect_focused(by_role(Role::TextInput))?;
             canvas.press(Key::Named(NamedKey::Escape))?;
             canvas.expect_no_text("list")?;
             canvas.expect_action("on_clear", 2)

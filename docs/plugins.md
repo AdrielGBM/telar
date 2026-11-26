@@ -336,6 +336,14 @@ frame places content of its own. Every corner of the frame is rounded alike, so 
 direction. Content shown in an overlay is built outside the membership. A button's own `leading` and `trailing` are
 no such edge: what they hold is part of its label's line, padded as the label is.
 
+### Buttons that are parts of a control
+
+A control that builds a button inside itself for what its own keys already do, as `text_input`'s clear button
+empties it as Escape does, builds that button with `build_with_membership(ControlPartContext)`. A `button` built
+there is no Tab stop: it is a shortcut for the pointer, which a reader still finds by its name and presses, while
+the keyboard stays with the control. What a caller hands the control's slots is no part of it and keeps its own Tab
+stop, since nothing in the control does what it does.
+
 ### Controls in a field or a field group
 
 `telar-components`' `field` wraps one control and `field_group` holds a set of them under a legend; neither names a

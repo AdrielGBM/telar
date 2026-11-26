@@ -4,6 +4,7 @@ use std::rc::Rc;
 use crate::ButtonProps;
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
+use crate::layout::control_part::control_part::ControlPartContext;
 use crate::layout::framed::framed::FramedContext;
 use crate::shared;
 use crate::strings;
@@ -91,7 +92,7 @@ pub struct Props {
     /// Runs when Enter is pressed while an input of one line is focused. A [`multiline`](Self::multiline) input breaks the line instead.
     #[props(some, default)]
     pub on_submit: Option<Handler>,
-    /// Gives the input a way to empty itself, for a query or a filter that is typed again from nothing: while it holds text, a small `button` with the Close mark named "Clear" at the end of the frame, the Tab stop after the line, and Escape in the input; each empties `value`, runs this, and leaves the keyboard in the line. With nothing left to clear, Escape leaves the input as it would without one. `None` (the default) draws no clear button, and Escape does nothing of the input's own.
+    /// Gives the input a way to empty itself, for a query or a filter that is typed again from nothing: while it holds text, a small `button` with the Close mark named "Clear" at the end of the frame, and Escape in the input; each empties `value`, runs this, and leaves the keyboard in the line. The button is no Tab stop, since Escape does what it does from the keyboard; a reader finds it by its name and presses it. With nothing left to clear, Escape leaves the input as it would without one. `None` (the default) draws no clear button, and Escape does nothing of the input's own.
     #[props(some, default)]
     pub on_clear: Option<Handler>,
     /// Whether the input is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it takes no typing, pointer or assistive press, is skipped by Tab, is announced as disabled, and draws muted: its frame, its text and what its slots hold.
@@ -170,7 +171,7 @@ fn trailing_with_clear(
     })
 }
 
-/// The clear button, shown while `value` holds text: a small ghost `button` with the Close mark, named "Clear", which runs `clear` and hands the keyboard back to the line typed into, as Escape in the input does.
+/// The clear button, shown while `value` holds text: a small ghost `button` with the Close mark, named "Clear", which runs `clear` and hands the keyboard back to the line typed into, as Escape in the input does. A part of the input ([`ControlPartContext`]) rather than a Tab stop, since Escape does from the keyboard what it does.
 fn cleared_by(
     value: RwSignal<String>,
     clear: Handler,
@@ -181,21 +182,26 @@ fn cleared_by(
         LayoutStyle::row(),
         move || {
             let clear = clear.clone();
-            crate::button(
-                ButtonProps::props()
-                    .label(Reactive::of(|| strings::text(strings::CLEAR)))
-                    .icon(shared::Mark::Close)
-                    .size(ControlSize::Small)
-                    .variant(Variant::Ghost)
-                    .tone(Tone::Ink)
-                    .on_press(move || {
-                        clear.run();
-                        if let Some(id) = line.peek() {
-                            telar::focus::pass_to(id);
-                        }
-                    })
-                    .build(),
-            )
+            let mut built = Children::one(move || {
+                let clear = clear.clone();
+                crate::button(
+                    ButtonProps::props()
+                        .label(Reactive::of(|| strings::text(strings::CLEAR)))
+                        .icon(shared::Mark::Close)
+                        .size(ControlSize::Small)
+                        .variant(Variant::Ghost)
+                        .tone(Tone::Ink)
+                        .on_press(move || {
+                            clear.run();
+                            if let Some(id) = line.peek() {
+                                telar::focus::pass_to(id);
+                            }
+                        })
+                        .build(),
+                )
+            })
+            .build_with_membership(ControlPartContext)?;
+            Ok(built.remove(0))
         },
     )
 }

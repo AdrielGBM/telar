@@ -119,6 +119,7 @@ pub use forms::field::field::{FieldProps, field};
 pub use forms::field_group::context::FieldGroupContext;
 pub use forms::field_group::field_group::{FieldGroupProps, field_group};
 pub use layout::accordion::accordion::{AccordionProps, AccordionTokens, accordion};
+pub use layout::control_part::control_part::ControlPartContext;
 pub use layout::framed::framed::FramedContext;
 pub use layout::heading::heading::{HeadingProps, heading};
 pub use layout::joined::joined::{JoinedContext, JoinedPlace, JoinedSides};

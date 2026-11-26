@@ -1,4 +1,5 @@
 [logic]
+use crate::layout::control_part::control_part::ControlPartContext;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
 use crate::layout::toolbar::toolbar::ToolbarContext;
@@ -36,7 +37,7 @@ pub struct ButtonTokens {
 ///
 /// While `loading`, a spinner takes the place of what `leading` holds, a press does nothing, and a reader hears it busy; it keeps its focus, so the person who pressed it is not moved.
 ///
-/// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own.
+/// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own. Built by a control as a part of it ([`ControlPartContext`](crate::ControlPartContext)), as a text input's clear button is, it is no Tab stop either: a reader finds it by its name and presses it, and the keyboard stays with the control.
 ///
 /// Inside a group that joins controls into one shape, one that makes it a member through a [`JoinedContext`], it is one of the group's members: square on the sides that meet a neighbor, with no frame of its own on the side that meets the one before it.
 ///
@@ -124,7 +125,8 @@ if let Some(frame) = &framed {
 let surface = JoinedPlace::surface(joined.as_ref(), props.style.clone());
 let reach = item
     .clone()
-    .map(|(toolbar, member)| Handler::from(move || toolbar.reach(member)));
+    .map(|(toolbar, member)| Handler::from(move || toolbar.reach(member)))
+    .or_else(|| use_membership::<ControlPartContext>().map(|_| Handler::from(|| ())));
 let at_cursor = {
     let item = item.clone();
     move || {

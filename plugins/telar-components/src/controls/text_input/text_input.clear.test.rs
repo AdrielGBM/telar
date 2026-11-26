@@ -129,20 +129,28 @@ fn a_query_brings_a_clear_button_that_empties_the_input_and_keeps_the_keyboard_t
 }
 
 #[test]
-fn the_clear_button_is_the_tab_stop_after_the_line_and_enter_on_it_clears() {
+fn the_clear_button_is_no_tab_stop_and_a_reader_presses_it_by_its_name() {
     let mut mounted = Mounted::new(TextInputProps::props());
     mounted.focus_field();
     mounted.type_text("main");
-    mounted.send(named(NamedKey::Tab));
-    let clear = mounted.node(Role::Button).expect("a clear button");
-    assert_eq!(focus::current().map(telar::AccessId::own), clear.id);
-    mounted.send(named(NamedKey::Enter));
+    let stops: Vec<Role> = focus::tab_order()
+        .into_iter()
+        .map(|stop| stop.role)
+        .collect();
+    assert_eq!(stops, [Role::TextInput], "Tab reaches the line alone");
+    let clear = mounted
+        .node(Role::Button)
+        .expect("a reader finds the clear button");
+    assert_eq!(clear.name, "Clear");
+    let id = clear.id.expect("a control").id;
+    assert!(focus::perform(id, focus::AccessAction::Activate));
+    mounted.settle();
     assert_eq!(mounted.value.get(), "");
     assert_eq!(*mounted.log.borrow(), ["clear"]);
     assert_eq!(
         focus::current().map(telar::AccessId::own),
         mounted.field().id,
-        "the button goes with the text, and the keyboard returns to the line"
+        "the keyboard stays in the line"
     );
 }
 
