@@ -1,8 +1,20 @@
 [logic]
+use crate::forms::field::context::FieldContext;
+use crate::forms::field_group::context::FieldGroupContext;
 use crate::shared;
-use telar::{BoxText, ControlSize, SizeDimension};
+use telar::{BoxText, ControlSize, NodeId, Rect, SizeDimension, use_membership};
 
-/// A small caption stacked above a control, outside its frame, as a [`text_input`](crate::text_input) and a [`number_input`](crate::number_input) draw theirs: muted and at a caption's share of the text, with the required mark after it while [`required`](Self::required) says so. An empty `label` draws no caption and leaves the control as it is, with no box around it.
+/// Where a control's caption stands.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LabelPlacement {
+    /// Above the control, as wide as it.
+    #[default]
+    Above,
+    /// Beside it, at its start, centered on its first line. Inside a [`field_group`](crate::field_group) every caption beside its control takes the widest one's width, so the controls stand in one column; inside a [`field`](crate::field) the texts under the control begin under the control.
+    Beside,
+}
+
+/// A small caption by a control, outside its frame, as a [`text_input`](crate::text_input) and a [`number_input`](crate::number_input) draw theirs: muted and at a caption's share of the text, above the control or beside it, with the required mark after it while [`required`](Self::required) says so. An empty `label` draws no caption and leaves the control as it is, with no box around it.
 ///
 /// The caption is drawn and not heard: the control says its own name, which is the caption's text, and that it is required.
 pub struct Props {
@@ -12,19 +24,31 @@ pub struct Props {
     /// The caption. Empty (the default) draws none.
     #[props(into, default)]
     pub label: Reactive<String>,
+    /// Where the caption stands: above the control (the default) or beside it.
+    #[props(default)]
+    pub placement: LabelPlacement,
     /// Whether the control must be filled in, which the mark after the caption says while it reads true. `None` (the default) leaves no room for a mark: what a control outside a [`field`](crate::field) does, since only a field says it is required.
     #[props(some, into, default)]
     pub required: Option<Reactive<bool>>,
-    /// The width the caption and the control take together where what holds them leaves the room, never wider than what holds them, when they are the box their call places. `None` (the default) takes the width of the box around it.
+    /// The width the control takes where what holds it leaves the room, never wider than what holds it, when the caption and the control are the box their call places: with the caption beside it, that box is as much wider as the caption and the gap after it take. `None` (the default) takes the width of the box around it.
     #[props(some, into, default)]
     pub preferred_width: Option<Reactive<f32>>,
+    /// What qualifies the caption, drawn after it on its line: a `tag` saying the field is recommended, or in beta. It is no part of the control's name: the control says it is described by the box holding it ([`note_id`](Self::note_id)), so a reader hears it after what else describes the control, as well as where it stands.
+    #[props(default)]
+    pub note: Children,
+    /// Receives the node of the box holding [`note`](Self::note) once it is built, and is emptied when it goes: what the control names as described by it. `None` (the default) hands it to no one.
+    #[props(some, default)]
+    pub note_id: Option<RwSignal<Option<NodeId>>>,
     /// The control the caption names.
     #[props(default)]
     pub children: Children,
 }
 
 let size = props.size;
+let noted = props.note.is_handed();
+let note_box = props.note_id.unwrap_or_else(|| signal(None));
 let has_caption = shared::is_captioned(&props.label);
+let beside = has_caption && props.placement == LabelPlacement::Beside;
 let required = props.required.clone();
 let marked = required.is_some();
 let mark = {
@@ -42,15 +66,39 @@ let caption_text = signal(BoxText::initial());
 let caption_line = move || {
     telar::single_line_box(caption_text.get().em * size.text_scale() * shared::CAPTION_RATIO)
 };
+let gap = move || shared::gap_md(size);
+let own_label = signal(Rect::default());
+let label_box = signal(Rect::default());
+let room = move || match beside {
+    true => label_box.get().width + gap(),
+    false => 0.0,
+};
+let group = use_membership::<FieldGroupContext>();
+if let (true, Some(group)) = (beside, &group) {
+    group.lines_up_label(move || own_label.get().width);
+}
+let column = move || group.as_ref().map_or(0.0, FieldGroupContext::label_column);
+if let (true, Some(field)) = (beside, use_membership::<FieldContext>()) {
+    field.stands_after(room);
+}
 let preferred = props.preferred_width.clone();
 let bounded = preferred.is_some();
 let width = move || match &preferred {
-    Some(width) => SizeDimension::Px(width.get()),
+    Some(width) => SizeDimension::Px(width.get() + room()),
     None => SizeDimension::Auto,
 };
 
 [view]
-if has_caption
+if beside
+    row gap:(gap()) align:start track_text:caption_text
+            width:(width()) max_width:(if bounded { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
+            min_width:(if bounded { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
+        col shrink:0 justify:center min_width:(column()) min_height:(shared::control_height(size)) track_rect:label_box
+            row track_rect:own_label
+                view heading
+        col grow:1 min_width:0
+            children props.children
+else if has_caption
     col gap:(shared::spacing(size) * 0.75) track_text:caption_text
             width:(width()) max_width:(if bounded { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
             min_width:(if bounded { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
@@ -60,6 +108,16 @@ else
     children props.children
 
 [view "heading"]
+if noted
+    row gap:(shared::gap_sm(size)) align:center
+        row
+            view marked
+        row node_id:note_box align:center
+            children props.note
+else
+    view marked
+
+[view "marked"]
 if marked
     row gap:(shared::gap_xs(size))
         view caption

@@ -1,4 +1,5 @@
 [logic]
+use crate::{LabelPlacement, SelectOption};
 use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
 
@@ -8,6 +9,13 @@ const REQUIRED_AND_NONE_CHOSEN: &str = "Required. Choose at least one layer to e
 
 fn none_chosen(layers: &[bool; 3]) -> Option<String> {
     (!layers.contains(&true)).then(|| String::from(NONE_CHOSEN))
+}
+
+fn formats() -> Vec<SelectOption<&'static str>> {
+    vec![
+        SelectOption::new("png", "PNG"),
+        SelectOption::new("svg", "SVG"),
+    ]
 }
 
 [previews "Forms/Field group" layout:centered]
@@ -122,3 +130,22 @@ canvas.expect(by_role(Role::FieldGroup).named("Formats"))?;
 canvas.tab()?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::CheckBox).named("PNG"))?;
+
+[preview "Labels beside" matrix:(mode dir)]
+field_group label:"Export"
+    field description:"Where the file is written"
+        text_input label:"File name" label_placement:(LabelPlacement::Beside) value:(signal(String::from("Logo")))
+    number_input label:"Scale" label_placement:(LabelPlacement::Beside) value:(signal(2.0))
+    select label:"Format" label_placement:(LabelPlacement::Beside) options:(formats()) value:(signal(Some("png")))
+    text_input label:"Webhook" label_placement:(LabelPlacement::Beside) placeholder:"https://"
+        tag label:"Recommended" slot:"label_note"
+
+[play]
+canvas.expect(by_role(Role::TextInput).named("File name"))?;
+canvas.expect(by_role(Role::SpinButton).named("Scale"))?;
+canvas.expect(by_role(Role::ComboBox).named("Format"))?;
+canvas.expect_described(by_role(Role::TextInput).named("Webhook"), "Recommended")?;
+canvas.expect_described(
+    by_role(Role::TextInput).named("File name"),
+    "Where the file is written",
+)?;

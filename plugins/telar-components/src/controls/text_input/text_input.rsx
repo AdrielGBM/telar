@@ -1,4 +1,5 @@
 [logic]
+use crate::LabelPlacement;
 use std::rc::Rc;
 
 use crate::ButtonProps;
@@ -58,6 +59,12 @@ pub struct Props {
     /// A small caption stacked above the box, and what a reader calls the input; omitted entirely (no extra row) when empty.
     #[props(into, default)]
     pub label: Reactive<String>,
+    /// Where the caption stands: above the frame (the default) or beside it, at its start. Beside it inside a [`field_group`](crate::field_group), every such caption takes the widest one's width, so the frames line up.
+    #[props(default)]
+    pub label_placement: LabelPlacement,
+    /// What qualifies the caption, drawn after it on its line: a `tag` saying the field is recommended, or in beta. Not part of the name a reader calls it by: heard after what describes it.
+    #[props(default)]
+    pub label_note: Children,
     /// How large the input is drawn: its height, padding, text, caption and counter, and the width it takes where what holds it leaves the room, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
@@ -267,6 +274,7 @@ if let Some(max_rows) = props.max_rows.filter(|max_rows| *max_rows < props.rows)
     )));
 }
 let size = props.size;
+let label_note: RwSignal<Option<telar::NodeId>> = signal(None);
 let multiline = props.multiline;
 let rows = props.rows.max(1);
 let max_rows = props.max_rows.unwrap_or(props.rows).max(rows);
@@ -372,7 +380,7 @@ else
     view captioned
 
 [view "captioned"]
-captioned size:size label:(props.label.clone()) required:caption_mark preferred_width:caption_width
+captioned size:size label:(props.label.clone()) placement:(props.label_placement) note:(props.label_note.clone()) note_id:label_note required:caption_mark preferred_width:caption_width
     view frame
 
 [view "frame"]
@@ -385,7 +393,7 @@ input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()
                     focus_id:line track_text:lines_text
                     on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
                     on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))
-                    described:(described()) invalid:(invalid()) required:(required())
+                    described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
                     active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
                     controls:(props.controls.as_ref().and_then(|read| read()))
     else
@@ -395,6 +403,6 @@ input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()
                 on_submit:props.on_submit
                 on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
                 on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))
-                described:(described()) invalid:(invalid()) required:(required())
+                described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
                 active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
                 controls:(props.controls.as_ref().and_then(|read| read()))

@@ -392,6 +392,8 @@ error describe the group, which a reader enters hearing its name, and a required
 description rather than as a state, which only a control has; a member wrapped in a `field` is described by that
 field. Content shown in an overlay opened from a member is built outside both memberships.
 
+A control that draws its caption through `captioned` gets the rest for free. `placement:LabelPlacement::Beside` stands the caption beside the control, at its start and centered on its first line: inside a `field` it says how far along the control stands with `stands_after`, so the field is that much wider and its texts begin under the control; inside a `field_group` it says how wide the caption is on its own with `lines_up_label`, and every caption beside its control in the group takes `label_column`, the widest, so the controls stand in one column. `note:` draws what qualifies the caption after it, a `tag` saying the field is recommended, and `note_id:` hands over the node of the box holding it: the control names that node with `described_by:` (`StyledContainer::described_by`, `focus::set_described_by`), so the note stays out of its name and is heard after what else describes it.
+
 ### Theme tokens
 
 A plugin cannot name the application's theme type, so it reads the shared vocabulary instead:

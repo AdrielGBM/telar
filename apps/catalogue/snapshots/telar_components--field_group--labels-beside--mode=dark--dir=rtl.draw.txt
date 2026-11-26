@@ -1,0 +1,206 @@
+frame 800x600 dir=rtl lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element fieldgroup
+          element group
+            element group
+              matrix 1,0,0,1,578,209
+                text 0,0 56x21 "Export" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,580,242
+                            text 0,2 55x14.28 "File name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,580,242
+                            text 0,0 0x0 "" size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      rect 167,234 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      element group
+                        matrix 1,0,0,1,179,234
+                          clip 0,0 277x32
+                            text 0,8 277x16.8 "Logo" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,167,268
+                      text 0,0 301x14.28 "Where the file is written" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=en
+                    end
+                  end
+                  element status
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,603,294
+                        text 0,2 32x14.28 "Scale" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    rect 300,286 168x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                    element group
+                      element group
+                        element group
+                          element group
+                            element button
+                              element group
+                                matrix 1,0,0,1,448,298
+                                  path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,332,286
+                        clip 0,0 104x32
+                          text 0,8 104x16.8 "2" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            element button
+                              element group
+                                matrix 1,0,0,1,312,298
+                                  path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,595,330
+                        text 0,2 40x14.28 "Format" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    rect 286,322 182x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                    element group
+                      element combobox
+                        element group
+                          clip 426,-1000000 30x2000000
+                            matrix 1,0,0,1,426,322
+                              text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        matrix 1,0,0,1,296,335
+                          path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,581,366
+                            text 0,2 54x14.28 "Webhook" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          rect 476,362 100x24 fill=#7394ffff border=1 border-color=#00000000 radius=6
+                          element group
+                            element group
+                              matrix 1,0,0,1,484,362
+                                text 0,5 84.69x14.28 "Recommended" size=11.9 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    rect 167,358 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                    element group
+                      matrix 1,0,0,1,179,358
+                        clip 0,0 277x32
+                          text 0,8 277x16.8 "https://" size=14 family=sans-serif weight=400 color=#ebedf5b3 line-height=1.2 wrap=none
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element status
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -14,7 +14,10 @@ use crate::layout::list::list::{GroupProps, ItemProps, group, item};
 use crate::shared;
 use crate::shared::dropdown::{self, ListBox, Opening};
 use crate::strings;
-use crate::{CaptionedProps, InputFrameProps, SeparatorProps, captioned, input_frame, separator};
+use crate::{
+    CaptionedProps, InputFrameProps, LabelPlacement, SeparatorProps, captioned, input_frame,
+    separator,
+};
 
 /// A select's own tokens, which an application's theme supplies through a `#[theme(extension)]` field. Its frame's paint and spacing are a text input's ([`TextInputTokens`](crate::TextInputTokens)), and the rows of the list it opens follow [`ListTokens`](crate::ListTokens).
 #[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
@@ -102,6 +105,12 @@ pub struct SelectProps<T: Clone + PartialEq + 'static> {
     /// A small caption stacked above the frame, and what a reader calls the select; omitted entirely, with no extra row, when empty.
     #[props(into, default)]
     pub label: Reactive<String>,
+    /// Where the caption stands: above the frame (the default) or beside it, at its start. Beside it inside a [`field_group`](crate::field_group), every such caption takes the widest one's width, so the frames line up.
+    #[props(default)]
+    pub label_placement: LabelPlacement,
+    /// What qualifies the caption, drawn after it on its line: a `tag` saying the field is recommended, or in beta. Not part of the name a reader calls it by: heard after what describes it.
+    #[props(default)]
+    pub label_note: telar::Children,
     /// Muted text shown in the frame while nothing is chosen, and what a reader calls the select when it has no `label`. `None` (the default) is "Select" in the language in force.
     #[props(some, into, default)]
     pub placeholder: Option<Reactive<String>>,
@@ -156,6 +165,8 @@ pub fn select<T: Clone + PartialEq + 'static>(
         value,
         options,
         label,
+        label_placement,
+        label_note,
         placeholder,
         size,
         color,
@@ -164,6 +175,7 @@ pub fn select<T: Clone + PartialEq + 'static>(
         style,
     } = props;
     let value = value.unwrap_or_else(|| signal(None));
+    let note: RwSignal<Option<telar::NodeId>> = signal(None);
     let options: Rc<[SelectOption<T>]> = options.into();
     let rows = Rc::new(Rows::of(&options));
     let field = use_membership::<FieldContext>();
@@ -306,6 +318,7 @@ pub fn select<T: Clone + PartialEq + 'static>(
     )?;
     let trigger = telar::Accessible::a11y_label(trigger.ringed_by_frame(), name)
         .disabled(unavailable.clone())
+        .described_by(move || note.get())
         .valued(said)
         .described(described)
         .invalid(invalid.clone())
@@ -356,6 +369,9 @@ pub fn select<T: Clone + PartialEq + 'static>(
         CaptionedProps::props()
             .size(size)
             .label(label)
+            .placement(label_placement)
+            .note(label_note)
+            .note_id(note)
             .maybe_required(caption_mark)
             .maybe_preferred_width(caption_width)
             .children(frame)

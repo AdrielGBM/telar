@@ -1,4 +1,5 @@
 [logic]
+use crate::LabelPlacement;
 use std::cell::Cell;
 use std::ops::RangeInclusive;
 use std::rc::Rc;
@@ -75,6 +76,12 @@ pub struct Props {
     /// A small caption stacked above the input, outside its frame, and what a reader calls the number; omitted entirely, with no extra row, when empty. Inside a [`field`](crate::field) the required mark follows it while the field is required.
     #[props(into, default)]
     pub label: Reactive<String>,
+    /// Where the caption stands: above the frame (the default) or beside it, at its start. Beside it inside a [`field_group`](crate::field_group), every such caption takes the widest one's width, so the frames line up.
+    #[props(default)]
+    pub label_placement: LabelPlacement,
+    /// What qualifies the caption, drawn after it on its line: a `tag` saying the field is recommended, or in beta. Not part of the name a reader calls it by: heard after what describes it.
+    #[props(default)]
+    pub label_note: Children,
     /// How large the input is drawn: its height, padding, text and buttons, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
@@ -257,6 +264,7 @@ if let Some(step) = props.step {
 }
 let (min, max) = shared::ordered("number_input", props.range.clone())?;
 let size = props.size;
+let label_note: RwSignal<Option<telar::NodeId>> = signal(None);
 let transaction = props.transaction.clone().unwrap_or_else(|| {
     Transaction::new(
         props
@@ -541,7 +549,7 @@ let name = {
 };
 
 [view]
-captioned size:size label:(props.label.clone()) required:caption_mark preferred_width:caption_width
+captioned size:size label:(props.label.clone()) placement:(props.label_placement) note:(props.label_note.clone()) note_id:label_note required:caption_mark preferred_width:caption_width
     input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) focus:line
             disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
         input value:draft placeholder:"" a11y_label:(name()) font_size:(size.text_scale())em text_align:(align) focus_id:line
@@ -550,4 +558,4 @@ captioned size:size label:(props.label.clone()) required:caption_mark preferred_
                 on_key:(|key, modifiers| keys(key, modifiers))
                 role:spinbutton valued:(reading()) stepped:(|direction| stepped(direction)) assigned:(|value| assigned(value))
                 scrubbed:(|event| scrub(event))
-                described:(described()) invalid:(invalid()) required:(required())
+                described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())

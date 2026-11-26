@@ -10,7 +10,7 @@ use telar::{Children, Membership, Reactive, RwSignal, on_cleanup, signal};
 /// - **Invalid.** While the field has any error, the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone where it draws a frame, as a checkbox's box is while off. Invalid always comes with the reasons the errors give.
 /// - **Required.** While the field is [`required`](Self::required), the control is announced required.
 /// - **Aligned.** A control whose label sits beside it on one line, as a checkbox's does, says where those words begin with [`label_starts_at`](Self::label_starts_at), so the texts under it line up with the label rather than with the box. A control that says nothing has them under its own start edge.
-/// - **Sized.** A control that takes a width of its own where what holds it leaves the room, as a text input does, hands that width to the field with [`prefers_width`](Self::prefers_width): the field is then the box its call places, at that width, and the control takes the field's width, so the line under it ends where the control does. A control that says nothing is as wide as it is, in a field as wide as what holds the field makes it.
+/// - **Sized.** A control that takes a width of its own where what holds it leaves the room, as a text input does, hands that width to the field with [`prefers_width`](Self::prefers_width): the field is then the box its call places, at that width, and the control takes the field's width, so the line under it ends where the control does. A control that says nothing is as wide as it is, in a field as wide as what holds the field makes it. A label beside the control, as a text input may draw, says how far along the control stands with [`stands_after`](Self::stands_after): the field is that much wider, and its texts begin there.
 /// - **Ending the line.** A control that keeps something of its own under it, as a text input keeps the count of what was typed, hands it to the field with [`ends_line_with`](Self::ends_line_with): the field builds it at the end of the line under the control, beside its description and errors, which wrap in the room it leaves them. Neither is measured to place the other: the line is a row in which the texts grow and what ends it keeps its own width.
 ///
 /// Content shown in an overlay is built where no membership is in force, so a menu opened from the control holds nothing the field describes.
@@ -20,6 +20,7 @@ pub struct FieldContext {
     error: Reactive<Vec<String>>,
     required: Reactive<bool>,
     label_start: RwSignal<Option<Reactive<f32>>>,
+    after: RwSignal<Option<Reactive<f32>>>,
     width: RwSignal<Option<Reactive<f32>>>,
     line_end: RwSignal<Option<Children>>,
 }
@@ -38,6 +39,7 @@ impl FieldContext {
             error,
             required,
             label_start: signal(None),
+            after: signal(None),
             width: signal(None),
             line_end: signal(None),
         }
@@ -67,9 +69,20 @@ impl FieldContext {
         on_cleanup(move || label_start.set(None));
     }
 
-    /// Where the texts under the control begin from its start edge: where its label's words do, or `0` for a control that said nothing.
+    /// Says the control stands `room` along from the field's start edge, read as it changes, past a label beside it: the texts under it begin there, and the field is that much wider than the width the control prefers. Said by what draws the label, and withdrawn when it is cleaned up.
+    pub fn stands_after(&self, room: impl Fn() -> f32 + 'static) {
+        self.after.set(Some(Reactive::of(room)));
+        let after = self.after;
+        on_cleanup(move || after.set(None));
+    }
+
+    fn after(&self) -> f32 {
+        self.after.get().map_or(0.0, |room| room.get())
+    }
+
+    /// Where the texts under the control begin from the field's start edge: past a label beside the control, then where the control's own label's words do, or `0` for a control that said nothing.
     pub fn label_start(&self) -> f32 {
-        self.label_start.get().map_or(0.0, |start| start.get())
+        self.after() + self.label_start.get().map_or(0.0, |start| start.get())
     }
 
     /// Says the width the control takes where what holds it leaves the room, read as it changes, which the field then takes in its stead. Said by a control being built, and withdrawn when that control is cleaned up.
@@ -81,7 +94,7 @@ impl FieldContext {
 
     /// The width the field takes where what holds it leaves the room: the one its control prefers, or `None` for a control that said none.
     pub fn preferred_width(&self) -> Option<f32> {
-        self.width.get().map(|width| width.get())
+        self.width.get().map(|width| width.get() + self.after())
     }
 
     /// Hands the field what the control keeps at the end of the line under it, which the field builds there. Said by a control being built, and withdrawn when that control is cleaned up.

@@ -1,16 +1,21 @@
 //! [`FieldGroupContext`]: the membership a [`field_group`](crate::field_group) gives the controls it holds, through which each reads whether the group disables it, and a group inside it how deep it stands.
 
-use telar::{Membership, Reactive};
+use std::cell::Cell;
+use std::rc::Rc;
+
+use telar::{Membership, Reactive, RwSignal, on_cleanup, signal};
 
 /// The membership a [`field_group`](crate::field_group) gives the controls it holds, which each finds with [`use_membership`](telar::use_membership) as it builds.
 ///
-/// A member is disabled while the group is, in addition to while it is itself: it takes no press, is skipped by Tab, is announced as disabled and draws muted, as its own `disabled` makes it. A group inside a member of another group is disabled while either is, and stands one [`depth`](Self::depth) further in. What describes the group, its description and its errors, is said of the group itself; a member inside a [`field`](crate::field) of its own is described by that field.
+/// A member is disabled while the group is, in addition to while it is itself: it takes no press, is skipped by Tab, is announced as disabled and draws muted, as its own `disabled` makes it. A group inside a member of another group is disabled while either is, and stands one [`depth`](Self::depth) further in. What describes the group, its description and its errors, is said of the group itself; a member inside a [`field`](crate::field) of its own is described by that field. A member whose label stands beside it takes the width of the widest such label in the group, so the controls line up.
 ///
 /// Content shown in an overlay is built where no membership is in force, so a menu opened from a member holds no members of the group.
 #[derive(Clone)]
 pub struct FieldGroupContext {
     disabled: Reactive<bool>,
     depth: usize,
+    labels: RwSignal<Vec<(usize, Reactive<f32>)>>,
+    next_label: Rc<Cell<usize>>,
 }
 
 impl Membership for FieldGroupContext {}
@@ -24,6 +29,8 @@ impl FieldGroupContext {
                 disabled.get() || around.as_ref().is_some_and(FieldGroupContext::disabled)
             }),
             depth,
+            labels: signal(Vec::new()),
+            next_label: Rc::default(),
         }
     }
 
@@ -35,5 +42,25 @@ impl FieldGroupContext {
     /// How many groups the group stands inside: `0` for one inside no other, `1` for one that is a member of such a group, and so on.
     pub fn depth(&self) -> usize {
         self.depth
+    }
+
+    /// Says the width a member's label beside its control takes on its own, read as it changes, so the controls of the group stand in one column: each such label takes [`label_column`](Self::label_column). Said by a member being built, and withdrawn when it is cleaned up.
+    pub fn lines_up_label(&self, width: impl Fn() -> f32 + 'static) {
+        let id = self.next_label.get();
+        self.next_label.set(id + 1);
+        self.labels
+            .update(|labels| labels.push((id, Reactive::of(width))));
+        let labels = self.labels;
+        on_cleanup(move || labels.update(|labels| labels.retain(|(at, _)| *at != id)));
+    }
+
+    /// The width every label beside its control in the group takes: the widest of them on its own.
+    pub fn label_column(&self) -> f32 {
+        self.labels.with(|labels| {
+            labels
+                .iter()
+                .map(|(_, width)| width.get())
+                .fold(0.0, f32::max)
+        })
     }
 }

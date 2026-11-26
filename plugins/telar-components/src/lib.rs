@@ -117,7 +117,7 @@ pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
 pub use feedback::progress::progress::{ProgressProps, ProgressTokens, progress};
 pub use feedback::spinner::spinner::{SpinnerProps, spinner};
-pub use forms::captioned::captioned::{CaptionedProps, captioned};
+pub use forms::captioned::captioned::{CaptionedProps, LabelPlacement, captioned};
 pub use forms::field::context::FieldContext;
 pub use forms::field::field::{FieldProps, field};
 pub use forms::field_group::context::FieldGroupContext;
