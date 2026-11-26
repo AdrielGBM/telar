@@ -1,7 +1,8 @@
 use super::*;
 use crate::test_support::fresh_layout_runtime;
 use telar::{
-    AvailableSpace, Color, Input, Lines, RwSignal, TabKey, TextWrap, compute_layout, new_container, signal, track_layout,
+    AvailableSpace, Color, Input, Lines, RwSignal, TabKey, TextWrap, compute_layout, new_container,
+    signal, track_layout,
 };
 
 fn gutter(count: RwSignal<usize>) -> LineGutter {
@@ -101,7 +102,16 @@ fn gutter_and_area_agree_under_a_declared_line_height() {
     fresh_layout_runtime();
     let style = || TextStyle::new(14.0, Color::BLACK).with_line_height(1.0);
     let g = LineGutter::new(|| 4, LayoutStyle::new(), style).unwrap();
-    let area = Input::new(signal("a\nb\nc\nd".to_string()), Lines::Several { wrap: TextWrap::NoWrap, tab_key: TabKey::MovesFocus }, LayoutStyle::new(), style).unwrap();
+    let area = Input::new(
+        signal("a\nb\nc\nd".to_string()),
+        Lines::Several {
+            wrap: TextWrap::NoWrap,
+            tab_key: TabKey::MovesFocus,
+        },
+        LayoutStyle::new(),
+        style,
+    )
+    .unwrap();
     lay_out(g.leaf.node);
     let gutter_height = g.leaf.rect.get().height;
     lay_out(area.layout_node());
