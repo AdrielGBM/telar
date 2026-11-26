@@ -69,8 +69,9 @@ fn raw_tokens(source: &str) -> Vec<(u32, u32, u32, u32)> {
 }
 
 fn view_tokens(line: &str, li: u32, signals: &[String], raw: &mut Vec<(u32, u32, u32, u32)>) {
-    // The element tag is the first token; classify built-in vs component.
-    if let Some((lead, tag)) = leading_token(line)
+    // The element tag is the first token, on a line that opens an element rather than continuing the attributes of the one above.
+    if !telar_parser::continues_element(line.trim_start())
+        && let Some((lead, tag)) = leading_token(line)
         && tag.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
         && !is_control_flow_keyword(tag)
     {

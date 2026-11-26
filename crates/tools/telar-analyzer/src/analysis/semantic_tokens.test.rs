@@ -85,3 +85,17 @@ fn a_continuation_line_marks_its_classes_and_signals_and_no_tag() {
     assert_eq!(on_line(6), vec![(16, 4, SIGNAL), (21, 5, CLASS)], "{raw:?}");
     assert_eq!(on_line(7), vec![(13, 6, SIGNAL)], "{raw:?}");
 }
+
+/// A line that continues the attributes of the element above opens with a key, which is no tag of its own: only the element's own line gets one.
+#[test]
+fn a_continued_attribute_line_is_not_colored_as_a_tag() {
+    let src = "[view]\nrow gap:4\n        disabled:(off()) hover_style(fill:red)\n    text \"x\"\n";
+    let raw = raw_tokens(src);
+    let tags = |line: u32| {
+        raw.iter()
+            .any(|&(l, _, _, t)| l == line && (t == TAG_BUILTIN || t == TAG_COMPONENT))
+    };
+    assert!(tags(1), "{raw:?}");
+    assert!(!tags(2), "{raw:?}");
+    assert!(tags(3), "{raw:?}");
+}
