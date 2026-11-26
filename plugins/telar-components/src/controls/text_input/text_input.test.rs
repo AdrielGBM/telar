@@ -6,8 +6,13 @@ use telar::{
     compute_layout, new_container, track_layout,
 };
 
-use super::*;
+use crate::controls::text_input::text_input::*;
+use crate::shared;
 use crate::test_support::find_text;
+use telar::{
+    Border, BorderRadius, LayoutItem, LayoutStyle, PasteAnswer, PasteRequest, Reactive, RectStyle,
+    RwSignal, StyledContainer, SurfaceAmendment, TextWrap, signal,
+};
 
 // Returns the field and its absolute box rect. Valid only when `label` is empty: a labeled field's outer node is the wrapping column, offset above the box by the caption row.
 fn laid_out_field(props: TextInputProps) -> (Box<dyn LayoutItem>, telar::Rect) {

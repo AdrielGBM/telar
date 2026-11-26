@@ -4,8 +4,10 @@ use telar::{
     ThemeTokens, focus, register_mode, relayout_if_dirty, set_mode, set_mode_scheme,
 };
 
-use super::*;
+use crate::controls::text_input::text_input::*;
+use crate::shared;
 use crate::{FieldGroupProps, FieldProps, field, field_group};
+use telar::{Children, Color, ControlSize, Reactive, signal};
 
 const RECEIPT: &str = "Only used to send your receipt";
 const NO_AT: &str = "Enter an address with an @";

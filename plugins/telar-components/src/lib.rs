@@ -73,6 +73,15 @@ mod style_scan_test;
 mod tag_test;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+#[path = "controls/text_input/text_input.clear.test.rs"]
+mod text_input_clear_test;
+#[cfg(test)]
+#[path = "controls/text_input/text_input.field.test.rs"]
+mod text_input_field_test;
+#[cfg(test)]
+#[path = "controls/text_input/text_input.test.rs"]
+mod text_input_test;
 
 pub use chrome::title_bar::title_bar::{
     TitleBarOptions, WindowControlsProps, title_bar, window_controls,

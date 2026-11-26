@@ -5,7 +5,9 @@ use telar::{
     AccessNode, ComponentList, DrawCommand, Event, NamedKey, Role, focus, relayout_if_dirty,
 };
 
-use super::*;
+use crate::controls::text_input::text_input::*;
+use std::rc::Rc;
+use telar::{Children, Key, ModifiersState, RwSignal, signal};
 
 const SEARCH: &str = "Search";
 
