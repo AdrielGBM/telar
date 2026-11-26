@@ -435,6 +435,17 @@ fn an_entry_describes_its_component_by_the_files_props() {
 }
 
 #[test]
+fn a_header_names_the_props_of_a_component_generic_over_a_type() {
+    let code = code("[preview \"Default\" props:(CheckboxProps<&'static str>)]\ncol\n");
+    assert!(
+        code.contains(
+            ".props(<CheckboxProps<&'static str> as ::telar::preview::HasPropsSchema>::schema)"
+        ),
+        "{code}"
+    );
+}
+
+#[test]
 fn every_entry_line_maps_to_its_header() {
     let previews = "[preview \"Default\" layout:centered]\ncheckbox\n";
     let out = transpiled(previews);

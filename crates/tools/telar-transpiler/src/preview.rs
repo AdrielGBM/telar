@@ -402,6 +402,9 @@ impl Entry<'_> {
 
     /// The props type of the component under preview: the file's own, or the one the root names when the file previews a component written elsewhere.
     fn props_type(&self) -> String {
+        if let Some(props) = &self.options.props {
+            return props.clone();
+        }
         if let Some(props) = self.previews.props_type {
             return props.to_string();
         }
@@ -675,6 +678,8 @@ struct Options {
     implicit_args: bool,
     /// Whether `args:` was written, so a variant's says more than the meta section's.
     args_written: bool,
+    /// The props type `props:(…)` names, for a component whose props are generic over a type its call infers.
+    props: Option<String>,
 }
 
 /// A matrix a header names or writes out.
@@ -701,11 +706,12 @@ pub enum PreviewOption {
     Animate,
     Snapshot,
     Args,
+    Props,
 }
 
 impl PreviewOption {
     /// Every option, in the order a message lists them.
-    pub const ALL: [PreviewOption; 14] = [
+    pub const ALL: [PreviewOption; 15] = [
         Self::Layout,
         Self::Viewport,
         Self::Bg,
@@ -720,6 +726,7 @@ impl PreviewOption {
         Self::Animate,
         Self::Snapshot,
         Self::Args,
+        Self::Props,
     ];
 
     /// How a header writes the option.
@@ -739,6 +746,7 @@ impl PreviewOption {
             Self::Animate => "animate",
             Self::Snapshot => "snapshot",
             Self::Args => "args",
+            Self::Props => "props",
         }
     }
 
@@ -772,6 +780,7 @@ impl PreviewOption {
             Self::Animate => "animate",
             Self::Snapshot => "snapshot:both",
             Self::Args => "args:none",
+            Self::Props => "props:(SelectProps<&'static str>)",
         }
     }
 }
@@ -886,6 +895,15 @@ impl Options {
                     format!("surface: expects WIDTHxHEIGHT, e.g. surface:360x240 (got {text})")
                 })?);
             }
+            PreviewOption::Props => {
+                let written = super::view::redundant_parens(value).unwrap_or(value).trim();
+                if written.is_empty() {
+                    return Err(
+                        "`props:` names a type, like `props:(SelectProps<&'static str>)`".into(),
+                    );
+                }
+                self.props = Some(written.to_string());
+            }
             PreviewOption::Args => {
                 if text != "none" {
                     return Err(format!(
@@ -931,6 +949,7 @@ impl Options {
                 false => base.implicit_args,
             },
             args_written: self.args_written || base.args_written,
+            props: self.props.clone().or_else(|| base.props.clone()),
         }
     }
 

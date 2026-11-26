@@ -67,6 +67,7 @@ own line, which lists the keys it takes.
 | `surface`, `animate` | `360x240`, a bare flag | Mount the preview as a window of that size, playing its enter transition with `animate`, instead of as a tree, on a canvas that shows it whole: its size, with the page padding around it under `layout:padded` |
 | `snapshot` | `end`, `start`, `both` | Which moments of the play its snapshots keep: as the play leaves the canvas (the default), as it opens, or both; see [Snapshots](#snapshots) |
 | `args` | `none` | Keep the root's literal attributes fixed; see [Args](#args-and-controls) |
+| `props` | `(SelectProps<&'static str>)` | The props type the docs describe, for a component whose props are generic over a type its call infers, which a preview cannot name from its root alone |
 
 The editor completes these keys and explains each on hover.
 

@@ -105,6 +105,36 @@ const SETTLE_ROUNDS: usize = 32;
 /// How far a value read may stray from the one a play expects: values a widget keeps in `f32` reach a reader widened to `f64`.
 const VALUE_TOLERANCE: f64 = 1e-4;
 
+/// What [`Play::expect_value`] expects a control to read: a number, as a slider or a spin button holds, or text, as a select says the choice it holds.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ExpectedValue {
+    /// A number, read within a hair of it.
+    Number(f64),
+    /// Text, read exactly.
+    Text(String),
+}
+
+impl From<f64> for ExpectedValue {
+    fn from(number: f64) -> Self {
+        Self::Number(number)
+    }
+}
+
+impl From<&str> for ExpectedValue {
+    fn from(text: &str) -> Self {
+        Self::Text(text.to_string())
+    }
+}
+
+impl fmt::Display for ExpectedValue {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Number(number) => write!(f, "{number}"),
+            Self::Text(text) => write!(f, "{text:?}"),
+        }
+    }
+}
+
 /// How many moves [`Play::drag`] makes on its way: enough that a widget tracking the pointer sees it travel past a drag threshold rather than jump.
 const DRAG_STEPS: u32 = 8;
 
@@ -628,25 +658,33 @@ impl Play {
         self.step(format!("expect {query} {}", said(expected)), outcome)
     }
 
-    /// That the node `query` matches reads `value` now, as a slider or a spin button tells a reader.
-    pub fn expect_value(&mut self, query: Query, value: f64) -> PlayResult {
-        let outcome = self.find(&query).and_then(|node| match &node.value {
-            Some(Value::Number { reading, .. })
-                if (reading.now() - value).abs() <= VALUE_TOLERANCE =>
-            {
-                Ok(())
-            }
-            Some(Value::Number { reading, .. }) => Err(PlayError::new(format!(
-                "expected {query} to read {value}, but it reads {}",
-                reading.now()
-            ))),
-            Some(Value::Text(text)) => Err(PlayError::new(format!(
-                "expected {query} to read {value}, but it reads the text {text:?}"
-            ))),
-            None => Err(PlayError::new(format!(
-                "expected {query} to read {value}, but it has no value"
-            ))),
-        });
+    /// That the node `query` matches reads `value` now, as a slider or a spin button tells a reader its number, or a select the choice it holds.
+    pub fn expect_value(&mut self, query: Query, value: impl Into<ExpectedValue>) -> PlayResult {
+        let value = value.into();
+        let outcome = self
+            .find(&query)
+            .and_then(|node| match (&value, &node.value) {
+                (ExpectedValue::Number(expected), Some(Value::Number { reading, .. }))
+                    if (reading.now() - expected).abs() <= VALUE_TOLERANCE =>
+                {
+                    Ok(())
+                }
+                (ExpectedValue::Text(expected), Some(Value::Text(text)))
+                    if **text == **expected =>
+                {
+                    Ok(())
+                }
+                (_, Some(Value::Number { reading, .. })) => Err(PlayError::new(format!(
+                    "expected {query} to read {value}, but it reads {}",
+                    reading.now()
+                ))),
+                (_, Some(Value::Text(text))) => Err(PlayError::new(format!(
+                    "expected {query} to read {value}, but it reads the text {text:?}"
+                ))),
+                (_, None) => Err(PlayError::new(format!(
+                    "expected {query} to read {value}, but it has no value"
+                ))),
+            });
         self.step(format!("expect {query} = {value}"), outcome)
     }
 

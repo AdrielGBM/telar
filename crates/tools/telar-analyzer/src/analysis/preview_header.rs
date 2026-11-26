@@ -78,6 +78,10 @@ fn describe(option: PreviewOption) -> (&'static str, &'static str) {
             "`args:none` keeps the root's literal attributes fixed rather than turning each into an arg.",
             "args:",
         ),
+        PreviewOption::Props => (
+            "The props type the docs describe, for a component generic over a type its call infers: `props:(SelectProps<&'static str>)`.",
+            "props:(${1:Type})",
+        ),
     }
 }
 

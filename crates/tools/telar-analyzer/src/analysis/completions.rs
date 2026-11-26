@@ -451,6 +451,7 @@ pub fn preview_option_value_items(
         | PreviewOption::Decorator
         | PreviewOption::Fixture
         | PreviewOption::Surface
+        | PreviewOption::Props
         | PreviewOption::Animate => Vec::new(),
     }
 }

@@ -67,7 +67,7 @@ pub use matrix::{
     Axis, CellError, CellGlobals, MATRIX_CELL_CAP, Matrices, Matrix, MatrixCell, MatrixError,
     NamedMatrix, ViewportPreset, direction_word, parse_direction, parse_size,
 };
-pub use play::{CaughtFailures, Play, PlayError, PlayFn, PlayResult, PlayStep};
+pub use play::{CaughtFailures, ExpectedValue, Play, PlayError, PlayFn, PlayResult, PlayStep};
 pub use props::{HasPropsSchema, PropDefault, PropField, PropsSchema};
 pub use query::{Query, by_role, by_text};
 pub use snapshot::SnapshotAt;
