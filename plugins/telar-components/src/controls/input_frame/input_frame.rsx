@@ -1,0 +1,112 @@
+[logic]
+use crate::TextInputTokens;
+use crate::layout::framed::framed::FramedContext;
+use crate::shared;
+use telar::{BoxText, ControlSize, FocusId, SizeDimension};
+
+/// The framed box an input is typed into, with what sits at its edges: the frame of a [`text_input`](crate::text_input), and of any field an application builds from an `input` the same way, a currency or a color typed in.
+///
+/// What it holds, an `input` the whole height of the box, stands between `leading` and `trailing`, each a member of the frame ([`FramedContext`]), so a `button` there rounds its corners concentric with the frame's and stands as far from its side as from its top and bottom. It draws the focus ring of the control [`focus`](Self::focus) names, as the frame round the line typed into, and its frame in the danger tone while [`invalid`](Self::invalid). Its paint and spacing are a text input's ([`TextInputTokens`]).
+pub struct Props {
+    /// How large the frame is drawn: its height, padding and gaps, as [`ControlSize`] works them out.
+    #[props(default)]
+    pub size: ControlSize,
+    /// What is typed into: an `input`, as tall as the frame for one line.
+    #[props(default)]
+    pub children: Children,
+    /// What sits in the frame before what is typed into, in the frame's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
+    #[props(default)]
+    pub leading: Children,
+    /// What sits in the frame after what is typed into: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end.
+    #[props(default)]
+    pub trailing: Children,
+    /// The text of the lines it holds, when it holds several (`track_text:` on the `input`): the frame then pads them so one line stands as tall as an input of one line, and sets what its edges hold level with the first. `None` (the default) holds one line.
+    #[props(some, default)]
+    pub lines: Option<RwSignal<BoxText>>,
+    /// The control whose focus the frame shows, as the `focus_id:` its `input` publishes. `None` (the default) shows none.
+    #[props(some, into, default)]
+    pub focus: Option<RwSignal<Option<FocusId>>>,
+    /// Whether what it holds is unavailable: the frame, its ink and what its edges hold draw muted, and none of it takes a press.
+    #[props(into, default)]
+    pub disabled: Reactive<bool>,
+    /// Whether what it holds fails its checks: the frame is drawn in the danger tone.
+    #[props(into, default)]
+    pub invalid: Reactive<bool>,
+    /// The width the frame takes where what holds it leaves the room, never wider than what holds it, when it is the box its call places. `None` (the default) takes the width of the box around it.
+    #[props(some, into, default)]
+    pub preferred_width: Option<Reactive<f32>>,
+    /// Amends the paint of the frame, its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
+}
+
+/// How much further than the row's gap what the trailing edge holds, `height` tall and perhaps a control the pointer operates, stands from what is typed into: that keeps every point of its own rect, so without it a control smaller than [`MIN_TARGET`](telar::MIN_TARGET) would be found across less than that on that side.
+fn room_before_trailing(size: ControlSize, height: f32) -> f32 {
+    ((telar::MIN_TARGET - height) / 2.0 - shared::gap_sm(size)).max(0.0)
+}
+
+/// The space above and below lines each `line` tall, so one line stands as tall as an input of one line beside it.
+fn pad_y(size: ControlSize, line: f32) -> f32 {
+    ((shared::control_height(size) - line) / 2.0).max(0.0)
+}
+
+let size = props.size;
+let lines = props.lines;
+let multiline = lines.is_some();
+let line_height = move || lines.map(|text| text.get().line);
+let edge = || {
+    FramedContext::new(
+        move || TextInputTokens::current().radius(),
+        move |height| match line_height() {
+            Some(line) => pad_y(size, line),
+            None => ((shared::control_height(size) - height) / 2.0).max(0.0),
+        },
+    )
+};
+let (leading_edge, trailing_edge) = (edge(), edge());
+let leads = props.leading.is_handed();
+let trails = props.trailing.is_handed();
+let slotted = leads || trails;
+let standing = move |edge: &FramedContext| {
+    edge.standing_height()
+        .unwrap_or_else(|| shared::icon_size(size))
+};
+let side = move |edge: &FramedContext| edge.inset(standing(edge));
+let disabled = props.disabled.clone();
+let edge_ink = {
+    let (disabled, invalid) = (props.disabled.clone(), props.invalid.clone());
+    move || match (disabled.get(), invalid.get()) {
+        (true, _) => shared::muted(),
+        (false, true) => shared::error_ink(),
+        (false, false) => shared::control_border(),
+    }
+};
+let focus = props.focus;
+let preferred = props.preferred_width.clone();
+let width = move || match &preferred {
+    Some(width) => SizeDimension::Px(width.get()),
+    None => SizeDimension::Auto,
+};
+let bounded = props.preferred_width.is_some();
+let tokens = memo(TextInputTokens::current);
+
+[view]
+row axis:(if slotted { Axis::Horizontal } else { Axis::Vertical })
+        align:(match (slotted, multiline) { (false, _) => AlignItems::STRETCH, (true, true) => AlignItems::START, (true, false) => AlignItems::CENTER })
+        gap:(shared::gap_sm(size)) pad_x:($tokens.pad_x(size))
+        pad_start:(if leads { side(&leading_edge) } else { $tokens.pad_x(size) })
+        pad_end:(if trails { side(&trailing_edge) } else { $tokens.pad_x(size) })
+        pad_y:(line_height().map_or(0.0, |line| pad_y(size, line)))
+        width:(width()) max_width:(if bounded { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
+        min_width:(if bounded { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
+        fill:(shared::surface_alt()) stroke:(edge_ink()) stroke_width:($tokens.border_width()) radius:($tokens.radius())
+        surface:props.style frames_focus_of:(focus.and_then(|focus| focus.get()))
+        disabled:(disabled.get()) color:(if disabled.get() { shared::muted() } else { $text.ink })
+    if leads
+        row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
+            children props.leading member_of:leading_edge
+    children props.children
+    if trails
+        row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
+                margin_start:(room_before_trailing(size, standing(&trailing_edge)))
+            children props.trailing member_of:trailing_edge

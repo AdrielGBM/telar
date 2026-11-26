@@ -5,7 +5,6 @@ use crate::ButtonProps;
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::control_part::control_part::ControlPartContext;
-use crate::layout::framed::framed::FramedContext;
 use crate::shared;
 use crate::strings;
 use telar::{
@@ -19,7 +18,7 @@ pub(crate) const WIDTH_EMS: f32 = 21.5;
 /// How many lines an input of several lines shows when its call names none.
 const ROWS: u32 = 3;
 
-/// A text input's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
+/// A text input's own tokens, which an application's theme supplies through a `#[theme(extension)]` field, and the paint and spacing of every [`input_frame`](crate::input_frame), so a field an application builds from one looks as a text input does.
 ///
 /// Every field left `None` follows the theme role named beside it, read when the input paints and lays out, so a theme that moves the role still moves every input it has not given a value of its own.
 #[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
@@ -142,16 +141,6 @@ impl Placed {
             (false, false, false) => Self::Frame,
         }
     }
-}
-
-/// How much further than the row's gap what the trailing slot holds, `height` tall and perhaps a control the pointer operates, stands from the line typed into: the line keeps every point of its own rect, so without it a control smaller than [`MIN_TARGET`](telar::MIN_TARGET) would be found across less than that on that side.
-fn room_before_trailing(size: ControlSize, height: f32) -> f32 {
-    ((telar::MIN_TARGET - height) / 2.0 - shared::gap_sm(size)).max(0.0)
-}
-
-/// The space above and below the lines of an input of several, each `line` tall, so one a single line tall is as tall as an input of one line beside it.
-fn pad_y(size: ControlSize, line: f32) -> f32 {
-    ((shared::control_height(size) - line) / 2.0).max(0.0)
 }
 
 /// What the trailing slot holds: the clear button while there is text to clear, then the caller's own.
@@ -304,16 +293,6 @@ let name = {
 };
 let line: RwSignal<Option<FocusId>> = props.focus_id.unwrap_or_else(|| signal(None));
 let lines_text = signal(BoxText::initial());
-let edge = || {
-    FramedContext::new(
-        move || TextInputTokens::current().radius(),
-        move |height| match multiline {
-            true => pad_y(size, lines_text.get().line),
-            false => ((shared::control_height(size) - height) / 2.0).max(0.0),
-        },
-    )
-};
-let (leading_edge, trailing_edge) = (edge(), edge());
 let clear = props.on_clear.clone().map(|on_clear| {
     Handler::from(move || {
         value.set(String::new());
@@ -323,23 +302,16 @@ let clear = props.on_clear.clone().map(|on_clear| {
 let leads = props.leading.is_handed();
 let trails = props.trailing.is_handed() || clear.is_some();
 let slotted = leads || trails;
-let trailing = trailing_with_clear(props.trailing.clone(), clear.clone(), value, line);
+let trailing = match trails {
+    true => trailing_with_clear(props.trailing.clone(), clear.clone(), value, line),
+    false => Children::default(),
+};
 let keys = match &clear {
     Some(clear) => Some(escape_clears(props.on_key.clone(), value, clear.clone())),
     None => props.on_key.clone(),
 };
-let standing = move |edge: &FramedContext| {
-    edge.standing_height()
-        .unwrap_or_else(|| shared::icon_size(size))
-};
-let side = move |edge: &FramedContext| edge.inset(standing(edge));
-let captioned = shared::is_captioned(&props.label);
-let placed = Placed::of(field.is_some(), captioned, props.counter);
-let marked = field.is_some() && captioned;
-let caption_text = signal(BoxText::initial());
-let caption_line = move || {
-    telar::single_line_box(caption_text.get().em * size.text_scale() * shared::CAPTION_RATIO)
-};
+let has_caption = shared::is_captioned(&props.label);
+let placed = Placed::of(field.is_some(), has_caption, props.counter);
 if let Some(field) = &field {
     field.prefers_width(move || TextInputTokens::current().width(size));
 }
@@ -348,28 +320,16 @@ let counted_under = props.counter && field.is_none();
 if let (true, Some(field)) = (props.counter, &field) {
     field.ends_line_with(count.clone());
 }
-let edge_ink = {
-    let (field, disabled) = (field.clone(), disabled.clone());
-    move || match (
-        disabled(),
-        field.as_ref().is_some_and(FieldContext::invalid),
-    ) {
-        (true, _) => shared::muted(),
-        (false, true) => shared::error_ink(),
-        (false, false) => shared::control_border(),
-    }
-};
 let required = {
     let field = field.clone();
     move || field.as_ref().is_some_and(FieldContext::required)
 };
-let mark = {
+let caption_mark = field.is_some().then(|| {
     let required = required.clone();
-    move || match required() {
-        true => shared::REQUIRED_MARK,
-        false => "",
-    }
-};
+    Reactive::of(move || required())
+});
+let caption_width = (placed == Placed::Captioned)
+    .then(|| Reactive::of(move || TextInputTokens::current().width(size)));
 let invalid = {
     let field = field.clone();
     move || field.as_ref().is_some_and(FieldContext::invalid)
@@ -397,7 +357,9 @@ let floor = move |placed: bool| match placed {
     true => SizeDimension::Px(0.0),
     false => SizeDimension::Auto,
 };
-let tokens = memo(TextInputTokens::current);
+let frame_width = (placed == Placed::Frame)
+    .then(|| Reactive::of(move || TextInputTokens::current().width(size)));
+let frame_lines = multiline.then_some(lines_text);
 
 [view]
 if counted_under
@@ -410,40 +372,12 @@ else
     view captioned
 
 [view "captioned"]
-if captioned
-    col gap:(shared::spacing(size) * 0.75) track_text:caption_text
-            width:(preferred(placed == Placed::Captioned)) max_width:(bounded(placed == Placed::Captioned)) min_width:(floor(placed == Placed::Captioned))
-        view heading
-        view frame
-else
+captioned size:size label:(props.label.clone()) required:caption_mark preferred_width:caption_width
     view frame
 
-[view "heading"]
-if marked
-    row gap:(shared::gap_xs(size))
-        view caption
-        text "{mark()}" font_size:(size.text_scale() * shared::CAPTION_RATIO)em color:(shared::error_ink())
-                height:(caption_line()) shown:(required()) a11y:hidden
-else
-    view caption
-
-[view "caption"]
-text "{$props.label}" font_size:(size.text_scale() * shared::CAPTION_RATIO)em color:(shared::muted()) height:(caption_line())
-
 [view "frame"]
-row axis:(if slotted { Axis::Horizontal } else { Axis::Vertical })
-        align:(match (slotted, multiline) { (false, _) => AlignItems::STRETCH, (true, true) => AlignItems::START, (true, false) => AlignItems::CENTER })
-        gap:(shared::gap_sm(size)) pad_x:($tokens.pad_x(size))
-        pad_start:(if leads { side(&leading_edge) } else { $tokens.pad_x(size) })
-        pad_end:(if trails { side(&trailing_edge) } else { $tokens.pad_x(size) })
-        pad_y:(if multiline { pad_y(size, $lines_text.line) } else { 0.0 })
-        width:(preferred(placed == Placed::Frame)) max_width:(bounded(placed == Placed::Frame)) min_width:(floor(placed == Placed::Frame))
-        fill:(shared::surface_alt()) stroke:(edge_ink()) stroke_width:($tokens.border_width()) radius:($tokens.radius())
-        surface:props.style frames_focus_of:($line)
-        disabled:(disabled()) color:(if disabled() { shared::muted() } else { $text.ink })
-    if leads
-        row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
-            children props.leading member_of:leading_edge
+input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()) focus:line lines:frame_lines
+        disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
     if multiline
         scroll min_height:(rows as f32 * $lines_text.line) max_height:(max_rows as f32 * $lines_text.line)
             input value:value lines:lines placeholder:(props.placeholder.get()) a11y_label:(name())
@@ -464,7 +398,3 @@ row axis:(if slotted { Axis::Horizontal } else { Axis::Vertical })
                 described:(described()) invalid:(invalid()) required:(required())
                 active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
                 controls:(props.controls.as_ref().and_then(|read| read()))
-    if trails
-        row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
-                margin_start:(room_before_trailing(size, standing(&trailing_edge)))
-            children trailing member_of:trailing_edge

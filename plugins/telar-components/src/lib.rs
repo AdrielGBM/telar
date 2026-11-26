@@ -101,6 +101,8 @@ pub use controls::select::select::{SelectProps, SelectTokens, select};
 pub use controls::slider::slider::{SliderProps, SliderTokens, slider};
 pub use controls::stepper::stepper::{StepperProps, StepperTokens, stepper};
 pub use controls::swatches::swatches::{SwatchesProps, SwatchesTokens, swatches};
+pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};
+pub use forms::captioned::captioned::{CaptionedProps, captioned};
 pub use controls::text_input::text_input::{
     InputKeyHandler, InputPasteHandler, TextInputProps, TextInputTokens, text_input,
 };
