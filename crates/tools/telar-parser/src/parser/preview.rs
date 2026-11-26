@@ -96,15 +96,20 @@ impl Parser {
 
     /// Refuses a `[previews]` or `[play]` the preview sections did not consume, which would otherwise vanish without a word.
     pub(super) fn reject_misplaced_preview_sections(&self) -> Result<(), ParseError> {
-        let Some(line) = self.lines[self.pos..]
-            .iter()
-            .find(|l| matches!(l.section, Section::Previews | Section::Play))
-        else {
+        let Some(line) = self.lines[self.pos..].iter().find(|l| {
+            matches!(
+                l.section,
+                Section::Previews | Section::Play | Section::NamedView
+            )
+        }) else {
             return Ok(());
         };
         let message = match line.section {
             Section::Previews => {
                 "`[previews]` is the meta section of the whole file: write it once, before the first `[preview]`"
+            }
+            Section::NamedView => {
+                "a named view `[view \"name\"]` follows the component's `[view]`, before its previews"
             }
             _ => "`[play]` runs against the `[preview]` right above it, and each preview takes one",
         };

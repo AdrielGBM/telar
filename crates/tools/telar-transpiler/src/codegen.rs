@@ -357,7 +357,18 @@ pub(crate) fn push_theme_binding(code: &mut Code, theme_type: Option<&str>) {
 }
 
 pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, TranspileError> {
-    let doc = input.document;
+    let expanded = telar_parser::RsxDocument {
+        view: telar_parser::ViewSection {
+            nodes: crate::view::named::expand(
+                &input.document.view.nodes,
+                &input.document.named_views,
+            )
+            .map_err(TranspileError::Codegen)?,
+        },
+        named_views: Vec::new(),
+        ..input.document.clone()
+    };
+    let doc = &expanded;
     let fn_name = to_snake_case(input.component_name);
     if fn_name.is_empty() {
         return Err(TranspileError::Codegen(

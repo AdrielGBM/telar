@@ -41,6 +41,7 @@ impl Parser {
         let logic = self.parse_logic();
         let style = self.parse_style()?;
         let view = self.parse_view()?;
+        let named_views = self.parse_named_views()?;
         let previews_meta = self.parse_previews_meta()?;
         let previews = self.parse_previews()?;
         self.reject_misplaced_preview_sections()?;
@@ -48,6 +49,7 @@ impl Parser {
             logic,
             style,
             view,
+            named_views,
             previews_meta,
             previews,
         })

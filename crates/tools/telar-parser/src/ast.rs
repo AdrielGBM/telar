@@ -6,9 +6,20 @@ pub struct RsxDocument {
     pub logic: LogicZone,
     pub style: StyleSection,
     pub view: ViewSection,
+    /// The `[view "name"]` sections after it, each placed with `view name` wherever a node may stand.
+    pub named_views: Vec<NamedView>,
     /// The `[previews …]` meta section: at most one, before the first `[preview]`.
     pub previews_meta: Option<PreviewsMeta>,
     pub previews: Vec<Preview>,
+}
+
+/// A `[view "name"]` section: a subtree of the component's view that shares its `[logic]` scope, placed with `view name` wherever a node may stand, each placement building its own. It takes no props and is handed nothing: it is how one subtree stands in several branches without being written twice.
+#[derive(Debug, Clone)]
+pub struct NamedView {
+    pub name: String,
+    pub body: Vec<ViewNode>,
+    /// 1-based `.rsx` line of the `[view "name"]` header.
+    pub line: usize,
 }
 
 /// A `[previews "Group/Title" …]` section: what every preview in the file shares. Its prose body feeds the component's docs page.

@@ -618,6 +618,29 @@ my-plugin = "0.1.0"
 prelude = ["telar_components", "my_plugin"]
 ```
 
+### One subtree in several places
+
+A `[view "name"]` section after the `[view]` holds a subtree that shares the file's `[logic]`, its props and locals,
+and `view name` places it wherever a node may stand. Each placement builds its own, as if it were written there, so
+one subtree can stand wrapped in one branch of an `if` and bare in the other without being written twice:
+
+```rsx
+[view]
+if captioned
+    col gap:4
+        text "{$props.label}"
+        view frame
+else
+    view frame
+
+[view "frame"]
+row pad:8 stroke:$theme.border
+    children props.children
+```
+
+A named view takes no props and is handed nothing: what it reads, it reads from the component. A name placed
+nowhere, a placement naming no view, and a view placed inside itself are errors on their line.
+
 ### Package and publish
 
 ```sh

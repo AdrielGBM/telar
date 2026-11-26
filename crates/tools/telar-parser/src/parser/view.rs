@@ -8,6 +8,47 @@ use crate::error::ParseError;
 use crate::lexer::{Line, Section, lex};
 
 impl Parser {
+    /// Parses the `[view "name"]` sections after the component's `[view]`: each a quoted name that is a Rust identifier, and the markup under it.
+    pub(super) fn parse_named_views(&mut self) -> Result<Vec<NamedView>, ParseError> {
+        let mut views: Vec<NamedView> = Vec::new();
+        loop {
+            self.skip_blank_view_lines();
+            let Some(line) = self
+                .lines
+                .get(self.pos)
+                .filter(|l| l.section == Section::NamedView)
+            else {
+                break;
+            };
+            let header_line = line.number;
+            let name = named_view_name(&line.content).ok_or_else(|| ParseError {
+                line: header_line,
+                message: "a named view is `[view \"name\"]`, its name a quoted identifier".into(),
+            })?;
+            if views.iter().any(|view| view.name == name) {
+                return Err(ParseError {
+                    line: header_line,
+                    message: format!("`[view \"{name}\"]` is written twice"),
+                });
+            }
+            self.pos += 1;
+            self.skip_blank_view_lines();
+            let body = match self.lines.get(self.pos) {
+                Some(l) if l.section == Section::View && !l.is_blank() => {
+                    let base = l.indent;
+                    self.parse_view_nodes(base)?
+                }
+                _ => Vec::new(),
+            };
+            views.push(NamedView {
+                name,
+                body,
+                line: header_line,
+            });
+        }
+        Ok(views)
+    }
+
     pub(super) fn parse_view(&mut self) -> Result<ViewSection, ParseError> {
         // Root nodes live at the smallest indentation present in the view.
         let base_indent = self
@@ -965,3 +1006,14 @@ mod header_tests;
 #[cfg(test)]
 #[path = "view.continuation.test.rs"]
 mod continuation_tests;
+
+/// The name a `[view "name"]` header gives, when it is one quoted Rust identifier and nothing else.
+fn named_view_name(header: &str) -> Option<String> {
+    let rest = crate::lexer::strip_named_view_header(header)?.text.trim();
+    let name = rest.strip_prefix('"')?.strip_suffix('"')?;
+    let mut chars = name.chars();
+    let first = chars.next()?;
+    let identifier = (first.is_ascii_alphabetic() || first == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_');
+    identifier.then(|| name.to_string())
+}

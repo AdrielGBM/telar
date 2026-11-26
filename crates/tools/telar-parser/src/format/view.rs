@@ -1,20 +1,29 @@
 //! The `[view]` and preview zones, re-emitted from the AST at four spaces a level.
 
-use crate::{ArgKind, Attr, Element, Preview, PreviewsMeta, StyleProp, Value, ViewNode};
+use crate::{ArgKind, Attr, Element, NamedView, Preview, PreviewsMeta, StyleProp, Value, ViewNode};
 
 use super::INDENT;
 use super::logic::format_rust_zone;
 
 pub(super) fn format_view_section(nodes: &[ViewNode]) -> String {
+    view_under("[view]".to_string(), nodes)
+}
+
+/// A `[view "name"]` section, its body formatted as `[view]`'s is.
+pub(super) fn format_named_view(view: &NamedView) -> String {
+    view_under(format!("[view \"{}\"]", view.name), &view.body)
+}
+
+fn view_under(header: String, nodes: &[ViewNode]) -> String {
     let mut body = String::new();
     for node in nodes {
         emit_node(node, 0, &mut body);
     }
     let body = body.trim_end();
     if body.is_empty() {
-        "[view]".to_string()
+        header
     } else {
-        format!("[view]\n{body}")
+        format!("{header}\n{body}")
     }
 }
 

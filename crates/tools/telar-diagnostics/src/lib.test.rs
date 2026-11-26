@@ -27,6 +27,7 @@ fn document(style: StyleSection, nodes: Vec<ViewNode>) -> RsxDocument {
         logic: Default::default(),
         style,
         view: ViewSection { nodes },
+        named_views: Vec::new(),
         previews_meta: None,
         previews: Vec::new(),
     }

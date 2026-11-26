@@ -14,6 +14,8 @@ pub enum Section {
     View,
     /// A `[preview "Name" …]` header line. Its body is lexed as [`Section::View`] (the preview body is view markup), so the parser reuses the whole view machinery for it.
     Preview,
+    /// A `[view "name"]` header line: a named view, placed with `view name` wherever a node may stand. Its body is lexed as [`Section::View`].
+    NamedView,
     /// A `[previews "Group/Title" …]` header line, the meta section every preview in the file shares. Its body is lexed as [`Section::Prose`].
     Previews,
     /// The prose under a `[previews …]` header, kept verbatim for the docs page.
@@ -71,6 +73,8 @@ pub fn header_section(trimmed: &str) -> Option<Section> {
 fn classify_header(trimmed: &str) -> Option<(Section, Section)> {
     if let Some(section) = header_section(trimmed) {
         Some((section, section))
+    } else if is_named_view_header(trimmed) {
+        Some((Section::NamedView, Section::View))
     } else if is_preview_header(trimmed) {
         Some((Section::Preview, Section::View))
     } else if is_previews_header(trimmed) {
@@ -168,6 +172,11 @@ pub(crate) fn strip_preview_header(trimmed: &str) -> Option<HeaderRest<'_>> {
     strip_keyword_header(trimmed, "preview")
 }
 
+/// The name remainder of a `[view "name"]` header; `[view]` itself carries none, and is the fixed header.
+pub(crate) fn strip_named_view_header(trimmed: &str) -> Option<HeaderRest<'_>> {
+    strip_keyword_header(trimmed, "view").filter(|rest| !rest.text.is_empty())
+}
+
 /// The title+options remainder of a `[previews …]` header.
 pub(crate) fn strip_previews_header(trimmed: &str) -> Option<HeaderRest<'_>> {
     strip_keyword_header(trimmed, "previews")
@@ -176,6 +185,11 @@ pub(crate) fn strip_previews_header(trimmed: &str) -> Option<HeaderRest<'_>> {
 /// Whether `trimmed` is a `[preview …]` header. Parameterized (carries a name/options), so it is matched here rather than in [`header_section`]'s exact table. Public so tooling that walks sections (e.g. selection ranges) can treat a preview header as a section boundary like the fixed headers.
 pub fn is_preview_header(trimmed: &str) -> bool {
     strip_preview_header(trimmed).is_some()
+}
+
+/// Whether `trimmed` is a `[view "name"]` header, which opens a named view rather than the component's own.
+pub fn is_named_view_header(trimmed: &str) -> bool {
+    strip_named_view_header(trimmed).is_some()
 }
 
 /// Whether `trimmed` is a `[previews …]` meta header, which [`is_preview_header`] does not match.

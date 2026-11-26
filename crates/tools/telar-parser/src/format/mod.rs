@@ -18,7 +18,7 @@ pub use rustfmt::rustfmt_stdin;
 
 use logic::format_logic_section;
 use style::format_style_section;
-use view::{format_preview_section, format_previews_meta, format_view_section};
+use view::{format_named_view, format_preview_section, format_previews_meta, format_view_section};
 
 const INDENT: &str = "    ";
 
@@ -40,6 +40,9 @@ pub fn format_document(source: &str) -> Option<String> {
     }
     if present.contains(&Section::View) || !doc.view.nodes.is_empty() {
         sections.push(format_view_section(&doc.view.nodes));
+    }
+    for view in &doc.named_views {
+        sections.push(format_named_view(view));
     }
     if let Some(meta) = &doc.previews_meta {
         sections.push(format_previews_meta(meta));

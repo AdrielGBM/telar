@@ -998,3 +998,37 @@ fn a_repeated_attribute_key_is_an_error_on_its_line() {
         assert!(err.message.contains("given twice"), "{}", err.message);
     }
 }
+
+#[test]
+fn named_views_follow_the_view_each_with_its_body() {
+    let doc = parse("[view]\ncol\n    view card\n\n[view \"card\"]\nrow\n    text \"Hi\"\n\n[view \"line\"]\ntext \"x\"\n").unwrap();
+    let names: Vec<&str> = doc
+        .named_views
+        .iter()
+        .map(|view| view.name.as_str())
+        .collect();
+    assert_eq!(names, ["card", "line"]);
+    assert_eq!(doc.named_views[0].body.len(), 1);
+    assert_eq!(doc.view.nodes.len(), 1);
+}
+
+#[test]
+fn a_named_view_needs_one_quoted_identifier_and_a_name_of_its_own() {
+    for (src, said) in [
+        (
+            "[view]\ntext \"a\"\n[view \"two words\"]\ntext \"b\"\n",
+            "quoted identifier",
+        ),
+        (
+            "[view]\ntext \"a\"\n[view card]\ntext \"b\"\n",
+            "quoted identifier",
+        ),
+        (
+            "[view]\ntext \"a\"\n[view \"c\"]\ntext \"b\"\n[view \"c\"]\ntext \"d\"\n",
+            "written twice",
+        ),
+    ] {
+        let error = parse(src).unwrap_err();
+        assert!(error.message.contains(said), "{src}: {}", error.message);
+    }
+}

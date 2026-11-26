@@ -333,3 +333,12 @@ fn content_and_classes_on_a_continuation_line_move_to_the_header() {
     let expected = "[preview \"Default\"]\nText @lead \"hi\" size:12\n        color:muted\n";
     assert_eq!(format_document(src).unwrap(), expected);
 }
+
+#[test]
+fn keeps_named_views_after_the_view() {
+    let src = "[view]\ncol\n        view card\n\n[view \"card\"]\nrow gap:8\n        text \"Hi\"\n";
+    let out = format_document(src).unwrap();
+    let expected = "[view]\ncol\n    view card\n\n[view \"card\"]\nrow gap:8\n    text \"Hi\"\n";
+    assert_eq!(out, expected);
+    assert_eq!(out, format_document(&out).unwrap());
+}
