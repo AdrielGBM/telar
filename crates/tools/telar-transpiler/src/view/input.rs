@@ -99,6 +99,7 @@ impl ViewGen<'_> {
                     | "required"
                     | "active_descendant"
                     | "controls"
+                    | "described_by"
                     | "track_text"
                     | "role"
                     | "valued"
@@ -170,6 +171,12 @@ impl ViewGen<'_> {
                 "the list to read: an expression yielding an `Option<FocusId>`",
                 &mut errors,
             ),
+            self.reading_call(
+                el,
+                "described_by",
+                "the box to read: an expression yielding an `Option<NodeId>`",
+                &mut errors,
+            ),
         ]
         .concat();
         match el.attributes.iter().find(|a| a.key == "track_text") {
@@ -212,7 +219,7 @@ impl ViewGen<'_> {
                  {}\
                  {pad}    __field\n\
                  {pad}}};{follows}",
-                super::signals::publish_focus_id(
+                super::signals::publish_id(
                     &target,
                     "Some(__field.focus_id())",
                     &format!("{pad}    ")

@@ -157,6 +157,7 @@ fn semantics() -> Semantics {
         }),
         active_descendant: Some(ElementId(41)),
         controls: Some(ElementId(u64::MAX)),
+        described_by: Some(ElementId(u64::MAX - 1)),
         has_popup: Some(HasPopup::ListBox),
         keyboard_shortcut: Some("Ctrl+K".into()),
         sort: Some(SortDirection::Descending),

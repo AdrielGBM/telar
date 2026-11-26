@@ -710,7 +710,7 @@ fn a_role_worked_out_writes_a_focus_id_from_the_control_and_a_rect_from_either()
     );
     assert!(!code.contains("compile_error!"), "{code}");
     let (controlled, uncontrolled) = role_arms(&code);
-    assert!(controlled.contains("held.set(__focus_id);"), "{code}");
+    assert!(controlled.contains("held.set(__id);"), "{code}");
     assert!(!uncontrolled.contains("held.set("), "{code}");
     for arm in [controlled, uncontrolled] {
         assert!(
@@ -839,11 +839,11 @@ fn a_control_handed_a_target_keeps_its_states() {
 fn a_focus_id_is_written_from_the_built_box_and_withdrawn_with_it() {
     let code = transpiled("box role:button focus_id:held on_press:(|| ())\n    text \"x\"\n");
     let built = position(&code, "let __built = StyledContainer::new(");
-    let read = position(&code, "let __focus_id = __built.focus_id();");
-    let written = position(&code, "held.set(__focus_id);");
+    let read = position(&code, "let __id = __built.focus_id();");
+    let written = position(&code, "held.set(__id);");
     assert!(built < read && read < written, "{code}");
     assert!(
-        code.contains("on_cleanup(move || if held.peek() == __focus_id { held.set(None); });"),
+        code.contains("on_cleanup(move || if held.peek() == __id { held.set(None); });"),
         "{code}"
     );
     assert!(
@@ -858,7 +858,7 @@ fn a_presented_box_writes_the_focus_id_it_was_given() {
     let code = transpiled("box role:treeitem reached_by:reach focus_id:held\n    text \"x\"\n");
     let presented = position(&code, "let __presented = match");
     let built = position(&code, "let __built = __presented");
-    let written = position(&code, "held.set(__focus_id);");
+    let written = position(&code, "held.set(__id);");
     assert!(presented < built && built < written, "{code}");
 }
 
@@ -872,10 +872,7 @@ fn a_focus_id_and_a_tracked_rect_read_the_same_built_box() {
         code.contains("track_layout(__built.layout_node())"),
         "{code}"
     );
-    assert!(
-        code.contains("let __focus_id = __built.focus_id();"),
-        "{code}"
-    );
+    assert!(code.contains("let __id = __built.focus_id();"), "{code}");
 }
 
 #[test]
@@ -1072,4 +1069,18 @@ fn a_box_passes_its_tap_to_the_control_it_reads() {
     assert!(code.contains(".presses(move || line.get())"), "{code}");
     let both = transpiled("row presses:(line.get()) on_press:(|| {})\n    text \"x\"\n");
     assert!(both.contains("cannot also run `on_press:`"), "{both}");
+}
+
+#[test]
+fn a_box_writes_its_node_from_the_built_box_and_withdraws_it_with_it() {
+    let code = transpiled("row node_id:note\n    text \"Recommended\"\n");
+    assert!(
+        code.contains("let __id = Some(__built.layout_node());"),
+        "{code}"
+    );
+    assert!(code.contains("note.set(__id);"), "{code}");
+    assert!(
+        code.contains("on_cleanup(move || if note.peek() == __id { note.set(None); });"),
+        "{code}"
+    );
 }

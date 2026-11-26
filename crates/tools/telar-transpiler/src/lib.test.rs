@@ -1370,12 +1370,11 @@ fn a_field_can_open_focused_say_so_and_be_given_up() {
         "escape is answerable, with its own copy of the signal `value:` reads too:\n{code}"
     );
     assert!(
-        code.contains("let __focus_id = Some(__field.focus_id());")
-            && code.contains("holds.set(__focus_id);"),
+        code.contains("let __id = Some(__field.focus_id());") && code.contains("holds.set(__id);"),
         "and it publishes the id it holds the keyboard under:\n{code}"
     );
     assert!(
-        code.contains("on_cleanup(move || if holds.peek() == __focus_id { holds.set(None); });"),
+        code.contains("on_cleanup(move || if holds.peek() == __id { holds.set(None); });"),
         "withdrawn when the field goes, unless a field built since holds it:\n{code}"
     );
 }

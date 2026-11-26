@@ -1085,6 +1085,14 @@ impl StyledContainer {
         self
     }
 
+    /// Declares the box whose words a reader hears after this control's own description, and how to read which box that is now: a note drawn beside a field's label. Declare it once the box is a control. See [`focus::set_described_by`].
+    pub fn described_by(self, read: impl Fn() -> Option<NodeId> + 'static) -> Self {
+        if let Some(id) = self.focusable.id {
+            focus::set_described_by(id, read);
+        }
+        self
+    }
+
     /// Draws the focus ring while the focusable inside this box that `inner` reads shows focus, for a box that frames a control without being one: a field's border around the line it types into. Read as the box is drawn, so the control may be built after the box names it; `None` frames none.
     ///
     /// The box joins no tab order and takes no keys; the control keeps both. The ring is the theme's unless [`focus_style`](Self::focus_style) names one, which makes this box focusable too.

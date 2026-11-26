@@ -211,6 +211,7 @@ fn every_field_set() -> Semantics {
         }),
         active_descendant: Some(ElementId(4)),
         controls: Some(ElementId(5)),
+        described_by: Some(ElementId(6)),
         has_popup: Some(HasPopup::ListBox),
         keyboard_shortcut: Some(Arc::from("Control+S")),
         sort: Some(SortDirection::Descending),

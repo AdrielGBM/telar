@@ -386,6 +386,7 @@ wire_struct!(Semantics {
     position,
     active_descendant,
     controls,
+    described_by,
     has_popup,
     keyboard_shortcut,
     sort,

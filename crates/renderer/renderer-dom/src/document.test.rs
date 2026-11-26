@@ -2568,3 +2568,34 @@ fn a_rule_is_a_separator_that_says_which_way_it_runs() {
         Some("vertical")
     );
 }
+
+/// A field described by a note drawn beside its label says the note after its own description, in the one attribute that carries it: `aria-describedby` would take the place of what the field says of itself.
+#[test]
+fn a_box_described_by_another_says_its_words_after_its_own() {
+    let field = Semantics {
+        description: Some("Called on every save".into()),
+        described_by: Some(ElementId(2)),
+        ..Semantics::of(Role::ComboBox)
+    };
+    let frame = describe_frame(
+        &[
+            open(1, Semantics::group()),
+            open(2, Semantics::group()),
+            text("Recommended"),
+            DrawCommand::PopElement,
+            open(3, field),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let roots = roots(&frame);
+    let field = children(roots[0])[1];
+    assert_eq!(
+        attribute(field, "aria-description").as_deref(),
+        Some("Called on every save Recommended")
+    );
+    assert_eq!(attribute(field, "aria-describedby"), None);
+}

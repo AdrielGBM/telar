@@ -140,7 +140,10 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 enabled: e.enabled,
                 toggled: e.toggled,
                 value: e.value.clone(),
-                description: e.description.clone(),
+                description: described(
+                    e.description.clone(),
+                    e.described_by.and_then(|node| reading.words_within(node)),
+                ),
                 invalid: e.invalid,
                 required: e.required,
                 readonly: e.readonly,
@@ -486,6 +489,14 @@ fn holds_structure(role: &Role) -> bool {
 /// Whether a box given no name is a node for the nodes inside it because the application said what it is, as a component call's `role:` does: a role said on purpose is never scaffolding, so a list item, a section or a form said that way is read as one wherever a document makes it one, unlike a plain wrapper the widget gave that role. A plain group says nothing, said or not.
 fn said_as_structure(role: &Role, said: Option<&Role>) -> bool {
     said == Some(role) && *role != Role::Group && role.is_annotatable()
+}
+
+/// What a reader hears after a control's name, role and state: what it says of itself, then the words of the box that describes it, separated by a space as the texts a description is made of are.
+fn described(own: Option<String>, by: Option<String>) -> Option<String> {
+    match (own, by) {
+        (Some(own), Some(by)) => Some(format!("{own} {by}")),
+        (own, by) => own.or(by),
+    }
 }
 
 /// Whether a box given no name is named by the words drawn inside it, as a document's `<h2>` is by its text: a heading, read as one node of its role and level rather than as the plain text it holds.
@@ -1338,6 +1349,26 @@ impl Reading {
 
     fn parent_of(&self, node: NodeId) -> Option<NodeId> {
         self.parents.get(&node).copied()
+    }
+
+    /// The words drawn inside `node` and every box in it, in the order they are drawn, as one text: what a box that describes a control says of it. `None` while it draws none.
+    fn words_within(&self, node: NodeId) -> Option<String> {
+        let inside = |mut at: NodeId| loop {
+            if at == node {
+                return true;
+            }
+            match self.parent_of(at) {
+                Some(parent) => at = parent,
+                None => return false,
+            }
+        };
+        let words: Vec<&str> = self
+            .text
+            .iter()
+            .filter(|piece| piece.named_box.is_none() && piece.drawn_in.is_some_and(inside))
+            .map(|piece| piece.text.as_str())
+            .collect();
+        (!words.is_empty()).then(|| words.join(" "))
     }
 
     /// `rect`, of something drawn in the element `at`, where it would show if no box around it stuck: where it falls among the boxes beside it in the flow.

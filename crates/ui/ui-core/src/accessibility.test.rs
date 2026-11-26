@@ -2336,3 +2336,34 @@ fn a_rule_is_read_with_the_way_it_runs() {
     assert_eq!(held(&nodes, None), [(Role::Separator, "")]);
     assert_eq!(nodes[0].orientation, Some(platform_core::Axis::Vertical));
 }
+
+/// A note drawn beside a field's label is heard with the field, after what the field says of itself, as well as where it stands.
+#[test]
+fn a_control_described_by_a_box_hears_its_words_after_its_own() {
+    reset_layout_runtime();
+    focus::clear();
+    let note = Container::new(LayoutStyle::new(), vec![box_item(words("Recommended"))]).unwrap();
+    let note_node = note.layout_node();
+    let field = drawn_checkbox("Webhook")
+        .described(|| Some(String::from("Called on every save")))
+        .described_by(move || Some(note_node));
+    let plain = drawn_checkbox("Plain").described_by(move || Some(note_node));
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![box_item(note), box_item(field), box_item(plain)],
+    )
+    .unwrap();
+
+    let nodes = snapshot_of(root);
+    let field = at(&nodes, Role::CheckBox, "Webhook");
+    assert_eq!(
+        nodes[field].description.as_deref(),
+        Some("Called on every save Recommended")
+    );
+    let plain = at(&nodes, Role::CheckBox, "Plain");
+    assert_eq!(nodes[plain].description.as_deref(), Some("Recommended"));
+    assert!(
+        read_on_its_own(&nodes, "Recommended"),
+        "and where it stands"
+    );
+}

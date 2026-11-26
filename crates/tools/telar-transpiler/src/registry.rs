@@ -438,6 +438,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("focus_id").doc(
         "Writes the id the box holds focus by into a signal of `Option<FocusId>`, named bare (`focus_id:held`), each time the box is built, and withdraws it with the box: what a presented part, a tooltip or an owner's cursor names the box by. Needs a box that takes focus: a role a person operates, `reached_by:`, `to:` or `focus_style`.",
     ),
+    AttrSpec::free("node_id").doc(
+        "Writes the box's node into a signal of `Option<NodeId>`, named bare (`node_id:note`), each time the box is built, and withdraws it with the box: what a field names as the box whose words describe it (`described_by:`).",
+    ),
     AttrSpec::free("valued").doc(
         "The value the box carries for a reader, re-read when what it reads changes: an expression yielding an `Option` of a `NumericValue` or a `Value`, `None` while there is nothing to say. `valued:(NumericValue::new(0.0..=100.0, $done).ok())` on a `role:progressbar` says how far the bar has filled. Any box may carry one, a control or not.",
     ),
@@ -1053,6 +1056,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 ),
                 AttrSpec::free("controls").doc(
                     "The list of suggestions the field opens, re-read when what it reads changes: an expression yielding an `Option<FocusId>`.",
+                ),
+                AttrSpec::free("described_by").doc(
+                    "The box whose words a reader hears after the field's own description, wherever it is drawn, re-read when what it reads changes: a note beside the field's label, by the `node_id:` of the box that holds it. An expression yielding an `Option<NodeId>`.",
                 ),
                 AttrSpec::free("role").doc(
                     "`spinbutton` makes the field a number typed as text, which a reader steps and sets whole: say its reading with `valued:`, how a step moves it with `stepped:` and how it takes a value with `assigned:`. A field takes no other role.",

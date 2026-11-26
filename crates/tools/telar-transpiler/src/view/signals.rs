@@ -838,14 +838,14 @@ pub(super) fn written_handle(key: &str, value: &str) -> Result<String, String> {
     }
 }
 
-/// The lines that write `id`, an `Option<FocusId>` read off a widget just built, into the signal `focus_id:` names, and withdraw it with the widget: an id outliving its widget would name something no longer there. Shared by every tag that takes `focus_id:`, so a field and a box publish theirs alike.
-pub(super) fn publish_focus_id(target: &str, id: &str, pad: &str) -> String {
+/// The lines that write `id`, an `Option` of an id read off a widget just built, into the signal `focus_id:` or `node_id:` names, and withdraw it with the widget: an id outliving its widget would name something no longer there. Shared by every tag that takes either, so a field and a box publish theirs alike.
+pub(super) fn publish_id(target: &str, id: &str, pad: &str) -> String {
     // Withdrawn only while it is still this build's: a widget built again, as a tooltip builds what it wraps, may publish before the build it replaces is cleaned up.
     format!(
         "{pad}let {target} = {target}.clone();\n\
-         {pad}let __focus_id = {id};\n\
-         {pad}{target}.set(__focus_id);\n\
-         {pad}on_cleanup(move || if {target}.peek() == __focus_id {{ {target}.set(None); }});\n"
+         {pad}let __id = {id};\n\
+         {pad}{target}.set(__id);\n\
+         {pad}on_cleanup(move || if {target}.peek() == __id {{ {target}.set(None); }});\n"
     )
 }
 

@@ -114,6 +114,7 @@ struct Entry {
     outline: Outline,
     active_descendant: Option<Rc<dyn Fn() -> Option<FocusId>>>,
     controls: Option<Rc<dyn Fn() -> Option<FocusId>>>,
+    described_by: Option<Rc<dyn Fn() -> Option<NodeId>>>,
     /// What answers for this entry's keyboard while it holds focus. See [`delegate_keyboard`].
     keyboard: Option<Rc<dyn Keyboard>>,
     /// Where a widget that takes text has its caret, for the input method composing into it. See [`crate::text_input`].
@@ -955,6 +956,7 @@ fn register_node(id: FocusId, kind: FocusKind, node: Option<NodeId>, role: Role,
                         outline: Outline::default(),
                         active_descendant: None,
                         controls: None,
+                        described_by: None,
                         keyboard: None,
                         text_input: None,
                         text_selection: None,
@@ -1747,6 +1749,24 @@ pub fn set_controls(id: FocusId, read: impl Fn() -> Option<FocusId> + 'static) {
     });
 }
 
+/// Declares the box whose words say more of `id`, after its own description, and how to read which box that is now: a note drawn beside a field's label, such as a tag saying it is recommended. `None` while there is none.
+///
+/// The box is read as the words drawn inside it, wherever it is drawn, so a reader hears it with the control as well as where it stands.
+pub fn set_described_by(id: FocusId, read: impl Fn() -> Option<NodeId> + 'static) {
+    let read: Rc<dyn Fn() -> Option<NodeId>> = Rc::new(read);
+    with_focus(|s| {
+        if let Some(entry) = s.entry_mut(id) {
+            entry.described_by = Some(read);
+        }
+    });
+}
+
+/// The box whose words say more of `id`, read now; `None` when it declared none. Read inside `view()` for the same reason as [`toggled_state`].
+pub fn described_by_state(id: FocusId) -> Option<NodeId> {
+    let read = with_focus(|s| s.entry(id).and_then(|e| e.described_by.clone()))?;
+    read()
+}
+
 /// One focusable as the accessibility layer sees it: where it is, what it is, and whether it is available.
 pub struct Exposed {
     pub id: FocusId,
@@ -1782,6 +1802,8 @@ pub struct Exposed {
     pub multiselectable: bool,
     /// The actions with a value or a selection in them it answers.
     pub supports: ActionSupport,
+    /// The box whose words say more of it, after its own description. See [`set_described_by`].
+    pub described_by: Option<NodeId>,
 }
 
 /// The focusables a screen reader should be told about, in the order they registered; a scroll area only while it is a stop of its own.
@@ -1857,6 +1879,7 @@ pub fn exposed() -> Vec<Exposed> {
                     sort: outline.sort.as_ref().and_then(|read| read()),
                     multiselectable: outline.multiselectable,
                     supports,
+                    described_by: described_by_state(id),
                 })
             },
         )
@@ -2025,6 +2048,8 @@ pub(crate) fn describe(
     semantics.controls = controls_state(id)
         .and_then(node_of)
         .map(|node| renderer_core::ElementId(node.into()));
+    semantics.described_by =
+        described_by_state(id).map(|node| renderer_core::ElementId(node.into()));
     semantics.focusable = Some(focusable_of(id, semantics.role.clone(), declared));
 }
 

@@ -191,16 +191,15 @@ fn oriented_call(el: &Element, theme: ThemeAccess, errors: &mut Vec<String>) -> 
 }
 
 /// The signal `focus_id:` writes the box's focus id into, `None` without one; written with `$` it would read the signal rather than name it, which is a build error.
-fn focus_id_target(el: &Element, errors: &mut Vec<String>) -> Option<String> {
-    let attr = el.attributes.iter().find(|a| a.key == "focus_id")?;
+fn written_id_target(el: &Element, key: &str, errors: &mut Vec<String>) -> Option<String> {
+    let attr = el.attributes.iter().find(|a| a.key == key)?;
     if attr.value.is_flag() {
-        errors.push(
-            "`focus_id:` needs the signal it writes the id into, named bare: `focus_id:held`"
-                .to_string(),
-        );
+        errors.push(format!(
+            "`{key}:` needs the signal it writes the id into, named bare: `{key}:held`"
+        ));
         return None;
     }
-    match super::signals::written_handle("focus_id", attr.value.text()) {
+    match super::signals::written_handle(key, attr.value.text()) {
         Ok(target) if target.is_empty() => None,
         Ok(target) => Some(target),
         Err(message) => {
@@ -411,7 +410,8 @@ impl ViewGen<'_> {
         let oriented = oriented_call(el, self.theme_access, &mut errors);
         let required = self.predicate_call(el, "required");
         let help = format!("{described}{invalid}{required}{oriented}");
-        let focus_target = focus_id_target(el, &mut errors);
+        let focus_target = written_id_target(el, "focus_id", &mut errors);
+        let node_target = written_id_target(el, "node_id", &mut errors);
         let hit_outset = self.hit_outset_call(el);
         let holds_stroke = el
             .attributes
@@ -501,11 +501,14 @@ impl ViewGen<'_> {
         };
         emit_transition_prelude(&mut code, &inner_pad, &errors, &hoists);
         // `track_rect:sig` and `focus_id:sig` need the built widget, so what they write is emitted after the constructor.
-        let rect_tail = self.track_rect_tail(el, &inner_pad);
-        let focus_tail = focus_target
+        let node_tail = node_target
             .map(|target| {
-                super::signals::publish_focus_id(&target, "__built.focus_id()", &inner_pad)
+                super::signals::publish_id(&target, "Some(__built.layout_node())", &inner_pad)
             })
+            .unwrap_or_default();
+        let rect_tail = format!("{}{node_tail}", self.track_rect_tail(el, &inner_pad));
+        let focus_tail = focus_target
+            .map(|target| super::signals::publish_id(&target, "__built.focus_id()", &inner_pad))
             .unwrap_or_default();
         let tail = format!("{rect_tail}{focus_tail}");
         let (bind, terminator) = match tail.is_empty() {

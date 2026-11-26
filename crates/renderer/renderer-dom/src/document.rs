@@ -267,6 +267,8 @@ pub(crate) struct Described {
     pub controls_box: Option<ElementId>,
     /// The `id` of the element this one controls, once that element is in the frame.
     pub controls: Option<String>,
+    /// The box whose words say more of this one, as the element says it: its words are added to [`description`](Self::description) once that box turns up anywhere in the frame.
+    pub described_box: Option<ElementId>,
     /// Whether a box points at this one with `aria-controls`, which takes an `id` to point at.
     pub is_controlled: bool,
     /// Whether the box names the box it controls when that one has no name of its own: see [`Role::names_what_it_controls`].
@@ -539,6 +541,7 @@ pub(crate) fn describe_frame(
         }
     }
     point_at_controlled(&mut roots);
+    describe_by_boxes(&mut roots);
     shut_out_behind_modal_layers(&mut roots);
     name_by_drawn_text(&mut roots);
     speak_names_in_place(&mut roots);
@@ -792,6 +795,54 @@ fn say_dialogs_modal(node: &mut BoxNode) {
     {
         say_dialogs_modal(child);
     }
+}
+
+/// Adds to the description of every box another one describes the words drawn in that other box, wherever in the frame it is, after what the box says of itself: in `aria-description` rather than as `aria-describedby`, which would take the place of what the box says of itself.
+fn describe_by_boxes(roots: &mut [Node]) {
+    let mut found = Vec::new();
+    describing(roots, &mut found);
+    for (owner, target) in found {
+        let Some(words) = find_box(roots, target).and_then(|target| words_in(target)) else {
+            continue;
+        };
+        if let Some(owner) = find_box(roots, owner) {
+            owner.described.description = Some(match owner.described.description.take() {
+                Some(own) => format!("{own} {words}"),
+                None => words,
+            });
+        }
+    }
+}
+
+fn describing(nodes: &[Node], found: &mut Vec<(BoxKey, BoxKey)>) {
+    for node in nodes.iter().filter_map(Node::as_box) {
+        if let Some(target) = node.described.described_box {
+            found.push((node.key, BoxKey::new(node.key.surface, target.0)));
+        }
+        if let Content::Children { children, .. } = &node.content {
+            describing(children, found);
+        }
+    }
+}
+
+/// The words drawn in `node` and every box inside it, in order, as one text; `None` while it draws none.
+fn words_in(node: &BoxNode) -> Option<String> {
+    fn gather(node: &BoxNode, words: &mut Vec<String>) {
+        match &node.content {
+            Content::Text { text, .. } if !text.trim().is_empty() => {
+                words.push(text.trim().to_string())
+            }
+            Content::Children { children, .. } => {
+                for child in children.iter().filter_map(Node::as_box) {
+                    gather(child, words);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut words = Vec::new();
+    gather(node, &mut words);
+    (!words.is_empty()).then(|| words.join(" "))
 }
 
 /// The box `key` among `nodes` or anywhere beneath them.
@@ -1780,6 +1831,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         active_descendant: None,
         is_active_descendant: false,
         controls_box: semantics.controls,
+        described_box: semantics.described_by,
         controls: None,
         is_controlled: false,
         names_controlled: semantics.role.names_what_it_controls(),
@@ -1847,6 +1899,7 @@ pub(crate) fn describe_access_node(node: &AccessNode) -> Described {
         active_descendant: node.active_descendant.map(pointed_at),
         is_active_descendant: false,
         controls_box: None,
+        described_box: None,
         controls: node.controls.map(pointed_at),
         is_controlled: false,
         names_controlled: node.role.names_what_it_controls(),

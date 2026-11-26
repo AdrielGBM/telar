@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use layout_core::{LayoutError, LayoutStyle};
+use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{Event, Key, ModifiersState};
 use reactive_core::{RwSignal, effect};
 use renderer_core::TextStyle;
@@ -206,6 +206,12 @@ impl Input {
     /// Declares the list of suggestions the field opens, and how to read which one it is now; `None` names none. See [`focus::set_controls`].
     pub fn controls(self, read: impl Fn() -> Option<focus::FocusId> + 'static) -> Self {
         focus::set_controls(self.editor.id, read);
+        self
+    }
+
+    /// Declares the box whose words a reader hears after the field's own description, and how to read which box that is now: a note drawn beside the field's label. See [`focus::set_described_by`].
+    pub fn described_by(self, read: impl Fn() -> Option<NodeId> + 'static) -> Self {
+        focus::set_described_by(self.editor.id, read);
         self
     }
 

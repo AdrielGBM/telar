@@ -592,6 +592,8 @@ pub struct Semantics {
     pub active_descendant: Option<ElementId>,
     /// The box whose content this one decides: the list a combobox opens, the panel a menu button drops. Its [`active_descendant`](Self::active_descendant) may rest inside that box rather than under this one. `None` where it controls nothing, or that box is not built.
     pub controls: Option<ElementId>,
+    /// The box whose words say more of this one, after its own description: a note drawn beside a field's label, such as a tag saying it is recommended. Read as the words drawn inside it now, wherever in the frame it is. `None` where nothing else describes it, or that box is not built.
+    pub described_by: Option<ElementId>,
     /// What the box opens: the menu a menu button drops, the list a combobox opens. `None` where it opens nothing.
     pub has_popup: Option<HasPopup>,
     /// The chord that runs the same command as the box, in `aria-keyshortcuts` syntax. `None` where it declared none.
