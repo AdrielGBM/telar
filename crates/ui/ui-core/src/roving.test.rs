@@ -33,11 +33,25 @@ struct Page {
 
 impl Page {
     fn new(axis: RovingAxis, chosen: RwSignal<Option<usize>>) -> Self {
+        Self::with_disabled(axis, chosen, None)
+    }
+
+    /// The page, with the radio at `disabled` unavailable.
+    fn with_disabled(
+        axis: RovingAxis,
+        chosen: RwSignal<Option<usize>>,
+        disabled: Option<usize>,
+    ) -> Self {
         reset_layout_runtime();
         clear();
         let group = RovingGroup::new(axis, move || chosen.get(), move |at| chosen.set(Some(at)));
         let items: Vec<StyledContainer> = (0..3)
-            .map(|at| control().control(Role::Radio).roving(&group, at))
+            .map(|at| {
+                control()
+                    .control(Role::Radio)
+                    .disabled(move || disabled == Some(at))
+                    .roving(&group, at)
+            })
             .collect();
         let ids = items.iter().filter_map(StyledContainer::focus_id).collect();
         let before = control().control(Role::Button);
@@ -223,5 +237,23 @@ fn an_item_built_again_takes_its_place_over() {
         Container::new(LayoutStyle::row(), vec![box_item(again), box_item(second)]).unwrap();
     focus_next();
     assert_eq!(current(), ids[0]);
+    clear();
+}
+
+#[test]
+fn a_disabled_item_is_passed_over_by_the_arrows_and_by_tab() {
+    let chosen = signal(Some(1));
+    let mut page = Page::with_disabled(RovingAxis::Horizontal, chosen, Some(1));
+    focus_next();
+    focus_next();
+    assert_eq!(
+        current(),
+        Some(page.items[0]),
+        "a disabled chosen item leaves Tab to the first in reach"
+    );
+    page.key(NamedKey::ArrowRight);
+    assert_eq!((current(), chosen.get()), (Some(page.items[2]), Some(2)));
+    page.key(NamedKey::ArrowLeft);
+    assert_eq!((current(), chosen.get()), (Some(page.items[0]), Some(0)));
     clear();
 }

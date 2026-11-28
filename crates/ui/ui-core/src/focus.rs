@@ -1348,6 +1348,11 @@ fn reachable(node: Option<NodeId>) -> bool {
     Reach::around(node).admits(node)
 }
 
+/// Whether Tab could land on the control `id` now, were it a stop: shown, enabled, and outside any modal holding focus elsewhere.
+pub(crate) fn in_reach(id: FocusId) -> bool {
+    reachable(node_of(id))
+}
+
 /// One place Tab stops: the focusable, the box it is, and what it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TabStop {

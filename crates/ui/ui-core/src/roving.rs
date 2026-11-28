@@ -9,6 +9,7 @@ use platform_core::{ConsumedKeys, Key};
 
 use crate::context::current_direction;
 use crate::focus::{self, FocusId};
+use crate::input_region::{Rank, document_position};
 use crate::keynav::{KeyNav, KeyNavMove, key_nav_apply};
 
 /// Which arrows walk a [`RovingGroup`].
@@ -33,7 +34,7 @@ impl RovingAxis {
     }
 }
 
-/// Items that are one stop in the tab order between them: Tab lands on the item chosen, or the first while none is, and the next Tab leaves the group; the arrows, Home and End move focus along the items, wrapping at either end, and choose the item they reach.
+/// Items that are one stop in the tab order between them: Tab lands on the item chosen, or the first while none is, and the next Tab leaves the group; the arrows, Home and End move focus along the items, wrapping at either end, and choose the item they reach. Both pass over an item out of reach, disabled or hidden.
 ///
 /// Each item is a control that joins with [`StyledContainer::roving`](crate::StyledContainer::roving) at its place in the group. A press or a reader moving to an item gives it focus directly, and the item holding focus is the group's stop, so Tab leaves from wherever focus is.
 #[derive(Clone)]
@@ -96,11 +97,12 @@ impl RovingGroup {
         let Some(movement) = self.0.movement(key) else {
             return false;
         };
-        let count = self.0.items.borrow().len();
-        if count == 0 {
+        let reachable = self.0.reachable();
+        if reachable.is_empty() {
             return false;
         }
-        let target = key_nav_apply(at, count, movement);
+        let from = reachable.iter().position(|&item| item == at).unwrap_or(0);
+        let target = reachable[key_nav_apply(from, reachable.len(), movement)];
         (self.0.choose)(target);
         // Read after choosing, which may have built the item again under a new id.
         let reached = self.0.items.borrow().get(target).copied().flatten();
@@ -112,7 +114,7 @@ impl RovingGroup {
 }
 
 impl Group {
-    /// The item Tab stops at: the one holding focus, else the one chosen, else the first.
+    /// The item Tab stops at: the one holding focus, else the one chosen while it is in reach, else the first in reach.
     fn stop(&self) -> Option<FocusId> {
         let items = self.items.borrow().clone();
         if let Some(held) = focus::current()
@@ -120,9 +122,28 @@ impl Group {
         {
             return Some(held);
         }
+        let reachable = self.reachable();
         (self.chosen)()
+            .filter(|at| reachable.contains(at))
+            .or_else(|| reachable.first().copied())
             .and_then(|at| items.get(at).copied().flatten())
-            .or_else(|| items.iter().find_map(|item| *item))
+    }
+
+    /// The places of the items the keys can reach now, in the order the document reads them, so an item built after the others and drawn between them is walked where it is drawn.
+    fn reachable(&self) -> Vec<usize> {
+        let items = self.items.borrow().clone();
+        let mut reachable: Vec<(usize, Vec<Rank>)> = items
+            .into_iter()
+            .enumerate()
+            .filter_map(|(at, item)| {
+                let id = item.filter(|id| focus::in_reach(*id))?;
+                let rank =
+                    focus::node_of(id).map_or_else(Vec::new, |node| document_position(node).1);
+                Some((at, rank))
+            })
+            .collect();
+        reachable.sort_by(|(_, a), (_, b)| a.cmp(b));
+        reachable.into_iter().map(|(at, _)| at).collect()
     }
 
     fn movement(&self, key: &Key) -> Option<KeyNavMove> {
