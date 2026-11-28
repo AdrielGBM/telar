@@ -606,3 +606,14 @@ fn a_matrix_of_no_grid_or_one_varying_no_arg_of_the_preview_is_refused() {
         );
     }
 }
+
+#[test]
+fn controls_ask_for_a_slider_by_its_word_at_the_end_of_the_chain() {
+    let code = code(
+        "[preview \"Default\" args(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01).slider)]\ncheckbox selected:(signal(opacity.get() > 0.5))\n",
+    );
+    assert!(
+        code.contains(".refine(|control| control.range(0.0f64, 1.0f64).step(0.01f64).slider())"),
+        "{code}"
+    );
+}

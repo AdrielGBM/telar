@@ -149,8 +149,8 @@ fn props_attributes_spread_over_several_attributes_all_count() {
 
 #[test]
 fn an_unknown_control_is_refused_with_the_known_ones() {
-    let error = control_error("slider");
-    assert!(error.contains("unknown control `slider`"), "{error}");
+    let error = control_error("dial");
+    assert!(error.contains("unknown control `dial`"), "{error}");
     assert!(error.contains("`range(min, max)`"), "{error}");
 }
 
@@ -373,4 +373,13 @@ fn an_exclusion_that_cannot_hold_is_an_error_naming_the_prop() {
         let error = expand_str(source).expect_err(source).to_string();
         assert!(error.contains(says), "{source}: {error}");
     }
+}
+
+#[test]
+fn slider_asks_for_a_ranged_number_to_be_drawn_as_a_slider() {
+    let schema = schema_of("struct P { #[props(control = range(0, 1).slider)] value: f32 }");
+    assert!(
+        schema.contains("control . range (0f64 , 1f64) . slider ()"),
+        "{schema}"
+    );
 }

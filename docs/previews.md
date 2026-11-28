@@ -171,7 +171,7 @@ The type of an arg decides its control, and the prop of the same name refines it
 | Type | Control |
 | --- | --- |
 | `bool` | A toggle |
-| Numbers | A number field, or a slider with `#[props(control = range(0, 1))]` |
+| Numbers | A number field, kept within `#[props(control = range(0, 24))]`, or a slider across that range with `range(0, 1).slider` |
 | `&'static str` (leaked when overridden, in preview builds only), `String`, `Reactive<String>` | A text field; `control = multiline` grows it |
 | `Color`, `Reactive<Color>` | A color picker |
 | An enum with `#[derive(PreviewArg)]` | A menu, or segments for four variants or fewer |
@@ -181,14 +181,14 @@ The type of an arg decides its control, and the prop of the same name refines it
 | `Children`, slots, `t"…"` | Not a control |
 
 A type without `PreviewArg` is shown read-only. A prop whose type is a parameter of its props struct, as a slider's `value` is, names no control, since one schema serves every instance: the arg feeding it takes the control its value has. `#[props(control = …)]` on a prop takes `range(min, max)`,
-`step(n)`, `multiline`, chained as in `range(0, 1).step(0.1)`, or `read_only`. A control that does not fit its prop's
+`step(n)`, `slider`, `multiline`, chained as in `range(0, 1).step(0.01).slider`, or `read_only`. A control that does not fit its prop's
 type leaves the control as it was.
 
 A `.rsx` preview refines the control of its own args in its header, in the same vocabulary, where no prop of the
 same name can say it: an arg bound to a prop whose range the call sets, as a slider's value is.
 
 ```rsx
-[preview "Default" args(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01))]
+[preview "Default" args(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01).slider)]
 slider label:"Opacity" value:opacity
 ```
 

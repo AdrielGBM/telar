@@ -243,7 +243,16 @@ fn arg_cell(column: Column, binding: Binding) -> Result<Box<dyn LayoutItem>, Lay
                 children![name, ty],
             )?)
         }
-        Column::Value => editors::editor(&binding, state.peek().control)?.item,
+        Column::Value => {
+            let editor = editors::editor(&binding, state.peek().control)?.item;
+            // Every editor fills its cell, so the fields of the column stand as wide as its widest editor.
+            telar::place_item(editor.layout_node(), |style| {
+                style
+                    .width(telar::SizeDimension::Percent(1.0))
+                    .min_width(editors::FIELD_WIDTH)
+            });
+            editor
+        }
         Column::Default => box_item(Text::declaring(
             move || state.with(default_text),
             LayoutStyle::new(),

@@ -1308,7 +1308,7 @@ fn axis_expr(axis: &MatrixAxis) -> String {
 #[path = "preview.test.rs"]
 mod tests;
 
-const CONTROLS: &str = "the controls are `range(min, max)`, `step(step)`, `multiline` and `read_only`, and the first three chain: `range(0, 1).step(0.1)`";
+const CONTROLS: &str = "the controls are `range(min, max)`, `step(step)`, `slider`, `multiline` and `read_only`, and the first four chain: `range(0, 1).step(0.01).slider`";
 
 /// What each `controls(…)` declaration gets wrong: a name that is no arg of the preview, or a refinement outside the vocabulary of `#[props(control = …)]`.
 fn control_errors(
@@ -1363,6 +1363,13 @@ fn refinement_chain(expr: &syn::Expr, out: &mut Vec<String>) -> Result<(), Strin
             let name = path.path.get_ident().ok_or_else(|| CONTROLS.to_string())?;
             out.push(refinement_call(&name.to_string(), None)?);
         }
+        syn::Expr::Field(field) => {
+            let syn::Member::Named(name) = &field.member else {
+                return Err(CONTROLS.to_string());
+            };
+            refinement_chain(&field.base, out)?;
+            out.push(refinement_call(&name.to_string(), None)?);
+        }
         _ => return Err(CONTROLS.to_string()),
     }
     Ok(())
@@ -1396,6 +1403,8 @@ fn refinement_call(
                 false => Err("a step is above zero".to_string()),
             }
         }
+        "slider" if args.is_none_or(|args| args.is_empty()) => Ok(".slider()".to_string()),
+        "slider" => Err("`slider` takes nothing".to_string()),
         "multiline" if args.is_none_or(|args| args.is_empty()) => Ok(".multiline()".to_string()),
         "multiline" => Err("`multiline` takes nothing".to_string()),
         "read_only" => Err("`read_only` replaces the control, so it stands alone".to_string()),

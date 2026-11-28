@@ -38,7 +38,7 @@ impl ControlKind {
     /// A multi-line text field.
     pub const MULTILINE: Self = Self::Text { multiline: true };
 
-    /// The same control limited to `min..=max`, which turns a number field into a slider. Anything but a number is returned as it was.
+    /// The same control limited to `min..=max`: a number field that neither a typed value nor a drag takes past either end. Anything but a number is returned as it was.
     pub const fn range(self, min: f64, max: f64) -> Self {
         match self {
             Self::Number(number) => Self::Number(number.range(min, max)),
@@ -50,6 +50,14 @@ impl ControlKind {
     pub const fn step(self, step: f64) -> Self {
         match self {
             Self::Number(number) => Self::Number(number.step(step)),
+            other => other,
+        }
+    }
+
+    /// The same control drawn as a slider across its range, for a share or a level a drag reads better than a figure; a number with no range stays a field. Anything but a number is returned as it was.
+    pub const fn slider(self) -> Self {
+        match self {
+            Self::Number(number) => Self::Number(number.slider()),
             other => other,
         }
     }
@@ -116,10 +124,12 @@ impl ControlKind {
 pub struct NumberControl {
     /// Whole numbers only.
     pub integer: bool,
-    /// `(min, max)`, inclusive. A range is what makes the control a slider.
+    /// `(min, max)`, inclusive, which no value set through the control passes.
     pub range: Option<(f64, f64)>,
     /// The increment a change moves by, when one is set.
     pub step: Option<f64>,
+    /// Drawn as a slider across its range rather than as a field, where it has one.
+    pub slider: bool,
 }
 
 impl NumberControl {
@@ -128,12 +138,14 @@ impl NumberControl {
         integer: true,
         range: None,
         step: None,
+        slider: false,
     };
     /// Any number, with no range and no step.
     pub const FLOAT: Self = Self {
         integer: false,
         range: None,
         step: None,
+        slider: false,
     };
 
     /// This control limited to `min..=max`.
@@ -148,6 +160,14 @@ impl NumberControl {
     pub const fn step(self, step: f64) -> Self {
         Self {
             step: Some(step),
+            ..self
+        }
+    }
+
+    /// This control drawn as a slider across its range.
+    pub const fn slider(self) -> Self {
+        Self {
+            slider: true,
             ..self
         }
     }

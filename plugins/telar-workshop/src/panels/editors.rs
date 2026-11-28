@@ -18,7 +18,8 @@ use telar_devtools::{WORKBENCH_GRID, workbench_card, workbench_mono};
 use super::controls::ArgCell;
 use crate::strings::{self, UNSET, UNSET_ARG};
 
-const FIELD_WIDTH: f32 = 220.0;
+/// The least an editor takes, so a column of them has a width of its own: an editor fills its cell, which gives a column measured by its content nothing to go by.
+pub(super) const FIELD_WIDTH: f32 = 220.0;
 const SLIDER_WIDTH: f32 = 160.0;
 const SWATCH_SIZE: f32 = 20.0;
 /// How many lines a multi-line arg's field grows to before it scrolls.
@@ -179,7 +180,7 @@ fn number_editor(binding: &Binding, number: NumberControl) -> Result<Editor, Lay
         number_value(number, *value)
     });
     let name = binding.name;
-    let item = match number.range {
+    let item = match number.range.filter(|_| number.slider) {
         Some((min, max)) => {
             let mut props = SliderProps::props()
                 .value(bound.shown)
@@ -205,6 +206,10 @@ fn number_editor(binding: &Binding, number: NumberControl) -> Result<Editor, Lay
             let props = NumberInputProps::props()
                 .value(bound.shown)
                 .buttons(NumberButtons::None);
+            let props = match number.range {
+                Some((min, max)) => props.range(min as f32..=max as f32),
+                None => props,
+            };
             let props = match number
                 .step
                 .map(|step| step as f32)
@@ -267,7 +272,6 @@ fn text_editor(binding: &Binding, multiline: bool) -> Result<Editor, LayoutError
             .max_rows(MULTILINE_MAX_ROWS)
             .build(),
     )?;
-    telar::place_item(item.layout_node(), |style| style.width(FIELD_WIDTH));
     Ok(Editor {
         item,
         current: bound.current,
@@ -303,9 +307,7 @@ fn color_editor(binding: &Binding) -> Result<Editor, LayoutError> {
             .placeholder(name)
             .build(),
     )?;
-    telar::place_item(field.layout_node(), |style| {
-        style.width(FIELD_WIDTH - SWATCH_SIZE - WORKBENCH_GRID)
-    });
+    telar::place_item(field.layout_node(), grows);
     Ok(Editor {
         item: inline(vec![box_item(swatch), field])?,
         current: bound.current,
@@ -385,6 +387,7 @@ fn choice_editor(
 /// The inner control, beside a switch that leaves the arg unset. Turning the switch off sets what the inner control shows.
 fn optional_editor(binding: &Binding, inner: ControlKind) -> Result<Editor, LayoutError> {
     let inner = editor(binding, inner)?;
+    telar::place_item(inner.item.layout_node(), grows);
     let set = Rc::clone(&inner.current);
     let unset = binding.bind(
         false,
@@ -429,4 +432,9 @@ fn inline(items: Vec<Box<dyn LayoutItem>>) -> Result<Box<dyn LayoutItem>, Layout
         items,
     )?;
     Ok(box_item(row))
+}
+
+/// A field beside something else in its cell takes the room the cell leaves it.
+fn grows(style: LayoutStyle) -> LayoutStyle {
+    style.flex_grow(1.0).min_width(0.0)
 }

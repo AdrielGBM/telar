@@ -17,7 +17,7 @@ pub enum Control {
     ReadOnly,
 }
 
-const CONTROLS: &str = "the controls are `range(min, max)`, `step(step)`, `multiline` and `read_only`, and the first three chain: `range(0, 1).step(0.1)`";
+const CONTROLS: &str = "the controls are `range(min, max)`, `step(step)`, `slider`, `multiline` and `read_only`, and the first four chain: `range(0, 1).step(0.01).slider`";
 
 impl Control {
     pub fn parse(expr: &Expr) -> Result<Self, syn::Error> {
@@ -54,6 +54,13 @@ fn parse_chain(expr: &Expr, out: &mut Vec<TokenStream2>) -> Result<(), syn::Erro
             let Some(name) = path.path.get_ident() else {
                 return Err(syn::Error::new(path.span(), CONTROLS));
             };
+            out.push(refinement(name, None)?);
+        }
+        Expr::Field(field) => {
+            let syn::Member::Named(name) = &field.member else {
+                return Err(syn::Error::new(field.member.span(), CONTROLS));
+            };
+            parse_chain(&field.base, out)?;
             out.push(refinement(name, None)?);
         }
         other => return Err(syn::Error::new(other.span(), CONTROLS)),
@@ -97,6 +104,8 @@ fn refinement(
             let step = Literal::f64_suffixed(step);
             Ok(quote! { .step(#step) })
         }
+        "slider" if args.is_none_or(Punctuated::is_empty) => Ok(quote! { .slider() }),
+        "slider" => Err(syn::Error::new(span, "`slider` takes nothing")),
         "multiline" if args.is_none_or(Punctuated::is_empty) => Ok(quote! { .multiline() }),
         "multiline" => Err(syn::Error::new(span, "`multiline` takes nothing")),
         "read_only" => Err(syn::Error::new(

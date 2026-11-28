@@ -46,7 +46,11 @@ fn text_control() -> ControlKind {
 }
 
 fn count_control() -> ControlKind {
-    ControlKind::INTEGER.range(0.0, 10.0)
+    ControlKind::INTEGER.range(0.0, 10.0).slider()
+}
+
+fn size_control() -> ControlKind {
+    ControlKind::FLOAT.range(0.0, 4.0).step(1.0)
 }
 
 fn multiline() -> ControlKind {
@@ -66,7 +70,10 @@ fn schema() -> &'static PropsSchema {
     &SCHEMA
 }
 
-static DECLARED: [ArgSpec; 1] = [ArgSpec::new("notes").control(multiline)];
+static DECLARED: [ArgSpec; 2] = [
+    ArgSpec::new("notes").control(multiline),
+    ArgSpec::new("size").control(size_control),
+];
 
 fn line(text: String) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Text::new(
@@ -369,7 +376,30 @@ fn a_number_field_steps_its_arg() {
 }
 
 #[test]
-fn a_ranged_number_is_a_slider() {
+fn a_ranged_number_is_a_field_that_keeps_to_its_range() {
+    let mut workshop = Workshop::open(entries(), BADGE);
+    let size = workshop
+        .access()
+        .into_iter()
+        .find(|node| node.role == Role::SpinButton && node.name.starts_with("size"))
+        .expect("a ranged number is still a number field");
+    assert_eq!(
+        size.value
+            .as_ref()
+            .and_then(telar::Value::reading)
+            .map(|value| (value.min(), value.max())),
+        Some((0.0, 4.0))
+    );
+    workshop.click(Role::SpinButton, &size.name);
+    workshop.key(Key::Named(NamedKey::End));
+    assert!(
+        workshop.draws("size=4"),
+        "End goes to the range's end and no further"
+    );
+}
+
+#[test]
+fn a_number_asked_for_as_a_slider_is_one() {
     let mut workshop = Workshop::open(entries(), BADGE);
     let count = workshop.control(Role::Slider, "count");
     assert_eq!(
@@ -877,4 +907,22 @@ fn the_arrow_folds_the_panels_to_their_tabs_and_a_tab_unfolds_them() {
             .iter()
             .any(|node| node.name == "Fold the panels")
     );
+}
+
+/// Every editor fills its cell, so a text field, a number field and a color field beside its swatch end where the column does.
+#[test]
+fn the_fields_of_the_value_column_end_together() {
+    let workshop = Workshop::open(entries(), BADGE);
+    let nodes = workshop.access();
+    let end = |role: Role, name: &str| {
+        let rect = nodes
+            .iter()
+            .find(|node| node.role == role && node.name.starts_with(name))
+            .unwrap_or_else(|| panic!("{name} is listed"))
+            .rect;
+        rect.x + rect.width
+    };
+    let label = end(Role::TextInput, "label");
+    assert_eq!(end(Role::SpinButton, "size"), label);
+    assert_eq!(end(Role::TextInput, "tint"), label);
 }

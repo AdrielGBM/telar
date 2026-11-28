@@ -89,7 +89,7 @@ fn describe(option: PreviewOption) -> (&'static str, &'static str) {
 pub const ARGS_DECL_DOC: &str = "Declares live, preview-scoped signals, read in the body as `$name` or handed over as `name`: `args(agree:false)`. Each gets a control in the workshop.";
 
 /// What `controls(…)` does, shown where it is completed and hovered.
-pub const CONTROLS_DECL_DOC: &str = "Refines the workshop's control of args the preview declares or writes on its root, in the vocabulary of `#[props(control = …)]`: `controls(opacity:range(0, 1).step(0.01))`. A name that is no arg of the preview is refused.";
+pub const CONTROLS_DECL_DOC: &str = "Refines the workshop's control of args the preview declares or writes on its root, in the vocabulary of `#[props(control = …)]`: `controls(opacity:range(0, 1).step(0.01).slider)`, `range` keeping a number field within its ends and `slider` drawing it as a slider. A name that is no arg of the preview is refused.";
 
 /// What `values(…)` does, shown where it is completed and hovered.
 pub const VALUES_DECL_DOC: &str = "Declares preview-scoped values, read in the body bare, as `name`: `values(tone:Tone::Ink)`. Each gets a control in the workshop, and a change builds the preview again, so a prop that takes a plain value can take one.";

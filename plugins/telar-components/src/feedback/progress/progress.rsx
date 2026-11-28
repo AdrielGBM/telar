@@ -32,7 +32,7 @@ pub struct Props {
     /// Progress, normalized to 0.0..=1.0 (out-of-range inputs are clamped on read, not here).
     ///
     /// A closure rather than a signal: a bar *reports* a reading, it never writes one, and a caller whose reading is derived from two services has no signal to hand over. Insisting on one is what makes a shell reimplement this widget next to the catalog.
-    #[props(into, default, control = range(0, 1))]
+    #[props(into, default, control = range(0, 1).slider)]
     pub value: Reactive<f32>,
     /// How large the bar is drawn: its thickness and the width it takes where nothing narrower holds it, as [`ControlSize`] works them out.
     #[props(default)]

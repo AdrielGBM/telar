@@ -38,7 +38,7 @@ fn zoom_marks() -> Vec<SliderMark> {
 [previews "Controls/Slider" layout:centered props:(SliderProps<f32>)]
 One thumb or several dragged along a track over a range, or stepped with the arrow keys. Each thumb is a slider to a reader, called by the label and heard at its value, in the words `format` writes it in when there is one.
 
-[preview "Default" args(value:0.4f32) controls(value:range(0, 1).step(0.01)) matrix:[(mode size) (mode tone)]]
+[preview "Default" args(value:0.4f32) controls(value:range(0, 1).step(0.01).slider) matrix:[(mode size) (mode tone)]]
 slider label:"Opacity" value:value readout:true format:(percent()) size:regular tone:accent orientation:horizontal label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
 
 [play]
