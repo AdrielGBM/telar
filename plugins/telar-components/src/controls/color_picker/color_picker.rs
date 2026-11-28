@@ -308,7 +308,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
                 LayoutStyle::row()
                     .align_items(AlignItems::CENTER)
                     .gap(gap(size)),
-                vec![chip(size, picker.value, channels)?, box_item(slider_column)],
+                vec![chip(size, picker.value, chip_size(size, channels))?, box_item(slider_column)],
             )?));
             rows.push(fields(&picker, alpha)?);
             if children.is_handed() {
@@ -765,13 +765,12 @@ fn checker(
     Ok(box_item(cut))
 }
 
-/// The color as it stands, alpha and all, over the checker.
-fn chip(
+/// The color as it stands, alpha and all, over the checker, `side` wide and tall: beside a picker's sliders, or in a color input's frame.
+pub(crate) fn chip(
     control_size: ControlSize,
     value: RwSignal<Color>,
-    channels: usize,
+    side: f32,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let size = chip_size(control_size, channels);
     let face = StyledContainer::new(
         LayoutStyle::new().absolute_fill(),
         move |_r| {
@@ -783,7 +782,7 @@ fn chip(
         vec![],
     )?;
     let chip = Container::new(
-        LayoutStyle::new().width(size).height(size).flex_shrink(0.0),
+        LayoutStyle::new().width(side).height(side).flex_shrink(0.0),
         vec![
             checker(control_size, || ColorPickerTokens::current().radius())?,
             box_item(face),

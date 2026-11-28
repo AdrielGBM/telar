@@ -1,0 +1,67 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,16,16
+              text 0,2 339x16.07 "Accent" size=13.39 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            end
+          end
+          element group
+            element group
+              element group
+                rect 16,42 339x40 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                rect 18,44 335x36 border=1 border-color=#1c1f29ff radius=8
+                element group
+                  element group
+                    element group
+                      clip 27,53 18x18 radius=9
+                        matrix 1,0,0,1,27,53
+                          rect 0,0 18x18 fill=#1c1f29ff
+                          rect 0,0 5x5 fill=#3d4252ff
+                          rect 10,0 5x5 fill=#3d4252ff
+                          rect 5,5 5x5 fill=#3d4252ff
+                          rect 15,5 3x5 fill=#3d4252ff
+                          rect 0,10 5x5 fill=#3d4252ff
+                          rect 10,10 5x5 fill=#3d4252ff
+                          rect 5,15 5x3 fill=#3d4252ff
+                          rect 15,15 3x3 fill=#3d4252ff
+                        end
+                      end
+                    end
+                    element group
+                      rect 26,52 20x20 fill=#21994dff border=1 border-color=#63697aff radius=10
+                    end
+                  end
+                end
+                element combobox
+                  element group
+                    clip 51,-1000000 65x2000000
+                      matrix 1,0,0,1,51,42
+                        text 0,11 65.34x18.9 "#21994d" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,328,59
+                      path M0,0 L7,7 L14,0 stroke=1.5 stroke-color=#ebedf5b3
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

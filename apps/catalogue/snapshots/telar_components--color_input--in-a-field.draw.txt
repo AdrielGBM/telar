@@ -1,0 +1,89 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,16,16
+                  text 0,2 16x14.28 "Fill" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,16,16
+                  text 0,0 0x0 "" size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  rect 16,39 301x32 fill=#f5f7fcff border=1 border-color=#cc3342ff radius=10
+                  element group
+                    element group
+                      element group
+                        clip 25,48 14x14 radius=7
+                          matrix 1,0,0,1,25,48
+                            rect 0,0 14x14 fill=#ffffffff
+                            rect 0,0 4x4 fill=#dbdeedff
+                            rect 8,0 4x4 fill=#dbdeedff
+                            rect 4,4 4x4 fill=#dbdeedff
+                            rect 12,4 2x4 fill=#dbdeedff
+                            rect 0,8 4x4 fill=#dbdeedff
+                            rect 8,8 4x4 fill=#dbdeedff
+                            rect 4,12 4x2 fill=#dbdeedff
+                            rect 12,12 2x2 fill=#dbdeedff
+                          end
+                        end
+                      end
+                      element group
+                        rect 24,47 16x16 fill=#ffffffff border=1 border-color=#7e8398ff radius=8
+                      end
+                    end
+                  end
+                  element combobox
+                    element group
+                      clip 44,-1000000 37x2000000
+                        matrix 1,0,0,1,44,39
+                          text 0,8 37.23x16.8 "#ffffff" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,295,52
+                        path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                end
+              end
+            end
+          end
+          element group
+            element group
+              matrix 1,0,0,1,16,73
+                text 0,0 301x14.28 "Used behind the chart's bars" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+              end
+            end
+            element status
+              element group
+                matrix 1,0,0,1,16,89
+                  text 0,0 301x14.28 "Pick a fill that stands out from the page" size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
