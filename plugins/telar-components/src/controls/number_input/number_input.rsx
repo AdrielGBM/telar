@@ -48,7 +48,7 @@ impl NumberInputTokens {
 }
 
 /// Where a number input draws the buttons that step it, which the pointer presses and a reader finds by name; the keyboard steps it from the input itself. The number stands where the buttons leave it room to read.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
 pub enum NumberButtons {
     /// − before the number and + after it, the number centered between them.
     #[default]
@@ -115,6 +115,9 @@ pub struct Props {
     /// What sits in the frame after the number, inside the buttons drawn there: a glyph or an `icon`.
     #[props(default)]
     pub trailing: Children,
+    /// What the input's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which its caret and selection are drawn in. The number keeps the ink of the region around it.
+    #[props(into, default)]
+    pub tone: Reactive<Tone>,
     /// Whether the input is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it takes no typing, stepping, pointer or assistive press, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -127,16 +130,6 @@ pub struct Props {
     /// Receives the id the number is typed into holds in the tab order, once the input exists, and is emptied when it goes.
     #[props(some, into, default)]
     pub focus_id: Option<RwSignal<Option<FocusId>>>,
-}
-
-/// The number with up to three decimals and no trailing zeros, its decimals after `separator`.
-fn plain(value: f32, separator: &str) -> String {
-    let text = format!("{value:.3}");
-    let text = text.trim_end_matches('0').trim_end_matches('.');
-    match text {
-        "-0" => "0".to_string(),
-        other => other.replacen('.', separator, 1),
-    }
 }
 
 /// Any finite decimal number, its decimals after `separator` or after a point, which a number pad types whatever the language.
@@ -164,21 +157,6 @@ fn worked_out_step(min: f32, max: f32) -> f32 {
         true => round_step((max - min) / 100.0),
         false => 1.0,
     }
-}
-
-/// How many decimals `value` is written with, at most what an `f32` holds.
-fn decimals(value: f32) -> i32 {
-    let written = format!("{value}");
-    written
-        .split_once('.')
-        .map_or(0, |(_, fraction)| fraction.len() as i32)
-        .min(7)
-}
-
-/// `value` rounded to as many decimals as `base` and `step` are written with, so a step of 0.1 from 0.2 lands on 0.3 rather than a hair beside it.
-fn landed(value: f32, base: f32, step: f32) -> f32 {
-    let scale = 10f64.powi(decimals(base).max(decimals(step)));
-    ((f64::from(value) * scale).round() / scale) as f32
 }
 
 /// The number as the input shows it: formatted, and its unit after it.
@@ -273,9 +251,10 @@ let transaction = props.transaction.clone().unwrap_or_else(|| {
     )
 });
 let value = transaction.signal();
-let format: Format = props.format.clone().unwrap_or_else(|| {
-    Rc::new(|value| plain(value, &strings::text(strings::DECIMAL_SEPARATOR)))
-});
+let format: Format = props
+    .format
+    .clone()
+    .unwrap_or_else(|| Rc::new(shared::plain_number));
 let parse: Parse = props.parse.clone().unwrap_or_else(|| {
     Rc::new(|text| decimal(text, &strings::text(strings::DECIMAL_SEPARATOR)))
 });
@@ -356,7 +335,7 @@ let step_by: Rc<dyn Fn(f32) -> bool> = {
     Rc::new(move |steps: f32| {
         commit_draft();
         let before = value.peek();
-        set(landed(before + steps * step, before, step));
+        set(shared::landed(before + steps * step, before, step));
         show();
         value.peek() != before
     })
@@ -490,8 +469,9 @@ let scrub = {
                 _ => dx,
             };
             let delta = (travel / PIXELS_PER_STEP).trunc() * step * step_factor(modifiers);
-            let next = landed(held.base + delta, held.base, step * step_factor(modifiers))
-                .clamp(min, max);
+            let next =
+                shared::landed(held.base + delta, held.base, step * step_factor(modifiers))
+                    .clamp(min, max);
             held.last = next;
             dragged.set(Some(held));
             set(next);
@@ -553,6 +533,7 @@ captioned size:size label:(props.label.clone()) placement:(props.label_placement
     input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) focus:line
             disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
         input value:draft placeholder:"" a11y_label:(name()) font_size:(size.text_scale())em text_align:(align) focus_id:line
+                accent:(props.tone.get().color(telar::use_theme_tokens().ink()))
                 height:(shared::control_height(size)) grow:1 min_width:0
                 on_submit:(|| commit_draft()) on_cancel:(|| show())
                 on_key:(|key, modifiers| keys(key, modifiers))

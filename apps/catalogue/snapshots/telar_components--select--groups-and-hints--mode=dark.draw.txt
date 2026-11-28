@@ -48,7 +48,7 @@ element group
             matrix 1,0,0,1,4,4
               element group
                 element option
-                  rect 0,0 174x36 fill=#ffffff1a radius=6
+                  rect 0,0 174x36 fill=#7394ff1a radius=6
                   element group
                   end
                   element group

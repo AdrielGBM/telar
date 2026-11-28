@@ -1,0 +1,22 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          rect 378,286 44x28 fill=#7394ffff border=1 border-color=#00000000 radius=6
+          element group
+            element group
+              matrix 1,0,0,1,388,286
+                text 0,7 24x16.07 "Tag" size=13.39 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+              end
+            end
+          end
+          element group
+          end
+        end
+      end
+    end
+  end
+end

@@ -733,6 +733,8 @@ accessibility-checks and snapshots them without an application; without it, the 
 goldens stay in the library's own `snapshots/`, in the repository rather than the published
 package. See [docs/previews.md](previews.md) for writing previews.
 
+The catalog's components lay their previews out one way, which a plugin may copy. `Default` writes every prop that has a control as a literal at its default (`size:regular disabled:false orientation:horizontal`), and what the component holds as a signal in `args(…)`, so the workshop's Controls panel offers all of them, with `controls(…)` giving an arg the range its prop cannot. Its matrix holds the comparisons, each a grid of its own, rather than a preview of each: `matrix:[(mode size) (mode variant tone)]`, a size grid for a component with a `size` and a tone grid, with its variants where it has them, for one whose tone shows at rest; the Matrix view shows them with the Controls panel's edits in every cell. A comparison that changes what the play can reach, as a number input's buttons, is a preview of its own. A control with `disabled` has a `Disabled` preview whose play checks it is announced disabled and keeps what it holds, rather than a `disabled` grid or the Default's toggle: the Default's play presses the control, which a disabled cell refuses, and the toggle leaves no snapshot of the disabled look. Every other preview is a case a control cannot set up: a composition, a slot, a field around it, a play that drives it.
+
 ### The `CARGO_PRIMARY_PACKAGE` caveat
 
 A library compiled as a dependency always gets the Plain flavor, whatever `hot-reload` asked for, because

@@ -6,7 +6,7 @@ use telar::{ControlSize, Link, Location, Role, external};
 [previews "Navigation/Link" layout:centered]
 A link goes somewhere: a page of the application, a place on this one, or an address outside it. Use a `button` for what acts here instead.
 
-[preview "Default" matrix:themes]
+[preview "Default" matrix:(mode tone)]
 link label:"Link" to:(Location::root().segment("guide")) current:false tone:accent
 
 [play]
@@ -16,9 +16,6 @@ canvas.expect_followed(Location::root().segment("guide"))?;
 canvas.click_outside(link)?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::Link(Link::default())).named("Link"))?;
-
-[preview "Tones" viewport:160x48 matrix:(mode tone)]
-link label:"Version history" to:(Location::root().segment("history")) tone:accent
 
 [preview "Leaving the application" matrix:themes]
 link label:"Copy as CSS reference" to:(external("https://example.com/css"))

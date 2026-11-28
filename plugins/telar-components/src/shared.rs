@@ -422,6 +422,35 @@ pub(crate) fn captioned(
     Ok(box_item(col))
 }
 
+/// How many decimals `value` is written with, at most what an `f32` holds.
+fn decimals(value: f32) -> i32 {
+    let written = format!("{value}");
+    written
+        .split_once('.')
+        .map_or(0, |(_, fraction)| fraction.len() as i32)
+        .min(7)
+}
+
+/// `value` rounded to as many decimals as `base` and `step` are written with, so a step of 0.1 from 0.2 lands on 0.3 rather than a hair beside it.
+pub(crate) fn landed(value: f32, base: f32, step: f32) -> f32 {
+    let scale = 10f64.powi(decimals(base).max(decimals(step)));
+    ((f64::from(value) * scale).round() / scale) as f32
+}
+
+/// `value` with up to three decimals and no trailing zeros, its decimals after the language's separator: the catalog's `decimal_separator`, which an application's catalog sets for a language as `telar_components.decimal_separator`. How a number input and a slider write a number their caller gave no `format` for.
+pub(crate) fn plain_number(value: f32) -> String {
+    let text = format!("{value:.3}");
+    let text = text.trim_end_matches('0').trim_end_matches('.');
+    match text {
+        "-0" => "0".to_string(),
+        other => other.replacen(
+            '.',
+            &crate::strings::text(crate::strings::DECIMAL_SEPARATOR),
+            1,
+        ),
+    }
+}
+
 /// What follows the drawn name of a control that must be filled in, and the legend of a group in which a choice must be made.
 pub(crate) const REQUIRED_MARK: &str = "*";
 

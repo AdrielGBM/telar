@@ -5,11 +5,8 @@ use telar::{Color, ControlSize, Key, NamedKey, Role};
 
 [previews "Display/Tag" layout:centered]
 
-[preview "Default" matrix:themes]
+[preview "Default" matrix:[(mode size) (mode variant tone)]]
 tag label:"Tag" tone:accent variant:solid size:regular
-
-[preview "Tones and variants" viewport:120x48 matrix:(mode variant tone)]
-tag label:"Tag" tone:accent variant:solid
 
 [preview "Statuses" values(variant:Variant::Solid) matrix:themes]
 row gap:(metrics::gap_md(ControlSize::Regular))

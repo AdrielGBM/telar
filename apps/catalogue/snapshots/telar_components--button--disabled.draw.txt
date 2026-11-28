@@ -1,39 +1,14 @@
-frame 800x600 lang=en
+frame 140x56 lang=en
 element group
-  rect 0,0 800x600 fill=#ffffffff
+  rect 0,0 140x56 fill=#ffffffff
   element group
     element group
       element group
-        element group
-          element button
-            rect 254,284 67x32 fill=#61668014 radius=10
-            element group
-              matrix 1,0,0,1,266,284
-                text 0,8 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-              end
-            end
-          end
-          element button
-            rect 329,284 67x32 fill=#61668014 radius=10
-            element group
-              matrix 1,0,0,1,341,284
-                text 0,8 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-              end
-            end
-          end
-          element button
-            rect 404,284 67x32 border=1.5 border-color=#616680ff radius=10
-            element group
-              matrix 1,0,0,1,416,284
-                text 0,8 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-              end
-            end
-          end
-          element button
-            element group
-              matrix 1,0,0,1,491,284
-                text 0,8 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-              end
+        element button
+          rect 36,12 68x32 fill=#61668014 radius=10
+          element group
+            matrix 1,0,0,1,48,12
+              text 0,8 44x16.8 "Button" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
             end
           end
         end

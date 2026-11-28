@@ -1,0 +1,67 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,327,278
+              text 0,1 147x12.5 "Quantity" size=10.41 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            end
+          end
+          element group
+            rect 327,297 147x24 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+            rect 329,299 143x20 border=1 border-color=#1c1f29ff radius=8
+            element group
+              element group
+                element group
+                  element group
+                    element button
+                      element group
+                        matrix 1,0,0,1,335,305
+                          path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,354,297
+                clip 0,0 93x24
+                  text 0,5 93x14.7 "99" size=12.25 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                  rect 54.1,5 1.5x14.7 fill=#7394ffff
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  element group
+                    element button
+                      element group
+                        matrix 1,0,0,1,458,305
+                          path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

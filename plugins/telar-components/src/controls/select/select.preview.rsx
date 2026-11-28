@@ -1,8 +1,7 @@
 [logic]
-use crate::SelectOption;
-use crate::shared;
+use crate::{LabelPlacement, SelectOption};
 use telar::preview::by_role;
-use telar::{ControlSize, Key, NamedKey, Role};
+use telar::{Key, NamedKey, Role};
 
 const FORMAT_ERROR: &str = "Choose a format to export";
 
@@ -35,8 +34,8 @@ fn versions() -> Vec<SelectOption<u32>> {
 [previews "Controls/Select" layout:centered props:(SelectProps<&'static str>)]
 A field that opens a list of choices and keeps the one picked. A reader hears its label as its name and the choice it holds as its value; the keyboard opens the list and walks it while focus stays on the field.
 
-[preview "Default" matrix:themes]
-select label:"Format" options:(formats()) value:(signal(Some("png"))) on_select:(|_| {})
+[preview "Default" args(value:Some("png")) matrix:(mode size)]
+select label:"Format" options:(formats()) value:value size:regular tone:accent label_placement:LabelPlacement::Above disabled:false on_select:(|_| {})
 
 [play]
 let format = by_role(Role::ComboBox).named("Format");
@@ -62,6 +61,15 @@ canvas.press(Key::Named(NamedKey::Home))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_value(format.clone(), "PNG")?;
 canvas.click_outside(format)?;
+
+[preview "Disabled" matrix:themes]
+select label:"Format" options:(formats()) value:(signal(Some("pdf"))) disabled:true
+
+[play]
+let format = by_role(Role::ComboBox).named("Format");
+canvas.expect_disabled(format.clone(), true)?;
+canvas.expect_expanded(format, false)?;
+canvas.expect_accessible()?;
 
 [preview "Nothing chosen" matrix:themes]
 select label:"Export as" options:(formats())
@@ -116,17 +124,3 @@ canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_invalid(chosen.clone(), true)?;
 canvas.expect_text(FORMAT_ERROR)?;
 canvas.click_outside(chosen)?;
-
-[preview "Disabled" matrix:themes]
-select label:"Format" options:(formats()) value:(signal(Some("pdf"))) disabled:true
-
-[play]
-let format = by_role(Role::ComboBox).named("Format");
-canvas.expect_disabled(format.clone(), true)?;
-canvas.expect_expanded(format, false)?;
-
-[preview "Sizes"]
-col gap:(shared::gap_md(ControlSize::Regular))
-    select label:"Small" size:small options:(formats()) value:(signal(Some("png")))
-    select label:"Regular" size:regular options:(formats()) value:(signal(Some("png")))
-    select label:"Large" size:large options:(formats()) value:(signal(Some("png")))

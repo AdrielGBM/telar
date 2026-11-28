@@ -25,7 +25,7 @@ element group
                 matrix 1,0,0,1,262,279
                   clip 0,0 276x32
                     text 0,8 276x16.8 "ada.example.com" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
-                    rect 116.76,8 1.5x16.8 fill=#ebedf5ff
+                    rect 116.76,8 1.5x16.8 fill=#7394ffff
                   end
                 end
               end

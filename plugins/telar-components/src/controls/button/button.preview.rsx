@@ -6,8 +6,8 @@ use telar::{Color, ControlSize, Key, Link, Location, NamedKey, Role, external};
 [previews "Controls/Button" layout:centered]
 A button acts here: it saves, duplicates, opens a dialog. One handed `to` goes somewhere instead, a call to action drawn as a button; words that go somewhere are a `link`.
 
-[preview "Default" matrix:themes]
-button label:"Button" tone:accent variant:solid size:regular
+[preview "Default" matrix:[(mode size) (mode variant tone)]]
+button label:"Button" tone:accent variant:solid size:regular loading:false disabled:false
 
 [play]
 canvas.click(by_role(Role::Button).named("Button"))?;
@@ -20,9 +20,6 @@ canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_action("on_press", 3)?;
 canvas.click_outside(by_role(Role::Button))?;
 
-[preview "Tones and variants" viewport:140x56 matrix:(mode variant tone)]
-button label:"Button" tone:accent variant:solid
-
 [preview "Focused" viewport:140x56 matrix:(mode variant)]
 button label:"Button" variant:solid
 
@@ -30,11 +27,13 @@ button label:"Button" variant:solid
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("Button"))?;
 
-[preview "Sizes" matrix:themes]
-row align:center gap:(shared::gap_md(ControlSize::Regular))
-    button label:"Export" size:small
-    button label:"Export" size:regular
-    button label:"Export" size:large
+[preview "Disabled" viewport:140x56 matrix:(mode variant)]
+button label:"Button" variant:solid disabled:true
+
+[play]
+canvas.expect_disabled(by_role(Role::Button).named("Button"), true)?;
+canvas.expect_action("on_press", 0)?;
+canvas.expect_accessible()?;
 
 [preview "Custom color" values(brand:Tone::Color(Color::rgb(0.49, 0.23, 0.93))) matrix:themes]
 row gap:(shared::gap_md(ControlSize::Regular))
@@ -63,18 +62,6 @@ canvas.expect_focused(by_role(Role::Button).named("Export"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_action("on_press", 0)?;
 canvas.click_outside(by_role(Role::Button))?;
-
-[preview "Disabled" matrix:themes]
-row gap:(shared::gap_md(ControlSize::Regular))
-    button label:"Export" variant:solid disabled
-    button label:"Export" variant:soft disabled
-    button label:"Export" variant:outline disabled
-    button label:"Export" variant:ghost disabled
-
-[play]
-canvas.press(Key::Named(NamedKey::Enter))?;
-canvas.expect_action("on_press", 0)?;
-canvas.expect_accessible()?;
 
 [preview "Duplicating layers" args(copies:0) tags:[stateful]]
 col align:center gap:(shared::gap_md(ControlSize::Regular))

@@ -1,0 +1,18 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element progressbar
+          clip 302,297 196x6 radius=3
+            rect 302,297 196x6 fill=#7394ff1a radius=3
+            element group
+              rect 302,297 118x6 fill=#7394ffff radius=3
+            end
+          end
+        end
+      end
+    end
+  end
+end

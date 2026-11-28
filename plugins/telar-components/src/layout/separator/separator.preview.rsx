@@ -1,14 +1,14 @@
 [logic]
 use crate::shared;
 use telar::preview::{by_role, by_text};
-use telar::{ControlSize, Role};
+use telar::{Axis, ControlSize, Role};
 
 [previews "Layout/Separator" layout:centered]
 A separator divides what is shown into parts: the groups of a menu, the sections of a panel. With words in its middle it offers a second way to the same end.
 
-[preview "Default" matrix:themes]
+[preview "Default" values(orientation:Axis::Horizontal size:ControlSize::Regular) matrix:(mode size)]
 col width:240
-    separator orientation:horizontal size:regular
+    separator orientation:orientation size:size
 
 [play]
 canvas.expect(by_role(Role::Separator))?;

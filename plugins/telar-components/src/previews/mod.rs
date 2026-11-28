@@ -45,8 +45,6 @@ mod split_pane;
 mod swatches;
 #[path = "../navigation/tabs/tabs.preview.rs"]
 mod tabs;
-#[path = "../controls/text_input/text_input.preview.rs"]
-mod text_input;
 #[path = "../overlays/toast/toast.preview.rs"]
 mod toast;
 #[path = "../controls/toggle/toggle.preview.rs"]
@@ -72,7 +70,6 @@ use telar::preview::PreviewEntry;
 
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
-    entries.extend(text_input::previews());
     entries.extend(toggle::previews());
     entries.extend(radio_group::previews());
     entries.extend(swatches::previews());

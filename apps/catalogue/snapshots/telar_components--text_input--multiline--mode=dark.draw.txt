@@ -21,7 +21,7 @@ element group
                       matrix 1,0,0,1,0,0
                         clip 0,0 276x50
                           text 0,0 276x50 "Ring twice\nLeave it by the door" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2
-                          rect 131.17,16.8 1.5x16.8 fill=#ebedf5ff
+                          rect 131.17,16.8 1.5x16.8 fill=#7394ffff
                         end
                       end
                     end

@@ -5,11 +5,8 @@ use telar::{ControlSize, KeySequence, Role};
 
 [previews "Display/Kbd" layout:centered]
 
-[preview "Default" matrix:themes]
+[preview "Default" matrix:[(mode size) (mode variant tone)]]
 kbd chord:"Mod+Shift+P" size:regular caps:KbdCaps::Each tone:ink variant:soft
-
-[preview "Tones and variants" viewport:120x48 matrix:(mode variant tone)]
-kbd chord:"Mod+D" tone:ink variant:soft
 
 [preview "A sequence" matrix:themes]
 kbd chord:"Mod+K H" caps:KbdCaps::Each

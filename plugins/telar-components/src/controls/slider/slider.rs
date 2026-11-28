@@ -153,7 +153,10 @@ pub struct SliderProps<T: 'static> {
     /// Points of the range marked on the track, each written beside it when labeled. A mark outside the range is an error when the slider is built.
     #[props(default)]
     pub marks: Vec<SliderMark>,
-    /// Writes a value out: shown at the end of the caption's line (after the track when there is no caption above it, the values of several thumbs joined), and heard as each thumb's value. `None` (the default) shows none, and a reader hears the bare number.
+    /// Writes what the slider holds at the end of the caption's line, or after the track when no caption stands above it, the values of several thumbs joined. Off by default.
+    #[props(default)]
+    pub readout: bool,
+    /// How a value is written where [`readout`](Self::readout) writes it, and the words a reader hears for each thumb's value. `None` (the default) writes the number with up to three decimals after the language's separator, as a [`number_input`](crate::number_input) does, and leaves a reader the bare number.
     #[props(some, default)]
     pub format: Option<Format>,
     /// A small caption by the track, and what a reader calls each thumb; omitted entirely, with no extra row, when empty.
@@ -363,6 +366,7 @@ pub fn slider<T: SliderValue>(props: SliderProps<T>) -> Result<Box<dyn LayoutIte
         step,
         orientation,
         marks,
+        readout,
         format,
         label,
         label_placement,
@@ -450,7 +454,9 @@ pub fn slider<T: SliderValue>(props: SliderProps<T>) -> Result<Box<dyn LayoutIte
                 true => max,
                 false => now.thumb(index + 1),
             };
-            let next = now.with_thumb(index, at.clamp(low, high));
+            let at = at.clamp(low, high);
+            let at = step.map_or(at, |step| shared::landed(at, min, step));
+            let next = now.with_thumb(index, at);
             let moved = next != now;
             if moved {
                 value.set(next);
@@ -771,8 +777,9 @@ pub fn slider<T: SliderValue>(props: SliderProps<T>) -> Result<Box<dyn LayoutIte
     }
     let control = box_item(Container::new(control_box(), parts)?.styled_by(control_box));
 
-    let written = format.map(|format| {
+    let written = readout.then(|| {
         let value = value.clone();
+        let format: Format = format.unwrap_or_else(|| Rc::new(shared::plain_number));
         Children::one(move || {
             let (format, value) = (Rc::clone(&format), value.clone());
             let text = Text::declaring(

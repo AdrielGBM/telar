@@ -92,9 +92,9 @@ pub struct Props {
     /// What sits in the frame after the line typed into, in the input's ink: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end. A control in either slot is built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
     #[props(default)]
     pub trailing: Children,
-    /// The entered text's color. `None` (the default) leaves the input in whatever the region around it is written in. A closure (re-read every frame) so a theme token or `$signal` color re-colors live, like `button`'s `fill`/`outline`.
-    #[props(some, into, default)]
-    pub color: Option<Reactive<Color>>,
+    /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which its caret and selection are drawn in. The typed text keeps the ink of the region around it.
+    #[props(into, default)]
+    pub tone: Reactive<Tone>,
     /// Runs when Enter is pressed while an input of one line is focused. A [`multiline`](Self::multiline) input breaks the line instead.
     #[props(some, default)]
     pub on_submit: Option<Handler>,
@@ -346,12 +346,9 @@ let described = {
     let field = field.clone();
     move || field.as_ref().and_then(FieldContext::description)
 };
-let entered = {
-    let (disabled, color) = (disabled.clone(), props.color.clone());
-    move || match disabled() {
-        true => None,
-        false => color.as_ref().map(Reactive::get),
-    }
+let marked = {
+    let tone = props.tone.clone();
+    move || tone.get().color(telar::use_theme_tokens().ink())
 };
 let preferred = move |placed: bool| match placed {
     true => SizeDimension::Px(TextInputTokens::current().width(size)),
@@ -389,7 +386,7 @@ input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()
     if multiline
         scroll min_height:(rows as f32 * $lines_text.line) max_height:(max_rows as f32 * $lines_text.line)
             input value:value lines:lines placeholder:(props.placeholder.get()) a11y_label:(name())
-                    font_size:(size.text_scale())em color:(entered()) min_height:(rows as f32 * $lines_text.line)
+                    font_size:(size.text_scale())em accent:(marked()) min_height:(rows as f32 * $lines_text.line)
                     focus_id:line track_text:lines_text
                     on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
                     on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))
@@ -398,7 +395,7 @@ input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()
                     controls:(props.controls.as_ref().and_then(|read| read()))
     else
         input value:value lines:lines placeholder:(props.placeholder.get()) a11y_label:(name())
-                font_size:(size.text_scale())em color:(entered()) focus_id:line
+                font_size:(size.text_scale())em accent:(marked()) focus_id:line
                 height:(shared::control_height(size)) grow:(if slotted { 1.0 } else { 0.0 }) min_width:(floor(slotted))
                 on_submit:props.on_submit
                 on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))

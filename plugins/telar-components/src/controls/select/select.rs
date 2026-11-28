@@ -3,9 +3,9 @@
 use std::rc::Rc;
 
 use telar::{
-    AlignItems, Clip, ClippedItem, Color, ControlSize, Handler, IntoReading, LayoutError,
-    LayoutItem, LayoutStyle, Props, Reactive, RectStyle, RwSignal, StyledContainer,
-    SurfaceAmendment, Text, TextWrap, box_item, children, signal, use_membership,
+    AlignItems, Clip, ClippedItem, ControlSize, Handler, IntoReading, LayoutError, LayoutItem,
+    LayoutStyle, Props, Reactive, RectStyle, RwSignal, StyledContainer, SurfaceAmendment, Text,
+    TextWrap, Tone, box_item, children, signal, use_membership,
 };
 
 use crate::forms::field::context::FieldContext;
@@ -117,9 +117,9 @@ pub struct SelectProps<T: Clone + PartialEq + 'static> {
     /// How large the select and its list are drawn: the frame's height, padding and text, the caption, and the list's padding, width and offset, as [`ControlSize`] works them out. The rows take the same size.
     #[props(default)]
     pub size: ControlSize,
-    /// The color the rows' washes are tinted with. `None` (the default) leaves the theme's washes as they are.
-    #[props(some, into, default)]
-    pub color: Option<Reactive<Color>>,
+    /// What the select's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the washes of the rows of its list are tinted with.
+    #[props(into, default)]
+    pub tone: Reactive<Tone>,
     /// Whether the select is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it does not open, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -169,7 +169,7 @@ pub fn select<T: Clone + PartialEq + 'static>(
         label_note,
         placeholder,
         size,
-        color,
+        tone,
         disabled,
         on_select,
         style,
@@ -308,7 +308,9 @@ pub fn select<T: Clone + PartialEq + 'static>(
         ListBox {
             size,
             rows: list_rows,
-            color,
+            color: Some(Reactive::of(move || {
+                tone.get().color(telar::use_theme_tokens().ink())
+            })),
             chosen,
             pick,
             width: SelectTokens::current_width,

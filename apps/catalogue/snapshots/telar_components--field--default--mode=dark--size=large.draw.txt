@@ -1,0 +1,36 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element checkbox
+            element group
+              rect 348,281 20x20 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=6
+              element group
+                matrix 1,0,0,1,353,286
+                  path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,378,271
+                text 0,11 74.98x18.9 "Checkbox" size=15.75 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              matrix 1,0,0,1,378,314
+                text 0,0 74.98x16.07 "Field" size=13.39 family=sans-serif weight=400 color=#ebedf5b3 lang=en
+              end
+            end
+            element status
+            end
+          end
+        end
+      end
+    end
+  end
+end

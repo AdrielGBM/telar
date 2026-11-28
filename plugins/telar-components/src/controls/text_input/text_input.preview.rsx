@@ -1,0 +1,159 @@
+[logic]
+use crate::strings;
+use crate::{LabelPlacement, Mark};
+use telar::preview::by_role;
+use telar::{Key, NamedKey, Role};
+
+const WRAPPED: &str = "Ring twice and leave the parcel with the neighbor at number twelve if nobody answers; the side gate is open until six.";
+const RECEIPT: &str = "Only used to send your receipt.";
+const ADDRESS_ERROR: &str = "Enter an address with an @.";
+const HISTORY: &str = "Shown beside this version in the history.";
+const LONG_NOTE: &str = "Moved the logo into the header and tightened its spacing";
+const NOTE_LIMIT: usize = 40;
+const NOTE_ERROR: &str = "Keep the note to 40 characters";
+const SHARE_LINK: &str = "files.example.com/logo";
+
+fn address_error(typed: &str) -> Option<String> {
+    match typed.is_empty() || typed.contains('@') {
+        true => None,
+        false => Some(String::from(ADDRESS_ERROR)),
+    }
+}
+
+fn note_error(note: &str) -> Option<String> {
+    (note.chars().count() > NOTE_LIMIT).then(|| String::from(NOTE_ERROR))
+}
+
+[previews "Controls/Text input" layout:centered]
+A line or a few typed in place. A reader hears its label as its name and what it holds as its value; inside a `field`, the field's description and errors describe it.
+
+[preview "Default" args(value:String::new()) matrix:(mode size)]
+text_input label:"Name" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false counter:false disabled:false width:300 on_submit:(|| {})
+
+[play]
+let name = by_role(Role::TextInput).named("Name");
+canvas.expect_text("Type here")?;
+canvas.type_text(name.clone(), "Ada")?;
+canvas.expect_text("Ada")?;
+canvas.expect_no_text("Type here")?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_action("on_submit", 1)?;
+canvas.press(Key::Named(NamedKey::Backspace))?;
+canvas.expect_text("Ad")?;
+canvas.click_outside(name)?;
+
+[preview "Disabled" matrix:themes]
+text_input label:"Name" value:(signal(String::from("Logo"))) disabled:true width:300
+
+[play]
+let name = by_role(Role::TextInput).named("Name");
+canvas.expect_disabled(name, true)?;
+canvas.expect_text("Logo")?;
+canvas.expect_accessible()?;
+
+[preview "Leading and trailing" args(copied:false) matrix:themes]
+text_input label:"Share link" value:(signal(String::from(SHARE_LINK))) width:300
+    glyph slot:"leading" shape:Mark::External
+    button slot:"trailing" label:(String::from(if $copied { "Copied" } else { "Copy" })) variant:ghost size:small on_press:(move || copied.set(true))
+
+[play]
+canvas.expect(by_role(Role::TextInput).named("Share link"))?;
+canvas.click(by_role(Role::Button).named("Copy"))?;
+canvas.expect(by_role(Role::Button).named("Copied"))?;
+canvas.expect_text(SHARE_LINK)?;
+
+[preview "Search" args(query:String::new()) tags:[stateful] matrix:themes]
+text_input value:query placeholder:(strings::text(strings::SEARCH)) width:280 on_submit:(|| {}) on_clear:(|| {})
+    glyph slot:"leading" shape:Mark::Search
+
+[play]
+canvas.expect_absent(by_role(Role::Button).named("Clear"))?;
+canvas.type_text(by_role(Role::TextInput).named("Search"), "tree")?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_action("on_submit", 1)?;
+canvas.click(by_role(Role::Button).named("Clear"))?;
+canvas.expect_action("on_clear", 1)?;
+canvas.expect_absent(by_role(Role::Button).named("Clear"))?;
+canvas.type_text(by_role(Role::TextInput), "list")?;
+canvas.expect_focused(by_role(Role::TextInput))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_no_text("list")?;
+canvas.expect_action("on_clear", 2)?;
+
+[preview "Required with a description" matrix:themes]
+field description:RECEIPT required width:300
+    text_input label:"Email" placeholder:"name@example.com"
+
+[play]
+let email = by_role(Role::TextInput).named("Email");
+canvas.expect_text(RECEIPT)?;
+canvas.expect_described(email.clone(), RECEIPT)?;
+canvas.expect_required(email.clone(), true)?;
+canvas.expect_invalid(email, false)?;
+
+[preview "Error" args(email:String::from("ada.example.com")) tags:[stateful] matrix:themes]
+field description:RECEIPT error:(address_error(&$email)) required width:300
+    text_input label:"Email" value:email
+
+[play]
+let email = by_role(Role::TextInput).named("Email");
+canvas.expect_text(ADDRESS_ERROR)?;
+canvas.expect_text(RECEIPT)?;
+canvas.expect_invalid(email.clone(), true)?;
+canvas.expect_described(email.clone(), format!("{RECEIPT} {ADDRESS_ERROR}").as_str())?;
+canvas.type_text(email.clone(), "@")?;
+canvas.expect_no_text(ADDRESS_ERROR)?;
+canvas.expect_invalid(email.clone(), false)?;
+canvas.expect_described(email.clone(), RECEIPT)?;
+canvas.press(Key::Named(NamedKey::Backspace))?;
+canvas.expect_text(ADDRESS_ERROR)?;
+canvas.expect_invalid(email, true)?;
+
+[preview "Counted in a field" args(note:String::from(LONG_NOTE)) tags:[stateful] matrix:themes]
+field description:HISTORY error:(note_error(&$note)) width:300
+    text_input label:"Version note" value:note counter max_length:NOTE_LIMIT
+
+[play]
+let note = by_role(Role::TextInput).named("Version note");
+canvas.expect_text(HISTORY)?;
+canvas.expect_text(NOTE_ERROR)?;
+canvas.expect_text("56 / 40")?;
+canvas.expect_invalid(note.clone(), true)?;
+canvas.type_text(note.clone(), "")?;
+canvas.press(Key::Named(NamedKey::End))?;
+for _ in NOTE_LIMIT..LONG_NOTE.chars().count() {
+    canvas.press(Key::Named(NamedKey::Backspace))?;
+}
+canvas.expect_text("40 / 40")?;
+canvas.expect_no_text(NOTE_ERROR)?;
+canvas.expect_invalid(note, false)?;
+
+[preview "Multiline" matrix:themes]
+text_input label:"Notes" placeholder:"Anything we should know?" multiline rows:3 max_rows:6 counter max_length:120 width:300
+
+[play]
+canvas.expect_text("Anything we should know?")?;
+canvas.expect_text("0 / 120")?;
+canvas.type_text(
+    by_role(Role::MultilineTextInput).named("Notes"),
+    "Ring twice",
+)?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.type_text(by_role(Role::MultilineTextInput), "Leave it by the door")?;
+canvas.expect_text("31 / 120")?;
+canvas.expect_no_text("Anything we should know?")?;
+
+[preview "Multiline wrapped" args(notes:String::from(WRAPPED)) tags:[stateful] matrix:themes]
+text_input label:"Delivery notes" value:notes multiline rows:2 max_rows:6 width:300
+
+[play]
+canvas.expect_text(WRAPPED)?;
+canvas.type_text(
+    by_role(Role::MultilineTextInput).named("Delivery notes"),
+    "",
+)?;
+for _ in 0..6 {
+    canvas.press(Key::Named(NamedKey::ArrowDown))?;
+}
+canvas.press(Key::Char('!'))?;
+canvas.expect_text(&format!("{WRAPPED}!"))?;

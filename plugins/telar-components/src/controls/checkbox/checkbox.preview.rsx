@@ -16,8 +16,8 @@ fn some_but_not_all(layers: &[bool; 3]) -> bool {
 [previews "Controls/Checkbox" layout:centered]
 A checkbox turns one choice on or off among others confirmed together; use a `toggle` for a setting that applies at once.
 
-[preview "Default" matrix:themes]
-checkbox label:"Checkbox" tone:accent size:regular on_toggle:(|_| {})
+[preview "Default" args(selected:false) matrix:[(mode size) (mode tone)]]
+checkbox label:"Checkbox" selected:selected tone:accent size:regular label_hidden:false indeterminate:false disabled:false on_toggle:(|_| {})
 
 [play]
 let checkbox = by_role(Role::CheckBox).named("Checkbox");
@@ -36,8 +36,15 @@ canvas.expect_toggled(checkbox.clone(), false)?;
 canvas.expect_action("on_toggle", 4)?;
 canvas.click_outside(checkbox)?;
 
-[preview "Tones and sizes" viewport:160x48 matrix:(mode size tone)]
-checkbox label:"Snap to grid" tone:accent size:regular selected:(signal(true))
+[preview "Disabled" matrix:themes]
+checkbox label:"Checkbox" selected:(signal(true)) disabled:true on_toggle:(|_| {})
+
+[play]
+let checkbox = by_role(Role::CheckBox).named("Checkbox");
+canvas.expect_disabled(checkbox.clone(), true)?;
+canvas.expect_toggled(checkbox, true)?;
+canvas.expect_action("on_toggle", 0)?;
+canvas.expect_accessible()?;
 
 [preview "Preferences" args(snapping:true rulers:false guides:true) tags:[stateful] matrix:themes]
 col gap:(shared::gap_sm(ControlSize::Regular))
@@ -51,25 +58,6 @@ canvas.expect_toggled(by_role(Role::CheckBox).named("Snap to grid"), true)?;
 canvas.expect_toggled(rulers.clone(), false)?;
 canvas.click(rulers.clone())?;
 canvas.expect_toggled(rulers, true)?;
-
-[preview "Sizes" matrix:themes]
-col gap:(shared::gap_sm(ControlSize::Regular))
-    checkbox label:"Snap to grid" size:small selected:(signal(true))
-    checkbox label:"Show rulers" size:regular selected:(signal(true))
-    checkbox label:"Show guides" size:large selected:(signal(true))
-
-[preview "Disabled" matrix:themes]
-col gap:(shared::gap_sm(ControlSize::Regular))
-    checkbox label:"Snap to grid" disabled on_toggle:(|_| {})
-    checkbox label:"Show rulers" selected:(signal(true)) disabled on_toggle:(|_| {})
-
-[play]
-canvas.press(Key::Named(NamedKey::Space))?;
-canvas.press(Key::Named(NamedKey::Enter))?;
-canvas.expect_action("on_toggle", 0)?;
-canvas.expect_toggled(by_role(Role::CheckBox).named("Snap to grid"), false)?;
-canvas.expect_toggled(by_role(Role::CheckBox).named("Show rulers"), true)?;
-canvas.expect_accessible()?;
 
 [preview "Indeterminate" matrix:themes]
 checkbox label:"Export all layers" indeterminate:true on_toggle:(|_| {})

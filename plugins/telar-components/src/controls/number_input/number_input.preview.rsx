@@ -1,14 +1,15 @@
 [logic]
-use crate::NumberButtons;
-use crate::shared;
+use crate::{LabelPlacement, NumberButtons};
 use telar::preview::by_role;
-use telar::{ControlSize, Key, NamedKey, Role};
+use telar::{Key, NamedKey, Role};
+
+const WIDTH_NOTE: &str = "In pixels, from 1 to 4096.";
 
 [previews "Controls/Number input" layout:centered]
 A number typed in place, stepped from the keyboard, by its buttons or by dragging it. A reader hears one spin button, and finds its buttons by name without stopping at them on Tab.
 
-[preview "Default" matrix:themes]
-number_input label:"Quantity" range:(0.0..=99.0) value:(signal(1.0)) on_change:(|_| {})
+[preview "Default" args(value:1.0f32) matrix:(mode size)]
+number_input label:"Quantity" range:(0.0..=99.0) value:value unit:"" size:regular tone:accent buttons:NumberButtons::Sides label_placement:LabelPlacement::Above disabled:false on_change:(|_| {})
 
 [play]
 let quantity = by_role(Role::SpinButton).named("Quantity");
@@ -38,6 +39,15 @@ canvas.click(quantity.clone())?;
 canvas.press(Key::Named(NamedKey::End))?;
 canvas.expect_value(quantity.clone(), 99.0)?;
 
+[preview "Disabled" matrix:themes]
+number_input label:"Quantity" value:(signal(12.0)) disabled:true
+
+[play]
+let quantity = by_role(Role::SpinButton).named("Quantity");
+canvas.expect_disabled(quantity.clone(), true)?;
+canvas.expect_value(quantity, 12.0)?;
+canvas.expect_accessible()?;
+
 [preview "With a unit" matrix:themes]
 number_input label:"Width" unit:"px" range:(1.0..=4096.0) buttons:(NumberButtons::End) value:(signal(1280.0))
 
@@ -53,19 +63,12 @@ canvas.press(Key::Char('x'))?;
 canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_value(width, 590.0)?;
 
-[preview "Where the buttons stand"]
-col gap:(shared::gap_md(ControlSize::Regular))
-    number_input label:"Sides" value:(signal(4.0))
-    number_input label:"Start" buttons:(NumberButtons::Start) value:(signal(4.0))
-    number_input label:"End" buttons:(NumberButtons::End) value:(signal(4.0))
-    number_input label:"None" buttons:(NumberButtons::None) value:(signal(4.0))
+[preview "Where the buttons stand" viewport:280x72 matrix:(mode buttons)]
+number_input label:"Sides" value:(signal(4.0)) buttons:NumberButtons::Sides
 
 [preview "In a field" matrix:themes]
-field description:"In pixels, from 1 to 4096."
+field description:WIDTH_NOTE
     number_input label:"Width" unit:"px" range:(1.0..=4096.0) buttons:(NumberButtons::End) value:(signal(1280.0))
 
-[preview "Sizes"]
-col gap:(shared::gap_md(ControlSize::Regular))
-    number_input label:"Small" size:small value:(signal(12.0))
-    number_input label:"Regular" size:regular value:(signal(12.0))
-    number_input label:"Large" size:large value:(signal(12.0))
+[play]
+canvas.expect_described(by_role(Role::SpinButton).named("Width"), WIDTH_NOTE)?;

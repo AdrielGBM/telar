@@ -511,7 +511,7 @@ impl telar::ThemeTokens for Themed {
 /// A select's frame is a text input's: shaped by the text input tokens, and amended by its caller.
 #[test]
 fn the_frame_is_a_text_input_s_and_amended_by_its_caller() {
-    use telar::{BorderRadius, Paint};
+    use telar::{BorderRadius, Color, Paint};
 
     fresh_layout_runtime();
     telar::set_theme(Themed {
@@ -547,9 +547,9 @@ fn the_frame_is_a_text_input_s_and_amended_by_its_caller() {
     );
 }
 
-/// Every list's rows stand at one height, which the theme's list tokens move for all of them, and the chosen one wears the theme's selection wash.
+/// Every list's rows stand at one height, which the theme's list tokens move for all of them, and the chosen one wears the selection wash tinted with the select's tone.
 #[test]
-fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_selection_wash() {
+fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_tone_s_selection_wash() {
     use telar::Paint;
 
     fresh_layout_runtime();
@@ -582,7 +582,9 @@ fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_selection_wash() 
     let chosen = crate::test_support::drawn_at(&tree, options[1]);
     assert_eq!(
         chosen.and_then(|row| row.fill),
-        Some(Paint::Solid(crate::shared::held_wash()))
+        Some(Paint::Solid(
+            crate::shared::accent().with_alpha(crate::shared::held_wash().a)
+        ))
     );
     assert_eq!(
         crate::test_support::drawn_at(&tree, options[2]),

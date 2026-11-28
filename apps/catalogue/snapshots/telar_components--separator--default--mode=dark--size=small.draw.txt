@@ -1,0 +1,15 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element separator
+            rect 280,300 240x1 fill=#3d4252ff
+          end
+        end
+      end
+    end
+  end
+end

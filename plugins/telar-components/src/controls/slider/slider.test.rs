@@ -585,3 +585,70 @@ fn the_fill_and_thumb_carry_the_tone_and_the_track_a_wash_of_it() {
         "{fills:?}"
     );
 }
+
+fn drawn_commands(build: impl FnOnce() -> Box<dyn LayoutItem>) -> Vec<telar::DrawCommand> {
+    let tree = telar::testing::scoped(|| {
+        let item = build();
+        lay_out(item.layout_node());
+        telar::ComponentList::new(item)
+    });
+    tree.commands().clone()
+}
+
+/// The value is written only while `readout` says so: as `format` writes it, else as a number input writes a number.
+#[test]
+fn readout_writes_the_value_as_format_says_or_as_a_plain_number() {
+    crate::test_support::fresh_layout_runtime();
+    let unread = drawn_commands(|| {
+        slider(
+            SliderProps::props()
+                .value(signal(0.25f32))
+                .label("Opacity")
+                .build(),
+        )
+        .unwrap()
+    });
+    assert!(!crate::test_support::find_text(&unread, "0.25"));
+
+    let plain = drawn_commands(|| {
+        slider(
+            SliderProps::props()
+                .value(signal(0.25f32))
+                .label("Opacity")
+                .readout(true)
+                .build(),
+        )
+        .unwrap()
+    });
+    assert!(crate::test_support::find_text(&plain, "0.25"));
+
+    let percent: crate::Format = Rc::new(|share| format!("{:.0}%", share * 100.0));
+    let formatted = drawn_commands(|| {
+        slider(
+            SliderProps::props()
+                .value(signal([0.25f32, 0.5]))
+                .label("Range")
+                .readout(true)
+                .format(percent)
+                .build(),
+        )
+        .unwrap()
+    });
+    assert!(crate::test_support::find_text(&formatted, "25% – 50%"));
+}
+
+/// A stepped value lands on the decimals its step is written with, so steps of 0.01 from 0.4 read 0.43 rather than a hair beside it.
+#[test]
+fn a_stepped_value_lands_on_the_step_s_decimals() {
+    crate::test_support::fresh_layout_runtime();
+    telar::testing::reset_keyboard();
+    telar::focus::clear();
+    let value = signal(0.4f32);
+    let mut widget = slider(SliderProps::props().value(value).step(0.01).build()).unwrap();
+    telar::focus::focus_next();
+    for _ in 0..3 {
+        widget.on_event(&telar::testing::named(telar::NamedKey::ArrowRight));
+    }
+    assert_eq!(value.peek(), 0.43);
+    assert_eq!(value.peek().to_string(), "0.43");
+}

@@ -1,5 +1,4 @@
 [logic]
-use crate::shared;
 use telar::preview::by_role;
 use telar::{ControlSize, Key, NamedKey, Role};
 
@@ -10,9 +9,9 @@ const PDF_ONLY: &str = "Fonts embed only in a PDF";
 [previews "Forms/Field" layout:centered]
 A field says what one control is for and what is wrong with it: a description under it, and an error while what it holds is wrong. The control names itself; wrap each control in a field of its own.
 
-[preview "Default" matrix:themes]
-field description:"Field" size:regular
-    checkbox label:"Checkbox"
+[preview "Default" values(size:ControlSize::Regular) matrix:(mode size)]
+field description:"Field" size:size required:false
+    checkbox label:"Checkbox" size:size
 
 [play]
 let checkbox = by_role(Role::CheckBox).named("Checkbox");
@@ -55,15 +54,6 @@ canvas.expect_toggled(license.clone(), false)?;
 canvas.expect_invalid(license.clone(), true)?;
 canvas.expect_text(LICENSE_ERROR)?;
 canvas.expect_focused(license)?;
-
-[preview "Sizes" matrix:themes]
-col gap:(shared::gap_md(ControlSize::Regular))
-    field description:"Objects snap to the 8 px grid" size:small
-        checkbox label:"Snap to grid" size:small
-    field description:"Objects snap to the 8 px grid" size:regular
-        checkbox label:"Snap to grid" size:regular
-    field description:"Objects snap to the 8 px grid" size:large
-        checkbox label:"Snap to grid" size:large
 
 [preview "Several errors" matrix:themes]
 field error:(vec![String::from(UNLICENSED_FONTS), String::from(PDF_ONLY)])

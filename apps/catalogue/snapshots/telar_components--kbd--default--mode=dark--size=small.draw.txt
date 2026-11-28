@@ -1,0 +1,40 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element keyboardinput
+          element group
+            element group
+              element group
+                rect 364,292 23x16 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                element group
+                  matrix 1,0,0,1,367,294
+                    text 0,0 17.63x12.5 "Ctrl" size=10.41 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+              end
+              element group
+                rect 389,292 28x16 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                element group
+                  matrix 1,0,0,1,392,294
+                    text 0,0 22.27x12.5 "Shift" size=10.41 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+              end
+              element group
+                rect 419,292 17x16 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                element group
+                  matrix 1,0,0,1,424,294
+                    text 0,0 7x12.5 "P" size=10.41 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

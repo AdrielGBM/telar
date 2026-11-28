@@ -6,14 +6,11 @@ use telar::{ControlSize, Role};
 [previews "Feedback/Spinner" layout:centered]
 Use `progress` when the work can say how far along it is, a spinner when it cannot.
 
-[preview "Default" matrix:themes]
+[preview "Default" matrix:[(mode size) (mode tone)]]
 spinner size:regular tone:ink a11y_label:"Loading"
 
 [play]
 canvas.expect(by_role(Role::ProgressBar).named("Loading"))?;
-
-[preview "Tones and sizes" viewport:120x48 matrix:(mode size tone)]
-spinner size:regular tone:ink a11y_label:"Loading"
 
 [preview "In context" matrix:themes]
 col gap:(shared::gap_md(ControlSize::Regular))

@@ -1,0 +1,27 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,250,267
+              text 0,2 300x16.07 "Name" size=13.39 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            end
+          end
+          element group
+            rect 250,293 300x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+            element group
+              matrix 1,0,0,1,265,293
+                clip 0,0 270x40
+                  text 0,11 270x18.9 "Ad" size=15.75 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

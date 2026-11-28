@@ -5,7 +5,7 @@ use crate::shared;
 use telar::{BoxText, ControlSize, NodeId, Rect, SizeDimension, use_membership};
 
 /// Where a control's caption stands.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
 pub enum LabelPlacement {
     /// Above the control, as wide as it.
     #[default]

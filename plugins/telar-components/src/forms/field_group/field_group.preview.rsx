@@ -1,7 +1,7 @@
 [logic]
 use crate::{LabelPlacement, SelectOption};
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role};
+use telar::{ControlSize, Key, NamedKey, Role};
 
 const LAYERS: [&str; 3] = ["Frame 1", "Logo", "Background"];
 const NONE_CHOSEN: &str = "Choose at least one layer to export";
@@ -21,15 +21,28 @@ fn formats() -> Vec<SelectOption<&'static str>> {
 [previews "Forms/Field group" layout:centered]
 A field group gives a set of controls one name, drawn as a legend over them: the choices a person makes together, as which guides show or which layers export. A message about the choice as a whole, such as "Choose at least one", is the group's error; one about a single control is that control's `field`.
 
-[preview "Default" matrix:themes]
-field_group label:"Field group" orientation:vertical size:regular
-    checkbox label:"First"
-    checkbox label:"Second"
+[preview "Default" values(size:ControlSize::Regular) matrix:(mode size)]
+field_group label:"Field group" orientation:vertical size:size label_hidden:false required:false disabled:false
+    checkbox label:"First" size:size
+    checkbox label:"Second" size:size
 
 [play]
 canvas.expect(by_role(Role::FieldGroup).named("Field group"))?;
 canvas.expect_text("Field group")?;
 canvas.expect_absent(by_role(Role::Label).named("Field group"))?;
+
+[preview "Disabled" matrix:themes]
+field_group label:"Show on canvas" disabled
+    checkbox label:"Rulers" selected:(signal(true)) on_toggle:(|_| {})
+    checkbox label:"Guides" on_toggle:(|_| {})
+
+[play]
+canvas.expect_disabled(by_role(Role::CheckBox).named("Rulers"), true)?;
+canvas.expect_disabled(by_role(Role::CheckBox).named("Guides"), true)?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_action("on_toggle", 0)?;
+canvas.expect_toggled(by_role(Role::CheckBox).named("Rulers"), true)?;
+canvas.expect_accessible()?;
 
 [preview "Show on canvas" matrix:themes]
 field_group label:"Show on canvas" description:"Drawn over the canvas while you edit"
@@ -62,19 +75,6 @@ canvas.expect(by_role(Role::FieldGroup).named("Show on canvas"))?;
 canvas.tab()?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::CheckBox).named("Guides"))?;
-
-[preview "Disabled" matrix:themes]
-field_group label:"Show on canvas" disabled
-    checkbox label:"Rulers" selected:(signal(true)) on_toggle:(|_| {})
-    checkbox label:"Guides" on_toggle:(|_| {})
-
-[play]
-canvas.expect_disabled(by_role(Role::CheckBox).named("Rulers"), true)?;
-canvas.expect_disabled(by_role(Role::CheckBox).named("Guides"), true)?;
-canvas.press(Key::Named(NamedKey::Space))?;
-canvas.expect_action("on_toggle", 0)?;
-canvas.expect_toggled(by_role(Role::CheckBox).named("Rulers"), true)?;
-canvas.expect_accessible()?;
 
 [preview "With fields" matrix:themes]
 field_group label:"Snapping"
