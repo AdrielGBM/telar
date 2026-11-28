@@ -117,3 +117,22 @@ fn a_signal_binds_as_itself() {
     assert!(on.get());
     assert!(bound.peek());
 }
+
+#[test]
+fn a_list_holds_a_value_while_its_binding_is_on() {
+    reset_runtime();
+    let layers = signal(vec!["frame"]);
+    let (frame, logo) = (layers.holds("frame"), layers.holds("logo"));
+    assert!(frame.get());
+    assert!(!logo.get());
+    logo.set(true);
+    logo.set(true);
+    assert_eq!(
+        layers.get(),
+        vec!["frame", "logo"],
+        "added once, at the end"
+    );
+    frame.set(false);
+    assert_eq!(layers.get(), vec!["logo"]);
+    assert!(!frame.get());
+}

@@ -146,6 +146,21 @@ impl<T: 'static> RwSignal<T> {
     }
 }
 
+impl<T: PartialEq + Clone + 'static> RwSignal<Vec<T>> {
+    /// Whether `value` is among the values held, as a state that can be written: reading it says whether it is, writing `true` adds it at the end while it is not, and writing `false` takes it out. One per value binds a set of checkboxes or switches to one list, `layers.holds("logo")`.
+    pub fn holds(self, value: T) -> Binding<bool> {
+        let held = value.clone();
+        self.bind(
+            move |values| values.contains(&held),
+            move |values, on| match (on, values.contains(&value)) {
+                (true, false) => values.push(value.clone()),
+                (false, true) => values.retain(|other| *other != value),
+                _ => {}
+            },
+        )
+    }
+}
+
 #[cfg(test)]
 #[path = "source.test.rs"]
 mod tests;

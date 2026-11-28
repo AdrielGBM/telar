@@ -7,8 +7,12 @@ const LAYERS: [&str; 3] = ["Frame 1", "Logo", "Background"];
 const NONE_CHOSEN: &str = "Choose at least one layer to export";
 const REQUIRED_AND_NONE_CHOSEN: &str = "Required. Choose at least one layer to export";
 
-fn none_chosen(layers: &[bool; 3]) -> Option<String> {
-    (!layers.contains(&true)).then(|| String::from(NONE_CHOSEN))
+fn none_chosen(layers: &Vec<&'static str>) -> Option<String> {
+    layers.is_empty().then(|| String::from(NONE_CHOSEN))
+}
+
+fn some_chosen(layers: &Vec<&'static str>) -> bool {
+    !layers.is_empty() && layers.len() < LAYERS.len()
 }
 
 fn formats() -> Vec<SelectOption<&'static str>> {
@@ -94,10 +98,12 @@ canvas.expect_described(
     "Edges snap to the objects around them",
 )?;
 
-[preview "Choose at least one" values(layers:signal([false, false, false])) tags:[stateful] matrix:themes]
+[preview "Choose at least one" values(layers:signal(Vec::<&'static str>::new())) tags:[stateful] matrix:themes]
 field_group label:"Export" required error:(layers.with(none_chosen))
-    for (index, name) in LAYERS.into_iter().enumerate()
-        checkbox label:"{name}" selected:(layers.bind(move |layers| layers[index], move |layers, on| layers[index] = on))
+    checkbox label:"All layers" indeterminate:(layers.with(some_chosen))
+            selected:(layers.bind(|layers| layers.len() == LAYERS.len(), |layers, on| *layers = if on { LAYERS.to_vec() } else { Vec::new() }))
+    for index in 0..LAYERS.len()
+        checkbox label:"{LAYERS[index]}" selected:(layers.holds(LAYERS[index]))
 
 [play]
 let group = by_role(Role::FieldGroup).named("Export");
@@ -113,8 +119,13 @@ canvas.expect_described(group.clone(), "Required.")?;
 canvas.expect_no_text(NONE_CHOSEN)?;
 canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_toggled(logo.clone(), false)?;
-canvas.expect_invalid(group, true)?;
-canvas.expect_focused(logo)?;
+canvas.expect_invalid(group.clone(), true)?;
+canvas.expect_focused(logo.clone())?;
+let all = by_role(Role::CheckBox).named("All layers");
+canvas.click(all.clone())?;
+canvas.expect_toggled(logo, true)?;
+canvas.expect_toggled(by_role(Role::CheckBox).named("Background"), true)?;
+canvas.expect_invalid(group, false)?;
 
 [preview "Nested" matrix:themes]
 field_group label:"Export"
