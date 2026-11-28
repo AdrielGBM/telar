@@ -12,8 +12,6 @@ mod context_menu;
 mod data_table;
 #[path = "../overlays/drawer/drawer.preview.rs"]
 mod drawer;
-#[path = "../controls/handle/handle.preview.rs"]
-mod handle;
 #[path = "../display/image/image.preview.rs"]
 mod image;
 #[path = "../workbench/line_gutter/line_gutter.preview.rs"]
@@ -65,7 +63,6 @@ use telar::preview::PreviewEntry;
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
     entries.extend(radio_group::previews());
-    entries.extend(handle::previews());
     entries.extend(image::previews());
     entries.extend(section::previews());
     entries.extend(list::previews());

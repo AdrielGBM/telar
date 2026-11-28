@@ -105,7 +105,6 @@ pub use chrome::window_frame::window_frame::{
 pub use controls::button::button::{ButtonProps, ButtonTokens, button};
 pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
 pub use controls::color_picker::color_picker::{ColorPickerProps, ColorPickerTokens, color_picker};
-pub use controls::handle::handle::{HandleProps, HandleTokens, ToPoint, ToValue, handle};
 pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};
 pub use controls::number_input::number_input::{
     Format, NumberButtons, NumberInputProps, NumberInputTokens, Parse, number_input,
