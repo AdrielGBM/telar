@@ -25,8 +25,7 @@ element group
           element group
             element group
               element button
-                rect 367,284 32x32 fill=#0000000a border=2 border-color=#171a2eff radius=10
-                rect 369,286 28x28 border=1 border-color=#ffffffff radius=8
+                rect 367,284 32x32 fill=#0000000a border=1.5 border-color=#00000000 radius=10
                 element group
                   element group
                     matrix 1,0,0,1,375,292

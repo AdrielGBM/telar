@@ -495,3 +495,22 @@ fn a_button_in_a_layer_declared_inside_the_toolbar_is_no_item_of_it() {
     bar.press(NamedKey::ArrowRight);
     assert_eq!(bar.pointed().as_deref(), Some("Bold"));
 }
+
+#[test]
+fn a_press_on_an_item_brings_the_keyboard_to_the_toolbar_without_a_ring() {
+    let mut bar = counting_bar([false; 3]);
+    let rect = telar::inspect::snapshot(&bar.tree.commands())
+        .into_iter()
+        .find(|node| node.name == "Item 1")
+        .expect("an item")
+        .rect;
+    let (x, y) = (
+        (rect.x + rect.width / 2.0) as f64,
+        (rect.y + rect.height / 2.0) as f64,
+    );
+    bar.tree.on_event(&telar::testing::press(x, y));
+    bar.tree.on_event(&telar::testing::release(x, y));
+
+    let held = focus::current().expect("the press brings the keyboard to the toolbar");
+    assert!(!focus::is_focus_visible(held));
+}

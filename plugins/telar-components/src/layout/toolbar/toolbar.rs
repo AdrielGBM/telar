@@ -93,13 +93,8 @@ impl ToolbarContext {
         if self.0.focused.peek() {
             return;
         }
-        match self.0.focus_id.get() {
-            Some(id) => request(id),
-            None => {
-                if let Some(node) = self.0.node.peek() {
-                    focus::focus_first_in(node);
-                }
-            }
+        if let Some(id) = self.0.focus_id.get() {
+            request(id);
         }
     }
 
@@ -236,6 +231,8 @@ pub fn toolbar(props: ToolbarProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
             on_focus_context.0.focused.set(focused);
         })
         .a11y_label(move || label.get());
+    // Known from the start, so a press before the stop was ever focused asks for focus as a press, which shows no ring.
+    context.0.focus_id.set(bar.focus_id());
     context.0.node.set(Some(bar.layout_node()));
     Ok(box_item(bar))
 }
