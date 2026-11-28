@@ -69,9 +69,15 @@ pub fn page(
     };
     let preview = match layout {
         Layout::Fullscreen => preview,
-        // The mount fills the box it is given, so a preview placed at its own size is given a box that size.
+        // The mount fills the box it is given, so a preview placed at its own size is given a box that size, never wider than the canvas, so a preview that makes room for itself does as the canvas narrows.
         Layout::Padded | Layout::Centered => {
-            let placed = Container::new(LayoutStyle::new().flex_column(), vec![preview])?;
+            let placed = Container::new(
+                LayoutStyle::new()
+                    .flex_column()
+                    .max_width(SizeDimension::Percent(1.0))
+                    .min_width(0.0),
+                vec![preview],
+            )?;
             if let Some(measured) = measured {
                 follow_height(&placed, measured);
             }

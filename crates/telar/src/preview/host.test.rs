@@ -163,3 +163,37 @@ fn a_measured_page_reports_the_preview_height_with_its_padding_and_a_fullscreen_
         assert_eq!(measured.get(), expected, "{layout:?}");
     }
 }
+
+/// A preview that would rather be wider than its canvas is given no more than the canvas, so one that makes room for itself does as the canvas narrows.
+#[test]
+fn a_preview_is_never_given_more_width_than_its_canvas() {
+    use crate::{AvailableSpace, SizeDimension, compute_layout, signal};
+
+    for layout in [Layout::Padded, Layout::Centered] {
+        crate::reset_layout_runtime();
+        let preview = Container::new(
+            LayoutStyle::new()
+                .width(300.0)
+                .max_width(SizeDimension::Percent(1.0))
+                .min_width(0.0)
+                .height(40.0),
+            Vec::new(),
+        )
+        .map(|preview| Box::new(preview) as Box<dyn LayoutItem>)
+        .unwrap();
+        let node = preview.layout_node();
+        let page = page(layout, signal(None), preview, None).unwrap();
+        compute_layout(
+            page.layout_node(),
+            AvailableSpace::Definite(180.0),
+            AvailableSpace::Definite(200.0),
+        )
+        .unwrap();
+        let placed = crate::absolute_rect(node).unwrap();
+        let room = match layout {
+            Layout::Padded => 180.0 - 2.0 * PAGE_PADDING,
+            _ => 180.0,
+        };
+        assert_eq!(placed.width, room, "{layout:?}");
+    }
+}
