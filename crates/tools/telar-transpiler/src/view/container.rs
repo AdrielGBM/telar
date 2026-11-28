@@ -190,6 +190,19 @@ fn oriented_call(el: &Element, theme: ThemeAccess, errors: &mut Vec<String>) -> 
     }
 }
 
+/// The `.maybe_roving(…)` call `roving:` makes, decided when the box is built: an expression yielding an `Option` of the group the control is an item of and its place in it.
+fn roving_call(el: &Element) -> String {
+    el.attributes
+        .iter()
+        .find(|a| a.key == "roving")
+        .map(|attr| {
+            let written = attr.value.text().trim();
+            let item = crate::view::redundant_parens(written).unwrap_or(written);
+            format!(".maybe_roving({item})")
+        })
+        .unwrap_or_default()
+}
+
 /// The signal `focus_id:` writes the box's focus id into, `None` without one; written with `$` it would read the signal rather than name it, which is a build error.
 fn written_id_target(el: &Element, key: &str, errors: &mut Vec<String>) -> Option<String> {
     let attr = el.attributes.iter().find(|a| a.key == key)?;
@@ -342,6 +355,8 @@ impl ViewGen<'_> {
             .map(|key| format!(".{key}()"))
             .collect::<String>();
         let inert = self.predicate_call(el, "inert");
+        let ringed = self.predicate_call(el, "ringed_by_frame");
+        let roving = roving_call(el);
         let to = self.destination_call(el, &mut errors);
         let current = self.predicate_call(el, "current");
         if !current.is_empty() && to.is_empty() {
@@ -459,7 +474,7 @@ impl ViewGen<'_> {
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, a role worked out and `reach` make a control or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{presses}{disabled}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{help}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{presses}{disabled}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{help}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -525,10 +540,10 @@ impl ViewGen<'_> {
         match pieces {
             Some((closure, layer_calls)) => {
                 let built = format!(
-                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{disabled}{on_press}{presses}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
                 );
                 let states = format!(
-                    "{toggled}{busy}{keyboard_shortcut}{valued}{help}{to}{current}{styled_by}{declaring}"
+                    "{toggled}{roving}{busy}{keyboard_shortcut}{valued}{help}{to}{current}{styled_by}{declaring}"
                 );
                 match reach {
                     None if let Some(computed_role) = &computed => {

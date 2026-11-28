@@ -308,7 +308,7 @@ pub struct StyledContainer {
     focusable: Focusable,
     // A focusable inside this box whose ring this box draws, for a frame around a control that is not one itself.
     frames_focus_of: Option<Box<dyn Fn() -> Option<FocusId>>>,
-    ringed_by_frame: bool,
+    ringed_by_frame: Option<Box<dyn Fn() -> bool>>,
     input: InputMode,
     inert: Option<Rc<dyn Fn() -> bool>>,
     registration: InputHandle,
@@ -390,7 +390,7 @@ impl StyledContainer {
             on_key: None,
             focusable: Focusable::default(),
             frames_focus_of: None,
-            ringed_by_frame: false,
+            ringed_by_frame: None,
             input: InputMode::Auto,
             inert: None,
             registration: InputHandle::new(),
@@ -908,6 +908,14 @@ impl StyledContainer {
         self
     }
 
+    /// [`roving`](Self::roving) for a control that may stand alone: the group and its place in it, or `None` for no group.
+    pub fn maybe_roving(self, item: Option<(crate::RovingGroup, usize)>) -> Self {
+        match item {
+            Some((group, index)) => self.roving(&group, index),
+            None => self,
+        }
+    }
+
     /// The focus id this box holds focus by, once it is focusable: what the presented parts of a control give focus back to when they are tapped.
     pub fn focus_id(&self) -> Option<FocusId> {
         self.focusable.id
@@ -1102,13 +1110,16 @@ impl StyledContainer {
         self
     }
 
-    /// Draws no focus ring of its own, for a control set in a frame that draws it with [`frames_focus_of`](Self::frames_focus_of): the choice a select shows inside its frame. It still takes focus and shows it through the frame, so there is one ring and not two.
-    pub fn ringed_by_frame(mut self) -> Self {
-        self.ringed_by_frame = true;
-        if matches!(self.state.focus, Some(FocusPaint::Theme)) {
-            self.state.focus = None;
-        }
+    /// Draws no focus ring of its own while `by_frame` reads true, for a control set in a frame that draws it with [`frames_focus_of`](Self::frames_focus_of): the choice a select shows inside its frame, a radio inside a card. It still takes focus and shows it through the frame, so there is one ring and not two. Read as the box is drawn.
+    pub fn ringed_by_frame(mut self, by_frame: impl Fn() -> bool + 'static) -> Self {
+        self.ringed_by_frame = Some(Box::new(by_frame));
         self
+    }
+
+    fn is_ringed_by_frame(&self) -> bool {
+        self.ringed_by_frame
+            .as_ref()
+            .is_some_and(|by_frame| by_frame())
     }
 
     /// Passes a tap on this box that no control inside it handles to the control `target` reads, as a label passes one to the control it names: the control is activated, or focused when activating it does nothing, as a field is. Read on the tap, so the control may be built after the box; `None` passes nothing.
@@ -1134,7 +1145,7 @@ impl StyledContainer {
 
     /// Supplies the theme's ring, unless the caller already named one.
     fn ring_by_default(&mut self) {
-        if self.state.focus.is_none() && !self.ringed_by_frame {
+        if self.state.focus.is_none() {
             self.state.focus = Some(FocusPaint::Theme);
         }
     }
@@ -1559,7 +1570,9 @@ impl Component for StyledContainer {
             .any(focus::is_focus_visible);
         let base = style(r);
         let (painted, inside) = match &self.state.focus {
-            Some(FocusPaint::Theme) if shows_focus => wear_ring(r, base, focus_ring()),
+            Some(FocusPaint::Theme) if shows_focus && !self.is_ringed_by_frame() => {
+                wear_ring(r, base, focus_ring())
+            }
             Some(FocusPaint::Drawn(ring)) if shows_focus => wear_drawn_ring(r, base, ring(r)),
             _ => match self.state.keyboard_cursor.as_ref().and_then(|ring| ring()) {
                 Some(ring) => wear_ring(r, base, ring),

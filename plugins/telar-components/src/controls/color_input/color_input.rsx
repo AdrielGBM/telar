@@ -128,7 +128,7 @@ let frame = {
         })
         .control(Role::ComboBox)
         .has_popup(HasPopup::Dialog)
-        .ringed_by_frame();
+        .ringed_by_frame(|| true);
         let face = telar::Accessible::a11y_label(face, move || named.get())
             .valued(move || Some(telar::Value::Text(hex_of(value.get(), alpha).into())))
             .disabled(unavailable.clone())

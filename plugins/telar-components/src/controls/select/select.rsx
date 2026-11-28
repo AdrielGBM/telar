@@ -303,7 +303,7 @@ let Opening {
     },
     trigger,
 )?;
-let trigger = telar::Accessible::a11y_label(trigger.ringed_by_frame(), name)
+let trigger = telar::Accessible::a11y_label(trigger.ringed_by_frame(|| true), name)
     .disabled(unavailable.clone())
     .described_by(move || note.get())
     .valued(said)

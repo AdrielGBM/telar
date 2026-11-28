@@ -3709,3 +3709,26 @@ fn an_attribute_refused_on_a_continued_line_is_reported_on_that_line() {
     assert_eq!(line_of("`bogus` is not an attribute of `row`"), Some(2));
     assert_eq!(line_of("centre"), Some(3));
 }
+
+/// A control set in a frame that draws its ring says so as it is drawn, so one built inside a card and one standing alone come from the same markup.
+#[test]
+fn a_control_ringed_by_its_frame_reads_whether_it_is() {
+    let src = "[logic]\nlet carded = signal(true);\n\n[view]\nrow role:radio on_press:(|| ()) ringed_by_frame:$carded\n    text \"x\"\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    let ringed = code.split(".ringed_by_frame(").nth(1).expect("the call");
+    assert!(ringed.contains("carded.get()"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+/// A control joins the roving group its markup names, or none when the expression yields none, as a radio built outside any group.
+#[test]
+fn a_control_joins_the_roving_group_it_names() {
+    let src = "[view]\nrow role:radio on_press:(|| ()) roving:(group.clone())\n    text \"x\"\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    let control = code
+        .find(".control(")
+        .or_else(|| code.find("Role::Radio"))
+        .expect("a control");
+    let roving = code.find(".maybe_roving(group.clone())").expect(&code);
+    assert!(control < roving, "joins once it is a control:\n{code}");
+}

@@ -478,6 +478,12 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::edges("hit_outset_left"),
     AttrSpec::edges("hit_outset_x"),
     AttrSpec::edges("hit_outset_y"),
+    AttrSpec::free("roving").doc(
+        "Makes the control an item of a roving group, decided when the box is built: an expression yielding an `Option<(RovingGroup, usize)>`, the group and the item's place in it, `None` for a control standing alone. The group is one Tab stop and its arrows move focus from item to item, as a set of radios is walked.",
+    ),
+    AttrSpec::free("ringed_by_frame").doc(
+        "Leaves the control without a focus ring of its own while it reads true, for a control set in a frame that draws its ring with `frames_focus_of:`, re-read as the box is drawn: a radio inside a card that rings the whole card. It still takes focus; the frame shows it, so there is one ring and not two.",
+    ),
     AttrSpec::flag("holds_stroke")
         .doc("A control inside something draggable, claiming the stroke that starts on it."),
     AttrSpec::free("hover_style"),

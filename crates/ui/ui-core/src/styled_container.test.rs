@@ -3230,7 +3230,7 @@ fn a_control_ringed_by_its_frame_draws_no_ring_of_its_own() {
     .unwrap()
     .on_press(|| ())
     .control(focus::Role::ComboBox)
-    .ringed_by_frame();
+    .ringed_by_frame(|| true);
     let inner = control.focus_id().expect("a control");
     focus::request(inner);
     assert!(focus::is_focus_visible(inner));
