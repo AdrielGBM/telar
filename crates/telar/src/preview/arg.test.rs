@@ -37,6 +37,11 @@ fn every_primitive_round_trips_through_text() {
 }
 
 #[test]
+fn an_f32_is_held_as_its_shortest_decimal() {
+    assert_eq!(0.92f32.to_arg_value().to_string(), "0.92");
+}
+
+#[test]
 fn the_controls_follow_the_type() {
     assert_eq!(bool::CONTROL, ControlKind::Toggle);
     assert_eq!(u8::CONTROL, ControlKind::INTEGER);

@@ -85,8 +85,9 @@ impl PreviewArg for f64 {
 impl PreviewArg for f32 {
     const CONTROL: ControlKind = ControlKind::FLOAT;
 
+    // Through the shortest text that reads back as the same `f32`, so 0.92 is held as 0.92 rather than 0.9200000166893005.
     fn to_arg_value(&self) -> ArgValue {
-        ArgValue::Float(f64::from(*self))
+        ArgValue::Float(self.to_string().parse().unwrap_or(f64::from(*self)))
     }
 
     fn from_arg_value(value: &ArgValue) -> Option<Self> {

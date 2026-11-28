@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use telar::preview::host::{ArgState, Args};
-use telar::preview::{ArgValue, ControlKind, NumberControl};
+use telar::preview::{ArgValue, ControlKind, NumberControl, PreviewArg};
 use telar::{
     Accessible, AlignItems, Color, Container, LayoutError, LayoutItem, LayoutStyle, Reactive,
     ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item, effect, signal,
@@ -247,8 +247,7 @@ fn number_value(number: NumberControl, value: f32) -> Option<ArgValue> {
     if number.integer {
         return Some(ArgValue::Int(value.round() as i128));
     }
-    // Through the shortest text that reads back as the same `f32`, so a slider at 0.1 sets 0.1 rather than 0.10000000149011612.
-    value.to_string().parse().ok().map(ArgValue::Float)
+    Some(value.to_arg_value())
 }
 
 fn text_editor(binding: &Binding, multiline: bool) -> Result<Editor, LayoutError> {
