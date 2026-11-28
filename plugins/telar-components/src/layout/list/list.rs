@@ -12,7 +12,7 @@ use telar::{
     signal, use_context,
 };
 
-use crate::controls::switch::switch::{SwitchSize, switch_track};
+use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
 use crate::shared::type_ahead::TypeAhead;
 use crate::shared::{self, shown_chord};
 use telar::ControlSize;
@@ -465,7 +465,7 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     }
     if let Some(on) = &switch {
         let on = on.clone();
-        let track = switch_track(move || on.get(), None, None, move || SwitchSize::row(size))?
+        let track = switch_track(move || on.get(), TrackInk::plain(), None, move || SwitchSize::row(size))?
             .a11y_hidden();
         content.push(box_item(track));
     }

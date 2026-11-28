@@ -45,8 +45,6 @@ mod split_pane;
 mod tabs;
 #[path = "../overlays/toast/toast.preview.rs"]
 mod toast;
-#[path = "../controls/switch/switch.preview.rs"]
-mod switch;
 #[path = "../layout/toolbar/toolbar.preview.rs"]
 mod toolbar;
 #[path = "../overlays/tooltip/tooltip.preview.rs"]
@@ -68,7 +66,6 @@ use telar::preview::PreviewEntry;
 
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
-    entries.extend(switch::previews());
     entries.extend(radio_group::previews());
     entries.extend(handle::previews());
     entries.extend(image::previews());

@@ -1,0 +1,273 @@
+[logic]
+use std::rc::Rc;
+
+use crate::forms::field::context::FieldContext;
+use crate::forms::field_group::context::FieldGroupContext;
+use crate::layout::framed::framed::concentric;
+use crate::shared;
+use telar::{
+    AlignItems, Binding, Border, BorderRadius, ControlSize, Handler, LayoutError, RectStyle,
+    StyledContainer, amend_surface, box_transform, children, use_membership,
+};
+
+/// A switch's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
+///
+/// Every length is at the regular size and scaled with the switch's own, and every field left `None` follows the role named beside it, read when the switch paints. The track is sized from the knob: two knobs and an inset each side long, one knob and an inset each side tall, so the knob travels one diameter.
+#[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
+pub struct SwitchTokens {
+    /// Diameter of the knob. `None` is [`metrics::icon_size`](crate::metrics::icon_size).
+    #[token(or = shared::icon_size, scaled)]
+    pub knob: Option<f32>,
+    /// Space between the knob and the track's edge. `None` is [`metrics::gap_xs`](crate::metrics::gap_xs).
+    #[token(or = shared::gap_xs, scaled)]
+    pub inset: Option<f32>,
+    /// Corner radius of the track; the knob's follows it, less the inset. `None` is a pill.
+    pub radius: Option<f32>,
+}
+
+impl SwitchTokens {
+    /// The track's corner for a track laid out at `rect`.
+    pub fn track_radius(&self, rect: telar::Rect) -> BorderRadius {
+        self.radius
+            .map_or_else(|| shared::pill(rect), BorderRadius::all)
+    }
+
+    /// The knob's corner for a knob laid out at `rect`, `inset` inside its track: concentric with the track's.
+    pub fn knob_radius(&self, rect: telar::Rect, inset: f32) -> BorderRadius {
+        self.radius.map_or_else(
+            || shared::pill(rect),
+            |radius| BorderRadius::all(concentric(radius, inset)),
+        )
+    }
+}
+
+/// The two lengths a switch is drawn from: the knob's diameter and the space round it inside the track.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct SwitchSize {
+    pub knob: f32,
+    pub inset: f32,
+}
+
+impl SwitchSize {
+    /// What a standalone switch of `size` is drawn from: the knob and inset its [`SwitchTokens`] name.
+    pub(crate) fn control(size: ControlSize) -> Self {
+        let tokens = SwitchTokens::current();
+        Self {
+            knob: tokens.knob(size),
+            inset: tokens.inset(size),
+        }
+    }
+
+    /// A switch at the end of a row of `size`: as tall as the tick column's icon, so a switch row stands as tall as a ticked one, with the knob taking what the inset leaves.
+    pub(crate) fn row(size: ControlSize) -> Self {
+        let inset = SwitchTokens::current().inset(size);
+        Self {
+            knob: (shared::icon_size(size) - inset * 2.0).max(0.0),
+            inset,
+        }
+    }
+}
+
+fn knob_box(SwitchSize { knob, .. }: SwitchSize) -> LayoutStyle {
+    LayoutStyle::new().width(knob).height(knob)
+}
+
+fn track_box(SwitchSize { knob, inset }: SwitchSize) -> LayoutStyle {
+    LayoutStyle::row()
+        .flex_shrink(0.0)
+        .width(knob * 2.0 + inset * 2.0)
+        .height(knob + inset * 2.0)
+        .padding_all(inset)
+        .align_items(AlignItems::CENTER)
+}
+
+/// What a track is painted in: the tone it fills with while on, and whether it is disabled or invalid, each read as it changes.
+#[derive(Clone)]
+pub(crate) struct TrackInk {
+    pub tone: Reactive<Tone>,
+    pub disabled: Rc<dyn Fn() -> bool>,
+    pub invalid: Rc<dyn Fn() -> bool>,
+}
+
+impl TrackInk {
+    /// A track in the accent, never disabled nor invalid: a menu row's switch, whose row says the rest.
+    pub(crate) fn plain() -> Self {
+        Self {
+            tone: Reactive::default(),
+            disabled: Rc::new(|| false),
+            invalid: Rc::new(|| false),
+        }
+    }
+
+    /// The track's fill: its tone while on, the theme's muted as a wash while on and disabled, else the strongest of the theme's washes.
+    fn fill(&self, on: bool) -> Color {
+        match (on, (self.disabled)()) {
+            (true, false) => self.tone.get().color(telar::use_theme_tokens().ink()),
+            (true, true) => shared::muted().with_alpha(shared::held_wash().a),
+            (false, _) => shared::pressed_wash(),
+        }
+    }
+
+    /// The frame of an off track, since a wash alone does not tell it from the surface it sits on: muted while disabled, the danger ink while invalid, else the theme's `control_border`. An on track has none.
+    fn frame(&self, on: bool) -> Option<Color> {
+        match (on, (self.disabled)(), (self.invalid)()) {
+            (true, _, _) => None,
+            (false, true, _) => Some(shared::muted()),
+            (false, false, true) => Some(shared::error_ink()),
+            (false, false, false) => Some(shared::control_border()),
+        }
+    }
+}
+
+fn track_style(on: bool, ink: &TrackInk, radius: BorderRadius) -> RectStyle {
+    let rest = RectStyle::default()
+        .with_fill(ink.fill(on))
+        .with_radius(radius);
+    match ink.frame(on) {
+        Some(frame) => rest.with_border(Border::uniform(frame, shared::border_width_strong())),
+        None => rest,
+    }
+}
+
+/// The drawing of a switch, shared by [`switch`] and a menu row's switch: a pill track whose knob sits at the start while `on` reads false and at the end while it reads true, painted as `ink` says.
+pub(crate) fn switch_track(
+    on: impl Fn() -> bool + Clone + 'static,
+    ink: TrackInk,
+    style: Option<SurfaceAmendment>,
+    size: impl Fn() -> SwitchSize + Copy + 'static,
+) -> Result<StyledContainer, LayoutError> {
+    let knob_on = on.clone();
+    let knob_ink = ink.clone();
+    let travel_on = on.clone();
+    let knob = StyledContainer::new(
+        knob_box(size()),
+        move |r| {
+            let track = knob_ink.fill(knob_on()).over(shared::surface());
+            RectStyle::default()
+                .with_fill(shared::thumb_on(track))
+                .with_radius(SwitchTokens::current().knob_radius(r, size().inset))
+        },
+        vec![],
+    )?
+    .styled_by(move || knob_box(size()))
+    .with_transform(move |r| {
+        let travel = if travel_on() { size().knob } else { 0.0 };
+        box_transform(r, 0.0, 1.0, 1.0, travel, 0.0)
+    });
+
+    Ok(StyledContainer::new(
+        track_box(size()),
+        move |r| {
+            let rest = track_style(on(), &ink, SwitchTokens::current().track_radius(r));
+            amend_surface(rest, &style)
+        },
+        children![knob],
+    )?
+    .styled_by(move || track_box(size())))
+}
+
+/// A track and the words that name it, which a press on either turns on or off: by pointer, by Space or Enter, or by a reader. For a setting that applies at once, where a checkbox is one confirmed with a button.
+///
+/// Off, the knob sits at the track's start on the theme's wash, framed in the control frame; on, it sits at the end and the track fills in its tone.
+///
+/// The whole row is the control, so a press on the label flips it too, and the focus ring goes round both. With `label_hidden` the track is drawn alone and the label is still its name.
+///
+/// Inside a [`field`](crate::field), it is described by the field's description and error, announced invalid while there is an error and required while the field is, with the required mark after its label unless the label is hidden, and its track's frame is drawn in the danger tone while off and invalid; the field's texts line up with its label. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+pub struct Props {
+    /// What the switch is called: the words drawn beside the track, and its name to assistive technology.
+    #[props(into)]
+    pub label: Reactive<String>,
+    /// Leaves the label undrawn while it stays the name a reader hears, for a control whose meaning the place around it already shows. The track alone is then the visible control, its pointer target grown to the smallest one. A component that takes a `label` and this flag means the same by it.
+    #[props(default)]
+    pub label_hidden: bool,
+    /// Binds the switch to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: its knob at the end and its track filled while on. `None` (the default) is a switch that keeps its own state, starting off.
+    #[props(some, into, default)]
+    pub selected: Option<Binding<bool>>,
+    /// What the track's color says while on: a named tone, or a color of the caller's (`tone:$theme.brand`, `tone:#ff8800`), from which the knob's color is worked out.
+    #[props(into, default)]
+    pub tone: Reactive<Tone>,
+    /// How large the switch is drawn: its knob, track and label, and the control height its row stands at, as [`ControlSize`] works them out.
+    #[props(default)]
+    pub size: ControlSize,
+    /// Whether the switch is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it takes no pointer, key or assistive press, is skipped by Tab, is announced as disabled, and draws muted.
+    #[props(into, default)]
+    pub disabled: Reactive<bool>,
+    /// Fires with the new state on every toggle.
+    #[props(some, default)]
+    pub on_toggle: Option<Handler<fn(bool)>>,
+    /// Amends the paint of the track — the switch's **principal surface** — on and off. See [`telar::SurfaceStyle`] for when a theme token or [`SwitchTokens`] is the right instrument instead.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
+}
+
+let size = props.size;
+let selected: Binding<bool> = props
+    .selected
+    .clone()
+    .unwrap_or_else(|| signal(false).into());
+let field = use_membership::<FieldContext>();
+let group = use_membership::<FieldGroupContext>();
+let disabled: Rc<dyn Fn() -> bool> = {
+    let (own, group) = (props.disabled.clone(), group.clone());
+    Rc::new(move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled))
+};
+let invalid: Rc<dyn Fn() -> bool> = {
+    let field = field.clone();
+    Rc::new(move || field.as_ref().is_some_and(FieldContext::invalid))
+};
+let described = {
+    let field = field.clone();
+    move || field.as_ref().and_then(FieldContext::description)
+};
+let required = {
+    let field = field.clone();
+    move || field.as_ref().is_some_and(FieldContext::required)
+};
+let unavailable = Rc::clone(&disabled);
+let unavailable = move || unavailable();
+let wrong = Rc::clone(&invalid);
+let wrong = move || wrong();
+if let Some(field) = field.as_ref().filter(|_| !props.label_hidden) {
+    field.label_starts_at(move || {
+        let SwitchSize { knob, inset } = SwitchSize::control(size);
+        knob * 2.0 + inset * 2.0 + shared::gap_md(size)
+    });
+}
+let track = {
+    let (selected, style) = (selected.clone(), props.style.clone());
+    let ink = TrackInk {
+        tone: props.tone.clone(),
+        disabled,
+        invalid,
+    };
+    Children::one(move || {
+        let selected = selected.clone();
+        let track = switch_track(
+            move || selected.get(),
+            ink.clone(),
+            style.clone(),
+            move || SwitchSize::control(size),
+        )?;
+        Ok(box_item(track))
+    })
+};
+let press = {
+    let (selected, on_toggle) = (selected.clone(), props.on_toggle.clone());
+    move || shared::flip(&selected, on_toggle.as_ref())
+};
+
+[view]
+// Named by the label itself rather than by the text it draws, so a hidden label still names it.
+row gap:(shared::gap_md(size)) min_height:(shared::control_height(size)) align:center font_size:(size.text_scale())em
+        color:(if unavailable() { shared::muted() } else { $text.ink })
+        role:switch toggled:(selected.get()) disabled:(unavailable()) a11y_label:$props.label on_press:press
+        described:(described()) invalid:(wrong()) required:(required())
+    children track
+    if !props.label_hidden
+        // The mark and its row are built only while required, so any other switch draws its label alone.
+        if required()
+            row gap:(shared::gap_xs(size))
+                text "{$props.label}"
+                text "{shared::REQUIRED_MARK}" color:(shared::error_ink()) a11y:hidden
+        else
+            text "{$props.label}"

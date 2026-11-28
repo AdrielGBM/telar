@@ -167,7 +167,13 @@ fn switch_editor(binding: &Binding) -> Result<Editor, LayoutError> {
         |on| Some(ArgValue::Bool(*on)),
     );
     let name = binding.name;
-    let item = switch(SwitchProps::props().selected(bound.shown).build())?.a11y_label(move || name);
+    let item = switch(
+        SwitchProps::props()
+            .label(name)
+            .label_hidden(true)
+            .selected(bound.shown)
+            .build(),
+    )?;
     Ok(Editor {
         item,
         current: bound.current,

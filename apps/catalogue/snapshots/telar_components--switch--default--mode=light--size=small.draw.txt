@@ -1,0 +1,23 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element switch
+          element group
+            rect 347,293 27x15 fill=#00000024 border=1.5 border-color=#7e8398ff radius=7.5
+            element group
+              rect 349,295 12x12 fill=#171a2eff radius=6
+            end
+          end
+          element group
+            matrix 1,0,0,1,380,288
+              text 0,5 73.08x14.7 "Notifications" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

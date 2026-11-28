@@ -866,8 +866,16 @@ fn pointed() -> Vec<Pointed> {
             open: nothing_to_open,
         },
         Pointed {
-            name: "switch with no label",
-            build: |size| crate::switch(crate::SwitchProps::props().size(size).build()),
+            name: "switch with its label hidden",
+            build: |size| {
+                crate::switch(
+                    crate::SwitchProps::props()
+                        .label("Wi-Fi")
+                        .label_hidden(true)
+                        .size(size)
+                        .build(),
+                )
+            },
             open: nothing_to_open,
         },
         Pointed {

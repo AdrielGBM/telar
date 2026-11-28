@@ -75,6 +75,9 @@ mod strings;
 #[path = "style_scan.test.rs"]
 mod style_scan_test;
 #[cfg(test)]
+#[path = "controls/switch/switch.test.rs"]
+mod switch_test;
+#[cfg(test)]
 #[path = "display/tag/tag.test.rs"]
 mod tag_test;
 #[cfg(test)]

@@ -2,9 +2,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::testing::{center, press, release};
-use telar::{Component, LayoutItem, NodeId, signal};
+use telar::{BorderRadius, Color, Component, ControlSize, LayoutItem, NodeId, RectStyle, signal};
 
-use super::*;
+use crate::{SwitchProps, SwitchTokens, switch};
 
 fn lay_out(node: NodeId) -> (f64, f64) {
     center(telar::testing::lay_out(node, 200.0, 100.0))
@@ -39,6 +39,7 @@ fn on_toggle_reports_new_state() {
     crate::test_support::fresh_layout_runtime();
     let mut widget = switch(
         SwitchProps::props()
+            .label("Wi-Fi")
             .on_toggle(move |v| sink.set(Some(v)))
             .build(),
     )
@@ -105,7 +106,13 @@ fn track_and_knob(
 }
 
 fn switch_at(on: bool) -> Box<dyn LayoutItem> {
-    switch(SwitchProps::props().selected(signal(on)).build()).unwrap()
+    switch(
+        SwitchProps::props()
+            .label("Wi-Fi")
+            .selected(signal(on))
+            .build(),
+    )
+    .unwrap()
 }
 
 fn solid(style: &RectStyle) -> Color {
@@ -201,6 +208,7 @@ fn the_switch_scales_with_its_size() {
         let ((track, _), _) = track_and_knob(|| {
             switch(
                 SwitchProps::props()
+                    .label("Wi-Fi")
                     .selected(signal(false))
                     .size(size)
                     .build(),
@@ -225,6 +233,7 @@ fn a_style_amendment_reshapes_the_track_on_and_off() {
         let ((_, track), (_, knob)) = track_and_knob(|| {
             switch(
                 SwitchProps::props()
+                    .label("Wi-Fi")
                     .selected(signal(on))
                     .style(square.clone())
                     .build(),
@@ -238,4 +247,139 @@ fn a_style_amendment_reshapes_the_track_on_and_off() {
             "the knob is not the principal surface"
         );
     }
+}
+
+fn heard(tree: &telar::ComponentList) -> telar::AccessNode {
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == telar::Role::Switch)
+        .expect("the switch is heard as a switch")
+}
+
+fn mounted(props: SwitchProps) -> telar::ComponentList {
+    crate::test_support::fresh_layout_runtime();
+    let widget = switch(props).unwrap();
+    telar::testing::lay_out(widget.layout_node(), 200.0, 100.0);
+    telar::ComponentList::new(widget)
+}
+
+/// A hidden label is not drawn and is still the switch's name, the track alone being what the pointer finds, grown to a full target.
+#[test]
+fn a_hidden_label_is_heard_and_not_drawn() {
+    let tree = mounted(
+        SwitchProps::props()
+            .label("Snap to grid")
+            .label_hidden(true)
+            .build(),
+    );
+    assert!(!crate::test_support::find_text(
+        &tree.commands(),
+        "Snap to grid"
+    ));
+    let heard = heard(&tree);
+    assert_eq!(heard.name, "Snap to grid");
+    assert!(heard.rect.width >= telar::MIN_TARGET);
+    assert!(heard.rect.height >= telar::MIN_TARGET);
+}
+
+/// A disabled switch is announced as unavailable and left as it was by a tap; once enabled again a tap flips it.
+#[test]
+fn a_disabled_switch_is_announced_unavailable_and_not_flipped() {
+    crate::test_support::fresh_layout_runtime();
+    let disabled = signal(true);
+    let on = signal(false);
+    let mut widget = switch(
+        SwitchProps::props()
+            .label("Notifications")
+            .selected(on)
+            .disabled(telar::Reactive::of(move || disabled.get()))
+            .build(),
+    )
+    .unwrap();
+    let (cx, cy) = lay_out(widget.layout_node());
+    let tap = |widget: &mut Box<dyn LayoutItem>| {
+        widget.on_event(&press(cx, cy));
+        widget.on_event(&release(cx, cy));
+    };
+    let enabled = || {
+        telar::focus::exposed()
+            .into_iter()
+            .find(|exposed| exposed.role == telar::Role::Switch)
+            .expect("the switch is exposed")
+            .enabled
+    };
+    assert!(!enabled());
+    tap(&mut widget);
+    assert!(!on.get());
+
+    disabled.set(false);
+    assert!(enabled());
+    tap(&mut widget);
+    assert!(on.get());
+}
+
+/// On, the track fills in the switch's tone.
+#[test]
+fn the_track_fills_in_its_tone_while_on() {
+    let tone = telar::Color::rgba(0.1, 0.6, 0.3, 1.0);
+    let tree = mounted(
+        SwitchProps::props()
+            .label("Notifications")
+            .selected(signal(true))
+            .tone(telar::Tone::from(tone))
+            .build(),
+    );
+    let filled = tree.commands().iter().any(|command| {
+        matches!(command, telar::DrawCommand::Rect { style, .. }
+            if style.fill.map(|fill| fill.solid_color()) == Some(tone))
+    });
+    assert!(filled);
+}
+
+fn in_field(field_props: crate::FieldProps, props: SwitchProps) -> telar::ComponentList {
+    crate::test_support::fresh_layout_runtime();
+    let props = std::cell::RefCell::new(Some(props));
+    let control = telar::Children::one(move || {
+        switch(
+            props
+                .borrow_mut()
+                .take()
+                .expect("the control is built once"),
+        )
+    });
+    let item = crate::field(crate::FieldProps {
+        children: control,
+        ..field_props
+    })
+    .unwrap();
+    telar::testing::lay_out(item.layout_node(), 400.0, 200.0);
+    telar::ComponentList::new(item)
+}
+
+/// Inside a field, the switch is described by its description and error, announced invalid and required, and its off track is framed in the danger tone while there is an error.
+#[test]
+fn a_switch_in_a_field_is_described_invalid_required_and_framed_in_danger() {
+    let mut props = crate::FieldProps::props()
+        .description("Sends a digest every morning")
+        .required(true)
+        .build();
+    props.error = telar::Reactive::Const(vec![String::from("Accept the terms first")]);
+    let tree = in_field(props, SwitchProps::props().label("Daily digest").build());
+    let heard = heard(&tree);
+    assert!(heard.invalid);
+    assert!(heard.required);
+    let description = heard.description.unwrap_or_default();
+    assert!(
+        description.contains("Sends a digest every morning"),
+        "{description}"
+    );
+    assert!(
+        description.contains("Accept the terms first"),
+        "{description}"
+    );
+    let danger = tree.commands().iter().any(|command| {
+        matches!(command, telar::DrawCommand::Rect { style, .. }
+            if style.border.is_some_and(|border| border.paint.solid_color() == crate::shared::error_ink()))
+    });
+    assert!(danger, "the off track is framed in the danger tone");
 }
