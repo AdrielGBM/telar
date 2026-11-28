@@ -2,6 +2,8 @@
 
 use std::rc::Rc;
 
+type Marked = Rc<dyn Fn() -> bool>;
+
 use telar::focus::FocusId;
 use telar::{
     Axis, BorderRadius, Membership, NodeId, RectStyle, RwSignal, SurfaceStyle, amend_surface,
@@ -19,13 +21,13 @@ use crate::shared::members::{MemberId, Members};
 /// Every member applies the same rule, which [`JoinedPlace::shape`] is:
 ///
 /// - **Corners.** Both corners on a joined side are square. In a horizontal group the start and end sides follow the writing direction, so in right-to-left text the start side is the right one; in a vertical group the start side is the top and the end side the bottom.
-/// - **Frame.** One line stands between two members: a member drops its frame on its joined start side only and keeps it on its end side, so the frame of the member before it is the line between them and no two frames are drawn side by side.
+/// - **Frame.** One line stands between two members, so no two frames are drawn side by side: the line is the frame of the later member while it is marked (a toggle that is on, filled or framed in its tone) and the earlier one is not, and the frame of the earlier member otherwise. A marked member so shows its whole fill or frame, and the neighbor beside it drops its frame on that side.
 ///
 /// The rule holds in every state the member paints, hovered, pressed, disabled or on, and over a caller's `style` amendment, which [`JoinedPlace::surface`] runs first. A control outside any group claims nothing and paints as it always has.
 #[derive(Clone)]
 pub struct JoinedContext {
     axis: Axis,
-    members: Members<()>,
+    members: Members<Marked>,
 }
 
 impl Membership for JoinedContext {}
@@ -39,12 +41,16 @@ impl JoinedContext {
         }
     }
 
-    /// Makes the member being built one of the group's, standing where the control whose focus id is written into `focus_id` stands, `None` until one is. A control the member builds again writes its new id there, and the member is followed to it.
+    /// Makes the member being built one of the group's, standing where the control whose focus id is written into `focus_id` stands, `None` until one is, and marked while `marked` reads true: a toggle that is on, filled or framed in its tone, which then takes the lines on both its joined sides. A control the member builds again writes its new id there, and the member is followed to it.
     ///
     /// Claimed once per member, where it is built; the place is given up when the owner it was claimed under is cleaned up, as a member a rebuilt branch drops is.
-    pub fn claim(&self, focus_id: RwSignal<Option<FocusId>>) -> JoinedPlace {
+    pub fn claim(
+        &self,
+        focus_id: RwSignal<Option<FocusId>>,
+        marked: impl Fn() -> bool + 'static,
+    ) -> JoinedPlace {
         JoinedPlace {
-            id: self.members.claim(focus_id, ()),
+            id: self.members.claim(focus_id, Rc::new(marked)),
             group: self.clone(),
         }
     }
@@ -77,13 +83,26 @@ impl JoinedPlace {
         })
     }
 
-    /// `style` in the joined shape: the corners on each joined side square, and the frame gone from the joined start side. See [`JoinedContext`] for the rule.
+    fn marked(&self, id: MemberId) -> bool {
+        self.group.members.get(id).is_some_and(|marked| marked())
+    }
+
+    /// `style` in the joined shape: the corners on each joined side square, and the frame gone from each joined side whose line the neighbor there draws. See [`JoinedContext`] for the rule.
     pub fn shape(&self, mut style: RectStyle) -> RectStyle {
-        let Some(sides) = self.sides() else {
+        let drawn = self.group.members.drawn();
+        let Some(at) = drawn.iter().position(|&id| id == self.id) else {
             return style;
         };
+        let (before, after) = (
+            at.checked_sub(1).map(|i| drawn[i]),
+            drawn.get(at + 1).copied(),
+        );
+        let marked = self.marked(self.id);
         let square = |joined: bool| joined.then_some(0.0);
-        let (start, end) = (square(sides.start), square(sides.end));
+        let (start, end) = (square(before.is_some()), square(after.is_some()));
+        let start_line = before.filter(|&before| !(marked && !self.marked(before)));
+        let end_line = after.filter(|&after| self.marked(after) && !marked);
+        let (start_frame, end_frame) = (square(start_line.is_some()), square(end_line.is_some()));
         let BorderRadius {
             top_left,
             top_right,
@@ -102,7 +121,8 @@ impl JoinedPlace {
                 );
                 if let Some(border) = &mut style.border {
                     let [top, right, bottom, left] = border.widths;
-                    border.widths = logical_border_widths(top, right, bottom, left, start, None);
+                    border.widths =
+                        logical_border_widths(top, right, bottom, left, start_frame, end_frame);
                 }
             }
             Axis::Vertical => {
@@ -113,7 +133,8 @@ impl JoinedPlace {
                     bottom_left: end.unwrap_or(bottom_left),
                 };
                 if let Some(border) = &mut style.border {
-                    border.widths[0] = start.unwrap_or(border.widths[0]);
+                    border.widths[0] = start_frame.unwrap_or(border.widths[0]);
+                    border.widths[2] = end_frame.unwrap_or(border.widths[2]);
                 }
             }
         }

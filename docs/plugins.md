@@ -298,7 +298,7 @@ through it:
 ```rsx
 [logic]
 let held: RwSignal<Option<FocusId>> = signal(None);
-let joined = use_membership::<JoinedContext>().map(|group| group.claim(held));
+let joined = use_membership::<JoinedContext>().map(|group| group.claim(held, || false));
 let surface = JoinedPlace::surface(joined.as_ref(), props.style.clone());
 
 [view]
@@ -306,7 +306,9 @@ row look:look radius:8 stroke_width:1 focus_id:held surface:surface
     text "{$props.label}"
 ```
 
-`claim` takes the signal the control writes its focus id into, and the member stands where that control stands,
+`claim` takes the signal the control writes its focus id into, and what says whether the member is marked: whether
+its frame now stands apart from its neighbors', as a toggle that is on fills or frames itself in its tone. The
+member stands where that control stands,
 followed to a control built again and to an id that gains its node later; the place is given up when the owner it
 was claimed under is cleaned up. Which of a member's sides meet a neighbor is read from where the members are drawn,
 among those drawn now inside the group's box, not from when each was built: a member an `if` or a `for` builds again
@@ -318,8 +320,9 @@ membership is in force, so a control in it joins nothing and keeps its own shape
 
 `JoinedPlace::surface` hands back the caller's `style` unchanged outside any group, and in one runs it first and the
 joined shape last, in every state, so every member follows one rule: the corners on a joined side are square, and
-the frame is dropped on the joined start side only, so the frame of the member before it is the one line between
-them. The start side follows the writing direction in a horizontal group, the right one in right-to-left text, and
+one line stands between two members: the frame of the later one while it is marked and the earlier one is not, and
+the frame of the earlier one otherwise, so a marked member shows its whole frame and its neighbors drop theirs
+beside it. The start side follows the writing direction in a horizontal group, the right one in right-to-left text, and
 is the top in a vertical one. `telar-components`' `button` is a member this way.
 
 ### Controls set in a framed box

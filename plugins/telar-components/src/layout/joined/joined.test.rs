@@ -382,12 +382,12 @@ fn a_place_reads_its_sides_among_the_members_drawn_now_inside_its_group() {
     let group = JoinedContext::new(Axis::Horizontal, move || Some(row_node));
     let places: Vec<JoinedPlace> = [nodes[2], nodes[0], nodes[1]]
         .into_iter()
-        .map(|node| group.claim(standing_on(node)))
+        .map(|node| group.claim(standing_on(node), || false))
         .collect();
-    let unbuilt = group.claim(signal(None));
+    let unbuilt = group.claim(signal(None), || false);
     let unattached = Container::new(LayoutStyle::new(), Vec::new()).unwrap();
     let unattached_node = unattached.layout_node();
-    let not_yet_hung = group.claim(standing_on(unattached_node));
+    let not_yet_hung = group.claim(standing_on(unattached_node), || false);
     let held_elsewhere = Container::new(LayoutStyle::new(), Vec::new()).unwrap();
     let elsewhere_node = held_elsewhere.layout_node();
     let _root = Container::new(
@@ -395,7 +395,7 @@ fn a_place_reads_its_sides_among_the_members_drawn_now_inside_its_group() {
         vec![box_item(row), box_item(held_elsewhere)],
     )
     .unwrap();
-    let elsewhere = group.claim(standing_on(elsewhere_node));
+    let elsewhere = group.claim(standing_on(elsewhere_node), || false);
 
     assert_eq!(
         places.iter().map(JoinedPlace::sides).collect::<Vec<_>>(),
@@ -519,4 +519,33 @@ fn a_button_in_an_overlay_opened_from_a_member_does_not_join_the_group() {
         tree.shapes(&["Left", "Open", "Inside"]),
         vec![first_shape(), last_shape(), (rounded(), [W; 4])]
     );
+}
+
+/// A member that is on fills or frames itself in its tone, so it takes both lines it stands between, and its neighbors drop theirs there: its fill or frame shows whole.
+#[test]
+fn a_member_that_is_on_takes_the_lines_on_both_its_sides() {
+    for variant in [Variant::Outline, Variant::Solid, Variant::Soft] {
+        let toggled = |label: &str, on: bool| ButtonProps {
+            selected: Some(signal(on).into()),
+            variant,
+            ..outlined(label)
+        };
+        let tree = grouped(
+            Axis::Horizontal,
+            buttons(vec![
+                toggled("Left", false),
+                toggled("Middle", true),
+                toggled("Right", false),
+            ]),
+        );
+        assert_eq!(
+            tree.shapes(&["Left", "Middle", "Right"]),
+            vec![
+                (corners(R, 0.0, 0.0, R), [W, 0.0, W, W]),
+                (BorderRadius::zero(), [W; 4]),
+                last_shape(),
+            ],
+            "{variant:?}"
+        );
+    }
 }

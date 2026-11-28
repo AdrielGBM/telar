@@ -117,7 +117,12 @@ let item = use_membership::<ToolbarContext>().map(|toolbar| {
     let member = toolbar.claim(move || !disabled.get(), held);
     (toolbar, member)
 });
-let joined = use_membership::<JoinedContext>().map(|group| group.claim(held));
+let joined = use_membership::<JoinedContext>().map(|group| {
+    let toggle = toggle.clone();
+    // A toggle that is on fills or frames itself in its tone, so it takes the lines beside it; a ghost one has no frame to take.
+    let marked = move || variant != Variant::Ghost && toggle.as_ref().is_some_and(|on| on.get());
+    group.claim(held, marked)
+});
 let framed = use_membership::<FramedContext>();
 if let Some(frame) = &framed {
     frame.stands(move || shared::control_height(size));
