@@ -658,7 +658,7 @@ field's ink rather than half.
 
 `border` is the decorative hairline, a divider or a panel's edge, and may stay faint. What identifies a control at
 rest — a field's frame, an unchecked checkbox, an unselected radio or filter, an off switch's track, a select's
-trigger, an unchosen swatch — is drawn in `control_border`, which by default is the first step from `surface`
+trigger, an unpressed toggle button — is drawn in `control_border`, which by default is the first step from `surface`
 toward `muted` that stands 3:1 from `surface` and from `surface_alt` over it, so a theme that sets its own surfaces
 and `muted` gets control boundaries that follow them. A theme that overrides a token owns its contrast: theme-core
 holds the defaults to every pair the catalog draws, and `contrast_shortfalls(theme)` checks a theme of one's own
