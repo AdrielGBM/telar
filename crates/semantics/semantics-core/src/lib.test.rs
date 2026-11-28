@@ -336,6 +336,7 @@ fn what_a_control_opens_is_part_of_what_it_says_and_reads_as_the_aria_word() {
     );
     assert_eq!(HasPopup::Menu.as_str(), "menu");
     assert_eq!(HasPopup::ListBox.as_str(), "listbox");
+    assert_eq!(HasPopup::Dialog.as_str(), "dialog");
 }
 
 #[test]

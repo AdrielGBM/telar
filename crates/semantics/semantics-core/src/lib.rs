@@ -531,6 +531,8 @@ pub enum HasPopup {
     Menu,
     /// A list of options to choose one from: what a select's combobox opens.
     ListBox,
+    /// A panel of controls of its own, which takes the keyboard while it is open: what a popover's trigger opens.
+    Dialog,
 }
 
 impl HasPopup {
@@ -538,6 +540,7 @@ impl HasPopup {
         match self {
             Self::Menu => "menu",
             Self::ListBox => "listbox",
+            Self::Dialog => "dialog",
         }
     }
 }

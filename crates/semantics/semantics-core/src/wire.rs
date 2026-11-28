@@ -93,7 +93,8 @@ wire_enum!(SortDirection {
 });
 wire_enum!(HasPopup {
     Menu = 0,
-    ListBox = 1
+    ListBox = 1,
+    Dialog = 2
 });
 wire_enum!(CurrentKind {
     Page = 0,

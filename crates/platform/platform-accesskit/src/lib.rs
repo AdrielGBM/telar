@@ -181,6 +181,7 @@ pub fn tree_update(
             ak.set_has_popup(match popup {
                 HasPopup::Menu => AkHasPopup::Menu,
                 HasPopup::ListBox => AkHasPopup::Listbox,
+                HasPopup::Dialog => AkHasPopup::Dialog,
             });
         }
         if let Some(keys) = &node.keyboard_shortcut {

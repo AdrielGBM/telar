@@ -76,6 +76,7 @@ fn every_reading_value_round_trips() {
     round_trip(SortDirection::Descending);
     round_trip(HasPopup::Menu);
     round_trip(HasPopup::ListBox);
+    round_trip(HasPopup::Dialog);
     round_trip(CurrentKind::Page);
     round_trip(CurrentKind::Location);
     round_trip(CurrentKind::Item);
@@ -310,7 +311,7 @@ fn the_bytes_of_every_semantic_value_are_pinned_to_the_wire_version() {
     for value in [SortDirection::Ascending, SortDirection::Descending] {
         bytes.extend(encode(&value));
     }
-    for value in [HasPopup::Menu, HasPopup::ListBox] {
+    for value in [HasPopup::Menu, HasPopup::ListBox, HasPopup::Dialog] {
         bytes.extend(encode(&value));
     }
     for value in [CurrentKind::Page, CurrentKind::Location, CurrentKind::Item] {
