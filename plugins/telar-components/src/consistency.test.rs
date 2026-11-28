@@ -974,7 +974,14 @@ fn pointed() -> Vec<Pointed> {
             crate::color_picker(
                 crate::ColorPickerProps::props()
                     .alpha(true)
-                    .swatches(vec![telar::Color::WHITE])
+                    .children(telar::Children::new(|| {
+                        Ok(vec![crate::toggle_item(
+                            crate::ToggleItemProps::props()
+                                .value(telar::Color::WHITE)
+                                .label("White")
+                                .build(),
+                        )?])
+                    }))
                     .label("Fill")
                     .size(size)
                     .build(),

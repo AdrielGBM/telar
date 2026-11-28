@@ -4,12 +4,14 @@ use telar::i18n::{Catalog, Entry, Message, Part, locale_tag, translate_with_over
 
 const NAMESPACE: &str = "telar_components";
 
+pub(crate) const BLUE: &str = "blue";
 pub(crate) const BRIGHTNESS: &str = "brightness";
 pub(crate) const CHARACTERS: &str = "characters";
 pub(crate) const CHARACTERS_OF: &str = "characters_of";
 pub(crate) const CLEAR: &str = "clear";
 pub(crate) const CLOSE: &str = "close";
 pub(crate) const CODE: &str = "code";
+pub(crate) const COLOR_FORMAT: &str = "color_format";
 pub(crate) const COMMAND_PALETTE: &str = "command_palette";
 pub(crate) const COMMANDS: &str = "commands";
 pub(crate) const COPIED: &str = "copied";
@@ -20,10 +22,12 @@ pub(crate) const DISMISS: &str = "dismiss";
 pub(crate) const DRAWER: &str = "drawer";
 pub(crate) const ERROR: &str = "error";
 pub(crate) const EXTERNAL_LINK: &str = "external_link";
+pub(crate) const GREEN: &str = "green";
 pub(crate) const HEX: &str = "hex";
 pub(crate) const HUE: &str = "hue";
 pub(crate) const INCREASE: &str = "increase";
 pub(crate) const INFORMATION: &str = "information";
+pub(crate) const LIGHTNESS: &str = "lightness";
 pub(crate) const MAXIMIZE: &str = "maximize";
 pub(crate) const MINIMIZE: &str = "minimize";
 pub(crate) const NO_RESULTS: &str = "no_results";
@@ -31,6 +35,7 @@ pub(crate) const NOTHING_TO_SHOW: &str = "nothing_to_show";
 pub(crate) const NOTICE: &str = "notice";
 pub(crate) const NOTIFICATIONS: &str = "notifications";
 pub(crate) const OPACITY: &str = "opacity";
+pub(crate) const RED: &str = "red";
 pub(crate) const REQUIRED: &str = "required";
 pub(crate) const RESIZE: &str = "resize";
 pub(crate) const RESIZE_COLUMN: &str = "resize_column";
@@ -55,6 +60,14 @@ static CATALOG: Catalog = Catalog {
     default_locale: locale_tag!("en"),
     // Sorted by key: a lookup is a binary search, and an entry out of order is never found.
     entries: &[
+        Entry {
+            key: BLUE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("أزرق")),
+                (locale_tag!("en"), Message::Plain("Blue")),
+                (locale_tag!("es"), Message::Plain("Azul")),
+            ],
+        },
         Entry {
             key: BRIGHTNESS,
             messages: &[
@@ -134,6 +147,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("الكود")),
                 (locale_tag!("en"), Message::Plain("Code")),
                 (locale_tag!("es"), Message::Plain("Código")),
+            ],
+        },
+        Entry {
+            key: COLOR_FORMAT,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("التنسيق")),
+                (locale_tag!("en"), Message::Plain("Format")),
+                (locale_tag!("es"), Message::Plain("Formato")),
             ],
         },
         Entry {
@@ -226,6 +247,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: GREEN,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("أخضر")),
+                (locale_tag!("en"), Message::Plain("Green")),
+                (locale_tag!("es"), Message::Plain("Verde")),
+            ],
+        },
+        Entry {
             key: HEX,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("الرمز الست عشري")),
@@ -255,6 +284,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("معلومة")),
                 (locale_tag!("en"), Message::Plain("Information")),
                 (locale_tag!("es"), Message::Plain("Información")),
+            ],
+        },
+        Entry {
+            key: LIGHTNESS,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("الإضاءة")),
+                (locale_tag!("en"), Message::Plain("Lightness")),
+                (locale_tag!("es"), Message::Plain("Luminosidad")),
             ],
         },
         Entry {
@@ -320,6 +357,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("العتامة")),
                 (locale_tag!("en"), Message::Plain("Opacity")),
                 (locale_tag!("es"), Message::Plain("Opacidad")),
+            ],
+        },
+        Entry {
+            key: RED,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("أحمر")),
+                (locale_tag!("en"), Message::Plain("Red")),
+                (locale_tag!("es"), Message::Plain("Rojo")),
             ],
         },
         Entry {

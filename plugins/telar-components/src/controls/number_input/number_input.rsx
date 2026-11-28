@@ -82,6 +82,9 @@ pub struct Props {
     /// What qualifies the caption, drawn after it on its line: a `tag` saying the field is recommended, or in beta. Not part of the name a reader calls it by: heard after what describes it.
     #[props(default)]
     pub label_note: Children,
+    /// Leaves the caption undrawn while it stays the name a reader hears, for a number whose meaning the place around it already shows: a color's red channel in a row of channels. A component that takes a `label` and this flag means the same by it.
+    #[props(default)]
+    pub label_hidden: bool,
     /// How large the input is drawn: its height, padding, text and buttons, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
@@ -281,7 +284,11 @@ let required = {
 if let Some(field) = &field {
     field.prefers_width(move || NumberInputTokens::current().width(size));
 }
-let has_caption = shared::is_captioned(&props.label);
+let has_caption = !props.label_hidden && shared::is_captioned(&props.label);
+let caption = match props.label_hidden {
+    true => Reactive::default(),
+    false => props.label.clone(),
+};
 let preferred = || Reactive::of(move || NumberInputTokens::current().width(size));
 let caption_width = (field.is_none() && has_caption).then(preferred);
 let frame_width = (field.is_none() && !has_caption).then(preferred);
@@ -529,7 +536,7 @@ let name = {
 };
 
 [view]
-captioned size:size label:(props.label.clone()) placement:(props.label_placement) note:(props.label_note.clone()) note_id:label_note required:caption_mark preferred_width:caption_width
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:label_note required:caption_mark preferred_width:caption_width
     input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) focus:line
             disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
         input value:draft placeholder:"" a11y_label:(name()) font_size:(size.text_scale())em text_align:(align) focus_id:line

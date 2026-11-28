@@ -45,6 +45,15 @@ impl FieldContext {
         }
     }
 
+    /// The membership a control made of other controls gives its own parts, shadowing the field around it: the control takes what the field says once, for the whole of it, and none of its parts takes any of it, so a color picker's hex field is not announced invalid beside the picker.
+    pub(crate) fn silent() -> Self {
+        Self::new(
+            Reactive::Const(None),
+            Reactive::Const(Vec::new()),
+            Reactive::Const(false),
+        )
+    }
+
     /// What a reader hears after the control's name, role and state: the field's description and each of its errors, in the order they are drawn, or `None` while the field says none of them.
     pub fn description(&self) -> Option<String> {
         said_together(

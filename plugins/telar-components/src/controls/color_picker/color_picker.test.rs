@@ -95,8 +95,10 @@ impl Mounted {
             ColorPickerProps::props()
                 .value(value)
                 .alpha(alpha)
-                .swatches(vec![Color::rgb(1.0, 0.0, 0.0), Color::rgb(0.0, 0.0, 1.0)])
-                .swatch_names(vec!["Red".to_string(), "Blue".to_string()])
+                .children(swatches(vec![
+                    (Color::rgb(1.0, 0.0, 0.0), "Red"),
+                    (Color::rgb(0.0, 0.0, 1.0), "Blue"),
+                ]))
                 .on_change(move |color| sink.borrow_mut().push(color))
                 .build(),
         )
@@ -402,4 +404,212 @@ fn the_area_s_thumb_is_ringed_in_what_reads_on_the_color_it_shows() {
             "a thumb showing {shown:?} is ringed in {ring:?}"
         );
     }
+}
+
+/// Swatches as a caller hands them: an item per color holding a disc of it.
+fn swatches(colors: Vec<(Color, &'static str)>) -> telar::Children {
+    telar::Children::new(move || {
+        colors
+            .iter()
+            .map(|&(color, name)| {
+                let disc = telar::Children::one(move || {
+                    let disc = telar::StyledContainer::new(
+                        LayoutStyle::new().width(16.0).height(16.0),
+                        move |_| telar::RectStyle::default().with_fill(color),
+                        vec![],
+                    )?;
+                    Ok(telar::box_item(disc))
+                });
+                crate::toggle_item(
+                    crate::ToggleItemProps::props()
+                        .value(color)
+                        .label(name)
+                        .children(disc)
+                        .build(),
+                )
+            })
+            .collect()
+    })
+}
+
+impl Mounted {
+    fn choose_format(&mut self, format: &str) {
+        let chooser = self.rect(Role::ComboBox, "Format");
+        self.click(chooser.x + 4.0, chooser.y + 4.0);
+        let option = self.rect(Role::Option, format);
+        self.click(option.x + 4.0, option.y + 4.0);
+    }
+
+    fn reads(&self, role: Role, name: &str) -> f64 {
+        self.node(role.clone(), name)
+            .and_then(|node| node.value)
+            .as_ref()
+            .and_then(telar::Value::reading)
+            .unwrap_or_else(|| panic!("a {role:?} named `{name}` reading a number"))
+            .now()
+    }
+}
+
+/// In RGB the color is a field per channel, from 0 to 255, each stepping its own channel.
+#[test]
+fn rgb_fields_write_each_channel_of_the_color() {
+    let mut mounted = Mounted::new(Color::rgb(0.2, 0.4, 0.6), true);
+    mounted.choose_format("RGB");
+    assert_eq!(
+        [
+            mounted.reads(Role::SpinButton, "Red"),
+            mounted.reads(Role::SpinButton, "Green"),
+            mounted.reads(Role::SpinButton, "Blue"),
+            mounted.reads(Role::SpinButton, "Opacity"),
+        ],
+        [51.0, 102.0, 153.0, 100.0]
+    );
+    mounted.focus(Role::SpinButton, "Red");
+    mounted.key(NamedKey::ArrowUp);
+    assert_eq!(mounted.value.get().to_rgba8(), [52, 102, 153, 255]);
+}
+
+/// In HSL the color is its hue in degrees and its saturation and lightness as percentages, stepping the lightness keeping the hue.
+#[test]
+fn hsl_fields_write_hue_saturation_and_lightness() {
+    let mut mounted = Mounted::new(Color::rgb(1.0, 0.0, 0.0), false);
+    mounted.choose_format("HSL");
+    assert_eq!(
+        [
+            mounted.reads(Role::SpinButton, "Hue"),
+            mounted.reads(Role::SpinButton, "Saturation"),
+            mounted.reads(Role::SpinButton, "Lightness"),
+        ],
+        [0.0, 100.0, 50.0]
+    );
+    assert!(mounted.node(Role::SpinButton, "Opacity").is_none(), "no opacity without alpha");
+    mounted.focus(Role::SpinButton, "Lightness");
+    mounted.key(NamedKey::ArrowDown);
+    let [r, g, b, _] = mounted.value.get().to_rgba8();
+    assert!(r < 255 && r > 240 && g == 0 && b == 0, "a darker red: {r} {g} {b}");
+}
+
+fn exposed(tree: &ComponentList) -> Vec<telar::AccessNode> {
+    telar::inspect::snapshot(&tree.commands())
+}
+
+/// A disabled picker leaves every part of it unavailable, and a drag on its area changes nothing.
+#[test]
+fn a_disabled_picker_takes_no_change() {
+    crate::test_support::fresh_layout_runtime();
+    let value = signal(Color::rgb(0.2, 0.4, 0.6));
+    let picker = color_picker(
+        ColorPickerProps::props()
+            .value(value)
+            .disabled(true)
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(picker.layout_node(), 400.0, 500.0);
+    let mut tree = ComponentList::new(picker);
+    let nodes = exposed(&tree);
+    for (role, name) in [
+        (Role::Slider, "Hue"),
+        (Role::Slider, "Saturation"),
+        (Role::TextInput, "Hex"),
+        (Role::ComboBox, "Format"),
+    ] {
+        let node = nodes
+            .iter()
+            .find(|node| node.role == role && node.name == name)
+            .unwrap_or_else(|| panic!("{name}"));
+        assert!(!node.enabled, "{name} is disabled");
+    }
+    let area = nodes
+        .iter()
+        .find(|node| node.name == "Saturation")
+        .expect("the area")
+        .rect;
+    let (x, y) = (area.x + 10.0, area.y + area.height - 10.0);
+    route(&mut tree, &press(x as f64, y as f64));
+    route(&mut tree, &release(x as f64, y as f64));
+    assert_eq!(value.get().to_rgba8(), Color::rgb(0.2, 0.4, 0.6).to_rgba8());
+}
+
+/// Inside a field the picker, a group of controls named by its label, is what the field describes and marks invalid, and none of its parts is.
+#[test]
+fn in_a_field_the_picker_is_described_and_invalid_and_its_parts_are_not() {
+    crate::test_support::fresh_layout_runtime();
+    let mut props = crate::FieldProps::props()
+        .description("Behind the bars")
+        .build();
+    props.error = telar::Reactive::Const(vec![String::from("Too light")]);
+    let item = crate::field(crate::FieldProps {
+        children: telar::Children::one(|| {
+            color_picker(ColorPickerProps::props().label("Fill").build())
+        }),
+        ..props
+    })
+    .unwrap();
+    telar::testing::lay_out(item.layout_node(), 400.0, 600.0);
+    let tree = ComponentList::new(item);
+    let nodes = exposed(&tree);
+    let group = nodes
+        .iter()
+        .find(|node| node.role == Role::FieldGroup && node.name == "Fill")
+        .expect("the picker is a group named by its label");
+    assert!(group.invalid);
+    assert_eq!(group.description.as_deref(), Some("Behind the bars Too light"));
+    let hex = nodes
+        .iter()
+        .find(|node| node.role == Role::TextInput && node.name == "Hex")
+        .expect("the hex field");
+    assert!(!hex.invalid);
+    assert_eq!(hex.description, None);
+}
+
+fn fields_at(width: f32) -> (Rect, Vec<Rect>) {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_locale(telar::locale_tag!("en"));
+    let picker = color_picker(ColorPickerProps::props().build()).unwrap();
+    let root = new_container(
+        LayoutStyle::new().flex_column().width(width).height(600.0),
+        &[picker.layout_node()],
+    )
+    .unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(width),
+        AvailableSpace::Definite(600.0),
+    )
+    .unwrap();
+    let mut mounted = Mounted {
+        tree: ComponentList::new(picker),
+        value: signal(Color::WHITE),
+        changes: Rc::new(RefCell::new(Vec::new())),
+    };
+    mounted.settle();
+    mounted.choose_format("RGB");
+    let format = mounted.rect(Role::ComboBox, "Format");
+    let channels = ["Red", "Green", "Blue", "Opacity"]
+        .map(|name| mounted.rect(Role::SpinButton, name))
+        .to_vec();
+    (format, channels)
+}
+
+/// The fields make room for themselves: beside the format where the picker is wide enough, under it where it is not, and in rows of their own where not even the channels fit on one line.
+#[test]
+fn the_channel_fields_wrap_where_the_picker_is_narrow() {
+    let (format, channels) = fields_at(400.0);
+    assert!(channels.iter().all(|field| field.y == format.y), "one line");
+
+    let (format, channels) = fields_at(200.0);
+    assert!(channels.iter().all(|field| field.y > format.y), "under the format");
+    assert!(channels.iter().all(|field| field.y == channels[0].y), "on one line");
+
+    let (_, channels) = fields_at(120.0);
+    assert!(channels[2].y > channels[0].y, "the channels wrap");
+}
+
+/// Wrapped above the fields, the format select takes its whole line; beside them it keeps its own width.
+#[test]
+fn the_format_select_takes_its_line_when_alone_on_it() {
+    let (format, _) = fields_at(200.0);
+    let (beside, _) = fields_at(400.0);
+    assert!(format.width > beside.width * 2.0, "alone: {format:?}, beside: {beside:?}");
 }

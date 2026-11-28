@@ -1,0 +1,108 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,253,162
+              text 0,1 294x14.28 "Text color" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+            end
+          end
+          element fieldgroup
+            element group
+              rect 253,185 294x182 fill=#0033ffff radius=10
+              element slider
+                rect 253,185 294x182 fill=linear(253,185>547,185;#ffffffff@0;#ffffff00@1) radius=10
+              end
+              element slider
+                rect 253,185 294x182 fill=linear(253,185>253,367;#00000000@0;#000000ff@1) radius=10
+              end
+              element group
+                matrix 1,0,0,1,139,137.6
+                  rect 253,185 16x16 fill=#1a1f33ff border=1.5 border-color=#ffffffff radius=8
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  clip 254,380 14x14 radius=7
+                    matrix 1,0,0,1,254,380
+                      rect 0,0 14x14 fill=#ffffffff
+                      rect 0,0 4x4 fill=#dbdeedff
+                      rect 8,0 4x4 fill=#dbdeedff
+                      rect 4,4 4x4 fill=#dbdeedff
+                      rect 12,4 2x4 fill=#dbdeedff
+                      rect 0,8 4x4 fill=#dbdeedff
+                      rect 8,8 4x4 fill=#dbdeedff
+                      rect 4,12 4x2 fill=#dbdeedff
+                      rect 12,12 2x2 fill=#dbdeedff
+                    end
+                  end
+                end
+                element group
+                  rect 253,379 16x16 fill=#1a1f33ff border=1 border-color=#7e8398ff radius=8
+                end
+              end
+              element group
+                element slider
+                  element group
+                    element group
+                      rect 277,381 270x12 fill=linear(277,381>547,381;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#7e8398ff radius=6
+                    end
+                    element group
+                      matrix 1,0,0,1,160.87,-2
+                        rect 277,381 16x16 border=1.5 border-color=#ffffffff radius=8
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                rect 253,407 77x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                element group
+                  element combobox
+                    element group
+                      clip 265,-1000000 26x2000000
+                        matrix 1,0,0,1,265,407
+                          text 0,8 26x16.8 "Hex" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,308,420
+                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  rect 334,407 213x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  element group
+                    matrix 1,0,0,1,346,407
+                      clip 0,0 189x32
+                        text 0,8 189x16.8 "#1a1f33" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

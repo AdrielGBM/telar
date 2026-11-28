@@ -17,8 +17,7 @@ pub(crate) mod type_ahead;
 use telar::{
     AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, Color, Container, Handler, IconName,
     KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
-    RectStyle, StyledContainer, Text, TextStyle, box_item, children, focus::Role, style_follows,
-    use_theme_tokens,
+    RectStyle, StyledContainer, Text, TextStyle, box_item, children, focus::Role, use_theme_tokens,
 };
 
 pub use marks::{Mark, MarkTokens, mark};
@@ -326,13 +325,6 @@ pub(crate) fn quiet(size: ControlSize, inherited: TextStyle, ratio: f32) -> Text
     text.with_color(ink)
 }
 
-/// [`control_text`]'s size on its own, for the box a control sizes to hold that text.
-///
-/// Takes the node rather than the style because a box is sized outside the closure that styles its text — and reading the context here is what makes the box follow a declaration the text is already following.
-pub(crate) fn control_text_size(size: ControlSize, node: telar::NodeId, ratio: f32) -> f32 {
-    control_text(size, telar::inherited_text_style(node), ratio).font_size
-}
-
 /// Keeps `node` in layout only while `visible` holds, toggling its display rather than replacing its style, so a text leaf keeps the stretch it is optically centered by.
 pub(crate) fn displayed_while(node: telar::NodeId, visible: impl Fn() -> bool + 'static) {
     telar::effect(move || {
@@ -370,56 +362,9 @@ pub(crate) fn resolve(color: &Option<Reactive<Color>>, fallback: impl FnOnce() -
     color.as_ref().map_or_else(fallback, Reactive::get)
 }
 
-fn caption_box(text_size: f32) -> LayoutStyle {
-    LayoutStyle::new().height(telar::single_line_box(text_size))
-}
-
-fn caption_column(size: ControlSize, width: Option<f32>) -> LayoutStyle {
-    let column = LayoutStyle::column().gap(spacing(size) * 0.75);
-    match width {
-        Some(width) => preferred_width(column, width),
-        None => column,
-    }
-}
-
-/// Whether [`captioned`] draws `label` above its control, decided once, when the control is built: the caption's column is then the item the control's call places.
+/// Whether a [`captioned`](crate::captioned) draws `label` above its control, decided once, when the control is built: the caption's column is then the item the control's call places.
 pub(crate) fn is_captioned(label: &Reactive<String>) -> bool {
     !label.get().is_empty()
-}
-
-/// Stacks an optional small caption, at `size`, above `control`, with `after` standing after it on its line at its height, or hands `control` back untouched when the label is empty. The counterpart of [`labeled_control`], which puts the label *beside* the control instead.
-///
-/// `width` is the [`preferred_width`] of the column where the column is the item the control's call places, and `None` where it stands inside a box that is; `control` takes the column's width either way.
-pub(crate) fn captioned(
-    size: ControlSize,
-    control: Box<dyn LayoutItem>,
-    label: Reactive<String>,
-    width: Option<Reactive<f32>>,
-    after: Option<Box<dyn LayoutItem>>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    if !is_captioned(&label) {
-        return Ok(box_item(control));
-    }
-    let caption = Text::declaring(
-        move || label.get(),
-        LayoutStyle::new(),
-        move |t| control_text(size, t, CAPTION_RATIO).with_color(muted()),
-    )?;
-    // The caption is a leaf, so its style is followed from the column that outlives it and owns the effect.
-    let caption_node = caption.layout_node();
-    let caption_line = move || caption_box(control_text_size(size, caption_node, CAPTION_RATIO));
-    let heading: Box<dyn LayoutItem> = match after {
-        None => box_item(caption),
-        Some(after) => {
-            style_follows(after.layout_node(), caption_line);
-            let row = move || LayoutStyle::row().gap(gap_xs(size));
-            box_item(Container::new(row(), children![caption, after])?.styled_by(row))
-        }
-    };
-    let column = move || caption_column(size, width.as_ref().map(Reactive::get));
-    let col = Container::new(column(), children![heading, control])?.styled_by(column);
-    style_follows(caption_node, caption_line);
-    Ok(box_item(col))
 }
 
 /// How many decimals `value` is written with, at most what an `f32` holds.

@@ -4,8 +4,6 @@
 mod accordion;
 #[path = "../workbench/code_view/code_view.preview.rs"]
 mod code_view;
-#[path = "../workbench/color_picker/color_picker.preview.rs"]
-mod color_picker;
 #[path = "../overlays/command_palette/command_palette.preview.rs"]
 mod command_palette;
 #[path = "../overlays/menu/context_menu.preview.rs"]
@@ -88,7 +86,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(split_pane::previews());
     entries.extend(resizable::previews());
     entries.extend(tree_view::previews());
-    entries.extend(color_picker::previews());
     entries.extend(code_view::previews());
     entries.extend(line_gutter::previews());
     entries.extend(window_controls::previews());

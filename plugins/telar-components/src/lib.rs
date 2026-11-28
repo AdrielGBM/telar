@@ -104,6 +104,7 @@ pub use chrome::window_frame::window_frame::{
 };
 pub use controls::button::button::{ButtonProps, ButtonTokens, button};
 pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
+pub use controls::color_picker::color_picker::{ColorPickerProps, ColorPickerTokens, color_picker};
 pub use controls::handle::handle::{HandleProps, HandleTokens, ToPoint, ToValue, handle};
 pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};
 pub use controls::number_input::number_input::{
@@ -172,9 +173,6 @@ pub use shared::selection::SelectionMode;
 pub use shared::{GlyphProps, Mark, MarkTokens, Picture, glyph};
 pub use workbench::code_view::code_view::{
     CodeSpan, CodeViewProps, CodeViewTokens, TokenKind, TokenStyler, code_view,
-};
-pub use workbench::color_picker::color_picker::{
-    ColorPickerProps, ColorPickerTokens, color_picker,
 };
 pub use workbench::line_gutter::line_gutter::LineGutter;
 pub use workbench::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
