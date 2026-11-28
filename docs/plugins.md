@@ -99,7 +99,7 @@ pub fn pill(props: PillProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 ```
 
 The tag is the function name, and its props type is that name in PascalCase plus `Props`: `pill …` in a `[view]` calls
-`pill(PillProps::props()….build())`, so the two have to be spelled that way. Properties are `#[props(…)]` attributes on the fields: `default`, `into` (accepts anything
+`pill(PillProps::props()….build())`, so the two have to be spelled that way. A props struct may take type parameters, the value a select or a toggle group holds, which a call infers from the props it sets: in Rust the function repeats them, and in a `.rsx` file `pub struct Props<T: Clone + PartialEq + 'static>` makes the generated function take the same, bounds included. Each must admit `()`, the instance a call's placement check reads, so a bound that `()` does not meet stays on a function written in Rust. Properties are `#[props(…)]` attributes on the fields: `default`, `into` (accepts anything
 convertible, which is how a plain string reaches a `Reactive<String>`) and `some` (stores an `Option`).
 
 An optional `some` prop, `#[props(some, into, default)] hint: Option<Reactive<String>>`, takes what it holds through its

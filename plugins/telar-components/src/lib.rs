@@ -61,6 +61,9 @@ mod number_input_test;
 #[path = "feedback/progress/progress.test.rs"]
 mod progress_test;
 #[cfg(test)]
+#[path = "controls/select/select.test.rs"]
+mod select_test;
+#[cfg(test)]
 #[path = "layout/separator/separator.test.rs"]
 mod separator_test;
 mod shared;
@@ -85,6 +88,9 @@ mod text_input_field_test;
 #[cfg(test)]
 #[path = "controls/text_input/text_input.test.rs"]
 mod text_input_test;
+#[cfg(test)]
+#[path = "controls/toggle_group/toggle_group.test.rs"]
+mod toggle_group_test;
 
 pub use chrome::title_bar::title_bar::{
     TitleBarOptions, WindowControlsProps, title_bar, window_controls,
@@ -107,9 +113,8 @@ pub use controls::switch::switch::{SwitchProps, SwitchTokens, switch};
 pub use controls::text_input::text_input::{
     InputKeyHandler, InputPasteHandler, TextInputProps, TextInputTokens, text_input,
 };
-pub use controls::toggle_group::toggle_group::{
-    Pressed, ToggleGroupProps, ToggleItemProps, toggle_group, toggle_item,
-};
+pub use controls::toggle_group::toggle_group::{Pressed, ToggleGroupProps, toggle_group};
+pub use controls::toggle_group::toggle_item::{ToggleItemProps, toggle_item};
 pub use display::data_table::data_table::{
     CellAlign, CellBuilder, Column, ColumnWidth, ColumnWidths, Comparator, DataTableProps,
     DataTableTokens, TableRow, TableSort, data_table,

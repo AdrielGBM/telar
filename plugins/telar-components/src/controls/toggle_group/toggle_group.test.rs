@@ -4,7 +4,12 @@ use telar::{
     ShapeStyle, StyledContainer, Toggle, compute_layout, focus, signal,
 };
 
-use super::*;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use telar::{Children, LayoutItem, LayoutStyle, Role, box_item};
+
+use crate::{ToggleGroupProps, ToggleItemProps, toggle_group, toggle_item};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Align {
@@ -121,7 +126,12 @@ fn a_group_of_one_presses_what_is_tapped_releasing_the_one_before() {
 #[test]
 fn pressing_the_pressed_item_of_a_group_of_one_leaves_none() {
     let value = signal(Some(Align::Start));
-    let mut tree = mounted(ToggleGroupProps::props().value(value).children(three()).build());
+    let mut tree = mounted(
+        ToggleGroupProps::props()
+            .value(value)
+            .children(three())
+            .build(),
+    );
 
     tap(&mut tree, "Start");
     assert_eq!(value.peek(), None);
@@ -131,7 +141,12 @@ fn pressing_the_pressed_item_of_a_group_of_one_leaves_none() {
 #[test]
 fn a_group_of_several_keeps_what_is_pressed_in_the_order_its_items_are_built() {
     let value = signal(Vec::<Align>::new());
-    let mut tree = mounted(ToggleGroupProps::props().value(value).children(three()).build());
+    let mut tree = mounted(
+        ToggleGroupProps::props()
+            .value(value)
+            .children(three())
+            .build(),
+    );
 
     tap(&mut tree, "End");
     tap(&mut tree, "Start");
@@ -173,7 +188,11 @@ fn the_group_is_one_tab_stop_named_by_its_label_holding_buttons_heard_pressed_or
     focus::focus_next();
     let entered = focus::current().expect("Tab enters the group");
     focus::focus_next();
-    assert_eq!(focus::current(), Some(entered), "and there is no second stop");
+    assert_eq!(
+        focus::current(),
+        Some(entered),
+        "and there is no second stop"
+    );
 
     let nodes = nodes(&tree);
     let group = nodes
@@ -296,7 +315,10 @@ fn an_item_whose_value_is_not_the_group_s_type_is_no_member_of_it() {
             .value(value)
             .children(Children::new(|| {
                 Ok(vec![toggle_item(
-                    ToggleItemProps::props().value(1u8).label("Stranger").build(),
+                    ToggleItemProps::props()
+                        .value(1u8)
+                        .label("Stranger")
+                        .build(),
                 )?])
             }))
             .build(),

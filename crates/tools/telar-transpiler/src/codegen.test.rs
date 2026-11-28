@@ -288,3 +288,21 @@ fn an_import_outside_a_package_is_refused_on_its_line() {
         .expect("the import is refused");
     assert_eq!(out.source_map[at], Some(1));
 }
+
+/// A component generic over its value takes the parameters its props declare, bounds included, so a call infers them from the props it sets.
+#[test]
+fn a_props_struct_with_type_parameters_makes_a_generic_component() {
+    let code = transpiled(
+        "[logic]\npub struct Props<T: Clone + PartialEq + 'static, U: 'static> {\n    pub value: T,\n    pub other: Option<U>,\n}\n\n[view]\ntext \"x\"\n",
+    );
+    assert!(
+        code.contains("pub struct DemoProps<T: Clone + PartialEq + 'static, U: 'static>"),
+        "{code}"
+    );
+    assert!(
+        code.contains(
+            "pub fn demo<T: Clone + PartialEq + 'static, U: 'static>(props: DemoProps<T, U>)"
+        ),
+        "{code}"
+    );
+}

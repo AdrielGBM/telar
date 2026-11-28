@@ -439,7 +439,9 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
 
     let ret = "Result<Box<dyn LayoutItem>, LayoutError>";
     // One signature for every component removes the need for a registry describing each callee's arity: whatever a caller hands it, children included, is a prop.
-    let signature = format!("pub fn {fn_name}(props: {props_type}) -> {ret}");
+    let (declared, named) =
+        props_generics(props_struct.as_deref().unwrap_or_default(), &props_type);
+    let signature = format!("pub fn {fn_name}{declared}(props: {props_type}{named}) -> {ret}");
 
     let logic_start0 = doc.logic.start_line.saturating_sub(1) as u32;
     let logic_line_src = |j: usize| -> u32 {
@@ -885,6 +887,45 @@ fn without_line_spans(logic: &str, spans: &[(usize, usize)]) -> String {
         .map(|(_, l)| *l)
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// The type parameters `Props` declares, as the component fn takes them: `("<T: Clone + 'static>", "<T>")` for `struct Props<T: Clone + 'static>`, and two empty strings for a props struct with none. The bounds stay inline on the struct, which the fn repeats, so a call infers `T` from the props it sets.
+fn props_generics(props_struct: &str, props_type: &str) -> (String, String) {
+    let declaration = format!("struct {props_type}<");
+    let Some(at) = props_struct.find(&declaration) else {
+        return (String::new(), String::new());
+    };
+    let open = at + declaration.len() - 1;
+    let bytes = props_struct.as_bytes();
+    let mut depth = 0i32;
+    let mut close = None;
+    for (i, &c) in bytes.iter().enumerate().skip(open) {
+        match c {
+            b'<' => depth += 1,
+            b'>' if i > 0 && bytes[i - 1] == b'-' => {}
+            b'>' => {
+                depth -= 1;
+                if depth == 0 {
+                    close = Some(i);
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let Some(close) = close else {
+        return (String::new(), String::new());
+    };
+    let declared = &props_struct[open..=close];
+    let names: Vec<String> = split_top_level_commas(&declared[1..declared.len() - 1])
+        .iter()
+        .map(|param| {
+            let param = param.trim();
+            param.split(':').next().unwrap_or(param).trim().to_string()
+        })
+        .filter(|name| !name.is_empty())
+        .collect();
+    (declared.to_string(), format!("<{}>", names.join(", ")))
 }
 
 fn extract_props_struct(logic: &str, fn_name: &str) -> ExtractedProps {

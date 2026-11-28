@@ -12,9 +12,7 @@ use telar::{
     signal, step_factor,
 };
 
-use crate::controls::toggle_group::toggle_group::{
-    ToggleGroupProps, ToggleItemProps, toggle_group, toggle_item,
-};
+use crate::{ToggleGroupProps, ToggleItemProps, toggle_group, toggle_item};
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
 use crate::shared;
 use crate::strings;
