@@ -183,6 +183,9 @@ pub struct SliderProps<T: 'static> {
     /// Runs with what the slider holds whenever a thumb moves.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(T)>>,
+    /// What the track is drawn as, in place of the theme's track and its fill: laid along the lane under the thumbs, as thick as it is drawn, such as the gradient of one channel of a color. Its thumbs are drawn in the slider's `tone`, a color of the caller's (`Tone::Color`) where the track's colors are what the value says.
+    #[props(default, excludes(fill_style, style))]
+    pub track: Children,
     /// Amends the paint of the fill, the part of the track between the start and the thumb, or between the first thumb and the last.
     #[props(some, default)]
     pub fill_style: Option<SurfaceAmendment>,
@@ -376,6 +379,7 @@ pub fn slider<T: SliderValue>(props: SliderProps<T>) -> Result<Box<dyn LayoutIte
         tone,
         disabled,
         on_change,
+        track: drawn_track,
         fill_style,
         style,
     } = props;
@@ -626,20 +630,6 @@ pub fn slider<T: SliderValue>(props: SliderProps<T>) -> Result<Box<dyn LayoutIte
             along(fill, orientation, start)
         }
     };
-    let fill = {
-        let paint = paint.clone();
-        StyledContainer::new(
-            fill_box(),
-            move |r| {
-                let rest = RectStyle::default()
-                    .with_fill(paint.fill())
-                    .with_radius(shared::pill(r));
-                amend_surface(rest, &fill_style)
-            },
-            vec![],
-        )?
-        .styled_by(fill_box)
-    };
     let track_box = move || {
         let track = LayoutStyle::new().flex_grow(1.0);
         match orientation {
@@ -647,19 +637,41 @@ pub fn slider<T: SliderValue>(props: SliderProps<T>) -> Result<Box<dyn LayoutIte
             Axis::Vertical => track.width(track_thickness(size)),
         }
     };
-    let track = {
-        let paint = paint.clone();
-        StyledContainer::new(
-            track_box(),
-            move |r| {
-                let rest = RectStyle::default()
-                    .with_fill(paint.track())
-                    .with_radius(shared::pill(r));
-                amend_surface(rest, &style)
-            },
-            vec![box_item(fill)],
-        )?
-        .styled_by(track_box)
+    let track: Box<dyn LayoutItem> = match drawn_track.is_handed() {
+        true => box_item(Container::new(
+            LayoutStyle::column().flex_grow(1.0),
+            drawn_track.build()?,
+        )?),
+        false => {
+            let fill = {
+                let paint = paint.clone();
+                StyledContainer::new(
+                    fill_box(),
+                    move |r| {
+                        let rest = RectStyle::default()
+                            .with_fill(paint.fill())
+                            .with_radius(shared::pill(r));
+                        amend_surface(rest, &fill_style)
+                    },
+                    vec![],
+                )?
+                .styled_by(fill_box)
+            };
+            let paint = paint.clone();
+            box_item(
+                StyledContainer::new(
+                    track_box(),
+                    move |r| {
+                        let rest = RectStyle::default()
+                            .with_fill(paint.track())
+                            .with_radius(shared::pill(r));
+                        amend_surface(rest, &style)
+                    },
+                    vec![box_item(fill)],
+                )?
+                .styled_by(track_box),
+            )
+        }
     };
 
     let mut travelling: Vec<Box<dyn LayoutItem>> = Vec::with_capacity(marks.len() + T::THUMBS);
@@ -707,7 +719,7 @@ pub fn slider<T: SliderValue>(props: SliderProps<T>) -> Result<Box<dyn LayoutIte
     let lane = StyledContainer::new(
         lane_box(),
         |_r| RectStyle::default(),
-        vec![box_item(track), box_item(thumbs_box)],
+        vec![track, box_item(thumbs_box)],
     )?;
     let lane_rect = telar::track_layout(lane.layout_node()).expect("the lane is registered");
     let grabbed: Rc<Cell<Option<usize>>> = Rc::default();

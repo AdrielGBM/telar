@@ -652,3 +652,34 @@ fn a_stepped_value_lands_on_the_step_s_decimals() {
     assert_eq!(value.peek(), 0.43);
     assert_eq!(value.peek().to_string(), "0.43");
 }
+
+#[test]
+fn a_drawn_track_takes_the_place_of_the_themes_and_still_carries_the_thumb() {
+    crate::test_support::fresh_layout_runtime();
+    let painted = Color::rgb(1.0, 0.0, 1.0);
+    let value = signal(0.0f32);
+    let track = Children::one(move || {
+        Ok(box_item(StyledContainer::new(
+            LayoutStyle::new().height(8.0),
+            move |_r| RectStyle::default().with_fill(painted),
+            vec![],
+        )?))
+    });
+    let mut widget = placed(SliderProps::props().value(value).track(track).build(), 200.0);
+    let rect = lay_out(widget.layout_node());
+    widget.on_event(&press(across(rect, 1.0), middle(rect)));
+    assert!((value.get() - 1.0).abs() < 1e-4, "got {}", value.get());
+
+    let fills: Vec<telar::Paint> = telar::ComponentList::new(widget)
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            telar::DrawCommand::Rect { style, .. } => style.fill,
+            _ => None,
+        })
+        .collect();
+    assert!(
+        fills.contains(&telar::Paint::Solid(painted)),
+        "the track drawn is the one given: {fills:?}"
+    );
+}

@@ -214,7 +214,7 @@ fn the_arrows_step_the_area_and_the_sliders() {
     mounted.key(NamedKey::Home);
     mounted.key(NamedKey::ArrowRight);
     let (h, _, _) = to_hsv(mounted.value.get());
-    assert!((h.unwrap() - 3.6).abs() < 0.5, "{h:?}");
+    assert!((h.unwrap() - 1.0).abs() < 0.01, "an arrow steps the hue a whole degree: {h:?}");
 
     mounted.focus(Role::Slider, "Opacity");
     mounted.key(NamedKey::Home);

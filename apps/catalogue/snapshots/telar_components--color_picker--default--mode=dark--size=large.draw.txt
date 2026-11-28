@@ -6,22 +6,22 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,235,96
+            matrix 1,0,0,1,235,98
               text 0,2 331x16.07 "Accent" size=13.39 family=sans-serif weight=400 color=#99a1b8ff lang=en
             end
           end
           element fieldgroup
             element group
-              rect 235,122 331x205 fill=#00ff5cff radius=10
+              rect 235,124 331x205 fill=#00ff5cff radius=10
               element slider
-                rect 235,122 331x205 fill=linear(235,122>566,122;#ffffffff@0;#ffffff00@1) radius=10
+                rect 235,124 331x205 fill=linear(235,124>566,124;#ffffffff@0;#ffffff00@1) radius=10
               end
               element slider
-                rect 235,122 331x205 fill=linear(235,122>235,327;#00000000@0;#000000ff@1) radius=10
+                rect 235,124 331x205 fill=linear(235,124>235,329;#00000000@0;#000000ff@1) radius=10
               end
               element group
                 matrix 1,0,0,1,249.28,72
-                  rect 235,122 20x20 fill=#21994dff border=1.5 border-color=#ebedf5ff radius=10
+                  rect 235,124 20x20 fill=#21994dff border=1.5 border-color=#ebedf5ff radius=10
                 end
               end
             end
@@ -80,116 +80,124 @@ element group
                 end
               end
               element group
-                element slider
+                element group
                   element group
                     element group
-                      rect 289,342 277x15 fill=linear(289,342>566,342;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#63697aff radius=7.5
-                    end
-                    element group
-                      matrix 1,0,0,1,101.16,-2.5
-                        rect 289,342 20x20 border=1.5 border-color=#0d0f1fff radius=10
-                      end
-                    end
-                  end
-                end
-                element slider
-                  element group
-                    element group
-                      clip 290,367 275x13 radius=6.5
-                        matrix 1,0,0,1,290,367
-                          rect 0,0 275x13 fill=#1c1f29ff
-                          rect 0,0 5x5 fill=#3d4252ff
-                          rect 10,0 5x5 fill=#3d4252ff
-                          rect 20,0 5x5 fill=#3d4252ff
-                          rect 30,0 5x5 fill=#3d4252ff
-                          rect 40,0 5x5 fill=#3d4252ff
-                          rect 50,0 5x5 fill=#3d4252ff
-                          rect 60,0 5x5 fill=#3d4252ff
-                          rect 70,0 5x5 fill=#3d4252ff
-                          rect 80,0 5x5 fill=#3d4252ff
-                          rect 90,0 5x5 fill=#3d4252ff
-                          rect 100,0 5x5 fill=#3d4252ff
-                          rect 110,0 5x5 fill=#3d4252ff
-                          rect 120,0 5x5 fill=#3d4252ff
-                          rect 130,0 5x5 fill=#3d4252ff
-                          rect 140,0 5x5 fill=#3d4252ff
-                          rect 150,0 5x5 fill=#3d4252ff
-                          rect 160,0 5x5 fill=#3d4252ff
-                          rect 170,0 5x5 fill=#3d4252ff
-                          rect 180,0 5x5 fill=#3d4252ff
-                          rect 190,0 5x5 fill=#3d4252ff
-                          rect 200,0 5x5 fill=#3d4252ff
-                          rect 210,0 5x5 fill=#3d4252ff
-                          rect 220,0 5x5 fill=#3d4252ff
-                          rect 230,0 5x5 fill=#3d4252ff
-                          rect 240,0 5x5 fill=#3d4252ff
-                          rect 250,0 5x5 fill=#3d4252ff
-                          rect 260,0 5x5 fill=#3d4252ff
-                          rect 270,0 5x5 fill=#3d4252ff
-                          rect 5,5 5x5 fill=#3d4252ff
-                          rect 15,5 5x5 fill=#3d4252ff
-                          rect 25,5 5x5 fill=#3d4252ff
-                          rect 35,5 5x5 fill=#3d4252ff
-                          rect 45,5 5x5 fill=#3d4252ff
-                          rect 55,5 5x5 fill=#3d4252ff
-                          rect 65,5 5x5 fill=#3d4252ff
-                          rect 75,5 5x5 fill=#3d4252ff
-                          rect 85,5 5x5 fill=#3d4252ff
-                          rect 95,5 5x5 fill=#3d4252ff
-                          rect 105,5 5x5 fill=#3d4252ff
-                          rect 115,5 5x5 fill=#3d4252ff
-                          rect 125,5 5x5 fill=#3d4252ff
-                          rect 135,5 5x5 fill=#3d4252ff
-                          rect 145,5 5x5 fill=#3d4252ff
-                          rect 155,5 5x5 fill=#3d4252ff
-                          rect 165,5 5x5 fill=#3d4252ff
-                          rect 175,5 5x5 fill=#3d4252ff
-                          rect 185,5 5x5 fill=#3d4252ff
-                          rect 195,5 5x5 fill=#3d4252ff
-                          rect 205,5 5x5 fill=#3d4252ff
-                          rect 215,5 5x5 fill=#3d4252ff
-                          rect 225,5 5x5 fill=#3d4252ff
-                          rect 235,5 5x5 fill=#3d4252ff
-                          rect 245,5 5x5 fill=#3d4252ff
-                          rect 255,5 5x5 fill=#3d4252ff
-                          rect 265,5 5x5 fill=#3d4252ff
-                          rect 0,10 5x3 fill=#3d4252ff
-                          rect 10,10 5x3 fill=#3d4252ff
-                          rect 20,10 5x3 fill=#3d4252ff
-                          rect 30,10 5x3 fill=#3d4252ff
-                          rect 40,10 5x3 fill=#3d4252ff
-                          rect 50,10 5x3 fill=#3d4252ff
-                          rect 60,10 5x3 fill=#3d4252ff
-                          rect 70,10 5x3 fill=#3d4252ff
-                          rect 80,10 5x3 fill=#3d4252ff
-                          rect 90,10 5x3 fill=#3d4252ff
-                          rect 100,10 5x3 fill=#3d4252ff
-                          rect 110,10 5x3 fill=#3d4252ff
-                          rect 120,10 5x3 fill=#3d4252ff
-                          rect 130,10 5x3 fill=#3d4252ff
-                          rect 140,10 5x3 fill=#3d4252ff
-                          rect 150,10 5x3 fill=#3d4252ff
-                          rect 160,10 5x3 fill=#3d4252ff
-                          rect 170,10 5x3 fill=#3d4252ff
-                          rect 180,10 5x3 fill=#3d4252ff
-                          rect 190,10 5x3 fill=#3d4252ff
-                          rect 200,10 5x3 fill=#3d4252ff
-                          rect 210,10 5x3 fill=#3d4252ff
-                          rect 220,10 5x3 fill=#3d4252ff
-                          rect 230,10 5x3 fill=#3d4252ff
-                          rect 240,10 5x3 fill=#3d4252ff
-                          rect 250,10 5x3 fill=#3d4252ff
-                          rect 260,10 5x3 fill=#3d4252ff
-                          rect 270,10 5x3 fill=#3d4252ff
+                      element group
+                        element group
+                          rect 289,342 277x15 fill=linear(289,342>566,342;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#63697aff radius=7.5
                         end
                       end
                     end
                     element group
-                      rect 289,366 277x15 fill=linear(289,366>566,366;#21994d00@0;#21994dff@1) border=1 border-color=#63697aff radius=7.5
+                      element slider
+                        rect 390,339 20x20 fill=#00ff5cff border=1.5 border-color=#0d0f1fff radius=10
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          clip 290,367 275x13 radius=6.5
+                            matrix 1,0,0,1,290,367
+                              rect 0,0 275x13 fill=#1c1f29ff
+                              rect 0,0 5x5 fill=#3d4252ff
+                              rect 10,0 5x5 fill=#3d4252ff
+                              rect 20,0 5x5 fill=#3d4252ff
+                              rect 30,0 5x5 fill=#3d4252ff
+                              rect 40,0 5x5 fill=#3d4252ff
+                              rect 50,0 5x5 fill=#3d4252ff
+                              rect 60,0 5x5 fill=#3d4252ff
+                              rect 70,0 5x5 fill=#3d4252ff
+                              rect 80,0 5x5 fill=#3d4252ff
+                              rect 90,0 5x5 fill=#3d4252ff
+                              rect 100,0 5x5 fill=#3d4252ff
+                              rect 110,0 5x5 fill=#3d4252ff
+                              rect 120,0 5x5 fill=#3d4252ff
+                              rect 130,0 5x5 fill=#3d4252ff
+                              rect 140,0 5x5 fill=#3d4252ff
+                              rect 150,0 5x5 fill=#3d4252ff
+                              rect 160,0 5x5 fill=#3d4252ff
+                              rect 170,0 5x5 fill=#3d4252ff
+                              rect 180,0 5x5 fill=#3d4252ff
+                              rect 190,0 5x5 fill=#3d4252ff
+                              rect 200,0 5x5 fill=#3d4252ff
+                              rect 210,0 5x5 fill=#3d4252ff
+                              rect 220,0 5x5 fill=#3d4252ff
+                              rect 230,0 5x5 fill=#3d4252ff
+                              rect 240,0 5x5 fill=#3d4252ff
+                              rect 250,0 5x5 fill=#3d4252ff
+                              rect 260,0 5x5 fill=#3d4252ff
+                              rect 270,0 5x5 fill=#3d4252ff
+                              rect 5,5 5x5 fill=#3d4252ff
+                              rect 15,5 5x5 fill=#3d4252ff
+                              rect 25,5 5x5 fill=#3d4252ff
+                              rect 35,5 5x5 fill=#3d4252ff
+                              rect 45,5 5x5 fill=#3d4252ff
+                              rect 55,5 5x5 fill=#3d4252ff
+                              rect 65,5 5x5 fill=#3d4252ff
+                              rect 75,5 5x5 fill=#3d4252ff
+                              rect 85,5 5x5 fill=#3d4252ff
+                              rect 95,5 5x5 fill=#3d4252ff
+                              rect 105,5 5x5 fill=#3d4252ff
+                              rect 115,5 5x5 fill=#3d4252ff
+                              rect 125,5 5x5 fill=#3d4252ff
+                              rect 135,5 5x5 fill=#3d4252ff
+                              rect 145,5 5x5 fill=#3d4252ff
+                              rect 155,5 5x5 fill=#3d4252ff
+                              rect 165,5 5x5 fill=#3d4252ff
+                              rect 175,5 5x5 fill=#3d4252ff
+                              rect 185,5 5x5 fill=#3d4252ff
+                              rect 195,5 5x5 fill=#3d4252ff
+                              rect 205,5 5x5 fill=#3d4252ff
+                              rect 215,5 5x5 fill=#3d4252ff
+                              rect 225,5 5x5 fill=#3d4252ff
+                              rect 235,5 5x5 fill=#3d4252ff
+                              rect 245,5 5x5 fill=#3d4252ff
+                              rect 255,5 5x5 fill=#3d4252ff
+                              rect 265,5 5x5 fill=#3d4252ff
+                              rect 0,10 5x3 fill=#3d4252ff
+                              rect 10,10 5x3 fill=#3d4252ff
+                              rect 20,10 5x3 fill=#3d4252ff
+                              rect 30,10 5x3 fill=#3d4252ff
+                              rect 40,10 5x3 fill=#3d4252ff
+                              rect 50,10 5x3 fill=#3d4252ff
+                              rect 60,10 5x3 fill=#3d4252ff
+                              rect 70,10 5x3 fill=#3d4252ff
+                              rect 80,10 5x3 fill=#3d4252ff
+                              rect 90,10 5x3 fill=#3d4252ff
+                              rect 100,10 5x3 fill=#3d4252ff
+                              rect 110,10 5x3 fill=#3d4252ff
+                              rect 120,10 5x3 fill=#3d4252ff
+                              rect 130,10 5x3 fill=#3d4252ff
+                              rect 140,10 5x3 fill=#3d4252ff
+                              rect 150,10 5x3 fill=#3d4252ff
+                              rect 160,10 5x3 fill=#3d4252ff
+                              rect 170,10 5x3 fill=#3d4252ff
+                              rect 180,10 5x3 fill=#3d4252ff
+                              rect 190,10 5x3 fill=#3d4252ff
+                              rect 200,10 5x3 fill=#3d4252ff
+                              rect 210,10 5x3 fill=#3d4252ff
+                              rect 220,10 5x3 fill=#3d4252ff
+                              rect 230,10 5x3 fill=#3d4252ff
+                              rect 240,10 5x3 fill=#3d4252ff
+                              rect 250,10 5x3 fill=#3d4252ff
+                              rect 260,10 5x3 fill=#3d4252ff
+                              rect 270,10 5x3 fill=#3d4252ff
+                            end
+                          end
+                        end
+                        element group
+                          rect 289,366 277x15 fill=linear(289,366>566,366;#21994d00@0;#21994dff@1) border=1 border-color=#63697aff radius=7.5
+                        end
+                      end
                     end
                     element group
-                      matrix 1,0,0,1,257,-2.5
-                        rect 289,366 20x20 border=1.5 border-color=#ebedf5ff radius=10
+                      element slider
+                        rect 546,363 20x20 fill=#21994dff border=1.5 border-color=#ebedf5ff radius=10
                       end
                     end
                   end
@@ -198,12 +206,12 @@ element group
             end
             element group
               element group
-                rect 235,395 87x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                rect 235,393 87x40 fill=#12141cff border=1 border-color=#63697aff radius=10
                 element group
                   element combobox
                     element group
                       clip 250,-1000000 32x2000000
-                        matrix 1,0,0,1,250,395
+                        matrix 1,0,0,1,250,393
                           text 0,11 32.2x18.9 "RGB" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                         end
                       end
@@ -216,7 +224,7 @@ element group
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,295,412
+                    matrix 1,0,0,1,295,410
                       path M0,0 L7,7 L14,0 stroke=1.5 stroke-color=#ebedf5b3
                     end
                   end
@@ -226,9 +234,9 @@ element group
                 element group
                   element group
                     element group
-                      rect 327,395 57x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 327,393 57x40 fill=#12141cff border=1 border-color=#63697aff radius=10
                       element group
-                        matrix 1,0,0,1,342,395
+                        matrix 1,0,0,1,342,393
                           clip 0,0 27x40
                             text 0,11 27.87x18.9 "33" size=15.75 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                           end
@@ -236,16 +244,16 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,327,438
+                      matrix 1,0,0,1,327,436
                         text 0,0 57.87x16.07 "R" size=13.39 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
                       end
                     end
                   end
                   element group
                     element group
-                      rect 387,395 58x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 387,393 58x40 fill=#12141cff border=1 border-color=#63697aff radius=10
                       element group
-                        matrix 1,0,0,1,402,395
+                        matrix 1,0,0,1,402,393
                           clip 0,0 28x40
                             text 0,11 28x18.9 "153" size=15.75 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                           end
@@ -253,16 +261,16 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,387,438
+                      matrix 1,0,0,1,387,436
                         text 0,0 58x16.07 "G" size=13.39 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
                       end
                     end
                   end
                   element group
                     element group
-                      rect 448,395 58x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 448,393 58x40 fill=#12141cff border=1 border-color=#63697aff radius=10
                       element group
-                        matrix 1,0,0,1,463,395
+                        matrix 1,0,0,1,463,393
                           clip 0,0 28x40
                             text 0,11 28x18.9 "77" size=15.75 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                           end
@@ -270,16 +278,16 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,448,438
+                      matrix 1,0,0,1,448,436
                         text 0,0 58x16.07 "B" size=13.39 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
                       end
                     end
                   end
                   element group
                     element group
-                      rect 508,395 58x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 508,393 58x40 fill=#12141cff border=1 border-color=#63697aff radius=10
                       element group
-                        matrix 1,0,0,1,523,395
+                        matrix 1,0,0,1,523,393
                           clip 0,0 28x40
                             text 0,11 28x18.9 "100" size=15.75 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                           end
@@ -287,7 +295,7 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,508,438
+                      matrix 1,0,0,1,508,436
                         text 0,0 58x16.07 "A" size=13.39 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
                       end
                     end
@@ -301,7 +309,7 @@ element group
                   element button
                     element group
                       element group
-                        rect 255,472 24x24 fill=#2663ebff border=1 border-color=#63697aff radius=12
+                        rect 255,470 24x24 fill=#2663ebff border=1 border-color=#63697aff radius=12
                       end
                     end
                   end
@@ -316,7 +324,7 @@ element group
                   element button
                     element group
                       element group
-                        rect 322,472 24x24 fill=#0d9999ff border=1 border-color=#63697aff radius=12
+                        rect 322,470 24x24 fill=#0d9999ff border=1 border-color=#63697aff radius=12
                       end
                     end
                   end
@@ -329,25 +337,10 @@ element group
               element group
                 element group
                   element button
-                    rect 381,464 40x40 fill=#ffffff1a border=1.5 border-color=#00000000 radius=20
+                    rect 381,462 40x40 fill=#ffffff1a border=1.5 border-color=#00000000 radius=20
                     element group
                       element group
-                        rect 389,472 24x24 fill=#21994dff border=1 border-color=#63697aff radius=12
-                      end
-                    end
-                  end
-                end
-                element group
-                  element group
-                  end
-                end
-              end
-              element group
-                element group
-                  element button
-                    element group
-                      element group
-                        rect 455,472 24x24 fill=#e68c1aff border=1 border-color=#63697aff radius=12
+                        rect 389,470 24x24 fill=#21994dff border=1 border-color=#63697aff radius=12
                       end
                     end
                   end
@@ -362,7 +355,22 @@ element group
                   element button
                     element group
                       element group
-                        rect 522,472 24x24 fill=#d93340ff border=1 border-color=#63697aff radius=12
+                        rect 455,470 24x24 fill=#e68c1aff border=1 border-color=#63697aff radius=12
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                  end
+                end
+              end
+              element group
+                element group
+                  element button
+                    element group
+                      element group
+                        rect 522,470 24x24 fill=#d93340ff border=1 border-color=#63697aff radius=12
                       end
                     end
                   end

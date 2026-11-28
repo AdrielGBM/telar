@@ -4,7 +4,7 @@ use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, Children, Text, Variant, use_membership, AlignItems, Border, BorderRadius, Canvas, Clip, ClippedItem, Color, Container,
+    Accessible, Binding, Children, Tone, Text, Variant, use_membership, AlignItems, Border, BorderRadius, Canvas, Clip, ClippedItem, Color, Container,
     Cursor, Gradient, Handler, Key, LayoutError, LayoutItem, LayoutStyle, ModifiersState, NamedKey,
     NumericValue, Paint, Point, Props, Reactive, Rect, RectStyle, RenderNode, RovingAxis,
     RovingGroup, RwSignal, ShapeStyle, StyledContainer, SurfaceAmendment, amend_surface, box_item,
@@ -18,7 +18,7 @@ use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::{
     CaptionedProps, LabelPlacement, NumberButtons, NumberInputProps, SelectOption, SelectProps,
-    ToggleGroupProps, captioned, number_input, select, toggle_group,
+    SliderProps, ToggleGroupProps, captioned, number_input, select, slider, toggle_group,
 };
 use crate::layout::framed::framed::concentric;
 use crate::shared;
@@ -76,6 +76,10 @@ fn track_height(size: ControlSize) -> f32 {
 /// The chip spans the channels beside it from the top of the first thumb to the bottom of the last: each channel stands a pointer target tall, its thumb centered in it.
 fn chip_size(size: ControlSize, channels: usize) -> f32 {
     thumb_size(size) + channels.saturating_sub(1) as f32 * shared::MIN_TARGET
+}
+/// Sets the channels a pointer target apart, center to center, each thumb drawn smaller than one and found across one.
+fn channel_gap(size: ControlSize) -> f32 {
+    (shared::MIN_TARGET - thumb_size(size)).max(0.0)
 }
 fn checker_cell(size: ControlSize) -> f32 {
     shared::gap_sm(size)
@@ -209,8 +213,13 @@ impl Picker {
 
     fn commit(&self, color: Color) {
         self.value.set_if_changed(color);
+        self.changed();
+    }
+
+    /// Reports the color the picker holds now to whoever asked to hear of every change.
+    fn changed(&self) {
         if let Some(on_change) = &self.on_change {
-            on_change.run(color);
+            on_change.run(self.value.peek());
         }
     }
 
@@ -291,6 +300,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
                 LayoutStyle::column()
                     .flex_grow(1.0)
                     .min_width(0.0)
+                    .gap(channel_gap(size))
                     .justify_content(telar::JustifyContent::CENTER),
                 sliders,
             )?;
@@ -581,195 +591,135 @@ fn area(
     Ok(box_item(area))
 }
 
-/// One channel along a track: where it stands as `0..=1`, how to set it, what its track is painted with, and what a reader is told.
+/// One channel of the color as a slider: what it holds, over `range`, how its track is painted, and what a reader calls it.
 struct Channel {
-    read: Rc<dyn Fn() -> f32>,
-    write: Handler<fn(f32)>,
+    value: Binding<f32>,
+    /// The announced range, from zero: degrees for the hue, a percentage for the opacity.
+    range: f32,
+    /// Runs after the slider has written `value`, so the picker reports the color it now holds.
+    on_change: Handler<fn(f32)>,
     paint: Rc<dyn Fn(Rect) -> Paint>,
-    /// The color the track shows under the thumb, which the thumb's ring has to stand out from.
+    /// The color the track shows under the thumb, which the thumb is drawn in.
     under: Rc<dyn Fn() -> Color>,
-    /// The picker's size, which the track, its thumb and its checker are drawn at.
-    size: ControlSize,
     checkered: bool,
     name: &'static str,
-    /// Whether the picker is unavailable, which the channel is with it.
-    disabled: Rc<dyn Fn() -> bool>,
-    /// The announced range: degrees for the hue, a percentage for the opacity.
-    range: f64,
 }
 
 fn hue_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (read, write, under) = (picker.clone(), picker.clone(), picker.clone());
-    channel(Channel {
-        read: Rc::new(move || read.hsv.get().h / 360.0),
-        write: Handler::from(move |t: f32| {
-            let hsv = write.hsv.peek();
-            write.set_hsv(Hsv {
-                h: (t * 360.0).clamp(0.0, 360.0),
-                ..hsv
-            });
-        }),
-        paint: Rc::new(|r: Rect| {
-            let stops: Vec<(f32, Color)> = (0..=6)
-                .map(|i| {
-                    let t = i as f32 / 6.0;
-                    let hue = Hsv {
-                        h: t * 360.0,
-                        s: 1.0,
-                        v: 1.0,
-                    };
-                    (t, from_hsv(hue, 1.0))
-                })
-                .collect();
-            Paint::Gradient(Gradient::linear(
-                Point::new(r.x, r.y),
-                Point::new(r.x + r.width, r.y),
-                &stops,
-            ))
-        }),
-        under: Rc::new(move || {
-            let h = under.hsv.get().h;
-            from_hsv(Hsv { h, s: 1.0, v: 1.0 }, 1.0)
-        }),
-        size: picker.size,
-        checkered: false,
-        name: strings::HUE,
-        range: 360.0,
-        disabled: Rc::clone(&picker.disabled),
-    })
+    let (written, under) = (picker.clone(), picker.clone());
+    channel(
+        picker,
+        Channel {
+            value: picker.hsv.bind(|hsv| hsv.h, |hsv, h| hsv.h = h),
+            range: 360.0,
+            on_change: Handler::from(move |_h: f32| {
+                written.commit(from_hsv(written.hsv.peek(), written.value.peek().a));
+            }),
+            paint: Rc::new(|r: Rect| {
+                let stops: Vec<(f32, Color)> = (0..=6)
+                    .map(|i| {
+                        let t = i as f32 / 6.0;
+                        let hue = Hsv {
+                            h: t * 360.0,
+                            s: 1.0,
+                            v: 1.0,
+                        };
+                        (t, from_hsv(hue, 1.0))
+                    })
+                    .collect();
+                Paint::Gradient(Gradient::linear(
+                    Point::new(r.x, r.y),
+                    Point::new(r.x + r.width, r.y),
+                    &stops,
+                ))
+            }),
+            under: Rc::new(move || {
+                let h = under.hsv.get().h;
+                from_hsv(Hsv { h, s: 1.0, v: 1.0 }, 1.0)
+            }),
+            checkered: false,
+            name: strings::HUE,
+        },
+    )
 }
 
 fn alpha_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (read, write, paint, under) = (
-        picker.clone(),
-        picker.clone(),
-        picker.clone(),
-        picker.clone(),
-    );
-    channel(Channel {
-        read: Rc::new(move || read.value.get().a),
-        write: Handler::from(move |t: f32| write.set_alpha(t)),
-        paint: Rc::new(move |r: Rect| {
-            let opaque = paint.value.get().with_alpha(1.0);
-            Paint::Gradient(Gradient::linear(
-                Point::new(r.x, r.y),
-                Point::new(r.x + r.width, r.y),
-                &[(0.0, opaque.with_alpha(0.0)), (1.0, opaque)],
-            ))
-        }),
-        under: Rc::new(move || under.value.get().over(shared::surface())),
-        size: picker.size,
-        checkered: true,
-        name: strings::OPACITY,
-        range: 100.0,
-        disabled: Rc::clone(&picker.disabled),
-    })
+    let (written, paint, under) = (picker.clone(), picker.clone(), picker.clone());
+    channel(
+        picker,
+        Channel {
+            value: picker
+                .value
+                .bind(|color| color.a * 100.0, |color, a| *color = color.with_alpha(a / 100.0)),
+            range: 100.0,
+            on_change: Handler::from(move |_a: f32| written.changed()),
+            paint: Rc::new(move |r: Rect| {
+                let opaque = paint.value.get().with_alpha(1.0);
+                Paint::Gradient(Gradient::linear(
+                    Point::new(r.x, r.y),
+                    Point::new(r.x + r.width, r.y),
+                    &[(0.0, opaque.with_alpha(0.0)), (1.0, opaque)],
+                ))
+            }),
+            under: Rc::new(move || under.value.get().over(shared::surface())),
+            checkered: true,
+            name: strings::OPACITY,
+        },
+    )
 }
 
-fn channel(channel: Channel) -> Result<Box<dyn LayoutItem>, LayoutError> {
+/// A [`slider`] over a track painted as `channel` says, in whole steps of its range.
+fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let Channel {
-        read,
-        write,
+        value,
+        range,
+        on_change,
         paint,
         under,
-        size: control_size,
         checkered,
         name,
-        range,
-        disabled,
     } = channel;
-    let track_height = track_height(control_size);
-    let mut layers: Vec<Box<dyn LayoutItem>> = Vec::new();
-    if checkered {
-        layers.push(checker(control_size, move || {
-            shared::pill_radius(track_height)
-        })?);
-    }
-    let face = StyledContainer::new(
-        LayoutStyle::new().absolute_fill(),
-        move |r| {
-            RectStyle::default()
-                .with_fill(paint(r))
-                .with_border(Border::uniform(shared::control_border(), shared::border_width()))
-                .with_radius(shared::pill(r))
-        },
-        vec![],
-    )?;
-    // The face lies over the whole track and exists before it, so its laid rect is the length the thumb travels and a drag is measured against.
-    let track_rect =
-        telar::track_layout(face.layout_node()).expect("the face's node is registered");
-    layers.push(box_item(face));
-    let size = thumb_size(control_size);
-    let at = read.clone();
-    layers.push(box_item(
-        StyledContainer::new(
-            LayoutStyle::new().absolute().width(size).height(size),
+    let size = picker.size;
+    let height = track_height(size);
+    let track = Children::one(move || {
+        let mut layers: Vec<Box<dyn LayoutItem>> = Vec::new();
+        if checkered {
+            layers.push(checker(size, move || shared::pill_radius(height))?);
+        }
+        let paint = Rc::clone(&paint);
+        layers.push(box_item(StyledContainer::new(
+            LayoutStyle::new().absolute_fill(),
             move |r| {
                 RectStyle::default()
-                    .with_border(ring(shared::thumb_on(under())))
+                    .with_fill(paint(r))
+                    .with_border(Border::uniform(shared::control_border(), shared::border_width()))
                     .with_radius(shared::pill(r))
             },
             vec![],
-        )?
-        .with_transform(move |r| {
-            let t = at().clamp(0.0, 1.0);
-            box_transform(
-                r,
-                0.0,
-                1.0,
-                1.0,
-                t * (track_rect.get().width - size),
-                (track_height - size) / 2.0,
-            )
-        })
-        .a11y_hidden(),
-    ));
-
-    let (announced, stepped, keyed) = (read.clone(), read.clone(), read);
-    let (drag, set) = (write.clone(), write.clone());
-    let track = Container::new(LayoutStyle::new().height(track_height), layers)?.color_content();
-    let track = StyledContainer::new(
-        LayoutStyle::column()
-            .height(shared::MIN_TARGET)
-            .justify_content(telar::JustifyContent::CENTER),
-        |_r| RectStyle::default(),
-        children![track],
-    )?
-    .control(Role::Slider)
-    .disabled({
-        let disabled = Rc::clone(&disabled);
-        move || disabled()
-    })
-    .a11y_label(move || strings::text(name))
-    .valued(move || NumericValue::new(0.0..=range, (f64::from(announced()) * range).round()).ok())
-    .stepped(move |direction| {
-        let before = stepped();
-        let next = match direction {
-            telar::focus::Step::Increment => before + KEY_STEP,
-            telar::focus::Step::Decrement => before - KEY_STEP,
-        }
-        .clamp(0.0, 1.0);
-        set.run(next);
-        next != before
-    })
-    .on_focused_key(move |key: &Key| {
-        let step = KEY_STEP * step_factor(telar::modifiers());
-        let next = match key {
-            Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => keyed() + step,
-            Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => keyed() - step,
-            Key::Named(NamedKey::Home) => 0.0,
-            Key::Named(NamedKey::End) => 1.0,
-            _ => return false,
-        };
-        write.run(next.clamp(0.0, 1.0));
-        true
-    })
-    .on_drag(move |x, _| {
-        if !disabled() {
-            drag.run((x / track_rect.peek().width).clamp(0.0, 1.0));
-        }
+        )?));
+        Ok(box_item(
+            Container::new(LayoutStyle::new().height(height), layers)?.color_content(),
+        ))
     });
-    Ok(box_item(track))
+    let disabled = Rc::clone(&picker.disabled);
+    let item = slider(
+        SliderProps::props()
+            .value(value)
+            .range(0.0..=range)
+            .step(1.0)
+            .label(Reactive::of(move || strings::text(name)))
+            .label_hidden(true)
+            .size(size)
+            .tone(Reactive::of(move || Tone::Color(under())))
+            .disabled(Reactive::of(move || disabled()))
+            .on_change(move |at: f32| on_change.run(at))
+            .track(track)
+            .build(),
+    )?;
+    telar::place_item(item.layout_node(), |style| {
+        style.width(telar::SizeDimension::Percent(1.0))
+    });
+    Ok(item)
 }
 
 /// The squares a translucent color is shown over, so how much shows through can be seen: inside the hairline of what is drawn over it, cut to the corner `outer` leaves there, so none of it shows past the hairline's antialiased edge.

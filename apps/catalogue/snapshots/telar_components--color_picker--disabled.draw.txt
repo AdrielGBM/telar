@@ -6,23 +6,23 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,253,130
+            matrix 1,0,0,1,253,134
               text 0,1 294x14.28 "Accent" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
             end
           end
           element fieldgroup
             layer opacity=0.5
               element group
-                rect 253,153 294x182 fill=#004fffff radius=10
+                rect 253,157 294x182 fill=#004fffff radius=10
                 element slider
-                  rect 253,153 294x182 fill=linear(253,153>547,153;#ffffffff@0;#ffffff00@1) radius=10
+                  rect 253,157 294x182 fill=linear(253,157>547,157;#ffffffff@0;#ffffff00@1) radius=10
                 end
                 element slider
-                  rect 253,153 294x182 fill=linear(253,153>253,335;#00000000@0;#000000ff@1) radius=10
+                  rect 253,157 294x182 fill=linear(253,157>253,339;#00000000@0;#000000ff@1) radius=10
                 end
                 element group
                   matrix 1,0,0,1,238.07,6.56
-                    rect 253,153 16x16 fill=#2663ebff border=1.5 border-color=#ffffffff radius=8
+                    rect 253,157 16x16 fill=#2663ebff border=1.5 border-color=#ffffffff radius=8
                   end
                 end
               end
@@ -90,125 +90,133 @@ element group
                   end
                 end
                 element group
-                  element slider
+                  element group
                     element group
                       element group
-                        rect 301,349 246x12 fill=linear(301,349>547,349;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#7e8398ff radius=6
-                      end
-                      element group
-                        matrix 1,0,0,1,141.39,-2
-                          rect 301,349 16x16 border=1.5 border-color=#ffffffff radius=8
-                        end
-                      end
-                    end
-                  end
-                  element slider
-                    element group
-                      element group
-                        clip 302,374 244x10 radius=5
-                          matrix 1,0,0,1,302,374
-                            rect 0,0 244x10 fill=#ffffffff
-                            rect 0,0 4x4 fill=#dbdeedff
-                            rect 8,0 4x4 fill=#dbdeedff
-                            rect 16,0 4x4 fill=#dbdeedff
-                            rect 24,0 4x4 fill=#dbdeedff
-                            rect 32,0 4x4 fill=#dbdeedff
-                            rect 40,0 4x4 fill=#dbdeedff
-                            rect 48,0 4x4 fill=#dbdeedff
-                            rect 56,0 4x4 fill=#dbdeedff
-                            rect 64,0 4x4 fill=#dbdeedff
-                            rect 72,0 4x4 fill=#dbdeedff
-                            rect 80,0 4x4 fill=#dbdeedff
-                            rect 88,0 4x4 fill=#dbdeedff
-                            rect 96,0 4x4 fill=#dbdeedff
-                            rect 104,0 4x4 fill=#dbdeedff
-                            rect 112,0 4x4 fill=#dbdeedff
-                            rect 120,0 4x4 fill=#dbdeedff
-                            rect 128,0 4x4 fill=#dbdeedff
-                            rect 136,0 4x4 fill=#dbdeedff
-                            rect 144,0 4x4 fill=#dbdeedff
-                            rect 152,0 4x4 fill=#dbdeedff
-                            rect 160,0 4x4 fill=#dbdeedff
-                            rect 168,0 4x4 fill=#dbdeedff
-                            rect 176,0 4x4 fill=#dbdeedff
-                            rect 184,0 4x4 fill=#dbdeedff
-                            rect 192,0 4x4 fill=#dbdeedff
-                            rect 200,0 4x4 fill=#dbdeedff
-                            rect 208,0 4x4 fill=#dbdeedff
-                            rect 216,0 4x4 fill=#dbdeedff
-                            rect 224,0 4x4 fill=#dbdeedff
-                            rect 232,0 4x4 fill=#dbdeedff
-                            rect 240,0 4x4 fill=#dbdeedff
-                            rect 4,4 4x4 fill=#dbdeedff
-                            rect 12,4 4x4 fill=#dbdeedff
-                            rect 20,4 4x4 fill=#dbdeedff
-                            rect 28,4 4x4 fill=#dbdeedff
-                            rect 36,4 4x4 fill=#dbdeedff
-                            rect 44,4 4x4 fill=#dbdeedff
-                            rect 52,4 4x4 fill=#dbdeedff
-                            rect 60,4 4x4 fill=#dbdeedff
-                            rect 68,4 4x4 fill=#dbdeedff
-                            rect 76,4 4x4 fill=#dbdeedff
-                            rect 84,4 4x4 fill=#dbdeedff
-                            rect 92,4 4x4 fill=#dbdeedff
-                            rect 100,4 4x4 fill=#dbdeedff
-                            rect 108,4 4x4 fill=#dbdeedff
-                            rect 116,4 4x4 fill=#dbdeedff
-                            rect 124,4 4x4 fill=#dbdeedff
-                            rect 132,4 4x4 fill=#dbdeedff
-                            rect 140,4 4x4 fill=#dbdeedff
-                            rect 148,4 4x4 fill=#dbdeedff
-                            rect 156,4 4x4 fill=#dbdeedff
-                            rect 164,4 4x4 fill=#dbdeedff
-                            rect 172,4 4x4 fill=#dbdeedff
-                            rect 180,4 4x4 fill=#dbdeedff
-                            rect 188,4 4x4 fill=#dbdeedff
-                            rect 196,4 4x4 fill=#dbdeedff
-                            rect 204,4 4x4 fill=#dbdeedff
-                            rect 212,4 4x4 fill=#dbdeedff
-                            rect 220,4 4x4 fill=#dbdeedff
-                            rect 228,4 4x4 fill=#dbdeedff
-                            rect 236,4 4x4 fill=#dbdeedff
-                            rect 0,8 4x2 fill=#dbdeedff
-                            rect 8,8 4x2 fill=#dbdeedff
-                            rect 16,8 4x2 fill=#dbdeedff
-                            rect 24,8 4x2 fill=#dbdeedff
-                            rect 32,8 4x2 fill=#dbdeedff
-                            rect 40,8 4x2 fill=#dbdeedff
-                            rect 48,8 4x2 fill=#dbdeedff
-                            rect 56,8 4x2 fill=#dbdeedff
-                            rect 64,8 4x2 fill=#dbdeedff
-                            rect 72,8 4x2 fill=#dbdeedff
-                            rect 80,8 4x2 fill=#dbdeedff
-                            rect 88,8 4x2 fill=#dbdeedff
-                            rect 96,8 4x2 fill=#dbdeedff
-                            rect 104,8 4x2 fill=#dbdeedff
-                            rect 112,8 4x2 fill=#dbdeedff
-                            rect 120,8 4x2 fill=#dbdeedff
-                            rect 128,8 4x2 fill=#dbdeedff
-                            rect 136,8 4x2 fill=#dbdeedff
-                            rect 144,8 4x2 fill=#dbdeedff
-                            rect 152,8 4x2 fill=#dbdeedff
-                            rect 160,8 4x2 fill=#dbdeedff
-                            rect 168,8 4x2 fill=#dbdeedff
-                            rect 176,8 4x2 fill=#dbdeedff
-                            rect 184,8 4x2 fill=#dbdeedff
-                            rect 192,8 4x2 fill=#dbdeedff
-                            rect 200,8 4x2 fill=#dbdeedff
-                            rect 208,8 4x2 fill=#dbdeedff
-                            rect 216,8 4x2 fill=#dbdeedff
-                            rect 224,8 4x2 fill=#dbdeedff
-                            rect 232,8 4x2 fill=#dbdeedff
-                            rect 240,8 4x2 fill=#dbdeedff
+                        element group
+                          element group
+                            rect 301,349 246x12 fill=linear(301,349>547,349;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#7e8398ff radius=6
                           end
                         end
                       end
                       element group
-                        rect 301,373 246x12 fill=linear(301,373>547,373;#2663eb00@0;#2663ebff@1) border=1 border-color=#7e8398ff radius=6
+                        element slider
+                          rect 442,347 16x16 fill=#616680ff border=1.5 border-color=#ffffffff radius=8
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element group
+                          element group
+                            clip 302,374 244x10 radius=5
+                              matrix 1,0,0,1,302,374
+                                rect 0,0 244x10 fill=#ffffffff
+                                rect 0,0 4x4 fill=#dbdeedff
+                                rect 8,0 4x4 fill=#dbdeedff
+                                rect 16,0 4x4 fill=#dbdeedff
+                                rect 24,0 4x4 fill=#dbdeedff
+                                rect 32,0 4x4 fill=#dbdeedff
+                                rect 40,0 4x4 fill=#dbdeedff
+                                rect 48,0 4x4 fill=#dbdeedff
+                                rect 56,0 4x4 fill=#dbdeedff
+                                rect 64,0 4x4 fill=#dbdeedff
+                                rect 72,0 4x4 fill=#dbdeedff
+                                rect 80,0 4x4 fill=#dbdeedff
+                                rect 88,0 4x4 fill=#dbdeedff
+                                rect 96,0 4x4 fill=#dbdeedff
+                                rect 104,0 4x4 fill=#dbdeedff
+                                rect 112,0 4x4 fill=#dbdeedff
+                                rect 120,0 4x4 fill=#dbdeedff
+                                rect 128,0 4x4 fill=#dbdeedff
+                                rect 136,0 4x4 fill=#dbdeedff
+                                rect 144,0 4x4 fill=#dbdeedff
+                                rect 152,0 4x4 fill=#dbdeedff
+                                rect 160,0 4x4 fill=#dbdeedff
+                                rect 168,0 4x4 fill=#dbdeedff
+                                rect 176,0 4x4 fill=#dbdeedff
+                                rect 184,0 4x4 fill=#dbdeedff
+                                rect 192,0 4x4 fill=#dbdeedff
+                                rect 200,0 4x4 fill=#dbdeedff
+                                rect 208,0 4x4 fill=#dbdeedff
+                                rect 216,0 4x4 fill=#dbdeedff
+                                rect 224,0 4x4 fill=#dbdeedff
+                                rect 232,0 4x4 fill=#dbdeedff
+                                rect 240,0 4x4 fill=#dbdeedff
+                                rect 4,4 4x4 fill=#dbdeedff
+                                rect 12,4 4x4 fill=#dbdeedff
+                                rect 20,4 4x4 fill=#dbdeedff
+                                rect 28,4 4x4 fill=#dbdeedff
+                                rect 36,4 4x4 fill=#dbdeedff
+                                rect 44,4 4x4 fill=#dbdeedff
+                                rect 52,4 4x4 fill=#dbdeedff
+                                rect 60,4 4x4 fill=#dbdeedff
+                                rect 68,4 4x4 fill=#dbdeedff
+                                rect 76,4 4x4 fill=#dbdeedff
+                                rect 84,4 4x4 fill=#dbdeedff
+                                rect 92,4 4x4 fill=#dbdeedff
+                                rect 100,4 4x4 fill=#dbdeedff
+                                rect 108,4 4x4 fill=#dbdeedff
+                                rect 116,4 4x4 fill=#dbdeedff
+                                rect 124,4 4x4 fill=#dbdeedff
+                                rect 132,4 4x4 fill=#dbdeedff
+                                rect 140,4 4x4 fill=#dbdeedff
+                                rect 148,4 4x4 fill=#dbdeedff
+                                rect 156,4 4x4 fill=#dbdeedff
+                                rect 164,4 4x4 fill=#dbdeedff
+                                rect 172,4 4x4 fill=#dbdeedff
+                                rect 180,4 4x4 fill=#dbdeedff
+                                rect 188,4 4x4 fill=#dbdeedff
+                                rect 196,4 4x4 fill=#dbdeedff
+                                rect 204,4 4x4 fill=#dbdeedff
+                                rect 212,4 4x4 fill=#dbdeedff
+                                rect 220,4 4x4 fill=#dbdeedff
+                                rect 228,4 4x4 fill=#dbdeedff
+                                rect 236,4 4x4 fill=#dbdeedff
+                                rect 0,8 4x2 fill=#dbdeedff
+                                rect 8,8 4x2 fill=#dbdeedff
+                                rect 16,8 4x2 fill=#dbdeedff
+                                rect 24,8 4x2 fill=#dbdeedff
+                                rect 32,8 4x2 fill=#dbdeedff
+                                rect 40,8 4x2 fill=#dbdeedff
+                                rect 48,8 4x2 fill=#dbdeedff
+                                rect 56,8 4x2 fill=#dbdeedff
+                                rect 64,8 4x2 fill=#dbdeedff
+                                rect 72,8 4x2 fill=#dbdeedff
+                                rect 80,8 4x2 fill=#dbdeedff
+                                rect 88,8 4x2 fill=#dbdeedff
+                                rect 96,8 4x2 fill=#dbdeedff
+                                rect 104,8 4x2 fill=#dbdeedff
+                                rect 112,8 4x2 fill=#dbdeedff
+                                rect 120,8 4x2 fill=#dbdeedff
+                                rect 128,8 4x2 fill=#dbdeedff
+                                rect 136,8 4x2 fill=#dbdeedff
+                                rect 144,8 4x2 fill=#dbdeedff
+                                rect 152,8 4x2 fill=#dbdeedff
+                                rect 160,8 4x2 fill=#dbdeedff
+                                rect 168,8 4x2 fill=#dbdeedff
+                                rect 176,8 4x2 fill=#dbdeedff
+                                rect 184,8 4x2 fill=#dbdeedff
+                                rect 192,8 4x2 fill=#dbdeedff
+                                rect 200,8 4x2 fill=#dbdeedff
+                                rect 208,8 4x2 fill=#dbdeedff
+                                rect 216,8 4x2 fill=#dbdeedff
+                                rect 224,8 4x2 fill=#dbdeedff
+                                rect 232,8 4x2 fill=#dbdeedff
+                                rect 240,8 4x2 fill=#dbdeedff
+                              end
+                            end
+                          end
+                          element group
+                            rect 301,373 246x12 fill=linear(301,373>547,373;#2663eb00@0;#2663ebff@1) border=1 border-color=#7e8398ff radius=6
+                          end
+                        end
                       end
                       element group
-                        matrix 1,0,0,1,230,-2
-                          rect 301,373 16x16 border=1.5 border-color=#ffffffff radius=8
+                        element slider
+                          rect 531,371 16x16 fill=#616680ff border=1.5 border-color=#ffffffff radius=8
                         end
                       end
                     end
@@ -217,12 +225,12 @@ element group
               end
               element group
                 element group
-                  rect 253,399 77x32 fill=#f5f7fcff border=1 border-color=#616680ff radius=10
+                  rect 253,395 77x32 fill=#f5f7fcff border=1 border-color=#616680ff radius=10
                   element group
                     element combobox
                       element group
                         clip 265,-1000000 26x2000000
-                          matrix 1,0,0,1,265,399
+                          matrix 1,0,0,1,265,395
                             text 0,8 26x16.8 "Hex" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
                           end
                         end
@@ -235,7 +243,7 @@ element group
                   end
                   element group
                     element group
-                      matrix 1,0,0,1,308,412
+                      matrix 1,0,0,1,308,408
                         path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#616680b3
                       end
                     end
@@ -243,9 +251,9 @@ element group
                 end
                 element group
                   element group
-                    rect 334,399 213x32 fill=#f5f7fcff border=1 border-color=#616680ff radius=10
+                    rect 334,395 213x32 fill=#f5f7fcff border=1 border-color=#616680ff radius=10
                     element group
-                      matrix 1,0,0,1,346,399
+                      matrix 1,0,0,1,346,395
                         clip 0,0 189x32
                           text 0,8 189x16.8 "#2663eb" size=14 family=sans-serif weight=400 color=#616680ff line-height=1.2 wrap=none
                         end
@@ -260,7 +268,7 @@ element group
                     element button
                       element group
                         element group
-                          rect 314,443 24x24 fill=#2663ebff border=1 border-color=#7e8398ff radius=12
+                          rect 314,439 24x24 fill=#2663ebff border=1 border-color=#7e8398ff radius=12
                         end
                       end
                     end
@@ -275,7 +283,7 @@ element group
                     element button
                       element group
                         element group
-                          rect 462,443 24x24 fill=#21994dff border=1 border-color=#7e8398ff radius=12
+                          rect 462,439 24x24 fill=#21994dff border=1 border-color=#7e8398ff radius=12
                         end
                       end
                     end
