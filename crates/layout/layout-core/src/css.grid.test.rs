@@ -1,4 +1,5 @@
 use super::*;
+use crate::style::AlignItems;
 use crate::track::TemplateTrack;
 
 fn css(style: LayoutStyle) -> String {
@@ -109,4 +110,12 @@ fn a_flex_box_does_not_describe_tracks() {
         .flex_row()
         .grid_template_columns(vec![TemplateTrack::fr(1.0)]));
     assert!(!out.contains("grid-template-columns"), "got {out}");
+}
+
+#[test]
+fn a_grid_says_how_its_items_sit_across_their_cells() {
+    let out = css(LayoutStyle::new()
+        .display_grid()
+        .justify_items(AlignItems::CENTER));
+    assert!(out.contains("justify-items:center;"), "got {out}");
 }

@@ -191,6 +191,9 @@ fn css_of(style: &Style, sticky: Option<&StickyInsets>) -> Css {
     if let Some(align) = style.align_self.map(|a| align_items_of(a.keyword)) {
         css.push("align-self", align);
     }
+    if let Some(justify) = style.justify_items.map(|j| align_items_of(j.keyword)) {
+        css.push("justify-items", justify);
+    }
     if let Some(justify) = style.justify_content.map(|j| align_content_of(j.keyword)) {
         css.push("justify-content", justify);
     }

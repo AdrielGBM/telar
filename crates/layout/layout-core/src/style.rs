@@ -768,6 +768,12 @@ impl LayoutStyle {
         self
     }
 
+    /// How each item of a grid sits across its cell: at a side, centered, or stretched to the cell's width, the default; [`align_items`](Self::align_items) places it down the cell.
+    pub fn justify_items(mut self, value: AlignItems) -> Self {
+        self.inner.justify_items = Some(value);
+        self
+    }
+
     pub fn grid_template_columns(mut self, tracks: Vec<TemplateTrack>) -> Self {
         self.put_tracks(TrackSlot::TemplateColumns, tracks);
         self
