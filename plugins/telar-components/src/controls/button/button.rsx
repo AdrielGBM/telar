@@ -110,6 +110,7 @@ let size = props.size;
 let variant = props.variant;
 let icon = props.icon.clone();
 let square = icon.is_some();
+let drawn = matches!(icon, Some(Picture::Drawn(_)));
 let toggle = shared::toggle_state(&props.selected, &props.on_toggle);
 let held: RwSignal<Option<FocusId>> = signal(None);
 let item = use_membership::<ToolbarContext>().map(|toolbar| {
@@ -186,7 +187,11 @@ let corner = {
         )
     }
 };
-let face = memo(move || shared::face(size, square, tokens.get().pad_x(size)));
+// Drawn content fills the square as the caller sized it, so its own size sets how far it stands from the edge.
+let face = memo(move || match shared::face(size, square, tokens.get().pad_x(size)) {
+    face if drawn => shared::Face { pad_x: 0.0, pad_y: 0.0, ..face },
+    face => face,
+});
 
 [view]
 tooltip text:hint shortcut:props.shortcut names_trigger size:size

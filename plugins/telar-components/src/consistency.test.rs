@@ -817,7 +817,7 @@ struct Pointed {
     open: fn(&mut ComponentList),
 }
 
-/// Every probe above, and the controls drawn smaller than a target that only an outset holds at the smallest one: a selection control with no label or its label hidden, a swatch, a slider's thumb, a field's clear button, a dialog's close button.
+/// Every probe above, and the controls drawn smaller than a target that only an outset holds at the smallest one: a selection control with no label or its label hidden, a slider's thumb, a field's clear button, a dialog's close button.
 fn pointed() -> Vec<Pointed> {
     let mut pointed: Vec<Pointed> = probes()
         .into_iter()
@@ -871,12 +871,27 @@ fn pointed() -> Vec<Pointed> {
             open: nothing_to_open,
         },
         Pointed {
-            name: "swatches",
+            name: "toggle group",
             build: |size| {
-                crate::swatches(
-                    crate::SwatchesProps::props()
-                        .colors(vec![telar::Color::WHITE, telar::Color::BLACK])
-                        .names(vec!["White".into(), "Black".into()])
+                crate::toggle_group(
+                    crate::ToggleGroupProps::props()
+                        .value(telar::signal(None::<i32>))
+                        .children(telar::Children::new(|| {
+                            Ok(vec![
+                                crate::toggle_item(
+                                    crate::ToggleItemProps::props()
+                                        .value(0)
+                                        .label("Left")
+                                        .build(),
+                                )?,
+                                crate::toggle_item(
+                                    crate::ToggleItemProps::props()
+                                        .value(1)
+                                        .label("Right")
+                                        .build(),
+                                )?,
+                            ])
+                        }))
                         .size(size)
                         .build(),
                 )

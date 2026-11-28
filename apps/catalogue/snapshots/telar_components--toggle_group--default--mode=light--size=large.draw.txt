@@ -1,0 +1,44 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,297,267
+              text 0,2 206.73x16.07 "Align" size=13.39 family=sans-serif weight=400 color=#616680ff lang=en
+            end
+          end
+          element group
+            element button
+              rect 297,293 58x40 fill=#00000000 border=1.5 border-color=#7e8398ff radius=10,0,0,10
+              element group
+                matrix 1,0,0,1,312,293
+                  text 0,11 28.55x18.9 "Left" size=15.75 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 356,293 80x40 fill=#0000000a border=1.5,0,1.5,0 border-color=#7e8398ff
+              element group
+                matrix 1,0,0,1,371,293
+                  text 0,11 50.11x18.9 "Center" size=15.75 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 436,293 68x40 fill=#00000000 border=2 border-color=#171a2eff radius=0,10,10,0
+              rect 438,295 64x36 border=1 border-color=#ffffffff radius=0,8,8,0
+              element group
+                matrix 1,0,0,1,451,293
+                  text 0,11 38.08x18.9 "Right" size=15.75 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

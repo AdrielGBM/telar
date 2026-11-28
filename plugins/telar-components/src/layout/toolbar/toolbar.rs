@@ -46,7 +46,7 @@ fn keys_pressing(item: FocusId) -> ConsumedKeys {
 }
 
 impl ToolbarContext {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let node = signal(None);
         Self(Rc::new(State {
             items: Members::new(move || node.get()),
@@ -199,42 +199,57 @@ pub fn toolbar(props: ToolbarProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     } = props;
     let context = ToolbarContext::new();
     let items = children.build_with_membership(context.clone())?;
-
     let layout = move || {
         LayoutStyle::new()
             .flex_axis(orientation)
             .gap(shared::gap_xs(ControlSize::Regular))
             .align_items(AlignItems::CENTER)
     };
-    let keys = match orientation {
+    let bar = context
+        .stop(Role::Toolbar, orientation, layout, items)?
+        .a11y_label(move || label.get());
+    Ok(box_item(bar))
+}
+
+impl ToolbarContext {
+    /// The one focus stop of `role` holding `items`, built as members of this context, laid out as `layout` says: the arrows of `orientation`, Home and End walk them, and Enter and Space press the one the cursor rests on.
+    pub(crate) fn stop(
+        &self,
+        role: Role,
+        orientation: Axis,
+        layout: impl Fn() -> LayoutStyle + 'static,
+        items: Vec<Box<dyn LayoutItem>>,
+    ) -> Result<StyledContainer, LayoutError> {
+        let context = self;
+        let keys = match orientation {
         Axis::Vertical => ConsumedKeys::VERTICAL_ARROWS,
         Axis::Horizontal => ConsumedKeys::HORIZONTAL_ARROWS,
     }
     .with(ConsumedKeys::EDGES);
 
-    let keys_context = context.clone();
-    let on_key_context = context.clone();
-    let on_focus_context = context.clone();
-    let cursor_context = context.clone();
-    let bar = StyledContainer::new(layout(), |_| RectStyle::default(), items)?
-        .styled_by(layout)
-        .control(Role::Toolbar)
-        .oriented(orientation)
-        .focus_style(|_| RectStyle::default())
-        .consumes_keys(move || keys.with(keys_context.pressing_keys()))
-        .active_descendant(move || cursor_context.cursor_item())
-        .on_focused_key(move |key| on_key_context.on_key(key, orientation))
-        .on_focus(move |focused| {
-            if focused {
-                on_focus_context.0.focus_id.set(focus::current());
-            }
-            on_focus_context.0.focused.set(focused);
-        })
-        .a11y_label(move || label.get());
-    // Known from the start, so a press before the stop was ever focused asks for focus as a press, which shows no ring.
-    context.0.focus_id.set(bar.focus_id());
-    context.0.node.set(Some(bar.layout_node()));
-    Ok(box_item(bar))
+        let keys_context = context.clone();
+        let on_key_context = context.clone();
+        let on_focus_context = context.clone();
+        let cursor_context = context.clone();
+        let bar = StyledContainer::new(layout(), |_| RectStyle::default(), items)?
+            .styled_by(layout)
+            .control(role)
+            .oriented(orientation)
+            .focus_style(|_| RectStyle::default())
+            .consumes_keys(move || keys.with(keys_context.pressing_keys()))
+            .active_descendant(move || cursor_context.cursor_item())
+            .on_focused_key(move |key| on_key_context.on_key(key, orientation))
+            .on_focus(move |focused| {
+                if focused {
+                    on_focus_context.0.focus_id.set(focus::current());
+                }
+                on_focus_context.0.focused.set(focused);
+            });
+        // Known from the start, so a press before the stop was ever focused asks for focus as a press, which shows no ring.
+        context.0.focus_id.set(bar.focus_id());
+        context.0.node.set(Some(bar.layout_node()));
+        Ok(bar)
+    }
 }
 
 #[cfg(test)]

@@ -12,7 +12,9 @@ use telar::{
     signal, step_factor,
 };
 
-use crate::controls::swatches::swatches::{SwatchesProps, swatches};
+use crate::controls::toggle_group::toggle_group::{
+    ToggleGroupProps, ToggleItemProps, toggle_group, toggle_item,
+};
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
 use crate::shared;
 use crate::strings;
@@ -802,36 +804,83 @@ fn swatch_row(
     names: Vec<String>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let value = picker.value;
-    let selected = signal(None::<u32>);
+    let selected = signal(None::<Color>);
     {
         let palette = palette.clone();
         effect(move || {
             let current = value.get();
-            let at = palette
+            let held = palette
                 .iter()
-                .position(|swatch| swatch.to_rgba8() == current.to_rgba8())
-                .map(|i| i as u32);
-            selected.set_if_changed(at);
+                .find(|swatch| swatch.to_rgba8() == current.to_rgba8())
+                .copied();
+            selected.set_if_changed(held);
         });
     }
     let choose = {
-        let (picker, palette) = (picker.clone(), palette.clone());
-        move |index: u32| {
-            if let Some(&color) = palette.get(index as usize) {
-                picker.set_color(color);
+        let picker = picker.clone();
+        move |color: Color, pressed: bool| {
+            picker.set_color(color);
+            // A color stays chosen while the picker holds it, so pressing its swatch again keeps it pressed.
+            if !pressed {
+                selected.set(Some(color));
             }
         }
     };
-    swatches(
-        SwatchesProps::props()
-            .colors(palette)
-            .names(names)
+    let size = picker.size;
+    let swatches: Rc<[(Color, String)]> = palette
+        .into_iter()
+        .zip(names.into_iter().chain(std::iter::repeat_with(String::new)))
+        .collect();
+    let items = telar::Children::new(move || {
+        swatches
+            .iter()
+            .map(|(color, name)| {
+                let color = *color;
+                toggle_item(
+                    ToggleItemProps::props()
+                        .value(color)
+                        .label(name.clone())
+                        .variant(telar::Variant::Ghost)
+                        .style(Rc::new(move |style: telar::RectStyle| {
+                            style.with_radius(telar::BorderRadius::all(shared::pill_radius(shared::control_height(size))))
+                        }))
+                        .children(telar::Children::one(move || disc(color, size)))
+                        .build(),
+                )
+            })
+            .collect()
+    });
+    toggle_group(
+        ToggleGroupProps::props()
+            .children(items)
+            .spacing(shared::gap_xs(size))
             .label(Reactive::of(|| strings::text(strings::SWATCHES)))
-            .selected(selected)
-            .on_select(choose)
+            .label_hidden(true)
+            .value(selected)
+            .on_toggle(choose)
             .size(picker.size)
             .build(),
     )
+}
+
+/// A disc of `color` standing `gap_xs` inside its button, with a hairline of `control_border` round it so a color near the surface still shows its edge.
+fn disc(color: Color, size: ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let side = shared::control_height(size) - 2.0 * shared::gap_xs(size);
+    let disc = telar::StyledContainer::new(
+        LayoutStyle::new().width(side).height(side),
+        move |rect| {
+            telar::RectStyle::default()
+                .with_fill(color)
+                .with_border(telar::Border::uniform(
+                    shared::control_border(),
+                    shared::border_width(),
+                ))
+                .with_radius(shared::pill(rect))
+        },
+        vec![],
+    )?
+    .color_content();
+    Ok(telar::box_item(disc))
 }
 
 #[cfg(test)]

@@ -396,7 +396,7 @@ select's combobox. It never changes; whether the list is open now is `expanded(|
 
 ## Tabs and radio groups
 
-A set of tabs, a `radio_group` and a row of `swatches` are each read as one set and reached as one Tab stop, on
+A set of tabs and a `radio_group` are each read as one set and reached as one Tab stop, on
 the chosen item or the first while none is chosen; the arrows move focus from item to item and choose the one
 they reach, so a reader announces each as it is reached (see
 [keyboard.md](keyboard.md#groups-that-are-one-tab-stop)). Every item is a control of its own that holds focus,
@@ -406,7 +406,7 @@ unlike the rows a cursor walks, and a reader moving to an item gives it focus wi
 | --- | --- | --- |
 | `tabs`, `tab_list` | `tablist`, named by `label` | `tab`, `selected` while chosen |
 | `radio_group` | `radiogroup`, named by `label` | `radio`, named by its item, `checked` while chosen |
-| `swatches` | `radiogroup` | `radio`, named by its entry in `names`, `checked` while chosen |
+| `toggle_group` | `group`, named by `label` | each `toggle_item`, a `button` named by its `label`, `pressed` while pressed; walked by a cursor, as a toolbar's items are, so the arrows move it without pressing |
 
 The content a tab shows sits in a `tab_panel`, joined to its row by a `TabPanelLink` handed to both
 (`TabsProps::panel`, `tab_list`'s `panel`, `TabPanelProps::link`). The panel is a `tabpanel` called by the

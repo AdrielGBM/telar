@@ -158,10 +158,16 @@ impl AssetKind {
             Self::Icon => Some(ComponentAsset {
                 tag: "icon",
                 section: "icons",
-                carriers: &[IdProp {
-                    tag: "button",
-                    prop: "icon",
-                }],
+                carriers: &[
+                    IdProp {
+                        tag: "button",
+                        prop: "icon",
+                    },
+                    IdProp {
+                        tag: "toggle_item",
+                        prop: "icon",
+                    },
+                ],
             }),
         }
     }

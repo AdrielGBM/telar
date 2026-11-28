@@ -526,13 +526,22 @@ pub fn glyph(props: GlyphProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     mark(size, move || shape, |text| text.color)
 }
 
-/// What a control shows in place of its words: an icon named `set:name`, or one of the catalog's own marks, drawn as the theme maps it ([`MarkTokens`]). Converts from an [`IconName`] and from anything one is written as (`"lucide:search"`), and from a [`Mark`] (`Mark::Close`).
+/// What a control shows in place of its words: an icon named `set:name`, one of the catalog's own marks, drawn as the theme maps it ([`MarkTokens`]), or content of the caller's. Converts from an [`IconName`] and from anything one is written as (`"lucide:search"`), and from a [`Mark`] (`Mark::Close`); content is [`Picture::drawn`].
 #[derive(Clone)]
 pub enum Picture {
     /// An icon from a set: under the `icons` feature `telar-icons` draws it; without it, a Unicode glyph read from its name alone stands in.
     Icon(IconName),
     /// One of the catalog's marks, drawn as the marks are in every build, or as the icon the theme maps it to.
     Mark(Mark),
+    /// What the caller builds, centered in the square an icon stands in with no padding of its own, so its size says how far it stands from the control's edge: a disc of a color a swatch offers, a preview of a style.
+    Drawn(telar::Children),
+}
+
+impl Picture {
+    /// `content`, built where the picture stands, centered there.
+    pub fn drawn(content: telar::Children) -> Self {
+        Self::Drawn(content)
+    }
 }
 
 impl<T: Into<IconName>> From<T> for Picture {
@@ -562,7 +571,22 @@ pub(crate) fn picture(props: PictureProps) -> Result<Box<dyn LayoutItem>, Layout
     match icon {
         Picture::Icon(icon) => drawn(icon, size),
         Picture::Mark(shape) => mark(size, move || shape, |text| text.color),
+        Picture::Drawn(content) => centered(content),
     }
+}
+
+fn centered(content: telar::Children) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    use telar::{Accessible, JustifyContent};
+
+    let place = Container::new(
+        LayoutStyle::row()
+            .align_items(AlignItems::CENTER)
+            .justify_content(JustifyContent::CENTER)
+            .flex_shrink(0.0),
+        content.build()?,
+    )?
+    .a11y_hidden();
+    Ok(box_item(place))
 }
 
 #[cfg(feature = "icons")]

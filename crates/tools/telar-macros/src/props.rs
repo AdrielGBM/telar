@@ -611,8 +611,9 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
             }
         }
     });
+    // The struct's own parameters ride along too, since one named only by required props appears in no field until they are set.
     let excludes_field = {
-        let names = &group_params;
+        let names = named.iter().chain(&group_params);
         quote! { __excludes: ::core::marker::PhantomData<fn() -> (#(#names,)*)> }
     };
 

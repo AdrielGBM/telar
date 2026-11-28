@@ -41,9 +41,9 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
         .matrix(Matrix::Named("themes"))
         .tags(&["stateful"])
         .play(|canvas| {
-            canvas.click(by_role(Role::Radio).named("Success"))?;
-            canvas.expect_toggled(by_role(Role::Radio).named("Success"), true)?;
-            canvas.expect_toggled(by_role(Role::Radio).named("Primary"), false)?;
+            canvas.click(by_role(Role::Button).named("Success"))?;
+            canvas.expect_toggled(by_role(Role::Button).named("Success"), true)?;
+            canvas.expect_toggled(by_role(Role::Button).named("Primary"), false)?;
             canvas.expect_action("on_change", 1)
         }),
     ]

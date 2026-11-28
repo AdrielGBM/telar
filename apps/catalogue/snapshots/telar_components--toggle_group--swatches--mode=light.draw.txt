@@ -1,0 +1,109 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,312,273
+              text 0,1 176x14.28 "Accent color" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+            end
+          end
+          element group
+            element group
+              element group
+                element button
+                  element group
+                    element group
+                      rect 316,300 24x24 fill=#4261edff border=1 border-color=#7e8398ff radius=12
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                end
+              end
+            end
+            element group
+              element group
+                element button
+                  element group
+                    element group
+                      rect 352,300 24x24 fill=#1f6bc7ff border=1 border-color=#7e8398ff radius=12
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                end
+              end
+            end
+            element group
+              element group
+                element button
+                  element group
+                    element group
+                      rect 388,300 24x24 fill=#1a7a4dff border=1 border-color=#7e8398ff radius=12
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                end
+              end
+            end
+            element group
+              element group
+                element button
+                  rect 420,296 32x32 fill=#0000001e border=1.5 border-color=#00000000 radius=16
+                  element group
+                    element group
+                      rect 424,300 24x24 fill=#995c05ff border=1 border-color=#7e8398ff radius=12
+                    end
+                  end
+                end
+              end
+              element group
+              end
+            end
+            element group
+              element group
+                element button
+                  element group
+                    element group
+                      rect 460,300 24x24 fill=#cc3342ff border=1 border-color=#7e8398ff radius=12
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+matrix 1,0,0,1,420,332
+  element group
+    rect 0,0 75x22 fill=#171a2eff radius=11
+    element group
+      element group
+        matrix 1,0,0,1,8,4
+          text 0,0 47x14.28 "Warning" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+        end
+      end
+      element group
+      end
+    end
+    element group
+    end
+  end
+end

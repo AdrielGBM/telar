@@ -6,30 +6,30 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,288,155
+            matrix 1,0,0,1,288,151
               text 0,2 224x14.28 "Accent" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
             end
           end
           element group
             element group
-              rect 288,178 224x139 fill=#00ff86ff radius=10
+              rect 288,174 224x139 fill=#00ff86ff radius=10
               element slider
-                rect 288,178 224x139 fill=linear(288,178>512,178;#ffffffff@0;#ffffff00@1) radius=10
+                rect 288,174 224x139 fill=linear(288,174>512,174;#ffffffff@0;#ffffff00@1) radius=10
               end
               element slider
-                rect 288,178 224x139 fill=linear(288,178>288,317;#00000000@0;#000000ff@1) radius=10
+                rect 288,174 224x139 fill=linear(288,174>288,313;#00000000@0;#000000ff@1) radius=10
               end
               element group
                 matrix 1,0,0,1,169.33,64.28
-                  rect 288,178 16x16 fill=#197a4dff border=1.5 border-color=#ffffffff radius=8
+                  rect 288,174 16x16 fill=#197a4dff border=1.5 border-color=#ffffffff radius=8
                 end
               end
             end
             element group
               element group
                 element group
-                  clip 288,333 32x32 radius=10
-                    matrix 1,0,0,1,288,333
+                  clip 288,329 32x32 radius=10
+                    matrix 1,0,0,1,288,329
                       rect 0,0 32x32 fill=#ffffffff
                       rect 0,0 4x4 fill=#dbdeedff
                       rect 8,0 4x4 fill=#dbdeedff
@@ -67,18 +67,18 @@ element group
                   end
                 end
                 element group
-                  rect 288,333 32x32 fill=#1a7a4dff border=1 border-color=#dbdeedff radius=10
+                  rect 288,329 32x32 fill=#1a7a4dff border=1 border-color=#dbdeedff radius=10
                 end
               end
               element group
                 element slider
                   element group
                     element group
-                      rect 328,331 184x12 fill=linear(328,331>512,331;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#dbdeedff radius=6
+                      rect 328,327 184x12 fill=linear(328,327>512,327;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#dbdeedff radius=6
                     end
                     element group
                       matrix 1,0,0,1,70.74,-2
-                        rect 328,331 16x16 border=1.5 border-color=#171a2eff radius=8
+                        rect 328,327 16x16 border=1.5 border-color=#171a2eff radius=8
                       end
                     end
                   end
@@ -86,8 +86,8 @@ element group
                 element slider
                   element group
                     element group
-                      clip 328,355 184x12 radius=6
-                        matrix 1,0,0,1,328,355
+                      clip 328,351 184x12 radius=6
+                        matrix 1,0,0,1,328,351
                           rect 0,0 184x12 fill=#ffffffff
                           rect 0,0 4x4 fill=#dbdeedff
                           rect 8,0 4x4 fill=#dbdeedff
@@ -162,11 +162,11 @@ element group
                       end
                     end
                     element group
-                      rect 328,355 184x12 fill=linear(328,355>512,355;#1a7a4d00@0;#1a7a4dff@1) border=1 border-color=#dbdeedff radius=6
+                      rect 328,351 184x12 fill=linear(328,351>512,351;#1a7a4d00@0;#1a7a4dff@1) border=1 border-color=#dbdeedff radius=6
                     end
                     element group
                       matrix 1,0,0,1,168,-2
-                        rect 328,355 16x16 border=1.5 border-color=#ffffffff radius=8
+                        rect 328,351 16x16 border=1.5 border-color=#ffffffff radius=8
                       end
                     end
                   end
@@ -174,50 +174,125 @@ element group
               end
             end
             element group
-              rect 288,381 224x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+              rect 288,377 224x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
               element group
-                matrix 1,0,0,1,300,381
+                matrix 1,0,0,1,300,377
                   clip 0,0 200x32
                     text 0,8 200x16.8 "#1a7a4d" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
                   end
                 end
               end
             end
-            element radiogroup
-              element radio
+            element group
+              element group
                 element group
-                  rect 288,421 20x20 fill=#4261edff border=1 border-color=#7e8398ff radius=10
+                  element button
+                    element group
+                      element group
+                        rect 290,419 28x28 fill=#4261edff border=1 border-color=#7e8398ff radius=14
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                  end
                 end
               end
-              element radio
+              element group
                 element group
-                  rect 312,421 20x20 fill=#1f6bc7ff border=1 border-color=#7e8398ff radius=10
+                  element button
+                    element group
+                      element group
+                        rect 324,419 28x28 fill=#1f6bc7ff border=1 border-color=#7e8398ff radius=14
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                  end
                 end
               end
-              element radio
+              element group
                 element group
-                  rect 336,421 20x20 fill=#1a7a4dff border=1.5 border-color=#171a2eff radius=10
+                  element button
+                    rect 356,417 32x32 fill=#0000001e border=1.5 border-color=#00000000 radius=16
+                    element group
+                      element group
+                        rect 358,419 28x28 fill=#1a7a4dff border=1 border-color=#7e8398ff radius=14
+                      end
+                    end
+                  end
+                end
+                element group
                 end
               end
-              element radio
+              element group
                 element group
-                  rect 360,421 20x20 fill=#995c05ff border=1 border-color=#7e8398ff radius=10
+                  element button
+                    element group
+                      element group
+                        rect 392,419 28x28 fill=#995c05ff border=1 border-color=#7e8398ff radius=14
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                  end
                 end
               end
-              element radio
+              element group
                 element group
-                  rect 384,421 20x20 fill=#cc3342ff border=1 border-color=#7e8398ff radius=10
+                  element button
+                    element group
+                      element group
+                        rect 426,419 28x28 fill=#cc3342ff border=1 border-color=#7e8398ff radius=14
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                  end
                 end
               end
-              element radio
+              element group
                 element group
-                  rect 408,421 20x20 fill=#616680ff border=1 border-color=#7e8398ff radius=10
+                  element button
+                    element group
+                      element group
+                        rect 460,419 28x28 fill=#616680ff border=1 border-color=#7e8398ff radius=14
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                  end
                 end
               end
             end
           end
         end
       end
+    end
+  end
+end
+matrix 1,0,0,1,356,453
+  element group
+    rect 0,0 76x22 fill=#171a2eff radius=11
+    element group
+      element group
+        matrix 1,0,0,1,8,4
+          text 0,0 48x14.28 "Success" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+        end
+      end
+      element group
+      end
+    end
+    element group
     end
   end
 end

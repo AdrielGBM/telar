@@ -1,6 +1,6 @@
 //! [`RovingGroup`]: items that are one Tab stop between them and are walked with the arrows, each holding focus itself as the arrows reach it.
 //!
-//! A set of tabs, of radios or of swatches is one control made of several. Tab enters it once, on the item chosen, and leaves it on the next press; the arrows move focus from item to item and choose the one they reach. Unlike a toolbar, which keeps focus while a cursor walks items that never hold it, every item here is a control of its own that takes focus, so a reader follows the arrows the way it follows Tab. Only the item that is the group's stop right now is in the tab order, and the stop moves with focus: whichever item holds focus is it.
+//! A set of tabs or of radios is one control made of several. Tab enters it once, on the item chosen, and leaves it on the next press; the arrows move focus from item to item and choose the one they reach. Unlike a toolbar, which keeps focus while a cursor walks items that never hold it, every item here is a control of its own that takes focus, so a reader follows the arrows the way it follows Tab. Only the item that is the group's stop right now is in the tab order, and the stop moves with focus: whichever item holds focus is it.
 
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
@@ -18,7 +18,7 @@ pub enum RovingAxis {
     Horizontal,
     /// Up and Down: a column of options.
     Vertical,
-    /// Both pairs, Right and Down toward the last item and Left and Up toward the first, with Left and Right read along the writing direction: radios or swatches, however they wrap.
+    /// Both pairs, Right and Down toward the last item and Left and Up toward the first, with Left and Right read along the writing direction: radios, however they wrap.
     Both,
 }
 

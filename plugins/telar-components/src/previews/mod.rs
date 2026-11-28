@@ -41,8 +41,6 @@ mod sample;
 mod section;
 #[path = "../workbench/split_pane/split_pane.preview.rs"]
 mod split_pane;
-#[path = "../controls/swatches/swatches.preview.rs"]
-mod swatches;
 #[path = "../navigation/tabs/tabs.preview.rs"]
 mod tabs;
 #[path = "../overlays/toast/toast.preview.rs"]
@@ -72,7 +70,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
     entries.extend(switch::previews());
     entries.extend(radio_group::previews());
-    entries.extend(swatches::previews());
     entries.extend(handle::previews());
     entries.extend(image::previews());
     entries.extend(section::previews());

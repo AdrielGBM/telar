@@ -83,12 +83,27 @@ fn probes() -> Vec<Probe> {
             },
         },
         Probe {
-            name: "swatch the color of the surface",
+            name: "toggle group",
             build: || {
-                crate::swatches(
-                    crate::SwatchesProps::props()
-                        .colors(vec![use_theme_tokens().surface()])
-                        .names(vec!["Paper".into()])
+                crate::toggle_group(
+                    crate::ToggleGroupProps::props()
+                        .value(telar::signal(None::<i32>))
+                        .children(telar::Children::new(|| {
+                            Ok(vec![
+                                crate::toggle_item(
+                                    crate::ToggleItemProps::props()
+                                        .value(0)
+                                        .label("Left")
+                                        .build(),
+                                )?,
+                                crate::toggle_item(
+                                    crate::ToggleItemProps::props()
+                                        .value(1)
+                                        .label("Right")
+                                        .build(),
+                                )?,
+                            ])
+                        }))
                         .build(),
                 )
             },

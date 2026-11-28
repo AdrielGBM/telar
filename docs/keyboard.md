@@ -36,7 +36,7 @@ State adjusts it (`ui_core::focus::focusable_of`):
 - A widget whose keys depend on its own state declares them with `StyledContainer::consumes_keys(|| ...)`,
   re-read every render. The dropdown keeps only Down, Space and Enter while closed, and walks rows with
   Up/Down, Home and End while open. The toolbar keeps Enter for every item and Space only while its cursor
-  rests on an item whose role keeps it (`focus::keeps`), so on an item that is a link Space scrolls the page.
+  rests on an item whose role keeps it (`focus::keeps`), so on an item that is a link Space scrolls the page. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on.
 
 A control that answers a key it did not declare fights the host for that key on web-dom. That is the rule to
 remember when writing a custom control with `on_focused_key`. Telar keeps to it for the press: a control is
@@ -78,7 +78,7 @@ set it keeps. A box that cannot hold focus has `None`.
 
 ## Groups that are one Tab stop
 
-A set of tabs, a radio group and a row of swatches are each one control made of several, and Tab treats each
+A set of tabs and a radio group are each one control made of several, and Tab treats each
 as one: it lands on the chosen item, or on the first while none is chosen, and the next Tab leaves the set.
 Inside, the arrows move focus from item to item and choose the item they reach, wrapping at either end, and
 Home and End go to the first and the last:
@@ -86,7 +86,7 @@ Home and End go to the first and the last:
 | Group | Arrows |
 | --- | --- |
 | `tabs`, `tab_list` | Left, Right |
-| `radio_group`, `swatches` | all four: Right and Down toward the last item, Left and Up toward the first |
+| `radio_group` | all four: Right and Down toward the last item, Left and Up toward the first |
 
 Left and Right follow the surface's writing direction (`use_direction`), so in a right-to-left surface, where
 the first item is laid out on the right, Right moves toward the first item and Left toward the last.

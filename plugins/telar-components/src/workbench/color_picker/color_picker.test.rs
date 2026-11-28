@@ -300,17 +300,17 @@ fn a_typed_hex_is_applied_on_enter_and_rejected_when_it_does_not_parse() {
 fn a_swatch_picks_its_color_and_the_swatches_follow_the_value() {
     let mut mounted = Mounted::new(Color::rgb(0.2, 0.2, 0.2), true);
     assert_eq!(
-        mounted.node(Role::Radio, "Blue").unwrap().toggled,
+        mounted.node(Role::Button, "Blue").unwrap().toggled,
         Some(telar::Toggle::Off)
     );
-    let blue = mounted.rect(Role::Radio, "Blue");
+    let blue = mounted.rect(Role::Button, "Blue");
     mounted.click(blue.x + blue.width / 2.0, blue.y + blue.height / 2.0);
     assert!(close(mounted.value.get(), Color::rgb(0.0, 0.0, 1.0)));
 
     mounted.value.set(Color::rgb(1.0, 0.0, 0.0));
     mounted.settle();
     assert_eq!(
-        mounted.node(Role::Radio, "Red").unwrap().toggled,
+        mounted.node(Role::Button, "Red").unwrap().toggled,
         Some(telar::Toggle::On)
     );
 }
