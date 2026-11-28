@@ -1,5 +1,6 @@
 [logic]
-use crate::forms::field::context::FieldContext;
+use crate::forms::control_card::context::ControlCardContext;
+use crate::forms::field::context::{FieldContext, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
@@ -143,9 +144,15 @@ let invalid = {
     let field = field.clone();
     move || field.as_ref().is_some_and(FieldContext::invalid)
 };
+let card = use_membership::<ControlCardContext>();
 let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
+    let (field, card) = (field.clone(), card.clone());
+    move || {
+        said_together([
+            card.as_ref().and_then(ControlCardContext::description),
+            field.as_ref().and_then(FieldContext::description),
+        ])
+    }
 };
 let required = {
     let field = field.clone();
@@ -159,13 +166,22 @@ if let Some(frame) = &framed {
 if let Some(field) = field.as_ref().filter(|_| !props.label_hidden) {
     field.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
 }
+if let Some(card) = &card {
+    let (lit, disabled) = (lit.clone(), disabled.clone());
+    card.holds(lit, disabled, props.tone.clone());
+    if !props.label_hidden {
+        card.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
+    }
+}
+let held = card.as_ref().map_or_else(|| signal(None), ControlCardContext::focus);
+let carded = card.is_some();
 
 [view]
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
 row gap:(shared::gap_md(size)) min_height:(shared::control_height(size)) align:center font_size:(size.text_scale())em
         color:(if disabled() { shared::muted() } else { $text.ink })
         role:checkbox toggled:(state()) disabled:(disabled()) a11y_label:$props.label on_press:press
-        described:(described()) invalid:(invalid()) required:(required())
+        described:(described()) invalid:(invalid()) required:(required()) ringed_by_frame:(carded) focus_id:held
     row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
             fill:(box_fill(&look, $text.ink, lit(), disabled())) stroke:(box_frame(&look, $text.ink, lit(), disabled(), invalid()))
             color:(mark_ink(&look, $text.ink, lit(), disabled()))

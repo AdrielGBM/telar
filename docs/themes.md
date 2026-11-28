@@ -250,6 +250,7 @@ box radius:$tokens.radius() { … }
 | --- | --- |
 | `AccordionTokens` | `pad_x` → `control_pad_x`; `radius` → `radius_control` |
 | `ButtonTokens` | `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width_strong` |
+| `CardTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `border_width` → `border_width`. A `control_card` is drawn from them too, its frame at `border_width_strong` while its control is chosen |
 | `CheckboxTokens` | `size` → `icon_size`; `radius` → `radius_item`; `border_width` → `border_width_strong` |
 | `CodeViewTokens` | `radius` → `radius_surface`; `pad` → `gap_md` |
 | `ColorPickerTokens` | `width` → `measure(16)`; `radius` → `radius_control`; `ring` → `border_width_strong` |

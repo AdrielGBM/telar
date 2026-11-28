@@ -405,7 +405,7 @@ unlike the rows a cursor walks, and a reader moving to an item gives it focus wi
 | Set | Its box | Its items |
 | --- | --- | --- |
 | `tabs`, `tab_list` | `tablist`, named by `label` | `tab`, `selected` while chosen |
-| `radio_group` | `radiogroup`, named by `label` | `radio`, named by its item, `checked` while chosen |
+| `radio_group` | `radiogroup`, named by `label`, described by its `field` after "Required" while the field is required | each `radio`, named by its `label`, `checked` while chosen, described by the `control_card` it stands in |
 | `toggle_group` | `group`, named by `label` | each `toggle_item`, a `button` named by its `label`, `pressed` while pressed; walked by a cursor, as a toolbar's items are, so the arrows move it without pressing |
 
 The content a tab shows sits in a `tab_panel`, joined to its row by a `TabPanelLink` handed to both

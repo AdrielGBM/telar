@@ -1,0 +1,56 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,327,273
+              text 0,1 146.7x14.28 "Scale" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            end
+          end
+          element radiogroup
+            element radio
+              element group
+                rect 327,304 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
+                element group
+                end
+              end
+              element group
+                matrix 1,0,0,1,351,296
+                  text 0,8 15x16.8 "1×" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+            end
+            element radio
+              element group
+                rect 378,304 16x16 fill=#1c1f29ff border=1.5 border-color=#7394ffff radius=8
+                element group
+                  rect 382,308 8x8 fill=#7394ffff radius=4
+                end
+              end
+              element group
+                matrix 1,0,0,1,402,296
+                  text 0,8 17.81x16.8 "2×" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+            end
+            element radio
+              element group
+                rect 432,304 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
+                element group
+                end
+              end
+              element group
+                matrix 1,0,0,1,456,296
+                  text 0,8 18x16.8 "3×" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

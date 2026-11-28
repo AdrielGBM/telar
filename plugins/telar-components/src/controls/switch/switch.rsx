@@ -1,7 +1,8 @@
 [logic]
 use std::rc::Rc;
 
-use crate::forms::field::context::FieldContext;
+use crate::forms::control_card::context::ControlCardContext;
+use crate::forms::field::context::{FieldContext, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::framed::framed::concentric;
 use crate::shared;
@@ -215,9 +216,15 @@ let invalid: Rc<dyn Fn() -> bool> = {
     let field = field.clone();
     Rc::new(move || field.as_ref().is_some_and(FieldContext::invalid))
 };
+let card = use_membership::<ControlCardContext>();
 let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
+    let (field, card) = (field.clone(), card.clone());
+    move || {
+        said_together([
+            card.as_ref().and_then(ControlCardContext::description),
+            field.as_ref().and_then(FieldContext::description),
+        ])
+    }
 };
 let required = {
     let field = field.clone();
@@ -227,6 +234,18 @@ let unavailable = Rc::clone(&disabled);
 let unavailable = move || unavailable();
 let wrong = Rc::clone(&invalid);
 let wrong = move || wrong();
+if let Some(card) = &card {
+    let (on, off) = (selected.clone(), Rc::clone(&disabled));
+    card.holds(move || on.get(), move || off(), props.tone.clone());
+    if !props.label_hidden {
+        card.label_starts_at(move || {
+            let SwitchSize { knob, inset } = SwitchSize::control(size);
+            knob * 2.0 + inset * 2.0 + shared::gap_md(size)
+        });
+    }
+}
+let held = card.as_ref().map_or_else(|| signal(None), ControlCardContext::focus);
+let carded = card.is_some();
 if let Some(field) = field.as_ref().filter(|_| !props.label_hidden) {
     field.label_starts_at(move || {
         let SwitchSize { knob, inset } = SwitchSize::control(size);
@@ -261,7 +280,7 @@ let press = {
 row gap:(shared::gap_md(size)) min_height:(shared::control_height(size)) align:center font_size:(size.text_scale())em
         color:(if unavailable() { shared::muted() } else { $text.ink })
         role:switch toggled:(selected.get()) disabled:(unavailable()) a11y_label:$props.label on_press:press
-        described:(described()) invalid:(wrong()) required:(required())
+        described:(described()) invalid:(wrong()) required:(required()) ringed_by_frame:(carded) focus_id:held
     children track
     if !props.label_hidden
         // The mark and its row are built only while required, so any other switch draws its label alone.

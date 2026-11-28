@@ -46,8 +46,11 @@ fn probes() -> Vec<Probe> {
             build: || {
                 crate::radio_group(
                     crate::RadioGroupProps::props()
-                        .items(vec!["Large"])
-                        .selected(signal(None))
+                        .label("Size")
+                        .value(signal(None::<i32>))
+                        .children(telar::Children::one(|| {
+                            crate::radio(crate::RadioProps::props().value(0).label("Large").build())
+                        }))
                         .build(),
                 )
             },

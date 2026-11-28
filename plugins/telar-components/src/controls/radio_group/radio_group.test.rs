@@ -3,24 +3,52 @@ use std::rc::Rc;
 
 use telar::testing::{center, named, press, release};
 use telar::{
-    AccessNode, BorderRadius, ComponentList, ConsumedKeys, LayoutItem, NamedKey, Toggle, signal,
+    AccessNode, BorderRadius, Children, ComponentList, ConsumedKeys, ControlSize, LayoutItem,
+    NamedKey, Reactive, RectStyle, Role, RwSignal, Toggle, signal,
 };
 
-use super::*;
+use crate::{RadioGroupProps, RadioProps, RadioTokens, radio, radio_group};
 
 const SIZES: [&str; 3] = ["Small", "Medium", "Large"];
 
+/// A radio for each of the three sizes, standing for its place among them, the one at `disabled` unavailable.
+fn sizes(disabled: Option<usize>) -> Children {
+    Children::new(move || {
+        SIZES
+            .iter()
+            .enumerate()
+            .map(|(at, name)| {
+                radio(
+                    RadioProps::props()
+                        .value(at)
+                        .label(*name)
+                        .disabled(disabled == Some(at))
+                        .build(),
+                )
+            })
+            .collect()
+    })
+}
+
 /// The three sizes choosing into `selected` and reporting each choice to `seen`, laid out.
 fn group(selected: RwSignal<Option<usize>>, seen: &Rc<RefCell<Vec<usize>>>) -> ComponentList {
+    group_with(selected, seen, None)
+}
+
+fn group_with(
+    selected: RwSignal<Option<usize>>,
+    seen: &Rc<RefCell<Vec<usize>>>,
+    disabled: Option<usize>,
+) -> ComponentList {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     let sink = seen.clone();
     let item = radio_group(
         RadioGroupProps::props()
-            .items(SIZES.to_vec())
             .label("Size")
-            .selected(selected)
+            .value(selected)
             .on_select(move |at| sink.borrow_mut().push(at))
+            .children(sizes(disabled))
             .build(),
     )
     .unwrap();
@@ -40,6 +68,13 @@ fn radio_named<'a>(nodes: &'a [AccessNode], name: &str) -> &'a AccessNode {
         .unwrap_or_else(|| panic!("a radio named {name}: {nodes:?}"))
 }
 
+fn the_group(nodes: &[AccessNode]) -> &AccessNode {
+    nodes
+        .iter()
+        .find(|node| node.role == Role::RadioGroup)
+        .unwrap_or_else(|| panic!("a radio group: {nodes:?}"))
+}
+
 /// The name of the radio holding focus.
 fn focused(tree: &ComponentList) -> Option<String> {
     read(tree)
@@ -50,6 +85,12 @@ fn focused(tree: &ComponentList) -> Option<String> {
 
 fn key(tree: &mut ComponentList, key: NamedKey) {
     tree.on_event(&named(key));
+}
+
+fn tap(tree: &mut ComponentList, name: &str) {
+    let (x, y) = center(radio_named(&read(tree), name).rect);
+    tree.on_event(&press(x, y));
+    tree.on_event(&release(x, y));
 }
 
 #[test]
@@ -72,11 +113,19 @@ fn a_tap_chooses_the_radio_and_reports_it() {
     let selected = signal(None);
     let seen = Rc::default();
     let mut tree = group(selected, &seen);
-    let (x, y) = center(radio_named(&read(&tree), "Large").rect);
-    tree.on_event(&press(x, y));
-    tree.on_event(&release(x, y));
+    tap(&mut tree, "Large");
     assert_eq!(selected.get(), Some(2));
     assert_eq!(*seen.borrow(), vec![2]);
+}
+
+#[test]
+fn a_tap_on_the_chosen_radio_keeps_it_chosen_and_reports_nothing() {
+    let selected = signal(Some(2));
+    let seen = Rc::default();
+    let mut tree = group(selected, &seen);
+    tap(&mut tree, "Large");
+    assert_eq!(selected.get(), Some(2));
+    assert!(seen.borrow().is_empty());
 }
 
 #[test]
@@ -126,6 +175,20 @@ fn the_arrows_check_and_focus_the_next_radio() {
     telar::focus::clear();
 }
 
+#[test]
+fn the_arrows_pass_over_a_disabled_radio() {
+    let selected = signal(Some(0));
+    let mut tree = group_with(selected, &Rc::default(), Some(1));
+    telar::focus::focus_next();
+    key(&mut tree, NamedKey::ArrowDown);
+    assert_eq!(
+        (selected.get(), focused(&tree).as_deref()),
+        (Some(2), Some("Large"))
+    );
+    assert!(!radio_named(&read(&tree), "Medium").enabled);
+    telar::focus::clear();
+}
+
 /// In a right-to-left surface the arrow pointing the way the text runs, Left, moves on to the next radio.
 #[test]
 fn left_moves_on_in_a_right_to_left_surface() {
@@ -147,6 +210,101 @@ fn every_radio_keeps_both_arrows_the_edges_and_its_activation_keys() {
         keys,
         vec![ConsumedKeys::ARROWS | ConsumedKeys::EDGES | ConsumedKeys::ACTIVATION; 3],
     );
+}
+
+/// A radio outside any group keeps its own state: chosen once pressed, and still chosen when pressed again.
+#[test]
+fn a_radio_standing_alone_is_chosen_once_pressed() {
+    crate::test_support::fresh_layout_runtime();
+    let item = radio(RadioProps::props().value(()).label("Remember me").build()).unwrap();
+    telar::testing::lay_out(item.layout_node(), 300.0, 100.0);
+    let mut tree = ComponentList::new(item);
+    assert_eq!(
+        radio_named(&read(&tree), "Remember me").toggled,
+        Some(Toggle::Off)
+    );
+    tap(&mut tree, "Remember me");
+    tap(&mut tree, "Remember me");
+    assert_eq!(
+        radio_named(&read(&tree), "Remember me").toggled,
+        Some(Toggle::On)
+    );
+}
+
+fn in_field(field_props: crate::FieldProps, selected: RwSignal<Option<usize>>) -> ComponentList {
+    crate::test_support::fresh_layout_runtime();
+    let control = Children::one(move || {
+        radio_group(
+            RadioGroupProps::props()
+                .label("Size")
+                .value(selected)
+                .children(sizes(None))
+                .build(),
+        )
+    });
+    let item = crate::field(crate::FieldProps {
+        children: control,
+        ..field_props
+    })
+    .unwrap();
+    telar::testing::lay_out(item.layout_node(), 400.0, 300.0);
+    ComponentList::new(item)
+}
+
+/// Inside a field, the group is described by its description and error after saying it is required, announced invalid, and each radio not chosen is ringed in the danger tone.
+#[test]
+fn a_group_in_a_field_is_described_invalid_required_and_ringed_in_danger() {
+    let mut props = crate::FieldProps::props()
+        .description("Pick the size to print")
+        .required(true)
+        .build();
+    props.error = Reactive::Const(vec![String::from("Choose a size")]);
+    let tree = in_field(props, signal(None));
+    let nodes = read(&tree);
+    let heard = the_group(&nodes);
+    assert!(heard.invalid);
+    let description = heard.description.clone().unwrap_or_default();
+    assert!(description.starts_with("Required"), "{description}");
+    assert!(
+        description.contains("Pick the size to print"),
+        "{description}"
+    );
+    assert!(description.contains("Choose a size"), "{description}");
+    let danger = tree
+        .commands()
+        .iter()
+        .filter(|command| {
+            matches!(command, telar::DrawCommand::Rect { style, .. }
+                if style.border.is_some_and(|border| border.paint.solid_color() == crate::shared::error_ink()))
+        })
+        .count();
+    assert_eq!(danger, 3, "every ring is drawn in the danger tone");
+}
+
+#[test]
+fn a_group_in_a_disabled_field_group_disables_every_radio() {
+    crate::test_support::fresh_layout_runtime();
+    let control = Children::one(move || {
+        radio_group(
+            RadioGroupProps::<usize>::props()
+                .label("Size")
+                .children(sizes(None))
+                .build(),
+        )
+    });
+    let item = crate::field_group(
+        crate::FieldGroupProps::props()
+            .label("Print")
+            .disabled(true)
+            .children(control)
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(item.layout_node(), 400.0, 300.0);
+    let tree = ComponentList::new(item);
+    for name in SIZES {
+        assert!(!radio_named(&read(&tree), name).enabled, "{name}");
+    }
 }
 
 #[derive(Clone, Default)]
@@ -182,17 +340,24 @@ fn ring_and_dot(item: Box<dyn LayoutItem>) -> Vec<(telar::Rect, RectStyle)> {
 
 /// One radio, chosen, at `size`.
 fn chosen(size: ControlSize, style: Option<telar::SurfaceAmendment>) -> Box<dyn LayoutItem> {
-    let mut props = RadioGroupProps::props()
-        .items(vec!["Small"])
-        .selected(signal(Some(0usize)))
-        .size(size)
-        .build();
-    props.style = style;
-    radio_group(props).unwrap()
+    let ring = Children::one(move || {
+        let mut props = RadioProps::props().value(0usize).label("Small").build();
+        props.style = style.clone();
+        radio(props)
+    });
+    radio_group(
+        RadioGroupProps::props()
+            .label("Size")
+            .value(signal(Some(0usize)))
+            .size(size)
+            .children(ring)
+            .build(),
+    )
+    .unwrap()
 }
 
 #[test]
-fn the_ring_and_its_dot_are_pills_framed_at_the_strong_width() {
+fn the_ring_and_its_dot_are_round_and_framed_at_the_strong_width() {
     crate::test_support::fresh_layout_runtime();
     telar::set_theme(Plain::default());
     let [(ring, ring_style), (dot, dot_style)] =
@@ -200,13 +365,13 @@ fn the_ring_and_its_dot_are_pills_framed_at_the_strong_width() {
     else {
         panic!("a chosen radio paints its ring and its dot");
     };
-    let side = crate::metrics::icon_size(telar::ControlSize::Regular);
+    let side = crate::metrics::icon_size(ControlSize::Regular);
     assert_eq!((ring.width, ring.height), (side, side));
     assert_eq!(ring_style.radius, BorderRadius::all(side / 2.0));
     assert_eq!(ring_style.border.map(|b| b.widths[0]), Some(2.5));
     assert_eq!(
         dot.width,
-        side - crate::metrics::gap_sm(telar::ControlSize::Regular) * 2.0
+        side - crate::metrics::gap_sm(ControlSize::Regular) * 2.0
     );
     assert_eq!(dot_style.radius, BorderRadius::all(dot.width / 2.0));
 }

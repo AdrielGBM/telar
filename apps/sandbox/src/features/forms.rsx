@@ -3,10 +3,9 @@ use crate::shared::components::card::{CardProps, card};
 use crate::shared::components::code_line::{CodeLineProps, code_line};
 use crate::shared::components::doc_header::{DocHeaderProps, doc_header};
 use crate::shared::components::example::{ExampleProps, example};
-// A bound bool for the checkbox, another for the switch, and an optional index for the radio group's selection.
 let agree = signal(false);
 let notify = signal(true);
-let choice = signal(Some(0usize));
+let choice = signal(Some("small"));
 
 [view]
 col gap:20
@@ -21,8 +20,11 @@ col gap:20
             switch selected:notify label:"Email notifications"
             text "notify · {$notify}" font_size:14 color:$theme.muted
         code_line code:"switch selected:notify label:'Email notifications'"
-    example title:"radio_group — one signal holding the chosen index, or none"
+    example title:"radio_group — one signal holding the chosen value, or none"
         card gap:10
-            radio_group selected:choice items:vec!["Small","Medium","Large"] label:"Size"
-            text "choice · {$choice.map_or(String::new(), |i| i.to_string())}" font_size:14 color:$theme.muted
-        code_line code:"radio_group selected:choice items:vec!['Small','Medium','Large'] label:'Size'"
+            radio_group value:choice label:"Size"
+                radio value:"small" label:"Small"
+                radio value:"medium" label:"Medium"
+                radio value:"large" label:"Large"
+            text "choice · {$choice.unwrap_or_default()}" font_size:14 color:$theme.muted
+        code_line code:"radio_group value:choice label:'Size' with a radio value:'small' label:'Small' for each choice"

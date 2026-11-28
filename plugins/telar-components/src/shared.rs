@@ -17,7 +17,7 @@ pub(crate) mod type_ahead;
 use telar::{
     AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, Color, Container, Handler, IconName,
     KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
-    RectStyle, StyledContainer, Text, TextStyle, box_item, children, focus::Role, use_theme_tokens,
+    StyledContainer, TextStyle, box_item, focus::Role, use_theme_tokens,
 };
 
 pub use marks::{Mark, MarkTokens, mark};
@@ -404,42 +404,6 @@ pub(crate) fn error_ink() -> Color {
     readable_on(use_theme_tokens().error(), surface())
 }
 
-/// A control height of `size` tall whatever the box drawn in it, so a radio or a switch stands level with a button or a field of its size beside it.
-fn labeled_row(size: ControlSize) -> LayoutStyle {
-    LayoutStyle::row()
-        .gap(gap_md(size))
-        .min_height(control_height(size))
-        .align_items(AlignItems::CENTER)
-}
-
-/// A control (radio ring / toggle pill) plus an optional label at `size`, laid out as one row that is itself the tap target: a tap runs `on_press`. Shared by radio and toggle; `checkbox` lays out the same row in its markup.
-pub(crate) fn labeled_control(
-    size: ControlSize,
-    control: Box<dyn LayoutItem>,
-    label: Reactive<String>,
-    role: Role,
-    toggled: impl Fn() -> bool + 'static,
-    on_press: impl Fn() + 'static,
-) -> Result<StyledContainer, LayoutError> {
-    let mut children: Vec<Box<dyn LayoutItem>> = children![control];
-    if !label.get().is_empty() {
-        let text = Text::declaring(
-            move || label.get(),
-            LayoutStyle::new(),
-            move |t| control_text(size, t, 1.0),
-        )?;
-        children.push(box_item(text));
-    }
-    // The whole row is the control, label included: clicking the word beside a radio selects it, and the ring goes round both.
-    Ok(
-        StyledContainer::new(labeled_row(size), |_r| RectStyle::default(), children)?
-            .styled_by(move || labeled_row(size))
-            .control(role)
-            .toggled(toggled)
-            .on_press(on_press),
-    )
-}
-
 /// Makes `backdrop`, the see-through sheet under a menu's or a select's list, close it on the stroke rather than the tap: a drag with no threshold reports from the press itself, so this fires the moment either button goes down, which also covers the hand that presses away and keeps moving. Waiting for a release a drag never delivers is how a list ends up standing over a window nobody asked it to be on.
 pub(crate) fn closed_by_stroke(backdrop: StyledContainer, close: Handler) -> StyledContainer {
     backdrop
@@ -543,7 +507,7 @@ fn drawn(icon: IconName, size: ControlSize) -> Result<Box<dyn LayoutItem>, Layou
 
 #[cfg(not(feature = "icons"))]
 fn drawn(icon: IconName, size: ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    use telar::{Accessible, JustifyContent, TextWrap};
+    use telar::{Accessible, JustifyContent, Text, TextWrap, children};
 
     let side = icon_size(size);
     let glyph = Text::declaring(

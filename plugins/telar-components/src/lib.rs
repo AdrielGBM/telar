@@ -27,6 +27,9 @@ telar::library_previews!();
 #[path = "controls/button/button.test.rs"]
 mod button_test;
 #[cfg(test)]
+#[path = "layout/card/card.test.rs"]
+mod card_test;
+#[cfg(test)]
 #[path = "controls/checkbox/checkbox.test.rs"]
 mod checkbox_test;
 #[cfg(test)]
@@ -35,6 +38,9 @@ mod consistency_test;
 #[cfg(test)]
 #[path = "control_boundary.test.rs"]
 mod control_boundary_test;
+#[cfg(test)]
+#[path = "forms/control_card/control_card.test.rs"]
+mod control_card_test;
 #[cfg(test)]
 #[path = "forms/field_group/field_group.test.rs"]
 mod field_group_test;
@@ -63,6 +69,9 @@ mod popover_test;
 #[cfg(test)]
 #[path = "feedback/progress/progress.test.rs"]
 mod progress_test;
+#[cfg(test)]
+#[path = "controls/radio_group/radio_group.test.rs"]
+mod radio_group_test;
 #[cfg(test)]
 #[path = "controls/select/select.test.rs"]
 mod select_test;
@@ -113,7 +122,8 @@ pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};
 pub use controls::number_input::number_input::{
     Format, NumberButtons, NumberInputProps, NumberInputTokens, Parse, number_input,
 };
-pub use controls::radio_group::radio_group::{RadioGroupProps, RadioTokens, radio_group};
+pub use controls::radio_group::radio::{RadioProps, RadioTokens, radio};
+pub use controls::radio_group::radio_group::{RadioGroupProps, radio_group};
 pub use controls::select::select::{SelectOption, SelectProps, SelectTokens, select};
 pub use controls::slider::slider::{SliderMark, SliderProps, SliderTokens, SliderValue, slider};
 pub use controls::switch::switch::{SwitchProps, SwitchTokens, switch};
@@ -132,11 +142,14 @@ pub use display::tag::tag::{TagProps, TagTokens, tag};
 pub use feedback::progress::progress::{ProgressProps, ProgressTokens, progress};
 pub use feedback::spinner::spinner::{SpinnerProps, spinner};
 pub use forms::captioned::captioned::{CaptionedProps, LabelPlacement, captioned};
+pub use forms::control_card::context::ControlCardContext;
+pub use forms::control_card::control_card::{ControlCardProps, control_card};
 pub use forms::field::context::FieldContext;
 pub use forms::field::field::{FieldProps, field};
 pub use forms::field_group::context::FieldGroupContext;
 pub use forms::field_group::field_group::{FieldGroupProps, field_group};
 pub use layout::accordion::accordion::{AccordionProps, AccordionTokens, accordion};
+pub use layout::card::card::{CardProps, CardTokens, card};
 pub use layout::control_part::control_part::ControlPartContext;
 pub use layout::framed::framed::FramedContext;
 pub use layout::heading::heading::{HeadingProps, heading};

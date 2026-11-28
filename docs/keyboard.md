@@ -86,7 +86,7 @@ Home and End go to the first and the last:
 | Group | Arrows |
 | --- | --- |
 | `tabs`, `tab_list` | Left, Right |
-| `radio_group` | all four: Right and Down toward the last item, Left and Up toward the first |
+| `radio_group` | all four: Right and Down toward the last item, Left and Up toward the first, passing over a disabled radio |
 
 Left and Right follow the surface's writing direction (`use_direction`), so in a right-to-left surface, where
 the first item is laid out on the right, Right moves toward the first item and Left toward the last.
@@ -187,7 +187,7 @@ Every element that can hold focus shows it, on every target:
 
 A box that frames a control without being one, such as a field's border around the line it types into,
 draws the ring for it with `StyledContainer::frames_focus_of`, `frames_focus_of:` in `.rsx`, which reads the control
-as the box is drawn. `input_frame` does, and so `text_input` and `number_input`. A control that draws a ring of its own, such as a box made a control, says it is ringed by its frame with `StyledContainer::ringed_by_frame`, so its focus shows once; an `input` draws none. It also passes a tap on itself that no control inside it handles to that control, with `StyledContainer::presses`, `presses:` in `.rsx`, as a label passes one to the control it names: a tap on the frame's padding or on a glyph at its edge activates the control, or focuses it when activating does nothing, as for a field. `select` sets its combobox in an `input_frame`, so a tap anywhere on its frame opens the list. A bare `input` in `.rsx` is the
+as the box is drawn. `input_frame` does, and so `text_input` and `number_input`. A control that draws a ring of its own, such as a box made a control, says it is ringed by its frame while it is with `StyledContainer::ringed_by_frame`, `ringed_by_frame:` in `.rsx`, so its focus shows once: a radio, checkbox or switch does inside a `control_card`, which rings it and passes it every press on the card; an `input` draws none. It also passes a tap on itself that no control inside it handles to that control, with `StyledContainer::presses`, `presses:` in `.rsx`, as a label passes one to the control it names: a tap on the frame's padding or on a glyph at its edge activates the control, or focuses it when activating does nothing, as for a field. `select` sets its combobox in an `input_frame`, so a tap anywhere on its frame opens the list. A bare `input` in `.rsx` is the
 unstyled kernel primitive and shows only its caret, so the box around it should frame it.
 
 ## Shortcuts

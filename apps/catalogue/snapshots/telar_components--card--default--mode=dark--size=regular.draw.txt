@@ -1,0 +1,31 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          rect 240,237 320x126 border=1 border-color=#3d4252ff radius=12
+          element group
+            matrix 1,0,0,1,252,249
+              text 0,0 296x21 "Card" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,252,278
+              text 0,0 296x33.6 "Version history keeps every save for 30 days." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+          element button
+            rect 252,320 296x32 fill=#86a5ffff border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,358,320
+                text 0,8 84.91x16.8 "Open history" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

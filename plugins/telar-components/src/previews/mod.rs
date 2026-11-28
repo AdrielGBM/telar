@@ -24,8 +24,6 @@ mod marks;
 mod menu;
 #[path = "../overlays/modal/modal.preview.rs"]
 mod modal;
-#[path = "../controls/radio_group/radio_group.preview.rs"]
-mod radio_group;
 #[path = "../layout/reorder_zones/reorder_zones.preview.rs"]
 mod reorder_zones;
 #[path = "../layout/reorderable/reorderable.preview.rs"]
@@ -62,7 +60,6 @@ use telar::preview::PreviewEntry;
 
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
-    entries.extend(radio_group::previews());
     entries.extend(image::previews());
     entries.extend(section::previews());
     entries.extend(list::previews());

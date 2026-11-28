@@ -1,0 +1,58 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,378,253
+              text 0,1 44.2x12.5 "Format" size=10.41 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            end
+          end
+          element radiogroup
+            element radio
+              element group
+                rect 378,278 12x12 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=6
+                element group
+                end
+              end
+              element group
+                matrix 1,0,0,1,396,272
+                  text 0,5 26.2x14.7 "PNG" size=12.25 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+            end
+            element radio
+              element group
+                rect 378,304 12x12 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=6
+                element group
+                end
+              end
+              element group
+                matrix 1,0,0,1,396,298
+                  text 0,5 25.05x14.7 "SVG" size=12.25 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+            end
+            element radio
+              rect 378,323 44x24 border=2 border-color=#ebedf5ff
+              rect 380,325 40x20 border=1 border-color=#1c1f29ff
+              element group
+                rect 378,329 12x12 fill=#1c1f29ff border=1.5 border-color=#7394ffff radius=6
+                element group
+                  rect 381,332 6x6 fill=#7394ffff radius=3
+                end
+              end
+              element group
+                matrix 1,0,0,1,396,323
+                  text 0,5 24x14.7 "PDF" size=12.25 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

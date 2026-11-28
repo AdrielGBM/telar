@@ -19,10 +19,9 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    // A bound bool for the checkbox, another for the switch, and an optional index for the radio group's selection.
     let agree = signal(false);
     let notify = signal(true);
-    let choice = signal(Some(0usize));
+    let choice = signal(Some("small"));
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Form controls").desc("checkbox, switch, and radio_group are components (from the components feature, not base tags). Each binds a signal two-way: the widget renders from it and a tap or a key writes it back. A radio group is one Tab stop; the arrows move between its options and choose them.").build())?;
@@ -118,11 +117,25 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 let theme = theme.clone();
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_11 = radio_group(RadioGroupProps::props().__forward_selected(::core::clone::Clone::clone(&choice)).__follow_items(move || vec!["Small","Medium","Large"]).label("Size").build())?;
+                                let __node_11 = {
+                                    let __recipe_children = Children::new(
+                                        move || {
+                                            let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                            let __node_12 = radio(RadioProps::props().value("small").label("Small").build())?;
+                                            __children.push(box_item(__node_12));
+                                            let __node_13 = radio(RadioProps::props().value("medium").label("Medium").build())?;
+                                            __children.push(box_item(__node_13));
+                                            let __node_14 = radio(RadioProps::props().value("large").label("Large").build())?;
+                                            __children.push(box_item(__node_14));
+                                            Ok(__children)
+                                        }
+                                    );
+                                    radio_group(RadioGroupProps::props().__forward_value(::core::clone::Clone::clone(&choice)).label("Size").children(__recipe_children).build())?
+                                };
                                 __children.push(box_item(__node_11));
                                 let __text_2 = {
                                     Text::declaring(
-                                        { let choice = choice.clone(); move || format!("choice · {}", choice.get().map_or(String::new(), |i| i.to_string())) },
+                                        { let choice = choice.clone(); move || format!("choice · {}", choice.get().unwrap_or_default()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
@@ -135,13 +148,13 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
                     };
                     __children.push(box_item(__node_10));
-                    let __node_12 = code_line(CodeLineProps::props().code("radio_group selected:choice items:vec!['Small','Medium','Large'] label:'Size'").build())?;
-                    __children.push(box_item(__node_12));
+                    let __node_15 = code_line(CodeLineProps::props().code("radio_group value:choice label:'Size' with a radio value:'small' label:'Small' for each choice").build())?;
+                    __children.push(box_item(__node_15));
                     Ok(__children)
                 }
                 }
             );
-            example(ExampleProps::props().title("radio_group — one signal holding the chosen index, or none").children(__recipe_children).build())?
+            example(ExampleProps::props().title("radio_group — one signal holding the chosen value, or none").children(__recipe_children).build())?
         };
         Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_5, __node_9])?
     };

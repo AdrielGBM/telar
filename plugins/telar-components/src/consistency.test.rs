@@ -296,9 +296,12 @@ fn selections() -> Vec<Selection> {
             name: "radio",
             build: |size| {
                 crate::radio_group(
-                    crate::RadioGroupProps::props()
-                        .items(vec!["Small"])
+                    crate::RadioGroupProps::<i32>::props()
+                        .label("Size")
                         .size(size)
+                        .children(telar::Children::one(|| {
+                            crate::radio(crate::RadioProps::props().value(0).label("Small").build())
+                        }))
                         .build(),
                 )
             },
@@ -854,12 +857,21 @@ fn pointed() -> Vec<Pointed> {
             open: nothing_to_open,
         },
         Pointed {
-            name: "radio with no label",
+            name: "radio with its label hidden",
             build: |size| {
                 crate::radio_group(
-                    crate::RadioGroupProps::props()
-                        .items(vec![""])
+                    crate::RadioGroupProps::<i32>::props()
+                        .label("Size")
                         .size(size)
+                        .children(telar::Children::one(|| {
+                            crate::radio(
+                                crate::RadioProps::props()
+                                    .value(0)
+                                    .label("Small")
+                                    .label_hidden(true)
+                                    .build(),
+                            )
+                        }))
                         .build(),
                 )
             },

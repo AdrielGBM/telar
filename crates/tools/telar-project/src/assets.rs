@@ -167,6 +167,10 @@ impl AssetKind {
                         tag: "toggle_item",
                         prop: "icon",
                     },
+                    IdProp {
+                        tag: "control_card",
+                        prop: "icon",
+                    },
                 ],
             }),
         }
