@@ -266,6 +266,7 @@ box radius:$tokens.radius() { … }
 | `MenuTriggerTokens` | the button a `menu` drops from: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(13)` |
 | `ModalTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `min_width` → `measure(24)`; `max_width` → `measure(32)` |
 | `NumberInputTokens` | `width` (where what holds it leaves the room) → `measure(12)`; its frame is a `text_input`'s |
+| `PopoverTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `offset` (from its trigger) → `popup_offset` |
 | `ProgressTokens` | `radius` → a pill; `width` (where what holds it leaves the room) → `measure(16)`; `height` → `gap_md` |
 | `RadioTokens` | `size` → `icon_size`; `border_width` → `border_width_strong` |
 | `ResizableTokens` | a `resizable`'s and a `resize_handle`'s handles, a `data_table`'s column splitters among them: `thickness` → `spacing`; `grip` (the corner at rest) → `border`; `active` (under the pointer or dragged) → the accent |
