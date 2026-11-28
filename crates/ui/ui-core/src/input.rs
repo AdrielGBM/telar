@@ -209,6 +209,12 @@ impl Input {
         self
     }
 
+    /// Draws the caret and the selection in what `color` reads, re-read as it changes, rather than in the text's own color: a field marked in its tone.
+    pub fn accent(mut self, color: impl Fn() -> renderer_core::Color + 'static) -> Self {
+        self.editor.accent = Some(Box::new(color));
+        self
+    }
+
     /// Declares the box whose words a reader hears after the field's own description, and how to read which box that is now: a note drawn beside the field's label. See [`focus::set_described_by`].
     pub fn described_by(self, read: impl Fn() -> Option<NodeId> + 'static) -> Self {
         focus::set_described_by(self.editor.id, read);

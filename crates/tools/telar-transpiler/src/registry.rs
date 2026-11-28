@@ -1060,6 +1060,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::free("described_by").doc(
                     "The box whose words a reader hears after the field's own description, wherever it is drawn, re-read when what it reads changes: a note beside the field's label, by the `node_id:` of the box that holds it. An expression yielding an `Option<NodeId>`.",
                 ),
+                AttrSpec::free("accent").doc(
+                    "The color the caret and the selection are drawn in, re-read when what it reads changes, rather than the text's own: a field marked in its tone. An expression yielding a `Color`.",
+                ),
                 AttrSpec::free("role").doc(
                     "`spinbutton` makes the field a number typed as text, which a reader steps and sets whole: say its reading with `valued:`, how a step moves it with `stepped:` and how it takes a value with `assigned:`. A field takes no other role.",
                 ),

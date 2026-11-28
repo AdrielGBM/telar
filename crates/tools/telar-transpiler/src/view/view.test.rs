@@ -2737,8 +2737,8 @@ fn an_if_let_over_a_reading_binds_what_it_matched() {
 }
 
 #[test]
-fn input_takes_its_lines_hooks_and_what_a_reader_hears() {
-    let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text lines:(Lines::Several { wrap: TextWrap::Wrap, tab_key: TabKey::Indents }) on_key:(|_key, _modifiers| false) on_paste:hook described:($hint) invalid:($wrong) required controls:(list.get()) active_descendant:(row.get()) described_by:(note.get()) on_submit:submit\n";
+fn input_takes_its_lines_hooks_accent_and_what_a_reader_hears() {
+    let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text lines:(Lines::Several { wrap: TextWrap::Wrap, tab_key: TabKey::Indents }) on_key:(|_key, _modifiers| false) on_paste:hook described:($hint) invalid:($wrong) required controls:(list.get()) active_descendant:(row.get()) described_by:(note.get()) accent:(tint()) on_submit:submit\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
@@ -2753,6 +2753,7 @@ fn input_takes_its_lines_hooks_and_what_a_reader_hears() {
         ".controls(",
         ".active_descendant(",
         ".described_by(move || note.get())",
+        ".accent(move || tint())",
     ] {
         assert!(code.contains(call), "{call}:\n{code}");
     }

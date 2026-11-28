@@ -100,6 +100,7 @@ impl ViewGen<'_> {
                     | "active_descendant"
                     | "controls"
                     | "described_by"
+                    | "accent"
                     | "track_text"
                     | "role"
                     | "valued"
@@ -175,6 +176,12 @@ impl ViewGen<'_> {
                 el,
                 "described_by",
                 "the box to read: an expression yielding an `Option<NodeId>`",
+                &mut errors,
+            ),
+            self.reading_call(
+                el,
+                "accent",
+                "the color to read: an expression yielding a `Color`",
                 &mut errors,
             ),
         ]

@@ -261,6 +261,8 @@ pub(crate) struct Editor {
     pub(crate) on_paste: Option<Box<PasteHandler>>,
     pub(crate) tab_key: TabKey,
     pub(crate) underlines: Option<Box<dyn Fn() -> Vec<Underline>>>,
+    /// The color the caret and the selection are drawn in, the text's own while unset.
+    pub(crate) accent: Option<Box<dyn Fn() -> Color>>,
     pub(crate) on_scrub: Option<Box<ScrubHandler>>,
     /// The cursor the field asks for while the pointer is over it: the text cursor, or the one that says it scrubs.
     pub(crate) cursor: crate::cursor::CursorClaim,
@@ -414,6 +416,7 @@ impl Editor {
                 Lines::Several { tab_key, .. } => tab_key,
             },
             underlines: None,
+            accent: None,
             on_scrub: None,
             cursor: crate::cursor::CursorClaim::new(platform_core::Cursor::Text),
             hovered: false,
@@ -1040,6 +1043,10 @@ impl Editor {
         let style = (self.style)();
         let paint = style.color;
         let focused = focus::is_focused(self.id);
+        let marks = self
+            .accent
+            .as_ref()
+            .map_or(paint, |accent| renderer_core::Paint::Solid(accent()));
         let caret = self.caret_at(&text);
         let composed = focused
             .then(|| self.composition.get())
@@ -1097,7 +1104,7 @@ impl Editor {
             None => self.selection(&text),
         }
         .map(|(from, to)| {
-            let fill = RectStyle::default().with_fill(paint.faded(0.25));
+            let fill = RectStyle::default().with_fill(marks.faded(0.25));
             let bands = placed
                 .bands(from..to, true)
                 .into_iter()
@@ -1125,7 +1132,7 @@ impl Editor {
             .as_ref()
             .is_none_or(|c| c.caret.is_some())
             .then(|| {
-                let lit = paint.faded(self.blink.opacity());
+                let lit = marks.faded(self.blink.opacity());
                 RenderNode::rect(caret_rect, RectStyle::default().with_fill(lit))
             });
         let layers = highlight
