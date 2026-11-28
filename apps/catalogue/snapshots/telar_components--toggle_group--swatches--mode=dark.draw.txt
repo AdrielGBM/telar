@@ -6,8 +6,8 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,312,273
-              text 0,1 176x14.28 "Accent color" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            matrix 1,0,0,1,280,273
+              text 0,1 240x14.28 "Accent color" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
             end
           end
           element group
@@ -16,7 +16,7 @@ element group
                 element button
                   element group
                     element group
-                      rect 316,300 24x24 fill=#7394ffff border=1 border-color=#63697aff radius=12
+                      rect 290,300 24x24 fill=#7394ffff border=1 border-color=#63697aff radius=12
                     end
                   end
                 end
@@ -31,7 +31,7 @@ element group
                 element button
                   element group
                     element group
-                      rect 352,300 24x24 fill=#6badfaff border=1 border-color=#63697aff radius=12
+                      rect 339,300 24x24 fill=#6badfaff border=1 border-color=#63697aff radius=12
                     end
                   end
                 end
@@ -59,10 +59,10 @@ element group
             element group
               element group
                 element button
-                  rect 420,296 32x32 fill=#ffffff25 border=1.5 border-color=#00000000 radius=16
+                  rect 433,296 32x32 fill=#ffffff25 border=1.5 border-color=#00000000 radius=16
                   element group
                     element group
-                      rect 424,300 24x24 fill=#f5b847ff border=1 border-color=#63697aff radius=12
+                      rect 437,300 24x24 fill=#f5b847ff border=1 border-color=#63697aff radius=12
                     end
                   end
                 end
@@ -75,7 +75,7 @@ element group
                 element button
                   element group
                     element group
-                      rect 460,300 24x24 fill=#f06b70ff border=1 border-color=#63697aff radius=12
+                      rect 486,300 24x24 fill=#f06b70ff border=1 border-color=#63697aff radius=12
                     end
                   end
                 end
@@ -91,7 +91,7 @@ element group
     end
   end
 end
-matrix 1,0,0,1,420,332
+matrix 1,0,0,1,433,332
   element group
     rect 0,0 75x22 fill=#ebedf5ff radius=11
     element group

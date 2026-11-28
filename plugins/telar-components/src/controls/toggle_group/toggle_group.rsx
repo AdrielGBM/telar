@@ -6,7 +6,7 @@ use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::joined::joined::JoinedContext;
 use crate::layout::toolbar::toolbar::ToolbarContext;
-use crate::LabelPlacement;
+use crate::{LabelPlacement, shared};
 use telar::{Axis, Binding, ControlSize, Handler, Membership, Variant, focus::Role, on_cleanup, use_membership};
 
 /// What a [`toggle_group`] holds pressed: one of its items or none, or any number of them.
@@ -47,6 +47,7 @@ pub(crate) struct Group<T: 'static> {
     pub(crate) size: ControlSize,
     pub(crate) tone: Reactive<Tone>,
     pub(crate) variant: Variant,
+    pub(crate) item_style: Option<SurfaceAmendment>,
     pub(crate) disabled: Rc<dyn Fn() -> bool>,
     pub(crate) on_toggle: Option<Handler<fn(T, bool)>>,
 }
@@ -140,6 +141,12 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// Space between the items in px. At zero (the default) they are joined into one shape, square where they meet; above it each stands apart with its own corners, and a horizontal row wraps.
     #[props(default, control = range(0, 24).step(1))]
     pub spacing: f32,
+    /// Whether items set apart share the group's width in even columns, each centered in its own: as many columns as fit, wrapping onto rows that keep them, and fewer items spread over the whole width rather than gathered at its start; a row of swatches. The group then takes the width of what holds it. The columns are as wide as an item drawn as an icon, so it suits items that are; off by default, a row that wraps where it runs out.
+    #[props(default)]
+    pub distribute: bool,
+    /// Amends the surface of every item that amends none of its own, as a [`button`](crate::button)'s `style` does: the round shape a row of swatches takes.
+    #[props(some, default)]
+    pub item_style: Option<SurfaceAmendment>,
     /// Whether the whole group is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, no item can be pressed, the group is skipped by Tab, and every item is announced as disabled and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -154,6 +161,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 let size = props.size;
 let orientation = props.orientation;
 let spacing = props.spacing;
+let distribute = props.distribute && spacing > 0.0 && orientation == Axis::Horizontal;
 let field = use_membership::<FieldContext>();
 let group_of = use_membership::<FieldGroupContext>();
 let unavailable: Rc<dyn Fn() -> bool> = {
@@ -166,6 +174,7 @@ let context = ToggleGroupContext(Rc::new(Group {
     size,
     tone: props.tone.clone(),
     variant: props.variant,
+    item_style: props.item_style.clone(),
     disabled: Rc::clone(&unavailable),
     on_toggle: props.on_toggle.clone(),
 }));
@@ -192,6 +201,19 @@ let set = {
         };
         let items = items.build_with_membership(bar.clone())?;
         let layout = move || {
+            if distribute {
+                let column = TemplateTrack::minmax(
+                    TemplateTrack::px(shared::control_height(size)),
+                    TemplateTrack::fr(1.0),
+                );
+                return LayoutStyle::new()
+                    .width(SizeDimension::Percent(1.0))
+                    .display_grid()
+                    .grid_template_columns(vec![TemplateTrack::fit(column)])
+                    .gap(spacing)
+                    .justify_items(AlignItems::CENTER)
+                    .align_items(AlignItems::CENTER);
+            }
             let style = LayoutStyle::new().flex_axis(orientation).gap(spacing.max(0.0));
             match (orientation, spacing > 0.0) {
                 (Axis::Horizontal, true) => style.align_items(AlignItems::CENTER).flex_wrap(),

@@ -368,3 +368,40 @@ fn an_item_draws_what_it_holds_in_place_of_its_words() {
         "its words are not drawn"
     );
 }
+
+/// Set apart and distributed, a few items share the whole width rather than gathering at its start.
+#[test]
+fn distributed_items_spread_over_the_width() {
+    let tree = mounted(
+        ToggleGroupProps::props()
+            .value(signal(None::<Align>))
+            .spacing(4.0)
+            .distribute(true)
+            .children(aligns([
+                disc_item(Align::Start, "Start"),
+                disc_item(Align::Center, "Center"),
+                disc_item(Align::End, "End"),
+            ]))
+            .build(),
+    );
+    let (start, end) = (option(&tree, "Start").rect, option(&tree, "End").rect);
+    assert!(start.x < 60.0, "the first stands near the start: {start:?}");
+    assert!(end.x + end.width > 340.0, "the last near the end: {end:?}");
+}
+
+/// An item holding a disc, drawn square as an icon is: what a row of swatches is made of.
+fn disc_item(value: Align, label: &'static str) -> ToggleItemProps<Align> {
+    let disc = Children::one(|| {
+        let disc = StyledContainer::new(
+            LayoutStyle::new().width(16.0).height(16.0),
+            |_| RectStyle::default().with_fill(Color::rgba(0.2, 0.4, 0.8, 1.0)),
+            vec![],
+        )?;
+        Ok(box_item(disc))
+    });
+    ToggleItemProps::props()
+        .value(value)
+        .label(label)
+        .children(disc)
+        .build()
+}

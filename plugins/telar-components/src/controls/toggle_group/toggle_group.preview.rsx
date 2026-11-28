@@ -69,16 +69,16 @@ canvas.expect_toggled(tiles, true)?;
 canvas.expect_toggled(by_role(Role::Button).named("Grid"), false)?;
 
 [preview "Swatches" matrix:themes]
-toggle_group label:"Accent color" value:(signal(Some("primary"))) variant:ghost spacing:4.0
-    toggle_item value:"primary" label:"Primary" style:(round(ControlSize::Regular))
+toggle_group label:"Accent color" value:(signal(Some("primary"))) variant:ghost spacing:4.0 distribute:true item_style:(round(ControlSize::Regular)) width:240
+    toggle_item value:"primary" label:"Primary"
         box width:24 height:24 radius:12 fill:$theme.primary stroke:(shared::control_border()) stroke_width:1
-    toggle_item value:"info" label:"Info" style:(round(ControlSize::Regular))
+    toggle_item value:"info" label:"Info"
         box width:24 height:24 radius:12 fill:$theme.info stroke:(shared::control_border()) stroke_width:1
-    toggle_item value:"success" label:"Success" style:(round(ControlSize::Regular))
+    toggle_item value:"success" label:"Success"
         box width:24 height:24 radius:12 fill:$theme.success stroke:(shared::control_border()) stroke_width:1
-    toggle_item value:"warning" label:"Warning" style:(round(ControlSize::Regular))
+    toggle_item value:"warning" label:"Warning"
         box width:24 height:24 radius:12 fill:$theme.warning stroke:(shared::control_border()) stroke_width:1
-    toggle_item value:"error" label:"Error" style:(round(ControlSize::Regular))
+    toggle_item value:"error" label:"Error"
         box width:24 height:24 radius:12 fill:$theme.error stroke:(shared::control_border()) stroke_width:1
 
 [play]

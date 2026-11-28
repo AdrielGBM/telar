@@ -32,7 +32,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// Whether it cannot be pressed now, besides while its group cannot: drawn muted, and passed over by the arrows.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Amends the paint of its surface, as a [`button`](crate::button)'s `style` does: a swatch's round shape.
+    /// Amends the paint of its surface, as a [`button`](crate::button)'s `style` does, in place of the group's `item_style`.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
     /// Drawn in place of the label, centered where an icon stands: a disc of the color a swatch offers.
@@ -78,4 +78,4 @@ let disabled = {
 [view]
 button label:(props.label.clone()) icon:icon leading:(props.leading.clone()) trailing:(props.trailing.clone())
         size:size tone:tone variant:variant selected:selected on_toggle:on_toggle disabled:(disabled())
-        style:props.style
+        style:(props.style.clone().or_else(|| group.as_ref().and_then(|group| group.0.item_style.clone())))
