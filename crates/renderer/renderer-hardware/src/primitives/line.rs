@@ -4,7 +4,7 @@ use geometry_core::{Point, Transform};
 use renderer_core::{LineCap, Stroke};
 use wgpu::Device;
 
-use super::InstancePipeline;
+use super::{InstancePipeline, STOPS};
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -22,8 +22,8 @@ pub(crate) struct LineInstance {
     pub grad_stop_count: u32,
     pub _pad_g: u32,
     pub grad_map: [f32; 4],
-    pub grad_positions: [f32; 4],
-    pub grad_colors: [[f32; 4]; 4],
+    pub grad_positions: [f32; STOPS],
+    pub grad_colors: [[f32; 4]; STOPS],
 }
 
 pub(crate) struct LinePipeline {
@@ -68,7 +68,7 @@ pub(crate) fn prepare_line(p1: Point, p2: Point, style: Stroke, matrix: Transfor
         LineCap::Round => 1.0f32,
         LineCap::Square => 2.0f32,
     };
-    let paint = super::encode_fill_style::<4>(&style.paint, matrix);
+    let paint = super::encode_fill_style(&style.paint, matrix);
     LineInstance {
         p1: [p1.x, p1.y],
         p2: [p2.x, p2.y],

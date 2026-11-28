@@ -4,7 +4,7 @@ use geometry_core::{Rect, Transform};
 use renderer_core::RectStyle;
 use wgpu::Device;
 
-use super::{InstancePipeline, encode_fill_style};
+use super::{InstancePipeline, STOPS, encode_fill_style};
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -18,8 +18,8 @@ pub(crate) struct RectInstance {
     pub grad_stop_count: u32,
     pub _pad_g: u32,
     pub grad_map: [f32; 4],
-    pub grad_positions: [f32; 4],
-    pub grad_colors: [[f32; 4]; 4],
+    pub grad_positions: [f32; STOPS],
+    pub grad_colors: [[f32; 4]; STOPS],
     pub stroke_color: [f32; 4],
     // `[top, right, bottom, left]`, filling exactly the slot the single width plus its three padding floats took.
     pub stroke_widths: [f32; 4],
@@ -28,7 +28,6 @@ pub(crate) struct RectInstance {
     pub shadow_offset: [f32; 2],
     pub shadow_blur: f32,
     pub shadow_spread: f32,
-    // transform (offset 240)
     pub transform: [f32; 6],
     pub _pad_t: [f32; 2],
     // An element can carry a gradient fill and a gradient stroke, so the stroke cannot borrow the fill's slots.
@@ -38,8 +37,8 @@ pub(crate) struct RectInstance {
     pub stroke_grad_stop_count: u32,
     pub _pad_sg: u32,
     pub stroke_grad_map: [f32; 4],
-    pub stroke_grad_positions: [f32; 4],
-    pub stroke_grad_colors: [[f32; 4]; 4],
+    pub stroke_grad_positions: [f32; STOPS],
+    pub stroke_grad_colors: [[f32; 4]; STOPS],
 }
 
 pub(crate) struct RectPipeline {
@@ -81,12 +80,12 @@ pub(crate) fn prepare_rect(rect: Rect, style: &RectStyle, matrix: Transform) -> 
     let encoded = style
         .fill
         .as_ref()
-        .map(|fill| encode_fill_style::<4>(fill, matrix))
+        .map(|fill| encode_fill_style(fill, matrix))
         .unwrap_or_else(super::EncodedFill::none);
 
     // Encoded like the fill, so a gradient stroke keeps its whole ramp instead of collapsing to its first stop.
     let (stroke, stroke_widths) = match style.painted_border() {
-        Some((paint, widths)) => (encode_fill_style::<4>(&paint, matrix), widths),
+        Some((paint, widths)) => (encode_fill_style(&paint, matrix), widths),
         None => (super::EncodedFill::none(), [0.0; 4]),
     };
     let stroke_color = stroke.fill_color;

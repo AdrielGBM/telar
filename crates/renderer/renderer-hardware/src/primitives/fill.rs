@@ -1,17 +1,20 @@
 //! The fill encoding every instanced pipeline shares, solid and gradient alike.
 
-/// Intermediate fill encoding parameterized over the gradient stop count: rect and text consume 4 slots, paths 8. Not a GPU type: its fields are copied into the `#[repr(C)]` instance structs. A gradient is sampled at `q = M·(p − grad_origin)`, where `grad_map` holds the rows of `M`: a linear ramp reads `q.x`, a radial one `|q|`, so either reaches its last stop at 1.
-pub(crate) struct EncodedFill<const N: usize> {
+/// Intermediate fill encoding, with a slot for every stop a core gradient can carry. Not a GPU type: its fields are copied into the `#[repr(C)]` instance structs. A gradient is sampled at `q = M·(p − grad_origin)`, where `grad_map` holds the rows of `M`: a linear ramp reads `q.x`, a radial one `|q|`, so either reaches its last stop at 1.
+/// As many stops as a core gradient carries, so every pipeline draws every gradient whole.
+pub(crate) const STOPS: usize = renderer_core::GradientStops::CAPACITY;
+
+pub(crate) struct EncodedFill {
     pub fill_type: u32,
     pub fill_color: [f32; 4],
     pub grad_origin: [f32; 2],
     pub grad_map: [f32; 4],
     pub grad_stop_count: u32,
-    pub grad_positions: [f32; N],
-    pub grad_colors: [[f32; 4]; N],
+    pub grad_positions: [f32; STOPS],
+    pub grad_colors: [[f32; 4]; STOPS],
 }
 
-impl<const N: usize> EncodedFill<N> {
+impl EncodedFill {
     /// The "no paint at all" encoding: solid, fully transparent. What an absent fill or stroke uploads.
     pub(crate) fn none() -> Self {
         Self::solid([0.0; 4])
@@ -24,16 +27,16 @@ impl<const N: usize> EncodedFill<N> {
             grad_origin: [0.0; 2],
             grad_map: [0.0; 4],
             grad_stop_count: 0,
-            grad_positions: [0.0; N],
-            grad_colors: [[0.0; 4]; N],
+            grad_positions: [0.0; STOPS],
+            grad_colors: [[0.0; 4]; STOPS],
         }
     }
 }
 
-pub(crate) fn encode_fill_style<const N: usize>(
+pub(crate) fn encode_fill_style(
     fill: &renderer_core::Paint,
     matrix: geometry_core::Transform,
-) -> EncodedFill<N> {
+) -> EncodedFill {
     let resolved = match fill {
         renderer_core::Paint::Solid(c) => return EncodedFill::solid(c.to_array()),
         renderer_core::Paint::Gradient(g) => g.transformed(matrix).resolve(),
@@ -54,15 +57,10 @@ pub(crate) fn encode_fill_style<const N: usize>(
             stops,
         ),
     };
-    let mut positions = [0.0f32; N];
-    let mut colors = [[0.0f32; 4]; N];
+    let mut positions = [0.0f32; STOPS];
+    let mut colors = [[0.0f32; 4]; STOPS];
     let active = stops.active();
-    // The shader holds only N gradient slots, so clamp to avoid an out-of-bounds write when core carries more.
-    debug_assert!(
-        active.len() <= N,
-        "fill encoder supports at most {N} gradient stops"
-    );
-    for (i, s) in active.iter().take(N).enumerate() {
+    for (i, s) in active.iter().enumerate() {
         positions[i] = s.position;
         colors[i] = s.color.to_array();
     }
@@ -71,7 +69,7 @@ pub(crate) fn encode_fill_style<const N: usize>(
         fill_color: [0.0; 4],
         grad_origin,
         grad_map,
-        grad_stop_count: active.len().min(N) as u32,
+        grad_stop_count: active.len() as u32,
         grad_positions: positions,
         grad_colors: colors,
     }

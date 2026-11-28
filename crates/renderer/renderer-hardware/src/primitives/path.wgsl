@@ -8,7 +8,6 @@ struct PathFillData {
     grad_stop_count: u32,
     _pad2: u32,
     grad_map: vec4<f32>,
-    // 8 stop offsets packed as two vec4s (core gradients carry up to 8 stops).
     grad_positions_0: vec4<f32>,
     grad_positions_1: vec4<f32>,
     grad_colors_0: vec4<f32>,
@@ -22,34 +21,6 @@ struct PathFillData {
 }
 
 @group(1) @binding(0) var<storage, read> fill_data: array<PathFillData>;
-
-// Path-only 8-stop variant of the shared sample_gradient in viewport.wgsl (rect/text keep the 4-stop path).
-fn sample_gradient8(
-    t: f32,
-    positions: array<f32, 8>,
-    colors: array<vec4<f32>, 8>,
-    stop_count: u32,
-) -> vec4<f32> {
-    let tc = clamp(t, 0.0, 1.0);
-    if stop_count == 0u { return vec4<f32>(0.0); }
-    if stop_count == 1u { return colors[0]; }
-    var result = colors[0];
-    for (var i = 1u; i < stop_count; i++) {
-        let p0 = positions[i - 1u];
-        let p1 = positions[i];
-        if tc <= p1 {
-            if p1 <= p0 {
-                result = colors[i - 1u];
-            } else {
-                let local_t = (tc - p0) / (p1 - p0);
-                result = mix(colors[i - 1u], colors[i], local_t);
-            }
-            return result;
-        }
-        result = colors[i];
-    }
-    return result;
-}
 
 struct VertexInput {
     @location(0) position: vec2<f32>,
@@ -96,7 +67,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         color = fd.fill_color;
     } else {
         let t = gradient_t(fd.fill_type, fd.grad_origin, fd.grad_map, in.world_pos);
-        color = sample_gradient8(t, grad_positions, grad_colors, fd.grad_stop_count);
+        color = sample_gradient(t, grad_positions, grad_colors, fd.grad_stop_count);
     }
 
     if color.a < 0.001 {

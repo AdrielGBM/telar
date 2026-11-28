@@ -62,8 +62,8 @@ fn gradient_t(kind: u32, origin: vec2<f32>, map: vec4<f32>, p: vec2<f32>) -> f32
 
 fn sample_gradient(
     t: f32,
-    positions: vec4<f32>,
-    colors: array<vec4<f32>, 4>,
+    positions: array<f32, 8>,
+    colors: array<vec4<f32>, 8>,
     stop_count: u32,
 ) -> vec4<f32> {
     let tc = clamp(t, 0.0, 1.0);

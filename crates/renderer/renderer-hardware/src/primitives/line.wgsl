@@ -14,11 +14,16 @@ struct LineInstance {
     grad_stop_count: u32,
     _pad_g: u32,
     grad_map: vec4<f32>,
-    grad_positions: vec4<f32>,
+    grad_positions_0: vec4<f32>,
+    grad_positions_1: vec4<f32>,
     grad_colors_0: vec4<f32>,
     grad_colors_1: vec4<f32>,
     grad_colors_2: vec4<f32>,
     grad_colors_3: vec4<f32>,
+    grad_colors_4: vec4<f32>,
+    grad_colors_5: vec4<f32>,
+    grad_colors_6: vec4<f32>,
+    grad_colors_7: vec4<f32>,
 }
 
 @group(1) @binding(0) var<storage, read> instances: array<LineInstance>;
@@ -98,14 +103,22 @@ fn line_paint(in: VertexOutput) -> vec4<f32> {
     if inst.paint_type == 0u {
         return in.color;
     }
-    let grad_colors = array<vec4<f32>, 4>(
+    let grad_colors = array<vec4<f32>, 8>(
         inst.grad_colors_0,
         inst.grad_colors_1,
         inst.grad_colors_2,
         inst.grad_colors_3,
+        inst.grad_colors_4,
+        inst.grad_colors_5,
+        inst.grad_colors_6,
+        inst.grad_colors_7,
+    );
+    let grad_positions = array<f32, 8>(
+        inst.grad_positions_0.x, inst.grad_positions_0.y, inst.grad_positions_0.z, inst.grad_positions_0.w,
+        inst.grad_positions_1.x, inst.grad_positions_1.y, inst.grad_positions_1.z, inst.grad_positions_1.w,
     );
     let t = gradient_t(inst.paint_type, inst.grad_origin, inst.grad_map, in.screen_pos);
-    return sample_gradient(t, inst.grad_positions, grad_colors, inst.grad_stop_count);
+    return sample_gradient(t, grad_positions, grad_colors, inst.grad_stop_count);
 }
 
 @fragment

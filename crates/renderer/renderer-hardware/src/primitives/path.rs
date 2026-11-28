@@ -15,6 +15,8 @@ use lyon::tessellation::{
 use renderer_core::{Dash, FillRule, LineCap, LineJoin, PathData, PathStyle, PathVerb};
 use wgpu::Device;
 
+use super::STOPS;
+
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct PathFillData {
@@ -25,8 +27,8 @@ pub(crate) struct PathFillData {
     pub grad_stop_count: u32,
     pub _pad2: u32,
     pub grad_map: [f32; 4],
-    pub grad_positions: [f32; 8],
-    pub grad_colors: [[f32; 4]; 8],
+    pub grad_positions: [f32; STOPS],
+    pub grad_colors: [[f32; 4]; STOPS],
 }
 
 impl PathFillData {
@@ -34,7 +36,7 @@ impl PathFillData {
         fill: renderer_core::Paint,
         matrix: geometry_core::Transform,
     ) -> Self {
-        let enc = super::encode_fill_style::<8>(&fill, matrix);
+        let enc = super::encode_fill_style(&fill, matrix);
         Self {
             fill_type: enc.fill_type,
             _pad: [0; 3],

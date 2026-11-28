@@ -10,11 +10,16 @@ struct RectInstance {
     grad_stop_count: u32,
     _pad_g: u32,
     grad_map: vec4<f32>,
-    grad_positions: vec4<f32>,
+    grad_positions_0: vec4<f32>,
+    grad_positions_1: vec4<f32>,
     grad_colors_0: vec4<f32>,
     grad_colors_1: vec4<f32>,
     grad_colors_2: vec4<f32>,
     grad_colors_3: vec4<f32>,
+    grad_colors_4: vec4<f32>,
+    grad_colors_5: vec4<f32>,
+    grad_colors_6: vec4<f32>,
+    grad_colors_7: vec4<f32>,
     stroke_color: vec4<f32>,
     stroke_widths: vec4<f32>,
     shadow_color: vec4<f32>,
@@ -32,11 +37,16 @@ struct RectInstance {
     stroke_grad_stop_count: u32,
     _pad_sg: u32,
     stroke_grad_map: vec4<f32>,
-    stroke_grad_positions: vec4<f32>,
+    stroke_grad_positions_0: vec4<f32>,
+    stroke_grad_positions_1: vec4<f32>,
     stroke_grad_colors_0: vec4<f32>,
     stroke_grad_colors_1: vec4<f32>,
     stroke_grad_colors_2: vec4<f32>,
     stroke_grad_colors_3: vec4<f32>,
+    stroke_grad_colors_4: vec4<f32>,
+    stroke_grad_colors_5: vec4<f32>,
+    stroke_grad_colors_6: vec4<f32>,
+    stroke_grad_colors_7: vec4<f32>,
 }
 
 @group(1) @binding(0) var<storage, read> instances: array<RectInstance>;
@@ -155,11 +165,19 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
 
     let rect_mask = smoothstep(aa, -aa, dist);
 
-    let grad_colors = array<vec4<f32>, 4>(
+    let grad_colors = array<vec4<f32>, 8>(
         inst.grad_colors_0,
         inst.grad_colors_1,
         inst.grad_colors_2,
         inst.grad_colors_3,
+        inst.grad_colors_4,
+        inst.grad_colors_5,
+        inst.grad_colors_6,
+        inst.grad_colors_7,
+    );
+    let grad_positions = array<f32, 8>(
+        inst.grad_positions_0.x, inst.grad_positions_0.y, inst.grad_positions_0.z, inst.grad_positions_0.w,
+        inst.grad_positions_1.x, inst.grad_positions_1.y, inst.grad_positions_1.z, inst.grad_positions_1.w,
     );
 
     var fill_color: vec4<f32>;
@@ -167,14 +185,22 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         fill_color = inst.fill_color;
     } else {
         let t = gradient_t(inst.fill_type, inst.grad_origin, inst.grad_map, in.world_pos);
-        fill_color = sample_gradient(t, inst.grad_positions, grad_colors, inst.grad_stop_count);
+        fill_color = sample_gradient(t, grad_positions, grad_colors, inst.grad_stop_count);
     }
 
-    let stroke_grad_colors = array<vec4<f32>, 4>(
+    let stroke_grad_colors = array<vec4<f32>, 8>(
         inst.stroke_grad_colors_0,
         inst.stroke_grad_colors_1,
         inst.stroke_grad_colors_2,
         inst.stroke_grad_colors_3,
+        inst.stroke_grad_colors_4,
+        inst.stroke_grad_colors_5,
+        inst.stroke_grad_colors_6,
+        inst.stroke_grad_colors_7,
+    );
+    let stroke_grad_positions = array<f32, 8>(
+        inst.stroke_grad_positions_0.x, inst.stroke_grad_positions_0.y, inst.stroke_grad_positions_0.z, inst.stroke_grad_positions_0.w,
+        inst.stroke_grad_positions_1.x, inst.stroke_grad_positions_1.y, inst.stroke_grad_positions_1.z, inst.stroke_grad_positions_1.w,
     );
 
     var stroke_color: vec4<f32>;
@@ -182,7 +208,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         stroke_color = inst.stroke_color;
     } else {
         let t = gradient_t(inst.stroke_type, inst.stroke_grad_origin, inst.stroke_grad_map, in.world_pos);
-        stroke_color = sample_gradient(t, inst.stroke_grad_positions, stroke_grad_colors, inst.stroke_grad_stop_count);
+        stroke_color = sample_gradient(t, stroke_grad_positions, stroke_grad_colors, inst.stroke_grad_stop_count);
     }
 
     // A gradient stroke leaves `stroke_color` transparent in the instance data (its color lives in the stop slots), so presence is decided by the paint type, not by that alpha.
