@@ -152,8 +152,8 @@
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 960..965	2491	`agree`
 1024..1029	2811	`agree`
-1264..1270	4759	`notify`
-1329..1335	5082	`notify`
-1580..1586	7032	`choice`
-1593..1623	7064	`vec!["Small","Medium","Large"]`
-1667..1673	7396	`choice`
+1255..1261	4759	`notify`
+1320..1326	5082	`notify`
+1571..1577	7023	`choice`
+1584..1614	7055	`vec!["Small","Medium","Large"]`
+1658..1664	7387	`choice`

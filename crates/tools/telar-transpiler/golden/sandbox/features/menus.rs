@@ -27,7 +27,7 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         SelectOption::new("large", "Large"),
     ];
     let action = signal(0usize);
-    // Driven from the toggles below, so the disabled row and the ticked one can be seen changing.
+    // Driven from the switches below, so the disabled row and the ticked one can be seen changing.
     let cant_redo = signal(false);
     let ruler = signal(true);
     let shade = signal(0usize);
@@ -174,8 +174,8 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 };
                                 __children.push(box_item(__node_13));
                                 let __row_0 = {
-                                    let __node_20 = toggle(ToggleProps::props().__forward_selected(::core::clone::Clone::clone(&cant_redo)).label("Disable Redo").build())?;
-                                    let __node_21 = toggle(ToggleProps::props().__forward_selected(::core::clone::Clone::clone(&ruler)).label("Ruler").build())?;
+                                    let __node_20 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&cant_redo)).label("Disable Redo").build())?;
+                                    let __node_21 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&ruler)).label("Ruler").build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER), children![__node_20, __node_21])?
                                 };
                                 __children.push(box_item(__row_0));

@@ -11,7 +11,7 @@ let sizes = vec![
     SelectOption::new("large", "Large"),
 ];
 let action = signal(0usize);
-// Driven from the toggles below, so the disabled row and the ticked one can be seen changing.
+// Driven from the switches below, so the disabled row and the ticked one can be seen changing.
 let cant_redo = signal(false);
 let ruler = signal(true);
 let shade = signal(0usize);
@@ -45,8 +45,8 @@ col gap:20
                 item label:"Cut" shortcut:"Mod+X"
                 item label:"Show ruler" checked:ruler on_press:(|| ruler.set(!ruler.get()))
             row gap:10 align:center
-                toggle selected:cant_redo label:"Disable Redo"
-                toggle selected:ruler label:"Ruler"
+                switch selected:cant_redo label:"Disable Redo"
+                switch selected:ruler label:"Ruler"
         code_line code:"item label:'Redo' shortcut:'Mod+Shift+Z' disabled:x   ·   separator   ·   group label:'…'   ·   item checked:on"
     example title:"A row can open a submenu — its rows are its children"
         card gap:10

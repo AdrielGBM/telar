@@ -11,7 +11,7 @@ use telar::{
     StyledContainer, Text, box_item, children, use_theme_tokens,
 };
 use telar::{ControlSize, Variant};
-use telar_components::{ButtonProps, Mark, TagProps, ToggleProps, button, metrics, tag, toggle};
+use telar_components::{ButtonProps, Mark, SwitchProps, TagProps, button, metrics, switch, tag};
 use telar_devtools::{
     WORKBENCH_GRID, WORKBENCH_RADIUS, use_workbench_tokens, workbench_fill, workbench_mono,
     workbench_muted,
@@ -117,8 +117,8 @@ pub(crate) fn tools(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layout
             )
         },
     )?;
-    let auto_run = toggle(
-        ToggleProps::props()
+    let auto_run = switch(
+        SwitchProps::props()
             .selected(state.interactions().auto_run())
             .label(Reactive::of(|| strings::text(RUN_ON_MOUNT)))
             .build(),

@@ -23,7 +23,7 @@ A `[previews]` section names the component's page in the workshop, and a `[previ
 
 ```rsx
 [previews "Controls/Checkbox" layout:centered matrix:themes]
-Use `toggle` for a setting that applies at once, a checkbox for one confirmed with a button.
+Use `switch` for a setting that applies at once, a checkbox for one confirmed with a button.
 
 [preview "Default"]
 checkbox label:"I agree to the terms"

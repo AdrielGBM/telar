@@ -307,10 +307,10 @@ fn selections() -> Vec<Selection> {
             corner: metrics::pill,
         },
         Selection {
-            name: "toggle",
+            name: "switch",
             build: |size| {
-                crate::toggle(
-                    crate::ToggleProps::props()
+                crate::switch(
+                    crate::SwitchProps::props()
                         .label("Wi-Fi")
                         .size(size)
                         .build(),
@@ -866,8 +866,8 @@ fn pointed() -> Vec<Pointed> {
             open: nothing_to_open,
         },
         Pointed {
-            name: "toggle with no label",
-            build: |size| crate::toggle(crate::ToggleProps::props().size(size).build()),
+            name: "switch with no label",
+            build: |size| crate::switch(crate::SwitchProps::props().size(size).build()),
             open: nothing_to_open,
         },
         Pointed {

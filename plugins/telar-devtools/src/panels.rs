@@ -17,7 +17,7 @@ use telar::{
     AlignItems, Container, LayoutError, LayoutItem, LayoutStyle, Reactive, ReactiveList, RwSignal,
     box_item, on_cleanup,
 };
-use telar_components::{ToggleProps, toggle};
+use telar_components::{SwitchProps, switch};
 
 use crate::inspect::Inspection;
 use crate::strings::{self, MEASURE, OUTLINE};
@@ -26,8 +26,8 @@ use crate::workbench::WORKBENCH_GRID;
 /// The switches for the marks drawn over what is inspected: every component's box, and the selected one's size and distances.
 pub fn inspection_toggles(inspection: Inspection) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let switches = vec![
-        switch(inspection.outline, OUTLINE)?,
-        switch(inspection.measure, MEASURE)?,
+        labeled_switch(inspection.outline, OUTLINE)?,
+        labeled_switch(inspection.measure, MEASURE)?,
     ];
     Ok(box_item(Container::new(
         LayoutStyle::row()
@@ -37,9 +37,12 @@ pub fn inspection_toggles(inspection: Inspection) -> Result<Box<dyn LayoutItem>,
     )?))
 }
 
-fn switch(on: RwSignal<bool>, label: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    toggle(
-        ToggleProps::props()
+fn labeled_switch(
+    on: RwSignal<bool>,
+    label: &'static str,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    switch(
+        SwitchProps::props()
             .selected(on)
             .label(Reactive::of(move || strings::text(label)))
             .build(),

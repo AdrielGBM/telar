@@ -14,8 +14,8 @@ fn lay_out(node: NodeId) -> (f64, f64) {
 fn tap_toggles_bound_signal() {
     crate::test_support::fresh_layout_runtime();
     let on = signal(false);
-    let mut widget = toggle(
-        ToggleProps::props()
+    let mut widget = switch(
+        SwitchProps::props()
             .selected(on)
             .label("Notifications")
             .build(),
@@ -37,8 +37,8 @@ fn on_toggle_reports_new_state() {
     let seen: Rc<Cell<Option<bool>>> = Rc::new(Cell::new(None));
     let sink = seen.clone();
     crate::test_support::fresh_layout_runtime();
-    let mut widget = toggle(
-        ToggleProps::props()
+    let mut widget = switch(
+        SwitchProps::props()
             .on_toggle(move |v| sink.set(Some(v)))
             .build(),
     )
@@ -52,13 +52,13 @@ fn on_toggle_reports_new_state() {
 
 #[derive(Clone, Default)]
 struct Plain {
-    toggles: Option<ToggleTokens>,
+    switches: Option<SwitchTokens>,
 }
 
 impl telar::ThemeTokens for Plain {
     fn register_extensions(&self, extensions: &mut telar::ThemeExtensions) {
-        if let Some(toggles) = &self.toggles {
-            extensions.insert(toggles.clone());
+        if let Some(switches) = &self.switches {
+            extensions.insert(switches.clone());
         }
     }
 }
@@ -104,8 +104,8 @@ fn track_and_knob(
     (filled[0], filled[1])
 }
 
-fn switch(on: bool) -> Box<dyn LayoutItem> {
-    toggle(ToggleProps::props().selected(signal(on)).build()).unwrap()
+fn switch_at(on: bool) -> Box<dyn LayoutItem> {
+    switch(SwitchProps::props().selected(signal(on)).build()).unwrap()
 }
 
 fn solid(style: &RectStyle) -> Color {
@@ -132,7 +132,7 @@ fn the_knob_stands_out_from_its_track_in_either_scheme_and_on_a_light_primary() 
                 telar::set_theme(Plain::default());
             }
             for on in [false, true] {
-                let ((_, track), (_, knob)) = track_and_knob(|| switch(on));
+                let ((_, track), (_, knob)) = track_and_knob(|| switch_at(on));
                 let under = solid(&track).over(crate::shared::surface());
                 let ratio = under.contrast_ratio(solid(&knob));
                 assert!(
@@ -149,7 +149,7 @@ fn the_knob_is_the_theme_s_thumb_wherever_that_reads() {
     crate::test_support::fresh_layout_runtime();
     telar::set_scheme_preference(telar::SchemePreference::Light);
     telar::set_theme(Plain::default());
-    let (_, (_, knob)) = track_and_knob(|| switch(true));
+    let (_, (_, knob)) = track_and_knob(|| switch_at(true));
     assert_eq!(solid(&knob), telar::use_theme_tokens().thumb());
 }
 
@@ -157,7 +157,7 @@ fn the_knob_is_the_theme_s_thumb_wherever_that_reads() {
 fn the_track_is_sized_from_the_knob_and_follows_the_tokens() {
     crate::test_support::fresh_layout_runtime();
     telar::set_theme(Plain::default());
-    let ((track, style), (knob, _)) = track_and_knob(|| switch(false));
+    let ((track, style), (knob, _)) = track_and_knob(|| switch_at(false));
     let (icon, inset) = (
         crate::metrics::icon_size(telar::ControlSize::Regular),
         crate::metrics::gap_xs(telar::ControlSize::Regular),
@@ -174,13 +174,13 @@ fn the_track_is_sized_from_the_knob_and_follows_the_tokens() {
     );
 
     telar::set_theme(Plain {
-        toggles: Some(ToggleTokens {
+        switches: Some(SwitchTokens {
             knob: Some(20.0),
             inset: Some(3.0),
             radius: Some(5.0),
         }),
     });
-    let ((track, style), (knob, knob_style)) = track_and_knob(|| switch(false));
+    let ((track, style), (knob, knob_style)) = track_and_knob(|| switch_at(false));
     assert_eq!((knob.width, knob.height), (20.0, 20.0));
     assert_eq!((track.width, track.height), (46.0, 26.0));
     assert_eq!(style.radius, BorderRadius::all(5.0));
@@ -195,12 +195,12 @@ fn the_track_is_sized_from_the_knob_and_follows_the_tokens() {
 fn the_switch_scales_with_its_size() {
     crate::test_support::fresh_layout_runtime();
     telar::set_theme(Plain::default());
-    let ((regular, _), _) = track_and_knob(|| switch(false));
+    let ((regular, _), _) = track_and_knob(|| switch_at(false));
     for size in [ControlSize::Small, ControlSize::Large] {
         crate::test_support::fresh_layout_runtime();
         let ((track, _), _) = track_and_knob(|| {
-            toggle(
-                ToggleProps::props()
+            switch(
+                SwitchProps::props()
                     .selected(signal(false))
                     .size(size)
                     .build(),
@@ -223,8 +223,8 @@ fn a_style_amendment_reshapes_the_track_on_and_off() {
         crate::test_support::fresh_layout_runtime();
         telar::set_theme(Plain::default());
         let ((_, track), (_, knob)) = track_and_knob(|| {
-            toggle(
-                ToggleProps::props()
+            switch(
+                SwitchProps::props()
                     .selected(signal(on))
                     .style(square.clone())
                     .build(),

@@ -175,8 +175,8 @@ fn a_control_role_makes_a_plain_row_a_styled_container() {
 
 #[test]
 fn an_alias_is_the_role_it_stands_for() {
-    let code = transpiled("box role:toggle on_press:(|| ())\n    text \"x\"\n");
-    assert!(code.contains(".control(::telar::Role::Switch)"), "{code}");
+    let code = transpiled("box role:item\n    text \"x\"\n");
+    assert!(code.contains("::telar::Role::ListItem"), "{code}");
 }
 
 #[test]

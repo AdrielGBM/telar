@@ -10,8 +10,8 @@ use telar::{
     ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item, effect, signal,
 };
 use telar_components::{
-    NumberButtons, NumberInputProps, SelectOption, SelectProps, SliderProps, TabsProps,
-    TextInputProps, ToggleProps, number_input, select, slider, tabs, text_input, toggle,
+    NumberButtons, NumberInputProps, SelectOption, SelectProps, SliderProps, SwitchProps,
+    TabsProps, TextInputProps, number_input, select, slider, switch, tabs, text_input,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_card, workbench_mono};
 
@@ -144,7 +144,7 @@ impl Binding {
 /// The editor `control` calls for, named by the arg it edits.
 pub(super) fn editor(binding: &Binding, control: ControlKind) -> Result<Editor, LayoutError> {
     match control {
-        ControlKind::Toggle => switch(binding),
+        ControlKind::Toggle => switch_editor(binding),
         ControlKind::Number(number) => number_editor(binding, number),
         ControlKind::Text { multiline } => text_editor(binding, multiline),
         ControlKind::Color => color_editor(binding),
@@ -156,7 +156,7 @@ pub(super) fn editor(binding: &Binding, control: ControlKind) -> Result<Editor, 
     }
 }
 
-fn switch(binding: &Binding) -> Result<Editor, LayoutError> {
+fn switch_editor(binding: &Binding) -> Result<Editor, LayoutError> {
     let bound = binding.bind(
         false,
         |value| match value {
@@ -166,7 +166,7 @@ fn switch(binding: &Binding) -> Result<Editor, LayoutError> {
         |on| Some(ArgValue::Bool(*on)),
     );
     let name = binding.name;
-    let item = toggle(ToggleProps::props().selected(bound.shown).build())?.a11y_label(move || name);
+    let item = switch(SwitchProps::props().selected(bound.shown).build())?.a11y_label(move || name);
     Ok(Editor {
         item,
         current: bound.current,
@@ -395,8 +395,8 @@ fn optional_editor(binding: &Binding, inner: ControlKind) -> Result<Editor, Layo
         },
     );
     let name = binding.name;
-    let switch = toggle(
-        ToggleProps::props()
+    let switch = switch(
+        SwitchProps::props()
             .selected(unset.shown)
             .label(Reactive::of(|| strings::text(UNSET)))
             .build(),

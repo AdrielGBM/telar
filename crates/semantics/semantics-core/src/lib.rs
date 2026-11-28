@@ -415,7 +415,7 @@ impl Role {
             "checkbox" => Self::CheckBox,
             "radiogroup" => Self::RadioGroup,
             "radio" => Self::Radio,
-            "switch" | "toggle" => Self::Switch,
+            "switch" => Self::Switch,
             "tablist" => Self::TabList,
             "tab" => Self::Tab,
             "tabpanel" => Self::TabPanel,

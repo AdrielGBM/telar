@@ -1179,7 +1179,6 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("radiogroup", "RadioGroup"),
     ("radio", "Radio"),
     ("switch", "Switch"),
-    ("toggle", "Switch"),
     ("tablist", "TabList"),
     ("tab", "Tab"),
     ("tabpanel", "TabPanel"),

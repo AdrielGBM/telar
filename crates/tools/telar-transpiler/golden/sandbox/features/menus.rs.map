@@ -287,23 +287,23 @@
 286	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1411..1417	3266	`picked`
-1426..1431	3322	`sizes`
-1461..1467	3614	`picked`
-1760..1777	6396	`|i| action.set(i)`
-1895..1901	6775	`action`
-2282..2291	9450	`cant_redo`
-2456..2461	10299	`ruler`
-2472..2498	10350	`|| ruler.set(!ruler.get())`
-2568..2577	11063	`cant_redo`
-2631..2636	11236	`ruler`
-3020..3029	15143	`on_system`
-3046..3061	15210	`|| shade.set(0)`
-3110..3118	15492	`on_light`
-3135..3150	15558	`|| shade.set(1)`
-3198..3205	15839	`on_dark`
-3222..3237	15904	`|| shade.set(2)`
-2961..2971	16395	`shade_name`
-3287..3292	16726	`ruler`
-3303..3329	16777	`|| ruler.set(!ruler.get())`
-3360..3370	17511	`shade_name`
+1412..1418	3267	`picked`
+1427..1432	3323	`sizes`
+1462..1468	3615	`picked`
+1761..1778	6397	`|i| action.set(i)`
+1896..1902	6776	`action`
+2283..2292	9451	`cant_redo`
+2457..2462	10300	`ruler`
+2473..2499	10351	`|| ruler.set(!ruler.get())`
+2569..2578	11064	`cant_redo`
+2632..2637	11237	`ruler`
+3021..3030	15144	`on_system`
+3047..3062	15211	`|| shade.set(0)`
+3111..3119	15493	`on_light`
+3136..3151	15559	`|| shade.set(1)`
+3199..3206	15840	`on_dark`
+3223..3238	15905	`|| shade.set(2)`
+2962..2972	16396	`shade_name`
+3288..3293	16727	`ruler`
+3304..3330	16778	`|| ruler.set(!ruler.get())`
+3361..3371	17512	`shade_name`

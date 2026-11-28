@@ -12,7 +12,7 @@ use telar::{
     signal, use_context,
 };
 
-use crate::controls::toggle::toggle::{SwitchSize, switch_track};
+use crate::controls::switch::switch::{SwitchSize, switch_track};
 use crate::shared::type_ahead::TypeAhead;
 use crate::shared::{self, shown_chord};
 use telar::ControlSize;

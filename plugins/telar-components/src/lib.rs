@@ -104,10 +104,10 @@ pub use controls::radio_group::radio_group::{RadioGroupProps, RadioTokens, radio
 pub use controls::select::select::{SelectOption, SelectProps, SelectTokens, select};
 pub use controls::slider::slider::{SliderMark, SliderProps, SliderTokens, SliderValue, slider};
 pub use controls::swatches::swatches::{SwatchesProps, SwatchesTokens, swatches};
+pub use controls::switch::switch::{SwitchProps, SwitchTokens, switch};
 pub use controls::text_input::text_input::{
     InputKeyHandler, InputPasteHandler, TextInputProps, TextInputTokens, text_input,
 };
-pub use controls::toggle::toggle::{ToggleProps, ToggleTokens, toggle};
 pub use display::data_table::data_table::{
     CellAlign, CellBuilder, Column, ColumnWidth, ColumnWidths, Comparator, DataTableProps,
     DataTableTokens, TableRow, TableSort, data_table,

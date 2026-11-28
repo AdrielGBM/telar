@@ -54,7 +54,7 @@ fn probes() -> Vec<Probe> {
         },
         Probe {
             name: "off switch",
-            build: || crate::toggle(crate::ToggleProps::props().label("Wi-Fi").build()),
+            build: || crate::switch(crate::SwitchProps::props().label("Wi-Fi").build()),
         },
         Probe {
             name: "select",

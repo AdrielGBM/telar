@@ -121,7 +121,7 @@ AccessKit, Android, the canvas tree and the terminal's reading all take that tex
 ## Controls and their state
 
 `role:` on a `box`, `col`, `row` or `grid` says what the box is. A region or a heading (`role:navigation`,
-`role:h2`) only describes it. A role a person operates — `button`, `switch` (or `toggle`), `checkbox`,
+`role:h2`) only describes it. A role a person operates — `button`, `switch`, `checkbox`,
 `radio`, `tab`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `option`, `slider`, `spinbutton`, `link` —
 also makes the box a control, as `StyledContainer::control` does from Rust: a Tab stop that wears the
 theme's focus ring when the keyboard reaches it, pressed by the Enter and Space its role keeps the way a tap

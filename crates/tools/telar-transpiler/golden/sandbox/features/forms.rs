@@ -19,13 +19,13 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    // A bound bool for the checkbox, another for the toggle, and an optional index for the radio group's selection.
+    // A bound bool for the checkbox, another for the switch, and an optional index for the radio group's selection.
     let agree = signal(false);
     let notify = signal(true);
     let choice = signal(Some(0usize));
 
     let __col_0 = {
-        let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Form controls").desc("checkbox, toggle, and radio_group are components (from the components feature, not base tags). Each binds a signal two-way: the widget renders from it and a tap or a key writes it back. A radio group is one Tab stop; the arrows move between its options and choose them.").build())?;
+        let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Form controls").desc("checkbox, switch, and radio_group are components (from the components feature, not base tags). Each binds a signal two-way: the widget renders from it and a tap or a key writes it back. A radio group is one Tab stop; the arrows move between its options and choose them.").build())?;
         let __node_1 = {
             let __recipe_children = Children::new(
                 {
@@ -79,7 +79,7 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 let theme = theme.clone();
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_7 = toggle(ToggleProps::props().__forward_selected(::core::clone::Clone::clone(&notify)).label("Email notifications").build())?;
+                                let __node_7 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&notify)).label("Email notifications").build())?;
                                 __children.push(box_item(__node_7));
                                 let __text_1 = {
                                     Text::declaring(
@@ -96,13 +96,13 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
                     };
                     __children.push(box_item(__node_6));
-                    let __node_8 = code_line(CodeLineProps::props().code("toggle selected:notify label:'Email notifications'").build())?;
+                    let __node_8 = code_line(CodeLineProps::props().code("switch selected:notify label:'Email notifications'").build())?;
                     __children.push(box_item(__node_8));
                     Ok(__children)
                 }
                 }
             );
-            example(ExampleProps::props().title("toggle — a switch over the same kind of bool signal").children(__recipe_children).build())?
+            example(ExampleProps::props().title("switch — over the same kind of bool signal").children(__recipe_children).build())?
         };
         let __node_9 = {
             let __recipe_children = Children::new(

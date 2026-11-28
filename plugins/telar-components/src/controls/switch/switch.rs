@@ -1,4 +1,4 @@
-//! [`toggle`]: a switch flipping a bound boolean.
+//! [`switch`]: a switch flipping a bound boolean.
 
 use telar::{
     AlignItems, Binding, Border, BorderRadius, Color, Handler, LayoutError, LayoutItem,
@@ -14,7 +14,7 @@ use telar::ControlSize;
 ///
 /// Every length is at the regular size and scaled with the switch's own, and every field left `None` follows the role named beside it, read when the switch paints. The track is sized from the knob: two knobs and an inset each side long, one knob and an inset each side tall, so the knob travels one diameter.
 #[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
-pub struct ToggleTokens {
+pub struct SwitchTokens {
     /// Diameter of the knob. `None` is [`metrics::icon_size`](crate::metrics::icon_size).
     #[token(or = shared::icon_size, scaled)]
     pub knob: Option<f32>,
@@ -25,7 +25,7 @@ pub struct ToggleTokens {
     pub radius: Option<f32>,
 }
 
-impl ToggleTokens {
+impl SwitchTokens {
     /// The track's corner for a track laid out at `rect`.
     pub fn track_radius(&self, rect: telar::Rect) -> BorderRadius {
         self.radius
@@ -49,9 +49,9 @@ pub(crate) struct SwitchSize {
 }
 
 impl SwitchSize {
-    /// What a standalone switch of `size` is drawn from: the knob and inset its [`ToggleTokens`] name.
+    /// What a standalone switch of `size` is drawn from: the knob and inset its [`SwitchTokens`] name.
     pub(crate) fn control(size: ControlSize) -> Self {
-        let tokens = ToggleTokens::current();
+        let tokens = SwitchTokens::current();
         Self {
             knob: tokens.knob(size),
             inset: tokens.inset(size),
@@ -60,7 +60,7 @@ impl SwitchSize {
 
     /// A switch at the end of a row of `size`: as tall as the tick column's icon, so a switch row stands as tall as a ticked one, with the knob taking what the inset leaves.
     pub(crate) fn row(size: ControlSize) -> Self {
-        let inset = ToggleTokens::current().inset(size);
+        let inset = SwitchTokens::current().inset(size);
         Self {
             knob: (shared::icon_size(size) - inset * 2.0).max(0.0),
             inset,
@@ -105,7 +105,7 @@ fn track_style(on: bool, color: &Option<Reactive<Color>>, radius: BorderRadius) 
     }
 }
 
-/// The drawing of a switch, shared by [`toggle`] and a menu row's switch: a pill track whose knob sits at the start while `on` reads false and at the end while it reads true, the track filling with `color` (the theme's accent when unset) while on.
+/// The drawing of a switch, shared by [`switch`] and a menu row's switch: a pill track whose knob sits at the start while `on` reads false and at the end while it reads true, the track filling with `color` (the theme's accent when unset) while on.
 pub(crate) fn switch_track(
     on: impl Fn() -> bool + Clone + 'static,
     color: Option<Reactive<Color>>,
@@ -121,7 +121,7 @@ pub(crate) fn switch_track(
             let track = track_fill(knob_on(), &knob_color).over(shared::surface());
             RectStyle::default()
                 .with_fill(shared::thumb_on(track))
-                .with_radius(ToggleTokens::current().knob_radius(r, size().inset))
+                .with_radius(SwitchTokens::current().knob_radius(r, size().inset))
         },
         vec![],
     )?
@@ -134,7 +134,7 @@ pub(crate) fn switch_track(
     Ok(StyledContainer::new(
         track_box(size()),
         move |r| {
-            let rest = track_style(on(), &color, ToggleTokens::current().track_radius(r));
+            let rest = track_style(on(), &color, SwitchTokens::current().track_radius(r));
             amend_surface(rest, &style)
         },
         children![knob],
@@ -144,7 +144,7 @@ pub(crate) fn switch_track(
 
 /// A labeled switch: a pill track whose knob sits at the start (off) or the end (on) and whose track fills with the accent while on; tapping the row toggles its bound `selected` state (and fires `on_toggle`). High-level sugar over the primitives (`box` + `on_press` + a reactive fill + a `translate`); lives in `telar-components`, not the kernel.
 #[derive(Props)]
-pub struct ToggleProps {
+pub struct SwitchProps {
     /// Binds the switch to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: its knob at the end and its track filled while on. `None` (the default) is a switch that keeps its own state, starting off.
     #[props(some, into, default)]
     pub selected: Option<Binding<bool>>,
@@ -159,14 +159,14 @@ pub struct ToggleProps {
     /// Fires with the new state on every toggle.
     #[props(some, default)]
     pub on_toggle: Option<Handler<fn(bool)>>,
-    /// Amends the paint of the track — the switch's **principal surface** — on and off. See [`telar::SurfaceStyle`] for when a theme token or [`ToggleTokens`] is the right instrument instead.
+    /// Amends the paint of the track — the switch's **principal surface** — on and off. See [`telar::SurfaceStyle`] for when a theme token or [`SwitchTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
 }
 
 /// A switch flipping a bound boolean.
-pub fn toggle(props: ToggleProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let ToggleProps {
+pub fn switch(props: SwitchProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let SwitchProps {
         selected,
         label,
         size,
@@ -200,5 +200,5 @@ pub fn toggle(props: ToggleProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 #[cfg(test)]
-#[path = "toggle.test.rs"]
+#[path = "switch.test.rs"]
 mod tests;

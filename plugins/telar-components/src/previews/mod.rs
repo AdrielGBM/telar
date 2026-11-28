@@ -47,8 +47,8 @@ mod swatches;
 mod tabs;
 #[path = "../overlays/toast/toast.preview.rs"]
 mod toast;
-#[path = "../controls/toggle/toggle.preview.rs"]
-mod toggle;
+#[path = "../controls/switch/switch.preview.rs"]
+mod switch;
 #[path = "../layout/toolbar/toolbar.preview.rs"]
 mod toolbar;
 #[path = "../overlays/tooltip/tooltip.preview.rs"]
@@ -70,7 +70,7 @@ use telar::preview::PreviewEntry;
 
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
-    entries.extend(toggle::previews());
+    entries.extend(switch::previews());
     entries.extend(radio_group::previews());
     entries.extend(swatches::previews());
     entries.extend(handle::previews());
