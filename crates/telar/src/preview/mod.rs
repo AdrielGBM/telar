@@ -64,7 +64,7 @@ pub use entry::{
 pub use frame::{Frame, FrameAccess};
 pub use globals::Globals;
 pub use matrix::{
-    Axis, CellError, CellGlobals, MATRIX_CELL_CAP, Matrices, Matrix, MatrixCell, MatrixError,
+    Axis, CellError, CellGlobals, Grid, MATRIX_CELL_CAP, Matrices, Matrix, MatrixCell, MatrixError,
     NamedMatrix, ViewportPreset, direction_word, parse_direction, parse_size,
 };
 pub use play::{CaughtFailures, ExpectedValue, Play, PlayError, PlayFn, PlayResult, PlayStep};

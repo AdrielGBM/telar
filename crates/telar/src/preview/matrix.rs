@@ -1,6 +1,6 @@
 //! Matrices: one preview rendered across several environments at once.
 //!
-//! A matrix is a list of [`Axis`] values, each varying one global of the canvas or one arg, and the preview is rendered once per combination of their values: a [`MatrixCell`]. A preview writes one inline with [`Matrix::Axes`], or names one with [`Matrix::Named`]: one of the package's `[telar.previews.matrices]`, which `app!` installs as the binary loads, or the built-in [`NamedMatrix::THEMES`].
+//! A matrix is one grid or several: a grid is a list of [`Axis`] values, each varying one global of the canvas or one arg, and the preview is rendered once per combination of their values: a [`MatrixCell`]. A preview writes a grid inline with [`Matrix::Axes`], names one with [`Matrix::Named`] (one of the package's `[telar.previews.matrices]`, which `app!` installs as the binary loads, or the built-in [`NamedMatrix::THEMES`]), or lists several with [`Matrix::Grids`].
 
 use std::fmt;
 use std::sync::{PoisonError, RwLock};
@@ -24,6 +24,28 @@ pub enum Matrix {
     Named(&'static str),
     /// The axes themselves, the first outermost.
     Axes(&'static [Axis]),
+    /// Several grids, each expanded on its own and their cells listed one grid after another: a size grid and a tone grid, without the product of the two.
+    Grids(&'static [Grid]),
+}
+
+/// One grid of a [`Matrix::Grids`]: a named matrix or axes written in place.
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Grid {
+    /// A matrix the package names under `[telar.previews.matrices]`, or a built-in one such as `themes`.
+    Named(&'static str),
+    /// The axes themselves, the first outermost.
+    Axes(&'static [Axis]),
+}
+
+impl Grid {
+    /// The axes this grid varies.
+    pub fn axes(&self, matrices: &Matrices) -> Result<&'static [Axis], MatrixError> {
+        match *self {
+            Self::Axes(axes) => Ok(axes),
+            Self::Named(name) => matrices.get(name).ok_or(MatrixError::Unknown { name }),
+        }
+    }
 }
 
 /// One thing a matrix varies, and the values it takes.
@@ -365,12 +387,21 @@ pub fn __install_matrices_if_unset(
 }
 
 impl Matrix {
-    /// The axes this matrix varies.
-    pub fn axes(&self, matrices: &Matrices) -> Result<&'static [Axis], MatrixError> {
+    /// The grids this matrix is: itself where it is one, else each it lists.
+    pub fn grids(&self) -> Vec<Grid> {
         match *self {
-            Self::Axes(axes) => Ok(axes),
-            Self::Named(name) => matrices.get(name).ok_or(MatrixError::Unknown { name }),
+            Self::Named(name) => vec![Grid::Named(name)],
+            Self::Axes(axes) => vec![Grid::Axes(axes)],
+            Self::Grids(grids) => grids.to_vec(),
         }
+    }
+
+    /// The axes of each of its grids, in order.
+    pub fn grid_axes(&self, matrices: &Matrices) -> Result<Vec<&'static [Axis]>, MatrixError> {
+        self.grids()
+            .iter()
+            .map(|grid| grid.axes(matrices))
+            .collect()
     }
 
     /// How many cells [`Self::cells`] would expand to, without expanding them: what a view checks against [`MATRIX_CELL_CAP`]. Saturates rather than overflowing.
@@ -379,7 +410,11 @@ impl Matrix {
         entry: &PreviewEntry,
         matrices: &Matrices,
     ) -> Result<usize, MatrixError> {
-        Ok(Self::count(self.axes(matrices)?, entry, matrices))
+        Ok(self
+            .grid_axes(matrices)?
+            .into_iter()
+            .map(|axes| Self::count(axes, entry, matrices))
+            .fold(0, usize::saturating_add))
     }
 
     /// One cell per combination of the axes' values, the first axis outermost, each with the id `<preview-id>--<axis>=<value>…` that deep links and snapshot files name it by.
@@ -390,7 +425,15 @@ impl Matrix {
         entry: &PreviewEntry,
         matrices: &Matrices,
     ) -> Result<Vec<MatrixCell>, MatrixError> {
-        Self::expand(self.axes(matrices)?, entry, matrices)
+        let mut cells: Vec<MatrixCell> = Vec::new();
+        for axes in self.grid_axes(matrices)? {
+            for cell in Self::expand(axes, entry, matrices)? {
+                if !cells.iter().any(|held| held.id == cell.id) {
+                    cells.push(cell);
+                }
+            }
+        }
+        Ok(cells)
     }
 
     /// [`Self::cell_count`] for axes chosen as the program runs, as a workshop's ad-hoc matrix is.
@@ -559,14 +602,18 @@ impl MatrixCell {
         }
     }
 
-    /// The canvas this cell mounts `entry` in: args held in memory only, linked to its props and with its declared args listed, then set to the cell's; globals seeded from its [`canvas_env`](PreviewEntry::canvas_env), then from the cell.
-    pub fn ctx(&self, entry: &PreviewEntry) -> Result<PreviewCtx, CellError> {
+    /// The canvas this cell mounts `entry` in: args held in memory only, linked to its props and with its declared args listed, set to `under`, the values edited for the whole matrix, then to the cell's own; globals seeded from its [`canvas_env`](PreviewEntry::canvas_env), then from the cell.
+    pub fn ctx(
+        &self,
+        entry: &PreviewEntry,
+        under: &[(&'static str, ArgValue)],
+    ) -> Result<PreviewCtx, CellError> {
         let args = Args::new();
         if let Some(props) = entry.props {
             args.link_props(props());
         }
         args.declare(entry.args);
-        for (name, value) in &self.args {
+        for (name, value) in under.iter().chain(&self.args) {
             args.set(name, value.clone())?;
         }
         let globals = Globals::seeded(&entry.canvas_env())?;

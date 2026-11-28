@@ -548,7 +548,7 @@ fn a_matrix_cell_of_a_surface_preview_is_mounted_at_the_surface_s_size() {
     )
     .unwrap()
     .remove(0);
-    let ctx = cell.ctx(&entry).unwrap();
+    let ctx = cell.ctx(&entry, &[]).unwrap();
     let play = Play::mount_with(&entry, ctx, Play::DEFAULT_VIEWPORT).unwrap();
     assert_eq!(play.frame().size, Size::new(960.0, 640.0));
 }

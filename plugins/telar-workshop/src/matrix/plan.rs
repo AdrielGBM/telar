@@ -53,12 +53,19 @@ impl PickedAxis {
     }
 }
 
-/// The axes of `entry`'s own matrix, none where it has none or names one the project does not.
-pub(crate) fn declared_axes(entry: &PreviewEntry, matrices: &Matrices) -> &'static [Axis] {
-    entry
+/// The axes of `entry`'s own matrix, each once across its grids, none where it has none or names one the project does not.
+pub(crate) fn declared_axes(entry: &PreviewEntry, matrices: &Matrices) -> Vec<Axis> {
+    let grids = entry
         .matrix
-        .and_then(|matrix| matrix.axes(matrices).ok())
-        .unwrap_or_default()
+        .and_then(|matrix| matrix.grid_axes(matrices).ok())
+        .unwrap_or_default();
+    let mut axes: Vec<Axis> = Vec::new();
+    for axis in grids.into_iter().flatten() {
+        if !axes.iter().any(|held| held.name() == axis.name()) {
+            axes.push(*axis);
+        }
+    }
+    axes
 }
 
 impl MatrixAxes {
@@ -229,7 +236,7 @@ pub(crate) fn plan(
             let declared = declared_axes(entry, matrices);
             let axes: Vec<Axis> = picked
                 .iter()
-                .filter_map(|axis| axis.axis_in(declared, args, matrices))
+                .filter_map(|axis| axis.axis_in(&declared, args, matrices))
                 .collect();
             if axes.is_empty() {
                 return Err(match entry.matrix {
@@ -264,7 +271,26 @@ pub(crate) struct GridRow {
     pub(crate) cells: Vec<MatrixCell>,
 }
 
-pub(crate) fn grid(cells: &[MatrixCell]) -> Grid {
+/// The cells as one grid per run of cells that vary the same axes: a matrix of several grids lists each grid's cells together, and each is laid out on its own, one under the other.
+pub(crate) fn grids(cells: &[MatrixCell]) -> Vec<Grid> {
+    let axes_of = |cell: &MatrixCell| {
+        cell.coordinates
+            .iter()
+            .map(|(axis, _)| *axis)
+            .collect::<Vec<_>>()
+    };
+    let mut runs: Vec<&[MatrixCell]> = Vec::new();
+    let mut start = 0;
+    for index in 1..=cells.len() {
+        if index == cells.len() || axes_of(&cells[index]) != axes_of(&cells[start]) {
+            runs.push(&cells[start..index]);
+            start = index;
+        }
+    }
+    runs.into_iter().map(grid).collect()
+}
+
+fn grid(cells: &[MatrixCell]) -> Grid {
     let mut columns: Vec<String> = Vec::new();
     let mut rows: Vec<GridRow> = Vec::new();
     for cell in cells {

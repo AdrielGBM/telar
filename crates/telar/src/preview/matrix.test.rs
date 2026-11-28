@@ -369,7 +369,7 @@ fn a_cell_of_a_preview_asking_for_a_mode_nobody_registered_cannot_be_set_up() {
         .unwrap()
         .cells(&entry, &Matrices::default())
         .unwrap();
-    let error = cells[0].ctx(&entry).expect_err("drak is not a mode");
+    let error = cells[0].ctx(&entry, &[]).expect_err("drak is not a mode");
     assert_eq!(error, CellError::Mode(UnknownMode("drak".to_string())));
 }
 
@@ -388,7 +388,7 @@ fn a_cell_mounts_with_the_preview_env_under_its_own() {
         .unwrap()
         .cells(&entry, &Matrices::default())
         .unwrap();
-    let ctx = cells[0].ctx(&entry).unwrap();
+    let ctx = cells[0].ctx(&entry, &[]).unwrap();
     let globals = ctx.globals();
     assert_eq!(globals.mode().get(), Some(dark));
     assert_eq!(globals.locale().get(), Some(crate::locale_tag!("ar")));

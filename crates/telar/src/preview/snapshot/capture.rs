@@ -48,7 +48,7 @@ pub(super) fn open_and_play(
         None => Play::mount(entry),
         Some(cell) => {
             let ctx = cell
-                .ctx(entry)
+                .ctx(entry, &[])
                 .map_err(|error| SnapshotError::Cell(error.to_string()))?;
             Play::mount_with(entry, ctx, Play::DEFAULT_VIEWPORT)
         }

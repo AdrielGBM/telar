@@ -43,11 +43,20 @@ pub struct Preview {
     pub options: Vec<StyleProp>,
     /// The `args(name:default …)` and `values(name:default …)` declarations, in the order the header writes them: what the body reads as `$name`.
     pub args: Vec<ArgDecl>,
+    /// The `controls(name:refinement …)` declarations: how the control of each named arg differs from the one its type gets.
+    pub controls: Vec<ControlDecl>,
     pub body: Vec<ViewNode>,
     /// The `[play]` zone written after the body.
     pub play: Option<PlayZone>,
     /// 1-based `.rsx` line of the `[preview …]` header.
     pub line: usize,
+}
+
+/// One `name:refinement` declaration of a preview's `controls(…)`: the arg it refines, and the chain written for it, `range(0, 1).step(0.01)`, in the vocabulary of `#[props(control = …)]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ControlDecl {
+    pub name: String,
+    pub refinement: String,
 }
 
 /// One `name:default` declaration of a preview's `args(…)` or `values(…)`. The default is read exactly like an attribute value: a quoted one is a string, anything else a Rust expression.

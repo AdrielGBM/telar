@@ -59,8 +59,8 @@ pub struct PropField {
     pub into: bool,
     /// `#[props(some)]`: the field is an `Option` and the setter takes what it holds.
     pub some: bool,
-    /// The type's control, refined by `#[props(control = …)]`. A fn rather than a value because the probe that names it is not `const`.
-    pub control: fn() -> ControlKind,
+    /// The type's control, refined by `#[props(control = …)]`. A fn rather than a value because the probe that names it is not `const`. `None` for a prop whose type names a parameter of a generic props struct, which one schema serving every instance cannot name: the value an arg holds says its control.
+    pub control: Option<fn() -> ControlKind>,
 }
 
 impl PropField {
@@ -73,7 +73,20 @@ impl PropField {
             default: PropDefault::Required,
             into: false,
             some: false,
-            control,
+            control: Some(control),
+        }
+    }
+
+    /// A required prop whose type names a parameter of its generic props struct, so the schema names no control for it.
+    pub const fn generic(name: &'static str, ty: &'static str) -> Self {
+        Self {
+            name,
+            ty,
+            doc: "",
+            default: PropDefault::Required,
+            into: false,
+            some: false,
+            control: None,
         }
     }
 
@@ -102,9 +115,9 @@ impl PropField {
         matches!(self.default, PropDefault::Required)
     }
 
-    /// The control a preview arg feeding this prop gets.
-    pub fn control(&self) -> ControlKind {
-        (self.control)()
+    /// The control a preview arg feeding this prop gets, `None` where the prop's type is a parameter of its props struct and the arg's own value decides.
+    pub fn control(&self) -> Option<ControlKind> {
+        self.control.map(|control| control())
     }
 }
 

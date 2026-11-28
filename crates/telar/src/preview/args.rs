@@ -35,6 +35,8 @@ pub struct ArgSpec {
     pub default: Option<&'static str>,
     /// A fn rather than a value so a generated table can name the control through the probe, which is not `const`.
     pub control: Option<fn() -> ControlKind>,
+    /// Applied to the control the arg gets otherwise, its range or step written for this preview: what a `.rsx` preview's `controls(…)` says.
+    pub refine: Option<fn(ControlKind) -> ControlKind>,
     /// Empty to leave the doc to the prop of the same name.
     pub doc: &'static str,
 }
@@ -47,6 +49,7 @@ impl ArgSpec {
             binding: ArgBinding::Remount,
             default: None,
             control: None,
+            refine: None,
             doc: "",
         }
     }
@@ -68,6 +71,14 @@ impl ArgSpec {
     pub const fn control(self, control: fn() -> ControlKind) -> Self {
         Self {
             control: Some(control),
+            ..self
+        }
+    }
+
+    /// This spec with `refine` applied to the control the arg gets otherwise.
+    pub const fn refine(self, refine: fn(ControlKind) -> ControlKind) -> Self {
+        Self {
+            refine: Some(refine),
             ..self
         }
     }
@@ -185,6 +196,7 @@ struct Slot {
 struct Declared {
     binding: ArgBinding,
     control: Option<ControlKind>,
+    refine: Option<fn(ControlKind) -> ControlKind>,
     default: Option<ArgValue>,
     doc: &'static str,
 }
@@ -252,6 +264,10 @@ impl Slot {
             .or_else(|| prop.map(|prop| prop_control(prop, typed)))
             .or(typed)
             .unwrap_or(ControlKind::ReadOnly);
+        let control = match declared.and_then(|declared| declared.refine) {
+            Some(refine) => refine(control),
+            None => control,
+        };
         let default = declared
             .and_then(|declared| declared.default.clone())
             .or_else(|| read.and_then(|read| read.default.clone()))
@@ -280,19 +296,22 @@ impl Slot {
 
 /// The control the arg `name` of `entry` has before anything is built: its declaration's, or else its prop's. A read is what tells the rest, so this is what a matrix expanded ahead of the build can know.
 pub(crate) fn unbuilt_control(entry: &PreviewEntry, name: &str) -> Option<ControlKind> {
-    let declared = entry
-        .args
-        .iter()
-        .find(|spec| spec.name == name)
-        .and_then(|spec| spec.control)
-        .map(|control| control());
+    let spec = entry.args.iter().find(|spec| spec.name == name);
+    let declared = spec.and_then(|spec| spec.control).map(|control| control());
     let prop = entry.props.and_then(|props| props().field(name));
-    declared.or_else(|| prop.map(|prop| prop_control(prop, None)))
+    let control = declared.or_else(|| prop.map(|prop| prop_control(prop, None)))?;
+    Some(match spec.and_then(|spec| spec.refine) {
+        Some(refine) => refine(control),
+        None => control,
+    })
 }
 
 /// The prop's control, which refines the type's: it stands where it is the same kind of control as the type's, carrying its range, step or lines, or where it shows the prop read-only. A `some` prop's setter takes what its `Option` holds, so its control is the one inside.
 fn prop_control(prop: &PropField, typed: Option<ControlKind>) -> ControlKind {
-    let control = match (prop.some, prop.control()) {
+    let Some(control) = prop.control() else {
+        return typed.unwrap_or(ControlKind::ReadOnly);
+    };
+    let control = match (prop.some, control) {
         (true, ControlKind::Optional(inner)) => *inner,
         (_, control) => control,
     };
@@ -438,6 +457,7 @@ impl Args {
                 slot.declared = Some(Declared {
                     binding: spec.binding,
                     control: spec.control.map(|control| control()),
+                    refine: spec.refine,
                     default,
                     doc: spec.doc,
                 });

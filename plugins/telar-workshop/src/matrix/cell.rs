@@ -7,6 +7,8 @@ use std::rc::Rc;
 use telar::preview::a11y::Severity;
 use telar::preview::snapshot::SnapshotStatus;
 use telar::preview::{Globals, MatrixCell, Play, PreviewEntry};
+
+use super::Edited;
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, Children, Color, ColorScheme, Container,
     Direction, LayoutError, LayoutItem, LayoutStyle, Lazy, Memo, PointerButton, Reactive,
@@ -156,8 +158,7 @@ pub(super) fn cell(
     state: &WorkshopState,
     entry: PreviewEntry,
     cell: MatrixCell,
-    settings: Rc<CanvasSettings>,
-    scheme: ColorScheme,
+    (settings, scheme, edited): (Rc<CanvasSettings>, ColorScheme, Edited),
     plays: bool,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let label = cell_label(&cell);
@@ -197,6 +198,7 @@ pub(super) fn cell(
                     viewport,
                     scale,
                     plays,
+                    edited: Rc::clone(&edited),
                 },
             )?])
         },
@@ -378,6 +380,8 @@ struct Mount {
     scale: f32,
     /// Whether the cell runs the preview's play: see [`Plan::plays_in`](super::plan::Plan::plays_in).
     plays: bool,
+    /// The args edited in the Controls panel, set under the cell's own.
+    edited: Edited,
 }
 
 /// The preview mounted for `cell` as `cargo telar test` mounts it, under the toolbar's settings, its play run and its accessibility checked on the canvas the play leaves, shown through a frame the inspection panels follow while the cell is focused.
@@ -395,12 +399,13 @@ fn mounted(
         viewport,
         scale,
         plays,
+        edited,
     } = mount;
     let failed = |message: String| {
         checks.update(|checks| checks.insert(0, Status::BuildFailed(message)));
         empty()
     };
-    let ctx = match cell.ctx(entry) {
+    let ctx = match cell.ctx(entry, &edited) {
         Ok(ctx) => ctx,
         Err(error) => return failed(error.to_string()),
     };

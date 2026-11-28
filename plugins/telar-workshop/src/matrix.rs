@@ -8,7 +8,7 @@ mod plan;
 use std::rc::Rc;
 
 use telar::preview::host::ArgState;
-use telar::preview::{Axis, Matrices, Matrix, MatrixCell, PreviewEntry};
+use telar::preview::{ArgValue, Axis, Matrices, Matrix, MatrixCell, PreviewEntry};
 use telar::{
     Accessible, AlignItems, Children, Clip, ClippedItem, ColorScheme, Container, JustifyContent,
     LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Reactive, ReactiveList, RectStyle,
@@ -23,7 +23,7 @@ pub(crate) use plan::{CustomAxis, MatrixAxes, PickedAxis};
 
 use self::cell::CELL_OUTER_WIDTH;
 use self::plan::{
-    GLOBAL_AXES, Grid, MATRIX_WARN_AT, Plan, Problem, declared_axes, grid, varied_args,
+    GLOBAL_AXES, Grid, MATRIX_WARN_AT, Plan, Problem, declared_axes, grids, varied_args,
 };
 use crate::canvas::{HEADER_HEIGHT, states};
 use crate::more_menu::more_button;
@@ -34,6 +34,9 @@ use crate::strings::{
     MATRIX_LARGE, MATRIX_NONE, MATRIX_PICK, OPEN_IN_CANVAS, RESET_AXES,
 };
 use crate::tool_button::tool_button;
+
+/// The args edited in the Controls panel and the values they hold, which every cell of the matrix takes under its own.
+pub(crate) type Edited = Rc<[(&'static str, ArgValue)]>;
 
 const ROW_HEADING_WIDTH: f32 = WORKBENCH_GRID * 20.0;
 const GAP: f32 = WORKBENCH_GRID * 2.0;
@@ -151,7 +154,7 @@ fn pickable(
         .map(|(axis, key)| (axis, strings::reactive(key)))
         .collect();
     let mut names = varied_args(args);
-    for axis in declared {
+    for axis in &declared {
         if let Axis::Arg(name, _) | Axis::ArgValues(name) = axis
             && !names.contains(name)
         {
@@ -192,7 +195,7 @@ fn axis_row(
             axis: shown.clone(),
         };
         picked
-            .axis_in(declared_axes(&entry, &matrices), &args, &matrices)
+            .axis_in(&declared_axes(&entry, &matrices), &args, &matrices)
             .map(|axis| axis_values(axis, &entry, &matrices))
             .unwrap_or_default()
     });
@@ -295,6 +298,8 @@ struct Asked {
     settings: Rc<CanvasSettings>,
     scheme: ColorScheme,
     remounts: u64,
+    /// The args edited in the Controls panel, which every cell takes under its own values.
+    edited: Edited,
 }
 
 impl Asked {
@@ -309,6 +314,10 @@ impl Asked {
             settings.high_contrast,
             settings.background,
             self.remounts,
+            self.edited
+                .iter()
+                .map(|(name, value)| (*name, value.to_string()))
+                .collect::<Vec<_>>(),
         )
     }
 }
@@ -328,6 +337,7 @@ fn cells(
                 settings: Rc::new(asking.canvas_settings().get()),
                 scheme: use_resolved_scheme(),
                 remounts: asking.remounts(),
+                edited: edited_args(&asking.args(&entry).states()),
             }]
         },
         move |asked: &Asked| asked.key(entry.env.mode),
@@ -338,7 +348,13 @@ fn cells(
                 Ok(plan) => {
                     shown.set(Rc::from(plan.cells.as_slice()));
                     keep_focus_on(&building, &plan.cells);
-                    planned_cells(&building, entry, &plan, asked.settings, asked.scheme)
+                    planned_cells(
+                        &building,
+                        entry,
+                        &plan,
+                        (asked.settings, asked.scheme),
+                        Rc::clone(&asked.edited),
+                    )
                 }
                 Err(problem) => {
                     shown.set(Rc::from([]));
@@ -363,12 +379,20 @@ fn keep_focus_on(state: &WorkshopState, cells: &[MatrixCell]) {
     }
 }
 
+/// The args edited in the Controls panel and the values they hold.
+fn edited_args(args: &[ArgState]) -> Edited {
+    args.iter()
+        .filter(|arg| arg.edited)
+        .filter_map(|arg| Some((arg.name, arg.value.clone()?)))
+        .collect()
+}
+
 fn planned_cells(
     state: &WorkshopState,
     entry: PreviewEntry,
     plan: &Plan,
-    settings: Rc<CanvasSettings>,
-    scheme: ColorScheme,
+    (settings, scheme): (Rc<CanvasSettings>, ColorScheme),
+    edited: Edited,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let mut items = Vec::new();
     if let Some(warning) = warning(plan) {
@@ -376,13 +400,15 @@ fn planned_cells(
     }
     let args = state.args(&entry).states();
     let plays = |cell: &MatrixCell| plan.plays_in(cell, &args);
-    items.push(table(
-        state,
-        entry,
-        &grid(&plan.cells),
-        (&settings, scheme),
-        &plays,
-    )?);
+    for grid in grids(&plan.cells) {
+        items.push(table(
+            state,
+            entry,
+            &grid,
+            (&settings, scheme, &edited),
+            &plays,
+        )?);
+    }
     let column = Container::new(
         LayoutStyle::column()
             .align_items(AlignItems::FLEX_START)
@@ -424,7 +450,7 @@ fn table(
     state: &WorkshopState,
     entry: PreviewEntry,
     grid: &Grid,
-    (settings, scheme): (&Rc<CanvasSettings>, ColorScheme),
+    (settings, scheme, edited): (&Rc<CanvasSettings>, ColorScheme, &Edited),
     plays: &dyn Fn(&MatrixCell) -> bool,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let headed = grid.rows.iter().any(|row| row.heading.is_some());
@@ -447,8 +473,7 @@ fn table(
                 state,
                 entry,
                 matrix_cell.clone(),
-                Rc::clone(settings),
-                scheme,
+                (Rc::clone(settings), scheme, Rc::clone(edited)),
                 plays(matrix_cell),
             )?);
         }

@@ -264,7 +264,7 @@ fn mount(entry: &PreviewEntry, cell: Option<&MatrixCell>) -> Result<Play, String
         None => Play::mount(entry),
         Some(cell) => {
             let ctx = cell
-                .ctx(entry)
+                .ctx(entry, &[])
                 .map_err(|error| format!("the matrix cell could not be set up: {error}"))?;
             Play::mount_with(entry, ctx, Play::DEFAULT_VIEWPORT)
         }

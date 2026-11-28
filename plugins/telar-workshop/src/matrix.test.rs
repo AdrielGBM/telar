@@ -14,7 +14,7 @@ use telar::{
 use telar_components::{ButtonProps, ModalProps, button, modal};
 
 use super::cell::{Status, seed, sizing};
-use super::plan::{self, CustomAxis, MatrixAxes, PickedAxis, Problem, grid, toggled};
+use super::plan::{self, CustomAxis, MatrixAxes, PickedAxis, Problem, grids, toggled};
 use super::*;
 use crate::settings::{Background, CanvasSettings, ModeChoice};
 use crate::state::{PanelTab, WorkshopState};
@@ -144,6 +144,7 @@ const COUNTING: &str = "kit--counter--counting";
 const LONG_FAILING: &str = "kit--badge--long-failing";
 const LIT: &str = "kit--badge--lit";
 const FOCUS_COUNTING: &str = "kit--probe--focus-counting";
+const LIT_BOTH_WAYS: &str = "kit--badge--lit-both-ways";
 
 fn entries() -> Vec<PreviewEntry> {
     vec![
@@ -160,6 +161,9 @@ fn entries() -> Vec<PreviewEntry> {
             .matrix(Matrix::Axes(&[Axis::Dir(&[Direction::Ltr])]))
             .play(|canvas| canvas.expect_text("gadget")),
         PreviewEntry::new(LIT, "badge", "Lit", lit),
+        PreviewEntry::new(LIT_BOTH_WAYS, "badge", "Lit both ways", lit).matrix(Matrix::Axes(&[
+            Axis::Dir(&[Direction::Ltr, Direction::Rtl]),
+        ])),
         PreviewEntry::new(FOCUS_COUNTING, "probe", "Focus counting", focus_counting)
             .matrix(Matrix::Axes(&[Axis::Dir(&[Direction::Ltr])])),
         PreviewEntry::new(LONG_FAILING, "badge", "Long failing", widget)
@@ -650,7 +654,7 @@ fn a_grid_puts_the_last_axis_across_and_the_others_down() {
         &Matrices::default(),
     )
     .unwrap();
-    let laid = grid(&cells);
+    let laid = grids(&cells).remove(0);
     assert_eq!(laid.columns, ["dir: ltr", "dir: rtl"]);
     let headings: Vec<_> = laid
         .rows
@@ -673,12 +677,12 @@ fn a_grid_puts_the_last_axis_across_and_the_others_down() {
         &Matrices::default(),
     )
     .unwrap();
-    let laid = grid(&one);
+    let laid = grids(&one).remove(0);
     assert_eq!(laid.columns, ["locale: en", "locale: ar"]);
     assert_eq!(laid.rows.len(), 1);
     assert_eq!(laid.rows[0].heading, None, "one axis needs no row heading");
 
-    let cut = grid(&cells[..3]);
+    let cut = grids(&cells[..3]).remove(0);
     assert_eq!(cut.rows[1].cells.len(), 1, "a row the cap cut short");
 }
 
@@ -748,7 +752,11 @@ fn a_built_matrix_varies_a_component_s_size_as_its_size_arg() {
     let sizes: Vec<ControlSize> = Matrix::expand(&[axis], &entry, &Matrices::default())
         .unwrap()
         .iter()
-        .map(|cell| cell.ctx(&entry).unwrap().arg("size", ControlSize::Regular))
+        .map(|cell| {
+            cell.ctx(&entry, &[])
+                .unwrap()
+                .arg("size", ControlSize::Regular)
+        })
         .collect();
     assert_eq!(
         sizes,
@@ -1008,4 +1016,58 @@ fn the_reset_row_comes_and_goes_while_the_menu_is_open() {
     assert!(reset(&workshop), "there without opening the menu again");
     workshop.click(Role::MenuItem, "Reset the axes");
     assert_eq!(workshop.state().matrix_axes().peek(), MatrixAxes::Declared);
+}
+
+#[test]
+fn a_matrix_of_several_grids_lists_each_grid_s_cells_and_lays_each_out_on_its_own() {
+    telar::register_mode("light", || {});
+    telar::register_mode("dark", || {});
+    static GRIDS: [telar::preview::Grid; 2] = [
+        telar::preview::Grid::Axes(&[Axis::Mode(&["light", "dark"])]),
+        telar::preview::Grid::Axes(&[Axis::Dir(&[Direction::Ltr, Direction::Rtl])]),
+    ];
+    let entry = PreviewEntry::new("kit--x--y", "x", "Y", widget).matrix(Matrix::Grids(&GRIDS));
+    let cells = entry
+        .matrix
+        .unwrap()
+        .cells(&entry, &Matrices::default())
+        .unwrap();
+    let ids: Vec<&str> = cells.iter().map(|cell| cell.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "kit--x--y--mode=light",
+            "kit--x--y--mode=dark",
+            "kit--x--y--dir=ltr",
+            "kit--x--y--dir=rtl",
+        ]
+    );
+    let laid: Vec<Vec<String>> = grids(&cells).into_iter().map(|grid| grid.columns).collect();
+    assert_eq!(
+        laid,
+        [
+            vec!["mode: light".to_string(), "mode: dark".to_string()],
+            vec!["dir: ltr".to_string(), "dir: rtl".to_string()],
+        ]
+    );
+}
+
+#[test]
+fn an_arg_edited_in_the_controls_reaches_every_cell() {
+    let workshop = Workshop::open(LIT_BOTH_WAYS);
+    assert_eq!(workshop.count("lit false"), 2);
+    let entry = workshop
+        .state()
+        .entries()
+        .iter()
+        .copied()
+        .find(|entry| entry.id == LIT_BOTH_WAYS)
+        .unwrap();
+    workshop
+        .state()
+        .args(&entry)
+        .set("lit", telar::preview::ArgValue::Bool(true))
+        .unwrap();
+    workshop.settle();
+    assert_eq!(workshop.count("lit true"), 2, "{:?}", workshop.texts());
 }

@@ -216,7 +216,7 @@ fn a_preview_header_completes_its_options_and_their_values() {
 fn only_a_variant_declares_args() {
     let variant = preview_option_items(HeaderKind::Variant);
     let meta = preview_option_items(HeaderKind::Meta);
-    for declares in ["args(…)", "values(…)"] {
+    for declares in ["args(…)", "values(…)", "controls(…)"] {
         assert!(labels(&variant).contains(&declares));
         assert!(!labels(&meta).contains(&declares));
     }

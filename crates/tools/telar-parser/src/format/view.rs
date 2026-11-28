@@ -223,6 +223,14 @@ pub(super) fn format_preview_section(preview: &Preview) -> String {
             header.push_str(&format!(" {key}({})", declared.join(" ")));
         }
     }
+    if !preview.controls.is_empty() {
+        let refined: Vec<String> = preview
+            .controls
+            .iter()
+            .map(|control| format!("{}:{}", control.name, control.refinement))
+            .collect();
+        header.push_str(&format!(" controls({})", refined.join(" ")));
+    }
     push_options(&mut header, &preview.options);
     header.push(']');
 

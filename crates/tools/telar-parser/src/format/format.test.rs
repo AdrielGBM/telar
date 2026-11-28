@@ -342,3 +342,14 @@ fn keeps_named_views_after_the_view() {
     assert_eq!(out, expected);
     assert_eq!(out, format_document(&out).unwrap());
 }
+
+#[test]
+fn a_preview_s_controls_survive_formatting_after_its_args() {
+    let src = "[preview  \"Default\"  controls(opacity:range(0, 1).step(0.01))   args(opacity:0.4f32) layout:centered]\nslider value:opacity\n";
+    let once = format_document(src).unwrap();
+    assert_eq!(
+        once,
+        "[preview \"Default\" args(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01)) layout:centered]\nslider value:opacity\n"
+    );
+    assert_eq!(format_document(&once).unwrap(), once);
+}

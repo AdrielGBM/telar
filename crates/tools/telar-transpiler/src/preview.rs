@@ -13,8 +13,8 @@ use std::fmt::Write;
 
 use semantics_core::LocaleTag;
 use telar_parser::{
-    ArgDecl, ArgKind, Attr, Element, Preview, PreviewsMeta, RsxDocument, StyleClass, StyleProp,
-    Value, ViewNode,
+    ArgDecl, ArgKind, Attr, ControlDecl, Element, Preview, PreviewsMeta, RsxDocument, StyleClass,
+    StyleProp, Value, ViewNode,
 };
 use telar_project::naming::{
     is_ident, preview_entries_const_name, preview_file_expr, preview_slug, to_pascal_case,
@@ -147,8 +147,19 @@ pub(crate) fn emit_variants(code: &mut Code, previews: &Previews<'_>) -> Mapped 
             view = view.with_preview_root(root, options.implicit_args);
         }
         errors.extend(arg_conflicts(&header, &preview.args, &implicit));
-        if let Some(Matrix::Axes(axes)) = &options.matrix {
-            errors.extend(unknown_arg_axes(&header, axes, &explicit, &implicit));
+        errors.extend(control_errors(
+            &header,
+            &preview.controls,
+            &explicit,
+            &implicit,
+        ));
+        if let Some(matrix) = &options.matrix {
+            errors.extend(unknown_arg_axes(
+                &header,
+                &matrix.axes(),
+                &explicit,
+                &implicit,
+            ));
         }
 
         let body = view.generate_root(&preview.body);
@@ -425,15 +436,32 @@ impl Entry<'_> {
                 }
                 ArgKind::Value => spec,
             };
-            with_default(spec, arg_value_text(&arg.default, Numbers::AsWritten))
+            self.refined(
+                &arg.name,
+                with_default(spec, arg_value_text(&arg.default, Numbers::AsWritten)),
+            )
         });
         let implicit = self.implicit.iter().map(|attr| {
             let spec = format!("::telar::preview::ArgSpec::new({:?})", attr.key);
             let default =
                 arg_value_text(&attr.value, Numbers::AsFloat).or_else(|| word_text(&attr.value));
-            with_default(spec, default)
+            self.refined(&attr.key, with_default(spec, default))
         });
         explicit.chain(implicit).collect()
+    }
+
+    /// `spec` with the refinement the preview's `controls(…)` writes for `name`, where it writes a valid one.
+    fn refined(&self, name: &str, spec: String) -> String {
+        let refinement = self
+            .preview
+            .controls
+            .iter()
+            .find(|control| control.name == name)
+            .and_then(|control| refinement_fn(&control.refinement).ok());
+        match refinement {
+            Some(refine) => format!("{spec}.refine({refine})"),
+            None => spec,
+        }
     }
 }
 
@@ -637,7 +665,7 @@ fn reads_as_signal(body: &str, name: &str) -> bool {
 /// A matrix's arg axis that names no arg of the preview, so its cells would differ in nothing.
 fn unknown_arg_axes(
     header: &str,
-    axes: &[MatrixAxis],
+    axes: &[&MatrixAxis],
     explicit: &[String],
     implicit: &[&Attr],
 ) -> Vec<String> {
@@ -685,6 +713,14 @@ struct Options {
 /// A matrix a header names or writes out.
 #[derive(Clone)]
 enum Matrix {
+    One(Grid),
+    /// Several grids, `[(mode size) (mode tone)]`, each expanded on its own.
+    Grids(Vec<Grid>),
+}
+
+/// One grid of a matrix: a matrix's name, or its axes written out.
+#[derive(Clone)]
+enum Grid {
     Named(String),
     Axes(Vec<MatrixAxis>),
 }
@@ -1040,6 +1076,45 @@ fn list(value: &str) -> Vec<String> {
 }
 
 impl Matrix {
+    /// One grid, or several in brackets, `[(mode size) (mode variant tone)]`, each expanded on its own. See [`Grid::parse`].
+    fn parse(value: &str) -> Result<Self, String> {
+        let value = value.trim();
+        let Some(inner) = value
+            .strip_prefix('[')
+            .and_then(|inner| inner.strip_suffix(']'))
+        else {
+            return Grid::parse(value).map(Matrix::One);
+        };
+        let grids = split_top_level(inner, char::is_whitespace, false)
+            .into_iter()
+            .map(Grid::parse)
+            .collect::<Result<Vec<_>, _>>()?;
+        match grids.is_empty() {
+            true => Err("`matrix:[]` lists no grid: give it one or more, like matrix:[(mode size) (mode tone)]".into()),
+            false => Ok(Matrix::Grids(grids)),
+        }
+    }
+
+    /// Every axis the matrix varies, across its grids.
+    fn axes(&self) -> Vec<&MatrixAxis> {
+        match self {
+            Matrix::One(grid) => grid.axes(),
+            Matrix::Grids(grids) => grids.iter().flat_map(Grid::axes).collect(),
+        }
+    }
+
+    fn expr(&self) -> String {
+        match self {
+            Matrix::One(grid) => grid.expr("Matrix"),
+            Matrix::Grids(grids) => {
+                let grids: Vec<String> = grids.iter().map(|grid| grid.expr("Grid")).collect();
+                format!("::telar::preview::Matrix::Grids(&[{}])", grids.join(", "))
+            }
+        }
+    }
+}
+
+impl Grid {
     /// `themes`, a matrix named in `[telar.previews.matrices]` or built in, or `(mode:[light dark] size:[12 16])`, its axes written out, the first outermost; an axis written alone, `(mode variant)`, takes every value it has.
     fn parse(value: &str) -> Result<Self, String> {
         let value = value.trim();
@@ -1049,7 +1124,7 @@ impl Matrix {
         else {
             let name = unquoted(value);
             return match is_preview_name(name) {
-                true => Ok(Matrix::Named(name.to_string())),
+                true => Ok(Grid::Named(name.to_string())),
                 false => Err(format!(
                     "`matrix:{value}` is neither a matrix's name, like matrix:themes, nor its axes, like matrix:(mode:[light dark] size:[12 16])"
                 )),
@@ -1071,16 +1146,24 @@ impl Matrix {
                 "`matrix:()` varies nothing: give it an axis, like matrix:(mode:[light dark])"
                     .into(),
             ),
-            false => Ok(Matrix::Axes(axes)),
+            false => Ok(Grid::Axes(axes)),
         }
     }
 
-    fn expr(&self) -> String {
+    fn axes(&self) -> Vec<&MatrixAxis> {
         match self {
-            Matrix::Named(name) => format!("::telar::preview::Matrix::Named({name:?})"),
-            Matrix::Axes(axes) => {
+            Grid::Named(_) => Vec::new(),
+            Grid::Axes(axes) => axes.iter().collect(),
+        }
+    }
+
+    /// The grid as the `kind` it is written as: a one-grid `Matrix`, or a `Grid` of a `Matrix::Grids`.
+    fn expr(&self, kind: &str) -> String {
+        match self {
+            Grid::Named(name) => format!("::telar::preview::{kind}::Named({name:?})"),
+            Grid::Axes(axes) => {
                 let axes: Vec<String> = axes.iter().map(axis_expr).collect();
-                format!("::telar::preview::Matrix::Axes(&[{}])", axes.join(", "))
+                format!("::telar::preview::{kind}::Axes(&[{}])", axes.join(", "))
             }
         }
     }
@@ -1224,3 +1307,120 @@ fn axis_expr(axis: &MatrixAxis) -> String {
 #[cfg(test)]
 #[path = "preview.test.rs"]
 mod tests;
+
+const CONTROLS: &str = "the controls are `range(min, max)`, `step(step)`, `multiline` and `read_only`, and the first three chain: `range(0, 1).step(0.1)`";
+
+/// What each `controls(…)` declaration gets wrong: a name that is no arg of the preview, or a refinement outside the vocabulary of `#[props(control = …)]`.
+fn control_errors(
+    header: &str,
+    controls: &[ControlDecl],
+    explicit: &[String],
+    implicit: &[&Attr],
+) -> Vec<String> {
+    controls
+        .iter()
+        .filter_map(|control| {
+            let name = &control.name;
+            if !explicit.contains(name) && !implicit.iter().any(|attr| &attr.key == name) {
+                return Some(format!(
+                    "{header} `controls(…)` refines `{name}`, which is no arg of this preview: declare it in `args(…)` or `values(…)`, or write it as a literal attribute of the root component"
+                ));
+            }
+            refinement_fn(&control.refinement)
+                .err()
+                .map(|message| format!("{header} `controls(…)` `{name}:` {message}"))
+        })
+        .collect()
+}
+
+/// The `fn(ControlKind) -> ControlKind` a refinement written as `range(0, 1).step(0.01)` stands for.
+fn refinement_fn(refinement: &str) -> Result<String, String> {
+    let expr: syn::Expr = syn::parse_str(refinement).map_err(|_| CONTROLS.to_string())?;
+    if let syn::Expr::Path(path) = &expr
+        && path.path.is_ident("read_only")
+    {
+        return Ok("|_| ::telar::preview::ControlKind::ReadOnly".to_string());
+    }
+    let mut calls = Vec::new();
+    refinement_chain(&expr, &mut calls)?;
+    Ok(format!("|control| control{}", calls.concat()))
+}
+
+fn refinement_chain(expr: &syn::Expr, out: &mut Vec<String>) -> Result<(), String> {
+    match expr {
+        syn::Expr::MethodCall(call) => {
+            refinement_chain(&call.receiver, out)?;
+            out.push(refinement_call(&call.method.to_string(), Some(&call.args))?);
+        }
+        syn::Expr::Call(call) => {
+            let syn::Expr::Path(path) = call.func.as_ref() else {
+                return Err(CONTROLS.to_string());
+            };
+            let name = path.path.get_ident().ok_or_else(|| CONTROLS.to_string())?;
+            out.push(refinement_call(&name.to_string(), Some(&call.args))?);
+        }
+        syn::Expr::Path(path) => {
+            let name = path.path.get_ident().ok_or_else(|| CONTROLS.to_string())?;
+            out.push(refinement_call(&name.to_string(), None)?);
+        }
+        _ => return Err(CONTROLS.to_string()),
+    }
+    Ok(())
+}
+
+fn refinement_call(
+    name: &str,
+    args: Option<&syn::punctuated::Punctuated<syn::Expr, syn::Token![,]>>,
+) -> Result<String, String> {
+    let numbers = |count: usize| -> Result<Vec<f64>, String> {
+        let args = args.filter(|args| args.len() == count).ok_or_else(|| {
+            format!(
+                "`{name}` takes {count} number{}",
+                if count == 1 { "" } else { "s" }
+            )
+        })?;
+        args.iter().map(refinement_number).collect()
+    };
+    match name {
+        "range" => {
+            let bounds = numbers(2)?;
+            match bounds[0] <= bounds[1] {
+                true => Ok(format!(".range({:?}f64, {:?}f64)", bounds[0], bounds[1])),
+                false => Err("a range's min is above its max".to_string()),
+            }
+        }
+        "step" => {
+            let step = numbers(1)?[0];
+            match step > 0.0 {
+                true => Ok(format!(".step({step:?}f64)")),
+                false => Err("a step is above zero".to_string()),
+            }
+        }
+        "multiline" if args.is_none_or(|args| args.is_empty()) => Ok(".multiline()".to_string()),
+        "multiline" => Err("`multiline` takes nothing".to_string()),
+        "read_only" => Err("`read_only` replaces the control, so it stands alone".to_string()),
+        _ => Err(format!("unknown control `{name}`: {CONTROLS}")),
+    }
+}
+
+fn refinement_number(expr: &syn::Expr) -> Result<f64, String> {
+    let (negative, expr) = match expr {
+        syn::Expr::Unary(unary) if matches!(unary.op, syn::UnOp::Neg(_)) => {
+            (true, unary.expr.as_ref())
+        }
+        other => (false, other),
+    };
+    let value = match expr {
+        syn::Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Int(int),
+            ..
+        }) => int.base10_parse::<f64>().ok(),
+        syn::Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Float(float),
+            ..
+        }) => float.base10_parse::<f64>().ok(),
+        _ => None,
+    }
+    .ok_or_else(|| "takes numbers written out, as `range(0, 1)`".to_string())?;
+    Ok(if negative { -value } else { value })
+}

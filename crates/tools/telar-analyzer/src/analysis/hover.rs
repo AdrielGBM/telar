@@ -37,6 +37,7 @@ fn hover_preview_option(source: &str, line: u32, character: u32) -> Option<Hover
     let declares = line_text[token.start + token.len..].starts_with('(');
     let doc = match (declares, key) {
         (true, "values") => preview_header::VALUES_DECL_DOC,
+        (true, "controls") => preview_header::CONTROLS_DECL_DOC,
         (true, _) => preview_header::ARGS_DECL_DOC,
         (false, _) => preview_header::doc(PreviewOption::parse(key).ok()?),
     };

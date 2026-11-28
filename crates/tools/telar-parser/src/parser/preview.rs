@@ -18,9 +18,9 @@ impl Parser {
         };
         let header_line = line.number;
         let header = read_header(line, strip_previews_header)?;
-        if header.args.is_some() {
+        if header.args.is_some() || header.controls.is_some() {
             return Err(ParseError {
-                message: "`args(…)` and `values(…)` declare one variant's args, so they belong on a `[preview]` header".into(),
+                message: "`args(…)`, `values(…)` and `controls(…)` declare one variant's args, so they belong on a `[preview]` header".into(),
                 line: header_line,
             });
         }
@@ -58,6 +58,7 @@ impl Parser {
                 name,
                 options: header.options,
                 args: header.args.unwrap_or_default(),
+                controls: header.controls.unwrap_or_default(),
                 body,
                 play,
                 line: header_line,
@@ -125,6 +126,7 @@ struct Header {
     name: Option<String>,
     options: Vec<StyleProp>,
     args: Option<Vec<ArgDecl>>,
+    controls: Option<Vec<ControlDecl>>,
 }
 
 /// Parses a header's optional quoted name, its options and its `args(…)` and `values(…)`. Options are `key:value` (or bare flags with an empty value), kept raw; a value may hold spaces inside brackets or quotes, so `matrix:(mode:[light dark])` is one option.
@@ -155,6 +157,7 @@ fn read_header(
 
     let mut options = Vec::new();
     let mut args = None;
+    let mut controls: Option<Vec<ControlDecl>> = None;
     let mut seen: Vec<ArgKind> = Vec::new();
     for (start, end) in header_tokens(&chars, from) {
         let token: String = chars[start..end].iter().collect();
@@ -177,12 +180,24 @@ fn read_header(
             continue;
         };
         let key: String = chars[start..paren].iter().collect();
+        if key == "controls" {
+            if controls.is_some() {
+                return Err(error("a preview takes one `controls(…)`".into()));
+            }
+            let (_, next) = read_balanced_parens(&chars[..end], paren)
+                .ok_or_else(|| error("unterminated `(` in `controls(…)`".into()))?;
+            if next != end {
+                return Err(error("`controls(…)` ends at its closing paren".into()));
+            }
+            controls = Some(read_controls(&chars[..next - 1], paren + 1, line.number)?);
+            continue;
+        }
         let kind = match key.as_str() {
             "args" => ArgKind::Signal,
             "values" => ArgKind::Value,
             _ => {
                 return Err(error(format!(
-                    "`{key}(…)` is not a header option: only `args(…)` and `values(…)` take parens, and an option's value takes the colon, `{key}:(…)`"
+                    "`{key}(…)` is not a header option: only `args(…)`, `values(…)` and `controls(…)` take parens, and an option's value takes the colon, `{key}:(…)`"
                 )));
             }
         };
@@ -211,7 +226,54 @@ fn read_header(
         name,
         options,
         args,
+        controls,
     })
+}
+
+/// Reads the `name:refinement` pairs of a `controls(…)` from `from` to the end of `chars`, which stops short of its closing paren: each refinement runs to the next space outside its parens.
+fn read_controls(chars: &[char], from: usize, line: usize) -> Result<Vec<ControlDecl>, ParseError> {
+    let error = |message: String| ParseError { message, line };
+    let mut controls: Vec<ControlDecl> = Vec::new();
+    let mut i = from;
+    loop {
+        while i < chars.len() && chars[i].is_whitespace() {
+            i += 1;
+        }
+        if i >= chars.len() {
+            return Ok(controls);
+        }
+        let name_start = i;
+        while i < chars.len() && (chars[i].is_alphanumeric() || chars[i] == '_') {
+            i += 1;
+        }
+        let name: String = chars[name_start..i].iter().collect();
+        if name.is_empty() || chars.get(i) != Some(&':') {
+            return Err(error(
+                "`controls(…)` declares `name:refinement` pairs, e.g. `controls(opacity:range(0, 1).step(0.01))`".into(),
+            ));
+        }
+        i += 1;
+        let refinement_start = i;
+        let mut depth = 0usize;
+        while i < chars.len() && (depth > 0 || !chars[i].is_whitespace()) {
+            match chars[i] {
+                '(' => depth += 1,
+                ')' => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+            i += 1;
+        }
+        let refinement: String = chars[refinement_start..i].iter().collect();
+        if refinement.is_empty() {
+            return Err(error(format!(
+                "`{name}:` needs a refinement, e.g. `{name}:range(0, 1)`"
+            )));
+        }
+        if controls.iter().any(|held| held.name == name) {
+            return Err(error(format!("`controls(…)` declares `{name}` twice")));
+        }
+        controls.push(ControlDecl { name, refinement });
+    }
 }
 
 /// Reads the `name:default` pairs of an `args(…)` or a `values(…)`, as `key` names it, from `from` to the end of `chars`, which stops short of its closing paren. Each default is read exactly like an attribute value.

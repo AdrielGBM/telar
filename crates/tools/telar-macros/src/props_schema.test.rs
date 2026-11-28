@@ -189,15 +189,15 @@ fn a_props_struct_takes_type_parameters_without_defaults_only() {
 }
 
 #[test]
-fn a_prop_whose_type_names_a_parameter_is_shown_read_only() {
+fn a_prop_whose_type_names_a_parameter_names_no_control() {
     let schema = schema_of("struct P<K: Clone> { key: Option<K>, #[props(default)] count: u32 }");
     assert!(
         schema.contains("HasPropsSchema for P < K >"),
         "one schema for every instance: {schema}"
     );
     assert!(
-        schema.contains("PropField :: new (\"key\" , \"Option<K>\" , { fn control () -> :: telar :: preview :: ControlKind { :: telar :: preview :: ControlKind :: ReadOnly }"),
-        "{schema}"
+        schema.contains("PropField :: generic (\"key\" , \"Option<K>\")"),
+        "the arg feeding it takes the control its value has: {schema}"
     );
     assert!(
         schema.contains(":: telar :: __preview_control ! (u32)"),

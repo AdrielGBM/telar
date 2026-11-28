@@ -527,3 +527,82 @@ fn every_play_line_maps_to_the_line_that_wrote_it() {
     assert_eq!(rsx_line_of(&out, "canvas.expect_text"), Some(first + 2));
     assert_eq!(rsx_line_of(&out, "Ok(())"), None);
 }
+
+#[test]
+fn controls_refine_the_control_of_an_arg_or_a_literal_of_the_root() {
+    let code = code(
+        "[preview \"Default\" args(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01) size:read_only)]\ncheckbox size:12 selected:(signal(opacity.get() > 0.5))\n",
+    );
+    assert!(
+        code.contains(
+            "ArgSpec::new(\"opacity\").binding(::telar::preview::ArgBinding::Live).default(\"0.4\").refine(|control| control.range(0.0f64, 1.0f64).step(0.01f64))"
+        ),
+        "{code}"
+    );
+    assert!(
+        code.contains(".refine(|_| ::telar::preview::ControlKind::ReadOnly)"),
+        "{code}"
+    );
+}
+
+#[test]
+fn controls_naming_no_arg_or_written_outside_the_vocabulary_are_refused_on_their_header() {
+    for (controls, error) in [
+        (
+            "controls(weight:range(0, 1))",
+            "`controls(…)` refines `weight`, which is no arg of this preview",
+        ),
+        (
+            "controls(size:range(2, 1))",
+            "a range's min is above its max",
+        ),
+        ("controls(size:step(0))", "a step is above zero"),
+        ("controls(size:wide)", "unknown control `wide`"),
+        (
+            "controls(size:range(0, 1).read_only())",
+            "`read_only` replaces the control",
+        ),
+    ] {
+        let previews = format!("[preview \"Grid\" {controls}]\ncheckbox size:12\n");
+        let out = transpiled(&previews);
+        assert!(
+            out.rust_code.contains(error),
+            "{controls}: {error}\n{}",
+            out.rust_code
+        );
+        assert_eq!(
+            rsx_line_of(&out, error),
+            Some(line_in(&previews, "[preview \"Grid\"")),
+            "{controls}"
+        );
+    }
+}
+
+#[test]
+fn a_matrix_in_brackets_lists_several_grids() {
+    let code = code("[preview \"Default\" matrix:[(mode size) themes]]\ncheckbox size:regular\n");
+    assert!(
+        code.contains(
+            "::telar::preview::Matrix::Grids(&[::telar::preview::Grid::Axes(&[::telar::preview::Axis::RegisteredModes, ::telar::preview::Axis::ArgValues(\"size\")]), ::telar::preview::Grid::Named(\"themes\")])"
+        ),
+        "{code}"
+    );
+}
+
+#[test]
+fn a_matrix_of_no_grid_or_one_varying_no_arg_of_the_preview_is_refused() {
+    for (matrix, error) in [
+        ("matrix:[]", "`matrix:[]` lists no grid"),
+        (
+            "matrix:[(mode) (weight)]",
+            "varies `weight`, which is neither one of mode, locale, dir, viewport nor an arg of this preview",
+        ),
+    ] {
+        let out = transpiled(&format!("[preview \"Grid\" {matrix}]\ncheckbox size:12\n"));
+        assert!(
+            out.rust_code.contains(error),
+            "{matrix}: {error}\n{}",
+            out.rust_code
+        );
+    }
+}

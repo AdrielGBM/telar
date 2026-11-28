@@ -271,6 +271,7 @@ static FIELDS: &[PropField] = &[
     })
     .takes_some(),
     PropField::new("label", "Reactive<String>", || ControlKind::TEXT).doc("What it says."),
+    PropField::generic("value", "Binding<T>").doc("What it holds, of the type its call hands it."),
 ];
 static PROPS: PropsSchema = PropsSchema::new("DotProps", "").fields(FIELDS);
 
@@ -375,4 +376,19 @@ fn a_driven_write_is_no_override_and_restore_puts_the_edit_back() {
         args.overrides(),
         [(String::from("count"), ArgValue::Int(5))]
     );
+}
+
+fn opacity_range(control: ControlKind) -> ControlKind {
+    control.range(0.0, 1.0).step(0.01)
+}
+
+/// A prop whose type is a parameter of its props struct names no control, so the arg named after it takes the one its value has, keeps the prop's doc, and takes what the preview refines.
+#[test]
+fn an_arg_named_after_a_generic_prop_takes_its_value_s_control_and_the_preview_s_refinement() {
+    let args = linked();
+    args.declare(&[ArgSpec::new("value").refine(opacity_range)]);
+    args.arg("value", 0.4f32);
+    let row = state(&args, "value");
+    assert_eq!(row.control, ControlKind::FLOAT.range(0.0, 1.0).step(0.01));
+    assert_eq!(row.doc, "What it holds, of the type its call hands it.");
 }

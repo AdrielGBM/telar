@@ -95,7 +95,7 @@ fn a_field_carries_its_type_doc_default_and_setter() {
 #[test]
 fn a_field_without_an_override_gets_its_type_s_control() {
     assert_eq!(
-        schema().field("label").unwrap().control(),
+        schema().field("label").unwrap().control().unwrap(),
         ControlKind::TEXT,
         "through `Reactive<String>` to `String`"
     );
@@ -104,11 +104,11 @@ fn a_field_without_an_override_gets_its_type_s_control() {
 #[test]
 fn an_override_refines_the_type_s_control() {
     assert_eq!(
-        schema().field("value").unwrap().control(),
+        schema().field("value").unwrap().control().unwrap(),
         ControlKind::FLOAT.range(0.0, 1.0).step(0.1)
     );
     assert_eq!(
-        schema().field("hint").unwrap().control(),
+        schema().field("hint").unwrap().control().unwrap(),
         ControlKind::Optional(&ControlKind::MULTILINE),
         "a refinement reaches through the `Option`"
     );
@@ -116,24 +116,44 @@ fn an_override_refines_the_type_s_control() {
 
 #[test]
 fn a_type_without_a_control_is_read_only() {
-    assert!(schema().field("track").unwrap().control().is_read_only());
+    assert!(
+        schema()
+            .field("track")
+            .unwrap()
+            .control()
+            .unwrap()
+            .is_read_only()
+    );
     assert!(
         schema()
             .field("on_change")
             .unwrap()
             .control()
+            .unwrap()
             .is_read_only(),
         "a callback is not a control"
     );
     assert!(
-        schema().field("marks").unwrap().control().is_read_only(),
+        schema()
+            .field("marks")
+            .unwrap()
+            .control()
+            .unwrap()
+            .is_read_only(),
         "content handed to a component is not a control"
     );
 }
 
 #[test]
 fn read_only_wins_over_a_type_that_has_a_control() {
-    assert!(schema().field("locked").unwrap().control().is_read_only());
+    assert!(
+        schema()
+            .field("locked")
+            .unwrap()
+            .control()
+            .unwrap()
+            .is_read_only()
+    );
 }
 
 /// The dot a preview draws.
@@ -154,7 +174,10 @@ fn a_component_s_props_carry_its_docs() {
     let schema = <DotProps as HasPropsSchema>::schema();
     assert_eq!(schema.doc, "The dot a preview draws.");
     assert_eq!(schema.field("size").unwrap().doc, "How wide it is.");
-    assert_eq!(schema.field("size").unwrap().control(), ControlKind::FLOAT);
+    assert_eq!(
+        schema.field("size").unwrap().control(),
+        Some(ControlKind::FLOAT)
+    );
 }
 
 fn build_dot(_: &telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {

@@ -411,6 +411,11 @@ pub fn preview_option_items(kind: HeaderKind) -> Vec<CompletionItem> {
             "values(${1:name}:${2:default})",
             preview_header::VALUES_DECL_DOC,
         ));
+        items.push(snippet_item(
+            "controls(…)",
+            "controls(${1:name}:${2:range(0, 1)})",
+            preview_header::CONTROLS_DECL_DOC,
+        ));
     }
     items
 }

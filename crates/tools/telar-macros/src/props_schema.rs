@@ -199,7 +199,7 @@ pub fn doc_of(attrs: &[Attribute]) -> TokenStream2 {
 
 /// Emits `impl HasPropsSchema`, wrapped in `telar::__previews!` so a build without previews carries none of it.
 ///
-/// One schema serves every instance of a generic props struct: it is a static, which cannot name the struct's parameters, so a prop whose type does is shown read-only.
+/// One schema serves every instance of a generic props struct: it is a static, which cannot name the struct's parameters, so a prop whose type does names no control, and the arg feeding it takes the control its value has.
 pub fn expand(
     name: &Ident,
     generics: &syn::Generics,
@@ -238,7 +238,8 @@ fn field(prop: &Prop, params: &[&Ident]) -> TokenStream2 {
     let ty_text = type_text(ty);
     let doc = &prop.doc;
     let read_only = quote! { ::telar::preview::ControlKind::ReadOnly };
-    let probed = match names_any(ty.to_token_stream(), params) {
+    let generic = names_any(ty.to_token_stream(), params);
+    let probed = match generic {
         true => read_only.clone(),
         false => quote! { ::telar::__preview_control!(#ty) },
     };
@@ -262,13 +263,19 @@ fn field(prop: &Prop, params: &[&Ident]) -> TokenStream2 {
     };
     let into = prop.into.then(|| quote! { .takes_into() });
     let some = prop.some.then(|| quote! { .takes_some() });
+    let field = match (generic, &prop.control) {
+        (true, None) => quote! { ::telar::preview::PropField::generic(#name, #ty_text) },
+        _ => quote! {
+            ::telar::preview::PropField::new(#name, #ty_text, {
+                fn control() -> ::telar::preview::ControlKind {
+                    #control
+                }
+                control
+            })
+        },
+    };
     quote! {
-        ::telar::preview::PropField::new(#name, #ty_text, {
-            fn control() -> ::telar::preview::ControlKind {
-                #control
-            }
-            control
-        })
+        #field
         .doc(#doc)
         #default
         #into

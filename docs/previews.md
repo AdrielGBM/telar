@@ -61,7 +61,7 @@ own line, which lists the keys it takes.
 | `locale` | a BCP 47 tag, checked when the `.rsx` is transpiled | The language the preview opens in |
 | `dir` | `ltr`, `rtl` | The writing direction, whatever the locale's own |
 | `tags` | `[stateful slow]` | Free-form labels the workshop filters by |
-| `matrix` | `themes` or `(…)` | The cells the preview is also rendered across; see [Matrices](#matrices) |
+| `matrix` | `themes`, `(…)` or `[(…) (…)]` | The cells the preview is also rendered across; see [Matrices](#matrices) |
 | `decorator` | a Rust path | A fn wrapping the preview's root, for a provider or a frame every variant needs |
 | `fixture` | a Rust path | A fn called before the preview is built, to seed state |
 | `surface`, `animate` | `360x240`, a bare flag | Mount the preview as a window of that size, playing its enter transition with `animate`, instead of as a tree, on a canvas that shows it whole: its size, with the page padding around it under `layout:padded` |
@@ -180,9 +180,20 @@ The type of an arg decides its control, and the prop of the same name refines it
 | Callbacks | Not a control: each call is logged in the Actions panel |
 | `Children`, slots, `t"…"` | Not a control |
 
-A type without `PreviewArg` is shown read-only. `#[props(control = …)]` on a prop takes `range(min, max)`,
+A type without `PreviewArg` is shown read-only. A prop whose type is a parameter of its props struct, as a slider's `value` is, names no control, since one schema serves every instance: the arg feeding it takes the control its value has. `#[props(control = …)]` on a prop takes `range(min, max)`,
 `step(n)`, `multiline`, chained as in `range(0, 1).step(0.1)`, or `read_only`. A control that does not fit its prop's
 type leaves the control as it was.
+
+A `.rsx` preview refines the control of its own args in its header, in the same vocabulary, where no prop of the
+same name can say it: an arg bound to a prop whose range the call sets, as a slider's value is.
+
+```rsx
+[preview "Default" args(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01))]
+slider label:"Opacity" value:opacity
+```
+
+A name in `controls(…)` that is no arg of the preview, declared or written on its root, is a build error, as is a
+refinement outside the vocabulary. In Rust, an `ArgSpec` takes `.refine(|control| control.range(0.0, 1.0))`.
 
 Edited args live in memory for the run. They survive a hot reload, not a restart, and the workshop's address carries
 them.
@@ -228,13 +239,18 @@ laptop = "1280x800"
   so: list its values instead.
 - The cells are the product of the axes, the first outermost. `themes` is built in: every registered mode, side by
   side. A package's own `themes` replaces it.
+- **Several grids** in brackets are expanded each on its own, their cells listed one grid after another, so a size
+  grid and a tone grid take six cells and fourteen rather than their product: `matrix:[(mode size) (mode variant tone)]`.
+  Each grid is a name or axes in parens. In Rust, `.matrix(Matrix::Grids(&[Grid::Axes(&[…]), Grid::Named("themes")]))`.
 - In Rust, `.matrix(Matrix::Named("themes"))` or `.matrix(Matrix::Axes(&[Axis::Dir(&[…]), Axis::Arg("size", &["12", "16"])]))`, and
   `Axis::RegisteredModes`, `Axis::CatalogLocales`, `Axis::ProjectViewports` or `Axis::ArgValues("variant")` for an axis
   written alone.
 
-`cargo telar test` and the snapshots treat each cell as a preview of its own. The workshop's Matrix view lays the
-cells out in a grid, and builds one from the axes you pick for a preview that has no matrix: the environment's, and
-each arg with a fixed set of values, a component's `size` among them.
+`cargo telar test` and the snapshots treat each cell as a preview of its own, and its play runs in every cell of
+the matrix the preview declares. The workshop's Matrix view lays the cells out in a grid, one under another for a
+matrix of several, and builds one from the axes you pick for a preview that has no matrix: the environment's, and
+each arg with a fixed set of values, a component's `size` among them. Every cell takes the args edited in the
+Controls panel under its own values, so a grid of sizes changes all at once as a label or a tone is edited.
 
 ## Ids
 

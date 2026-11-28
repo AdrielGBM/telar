@@ -47,7 +47,7 @@ pub fn run_preview_png(
         match matrix.cells(entry, &matrices) {
             Ok(cells) => {
                 for cell in &cells {
-                    let ctx = cell.ctx(entry).map_err(|error| error.to_string());
+                    let ctx = cell.ctx(entry, &[]).map_err(|error| error.to_string());
                     tally.record(&cell.id, write_png(entry, &cell.id, ctx, viewport, out_dir));
                 }
             }
