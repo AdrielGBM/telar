@@ -72,6 +72,7 @@ fn mount(state: &WorkshopState, entry: PreviewEntry) -> Result<Box<dyn LayoutIte
             mounted,
             move |failure| states::failure(&failing, &entry, failure),
             Some(drawn),
+            None,
         )
     })?;
     let frame = SurfaceFrame::filling(

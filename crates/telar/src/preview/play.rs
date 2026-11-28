@@ -870,7 +870,13 @@ fn canvas(
     let record = failures.clone();
     let canvas = ctx
         .canvas(viewport, move || {
-            mount_preview(entry, built, move |failure| failed(&record, failure), None)
+            mount_preview(
+                entry,
+                built,
+                move |failure| failed(&record, failure),
+                None,
+                None,
+            )
         })
         .map_err(|error| PlayError::new(format!("the canvas did not build: {error:?}")))?;
     canvas.resize(ctx.globals().viewport().peek().unwrap_or(viewport));

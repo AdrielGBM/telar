@@ -87,7 +87,10 @@ fn mount(
     let failures = CaughtFailures::default();
     let (playing, caught) = (ctx.clone(), failures.clone());
     let custom_room = signal(None);
+    let lined = guides::GridCanvas::default();
+    let (settings, grid_canvas) = (state.canvas_settings(), Rc::clone(&lined));
     let surface = env::canvas(state, &entry, &playing, custom_room, move || {
+        let grid = guides::grid(settings, grid_canvas)?;
         mount_preview(
             &entry,
             ctx,
@@ -96,9 +99,11 @@ fn mount(
                 states::failure(&failing, &entry, failure)
             },
             None,
+            Some(grid),
         )
     })?;
     interactions::drive(state, &entry, playing, &surface, failures);
+    lined.get_or_init(|| Rc::downgrade(&surface));
     let following = state
         .inspection()
         .follow(inspected::PreviewOnly(Rc::clone(&surface)));

@@ -46,14 +46,12 @@ pub(super) fn stage(
     custom_room: RwSignal<Option<Size>>,
 ) -> Result<Stage, LayoutError> {
     if layout == Layout::Fullscreen {
-        let grid = guides::grid(state.canvas_settings(), Rc::downgrade(&canvas), || 0.0)?;
         let frame = SurfaceFrame::filling(canvas, growing().width(SizeDimension::Percent(1.0)))?;
         let edge_to_edge = Container::new(
             growing().width(SizeDimension::Percent(1.0)),
             vec![
                 box_item(frame),
                 interactions::frame_layer(state)?,
-                grid,
                 inspection_marks(state.inspection())?,
             ],
         )?;
@@ -88,7 +86,6 @@ fn framed(
     let checker = Canvas::new(LayoutStyle::new().absolute_fill(), move |rect| {
         checker(rect, edge(device.get()), background.get())
     })?;
-    let grid = guides::grid(settings, Rc::downgrade(&canvas), move || edge(device.get()))?;
     let shown = Rc::clone(&canvas);
     let surface = ReactiveList::with_style(
         growing().width(SizeDimension::Percent(1.0)),
@@ -117,7 +114,6 @@ fn framed(
         vec![
             box_item(checker),
             box_item(surface),
-            grid,
             inspection_marks(state.inspection())?,
         ],
     )?

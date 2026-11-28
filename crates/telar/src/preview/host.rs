@@ -25,7 +25,7 @@ pub use super::runner::{dev_entry, try_run_test};
 /// The space around a [`Layout::Padded`] preview on its [`page`], in logical px.
 pub const PAGE_PADDING: f32 = 16.0;
 
-/// `entry` built against `ctx` and placed on its [`page`], as every canvas shows a preview: [`remounting`], so a build that fails shows what `on_failure` makes of it and an arg the build read builds it again, on the background `ctx`'s globals hold.
+/// `entry` built against `ctx` and placed on its [`page`], as every canvas shows a preview: [`remounting`], so a build that fails shows what `on_failure` makes of it and an arg the build read builds it again, on the background `ctx`'s globals hold, with `beneath` between that background and the preview.
 ///
 /// This is what goes inside a canvas, not the canvas: the host makes the surface it mounts on, in the environment it gives it. `measured` is [`page`]'s.
 pub fn mount_preview(
@@ -33,16 +33,19 @@ pub fn mount_preview(
     ctx: PreviewCtx,
     on_failure: impl Fn(BuildFailure) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     measured: Option<RwSignal<f32>>,
+    beneath: Option<Box<dyn LayoutItem>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let entry = *entry;
     let background = ctx.globals().background();
     let preview = remounting(ctx, move |ctx| entry.build_root(ctx), on_failure)?;
-    page(entry.layout, background, preview, measured)
+    page(entry.layout, background, preview, measured, beneath)
 }
 
 /// A canvas's whole content: `preview` placed as `layout` asks, on `background`, or on the theme's surface while that is `None`.
 ///
 /// The background is painted, not left to the window, so what is behind the preview is part of its frame: a screenshot shows it, and [`a11y::check`](super::a11y::check) measures text against it.
+///
+/// `beneath`, when given, fills the page over its background and under the preview: what a host draws for itself, such as a grid to line the preview up against, which the preview covers wherever it paints.
 ///
 /// `measured`, when given, is kept at the height the page needs to show the preview whole — its own height with [`PAGE_PADDING`] above and below — for a host that sizes the canvas to what it draws, as a docs page does. A [`Layout::Fullscreen`] preview fills what it is given and has no height of its own, so it leaves `measured` as it is.
 pub fn page(
@@ -50,6 +53,7 @@ pub fn page(
     background: RwSignal<Option<Color>>,
     preview: Box<dyn LayoutItem>,
     measured: Option<RwSignal<f32>>,
+    beneath: Option<Box<dyn LayoutItem>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let filling = LayoutStyle::new()
         .flex_column()
@@ -84,6 +88,9 @@ pub fn page(
             box_item(placed)
         }
     };
+    let beneath = beneath
+        .map(|layer| Container::new(LayoutStyle::new().absolute_fill(), vec![layer]).map(box_item))
+        .transpose()?;
     let page = StyledContainer::new(
         style,
         move |_| {
@@ -92,7 +99,7 @@ pub fn page(
                 .unwrap_or_else(|| use_theme_tokens().surface());
             RectStyle::default().with_fill(fill)
         },
-        vec![preview],
+        beneath.into_iter().chain([preview]).collect(),
     )?;
     Ok(box_item(page))
 }

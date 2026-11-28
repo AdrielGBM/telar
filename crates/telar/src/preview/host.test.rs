@@ -125,7 +125,7 @@ fn a_padded_preview_starts_at_the_inline_start_corner_under_rtl() {
             .map(|preview| Box::new(preview) as Box<dyn LayoutItem>)
             .unwrap();
         let node = preview.layout_node();
-        let page = page(Layout::Padded, signal(None), preview, None).unwrap();
+        let page = page(Layout::Padded, signal(None), preview, None, None).unwrap();
         compute_layout(
             page.layout_node(),
             AvailableSpace::Definite(300.0),
@@ -153,7 +153,7 @@ fn a_measured_page_reports_the_preview_height_with_its_padding_and_a_fullscreen_
             .map(|preview| Box::new(preview) as Box<dyn LayoutItem>)
             .unwrap();
         let measured = signal(0.0);
-        let page = page(layout, signal(None), preview, Some(measured)).unwrap();
+        let page = page(layout, signal(None), preview, Some(measured), None).unwrap();
         compute_layout(
             page.layout_node(),
             AvailableSpace::Definite(300.0),
@@ -182,7 +182,7 @@ fn a_preview_is_never_given_more_width_than_its_canvas() {
         .map(|preview| Box::new(preview) as Box<dyn LayoutItem>)
         .unwrap();
         let node = preview.layout_node();
-        let page = page(layout, signal(None), preview, None).unwrap();
+        let page = page(layout, signal(None), preview, None, None).unwrap();
         compute_layout(
             page.layout_node(),
             AvailableSpace::Definite(180.0),

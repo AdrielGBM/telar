@@ -2,11 +2,11 @@ use telar::preview::{Layout, PreviewCtx, PreviewEntry};
 use telar::testing::{Scoped, center, mount, named as named_key, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, Color, ColorScheme, ComponentList, Container, DrawCommand, Event,
-    LayoutError, LayoutItem, LayoutStyle, LocalApp, NamedKey, Rect, Role, SystemPreferences, Text,
-    TextStyle, box_item, effect, for_each_with_matrix, high_contrast_override,
-    reduced_motion_override, set_high_contrast_override, set_reduced_motion_override,
-    set_system_preferences, transform_clip_rect, use_direction, use_high_contrast, use_locale,
-    use_safe_area_insets,
+    LayoutError, LayoutItem, LayoutStyle, LocalApp, NamedKey, Rect, Role, ShapeStyle,
+    SystemPreferences, Text, TextStyle, box_item, effect, for_each_with_matrix,
+    high_contrast_override, reduced_motion_override, set_high_contrast_override,
+    set_reduced_motion_override, set_system_preferences, transform_clip_rect, use_direction,
+    use_high_contrast, use_locale, use_safe_area_insets,
 };
 
 use crate::WorkshopApp;
@@ -46,6 +46,21 @@ fn environment(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
         vec![read, line(|| "tail".into())?],
     )?;
     Ok(box_item(row))
+}
+
+/// The color a box paints that nothing else in the workshop does.
+const PAINTED: Color = Color::rgb(1.0, 0.0, 1.0);
+
+fn painted(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let painted = telar::StyledContainer::new(
+        LayoutStyle::new().width(120.0).height(120.0),
+        |_r| telar::RectStyle::default().with_fill(PAINTED),
+        vec![],
+    )?;
+    Ok(box_item(Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![line(|| "env painted".into())?, box_item(painted)],
+    )?))
 }
 
 fn safe_area(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -530,6 +545,30 @@ fn the_grid_lines_the_canvas_every_eight_of_its_px() {
     );
     workshop.click(Role::Button, "Grid");
     assert_eq!(hairlines(&workshop, canvas), before);
+}
+
+/// The grid lies on the page and under the preview, so whatever the preview paints, a panel it opens included, covers it.
+#[test]
+fn the_grid_lies_under_what_the_preview_paints() {
+    let mut workshop = Workshop::open(vec![
+        PreviewEntry::new("fake--probe--painted", "probe", "Painted", painted)
+            .viewport(400.0, 300.0),
+    ]);
+    workshop.click(Role::Button, "Grid");
+    let canvas = workshop.canvas_rect("env");
+    let fills = workshop.fills(canvas);
+    let first_line = fills
+        .iter()
+        .position(|(rect, _, inside)| *inside && (rect.width <= 1.0 || rect.height <= 1.0))
+        .expect("the grid draws its lines");
+    let box_drawn = fills
+        .iter()
+        .position(|(_, fill, _)| *fill == PAINTED)
+        .expect("the preview paints its box");
+    assert!(
+        first_line < box_drawn,
+        "the grid is drawn before the preview, so the preview covers it"
+    );
 }
 
 #[test]

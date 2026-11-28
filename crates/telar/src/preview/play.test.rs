@@ -415,7 +415,13 @@ fn hosted(entry: PreviewEntry, failures: &CaughtFailures) -> (PreviewCtx, Rc<Nes
     let (built, record) = (ctx.clone(), failures.clone());
     let size = Size::new(320.0, 240.0);
     let canvas = NestedCanvas::new(size, move || {
-        mount_preview(&entry, built, move |failure| failed(&record, failure), None)
+        mount_preview(
+            &entry,
+            built,
+            move |failure| failed(&record, failure),
+            None,
+            None,
+        )
     })
     .unwrap();
     canvas.resize(size);

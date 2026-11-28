@@ -1,6 +1,7 @@
-//! The workshop's own marks around a canvas, as the toolbar turns them on: a grid over it every [`GRID_STEP`] of its logical px, and rulers along the stage measuring it. The stage draws them, so the preview inside never sees them.
+//! The workshop's own marks on a canvas, as the toolbar turns them on: a grid every [`GRID_STEP`] of its logical px, which its page draws under the preview, and rulers along the stage measuring it, which the stage draws around it.
 
-use std::rc::Weak;
+use std::cell::OnceCell;
+use std::rc::{Rc, Weak};
 
 use telar::{
     Canvas, Color, Container, LayoutError, LayoutItem, LayoutStyle, NestedCanvas, Rect, RectStyle,
@@ -85,26 +86,25 @@ pub(super) fn ticks(from: f32, to: f32, scale: f32) -> Vec<Tick> {
         .collect()
 }
 
-/// The grid over a canvas whose frame's box this fills: the canvas sits `edge` px inside it, at the scale `canvas` is shown at.
+/// The canvas a grid lines, named once the canvas is made: the grid is built inside it, before it exists.
+pub(super) type GridCanvas = Rc<OnceCell<Weak<NestedCanvas>>>;
+
+/// The grid a canvas's page draws over its background and under the preview, every [`GRID_STEP`] of the canvas's logical px, so whatever the preview paints covers it: a hairline at the zoom the canvas is shown at, with the minor lines left out where that zoom would crowd them.
 pub(super) fn grid(
     settings: RwSignal<CanvasSettings>,
-    canvas: Weak<NestedCanvas>,
-    edge: impl Fn() -> f32 + 'static,
+    canvas: GridCanvas,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     see_through(Canvas::new(
         LayoutStyle::new().absolute_fill(),
-        move |rect| {
+        move |area| {
             if !settings.with(|settings| settings.grid) {
                 return RenderNode::Empty;
             }
-            let scale = canvas.upgrade().map_or(1.0, |canvas| canvas.scale());
-            let edge = edge();
-            let area = Rect::new(
-                rect.x + edge,
-                rect.y + edge,
-                (rect.width - 2.0 * edge).max(0.0),
-                (rect.height - 2.0 * edge).max(0.0),
-            );
+            let scale = canvas
+                .get()
+                .and_then(Weak::upgrade)
+                .map_or(1.0, |canvas| canvas.scale());
+            let hairline = LINE / scale;
             let accent = use_theme_tokens().primary();
             let paint = |line: GridLine| {
                 RectStyle::default().with_fill(accent.with_alpha(if line.major {
@@ -113,22 +113,18 @@ pub(super) fn grid(
                     0.15
                 }))
             };
-            let across = grid_lines(area.width / scale, scale)
-                .into_iter()
-                .map(|line| {
-                    RenderNode::rect(
-                        Rect::new(area.x + line.at, area.y, LINE, area.height),
-                        paint(line),
-                    )
-                });
-            let down = grid_lines(area.height / scale, scale)
-                .into_iter()
-                .map(|line| {
-                    RenderNode::rect(
-                        Rect::new(area.x, area.y + line.at, area.width, LINE),
-                        paint(line),
-                    )
-                });
+            let across = grid_lines(area.width, scale).into_iter().map(|line| {
+                RenderNode::rect(
+                    Rect::new(area.x + line.at / scale, area.y, hairline, area.height),
+                    paint(line),
+                )
+            });
+            let down = grid_lines(area.height, scale).into_iter().map(|line| {
+                RenderNode::rect(
+                    Rect::new(area.x, area.y + line.at / scale, area.width, hairline),
+                    paint(line),
+                )
+            });
             RenderNode::group(across.chain(down).collect::<Vec<_>>())
         },
     )?)

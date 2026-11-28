@@ -609,7 +609,7 @@ impl WorkshopState {
         let entry = *entry;
         let built = with_owner(Some(self.owner), || {
             NestedCanvas::new(Size::new(400.0, 300.0), move || {
-                mount_preview(&entry, ctx, |_| nothing(), None)
+                mount_preview(&entry, ctx, |_| nothing(), None, None)
             })
         });
         drop(built);
