@@ -58,6 +58,9 @@ mod look;
 #[path = "controls/number_input/number_input.test.rs"]
 mod number_input_test;
 #[cfg(test)]
+#[path = "overlays/popover/popover.test.rs"]
+mod popover_test;
+#[cfg(test)]
 #[path = "feedback/progress/progress.test.rs"]
 mod progress_test;
 #[cfg(test)]
@@ -161,6 +164,7 @@ pub use overlays::menu::menu::{
 };
 pub use overlays::menu::menu_panel::{SubmenuProps, submenu};
 pub use overlays::modal::modal::{ModalProps, ModalTokens, modal};
+pub use overlays::popover::popover::{PopoverProps, PopoverTokens, popover};
 pub use overlays::toast::toast::{
     Toast, ToastAction, ToastEnd, ToastId, ToastPlacement, ToastTokens, ToastTone, ToasterProps,
     Toasts, show_toast, toaster, toasts,

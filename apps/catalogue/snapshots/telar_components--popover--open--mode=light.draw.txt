@@ -1,0 +1,71 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 368,284 64x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,380,284
+                  text 0,8 40.53x16.8 "Filters" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+          element group
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element dialog
+    matrix 1,0,0,1,368,324
+      rect 0,0 325x119 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+      element scrollarea
+        clip 12,12 301x95
+          matrix 1,0,0,1,12,12
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,0,0
+                    text 0,2 301x14.28 "Name" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                  end
+                end
+                element group
+                  rect 0,23 301x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                  rect 2,25 297x28 border=1 border-color=#ffffffff radius=8
+                  element group
+                    matrix 1,0,0,1,12,23
+                      clip 0,0 277x32
+                        text 0,8 277x16.8 "" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                        rect 0,8 1.5x16.8 fill=#4261edff
+                      end
+                    end
+                  end
+                end
+              end
+              element switch
+                element group
+                  rect 0,69 36x20 fill=#00000024 border=1.5 border-color=#7e8398ff radius=10
+                  element group
+                    rect 2,71 16x16 fill=#171a2eff radius=8
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,44,63
+                    text 0,8 66.34x16.8 "Only mine" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
