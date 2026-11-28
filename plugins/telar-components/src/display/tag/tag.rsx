@@ -51,7 +51,7 @@ pub struct Props {
     /// A control the caller acts on the tag with, at its end: a remove button, an "Open in a new tab" one. It is outside the toggle when the tag is a filter, a Tab stop of its own; it brings its own name, behavior and pointer target, which the tag keeps clear of the toggle beside it.
     #[props(default)]
     pub action: Children,
-    /// Makes the tag a filter bound to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: a toggle button, drawn in its variant and tone and ticked while on, and in a neutral frame while off; a ghost one has no frame, and is held in the theme's wash while on. `None` with an `on_toggle` is a filter that keeps its own state, starting off.
+    /// Makes the tag a filter bound to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: a toggle button, drawn in its variant and tone and ticked while on, and in a neutral frame while off; a soft one is framed in its tone while on as well, and a ghost one has no frame, and is held in the theme's wash while on. `None` with an `on_toggle` is a filter that keeps its own state, starting off.
     #[props(some, into, default)]
     pub selected: Option<Binding<bool>>,
     /// Makes the tag a filter too, and fires with the new state on every press.

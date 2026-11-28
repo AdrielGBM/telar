@@ -1144,3 +1144,24 @@ fn a_button_drawn_as_an_icon_that_goes_somewhere_is_a_link_named_by_its_label() 
     telar::relayout_if_dirty();
     assert!(drawn_texts(&tree).contains(&"Search the docs".to_string()));
 }
+
+/// A soft wash alone reads faintly as on, so a soft toggle that is on is framed in its tone, as an outline one is; a soft button that toggles nothing keeps no frame.
+#[test]
+fn a_soft_toggle_that_is_on_is_framed_in_its_tone() {
+    let (_, framed) = toggle_paint(Variant::Soft, true);
+    assert_ne!(framed, Color::TRANSPARENT);
+    assert_eq!(framed, toggle_paint(Variant::Outline, true).1);
+
+    let plain = laid_out(
+        ButtonProps::props()
+            .label("Run")
+            .variant(Variant::Soft)
+            .tone(Tone::Ink)
+            .build(),
+    );
+    let frame = painted_box(&plain)
+        .unwrap_or_default()
+        .border
+        .map_or(Color::TRANSPARENT, |border| border.paint.solid_color());
+    assert_eq!(frame, Color::TRANSPARENT);
+}

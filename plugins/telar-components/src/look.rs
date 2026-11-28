@@ -11,7 +11,7 @@ use crate::shared;
 pub(crate) struct ToneLook {
     pub tone: Reactive<Tone>,
     pub variant: Variant,
-    /// A toggle's state. Off draws a neutral frame instead of the tone, except for a ghost, which is then plain; a ghost that is on is held in the theme's wash instead of the tone's. `None` is always on, with no toggle to hold.
+    /// A toggle's state. Off draws a neutral frame instead of the tone, except for a ghost, which is then plain; a soft one that is on is framed in its tone as well as washed in it, and a ghost that is on is held in the theme's wash instead of the tone's. `None` is always on, with no toggle to hold.
     pub selected: Option<Binding<bool>>,
     /// Whether a part answers the pointer: only then does the pointer change its paint, and the ink has to read on its hover and press washes too.
     pub interactive: bool,
@@ -86,6 +86,8 @@ impl Look for ToneLook {
             (false, Variant::Ghost) => Color::TRANSPARENT,
             (false, _) => shared::control_border(),
             (true, Variant::Outline) => self.hue(around),
+            // A soft wash alone reads too faintly as on, so a soft toggle that is on is framed in its tone too.
+            (true, Variant::Soft) if self.selected.is_some() => self.hue(around),
             (true, _) => Color::TRANSPARENT,
         }
     }

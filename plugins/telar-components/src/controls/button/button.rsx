@@ -67,7 +67,7 @@ pub struct Props {
     /// What sits after the label, in the label's ink: an `icon`, a `kbd`.
     #[props(default)]
     pub trailing: Children,
-    /// Makes the button a toggle button bound to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: drawn in its variant and tone while on, and in a neutral frame while off; a ghost one has no frame, and is held in the theme's wash while on. `None` with an `on_toggle` is a toggle that keeps its own state, starting off.
+    /// Makes the button a toggle button bound to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: drawn in its variant and tone while on, and in a neutral frame while off; a soft one is framed in its tone while on as well, and a ghost one has no frame, and is held in the theme's wash while on. `None` with an `on_toggle` is a toggle that keeps its own state, starting off.
     #[props(some, into, default)]
     pub selected: Option<Binding<bool>>,
     /// Makes the button a toggle button too, and fires with the new state on every press.
