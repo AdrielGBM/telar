@@ -135,9 +135,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// How large the select and its list are drawn: the frame's height, padding and text, the caption, and the list's padding, width and offset, as [`ControlSize`] works them out. The rows take the same size.
     #[props(default)]
     pub size: ControlSize,
-    /// What the select's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the washes of the rows of its list are tinted with.
-    #[props(into, default)]
-    pub tone: Reactive<Tone>,
+    /// A color the washes of the rows of its list are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `None` (the default) leaves them the theme's own washes, as every list and menu draws them.
+    #[props(some, into, default)]
+    pub tone: Option<Reactive<Tone>>,
     /// Whether the select is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it does not open, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -293,9 +293,9 @@ let Opening {
     ListBox {
         size,
         rows: list_rows,
-        color: Some(Reactive::of(move || {
-            tone.get().color(telar::use_theme_tokens().ink())
-        })),
+        color: tone.map(|tone| {
+            Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink()))
+        }),
         chosen,
         pick,
         width: SelectTokens::current_width,

@@ -35,7 +35,7 @@ fn versions() -> Vec<SelectOption<u32>> {
 A field that opens a list of choices and keeps the one picked. A reader hears its label as its name and the choice it holds as its value; the keyboard opens the list and walks it while focus stays on the field.
 
 [preview "Default" args(value:Some("png")) matrix:(mode size)]
-select label:"Format" options:(formats()) value:value size:regular tone:accent label_placement:LabelPlacement::Above disabled:false on_select:(|_| {})
+select label:"Format" options:(formats()) value:value size:regular label_placement:LabelPlacement::Above disabled:false on_select:(|_| {})
 
 [play]
 let format = by_role(Role::ComboBox).named("Format");

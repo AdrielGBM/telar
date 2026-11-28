@@ -547,9 +547,9 @@ fn the_frame_is_a_text_input_s_and_amended_by_its_caller() {
     );
 }
 
-/// Every list's rows stand at one height, which the theme's list tokens move for all of them, and the chosen one wears the selection wash tinted with the select's tone.
+/// Every list's rows stand at one height, which the theme's list tokens move for all of them, and the chosen one wears the theme's own selection wash, as a menu's would.
 #[test]
-fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_tone_s_selection_wash() {
+fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_themes_selection_wash() {
     use telar::Paint;
 
     fresh_layout_runtime();
@@ -582,14 +582,44 @@ fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_tone_s_selection_
     let chosen = crate::test_support::drawn_at(&tree, options[1]);
     assert_eq!(
         chosen.and_then(|row| row.fill),
-        Some(Paint::Solid(
-            crate::shared::accent().with_alpha(crate::shared::held_wash().a)
-        ))
+        Some(Paint::Solid(crate::shared::held_wash()))
     );
     assert_eq!(
         crate::test_support::drawn_at(&tree, options[2]),
         None,
         "a row neither chosen nor under the cursor paints nothing"
+    );
+}
+
+/// A select given a tone tints the washes of its rows with it.
+#[test]
+fn a_tone_tints_the_chosen_rows_wash() {
+    use telar::Paint;
+
+    fresh_layout_runtime();
+    let item = select(
+        SelectProps::props()
+            .value(signal(Some(Size::Medium)))
+            .options(sizes())
+            .tone(telar::Tone::Accent)
+            .build(),
+    )
+    .unwrap();
+    compute_layout(
+        item.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(400.0),
+    )
+    .unwrap();
+    let mut tree = ComponentList::new(item);
+    settle(&tree);
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    let chosen = crate::test_support::drawn_at(&tree, drawn(Role::Option)[1]);
+    assert_eq!(
+        chosen.and_then(|row| row.fill),
+        Some(Paint::Solid(
+            crate::shared::accent().with_alpha(crate::shared::held_wash().a)
+        ))
     );
 }
 
