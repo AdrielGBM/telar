@@ -178,7 +178,10 @@ pub use named_overlay::{
     OverlayControl, OverlayName, close as close_overlay, open as open_overlay,
     state as overlay_state,
 };
-pub use overlay::{AnchorAlign, Anchoring, Overlay, Side, anchor_rect};
+pub use overlay::{
+    AnchorAlign, AnchorTarget, Anchored, Anchoring, IntoAnchorTarget, IntoOverlayOwner, Overlay,
+    Side, anchor_rect,
+};
 pub use page_anchor::PageAnchor;
 pub use path::Path;
 pub use pointer::{

@@ -498,6 +498,7 @@ fn click_through_overlay_lets_background_tap_through() {
         false,
         None,
         Rc::new(|| true),
+        None,
     )
     .unwrap();
     let root = Container::new(
@@ -570,6 +571,7 @@ fn anchored_content_tracks_trigger() {
             side: Side::Below,
         }),
         Rc::new(|| true),
+        None,
     )
     .unwrap();
     relayout_if_dirty();
@@ -943,5 +945,50 @@ fn a_membership_reaches_a_member_but_not_the_overlay_it_opens_while_an_ordinary_
         *opened.borrow(),
         vec![(None, Some("en"))],
         "the overlay's content is no member of the group its opener is in"
+    );
+}
+
+/// A dismissable overlay takes the keyboard onto the first stop inside it, with no ring where the focus it takes over had none, closes on Escape, and gives the keyboard back as it goes.
+#[test]
+fn a_dismissable_overlay_takes_the_keyboard_in_and_gives_it_back() {
+    use crate::{StyledContainer, focus};
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    reset_layout_runtime();
+    let behind = focus::next_id();
+    focus::register_as(behind, focus::FocusKind::Widget);
+    focus::request_from_pointer(behind);
+    let asked = Rc::new(Cell::new(0u32));
+    let counted = asked.clone();
+    let scope = reactive_core::root_scope();
+    let owner = scope.id();
+    let inside = StyledContainer::new(
+        LayoutStyle::new().width(50.0).height(20.0),
+        |_r| renderer_core::RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_focus(|_| {});
+    let overlay = Overlay::dismissable(
+        LayoutStyle::new(),
+        move || counted.set(counted.get() + 1),
+        || Ok(vec![Box::new(inside)]),
+    )
+    .unwrap();
+    drop(scope);
+
+    let taken = focus::current().expect("the overlay took the keyboard");
+    assert_ne!(taken, behind, "onto the stop inside it");
+    assert!(!focus::is_focus_visible(taken), "as a press left it");
+    crate::dismiss_top();
+    assert_eq!(asked.get(), 1, "Escape asks it to close");
+
+    drop(overlay);
+    reactive_core::dispose_owner(owner);
+    assert_eq!(
+        focus::current(),
+        Some(behind),
+        "and it gives the keyboard back"
     );
 }

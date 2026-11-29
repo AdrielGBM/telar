@@ -466,15 +466,26 @@ impl ViewGen<'_> {
         let on_long_press = self.event_call(el, "on_long_press");
         let on_alt_press = self.event_call(el, "on_alt_press");
         let consumes_keys = consumes_keys_call(self, el, &mut errors);
+        let anchored = self.reading_call(
+            el,
+            "anchored",
+            "where the box is set: an expression yielding an `Anchored`",
+            &mut errors,
+        );
         let transitions: HashMap<String, String> = specs.into_iter().collect();
         let mut hoists: Vec<String> = Vec::new();
         let transform_call = self.transform_call(el, &transitions, &mut hoists);
+        if !anchored.is_empty() && !transform_call.is_empty() {
+            errors.push(
+                "`anchored:` moves the box beside what it is set by, so it takes no `rotate`, `scale` or `translate` of its own".to_string(),
+            );
+        }
         // What the container says about the text below it: `col font_size:11` draws no text, it names the size everything under it starts from.
         let declaring = self.declaring_call(attrs, &transitions, &mut hoists);
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, a role worked out and `reach` make a control or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{presses}{disabled}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{help}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{help}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -540,7 +551,7 @@ impl ViewGen<'_> {
         match pieces {
             Some((closure, layer_calls)) => {
                 let built = format!(
-                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
                 );
                 let states = format!(
                     "{toggled}{roving}{busy}{keyboard_shortcut}{valued}{help}{to}{current}{styled_by}{declaring}"
@@ -653,13 +664,36 @@ impl ViewGen<'_> {
         });
         self.indent -= 2;
 
+        let dismiss = el
+            .attributes
+            .iter()
+            .find(|a| a.key == "on_dismiss")
+            .map(|attr| match attr.value.is_closure() {
+                true => self.emit_closure_value(attr),
+                false => self.forwarded_handler(attr),
+            });
+        let owned_by = el
+            .attributes
+            .iter()
+            .find(|a| a.key == "owned_by")
+            .map(|attr| {
+                let value = attr.value.text().trim();
+                let value = super::redundant_parens(value).unwrap_or(value);
+                format!(".owned_by({})", substitute_reads(value, self.theme_access))
+            })
+            .unwrap_or_default();
+        let constructor = match &dismiss {
+            Some(dismiss) => format!("{ty}::dismissable({style}, {dismiss}, || {{"),
+            None => format!("{ty}::new({style}, || {{"),
+        };
+
         let mut code = String::new();
         let _ = writeln!(code, "{pad}let {var} = {{");
-        let _ = writeln!(code, "{inner_pad}{ty}::new({style}, || {{");
+        let _ = writeln!(code, "{inner_pad}{constructor}");
         let children =
             self.emit_children_collection(&mut code, &child_emits, &build_pad, mode, &[]);
         let _ = writeln!(code, "{build_pad}Ok({children})");
-        let _ = writeln!(code, "{inner_pad}}})?");
+        let _ = writeln!(code, "{inner_pad}}})?{owned_by}");
         let _ = write!(code, "{pad}}};");
         ChildEmit::Simple { name: var, code }
     }

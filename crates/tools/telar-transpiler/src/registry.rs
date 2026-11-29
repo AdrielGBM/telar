@@ -400,7 +400,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("on_pointer_move"),
     AttrSpec::free("on_key"),
     AttrSpec::free("consumes_keys").doc(
-        "Keys this box keeps while it holds focus, in place of what its role keeps: names such as `arrows`, `up`, `space`, `tab` separated by commas or spaces, or a `$`-reading expression that yields a `ConsumedKeys`. A document target hands every other key back to the page, so Tab and scrolling keep working.",
+        "Keys this box keeps while it holds focus, in place of what its role keeps: names such as `arrows`, `up`, `space`, `tab` separated by commas or spaces, or a `$`-reading expression that yields a `ConsumedKeys`, or an `Option` of one whose `None` keeps what the role keeps. A document target hands every other key back to the page, so Tab and scrolling keep working.",
     ),
     AttrSpec::free("on_drag"),
     AttrSpec::free("on_drag_end"),
@@ -988,6 +988,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
             // A box is a grid *item* wherever its parent is a grid, so it carries the placement keys.
             specs.extend_from_slice(&[AttrSpec::free("span"), AttrSpec::free("row_span")]);
+            specs.push(AttrSpec::free("anchored").doc(
+                "Sets the box beside a target inside an `overlay`, re-read as the box is laid out and drawn: an expression yielding an `Anchored`, `anchored:(Anchored::below(anchor).gap(4))` under the box whose `node_id:` writes `anchor`, `Anchored::at(point)` under a point. The box is laid out at the overlay's top-left, as large as what it holds up to the room it has beside its target, and drawn beside it, on the other side where the asked-for one is too small. A stroke that starts on it is its own. Takes no `rotate`, `scale` or `translate`.",
+            ));
             specs
         }
         // `radius` rounds the picture itself; a leaf takes no other paint key.
@@ -1097,6 +1100,14 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             AttrSpec::color("color"),
             AttrSpec::num("stroke"),
             AttrSpec::keywords("fit", FIT_VALUES),
+        ]),
+        "overlay" => with(&[
+            AttrSpec::free("on_dismiss").doc(
+                "What closes the overlay: a closure or a `Handler`, run on Escape and Back and on a stroke on the overlay away from what it holds. The overlay then takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, and gives the keyboard back as it goes.",
+            ),
+            AttrSpec::free("owned_by").doc(
+                "The control the overlay was opened from: the signal its `node_id:` writes, written bare, or an expression yielding a `NodeId` or an `Option` of one. A reader still hears it while the overlay holds the keyboard, and Escape reaches the overlay while that control is shown.",
+            ),
         ]),
         "lazy" => with(&[AttrSpec::free("when")]),
         "mask" => with(&[]),

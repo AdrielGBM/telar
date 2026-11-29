@@ -271,7 +271,7 @@ struct Focusable {
     // Set by `on_focused_key`: the key handler answers only while this box holds focus.
     keys_need_focus: bool,
     // Set by `consumes_keys`; `None` keeps what the role keeps.
-    consumes: Option<Box<dyn Fn() -> ConsumedKeys>>,
+    consumes: Option<Box<dyn Fn() -> Option<ConsumedKeys>>>,
     // Set by `presented`: something else holds the keyboard for this box, so a tap leaves focus where it is.
     presented: bool,
     roving: Option<(crate::RovingGroup, usize)>,
@@ -733,6 +733,31 @@ impl StyledContainer {
         );
         self.transform = Some(transform);
         self
+    }
+
+    /// Sets the box beside what `anchored` reads, an [`Anchored`](crate::Anchored): laid out at the top-left of the overlay it is drawn in, as large as what it holds up to the room it has beside its target, and moved beside it as it is drawn, on the other side where the asked-for one is too small for it. Re-read as the box is laid out and drawn, so it follows its target, the surface and the theme. A stroke that starts on it is its own, not one away from it.
+    ///
+    /// Placed by a transform rather than by layout, so it is drawn on the right side in the frame it is first laid out in: which side that is depends on how large it turns out to be, and a layout placed from that would be a frame late.
+    pub fn anchored(self, anchored: impl Fn() -> crate::Anchored + 'static) -> Self {
+        let anchored = Rc::new(anchored);
+        let sized = Rc::clone(&anchored);
+        place_item(self.node, move |style| {
+            let style = style.absolute().inset_top(0.0).inset_start(0.0);
+            match sized().anchoring() {
+                Some(anchoring) => {
+                    let room = anchoring.room();
+                    style.max_width(room.width).max_height(room.height)
+                }
+                None => style,
+            }
+        });
+        self.with_transform(move |laid| {
+            let spot = anchored()
+                .anchoring()?
+                .place(geometry_core::Size::new(laid.width, laid.height));
+            Some(Transform::translate(spot.x - laid.x, spot.y - laid.y))
+        })
+        .holds_stroke()
     }
 
     /// Paint the box with `f` while the mouse hovers it (a declarative style swap, like `Button`). Hover is mouse-only; touch never sets it, so a tap leaves no stuck hover state.
@@ -1513,11 +1538,14 @@ impl StyledContainer {
         self.maybe_on_key(Some(f))
     }
 
-    /// Declares which keys this box keeps while it holds focus, in place of what its [`control`](Self::control) role keeps. Re-read every render, so the answer may follow state: a dropdown walks rows with the arrows only while it is open.
+    /// Declares which keys this box keeps while it holds focus, in place of what its [`control`](Self::control) role keeps, or `None` to keep what the role keeps. Re-read every render, so the answer may follow state: a dropdown walks rows with the arrows only while it is open.
     ///
     /// A target that shares the keyboard with its host lets the host act on every key the focused box does not keep — Tab moves focus, the arrows scroll — so a box that answers a key it did not declare fights the host for it there.
-    pub fn consumes_keys(mut self, keys: impl Fn() -> ConsumedKeys + 'static) -> Self {
-        self.focusable.consumes = Some(Box::new(keys));
+    pub fn consumes_keys<K: Into<Option<ConsumedKeys>>>(
+        mut self,
+        keys: impl Fn() -> K + 'static,
+    ) -> Self {
+        self.focusable.consumes = Some(Box::new(move || keys().into()));
         self
     }
 
@@ -1669,7 +1697,7 @@ impl StyledContainer {
 
     /// The keys the box says it keeps in place of its role's: those it declared, and those of the roving group it is an item of on top of them. `None` where it said nothing.
     fn declared_keys(&self) -> Option<ConsumedKeys> {
-        let declared = self.focusable.consumes.as_ref().map(|keys| keys());
+        let declared = self.focusable.consumes.as_ref().and_then(|keys| keys());
         match &self.focusable.roving {
             Some((group, _)) => Some(declared.unwrap_or_else(|| self.role_keys()) | group.keys()),
             None => declared,

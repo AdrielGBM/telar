@@ -1991,6 +1991,29 @@ pub fn focus_first_in(node: NodeId) -> bool {
     }
 }
 
+/// Moves focus onto the first stop inside `node` the way it is held now, as [`pass_to`] does: with its ring only if the focus it takes over showed one, so a dialog a press opened shows none. Whether there was a stop to move to.
+pub fn pass_to_first_in(node: NodeId) -> bool {
+    let found = tab_order().into_iter().find(|stop| {
+        stop.node
+            .is_some_and(|widget| crate::input_region::is_inside(widget, node))
+    });
+    match found {
+        Some(stop) => {
+            pass_to(stop.id);
+            true
+        }
+        None => false,
+    }
+}
+
+/// Whether the keyboard is on a control inside `node`, read without subscribing.
+pub fn holds_within(node: NodeId) -> bool {
+    focused_signal()
+        .peek()
+        .and_then(node_of)
+        .is_some_and(|held| crate::input_region::is_inside(held, node))
+}
+
 /// Where focus was before something that holds it for a while took it — a dialog, a menu — and how it got there: what that thing gives back when it closes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Remembered {

@@ -1084,3 +1084,26 @@ fn a_box_writes_its_node_from_the_built_box_and_withdraws_it_with_it() {
         "{code}"
     );
 }
+
+#[test]
+fn an_anchored_box_is_set_by_what_it_reads_as_it_changes() {
+    let code = transpiled("col anchored:(Anchored::below(anchor).gap($gap))\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::new("), "{code}");
+    assert!(
+        code.contains(".anchored(") && code.contains("Anchored::below(anchor).gap(gap.get())"),
+        "{code}"
+    );
+    let turned = transpiled("col anchored:(Anchored::below(anchor)) rotate:45\n    text \"x\"\n");
+    assert!(turned.contains("takes no `rotate`"), "{turned}");
+}
+
+#[test]
+fn an_overlay_with_on_dismiss_is_one_something_asks_to_close() {
+    let code = transpiled(
+        "overlay on_dismiss:(move || open.set(false)) owned_by:anchor\n    text \"x\"\n",
+    );
+    assert!(code.contains("Overlay::dismissable("), "{code}");
+    assert!(code.contains(".owned_by(anchor)"), "{code}");
+    let plain = transpiled("overlay\n    text \"x\"\n");
+    assert!(plain.contains("Overlay::new("), "{plain}");
+}

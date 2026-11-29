@@ -13,6 +13,8 @@ use ui_tree::{
 };
 
 use crate::context::{attach_overlay, current_direction, track_layout, use_direction};
+use crate::dismiss::DismissRegistration;
+use crate::handler::Handler;
 use crate::input_region::{
     Answering, InputHandle, receives_input, track_hidden, visible_rect, withhold,
 };
@@ -238,6 +240,114 @@ impl Anchoring {
     }
 }
 
+/// What a panel is set beside: a box, followed wherever it is drawn, or a rect read as it stands, a point being one of no size.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AnchorTarget {
+    Node(NodeId),
+    Rect(Rect),
+}
+
+/// What a panel may be set beside: a box or a rect, one held in an `Option` or in the signal a box writes its node into (`node_id:`), which sets the panel nowhere while it holds none.
+pub trait IntoAnchorTarget {
+    fn anchor_target(&self) -> Option<AnchorTarget>;
+}
+
+impl IntoAnchorTarget for NodeId {
+    fn anchor_target(&self) -> Option<AnchorTarget> {
+        Some(AnchorTarget::Node(*self))
+    }
+}
+
+impl IntoAnchorTarget for Rect {
+    fn anchor_target(&self) -> Option<AnchorTarget> {
+        Some(AnchorTarget::Rect(*self))
+    }
+}
+
+impl<T: IntoAnchorTarget> IntoAnchorTarget for Option<T> {
+    fn anchor_target(&self) -> Option<AnchorTarget> {
+        self.as_ref().and_then(T::anchor_target)
+    }
+}
+
+impl IntoAnchorTarget for RwSignal<Option<NodeId>> {
+    fn anchor_target(&self) -> Option<AnchorTarget> {
+        self.get().map(AnchorTarget::Node)
+    }
+}
+
+/// Where a box drawn in an overlay is set: beside its target on `side`, by the rule [`Anchoring`] states, kept inside the overlay and inside the rect [`within`](Self::within) names. What a box's `anchored:` takes, re-read as the box is laid out and drawn, so it follows a target that moves, a surface that is resized and a theme that changes the gap.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Anchored {
+    target: Option<AnchorTarget>,
+    side: Side,
+    align: Option<AnchorAlign>,
+    gap: f32,
+    within: Option<Rect>,
+}
+
+impl Anchored {
+    /// Beside `target` on `side`, with no gap, lined up as [`Anchoring::new`] lines a panel on that side up.
+    pub fn new(target: impl IntoAnchorTarget, side: Side) -> Self {
+        Self {
+            target: target.anchor_target(),
+            side,
+            align: None,
+            gap: 0.0,
+            within: None,
+        }
+    }
+
+    /// Under `target`, starting where it starts: a menu under its button.
+    pub fn below(target: impl IntoAnchorTarget) -> Self {
+        Self::new(target, Side::Below)
+    }
+
+    /// Under the point `at`, in surface coordinates: a menu asked for at the pointer.
+    pub fn at(at: (f32, f32)) -> Self {
+        Self::below(Rect::new(at.0, at.1, 0.0, 0.0))
+    }
+
+    pub fn gap(mut self, gap: f32) -> Self {
+        self.gap = gap;
+        self
+    }
+
+    pub fn align(mut self, align: AnchorAlign) -> Self {
+        self.align = Some(align);
+        self
+    }
+
+    /// Kept inside `area` as well as inside the overlay: a menu that belongs to a pane.
+    pub fn within(mut self, area: Rect) -> Self {
+        self.within = Some(area);
+        self
+    }
+
+    /// The placement this reads as now, following the target's box and the surface's size; `None` while there is no target, or its box is not laid out.
+    pub fn anchoring(&self) -> Option<Anchoring> {
+        layout_reactive::use_surface_size();
+        let anchor = match self.target? {
+            AnchorTarget::Node(node) => {
+                let laid = track_layout(node)?;
+                laid.get();
+                anchor_rect(node, &laid)
+            }
+            AnchorTarget::Rect(rect) => rect,
+        };
+        let surface = anchor_viewport();
+        let viewport = self
+            .within
+            .and_then(|area| surface.intersect(area))
+            .unwrap_or(surface);
+        let placed = Anchoring::new(anchor, self.side, viewport, use_direction()).gap(self.gap);
+        Some(match self.align {
+            Some(align) => placed.align(align),
+            None => placed,
+        })
+    }
+}
+
 /// What a viewport `extent` across leaves a panel once the edge margin is kept on both sides.
 fn across(extent: f32) -> f32 {
     (extent - EDGE_MARGIN * 2.0).max(0.0)
@@ -323,6 +433,45 @@ impl OverlaySink for OverlaySinkImpl {
     }
 }
 
+/// The control an overlay was opened from: a box, one held in an `Option`, or the signal a box writes its node into (`node_id:`), naming none while it holds none.
+pub trait IntoOverlayOwner {
+    fn overlay_owner(&self) -> Option<NodeId>;
+}
+
+impl IntoOverlayOwner for NodeId {
+    fn overlay_owner(&self) -> Option<NodeId> {
+        Some(*self)
+    }
+}
+
+impl IntoOverlayOwner for Option<NodeId> {
+    fn overlay_owner(&self) -> Option<NodeId> {
+        *self
+    }
+}
+
+impl IntoOverlayOwner for RwSignal<Option<NodeId>> {
+    fn overlay_owner(&self) -> Option<NodeId> {
+        self.peek()
+    }
+}
+
+/// The see-through sheet a dismissable overlay lays what it holds out in, by `style`: a stroke that starts on it rather than on what it holds runs `dismiss` as the button goes down, whichever button it is.
+fn backdrop(
+    style: &LayoutStyle,
+    dismiss: Handler,
+    children: Vec<Box<dyn LayoutItem>>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let sheet = crate::StyledContainer::new(
+        style.clone().flex_grow(1.0),
+        |_| renderer_core::RectStyle::default(),
+        children,
+    )?
+    .on_drag(move |_x, _y| dismiss.run())
+    .drag_button(platform_core::PointerButton::Secondary);
+    Ok(Box::new(sheet))
+}
+
 /// A portal layer: its content is laid out out-of-flow, filling the viewport, and hoisted to the top at compose time — drawn above everything and free of any ancestor clip/transform. A base primitive: unstyled; wrap content in a `box` for a scrim/panel, and position it with normal flex (`align`/`justify`).
 ///
 /// The content is a separate layout node **attached to the layout root** (the overlay host), not to the widget's DOM parent — so a portal declared deep in the tree (e.g. inside a reactive `if`) still covers the whole window instead of collapsing to its parent's box. The widget hands its DOM parent only an empty placeholder, which takes no room in the flow, so it never affects sibling layout. A portal open before its surface has been laid out — built open, with its tree — waits for the host and is attached on the first layout pass.
@@ -350,7 +499,24 @@ pub struct Overlay {
     // Kept mounted while false, so a modal's slotted body survives a close and reopen instead of being rebuilt from a consumed slot.
     visible: Rc<dyn Fn() -> bool>,
     home: HomeSurface,
+    dismissal: Option<Rc<Dismissal>>,
     _input: InputHandle,
+}
+
+/// What closes a dismissable overlay, and where on the dismiss stack it stands: within the control it was opened from once that is named, within its own content until then.
+struct Dismissal {
+    dismiss: Handler,
+    registration: std::cell::Cell<Option<DismissRegistration>>,
+}
+
+impl Dismissal {
+    fn register_within(&self, node: NodeId) {
+        drop(self.registration.take());
+        self.registration.set(Some(DismissRegistration::within(
+            node,
+            self.dismiss.clone(),
+        )));
+    }
 }
 
 impl Overlay {
@@ -359,7 +525,23 @@ impl Overlay {
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, content, true, None, Rc::new(|| true))
+        Self::build(layout_style, content, true, None, Rc::new(|| true), None)
+    }
+
+    /// A modal portal that something asks to close: Escape and Back, and a stroke on the overlay away from what it holds — the moment a button goes down there, since a hand that presses away and keeps moving never releases over it — run `dismiss`, which closes it by taking it out. It takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, so one opened with a press shows no ring; and as it goes it gives the keyboard back to where it was, unless the keyboard went somewhere else while it was open.
+    pub fn dismissable(
+        layout_style: LayoutStyle,
+        dismiss: impl Into<Handler>,
+        content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
+    ) -> Result<Self, LayoutError> {
+        Self::build(
+            layout_style,
+            content,
+            true,
+            None,
+            Rc::new(|| true),
+            Some(dismiss.into()),
+        )
     }
 
     /// A modal portal that is kept mounted and shown/hidden by `visible` (read each frame). Its content is built once and kept across close and reopen rather than built again on every open, so a dialog's body keeps its state — a half-filled field, a scroll offset — between one opening and the next. Hidden, it draws nothing and blocks nothing.
@@ -368,7 +550,7 @@ impl Overlay {
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
         visible: impl Fn() -> bool + 'static,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, content, true, None, Rc::new(visible))
+        Self::build(layout_style, content, true, None, Rc::new(visible), None)
     }
 
     /// A portal whose content fills the viewport, as a modal's does, but takes no pointer of its own: an event reaches what is behind it unless a child of the content handles it. For something drawn over the whole surface that only follows what the user does, such as the label carried with a drag.
@@ -376,7 +558,7 @@ impl Overlay {
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, content, false, None, Rc::new(|| true))
+        Self::build(layout_style, content, false, None, Rc::new(|| true), None)
     }
 
     /// A portal whose content is positioned next to `trigger` (a dropdown/menu/tooltip popping up by its button) and takes no pointer: a tooltip bubble, a hint, anything that appears because the pointer is *near* it and would be dismissed by touching it. The content sizes to its intrinsic panel and is translated to the trigger's rect per `placement` — the rect it is drawn at, so a trigger moved by a transform or a scroll still gets its panel beside it.
@@ -399,6 +581,7 @@ impl Overlay {
                 side,
             }),
             Rc::new(|| true),
+            None,
         )
     }
 
@@ -408,9 +591,15 @@ impl Overlay {
         blocking: bool,
         anchor: Option<Anchor>,
         visible: Rc<dyn Fn() -> bool>,
+        dismiss: Option<Handler>,
     ) -> Result<Self, LayoutError> {
+        let back = dismiss.as_ref().and(crate::focus::remember());
         let children = crate::children::outside_memberships(|| {
             let children = content()?;
+            let children = match &dismiss {
+                Some(dismiss) => vec![backdrop(&layout_style, dismiss.clone(), children)?],
+                None => children,
+            };
             // Marked before the content is mounted, which draws it: a box drawn before its mark never reads it.
             if blocking && let Some(first) = children.first().map(|child| child.layout_node()) {
                 for child in &children {
@@ -420,8 +609,21 @@ impl Overlay {
             Ok(children)
         })?;
         // `absolute_fill` takes the layer out of flow and sizes it to its container, which attaching to the host makes the viewport. An anchored overlay instead sizes intrinsically and moves with a transform.
-        let (content, content_rect, children) =
-            register_container(layout_style.absolute_fill(), children)?;
+        let (content, content_rect, children) = register_container(
+            match dismiss {
+                Some(_) => LayoutStyle::column().absolute_fill(),
+                None => layout_style.absolute_fill(),
+            },
+            children,
+        )?;
+        let dismissal = dismiss.map(|dismiss| {
+            let dismissal = Rc::new(Dismissal {
+                dismiss,
+                registration: std::cell::Cell::new(None),
+            });
+            dismissal.register_within(content);
+            dismissal
+        });
 
         // The sink shares the same child handles as the widget.
         let sink: Rc<dyn OverlaySink> = Rc::new(OverlaySinkImpl {
@@ -456,7 +658,21 @@ impl Overlay {
             );
         }
 
-        if attach_overlay(content) {
+        let attached = attach_overlay(content);
+        if dismissal.is_some() {
+            if !crate::focus::holds_within(content) {
+                crate::focus::pass_to_first_in(content);
+            }
+            // Registered after the content is attached, so it runs while the content still hangs where the keyboard is asked about.
+            reactive_core::on_cleanup(move || {
+                if let Some(back) = back
+                    && crate::focus::left_within(content)
+                {
+                    back.restore();
+                }
+            });
+        }
+        if attached {
             // An empty leaf takes no room in the flow, and left auto-sized it fills the space it is laid out in when the overlay is the root itself, which then hosts the portal.
             let (placeholder, _r) = crate::context::new_leaf(LayoutStyle::new())?;
             layout_reactive::free_with(content, placeholder);
@@ -477,6 +693,7 @@ impl Overlay {
                 anchor,
                 visible,
                 home,
+                dismissal,
                 _input: input,
             })
         } else {
@@ -490,6 +707,7 @@ impl Overlay {
                 anchor,
                 visible,
                 home: HomeSurface::here(),
+                dismissal,
                 _input: input,
             })
         }
@@ -498,8 +716,14 @@ impl Overlay {
 
 impl Overlay {
     /// Declares the control this overlay was opened from, which stays in what a reader is told while the overlay holds focus inside itself. See [`focus::set_scope_owner`](crate::focus::set_scope_owner).
-    pub fn owned_by(self, owner: NodeId) -> Self {
+    pub fn owned_by(self, owner: impl IntoOverlayOwner) -> Self {
+        let Some(owner) = owner.overlay_owner() else {
+            return self;
+        };
         crate::focus::set_scope_owner(self.focus_scope, owner);
+        if let Some(dismissal) = &self.dismissal {
+            dismissal.register_within(owner);
+        }
         for child in &self.children {
             crate::annotation::modal_opened_from(child.node(), owner);
         }
