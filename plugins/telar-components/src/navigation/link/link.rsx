@@ -57,9 +57,13 @@ let look = ToneLook {
 };
 let tokens = memo(LinkTokens::current);
 let framed = use_membership::<FramedContext>();
+let laid = signal(telar::Rect::default());
+if let Some(frame) = &framed {
+    frame.stands(move || laid.get().height);
+}
 
 [view]
-row align:center text_wrap:nowrap radius:(corner_in(framed.as_ref(), $tokens.radius(), $text.lh)) surface:props.style
+row align:center text_wrap:nowrap radius:(corner_in(framed.as_ref(), $tokens.radius(), $text.lh)) surface:props.style track_rect:laid
         color:(look.ink($text.ink)) hover_style(fill:(look.hovered($text.ink)))
         to:props.to current:$props.current on_press:props.on_press
         a11y_label:(shared::link_name($props.label, to.leaves()))

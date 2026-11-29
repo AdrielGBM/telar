@@ -979,3 +979,54 @@ fn a_hidden_caption_is_heard_and_not_drawn() {
         "{heard:?}"
     );
 }
+
+/// Where `role` stands inside a text input's `trailing`, and where the input's frame does.
+fn trailing_in_frame(
+    trailing: telar::Children,
+    role: impl Fn(&telar::Role) -> bool,
+) -> (telar::Rect, telar::Rect) {
+    crate::test_support::fresh_layout_runtime();
+    let widget = crate::text_input(
+        crate::TextInputProps::props()
+            .label("Search layers")
+            .label_hidden(true)
+            .trailing(trailing)
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(widget.layout_node(), 300.0, 100.0);
+    let tree = telar::ComponentList::new(widget);
+    telar::relayout_if_dirty();
+    let commands = tree.commands();
+    let frame = commands
+        .iter()
+        .find_map(|command| match command {
+            telar::DrawCommand::Rect { rect, style }
+                if style.fill.map(|fill| fill.solid_color())
+                    == Some(crate::shared::surface_alt()) =>
+            {
+                Some(*rect)
+            }
+            _ => None,
+        })
+        .expect("the frame is drawn");
+    let held = telar::inspect::snapshot(&commands)
+        .into_iter()
+        .find(|node| role(&node.role))
+        .expect("the trailing control is heard")
+        .rect;
+    (frame, held)
+}
+
+/// A key cap at a frame's edge stands as far from its side as from its top, as an icon does, since it says how tall it is drawn.
+#[test]
+fn a_key_cap_in_a_slot_stands_as_far_from_the_side_as_from_the_top() {
+    let cap = telar::Children::one(|| crate::kbd(crate::KbdProps::props().chord("Ctrl+K").build()));
+    let (frame, held) = trailing_in_frame(cap, |role| *role == telar::Role::KeyboardInput);
+    let side = frame.x + frame.width - (held.x + held.width);
+    let top = held.y - frame.y;
+    assert!(
+        (side - top).abs() < 0.5,
+        "{side} from the side, {top} from the top"
+    );
+}

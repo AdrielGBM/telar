@@ -90,6 +90,10 @@ let steps = memo({
 
 let tokens = memo(KbdTokens::current);
 let framed = use_membership::<FramedContext>();
+let laid = signal(telar::Rect::default());
+if let Some(frame) = &framed {
+    frame.stands(move || laid.get().height);
+}
 
 [style]
 @caption
@@ -97,7 +101,7 @@ let framed = use_membership::<FramedContext>();
     text_wrap: nowrap
 
 [view]
-row role:keyboardinput a11y_label:(shown_chord(&chord))
+row role:keyboardinput a11y_label:(shown_chord(&chord)) track_rect:laid
     // The steps of a sequence stand as far apart as two controls do, well clear of the keys inside one.
     row align:center gap:(shared::gap_md(size))
         for (step, keys) in $steps key (*step, keys.clone())
