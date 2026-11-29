@@ -945,3 +945,33 @@ fn a_label_follows_the_text_scale_as_it_changes() {
     at_text_scale(1.5);
     assert_eq!((label.style)().font_size, before * 1.5);
 }
+
+/// A text that says where it stands across its row keeps it, as any other box does; one that says nothing fills the row's cross axis.
+#[test]
+fn a_text_keeps_the_alignment_written_on_it() {
+    reset_layout_runtime();
+    let centered = Text::new(
+        || "Centered".to_string(),
+        LayoutStyle::new().height(20.0).align_self_center(),
+        || TextStyle::new(13.0, Color::BLACK),
+    )
+    .unwrap();
+    let stretched = Text::new(
+        || "Stretched".to_string(),
+        LayoutStyle::new(),
+        || TextStyle::new(13.0, Color::BLACK),
+    )
+    .unwrap();
+    let nodes = [centered.layout_node(), stretched.layout_node()];
+    let row = new_container(LayoutStyle::new().flex_row().height(100.0), &nodes).unwrap();
+    compute_layout(
+        row,
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    let centered = track_layout(nodes[0]).unwrap().get();
+    let stretched = track_layout(nodes[1]).unwrap().get();
+    assert_eq!((centered.y, centered.height), (40.0, 20.0));
+    assert_eq!((stretched.y, stretched.height), (0.0, 100.0));
+}

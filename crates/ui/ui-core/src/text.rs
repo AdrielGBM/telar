@@ -370,9 +370,11 @@ impl Text {
             crate::text_metrics::measure_in(&content, spans.as_deref(), input.width, &s)
         });
 
-        // Stretch overrides any parent align-items, so text fills the cross axis instead of collapsing to 0.
-        let (node, rect) =
-            crate::context::new_measured_leaf(layout_style.align_self_stretch(), measure)?;
+        // Stretch overrides any parent align-items, so text fills the cross axis instead of collapsing to 0, unless the text says where it stands.
+        let (node, rect) = crate::context::new_measured_leaf(
+            layout_style.align_self_stretch_unless_set(),
+            measure,
+        )?;
         node_cell.set(Some(node));
         // Reads what the measure reads, so it subscribes to exactly what the measure depends on, and compares before dirtying: a signal re-set to its own value, or a color change, would otherwise cost a shaping pass and a relayout for nothing.
         let dirty_content = Rc::clone(&content_fn);

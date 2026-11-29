@@ -740,6 +740,14 @@ impl LayoutStyle {
         self
     }
 
+    /// Stretches this child across the cross axis unless an `align_self` is written on it already, which then stands: what a leaf that would otherwise collapse to nothing across takes by default.
+    pub fn align_self_stretch_unless_set(mut self) -> Self {
+        self.inner
+            .align_self
+            .get_or_insert(taffy::AlignSelf::STRETCH);
+        self
+    }
+
     /// Overrides the parent's `align_items` for this child, centering it on the cross axis instead of stretching — so a fixed-size child (e.g. a square icon chip) keeps its size and stays centered.
     pub fn align_self_center(mut self) -> Self {
         self.inner.align_self = Some(taffy::AlignSelf::CENTER);

@@ -320,7 +320,7 @@ impl Editor {
             Lines::Several { .. } => {
                 let (style, shape) = (Rc::clone(&style), Rc::clone(&shape));
                 LayoutLeaf::measured(
-                    layout_style.align_self_stretch(),
+                    layout_style.align_self_stretch_unless_set(),
                     move |input: layout_core::MeasureInput| {
                         let style = style();
                         let width = match input.width {
