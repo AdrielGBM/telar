@@ -2576,7 +2576,7 @@ fn a_component_call_places_the_item_it_returns() {
         "no prop is set: {code}"
     );
     assert!(
-        code.contains("const { assert!(ProgressProps::IN_FLOW,")
+        code.contains("progress(::telar::in_flow(ProgressProps::props()")
             && code.contains(
                 "place_item(__node_0.layout_node(), move |__style: LayoutStyle| __style.width(SizeDimension::Percent(1.0))"
             )

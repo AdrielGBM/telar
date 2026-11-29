@@ -749,8 +749,11 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         quote! { #field: ::core::clone::Clone::clone(&self.#field) }
     });
 
-    // A call's placement check names the props type without its parameters, which nothing at the check infers: the constant stands on the one instance with every parameter `()`, so the path resolves to it.
-    let in_flow_on = angled(named.iter().map(|_| quote! { () }));
+    let in_flow_impl = in_flow.then(|| {
+        quote! {
+            impl #own_declared ::telar::InFlow for #name #own #where_clause {}
+        }
+    });
 
     let schema = props_schema::expand(
         name,
@@ -788,11 +791,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
             #excludes_field
         }
 
-        impl #name #in_flow_on {
-            /// Whether the item the component returns stands where its call does, so a call may place it (`width:`, `grow:`, `self:`): false for one drawn on a layer of its own.
-            #[doc(hidden)]
-            pub const IN_FLOW: bool = #in_flow;
-        }
+        #in_flow_impl
 
         impl #own_declared #name #own #where_clause {
             /// Starts a props builder. Every optional prop already holds its default; a required one holds the `Missing` marker, and `build` does not exist until none are left.

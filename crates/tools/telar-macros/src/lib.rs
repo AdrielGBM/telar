@@ -63,13 +63,33 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// - `#[props(doc = "…")]` — the prop's doc in the workshop, in place of its doc comment.
 /// - `#[props(control = …)]` — `range(min, max)` keeps a number within its ends, `step(step)` sets its increment, `slider` draws a ranged number as a slider, `multiline` grows a text field, and those four chain (`range(0, 1).step(0.01).slider`); they reach through an `Option` to the control it wraps and leave a control they do not fit as it was. `read_only` shows the value without a control.
 ///
-/// A props struct may take type parameters, such as the key a tree names its nodes by, which a call infers from the props it sets; they take no default, and each must admit `()`, the instance a call's placement check reads `IN_FLOW` from. A prop whose type names one names no control, since one schema serves every instance: the preview arg feeding it takes the one its value has. No field is named after a key a component call keeps for itself (`a11y_label`, `lang`, `a11y`, `role`, `slot`, `hover_style` and the other state keys), since a call never hands one to a prop.
+/// A props struct may take type parameters, such as the key a tree names its nodes by, which a call infers from the props it sets; they take no default. A prop whose type names one names no control, since one schema serves every instance: the preview arg feeding it takes the one its value has. No field is named after a key a component call keeps for itself (`a11y_label`, `lang`, `a11y`, `role`, `slot`, `hover_style` and the other state keys), since a call never hands one to a prop.
+///
+/// A call that places the item a component returns hands its props through `telar::in_flow`, which takes only props implementing `telar::InFlow`: every props struct does but one marked `#[props(layer)]`, whose component draws on a layer of its own, so placing it is refused:
+///
+/// ```compile_fail,E0277
+/// # extern crate self as telar;
+/// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
+/// # pub trait InFlow {}
+/// # pub fn in_flow<P: InFlow>(props: P) -> P { props }
+/// use telar_macros::Props;
+/// #[derive(Props)]
+/// #[props(layer)]
+/// struct NoticeProps {
+///     #[props(default)]
+///     muted: bool,
+/// }
+/// # fn main() {
+/// let _ = in_flow(NoticeProps::props().build());
+/// # }
+/// ```
 ///
 /// Forgetting a required prop is caught where it was forgotten:
 ///
 /// ```compile_fail
 /// # extern crate self as telar;
 /// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
+/// # pub trait InFlow {}
 /// use telar_macros::Props;
 /// #[derive(Props)]
 /// struct RowProps {
@@ -88,6 +108,7 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// ```compile_fail,E0599
 /// # extern crate self as telar;
 /// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
+/// # pub trait InFlow {}
 /// # pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
 /// # pub trait PropOption<T, Kind, Shape> { fn into_option(self) -> Option<T>; }
 /// # pub mod prop_kind { pub struct Exact; }
@@ -108,6 +129,7 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// ```compile_fail,E0599
 /// # extern crate self as telar;
 /// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
+/// # pub trait InFlow {}
 /// # pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
 /// # pub trait PropOption<T, Kind, Shape> { fn into_option(self) -> Option<T>; }
 /// # pub mod prop_kind { pub struct Exact; }

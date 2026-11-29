@@ -85,9 +85,11 @@ pub mod kw;
 mod markup_declared;
 mod markup_number;
 mod markup_option;
+mod markup_placement;
 pub use markup_declared::{DeclaringIf, Handed, HandsItself};
 pub use markup_number::{Float, Int, PropNumber};
 pub use markup_option::{PropOption, prop_kind, prop_shape};
+pub use markup_placement::{InFlow, in_flow};
 
 /// Keeps items that exist only for previews — preview tables, props metadata, preview-only builder methods — in a crate's source while compiling them only when `telar/previews` is on, so a dependency carries its previews to an app that asks for them and costs every other build nothing.
 #[cfg(feature = "previews")]

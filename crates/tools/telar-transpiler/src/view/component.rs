@@ -27,11 +27,16 @@ impl ViewGen<'_> {
             .filter(|a| is_prop_attr(&a.key))
             .collect();
         let routed = route_children(&el.children);
+        let placed = self.placement(el, &var, &pad);
+        // A component drawn on a layer of its own has nothing to place, which `in_flow` refuses to compile; it takes the props the call built, so a generic component's instance is the one the call infers.
+        let handed = |props_arg: String| match placed.is_empty() {
+            true => props_arg,
+            false => format!("::telar::in_flow({props_arg})"),
+        };
 
         if routed.recipes.is_empty() && routed.errors.is_empty() {
-            let props_arg = self.component_props_arg(el, tag, &props_attrs, "");
-            let code = format!("{pad}let {var} = {tag}({props_arg})?;");
-            let code = format!("{code}{}", self.placement(el, tag, &var, &pad));
+            let props_arg = handed(self.component_props_arg(el, tag, &props_attrs, ""));
+            let code = format!("{pad}let {var} = {tag}({props_arg})?;{placed}");
             return ChildEmit::Simple { name: var, code };
         }
 
@@ -54,15 +59,15 @@ impl ViewGen<'_> {
             );
             let _ = write!(setters, ".{}({binding})", recipe.prop);
         }
-        let props_arg = self.component_props_arg(el, tag, &props_attrs, &setters);
+        let props_arg = handed(self.component_props_arg(el, tag, &props_attrs, &setters));
         let _ = writeln!(code, "{inner_pad}{tag}({props_arg})?");
         self.indent -= 1;
-        let _ = write!(code, "{pad}}};{}", self.placement(el, tag, &var, &pad));
+        let _ = write!(code, "{pad}}};{placed}");
         ChildEmit::Simple { name: var, code }
     }
 
-    /// The statements placing the item a call returns, bound to `var`, after it: the placement keys its classes say, then its own, laid over the style the item declares and followed as they read. Empty for a call that places nothing. A component drawn on a layer of its own has nothing to place, which is the compile error the `IN_FLOW` assertion makes of it.
-    fn placement(&self, el: &Element, tag: &str, var: &str, pad: &str) -> String {
+    /// The statements placing the item a call returns, bound to `var`, after it: the placement keys its classes say, then its own, laid over the style the item declares and followed as they read. Empty for a call that places nothing.
+    fn placement(&self, el: &Element, var: &str, pad: &str) -> String {
         let placing = |key: &str| telar_project::call_keys::PLACEMENT_KEYS.contains(&key);
         let mut calls = String::new();
         let mut raw: Vec<&str> = Vec::new();
@@ -80,14 +85,8 @@ impl ViewGen<'_> {
         if calls.is_empty() {
             return String::new();
         }
-        let refused = format!(
-            "`{tag}` draws on a layer of its own, not where its call stands, so a call has nothing to place: size it through its props"
-        );
         let place = self.owning(&raw, &format!("move |__style: LayoutStyle| __style{calls}"));
-        format!(
-            "\n{pad}const {{ assert!({}::IN_FLOW, {refused:?}) }};\n{pad}place_item({var}.layout_node(), {place});",
-            props_type(tag)
-        )
+        format!("\n{pad}place_item({var}.layout_node(), {place});")
     }
 
     /// The closure is `Fn` rather than `FnOnce` — a dropdown remakes its rows on every open — so its body is a rebuilding region, which copies what it reads rather than moving it, exactly as a reactive `if`/`for` branch does.

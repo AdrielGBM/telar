@@ -33,6 +33,13 @@ pub mod prop_kind {
     pub struct Exact;
 }
 
+/// Stands in for the runtime's: props a call may place the item of.
+pub trait InFlow {}
+
+pub fn in_flow<P: InFlow>(props: P) -> P {
+    props
+}
+
 pub struct Given;
 pub struct Optional;
 
@@ -162,11 +169,17 @@ pub struct LayeredProps {
     pub label: String,
 }
 
-/// A call may place the item a component returns only where that item stands in the flow: one drawn on a layer of its own says so.
+/// Props a call may hand through `telar::in_flow`, which a call placing the item its component returns does.
+fn placeable<P: telar::InFlow>(props: P) -> P {
+    telar::in_flow(props)
+}
+
+/// A call may place the item a component returns where that item stands in the flow; that one drawn on a layer of its own is refused is the derive's `compile_fail` example.
 #[test]
-fn a_component_drawn_on_a_layer_says_a_call_has_nothing_to_place() {
-    const { assert!(PlacedProps::IN_FLOW) };
-    const { assert!(!LayeredProps::IN_FLOW) };
+fn a_component_in_the_flow_may_be_placed() {
+    let props = placeable(PlacedProps::props().label("Saved".to_string()).build());
+    assert_eq!(props.label, "Saved");
+    let _ = LayeredProps::props().build();
 }
 
 #[derive(Props)]
@@ -178,7 +191,7 @@ pub struct PickProps<K: Clone + PartialEq + 'static> {
     pub label: String,
 }
 
-/// A props struct generic over the key its caller names things by takes that key from what it is handed, in any order, and a call's placement check still names it without one.
+/// A props struct generic over the key its caller names things by takes that key from what it is handed, in any order, and a call that places the item its component returns takes those very props.
 #[test]
 fn a_generic_props_struct_infers_its_parameter_from_the_props_set() {
     #[derive(Clone, Debug, PartialEq)]
@@ -193,7 +206,7 @@ fn a_generic_props_struct_infers_its_parameter_from_the_props_set() {
         .build();
     assert_eq!(props.chosen, Some(Fruit::Pear));
     assert_eq!(props.clone().options, vec![Fruit::Apple, Fruit::Pear]);
-    const { assert!(PickProps::IN_FLOW) };
+    let _ = placeable(props);
 }
 
 #[derive(Props)]
