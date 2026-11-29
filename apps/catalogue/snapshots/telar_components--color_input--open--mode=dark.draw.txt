@@ -54,8 +54,6 @@ element group
                 end
               end
             end
-            element group
-            end
           end
         end
       end
@@ -74,8 +72,7 @@ element group
                 element group
                   rect 0,0 294x182 fill=#004fffff radius=10
                   element slider
-                    rect 0,0 294x182 fill=linear(0,0>294,0;#ffffffff@0;#ffffff00@1) border=2 border-color=#ebedf5ff radius=10
-                    rect 2,2 290x178 border=1 border-color=#1c1f29ff radius=8
+                    rect 0,0 294x182 fill=linear(0,0>294,0;#ffffffff@0;#ffffff00@1) radius=10
                   end
                   element slider
                     rect 0,0 294x182 fill=linear(0,0>0,182;#00000000@0;#000000ff@1) radius=10

@@ -16,7 +16,7 @@ use telar::{
 };
 
 use super::tree_drag::{Dragging, TreeDrag, TreeRows};
-use crate::overlays::menu::menu::{MenuPlace, focused_rect, is_context_menu_key};
+use crate::overlays::menu::context_menu::{ContextMenuContext, MenuPlace, focused_rect};
 use crate::shared;
 use crate::shared::rows::{BuiltRows, RowKey, RowPlaces, RowState, cursor_ring, row_wash};
 use crate::shared::type_ahead::TypeAhead;
@@ -132,9 +132,9 @@ pub struct TreeViewProps<K: RowKey> {
     /// Fired with the node a click, Enter or Space chose.
     #[props(some, default)]
     pub on_select: Option<Handler<fn(TreeNode<K>)>>,
-    /// Fired when a row's context menu is asked for — a secondary press on the row, or the context-menu key or Shift+F10 on the row the keyboard is on — with the row and where the menu opens. The row takes the keyboard cursor first, so it reads as the one the menu is about. `None` (the default) leaves a secondary press to what is behind the tree.
+    /// Fired with the row a context menu is asked about, before the menu opens, so its rows can say what they act on. Inside the `target` of a [`context_menu`](crate::context_menu), a secondary press on a row, or the context-menu key or Shift+F10 on the row the keyboard is on, opens that menu, at the pointer or under the row, and the row takes the keyboard cursor first, so it reads as the one the menu is about. Outside one, a secondary press is left to what is behind the tree.
     #[props(some, default)]
-    pub on_context: Option<Handler<fn(TreeContext<K>)>>,
+    pub on_context: Option<Handler<fn(TreeNode<K>)>>,
     /// Asked first about every key the tree hears, with the node the keyboard is on, and answering whether it took the key: the app's own commands, such as F2, Delete or Alt+↑, ahead of the tree's. The tree walks only on bare arrows, Home, End, Page Up and Page Down, so a combination with a modifier held is never the tree's.
     #[props(some, default)]
     pub on_key: Option<TreeKeyHandler<K>>,
@@ -159,23 +159,6 @@ pub struct TreeViewProps<K: RowKey> {
     /// Accent for the selection and the keyboard cursor. `None` (the default) falls back to the theme accent.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
-}
-
-/// What a row's context menu was asked for on, and where it opens, as [`ContextMenuProps`](crate::ContextMenuProps) takes it: at the pointer for a secondary press, or under the row for one asked for from the keyboard.
-#[derive(Clone, Debug)]
-pub struct TreeContext<K> {
-    pub node: TreeNode<K>,
-    pub at: (f32, f32),
-    pub around: Option<Rect>,
-}
-
-impl<K> TreeContext<K> {
-    pub fn place(&self) -> MenuPlace {
-        match self.around {
-            Some(under) => MenuPlace::Under(under),
-            None => MenuPlace::At(self.at),
-        }
-    }
 }
 
 /// What [`TreeViewProps::leading`] and [`TreeViewProps::trailing`] build a row's content with.
@@ -211,6 +194,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
     let row_height = TreeViewTokens::current().row_height(size);
     let ring_color = color.clone();
 
+    let menu = telar::use_membership::<ContextMenuContext>();
     let mut made: Option<Rc<Tree<K>>> = None;
     let scroll = LayoutScrollArea::new_with(fill(), |viewport| {
         let places = RowPlaces::new(viewport, size, row_height, wrap);
@@ -229,6 +213,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             search: RefCell::default(),
             on_select,
             on_context,
+            menu,
             on_key,
             select_branches,
             places,
@@ -236,6 +221,10 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             built: BuiltRows::new(),
             drag,
         });
+        if let Some(menu) = &tree.menu {
+            let answering = Rc::downgrade(&tree);
+            menu.answers_keyboard(move || answering.upgrade()?.keyboard_place());
+        }
         made = Some(tree.clone());
         let source = {
             let tree = tree.clone();
@@ -377,7 +366,9 @@ struct Tree<K: RowKey> {
     expanded: RwSignal<HashSet<K>>,
     search: RefCell<TypeAhead>,
     on_select: Option<Handler<fn(TreeNode<K>)>>,
-    on_context: Option<Handler<fn(TreeContext<K>)>>,
+    on_context: Option<Handler<fn(TreeNode<K>)>>,
+    /// The context menu whose target the tree is in, which its rows open.
+    menu: Option<ContextMenuContext>,
     on_key: Option<TreeKeyHandler<K>>,
     select_branches: bool,
     places: RowPlaces,
@@ -534,16 +525,29 @@ impl<K: RowKey> Tree<K> {
         }
     }
 
-    fn ask_context(&self, row: &Row<K>, at: (f32, f32), around: Option<Rect>) {
-        let Some(on_context) = &self.on_context else {
+    fn ask_context(&self, row: &Row<K>, place: MenuPlace) {
+        let Some(menu) = &self.menu else {
             return;
         };
         self.cursor.set(Some(row.node.id.clone()));
-        on_context.run(TreeContext {
-            node: row.node.clone(),
-            at,
-            around,
-        });
+        if let Some(on_context) = &self.on_context {
+            on_context.run(row.node.clone());
+        }
+        menu.ask(place);
+    }
+
+    /// Where a menu the context-menu key asks for opens: under the row the keyboard is on, or the first, which takes the cursor and is what the menu is about.
+    fn keyboard_place(&self) -> Option<MenuPlace> {
+        let rows = self.rows();
+        let i = self.at(&rows).unwrap_or(0);
+        let row = rows.get(i)?;
+        self.move_to(&rows, i);
+        let under = self.row_rect(&row.node.id).or_else(focused_rect)?;
+        self.cursor.set(Some(row.node.id.clone()));
+        if let Some(on_context) = &self.on_context {
+            on_context.run(row.node.clone());
+        }
+        Some(MenuPlace::FromKeyboard(under))
     }
 
     fn row_rect(&self, id: &K) -> Option<Rect> {
@@ -577,13 +581,6 @@ impl<K: RowKey> Tree<K> {
             return false;
         }
         let last = rows.len() - 1;
-        if is_context_menu_key(key) && self.on_context.is_some() {
-            let i = at.unwrap_or(0);
-            self.move_to(&rows, i);
-            let around = self.row_rect(&rows[i].node.id).or_else(focused_rect);
-            self.ask_context(&rows[i], (0.0, 0.0), around);
-            return true;
-        }
         let modifiers = telar::modifiers();
         let held = modifiers.is_shift || modifiers.is_ctrl || modifiers.is_alt || modifiers.is_meta;
         if held && walks(key) {
@@ -730,13 +727,13 @@ fn build_row<K: RowKey>(
         .toggled(selected)
         .positioned(row.position)
         .on_press(press)
-        .maybe_on_alt_press(tree.on_context.is_some().then(|| {
+        .maybe_on_alt_press(tree.menu.is_some().then(|| {
             let (tree, row) = (tree.clone(), row.clone());
             Handler::from(move |button: PointerButton| {
                 if button == PointerButton::Secondary {
                     tree.take_focus();
                     let at = telar::pointer_position().unwrap_or_default();
-                    tree.ask_context(&row, at, None);
+                    tree.ask_context(&row, MenuPlace::At(at));
                 }
             })
         }));

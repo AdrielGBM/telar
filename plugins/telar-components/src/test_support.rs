@@ -340,3 +340,25 @@ pub(crate) fn docs() -> telar::Location {
 pub(crate) fn followed() -> usize {
     telar::location_history().len() - 1
 }
+
+/// The button a menu drops from, for a test that opens one: a ghost button called `label`.
+pub(crate) fn menu_trigger(label: &'static str) -> telar::Children {
+    telar::Children::one(move || {
+        crate::button(
+            crate::ButtonProps::props()
+                .label(label)
+                .variant(telar::Variant::Ghost)
+                .build(),
+        )
+    })
+}
+
+/// A context menu's target for a test that opens the menu as it is built, as a secondary press or the context-menu key on the target asks for it with `place`.
+pub(crate) fn asked(place: crate::MenuPlace) -> telar::Children {
+    telar::Children::one(move || {
+        telar::use_membership::<crate::ContextMenuContext>()
+            .expect("a context menu's target")
+            .ask(place);
+        Ok(telar::box_item(telar::Container::column(Vec::new())?))
+    })
+}

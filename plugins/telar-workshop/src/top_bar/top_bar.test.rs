@@ -528,22 +528,3 @@ fn the_sidebar_opener_is_a_button_drawn_as_an_icon_named_previews() {
     workshop.click(Role::Button, "Previews");
     assert!(workshop.find(Role::Dialog, "Previews").is_some());
 }
-
-/// The Settings menu's label stands as far from the trigger's left edge as from its right, in either frame and at either width: the trigger is sized from the label in the style it is drawn in, and the line drawn in it is that wide. Within a pixel, as the label and the trigger's edges are each snapped to whole pixels wherever the bar puts the trigger.
-#[test]
-fn the_settings_label_is_as_far_from_either_edge_of_its_trigger() {
-    for frame in [Frame::Own, Frame::Host] {
-        for width in [WIDE, 800] {
-            let workshop = Workshop::open(frame, width);
-            let trigger = workshop.control(Role::Button, "Settings").rect;
-            let (line, style) = drawn_text(&workshop, "Settings");
-            let (drawn, _) = telar::measure_text("Settings", None, f32::INFINITY, &style);
-            let before = line.x - trigger.x;
-            let after = trigger.x + trigger.width - (line.x + drawn);
-            assert!(
-                (before - after).abs() < 1.0,
-                "{frame:?} {width}: {before} px before the label and {after} px after it"
-            );
-        }
-    }
-}

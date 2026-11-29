@@ -62,10 +62,6 @@ element group
                   end
                 end
               end
-              element group
-                element group
-                end
-              end
             end
           end
           element group

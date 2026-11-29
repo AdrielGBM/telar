@@ -11,13 +11,12 @@ use telar::focus::{self, Role};
 use telar::preview::PreviewEntry;
 use telar::{
     Accessible, AlignItems, BorderRadius, Children, Container, Key, LayoutError, LayoutItem,
-    LayoutStyle, Memo, NamedKey, NodeId, PointerButton, Reactive, ReactiveList, RectStyle,
-    RwSignal, StyledContainer, Text, box_item, children, effect, memo, pointer_position, signal,
-    use_theme_tokens,
+    LayoutStyle, Memo, NamedKey, NodeId, Reactive, ReactiveList, RectStyle, RwSignal,
+    StyledContainer, Text, box_item, children, effect, memo, signal, use_theme_tokens,
 };
 use telar_components::{
-    GlyphProps, Mark, MenuPlace, TextInputProps, TreeNode, TreeRowBuilder, TreeViewProps, glyph,
-    text_input, tree_view,
+    ContextMenuProps, GlyphProps, Mark, TextInputProps, TreeNode, TreeRowBuilder, TreeViewProps,
+    context_menu, glyph, text_input, tree_view,
 };
 use telar_devtools::{WORKBENCH_GRID, WORKBENCH_RADIUS, workbench_muted};
 
@@ -33,36 +32,32 @@ pub(crate) fn sidebar(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layo
     panel.reveal_matches();
     let items = panel.items;
     let body_panel = panel.clone();
-    let body = ReactiveList::with_style(
-        LayoutStyle::column().flex_grow(1.0).min_height(0.0),
-        move || vec![items.with(Vec::is_empty)],
-        |is_empty: &bool| *is_empty,
-        move |is_empty| match is_empty {
-            true => empty(&body_panel),
-            false => tree(&body_panel),
-        },
-    )?;
     let asked = panel.asked;
-    let body = StyledContainer::new(
-        LayoutStyle::column().flex_grow(1.0).min_height(0.0),
-        |_| RectStyle::default(),
-        vec![box_item(body)],
-    )?
-    .on_alt_press(move |button| {
-        if button == PointerButton::Secondary {
-            asked.set(Some(context::Asked {
-                node: None,
-                place: MenuPlace::At(pointer_position().unwrap_or_default()),
-            }));
-        }
+    let body = context_menu(
+        ContextMenuProps::props()
+            .on_close(move || asked.set(None))
+            .target(Children::one(move || {
+                let body_panel = body_panel.clone();
+                let body = ReactiveList::with_style(
+                    LayoutStyle::column().flex_grow(1.0).min_height(0.0),
+                    move || vec![items.with(Vec::is_empty)],
+                    |is_empty: &bool| *is_empty,
+                    move |is_empty| match is_empty {
+                        true => empty(&body_panel),
+                        false => tree(&body_panel),
+                    },
+                )?;
+                Ok(box_item(body))
+            }))
+            .children(context::rows(state, asked))
+            .build(),
+    )?;
+    telar::place_item(body.layout_node(), |style| {
+        style.flex_grow(1.0).min_height(0.0)
     });
     let sidebar = Container::new(
         LayoutStyle::column().flex_grow(1.0).min_height(0.0),
-        vec![
-            search_field_item(&panel)?,
-            box_item(body),
-            context::context_layer(state, asked)?,
-        ],
+        vec![search_field_item(&panel)?, body],
     )?;
     Ok(box_item(sidebar))
 }
@@ -76,7 +71,8 @@ struct Panel {
     state: WorkshopState,
     items: Memo<Vec<TreeNode<Arc<str>>>>,
     tree: Cell<Option<NodeId>>,
-    asked: RwSignal<Option<context::Asked>>,
+    /// The row a context menu was asked about, `None` for the space under the rows.
+    asked: RwSignal<Option<TreeNode<Arc<str>>>>,
 }
 
 impl Panel {
@@ -244,7 +240,7 @@ fn tree(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .on_select(move |_| {
                 picked.close_drawer();
             })
-            .on_context(move |asked_for| asked.set(Some(asked_for.into())))
+            .on_context(move |node| asked.set(Some(node)))
             .select_branches(false)
             .trailing(drift_badges(state))
             .label(Reactive::of(|| strings::text(PREVIEWS)))

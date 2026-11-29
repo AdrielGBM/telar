@@ -4,13 +4,14 @@ use std::rc::Rc;
 use crate::controls::color_picker::color_picker::{chip, hex_of};
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
+use crate::overlays::trigger::trigger::TriggerContext;
 use crate::shared;
 use crate::{
     ColorPickerProps, InputFrameProps, LabelPlacement, PopoverProps, TextInputTokens, color_picker,
     input_frame, popover,
 };
 use telar::{
-    AlignItems, Clip, ClippedItem, HasPopup, NamedKey, StyledContainer, Text, TextWrap,
+    AlignItems, Clip, ClippedItem, NamedKey, StyledContainer, Text, TextWrap,
     use_membership,
 };
 
@@ -127,7 +128,6 @@ let frame = {
             opens
         })
         .control(Role::ComboBox)
-        .has_popup(HasPopup::Dialog)
         .ringed_by_frame(|| true);
         let face = telar::Accessible::a11y_label(face, move || named.get())
             .valued(move || Some(telar::Value::Text(hex_of(value.get(), alpha).into())))
@@ -137,6 +137,9 @@ let frame = {
             .invalid(invalid.clone())
             .required(required.clone());
         let focus = signal(face.focus_id());
+        if let Some(opener) = use_membership::<TriggerContext>() {
+            opener.claim(focus);
+        }
         let face = std::cell::Cell::new(Some(box_item(face)));
         input_frame(
             InputFrameProps::props()

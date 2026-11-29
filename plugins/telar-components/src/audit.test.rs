@@ -725,10 +725,15 @@ fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
         }
         Ok(items)
     });
-    let actions = menu(MenuProps::props().label("Actions").children(rows).build())?;
+    let actions = menu(
+        MenuProps::props()
+            .trigger(crate::test_support::menu_trigger("Actions"))
+            .children(rows)
+            .build(),
+    )?;
     let view = menu(
         MenuProps::props()
-            .label("View")
+            .trigger(crate::test_support::menu_trigger("View"))
             .children(view_rows())
             .build(),
     )?;
@@ -773,7 +778,7 @@ fn view_rows() -> Children {
             for (label, on) in [("System", true), ("Light", false), ("Dark", false)] {
                 let row = ItemProps::props()
                     .label(label)
-                    .checked(on)
+                    .selected(telar::signal(on))
                     .radio(true)
                     .build();
                 items.push(item(row)?);
@@ -795,7 +800,7 @@ fn view_rows() -> Children {
         items.push(item(
             ItemProps::props()
                 .label("Reduce motion")
-                .switch(false)
+                .switch(true)
                 .build(),
         )?);
         Ok(items)

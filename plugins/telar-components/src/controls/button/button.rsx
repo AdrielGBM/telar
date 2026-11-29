@@ -4,11 +4,12 @@ use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
 use crate::layout::toolbar::toolbar::ToolbarContext;
 use crate::look::ToneLook;
+use crate::overlays::trigger::trigger::TriggerContext;
 use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{
-    Binding, ControlSize, Handler, KeySequence, LinkTarget, Tone, Variant, use_membership,
+    Binding, ControlSize, Handler, Key, KeySequence, LinkTarget, Tone, Variant, use_membership,
 };
 
 /// A button's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -40,6 +41,8 @@ pub struct ButtonTokens {
 /// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own. Built by a control as a part of it ([`ControlPartContext`](crate::ControlPartContext)), as a text input's clear button is, it is no Tab stop either: a reader finds it by its name and presses it, and the keyboard stays with the control.
 ///
 /// Inside a group that joins controls into one shape, one that makes it a member through a [`JoinedContext`], it is one of the group's members: square on the sides that meet a neighbor, with no frame of its own on the side that meets the one before it.
+///
+/// In the `trigger` slot of a [`menu`](crate::menu) or a [`popover`](crate::popover), one that makes it a member through a [`TriggerContext`], a press opens and shuts what it drops, after its own `on_press`, and a reader hears it as a button that opens a menu or a dialog, expanded while it is open. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon.
 ///
 /// Set at the edge of a framed box, one that makes it a member through a [`FramedContext`] as a text input's `leading` and `trailing` do, its corners are concentric with the frame's: rounded to the frame's radius less the space between them, in place of its own.
 pub struct Props {
@@ -124,6 +127,18 @@ let joined = use_membership::<JoinedContext>().map(|group| {
     let marked = move || variant != Variant::Ghost && toggle.as_ref().is_some_and(|on| on.get());
     group.claim(held, marked)
 });
+let opener = use_membership::<TriggerContext>();
+if let Some(opener) = &opener {
+    opener.claim(held);
+}
+let caret = !square && opener.as_ref().is_some_and(TriggerContext::caret);
+let answer = opener
+    .clone()
+    .map(|opener| move |key: &Key| opener.key(key));
+let kept = {
+    let opener = opener.clone();
+    move || opener.as_ref().and_then(TriggerContext::consumes)
+};
 let framed = use_membership::<FramedContext>();
 if let Some(frame) = &framed {
     frame.stands(move || shared::control_height(size));
@@ -141,11 +156,12 @@ let at_cursor = {
     }
 };
 let press = {
-    let (loading, on_press, on_toggle, toggle) = (
+    let (loading, on_press, on_toggle, toggle, opener) = (
         props.loading.clone(),
         props.on_press.clone(),
         props.on_toggle.clone(),
         toggle.clone(),
+        opener.clone(),
     );
     move || {
         if let Some((toolbar, member)) = &item {
@@ -156,6 +172,9 @@ let press = {
         }
         if let Some(selected) = &toggle {
             shared::flip(selected, on_toggle.as_ref());
+        }
+        if let Some(opener) = &opener {
+            opener.press();
         }
         on_press.run();
     }
@@ -204,7 +223,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
             role:button disabled:$props.disabled busy:$props.loading toggled:toggle surface:surface
             reached_by:reach keyboard_cursor:((at_cursor() && !$props.disabled).then(shared::focus_ring))
             keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
-            to:props.to on_press:press
+            to:props.to on_key:answer consumes_keys:(kept()) on_press:press
         if $props.loading
             spinner size:size a11y:hidden
         else
@@ -216,3 +235,5 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
         children props.trailing
         if leaves() && !square
             glyph shape:Mark::External
+        if caret
+            glyph shape:Mark::ChevronDown

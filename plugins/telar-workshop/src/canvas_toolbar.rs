@@ -5,11 +5,11 @@ use std::rc::Rc;
 use telar::preview::{Matrices, PreviewEntry, ViewportPreset};
 use telar::{
     Binding, Children, Direction, Handler, LayoutError, LayoutItem, LocaleTag, Reactive, RwSignal,
-    Size, effect, signal,
+    Size, Tone, Variant, effect, signal,
 };
 use telar_components::{
     ButtonProps, GroupProps, ItemProps, MenuProps, SelectOption, SelectProps, SeparatorProps,
-    SubmenuProps, ToolbarProps, group, item, menu, select, separator, submenu, toolbar,
+    SubmenuProps, ToolbarProps, button, group, item, menu, select, separator, submenu, toolbar,
 };
 use telar_devtools::WORKBENCH_GRID;
 use telar_icons::icon;
@@ -38,9 +38,15 @@ pub(crate) fn environment_menu(state: &WorkshopState) -> Result<Box<dyn LayoutIt
     let settings: Rc<[Box<dyn Setting>]> = environment_settings(state).into();
     menu(
         MenuProps::props()
-            .label(Reactive::of(|| strings::text(SETTINGS)))
-            .caret(false)
-            .fit(true)
+            .trigger(Children::one(|| {
+                button(
+                    ButtonProps::props()
+                        .label(Reactive::of(|| strings::text(SETTINGS)))
+                        .variant(Variant::Ghost)
+                        .tone(Tone::Ink)
+                        .build(),
+                )
+            }))
             .children(Children::new(move || {
                 let mut rows = Vec::new();
                 let mut after_choice = false;
@@ -69,8 +75,10 @@ fn mode(settings: RwSignal<CanvasSettings>) -> Choice<ModeChoice> {
             .chain(unlisted)
             .map(|mode| Row::choice(mode.clone(), Label::Mode(mode)))
             .collect(),
-        move || settings.with(|settings| settings.mode.clone()),
-        move |mode| settings.update(|settings| settings.mode = mode),
+        settings.bind(
+            |settings| settings.mode.clone(),
+            |settings, mode| settings.mode = mode,
+        ),
     )
 }
 
@@ -83,8 +91,10 @@ fn environment_settings(state: &WorkshopState) -> Vec<Box<dyn Setting>> {
             LOCALE,
             REGULAR,
             optional(LOCALE_DEFAULT, locales),
-            move || settings.with(|settings| settings.locale.clone()),
-            move |locale| settings.update(|settings| settings.locale = locale),
+            settings.bind(
+                |settings| settings.locale.clone(),
+                |settings, locale| settings.locale = locale,
+            ),
         )),
         Box::new(Choice::new(
             DIRECTION,
@@ -94,8 +104,10 @@ fn environment_settings(state: &WorkshopState) -> Vec<Box<dyn Setting>> {
                 Row::choice(Some(Direction::Ltr), Label::Key(DIRECTION_LTR)),
                 Row::choice(Some(Direction::Rtl), Label::Key(DIRECTION_RTL)),
             ],
-            move || settings.with(|settings| settings.direction),
-            move |direction| settings.update(|settings| settings.direction = direction),
+            settings.bind(
+                |settings| settings.direction,
+                |settings, direction| settings.direction = direction,
+            ),
         )),
         Box::new(Choice::new(
             BACKGROUND,
@@ -106,8 +118,10 @@ fn environment_settings(state: &WorkshopState) -> Vec<Box<dyn Setting>> {
                 Row::choice(Background::Light, Label::Key(BACKGROUND_LIGHT)),
                 Row::choice(Background::Dark, Label::Key(BACKGROUND_DARK)),
             ],
-            move || settings.with(|settings| settings.background),
-            move |background| settings.update(|settings| settings.background = background),
+            settings.bind(
+                |settings| settings.background,
+                |settings, background| settings.background = background,
+            ),
         )),
         Box::new(reduced_motion(settings)),
         Box::new(high_contrast(settings)),
@@ -140,17 +154,19 @@ impl HeaderTools {
                 VIEWPORT,
                 WIDE,
                 size_rows(asked, project),
-                move || settings.with(|settings| SizeChoice::of(&settings.size)),
-                move |choice| {
-                    settings.update(|settings| choice.apply(settings, asked, project));
-                },
+                settings.bind(
+                    |settings| SizeChoice::of(&settings.size),
+                    move |settings, choice: SizeChoice| choice.apply(settings, asked, project),
+                ),
             )));
             frame.push(Box::new(Choice::new(
                 ZOOM,
                 NARROW,
                 zooms,
-                move || settings.with(|settings| settings.zoom),
-                move |zoom| settings.update(|settings| settings.zoom = zoom),
+                settings.bind(
+                    |settings| settings.zoom,
+                    |settings, zoom| settings.zoom = zoom,
+                ),
             )));
             marks.push(Box::new(
                 Switch::new(
@@ -295,11 +311,6 @@ impl Switch {
         self
     }
 
-    fn flip(&self) -> Handler {
-        let state = self.state.clone();
-        Handler::from(move || state.set(!state.peek()))
-    }
-
     fn is_disabled(&self) -> Reactive<bool> {
         let enabled = self.enabled.clone();
         Reactive::of(move || enabled.as_ref().is_some_and(|enabled| !enabled()))
@@ -322,9 +333,9 @@ impl Setting for Switch {
         let row = item(
             ItemProps::props()
                 .label(self.label())
-                .switch(self.state.clone())
+                .selected(self.state.clone())
+                .switch(true)
                 .disabled(self.is_disabled())
-                .maybe_on_press(Some(self.flip()))
                 .build(),
         )?;
         rows.push(row);
@@ -378,37 +389,29 @@ impl Setting for Action {
     }
 }
 
-/// A setting that takes one of `rows`' values: a select named `name` and `width` wide, or a menu row named `name` and showing the value `current` reads, which opens a submenu of a row per value with that one ticked. Either calls `pick` with the value of the row picked.
-struct Choice<T> {
+/// A setting that takes one of `rows`' values: a select named `name` and `width` wide, or a menu row named `name` and showing the value `value` binds, which opens a submenu of a row per value with that one ticked. Either writes the value of the row picked through `value`.
+struct Choice<T: 'static> {
     name: &'static str,
     width: f32,
     rows: Rc<[Row<T>]>,
-    current: Rc<dyn Fn() -> T>,
-    pick: Handler<fn(T)>,
+    value: Binding<T>,
 }
 
 impl<T: Clone + PartialEq + 'static> Choice<T> {
-    fn new(
-        name: &'static str,
-        width: f32,
-        rows: Vec<Row<T>>,
-        current: impl Fn() -> T + 'static,
-        pick: impl Fn(T) + 'static,
-    ) -> Self {
+    fn new(name: &'static str, width: f32, rows: Vec<Row<T>>, value: Binding<T>) -> Self {
         Self {
             name,
             width,
             rows: rows.into(),
-            current: Rc::new(current),
-            pick: Handler::from(pick),
+            value,
         }
     }
 
     /// What the setting holds now, in the words of its row: the hint its submenu's row shows.
     fn shown(&self) -> Reactive<String> {
-        let (rows, current) = (Rc::clone(&self.rows), Rc::clone(&self.current));
+        let (rows, value) = (Rc::clone(&self.rows), self.value.clone());
         Reactive::of(move || {
-            let current = current();
+            let current = value.get();
             rows.iter()
                 .find_map(|row| match row {
                     Row::Choice { value, label, .. } if *value == current => Some(label.text()),
@@ -420,35 +423,23 @@ impl<T: Clone + PartialEq + 'static> Choice<T> {
 
     /// The rows of its submenu: one per value, the one it holds ticked, and the headings between them.
     fn choices(&self) -> Children {
-        let (rows, current, pick) = (
-            Rc::clone(&self.rows),
-            Rc::clone(&self.current),
-            self.pick.clone(),
-        );
-        Children::new(move || {
-            rows.iter()
-                .map(|row| choice_row(row, &current, &pick))
-                .collect()
-        })
+        let (rows, value) = (Rc::clone(&self.rows), self.value.clone());
+        Children::new(move || rows.iter().map(|row| choice_row(row, &value)).collect())
     }
 }
 
 /// One value of a setting as a row of its submenu, one of a set with the value held ticked; a heading as a heading.
 fn choice_row<T: Clone + PartialEq + 'static>(
     row: &Row<T>,
-    current: &Rc<dyn Fn() -> T>,
-    pick: &Handler<fn(T)>,
+    bound: &Binding<T>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let Row::Choice { value, label, hint } = row else {
         return row.build();
     };
-    let (held, current) = (value.clone(), Rc::clone(current));
-    let (value, pick) = (value.clone(), pick.clone());
     let props = ItemProps::props()
         .label(label.reactive())
-        .checked(Reactive::of(move || current() == held))
-        .radio(true)
-        .on_press(move || pick.run(value.clone()));
+        .selected(bound.clone().is(value.clone()))
+        .radio(true);
     let props = match hint.clone() {
         Some(hint) => props.hint(Reactive::of(move || hint.clone())),
         None => props,
@@ -458,10 +449,10 @@ fn choice_row<T: Clone + PartialEq + 'static>(
 
 impl<T: Clone + PartialEq + 'static> Setting for Choice<T> {
     fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let current = Rc::clone(&self.current);
-        let value = signal(Some(current()));
+        let bound = self.value.clone();
+        let value = signal(Some(bound.peek()));
         effect(move || {
-            value.set_if_changed(Some(current()));
+            value.set_if_changed(Some(bound.get()));
         });
         let mut options = Vec::new();
         let mut heading = None;
@@ -481,13 +472,13 @@ impl<T: Clone + PartialEq + 'static> Setting for Choice<T> {
                 }
             }
         }
-        let (pick, name) = (self.pick.clone(), self.name);
+        let (bound, name) = (self.value.clone(), self.name);
         let field = select(
             SelectProps::props()
                 .value(value)
                 .options(options)
                 .placeholder(Reactive::of(move || strings::text(name)))
-                .on_select(move |picked: T| pick.run(picked))
+                .on_select(move |picked: T| bound.set(picked))
                 .build(),
         )?;
         let width = self.width;

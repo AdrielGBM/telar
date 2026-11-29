@@ -3,10 +3,8 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use telar::{Children, LayoutError, LayoutItem, RwSignal};
-use telar_components::{
-    ItemProps, MenuPlace, SeparatorProps, TreeContext, TreeNode, item, menu_layer, separator,
-};
+use telar::{Children, RwSignal};
+use telar_components::{ItemProps, SeparatorProps, TreeNode, item, separator};
 
 use super::model;
 use crate::canvas::states::open_in_editor;
@@ -15,22 +13,6 @@ use crate::strings::{
     self, COLLAPSE_ALL, COLLAPSE_GROUP, COPY_LINK, EXPAND_ALL, EXPAND_GROUP, OPEN_IN_EDITOR,
     SHOW_CANVAS, SHOW_DOCS, SHOW_MATRIX,
 };
-
-/// Where the menu was asked for, and the row it is about: `None` for the space under the rows.
-#[derive(Clone)]
-pub(super) struct Asked {
-    pub(super) node: Option<TreeNode<Arc<str>>>,
-    pub(super) place: MenuPlace,
-}
-
-impl From<TreeContext<Arc<str>>> for Asked {
-    fn from(context: TreeContext<Arc<str>>) -> Self {
-        Self {
-            place: context.place(),
-            node: Some(context.node),
-        }
-    }
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Command {
@@ -141,21 +123,11 @@ fn within(group: &TreeNode<Arc<str>>) -> Vec<Arc<str>> {
     TreeNode::branch_ids(std::slice::from_ref(group))
 }
 
-pub(super) fn context_layer(
-    state: &WorkshopState,
-    asked: RwSignal<Option<Asked>>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let state = state.clone();
-    menu_layer(
-        asked,
-        |asked| asked.place,
-        move |asked| rows(&state, asked.node.clone()),
-    )
-}
-
-fn rows(state: &WorkshopState, node: Option<TreeNode<Arc<str>>>) -> Children {
+/// The menu's rows, about the row `asked` holds as it opens: `None` for the space under the rows.
+pub(super) fn rows(state: &WorkshopState, asked: RwSignal<Option<TreeNode<Arc<str>>>>) -> Children {
     let state = state.clone();
     Children::new(move || {
+        let node = asked.peek();
         let mut rows = Vec::new();
         for command in commands(&state, node.as_ref()) {
             let row = match command {

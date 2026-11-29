@@ -61,6 +61,9 @@ mod kbd_test;
 mod link_test;
 mod look;
 #[cfg(test)]
+#[path = "overlays/menu/menu.test.rs"]
+mod menu_test;
+#[cfg(test)]
 #[path = "controls/number_input/number_input.test.rs"]
 mod number_input_test;
 #[cfg(test)]
@@ -175,10 +178,10 @@ pub use overlays::command_palette::command_palette::{
 };
 pub use overlays::command_palette::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use overlays::drawer::drawer::{DrawerProps, DrawerTokens, drawer};
-pub use overlays::menu::menu::{
-    ContextMenuProps, MenuPlace, MenuProps, MenuTokens, MenuTriggerTokens, context_menu,
-    focused_rect, is_context_menu_key, menu, menu_layer,
+pub use overlays::menu::context_menu::{
+    ContextMenuContext, ContextMenuProps, MenuPlace, context_menu,
 };
+pub use overlays::menu::menu::{MenuProps, MenuTokens, menu};
 pub use overlays::menu::menu_panel::{SubmenuProps, submenu};
 pub use overlays::modal::modal::{ModalProps, ModalTokens, modal};
 pub use overlays::popover::popover::{PopoverProps, PopoverTokens, popover};
@@ -187,6 +190,7 @@ pub use overlays::toast::toast::{
     Toasts, show_toast, toaster, toasts,
 };
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
+pub use overlays::trigger::trigger::TriggerContext;
 pub use shared::DOUBLE_CLICK;
 pub use shared::rows::RowKey;
 pub use shared::selection::SelectionMode;
@@ -204,7 +208,7 @@ pub use workbench::split_pane::split_pane::{
 };
 pub use workbench::tree_view::tree_drag::{TreeDrag, TreeTarget};
 pub use workbench::tree_view::tree_view::{
-    TreeContext, TreeKeyHandler, TreeNode, TreeRowBuilder, TreeViewProps, TreeViewTokens, tree_view,
+    TreeKeyHandler, TreeNode, TreeRowBuilder, TreeViewProps, TreeViewTokens, tree_view,
 };
 
 /// The geometry, washes, type and marks every catalog control is drawn from, for an application drawing controls of its own that have to sit beside the catalog's.

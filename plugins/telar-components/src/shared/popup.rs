@@ -5,16 +5,16 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 use telar::{
-    AlignItems, Anchoring, Color, Container, ControlSize, JustifyContent, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, NodeId, Rect, RectStyle, ScrollViewport, ShapeStyle, Size,
-    StyledContainer, Timer, Transform, children, effect,
-    focus::{self, FocusId, Role},
+    AlignItems, Anchored, Color, Container, ControlSize, JustifyContent, LayoutError, LayoutItem,
+    LayoutScrollArea, LayoutStyle, NodeId, Rect, RectStyle, ScrollViewport, ShapeStyle,
+    StyledContainer, Timer, children, effect,
+    focus::{FocusId, Role},
 };
 
 /// What a panel is placed and sized by, and where the keyboard is while it is open.
 pub(crate) struct Popup {
-    /// Read whenever the panel is laid out or drawn, so a panel follows an anchor that moves and a surface that is resized.
-    pub anchoring: Rc<dyn Fn() -> Anchoring>,
+    /// Where the panel is set, read whenever it is laid out or drawn, so it follows an anchor that moves and a surface that is resized.
+    pub anchored: Rc<dyn Fn() -> Anchored>,
     pub width: Width,
     pub padding: f32,
     /// The row the keyboard is on: kept scrolled into view.
@@ -53,14 +53,7 @@ pub(crate) struct Opened {
     pub list: FocusId,
 }
 
-/// The area a panel may occupy: the overlay's, which is unbounded until the surface has been laid out.
-pub(crate) fn viewport() -> Rect {
-    telar::overlay_viewport().unwrap_or_else(|| Rect::new(0.0, 0.0, f32::MAX, f32::MAX))
-}
-
-/// A panel holding `rows`, laid out as tall as they are up to the room [`Anchoring::room`] allows and drawn where [`Anchoring::place`] puts it.
-///
-/// Placed by a transform rather than by layout, so it is drawn on the right side of its anchor in the frame it is first laid out in: which side that is depends on how tall the rows turn out to be, and a layout placed from that would be a frame late. The panel is laid out at the top-left of the box it is in, which has to be one filling the overlay.
+/// A panel holding `rows`, set where `anchored` says: as tall as they are up to the room it has there, and never wider than that room.
 ///
 /// The list scrolls inside it as one control whose rows are not Tab stops: a menu that takes the keyboard or, for a list whose keyboard stays where it opened from, a list box that is only announced.
 pub(crate) fn popup(
@@ -69,7 +62,7 @@ pub(crate) fn popup(
     paint: impl Fn(Rect) -> RectStyle + 'static,
 ) -> Result<Opened, LayoutError> {
     let Popup {
-        anchoring,
+        anchored,
         width,
         padding,
         cursor,
@@ -115,20 +108,16 @@ pub(crate) fn popup(
     }
 
     let sheet = {
-        let anchoring = anchoring.clone();
+        let anchored = Rc::clone(&anchored);
         move || {
-            telar::use_surface_size();
-            let room = anchoring().room();
-            let sheet = LayoutStyle::column()
-                .absolute()
-                .inset_top(0.0)
-                .inset_start(0.0)
-                .max_height(room.height)
-                .padding_all(padding);
+            let sheet = LayoutStyle::column().padding_all(padding);
+            let room = anchored()
+                .anchoring()
+                .map(|anchoring| anchoring.room().width);
             match width {
                 Width::Exactly(width) => sheet.width(width),
                 Width::AtLeast(width) => {
-                    sheet.min_width(width.min(room.width)).max_width(room.width)
+                    sheet.min_width(room.map_or(width, |room| width.min(room)))
                 }
             }
         }
@@ -141,36 +130,11 @@ pub(crate) fn popup(
     )?;
     let panel = StyledContainer::new(sheet(), paint, children![list_box])?
         .styled_by(sheet)
-        .with_transform(move |laid| {
-            let spot = anchoring().place(Size::new(laid.width, laid.height));
-            Some(Transform::translate(spot.x - laid.x, spot.y - laid.y))
-        })
+        .anchored(move || anchored())
         // A press on its own padding is not a press away from it. Answering one would make the box a button, so it says it is the group it is.
         .on_press(|| {})
         .role(Role::Group);
     Ok(Opened { panel, view, list })
-}
-
-/// Where the keyboard was when a popup opened, so that every way of closing it — a pick, Escape, a press away — puts the keyboard back there rather than leaving it nowhere.
-///
-/// Given back only when the keyboard is still inside the popup or was dropped with it: one that went somewhere else while the popup was up stays where it went.
-#[derive(Clone, Default)]
-pub(crate) struct Handback(Rc<std::cell::Cell<Option<(focus::Remembered, NodeId)>>>);
-
-impl Handback {
-    /// Remembers where focus is as a popup whose content hangs from `content` opens.
-    pub(crate) fn remember(&self, content: NodeId) {
-        self.0.set(focus::remember().map(|back| (back, content)));
-    }
-
-    /// Gives focus back as the popup closes.
-    pub(crate) fn give_back(&self) {
-        if let Some((back, content)) = self.0.take()
-            && focus::left_within(content)
-        {
-            back.restore();
-        }
-    }
 }
 
 /// How far a list scrolls each tick while the pointer rests on one of its ends: about a row every tenth of a second.

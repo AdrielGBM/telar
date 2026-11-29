@@ -7,7 +7,19 @@ use telar::{
     relayout_if_dirty,
 };
 
-use super::*;
+use telar::{
+    Children, ControlSize, LayoutError, LayoutItem, NamedKey, Reactive, Rect, RwSignal, signal,
+    track_layout,
+};
+
+use crate::overlays::menu::context_menu::*;
+use crate::overlays::menu::menu::*;
+use crate::shared::dropdown;
+use crate::shared::{panel_pad, row_height};
+
+fn panel_width() -> f32 {
+    dropdown::width(ControlSize::Regular, None)
+}
 
 // Mirrors the runner: the overlay registry first, then the tree only if no overlay consumed the event.
 
@@ -17,7 +29,7 @@ fn a_narrow_filled_trigger_still_opens_a_readable_panel() {
     crate::test_support::fresh_layout_runtime();
     let item = menu(
         MenuProps::props()
-            .label("File")
+            .trigger(crate::test_support::menu_trigger("File"))
             .children(rows(&["New", "Open…", "Save", "Import STEP…"]))
             .build(),
     )
@@ -72,8 +84,14 @@ fn a_width_the_call_places_is_the_triggers_and_the_panel_opens_as_wide() {
     crate::test_support::fresh_layout_runtime();
     let item = menu(
         MenuProps::props()
-            .label("File")
-            .bordered(true)
+            .trigger(Children::one(|| {
+                crate::button(
+                    crate::ButtonProps::props()
+                        .label("File")
+                        .variant(telar::Variant::Outline)
+                        .build(),
+                )
+            }))
             .children(rows(&["New", "Open…"]))
             .build(),
     )
@@ -127,7 +145,7 @@ fn builds_and_lays_out() {
     crate::test_support::fresh_layout_runtime();
     let item = menu(
         MenuProps::props()
-            .label("Actions")
+            .trigger(crate::test_support::menu_trigger("Actions"))
             .children(rows(&["Rename", "Duplicate", "Delete"]))
             .build(),
     )
@@ -160,7 +178,7 @@ fn a_menu_can_be_opened_and_driven_from_the_keyboard() {
     let sink = seen.clone();
     let item = menu(
         MenuProps::props()
-            .label("Actions")
+            .trigger(crate::test_support::menu_trigger("Actions"))
             .on_select(move |i| sink.set(Some(i)))
             .children(rows(&["Rename", "Duplicate", "Delete"]))
             .build(),
@@ -199,7 +217,7 @@ fn escape_closes_a_menu_whose_trigger_holds_focus() {
     let sink = seen.clone();
     let item = menu(
         MenuProps::props()
-            .label("Actions")
+            .trigger(crate::test_support::menu_trigger("Actions"))
             .on_select(move |i| sink.set(Some(i)))
             .children(rows(&["Rename", "Duplicate"]))
             .build(),
@@ -231,20 +249,13 @@ fn selecting_an_item_fires_on_select_and_closes() {
     let sink = seen.clone();
     let item = menu(
         MenuProps::props()
-            .label("Actions")
+            .trigger(crate::test_support::menu_trigger("Actions"))
             .on_select(move |i| sink.set(Some(i)))
             .children(rows(&["Rename", "Duplicate", "Delete"]))
             .build(),
     )
     .unwrap();
-    // The widget's own root is the parent-less layout host laid out at the origin, so the trigger sits at (0,0) and the panel anchors directly below it.
-    let root_node = item.layout_node();
-    compute_layout(
-        root_node,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
+    lay_out_in_window(item.layout_node());
     let mut tree = ComponentList::new(item);
     let _ = tree.commands();
 
@@ -307,7 +318,7 @@ fn the_keyboard_steps_over_what_it_cannot_commit() {
     });
     let item = menu(
         MenuProps::props()
-            .label("Actions")
+            .trigger(crate::test_support::menu_trigger("Actions"))
             .on_select(move |i| sink.set(Some(i)))
             .children(structured)
             .build(),
@@ -354,7 +365,7 @@ fn a_disabled_row_does_not_commit_on_a_tap() {
     });
     let item = menu(
         MenuProps::props()
-            .label("Actions")
+            .trigger(crate::test_support::menu_trigger("Actions"))
             .on_select(move |i| sink.set(Some(i)))
             .children(structured)
             .build(),
@@ -414,7 +425,7 @@ fn typeahead_menu(sink: Rc<Cell<Option<usize>>>) -> Box<dyn LayoutItem> {
     });
     let item = menu(
         MenuProps::props()
-            .label("Actions")
+            .trigger(crate::test_support::menu_trigger("Actions"))
             .on_select(move |i| sink.set(Some(i)))
             .children(structured)
             .build(),
@@ -520,7 +531,7 @@ fn mounted_menu() -> ComponentList {
     telar::focus::clear();
     let item = menu(
         MenuProps::props()
-            .label("Actions")
+            .trigger(crate::test_support::menu_trigger("Actions"))
             .children(rows(&["Rename", "Duplicate", "Delete"]))
             .build(),
     )
@@ -640,180 +651,6 @@ fn every_way_of_closing_a_menu_gives_the_keyboard_back_to_its_trigger() {
     );
 }
 
-/// Where a trigger's label is drawn: the clip it is cut by, which is the label's own box.
-fn label_box(tree: &ComponentList) -> telar::Rect {
-    tree.commands()
-        .iter()
-        .find_map(|c| match c {
-            telar::DrawCommand::PushClip { rect, .. } => Some(*rect),
-            _ => None,
-        })
-        .expect("the trigger clips its label")
-}
-
-/// The space a trigger leaves before its label and after it.
-fn insets(tree: &ComponentList) -> (f32, f32) {
-    let trigger = crate::test_support::drawn(telar::focus::Role::Button)[0];
-    let label = label_box(tree);
-    (
-        label.x - trigger.x,
-        (trigger.x + trigger.width) - (label.x + label.width),
-    )
-}
-
-/// The same trigger measured to the glyphs it draws rather than to the box they are set in: the label's box was its line rounded up to a whole pixel, so the trigger sized by it had up to a pixel more after the text than before it.
-#[test]
-fn a_trigger_without_a_caret_pads_its_drawn_label_evenly_on_both_sides() {
-    crate::test_support::fresh_layout_runtime();
-    let item = menu(
-        MenuProps::props()
-            .label("Settings")
-            .caret(false)
-            .fit(true)
-            .children(rows(&["New"]))
-            .build(),
-    )
-    .unwrap();
-    let root = telar::new_container(
-        telar::LayoutStyle::new()
-            .flex_row()
-            .width(400.0)
-            .height(80.0),
-        &[item.layout_node()],
-    )
-    .unwrap();
-    telar::compute_layout(
-        root,
-        telar::AvailableSpace::Definite(400.0),
-        telar::AvailableSpace::Definite(80.0),
-    )
-    .unwrap();
-    telar::relayout_if_dirty();
-    let tree = telar::ComponentList::new(item);
-    let trigger = crate::test_support::drawn(telar::focus::Role::Button)[0];
-    let (before, after) = crate::test_support::run_insets(&tree, "Settings", trigger);
-    let pad = crate::shared::control_pad_x(telar::ControlSize::Regular);
-    assert!((before - pad).abs() <= 0.5, "{before} {after}");
-    assert!((after - pad).abs() <= 0.5, "{before} {after}");
-}
-
-/// The workshop's "Settings" trigger read `[ Settings   ]`: with no caret its label was the only child of a `SPACE_BETWEEN` row, which puts a lone child at the start, so every pixel the trigger had beyond its label fell after it. Without a caret the label is the whole face, and stands centered in it as a button's does.
-#[test]
-fn a_trigger_without_a_caret_pads_its_label_evenly_on_both_sides() {
-    let tree = laid_out_menu(true);
-    let (before, after) = insets(&tree);
-    assert_eq!(
-        before,
-        crate::shared::control_pad_x(telar::ControlSize::Regular),
-        "fitted: {before} {after}"
-    );
-    assert_eq!(after, before, "fitted: {before} {after}");
-    drop(tree);
-
-    let tree = laid_out_menu(false);
-    let (before, after) = insets(&tree);
-    assert!(
-        (before - after).abs() < 0.5,
-        "a fixed-width trigger centers it too: {before} {after}"
-    );
-    assert!(
-        before > crate::shared::control_pad_x(telar::ControlSize::Regular),
-        "{before}"
-    );
-}
-
-#[derive(Clone)]
-struct Themed {
-    control: f32,
-    menus: Option<MenuTriggerTokens>,
-}
-
-impl telar::ThemeTokens for Themed {
-    fn radius_control(&self) -> f32 {
-        self.control
-    }
-    fn register_extensions(&self, extensions: &mut telar::ThemeExtensions) {
-        if let Some(menus) = self.menus {
-            extensions.insert(menus);
-        }
-    }
-}
-
-fn bordered_trigger(tree: &ComponentList) -> telar::RectStyle {
-    tree.commands()
-        .iter()
-        .find_map(|c| match c {
-            telar::DrawCommand::Rect { style, .. } if style.border.is_some() => Some(**style),
-            _ => None,
-        })
-        .expect("a bordered trigger is painted")
-}
-
-#[test]
-fn the_trigger_follows_the_control_role_until_the_trigger_tokens_name_their_own() {
-    use telar::{Border, BorderRadius};
-
-    crate::test_support::fresh_layout_runtime();
-    telar::set_theme(Themed {
-        control: 7.0,
-        menus: None,
-    });
-    let item = menu(
-        MenuProps::props()
-            .label("File")
-            .bordered(true)
-            .children(rows(&["New"]))
-            .build(),
-    )
-    .unwrap();
-    let root = telar::new_container(
-        LayoutStyle::new().flex_row().width(400.0).height(80.0),
-        &[item.layout_node()],
-    )
-    .unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(80.0),
-    )
-    .unwrap();
-    let tree = ComponentList::new(item);
-    let trigger = bordered_trigger(&tree);
-    assert_eq!(trigger.radius, BorderRadius::all(7.0));
-    assert_eq!(
-        trigger.border.map(|border| border.widths),
-        Some([crate::shared::border_width(); 4])
-    );
-    let width = crate::test_support::drawn(telar::focus::Role::Button)[0].width;
-    assert_eq!(
-        width,
-        crate::shared::dropdown::width(ControlSize::Regular, None)
-    );
-
-    telar::set_theme(Themed {
-        control: 7.0,
-        menus: Some(MenuTriggerTokens {
-            radius: Some(2.0),
-            border_width: Some(3.0),
-            width: Some(150.0),
-            ..MenuTriggerTokens::default()
-        }),
-    });
-    relayout_if_dirty();
-    let trigger = bordered_trigger(&tree);
-    assert_eq!(
-        trigger.radius,
-        BorderRadius::all(2.0),
-        "the theme's own menu radius wins"
-    );
-    assert_eq!(
-        trigger.border.map(|border: Border| border.widths),
-        Some([3.0; 4])
-    );
-    let width = crate::test_support::drawn(telar::focus::Role::Button)[0].width;
-    assert_eq!(width, 150.0, "and its width, laid out again on the switch");
-}
-
 /// A plain row per label, which is what the markup `menu … item label:"…"` compiles to. Enough for the tests that care about the trigger and the panel rather than about what a row can be.
 fn rows(labels: &'static [&'static str]) -> Children {
     Children::new(move || {
@@ -829,185 +666,6 @@ fn rows(labels: &'static [&'static str]) -> Children {
     })
 }
 
-/// The shape of a trigger is the caller's call, not the component's.
-///
-/// The default splits them by what they are — a menu is a button, a select is a field — but a menu dropped into a row of inputs wants to match them, and there has to be a way to say so that is not editing the catalog. Guards the props rather than the pixels: what matters is that they *reach* the trigger's paint at all.
-#[test]
-fn a_menu_can_be_asked_for_a_field_and_for_no_caret() {
-    use telar::DrawCommand;
-    use telar::{ComponentList, LayoutItem};
-
-    let strokes = |bordered: bool, caret: bool| {
-        crate::test_support::fresh_layout_runtime();
-        let item = menu(
-            MenuProps::props()
-                .label("File")
-                .bordered(bordered)
-                .caret(caret)
-                .children(rows(&["New"]))
-                .build(),
-        )
-        .unwrap();
-        // Laid out first: the caret is drawn by a `Canvas`, which has nothing to draw into until it has a rect.
-        let root = telar::new_container(
-            telar::LayoutStyle::new().width(300.0).height(80.0),
-            &[item.layout_node()],
-        )
-        .unwrap();
-        telar::compute_layout(
-            root,
-            telar::AvailableSpace::Definite(300.0),
-            telar::AvailableSpace::Definite(80.0),
-        )
-        .unwrap();
-        let tree = ComponentList::new(item);
-        let cmds = tree.commands().to_vec();
-        let bordered_boxes = cmds
-            .iter()
-            .filter(|c| matches!(c, DrawCommand::Rect { style, .. } if style.border.is_some()))
-            .count();
-        let paths = cmds
-            .iter()
-            .filter(|c| matches!(c, DrawCommand::Path { .. }))
-            .count();
-        (bordered_boxes, paths)
-    };
-
-    let (plain_border, plain_caret) = strokes(false, true);
-    assert_eq!(
-        plain_border, 0,
-        "a menu is a button, so no frame by default"
-    );
-    assert_eq!(plain_caret, 1, "and it says it opens something");
-
-    let (asked_border, _) = strokes(true, true);
-    assert_eq!(asked_border, 1, "a caller that wants the field gets it");
-
-    let (_, no_caret) = strokes(false, false);
-    assert_eq!(no_caret, 0, "and one that wants no caret gets none");
-}
-
-/// A caller can restyle the surface without editing the catalog.
-///
-/// The pressure this relieves is real: an app wanted its menu trigger squared off, and the only lever the catalog offered was the theme's radius — which moves every rounded thing in the application. Editing `dropdown.rs` to hold one app's opinion is how a shared component stops being shared.
-///
-/// The amendment must *compose*, not replace: the component still decides that a bordered trigger wears a stroke, and the caller only says what they came to say.
-#[test]
-fn a_caller_can_amend_the_paint_the_trigger_worked_out_for_itself() {
-    use telar::{BorderRadius, DrawCommand, ShapeStyle};
-    use telar::{ComponentList, LayoutItem};
-
-    crate::test_support::fresh_layout_runtime();
-    let item = menu(
-        MenuProps::props()
-            .label("File")
-            .bordered(true)
-            .style(Rc::new(|s| {
-                s.with_radius(BorderRadius::all(0.0))
-                    .with_fill(Color::rgba(1.0, 0.0, 0.0, 1.0))
-            }))
-            .children(rows(&["New"]))
-            .build(),
-    )
-    .unwrap();
-    let root = telar::new_container(
-        telar::LayoutStyle::new().width(300.0).height(80.0),
-        &[item.layout_node()],
-    )
-    .unwrap();
-    telar::compute_layout(
-        root,
-        telar::AvailableSpace::Definite(300.0),
-        telar::AvailableSpace::Definite(80.0),
-    )
-    .unwrap();
-    let tree = ComponentList::new(item);
-    let trigger = tree
-        .commands()
-        .iter()
-        .find_map(|c| match c {
-            DrawCommand::Rect { style, .. } if style.border.is_some() => Some(style.clone()),
-            _ => None,
-        })
-        .expect("a bordered trigger is painted");
-
-    assert_eq!(
-        trigger.radius,
-        BorderRadius::all(0.0),
-        "the caller's radius reaches the paint"
-    );
-    assert_eq!(
-        trigger.fill,
-        Some(telar::Paint::Solid(Color::rgba(1.0, 0.0, 0.0, 1.0))),
-        "and so does their fill"
-    );
-    assert!(
-        trigger.border.is_some(),
-        "while the component keeps the border it decided a field wears"
-    );
-}
-
-fn laid_out_menu(fit: bool) -> telar::testing::Scoped<telar::ComponentList> {
-    crate::test_support::fresh_layout_runtime();
-    telar::testing::scoped(|| {
-        let item = menu(
-            MenuProps::props()
-                .label("File")
-                .caret(false)
-                .fit(fit)
-                .children(rows(&["New"]))
-                .build(),
-        )
-        .unwrap();
-        let root = telar::new_container(
-            telar::LayoutStyle::new()
-                .flex_row()
-                .width(400.0)
-                .height(80.0),
-            &[item.layout_node()],
-        )
-        .unwrap();
-        telar::compute_layout(
-            root,
-            telar::AvailableSpace::Definite(400.0),
-            telar::AvailableSpace::Definite(80.0),
-        )
-        .unwrap();
-        telar::relayout_if_dirty();
-        telar::ComponentList::new(item)
-    })
-}
-
-#[test]
-fn a_fitted_menu_takes_the_width_of_its_label_rather_than_the_fixed_one() {
-    let width = |fit: bool| {
-        let _tree = laid_out_menu(fit);
-        crate::test_support::drawn(telar::focus::Role::Button)[0].width
-    };
-    assert_eq!(width(false), panel_width());
-    assert!(width(true) < panel_width() / 2.0, "{}", width(true));
-}
-
-#[test]
-fn a_menu_trigger_is_washed_while_the_pointer_rests_on_it() {
-    use telar::DrawCommand;
-    use telar::testing::{center, moved, route};
-
-    let mut tree = laid_out_menu(true);
-    let filled = |tree: &telar::ComponentList| {
-        tree.commands()
-            .iter()
-            .filter(|c| matches!(c, DrawCommand::Rect { style, .. } if style.fill.is_some()))
-            .count()
-    };
-    assert_eq!(filled(&tree), 0);
-    let (x, y) = center(crate::test_support::drawn(telar::focus::Role::Button)[0]);
-    route(&mut tree, &moved(x, y));
-    assert_eq!(filled(&tree), 1);
-    route(&mut tree, &moved(390.0, 79.0));
-    assert_eq!(filled(&tree), 0);
-}
-
 /// A menu of three rows whose trigger stands `top` px down a 400 × 300 window, opened from the keyboard, with the trigger's box and the panel's list.
 fn opened_under(
     top: f32,
@@ -1020,7 +678,7 @@ fn opened_under(
     let mut tree = telar::testing::scoped(|| {
         let item = menu(
             MenuProps::props()
-                .label("File")
+                .trigger(crate::test_support::menu_trigger("File"))
                 .size(size)
                 .tokens(tokens)
                 .children(rows(&["New", "Open", "Close"]))
@@ -1090,19 +748,6 @@ fn the_popup_offset_scales_with_the_menu_s_size_and_follows_the_tokens() {
     );
 }
 
-/// The trigger stands at the control height of the menu's own size.
-#[test]
-fn the_trigger_stands_at_the_menu_s_size() {
-    for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
-        let (trigger, _, _, _) = opened_under(0.0, size, MenuTokens::default());
-        assert_eq!(
-            trigger.height,
-            crate::metrics::control_height(size),
-            "{size:?}"
-        );
-    }
-}
-
 /// A row's shortcut is written once, portably, and shown the way the platform writes it: on a PC, `Mod` is Ctrl and the keys are words joined with `+`. A sequence is shown step after step, and a reader is told no keys for it, since the form a reader takes has none for a sequence.
 #[test]
 fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
@@ -1114,7 +759,7 @@ fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
         telar::focus::clear();
         let item = menu(
             MenuProps::props()
-                .label("Edit")
+                .trigger(crate::test_support::menu_trigger("Edit"))
                 .children(Children::new(|| {
                     let mut items = Vec::new();
                     for (label, shortcut) in [
@@ -1245,7 +890,7 @@ fn a_row_comes_and_goes_with_what_it_acts_on_while_the_menu_is_open() {
     });
     let item = menu(
         MenuProps::props()
-            .label("Actions")
+            .trigger(crate::test_support::menu_trigger("Actions"))
             .on_select(move |i| sink.set(Some(i)))
             .children(structured)
             .build(),
@@ -1313,7 +958,7 @@ fn a_menu_opened_from_the_keyboard_starts_on_its_first_shown_row() {
     });
     let item = menu(
         MenuProps::props()
-            .label("Actions")
+            .trigger(crate::test_support::menu_trigger("Actions"))
             .on_select(move |i| sink.set(Some(i)))
             .children(structured)
             .build(),
@@ -1335,38 +980,58 @@ fn a_menu_opened_from_the_keyboard_starts_on_its_first_shown_row() {
 
 type Labels = &'static [&'static str];
 
-struct Layered {
+struct Asking {
     tree: ComponentList,
-    asked: RwSignal<Option<(MenuPlace, Labels)>>,
+    labels: RwSignal<Labels>,
+    menu: Rc<std::cell::RefCell<Option<ContextMenuContext>>>,
     holder: telar::focus::FocusId,
 }
 
-fn layered() -> Layered {
+impl Asking {
+    fn ask(&self, place: MenuPlace, labels: Labels) {
+        self.labels.set(labels);
+        self.menu
+            .borrow()
+            .clone()
+            .expect("the target is built")
+            .ask(place);
+        settle(&self.tree);
+    }
+}
+
+/// A context menu over a button, whose rows are the labels last asked about.
+fn asking() -> Asking {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    let asked = telar::signal(None::<(MenuPlace, Labels)>);
-    let holder = crate::controls::button::button::button(
-        crate::controls::button::button::ButtonProps::props()
-            .label("Document")
-            .on_press(|| {})
+    let labels = signal::<Labels>(&[]);
+    let menu: Rc<std::cell::RefCell<Option<ContextMenuContext>>> = Rc::default();
+    let found = Rc::clone(&menu);
+    let target = Children::one(move || {
+        found.replace(telar::use_membership::<ContextMenuContext>());
+        crate::controls::button::button::button(
+            crate::controls::button::button::ButtonProps::props()
+                .label("Document")
+                .on_press(|| {})
+                .build(),
+        )
+    });
+    let rows = Children::new(move || rows(labels.peek()).build());
+    let item = context_menu(
+        ContextMenuProps::props()
+            .target(target)
+            .children(rows)
             .build(),
     )
     .unwrap();
-    let layer = menu_layer(asked, |(place, _)| *place, |(_, labels)| rows(labels)).unwrap();
-    let column = telar::Container::column(telar::children![holder, layer]).unwrap();
-    compute_layout(
-        column.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    let tree = ComponentList::new(box_item(column));
+    lay_out_in_window(item.layout_node());
+    let tree = ComponentList::new(item);
     settle(&tree);
     telar::focus::focus_next();
     let holder = telar::focus::current().expect("the button is a stop");
-    Layered {
+    Asking {
         tree,
-        asked,
+        labels,
+        menu,
         holder,
     }
 }
@@ -1378,48 +1043,171 @@ fn shown_rows() -> usize {
         .count()
 }
 
-/// The menu is there while something was asked for and holds what was asked for, whether at a point or under a box.
+/// The menu is built each time it is asked for, so it holds what was asked about, whether at a point or under a box.
 #[test]
-fn a_menu_layer_shows_the_rows_of_what_was_asked() {
-    let mounted = layered();
+fn a_context_menu_shows_the_rows_of_what_was_asked() {
+    let mut mounted = asking();
     assert_eq!(shown_rows(), 0, "nothing asked, nothing shown");
 
-    mounted
-        .asked
-        .set(Some((MenuPlace::At((20.0, 20.0)), &["Cut", "Copy"])));
-    settle(&mounted.tree);
+    mounted.ask(MenuPlace::At((20.0, 20.0)), &["Cut", "Copy"]);
     assert_eq!(shown_rows(), 2);
 
-    mounted.asked.set(None);
+    route(&mut mounted.tree, &named(NamedKey::Escape));
     settle(&mounted.tree);
     assert_eq!(shown_rows(), 0);
 
     let under = Rect::new(10.0, 10.0, 80.0, 24.0);
-    mounted.asked.set(Some((
-        MenuPlace::Under(under),
-        &["Rename", "Copy", "Paste"],
-    )));
-    settle(&mounted.tree);
+    mounted.ask(MenuPlace::FromKeyboard(under), &["Rename", "Copy", "Paste"]);
     assert_eq!(shown_rows(), 3);
 }
 
-/// Escape and a pick both end the ask, and the keyboard goes back to what held it.
+/// Escape and a pick both close the menu, and the keyboard goes back to what held it.
 #[test]
-fn escape_and_a_pick_close_a_menu_layer_and_return_the_keyboard() {
-    let mut mounted = layered();
+fn escape_and_a_pick_close_a_context_menu_and_return_the_keyboard() {
+    let mut mounted = asking();
     for key in [NamedKey::Escape, NamedKey::Enter] {
-        mounted
-            .asked
-            .set(Some((MenuPlace::At((20.0, 20.0)), &["Cut", "Copy"])));
-        settle(&mounted.tree);
+        mounted.ask(MenuPlace::At((20.0, 20.0)), &["Cut", "Copy"]);
         assert_eq!(shown_rows(), 2);
         assert_ne!(telar::focus::current(), Some(mounted.holder));
 
         route(&mut mounted.tree, &named(NamedKey::ArrowDown));
         route(&mut mounted.tree, &named(key.clone()));
         settle(&mounted.tree);
-        assert_eq!(mounted.asked.get(), None, "{key:?} ends the ask");
         assert_eq!(shown_rows(), 0, "{key:?} takes the menu away");
         assert_eq!(telar::focus::current(), Some(mounted.holder), "{key:?}");
     }
+}
+
+/// A menu opened with a press and walked with the pointer takes the keyboard into the panel it is on, as its keys need, and shows no ring there: a ring says where the keyboard is to someone using it.
+#[test]
+fn a_menu_opened_and_walked_with_the_pointer_shows_no_ring() {
+    use crate::overlays::menu::menu_panel::{SubmenuProps, submenu};
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let item = menu(
+        MenuProps::props()
+            .trigger(crate::test_support::menu_trigger("Actions"))
+            .children(Children::new(|| {
+                Ok(vec![
+                    crate::item(crate::ItemProps::props().label("Rename").build())?,
+                    submenu(
+                        SubmenuProps::props()
+                            .label("Theme")
+                            .children(Children::new(|| {
+                                Ok(vec![crate::item(
+                                    crate::ItemProps::props().label("Dark").build(),
+                                )?])
+                            }))
+                            .build(),
+                    )?,
+                ])
+            }))
+            .build(),
+    )
+    .unwrap();
+    lay_out_in_window(item.layout_node());
+    let mut tree = ComponentList::new(item);
+    settle(&tree);
+    route(&mut tree, &press(20.0, 16.0));
+    route(&mut tree, &release(20.0, 16.0));
+    settle(&tree);
+    let opened = telar::focus::current().expect("the open menu holds the keyboard");
+    assert_eq!(exposed(telar::focus::Role::Menu), Some(opened));
+    assert!(!telar::focus::is_focus_visible(opened), "opened by a press");
+    let row = telar::focus::exposed()
+        .into_iter()
+        .find(|e| e.role == telar::focus::Role::MenuItem && e.expanded.is_some())
+        .expect("theme row");
+    let laid = track_layout(row.node).unwrap();
+    let r = telar::anchor_rect(row.node, &laid);
+    route(
+        &mut tree,
+        &telar::testing::moved(r.x + 10.0, r.y + r.height / 2.0),
+    );
+    settle(&tree);
+    let walked = telar::focus::current().expect("the submenu holds the keyboard");
+    assert_ne!(
+        walked, opened,
+        "the keyboard follows into the submenu the pointer opened"
+    );
+    assert!(
+        !telar::focus::is_focus_visible(walked),
+        "opened by the pointer"
+    );
+}
+
+/// The context-menu key asks for a target's menu only while the keyboard is inside the target: elsewhere in the window it is another control's to answer.
+#[test]
+fn the_context_menu_key_outside_the_target_opens_nothing() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let button = |label: &'static str| {
+        crate::controls::button::button::button(
+            crate::controls::button::button::ButtonProps::props()
+                .label(label)
+                .on_press(|| {})
+                .build(),
+        )
+    };
+    let outside = button("Elsewhere").unwrap();
+    let target = Children::one(move || button("Document"));
+    let menu = context_menu(
+        ContextMenuProps::props()
+            .target(target)
+            .children(rows(&["Cut", "Copy"]))
+            .build(),
+    )
+    .unwrap();
+    let column = telar::Container::column(telar::children![outside, menu]).unwrap();
+    lay_out_in_window(column.layout_node());
+    let mut tree = ComponentList::new(column);
+    settle(&tree);
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::ContextMenu));
+    settle(&tree);
+    assert_eq!(shown_rows(), 0, "asked from outside the target");
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::ContextMenu));
+    settle(&tree);
+    assert_eq!(shown_rows(), 2, "asked from inside it");
+}
+
+/// A button drawn as an icon names itself in a tooltip, which goes while the menu it opens is open: the menu stands where the hint would, and is what the person is looking at.
+#[test]
+fn a_trigger_s_tooltip_goes_while_its_menu_is_open() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let trigger = Children::one(|| {
+        crate::button(
+            crate::ButtonProps::props()
+                .label("More actions")
+                .icon("lucide:menu")
+                .build(),
+        )
+    });
+    let item = menu(
+        MenuProps::props()
+            .trigger(trigger)
+            .children(rows(&["Duplicate"]))
+            .build(),
+    )
+    .unwrap();
+    lay_out_in_window(item.layout_node());
+    let mut tree = ComponentList::new(item);
+    settle(&tree);
+    let names = |tree: &ComponentList| telar::testing::texts(tree);
+    route(&mut tree, &telar::testing::moved(10.0, 10.0));
+    settle(&tree);
+    assert!(
+        names(&tree).iter().any(|text| text == "More actions"),
+        "the hint shows on hover"
+    );
+    route(&mut tree, &press(10.0, 10.0));
+    route(&mut tree, &release(10.0, 10.0));
+    settle(&tree);
+    assert!(shown_rows() > 0, "the menu is open");
+    assert!(
+        !names(&tree).iter().any(|text| text == "More actions"),
+        "and the hint is gone"
+    );
 }

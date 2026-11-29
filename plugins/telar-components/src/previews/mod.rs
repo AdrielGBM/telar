@@ -6,8 +6,6 @@ mod accordion;
 mod code_view;
 #[path = "../overlays/command_palette/command_palette.preview.rs"]
 mod command_palette;
-#[path = "../overlays/menu/context_menu.preview.rs"]
-mod context_menu;
 #[path = "../display/data_table/data_table.preview.rs"]
 mod data_table;
 #[path = "../overlays/drawer/drawer.preview.rs"]
@@ -20,8 +18,6 @@ mod line_gutter;
 mod list;
 #[path = "../shared/marks.preview.rs"]
 mod marks;
-#[path = "../overlays/menu/menu.preview.rs"]
-mod menu;
 #[path = "../overlays/modal/modal.preview.rs"]
 mod modal;
 #[path = "../layout/reorder_zones/reorder_zones.preview.rs"]
@@ -71,8 +67,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(tabs::previews());
     entries.extend(modal::previews());
     entries.extend(drawer::previews());
-    entries.extend(menu::previews());
-    entries.extend(context_menu::previews());
     entries.extend(tooltip::previews());
     entries.extend(command_palette::previews());
     entries.extend(toast::previews());

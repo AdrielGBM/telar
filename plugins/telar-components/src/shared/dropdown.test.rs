@@ -316,7 +316,12 @@ fn controls_of_every_kind_standing_in_a_row_are_drawn_at_one_height() {
                 .build(),
         )
         .unwrap(),
-        menu(MenuProps::props().label("File").fit(true).build()).unwrap(),
+        menu(
+            MenuProps::props()
+                .trigger(crate::test_support::menu_trigger("File"))
+                .build(),
+        )
+        .unwrap(),
         select(SelectProps::props().options(rows(1)).build()).unwrap(),
     ];
     let root = telar::Container::new(

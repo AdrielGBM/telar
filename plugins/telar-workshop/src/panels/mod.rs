@@ -301,8 +301,8 @@ fn switch_row(label: &'static str, on: RwSignal<bool>) -> Result<Box<dyn LayoutI
     item(
         ItemProps::props()
             .label(Reactive::of(move || strings::text(label)))
-            .switch(Reactive::of(move || on.get()))
-            .on_press(move || on.update(|on| *on = !*on))
+            .selected(on)
+            .switch(true)
             .build(),
     )
 }

@@ -184,8 +184,15 @@ fn axis_row(
                 .find(|picked| picked.axis == *axis)
         })
     };
-    let watched = axis.clone();
-    let on = Reactive::of(move || picked_now(&watched).is_some());
+    let (watched, flipped) = (axis.clone(), axis.clone());
+    let on = axes.bind(
+        move |axes| {
+            axes.picked(&entry, &Matrices::installed())
+                .iter()
+                .any(|picked| picked.axis == watched)
+        },
+        move |axes, on| *axes = axes.toggled(&entry, &Matrices::installed(), &flipped, on),
+    );
     let shown = axis.clone();
     let args = state.args(&entry).states();
     let values = Reactive::of(move || {
@@ -202,13 +209,9 @@ fn axis_row(
     item(
         ItemProps::props()
             .label(label)
-            .switch(on)
+            .selected(on)
+            .switch(true)
             .hint(values)
-            .on_press(move || {
-                let flipped = picked_now(&axis).is_none();
-                let matrices = Matrices::installed();
-                axes.update(|axes| *axes = axes.toggled(&entry, &matrices, &axis, flipped));
-            })
             .build(),
     )
 }

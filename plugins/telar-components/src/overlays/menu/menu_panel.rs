@@ -1,17 +1,18 @@
 //! The panel every menu opens, whichever way it was opened: a button dropping it (`menu`) or a gesture asking for it at a point (`context_menu`). One panel, so a row, a submenu, a key and a token mean the same thing in both.
 //!
-//! **What it owns:** the rows' look and the cursor, the keys that move and commit, the submenus that open beside a row, the overlay the panels stand in, and the keyboard going into the menu and back out of it. **What it does not own:** where the first panel is placed — its opener says that — and what the rows are, which are its children: `item`, `separator`, `group` and `submenu`.
+//! **What it owns:** the rows' look and the cursor, the keys that move and commit, the submenus that open beside a row, and the keyboard kept on the deepest panel open. **What it does not own:** the overlay the panels stand in and where the first panel is placed — its opener says both — and what the rows are, which are its children: `item`, `separator`, `group` and `submenu`.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use telar::{
-    AnchorAlign, Anchoring, Border, Children, Color, Container, Handler, HasPopup, Key,
-    LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Overlay, Props, Reactive, Rect,
-    RectStyle, RwSignal, ScrollViewport, Side, StyledContainer, SurfaceStyle, amend_surface,
-    box_item, children, effect,
+    AnchorAlign, Anchored, Border, Children, Color, Container, DismissRegistration, Handler,
+    HasPopup, Key,
+    LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Props, Reactive, Rect, RectStyle,
+    RwSignal, ScrollViewport, Side, StyledContainer, SurfaceStyle, amend_surface, box_item,
+    effect,
     focus::{self, FocusId},
-    memo, on_cleanup, signal, track_layout, use_context,
+    memo, signal, track_layout, use_context,
 };
 
 use crate::layout::list::list::{self, Act, ListContext, Mark, RowLook};
@@ -20,7 +21,8 @@ use crate::shared;
 use crate::shared::popup;
 use telar::ControlSize;
 
-pub(crate) type Anchored = Rc<dyn Fn() -> Anchoring>;
+/// Where a panel is set, read as it is laid out and drawn.
+pub(crate) type Placed = Rc<dyn Fn() -> Anchored>;
 
 /// The keys a panel answers, with whether it took each: a panel with a submenu open offers them to the submenu first.
 pub(crate) type Keys = Rc<dyn Fn(&Key) -> bool>;
@@ -70,7 +72,7 @@ pub(crate) struct Spec {
     pub(crate) size: ControlSize,
     /// Fired with the index of the picked row among this panel's rows.
     pub(crate) on_select: Option<Handler<fn(usize)>>,
-    pub(crate) anchoring: Anchored,
+    pub(crate) anchored: Placed,
     pub(crate) width: f32,
     pub(crate) level: Level,
     /// Opens with the cursor on the first row it can take, as a menu opened from the keyboard does.
@@ -177,14 +179,14 @@ impl Cascade {
         Some((sub.deepest)())
     }
 
-    /// Offers `key` to the submenu open below this panel. `None` while none is; else whether it was taken, the leftward arrow and Escape closing the submenu when nothing deeper took them.
-    fn route(&self, key: &Key) -> Option<bool> {
+    /// Offers `key` to the submenu open below this panel. `None` while none is; else whether it was taken, the arrow back toward this panel and Escape closing the submenu when nothing deeper took them.
+    fn route(&self, key: &Key, arrows: Arrows) -> Option<bool> {
         let open = self.opened.peek()?;
         let keys = self.subs.borrow().get(&open).map(|sub| sub.keys.clone());
         if keys.is_some_and(|keys| keys(key)) {
             return Some(true);
         }
-        let closes = matches!(key, Key::Named(NamedKey::ArrowLeft | NamedKey::Escape));
+        let closes = *key == arrows.back || matches!(key, Key::Named(NamedKey::Escape));
         if closes {
             self.opened.set(None);
         }
@@ -198,12 +200,13 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
         rows,
         size,
         on_select,
-        anchoring,
+        anchored,
         width,
         level,
         seed,
     } = spec;
     let cascade = Rc::new(Cascade::new(config.clone()));
+    stack_submenus(cascade.opened);
     let highlighted: RwSignal<Option<usize>> = signal(None);
     let pick = {
         let close = config.close.clone();
@@ -241,7 +244,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
     };
     let opened = popup::popup(
         popup::Popup {
-            anchoring,
+            anchored,
             width: popup::Width::AtLeast(width),
             padding: config.look().padding(size),
             cursor,
@@ -275,7 +278,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
     Ok(Built {
         panel: box_item(panel),
         layers,
-        keys: keys(list, cascade, level),
+        keys: keys(list, cascade, level, Arrows::reading(telar::use_direction())),
         list: list_id,
         deepest,
         enter,
@@ -283,10 +286,40 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
     })
 }
 
+/// Puts the submenu open below a panel on the dismiss stack while one is, so Escape and Back close the deepest one first, as they close whatever opened last, and leave the panel it hangs from open.
+fn stack_submenus(opened: RwSignal<Option<usize>>) {
+    let held: Cell<Option<DismissRegistration>> = Cell::new(None);
+    effect(move || {
+        let kept = held.take();
+        held.set(match (opened.get().is_some(), kept) {
+            (true, Some(kept)) => Some(kept),
+            (true, None) => Some(DismissRegistration::new(move || opened.set(None))),
+            (false, _) => None,
+        });
+    });
+}
+
 /// The keys a panel answers, and only while it is the deepest one open: a panel with a submenu showing hands the keys to it first, and takes back only the ones that close it.
-fn keys(list: ListContext, cascade: Rc<Cascade>, level: Level) -> Keys {
+/// The arrows that open a submenu and close it again: toward where a line reads on and back, so they swap in a surface written right to left, and stay put when a submenu opens on its other side for want of room.
+#[derive(Clone)]
+struct Arrows {
+    on: Key,
+    back: Key,
+}
+
+impl Arrows {
+    fn reading(direction: telar::Direction) -> Self {
+        let (right, left) = (Key::Named(NamedKey::ArrowRight), Key::Named(NamedKey::ArrowLeft));
+        match direction {
+            telar::Direction::Ltr => Self { on: right, back: left },
+            telar::Direction::Rtl => Self { on: left, back: right },
+        }
+    }
+}
+
+fn keys(list: ListContext, cascade: Rc<Cascade>, level: Level, arrows: Arrows) -> Keys {
     Rc::new(move |key| {
-        if let Some(taken) = cascade.route(key) {
+        if let Some(taken) = cascade.route(key, arrows.clone()) {
             return taken;
         }
         let highlighted = list.highlighted();
@@ -304,7 +337,7 @@ fn keys(list: ListContext, cascade: Rc<Cascade>, level: Level) -> Keys {
                     highlighted.set(Some(at));
                 }
             }
-            Key::Named(NamedKey::ArrowRight) => match (held, act) {
+            key if *key == arrows.on => match (held, act) {
                 (Some(at), Some(Act::Opens)) => cascade.open(at, true),
                 _ => return false,
             },
@@ -327,7 +360,7 @@ fn keys(list: ListContext, cascade: Rc<Cascade>, level: Level) -> Keys {
 }
 
 /// Where a submenu opens: beside the panel its row is in, level with the row, on whichever side has the room. Flush against that panel, so the pointer crosses no gap that belongs to neither on its way in.
-fn beside(row: NodeId, size: ControlSize, cascade: &Rc<Cascade>) -> Anchored {
+fn beside(row: NodeId, size: ControlSize, cascade: &Rc<Cascade>) -> Placed {
     let cascade = cascade.clone();
     let laid = track_layout(row).expect("a row is registered");
     let config = cascade.config.clone();
@@ -348,85 +381,57 @@ fn beside(row: NodeId, size: ControlSize, cascade: &Rc<Cascade>) -> Anchored {
         };
         // Its own padding above the row, so its first row lines up with the one it opened from.
         let anchor = Rect::new(side.x, row.y - padding, side.width, row.height);
-        Anchoring::new(
-            anchor,
-            Side::End,
-            kept_inside(cascade.config.within),
-            telar::use_direction(),
-        )
-        .align(AnchorAlign::Start)
+        Anchored::new(anchor, Side::End)
+            .align(AnchorAlign::Start)
+            .within(cascade.config.within)
     })
-}
-
-/// The area a panel is kept inside: the overlay's, narrowed to the box the caller gave.
-pub(crate) fn kept_inside(within: Rect) -> Rect {
-    let surface = popup::viewport();
-    surface.intersect(within).unwrap_or(surface)
 }
 
 /// Who answers the keys a menu's panels take.
 pub(crate) enum KeysAnswered {
-    /// The control that opened the menu, which keeps the keyboard and hands the keys on itself.
+    /// The control that opened the menu, which hands the keys on itself.
     ByOpener,
     /// The overlay the panels are shown in.
     ByOverlay,
 }
 
-/// A menu's panels, built by `build`, in a blocking overlay of their own, with the keyboard taken into them; `keys` says whether the overlay answers the panels' keys or the opener does.
-///
-/// A see-through sheet under the panels, so a press never reaches whatever the menu is about, closing it on the stroke ([`shared::closed_by_stroke`]).
-pub(crate) fn overlay(
+/// A menu's panels as the overlay it opens in holds them, built by `build`: the keyboard taken onto its first panel's list, with its ring when the keyboard opened the menu, and kept on the deepest panel open, the one the keys go to; `keys` says whether the panels answer their keys here or the opener hands them on.
+pub(crate) fn content(
     build: impl FnOnce() -> Result<Built, LayoutError>,
-    close: Handler,
     keys: KeysAnswered,
-) -> Result<Overlay, LayoutError> {
-    let mut keyboard = None;
-    let overlay = Overlay::new(LayoutStyle::column(), || {
-        let Built {
-            panel,
-            layers: subs,
-            keys: panel_keys,
-            list,
-            deepest,
-            from_keyboard,
-            ..
-        } = build()?;
-        keyboard = Some((list, deepest, from_keyboard));
-        let mut layers = vec![panel];
-        layers.extend(subs);
-        let backdrop = StyledContainer::new(
-            LayoutStyle::column().flex_grow(1.0),
-            |_| RectStyle::default(),
-            layers,
-        )?;
-        let backdrop = shared::closed_by_stroke(backdrop, close);
-        let backdrop = match keys {
-            KeysAnswered::ByOverlay => backdrop.on_key(move |key: &Key| panel_keys(key)),
-            KeysAnswered::ByOpener => backdrop,
-        };
-        Ok(children![backdrop])
-    })?;
-    let (list, deepest, from_keyboard) =
-        keyboard.expect("an overlay runs the builder it is handed before it returns");
-    hand_keyboard_in(overlay.content_node(), list, deepest, from_keyboard);
-    Ok(overlay)
-}
-
-/// Takes the keyboard into the menu as it opens — showing it there when the keyboard opened the menu, and otherwise as the focus it takes over showed it, so a menu a press opened shows no ring — keeps it on the deepest panel open, the one the keys go to, and gives it back to whatever held it when the menu goes, however it went.
-fn hand_keyboard_in(content: NodeId, list: FocusId, deepest: Deepest, from_keyboard: bool) {
-    let handback = popup::Handback::default();
-    handback.remember(content);
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let Built {
+        panel,
+        layers,
+        keys: panel_keys,
+        list,
+        deepest,
+        from_keyboard,
+        ..
+    } = build()?;
+    let mut panels = vec![panel];
+    panels.extend(layers);
+    let held = StyledContainer::new(
+        LayoutStyle::new().absolute_fill(),
+        |_| RectStyle::default(),
+        panels,
+    )?;
+    let held = match keys {
+        KeysAnswered::ByOverlay => held.on_key(move |key: &Key| panel_keys(key)),
+        KeysAnswered::ByOpener => held,
+    };
+    let node = held.layout_node();
     match from_keyboard {
         true => focus::request(list),
         false => focus::pass_to(list),
     }
     effect(move || {
         let panel = deepest();
-        if focus::left_within(content) {
+        if focus::left_within(node) {
             focus::pass_to(panel);
         }
     });
-    on_cleanup(move || handback.give_back());
+    Ok(box_item(held))
 }
 
 #[derive(Props)]
@@ -516,7 +521,7 @@ pub fn submenu(props: SubmenuProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                     rows: children,
                     size,
                     on_select,
-                    anchoring,
+                    anchored: anchoring,
                     width: config.panel_width(size),
                     level: Level::Sub,
                     seed: parent.seeding.take(),

@@ -250,7 +250,8 @@ that names no chord; text read at run time goes through `KeySequence::parse`. A 
 `with_shortcut(…)` takes a `Chord`: `Chord::parse("Mod+O")?`, or `Chord::new(Key::Char('o')).with_primary()`.
 
 ```text
-menu label:"Edit"
+menu
+    button slot:"trigger" label:"Edit" variant:ghost
     item label:"Undo" shortcut:"Mod+Z"
     item label:"Redo" shortcut:"Mod+Shift+Z"
 ```

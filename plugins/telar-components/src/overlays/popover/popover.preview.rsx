@@ -7,7 +7,7 @@ A panel of controls that opens beside its trigger and takes the keyboard while i
 
 [preview "Default" values(open:signal(false)) tags:[stateful] matrix:themes]
 popover control:open label:"Filters" side:Side::Below size:regular
-    button slot:"trigger" label:"Filters" on_press:(move || open.toggle())
+    button slot:"trigger" label:"Filters"
     text_input label:"Name"
     switch label:"Only mine"
 
@@ -31,7 +31,7 @@ canvas.expect_absent(panel)?;
 
 [preview "Open" values(open:signal(true)) matrix:themes]
 popover control:open label:"Filters"
-    button slot:"trigger" label:"Filters" on_press:(move || open.toggle())
+    button slot:"trigger" label:"Filters"
     text_input label:"Name"
     switch label:"Only mine"
 

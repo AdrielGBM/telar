@@ -52,7 +52,7 @@ struct Mounted {
     selected: RwSignal<Option<Arc<str>>>,
     expanded: RwSignal<HashSet<Arc<str>>>,
     picked: Rc<RefCell<Vec<String>>>,
-    asked: Rc<RefCell<Vec<TreeContext<Arc<str>>>>>,
+    asked: Rc<RefCell<Vec<TreeNode<Arc<str>>>>>,
 }
 
 impl Mounted {
@@ -77,6 +77,22 @@ impl Mounted {
     }
 
     fn shaped(items: Vec<Node>, height: f32, shape: impl FnOnce(Builder) -> Builder) -> Self {
+        Self::placed(items, height, shape, false)
+    }
+
+    /// A tree in the target of a context menu of one row, which its rows open.
+    fn in_a_menu(items: Vec<Node>) -> Self {
+        let mounted = Self::placed(items, 400.0, |props| props, true);
+        focus_newest_tree();
+        mounted
+    }
+
+    fn placed(
+        items: Vec<Node>,
+        height: f32,
+        shape: impl FnOnce(Builder) -> Builder,
+        in_a_menu: bool,
+    ) -> Self {
         crate::test_support::fresh_layout_runtime();
         telar::testing::reset_keyboard();
         focus::clear();
@@ -86,19 +102,33 @@ impl Mounted {
         let sink = picked.clone();
         let asked = Rc::new(RefCell::new(Vec::new()));
         let asking = asked.clone();
-        let item = tree_view(
-            shape(
-                TreeViewProps::props()
-                    .items(items)
-                    .selected(selected)
-                    .expanded(expanded)
-                    .on_select(move |node| sink.borrow_mut().push(node.id.to_string()))
-                    .on_context(move |context| asking.borrow_mut().push(context))
-                    .label("Components"),
-            )
-            .build(),
+        let props = shape(
+            TreeViewProps::props()
+                .items(items)
+                .selected(selected)
+                .expanded(expanded)
+                .on_select(move |node| sink.borrow_mut().push(node.id.to_string()))
+                .on_context(move |node| asking.borrow_mut().push(node))
+                .label("Components"),
         )
-        .unwrap();
+        .build();
+        let item = match in_a_menu {
+            false => tree_view(props).unwrap(),
+            true => {
+                let tree = std::cell::Cell::new(Some(props));
+                crate::context_menu(
+                    crate::ContextMenuProps::props()
+                        .target(telar::Children::one(move || {
+                            tree_view(tree.take().expect("the tree is placed once"))
+                        }))
+                        .children(telar::Children::one(|| {
+                            crate::item(crate::ItemProps::props().label("Rename").build())
+                        }))
+                        .build(),
+                )
+                .unwrap()
+            }
+        };
         lay_out(item.layout_node(), 240.0, height);
         let tree = ComponentList::new(item);
         let _ = tree.commands();
@@ -977,32 +1007,38 @@ fn secondary(pressed: bool, x: f64, y: f64) -> Event {
     }
 }
 
+/// The context menus a tree's rows open, as a reader finds them.
+fn menus() -> usize {
+    focus::exposed()
+        .iter()
+        .filter(|exposed| exposed.role == Role::Menu)
+        .count()
+}
+
 #[test]
-fn a_secondary_press_on_a_row_asks_for_its_menu_at_the_pointer_and_moves_the_cursor_there() {
-    let mut tree = Mounted::new(catalog(), 400.0);
+fn a_secondary_press_on_a_row_asks_for_its_menu_and_moves_the_cursor_there() {
+    let mut tree = Mounted::in_a_menu(catalog());
     let (x, y) = (120.0, row_height() as f64 * 1.5);
     tree.send(secondary(true, x, y));
     tree.send(secondary(false, x, y));
     let asked = tree.asked.borrow().clone();
     assert_eq!(asked.len(), 1);
-    assert_eq!(&*asked[0].node.id, "layout");
-    assert_eq!(asked[0].at, (x as f32, y as f32));
-    assert_eq!(asked[0].around, None);
-    assert_eq!(pointed(&tree).as_deref(), Some("Layout"));
+    assert_eq!(&*asked[0].id, "layout");
+    assert_eq!(menus(), 1, "the menu opens");
+    tree.key(NamedKey::Escape);
+    assert_eq!(pointed(&tree).as_deref(), Some("Layout"), "the row it was about holds the cursor");
     assert_eq!(tree.selected(), None, "asking for a menu chooses nothing");
 }
 
 #[test]
 fn the_context_menu_key_asks_for_the_cursor_row_s_menu_under_it() {
-    let mut tree = Mounted::focused(catalog());
+    let mut tree = Mounted::in_a_menu(catalog());
     tree.key(NamedKey::ArrowDown);
     tree.key(NamedKey::ContextMenu);
     let asked = tree.asked.borrow().clone();
     assert_eq!(asked.len(), 1);
-    assert_eq!(&*asked[0].node.id, "layout");
-    let around = asked[0].around.expect("opened under the row");
-    assert_eq!(around.y, row_height());
-    assert_eq!(around.height, row_height());
+    assert_eq!(&*asked[0].id, "layout");
+    assert_eq!(menus(), 1, "the menu opens");
     assert_eq!(tree.selected(), None);
 }
 

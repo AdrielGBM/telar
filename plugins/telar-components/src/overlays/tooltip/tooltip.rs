@@ -53,7 +53,7 @@ const BUBBLE_RATIO: f32 = 0.85;
 const SHORTCUT_RATIO: f32 = BUBBLE_RATIO * 0.9;
 const DESCRIPTION_RATIO: f32 = BUBBLE_RATIO * 0.92;
 
-/// A hint: wraps its `children` (the trigger) and shows a small `text` bubble anchored beside it while the pointer is over the trigger or the bubble, and while the keyboard is on a control inside the trigger. Escape hides it without moving focus, Enter goes past it to the dialog it is raised over, and the keyboard moving to another control hides one the pointer raised, so the hint of the control just reached is not drawn over by it; either way it comes back once the pointer and the keyboard have left and return. What it says is the description a reader hears on the controls inside the trigger. Built on the `overlay` primitive's anchored variant (the bubble is portalled to the top layer and translated to the trigger's rect, so it escapes clipping and only itself blocks). High-level sugar; lives in `telar-components`, not the kernel.
+/// A hint: wraps its `children` (the trigger) and shows a small `text` bubble anchored beside it while the pointer is over the trigger or the bubble, and while the keyboard is on a control inside the trigger, but not while a control inside the trigger has the menu, dialog or list it opens open. Escape hides it without moving focus, Enter goes past it to the dialog it is raised over, and the keyboard moving to another control hides one the pointer raised, so the hint of the control just reached is not drawn over by it; either way it comes back once the pointer and the keyboard have left and return. What it says is the description a reader hears on the controls inside the trigger. Built on the `overlay` primitive's anchored variant (the bubble is portalled to the top layer and translated to the trigger's rect, so it escapes clipping and only itself blocks). High-level sugar; lives in `telar-components`, not the kernel.
 ///
 /// A hint with nothing to say, no `text`, `shortcut` or `description`, is its trigger alone: no bubble, no pointer tracking, nothing a reader hears. So a control that has a hint only sometimes is written once, inside a tooltip.
 ///
@@ -133,6 +133,12 @@ pub fn tooltip(props: TooltipProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
 
     let near = pointer.near;
     let keyboard_on = move || focus::shows_focus_within(trigger_node);
+    // What the control opened stands where the hint would, and is what the person is looking at now.
+    let popup_open = move || {
+        focus::controls_within(trigger_node).into_iter().any(|control| {
+            focus::has_popup_state(control).is_some() && focus::expanded_state(control) == Some(true)
+        })
+    };
     let dismissed = signal(false);
     effect(move || {
         if !near.get() && !keyboard_on() && dismissed.peek() {
@@ -164,7 +170,7 @@ pub fn tooltip(props: TooltipProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     // The bubble is a fresh `text` each time it shows, with no children of its own to preserve, so keying on whether it shows mounts and disposes the anchored overlay like a reactive `if`.
     let style: SurfaceStyle = style;
     let bubble = ReactiveList::new(
-        move || vec![!dismissed.get() && (near.get() || keyboard_on())],
+        move || vec![!dismissed.get() && !popup_open() && (near.get() || keyboard_on())],
         |showing: &bool| *showing,
         move |showing| -> Result<Box<dyn LayoutItem>, LayoutError> {
             if !showing {

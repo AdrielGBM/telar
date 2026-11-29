@@ -5,7 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use telar::{
-    Accessible, AlignItems, BorderRadius, Children, Color, Container, Handler, KeySequence,
+    Accessible, AlignItems, Binding, BorderRadius, Children, Color, Container, Handler, KeySequence,
     LayoutError, LayoutItem, LayoutStyle, NodeId, Props, Reactive, RectStyle, RwSignal, ShapeStyle,
     StyledContainer, Text, TextWrap, box_item,
     focus::{FocusId, Role},
@@ -359,20 +359,19 @@ pub struct ItemProps {
     /// Grays the row, takes it out of the keyboard's path, and stops it committing anything.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Draws a tick on the row — for a menu of toggles, where the row is a *state* rather than an action.
-    ///
-    /// `Option` rather than a closure defaulting to `false`, so the row can tell "no tick here" from "a tick that is currently off". Every row of the list keeps the tick's column once one row has written it, because a column that appeared with the first tick would shift every label beside it.
+    /// Makes the row a toggle bound to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a commit flips, drawn as a tick at its start while on: for a menu of toggles, where the row is a *state* rather than an action. Every row of the list keeps the tick's column once one row has one, because a column that appeared with the first tick would shift every label beside it. `None` with an `on_toggle` is a toggle that keeps its own state, starting off.
     #[props(some, into, default)]
-    pub checked: Option<Reactive<bool>>,
-    /// With `checked`, makes the row one of a set of choices only one of which is on — a mode, a size — rather than a tick of its own, and a reader is told so.
-    #[props(default)]
+    pub selected: Option<Binding<bool>>,
+    /// Makes the row a toggle too, and fires with the new state on every commit that changes it.
+    #[props(some, default)]
+    pub on_toggle: Option<Handler<fn(bool)>>,
+    /// Makes the toggle one of a set of choices only one of which is on — a mode, a size — each bound to one value's [`is`](telar::RwSignal::is) (`selected:(theme.is(Theme::Dark))`): a commit turns it on rather than flipping it, and a reader is told it is one of a set.
+    #[props(default, excludes(switch))]
     pub radio: bool,
-    /// Draws a switch at the end of the row instead of a tick at its start — for a setting that is on or off rather than an action, where a tick's column would indent every label of the panel. The row does not claim the tick column, is announced as a checkbox of the menu with this state, and keeps one name whether it is on or off.
-    ///
-    /// Like `checked`, it only reads the state: flip it in `on_press`. Unlike every other row, committing it (click, Enter or Space) leaves a menu open, because a setting is changed and looked at, not chosen; Escape and a press outside still close it. Takes the place of `checked` when both are given.
-    #[props(some, into, default)]
-    pub switch: Option<Reactive<bool>>,
-    /// Trailing text, quiet: a count, a units suffix, the value a setting holds. `Option` for the same reason as [`checked`](Self::checked).
+    /// Draws the toggle as a switch at the end of the row instead of a tick at its start — for a setting that is on or off rather than an action, where a tick's column would indent every label of the panel. The row does not claim the tick column, is announced as a checkbox of the menu, and keeps one name whether it is on or off. Unlike every other row, committing it (click, Enter or Space) leaves a menu open, because a setting is changed and looked at, not chosen; Escape and a press outside still close it. Without `selected` or `on_toggle` it keeps its own state, starting off.
+    #[props(default)]
+    pub switch: bool,
+    /// Trailing text, quiet: a count, a units suffix, the value a setting holds.
     #[props(some, into, default)]
     pub hint: Option<Reactive<String>>,
     /// The keys that run the row's command without the menu, written portably as [`KeySequence`] reads them (`"Mod+Z"`, `"Mod+K S"`) and shown trailing, quiet, as the platform writes it: `⌘Z` on a Mac, `Ctrl+Z` elsewhere. Only shown: the application binds the keys itself.
@@ -400,7 +399,8 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         label,
         size,
         disabled,
-        checked,
+        selected,
+        on_toggle,
         radio,
         switch,
         hint,
@@ -415,28 +415,24 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         ctx.claim(Reactive::of(move || !disabled.get()), label.clone())
     });
 
-    let checked = match switch {
-        Some(_) => None,
-        None => checked,
-    };
-    let mark = match (
-        checked.as_ref().or(switch.as_ref()),
-        radio && switch.is_none(),
-    ) {
+    let toggle = shared::toggle_state(&selected, &on_toggle)
+        .or_else(|| switch.then(|| signal(false).into()));
+    let ticked = toggle.clone().filter(|_| !switch);
+    let mark = match (&toggle, radio) {
         (None, _) => Mark::None,
         (Some(_), false) => Mark::Tick,
         (Some(_), true) => Mark::Choice,
     };
-    let tick = match &checked {
-        Some(checked) => {
+    let tick = match &ticked {
+        Some(on) => {
             if let Some(ctx) = &list {
                 ctx.claim_tick();
             }
-            let checked = checked.clone();
+            let on = on.clone();
             Some(shared::mark(
                 size,
                 || shared::Mark::Check,
-                move |text| match checked.get() {
+                move |text| match on.get() {
                     true => text.color,
                     false => Color::TRANSPARENT.into(),
                 },
@@ -444,7 +440,7 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         }
         None => None,
     };
-    let mut content = vec![tick_column(size, &list, tick, checked.is_some())?];
+    let mut content = vec![tick_column(size, &list, tick, ticked.is_some())?];
     // Markup children are the row's content when there are any; `label` is the shorthand for the case that needs nothing else.
     if supplied.is_empty() {
         content.push(box_item(label_text(size, label, disabled.clone(), &list)?));
@@ -463,18 +459,26 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let shown = Reactive::of(move || shown_chord(&shortcut));
         content.push(box_item(hint_text(size, shown, &list)?));
     }
-    if let Some(on) = &switch {
-        let on = on.clone();
+    if let Some(on) = toggle.clone().filter(|_| switch) {
         let track = switch_track(move || on.get(), TrackInk::plain(), None, move || SwitchSize::row(size))?
             .a11y_hidden();
         content.push(box_item(track));
     }
 
-    let switching = switch.is_some();
     let commit = {
-        let list = list.clone();
+        let (list, toggle) = (list.clone(), toggle.clone());
         Handler::from(move || {
-            if let (false, Some(ctx), Some(i)) = (switching, &list, index) {
+            match (&toggle, radio) {
+                (Some(on), true) if !on.get() => {
+                    on.set(true);
+                    if let Some(on_toggle) = &on_toggle {
+                        on_toggle.run(true);
+                    }
+                }
+                (Some(on), false) => shared::flip(on, on_toggle.as_ref()),
+                _ => {}
+            }
+            if let (false, Some(ctx), Some(i)) = (switch, &list, index) {
                 ctx.pick(i);
             }
             if let Some(on_press) = &on_press {
@@ -499,8 +503,8 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         None => row,
     };
     // The tick is drawn for the eye; a reader hears the state instead, and the row keeps one name whether it is ticked or not.
-    let row = match checked.or(switch) {
-        Some(ticked) => row.toggled(move || ticked.get()),
+    let row = match toggle {
+        Some(on) => row.toggled(move || on.get()),
         None => row,
     };
     Ok(box_item(row))

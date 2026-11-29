@@ -5,22 +5,20 @@ element group
     element group
       element group
         element group
-          element button
-            rect 16,16 182x32 fill=#00000014 radius=10
-            element group
-              clip 28,-1000000 32x2000000
+          element group
+            element button
+              rect 16,16 72x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+              element group
                 matrix 1,0,0,1,28,16
-                  text 0,8 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                  text 0,8 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,64,29
+                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#4059d8ff
                 end
               end
             end
-            element group
-              matrix 1,0,0,1,174,29
-                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
-              end
-            end
-          end
-          element group
           end
         end
       end
@@ -29,125 +27,62 @@ element group
 end
 element group
   element group
-    matrix 1,0,0,1,16,56
-      rect 0,0 182x125 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
-      element group
-        element menu
-          clip 4,4 174x117
-            matrix 1,0,0,1,4,4
-              element group
-                element menuitem
-                  rect 0,0 174x36 fill=#0000000a radius=6
-                  element group
-                  end
-                  element group
-                    matrix 1,0,0,1,32,0
-                      text 0,10 83x16.8 "Theme" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                    end
-                  end
-                  element group
-                    matrix 1,0,0,1,123,0
-                      text 0,10 29.48x15.12 "Light" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-                    end
-                  end
-                  element group
-                    matrix 1,0,0,1,160,12
-                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
-                    end
-                  end
-                end
-                element menuitem
-                  element group
-                  end
-                  element group
-                    matrix 1,0,0,1,32,36
-                      text 0,10 120x16.8 "Zoom" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                    end
-                  end
-                  element group
-                    matrix 1,0,0,1,160,48
-                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
-                    end
-                  end
-                end
-                element separator
-                  rect 6,76 162x1 fill=#dbdeedff
-                end
-                element menuitemcheckbox
-                  element group
-                    element group
-                      matrix 1,0,0,1,11,94
-                        path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
-                      end
-                    end
-                  end
-                  element group
-                    matrix 1,0,0,1,32,81
-                      text 0,10 134x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                    end
-                  end
-                end
-              end
-            end
-          end
-        end
-        element group
-          rect 4,4 0x0 fill=#ffffffff
-        end
-        element group
-          rect 4,4 0x0 fill=#ffffffff
-        end
-      end
-    end
-  end
-  element group
     element group
-      matrix 1,0,0,1,198,56
-        rect 0,0 182x116 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+      matrix 1,0,0,1,16,56
+        rect 0,0 182x125 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
         element group
           element menu
-            clip 4,4 174x108
+            clip 4,4 174x117
               matrix 1,0,0,1,4,4
                 element group
-                  element menuitemradio
+                  element menuitem
+                    rect 0,0 174x36 fill=#0000000a radius=6
                     element group
-                      element group
-                        matrix 1,0,0,1,11,13
-                          path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
-                        end
-                      end
                     end
                     element group
                       matrix 1,0,0,1,32,0
-                        text 0,10 134x16.8 "System" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 83x16.8 "Theme" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,123,0
+                        text 0,10 29.48x15.12 "Light" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,160,12
+                        path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
                       end
                     end
                   end
-                  element menuitemradio
+                  element menuitem
+                    element group
+                    end
+                    element group
+                      matrix 1,0,0,1,32,36
+                        text 0,10 120x16.8 "Zoom" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,160,48
+                        path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
+                      end
+                    end
+                  end
+                  element separator
+                    rect 6,76 162x1 fill=#dbdeedff
+                  end
+                  element menuitemcheckbox
                     element group
                       element group
-                        matrix 1,0,0,1,11,49
+                        matrix 1,0,0,1,11,94
                           path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
                         end
                       end
                     end
                     element group
-                      matrix 1,0,0,1,32,36
-                        text 0,10 134x16.8 "Light" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                      end
-                    end
-                  end
-                  element menuitemradio
-                    element group
-                      element group
-                        matrix 1,0,0,1,11,85
-                          path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
-                        end
-                      end
-                    end
-                    element group
-                      matrix 1,0,0,1,32,72
-                        text 0,10 134x16.8 "Dark" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                      matrix 1,0,0,1,32,81
+                        text 0,10 134x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -160,6 +95,71 @@ element group
           end
           element group
             rect 4,4 0x0 fill=#ffffffff
+          end
+        end
+      end
+    end
+    element group
+      element group
+        matrix 1,0,0,1,198,56
+          rect 0,0 182x116 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+          element group
+            element menu
+              clip 4,4 174x108
+                matrix 1,0,0,1,4,4
+                  element group
+                    element menuitemradio
+                      element group
+                        element group
+                          matrix 1,0,0,1,11,13
+                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,32,0
+                          text 0,10 134x16.8 "System" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element menuitemradio
+                      element group
+                        element group
+                          matrix 1,0,0,1,11,49
+                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,32,36
+                          text 0,10 134x16.8 "Light" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element menuitemradio
+                      element group
+                        element group
+                          matrix 1,0,0,1,11,85
+                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,32,72
+                          text 0,10 134x16.8 "Dark" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              rect 4,4 0x0 fill=#ffffffff
+            end
+            element group
+              rect 4,4 0x0 fill=#ffffffff
+            end
           end
         end
       end

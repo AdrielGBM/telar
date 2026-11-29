@@ -49,15 +49,17 @@ pub fn accessibility_panel(inspection: Inspection) -> Result<Box<dyn LayoutItem>
             .unwrap_or_default()
     });
     let menu = TreeMenu::new(items, inspection.access_expanded);
-    let tree = tree_view(
-        TreeViewProps::props()
-            .items(items)
-            .selected(inspection.access_selected)
-            .expanded(inspection.access_expanded)
-            .on_context(menu.on_context())
-            .label(Reactive::of(|| strings::text(ACCESSIBILITY)))
-            .build(),
-    )?;
+    let tree = move || {
+        tree_view(
+            TreeViewProps::props()
+                .items(items)
+                .selected(inspection.access_selected)
+                .expanded(inspection.access_expanded)
+                .on_context(menu.on_context())
+                .label(Reactive::of(|| strings::text(ACCESSIBILITY)))
+                .build(),
+        )
+    };
     Ok(box_item(Container::new(
         workbench_fill(),
         vec![box_item(header), menu.around(tree)?],

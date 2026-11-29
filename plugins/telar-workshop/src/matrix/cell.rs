@@ -11,13 +11,12 @@ use telar::preview::{Globals, MatrixCell, Play, PreviewEntry};
 use super::Edited;
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, Children, Color, ColorScheme, Container,
-    Direction, LayoutError, LayoutItem, LayoutStyle, Lazy, Memo, PointerButton, Reactive,
-    ReactiveList, RectStyle, RelayoutHook, Role, RwSignal, ShapeStyle, Size, StyledContainer,
-    SurfaceFrame, Text, ViewRange, box_item, children, effect, memo, on_cleanup, pointer_position,
-    scroll_progress, signal, use_theme_tokens,
+    Direction, LayoutError, LayoutItem, LayoutStyle, Lazy, Memo, Reactive, ReactiveList, RectStyle,
+    RelayoutHook, Role, RwSignal, ShapeStyle, Size, StyledContainer, SurfaceFrame, Text, ViewRange,
+    box_item, children, effect, memo, on_cleanup, scroll_progress, signal, use_theme_tokens,
 };
 use telar_components::{
-    ItemProps, MenuPlace, TagProps, TooltipProps, item, menu_layer, tag, tooltip,
+    ContextMenuProps, ItemProps, TagProps, TooltipProps, context_menu, item, tag, tooltip,
 };
 use telar_devtools::{
     WORKBENCH_GRID, WORKBENCH_RADIUS, inspection_marks, use_workbench_tokens, workbench_mono,
@@ -162,7 +161,7 @@ pub(super) fn cell(
     plays: bool,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let label = cell_label(&cell);
-    let menu = cell_menu(state, entry, cell.clone())?;
+    let rows = cell_rows(state, entry, cell.clone());
     let focus = state.matrix_focus();
     let id = cell.id.clone();
     let focused = memo(move || focus.with(|focused| focused.as_deref() == Some(id.as_str())));
@@ -242,35 +241,25 @@ pub(super) fn cell(
     )?
     .role(Role::Article)
     .a11y_label(move || label.clone())
-    .on_press(focus_this.clone())
-    .on_alt_press(move |button| {
-        if button == PointerButton::Secondary {
-            focus_this();
-            menu.open
-                .set(Some(MenuPlace::At(pointer_position().unwrap_or_default())));
-        }
-    });
-    let column = Container::new(
-        LayoutStyle::column().flex_shrink(0.0),
-        vec![box_item(card), menu.layer],
+    .on_press(focus_this.clone());
+    let card = std::cell::Cell::new(Some(box_item(card)));
+    let menu = context_menu(
+        ContextMenuProps::props()
+            .on_open(focus_this)
+            .target(Children::one(move || {
+                Ok(card.take().expect("the card is placed once"))
+            }))
+            .children(rows)
+            .build(),
     )?;
+    let column = Container::new(LayoutStyle::column().flex_shrink(0.0), vec![menu])?;
     Ok(box_item(column))
 }
 
-struct CellMenu {
-    open: RwSignal<Option<MenuPlace>>,
-    layer: Box<dyn LayoutItem>,
-}
-
-/// The menu a secondary press on the cell opens: the preview on the Canvas view as the cell shows it.
-fn cell_menu(
-    state: &WorkshopState,
-    entry: PreviewEntry,
-    cell: MatrixCell,
-) -> Result<CellMenu, LayoutError> {
-    let open = signal(None::<MenuPlace>);
+/// The rows of the menu a secondary press on the cell opens: the preview on the Canvas view as the cell shows it.
+fn cell_rows(state: &WorkshopState, entry: PreviewEntry, cell: MatrixCell) -> Children {
     let state = state.clone();
-    let rows = Children::one(move || {
+    Children::one(move || {
         let (state, cell) = (state.clone(), cell.clone());
         item(
             ItemProps::props()
@@ -278,9 +267,7 @@ fn cell_menu(
                 .on_press(move || open_cell(&state, &entry, &cell))
                 .build(),
         )
-    });
-    let layer = menu_layer(open, |place| *place, move |_| rows.clone())?;
-    Ok(CellMenu { open, layer })
+    })
 }
 
 /// Names the cell, and focuses it when pressed: the keyboard's way to what a press anywhere on the cell does.

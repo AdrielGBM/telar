@@ -6,142 +6,17 @@ element group
       element group
         element group
           element group
-            element button
-              rect 16,16 92x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
-              element group
-                matrix 1,0,0,1,28,16
-                  text 0,8 68.06x16.8 "Document" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-                end
-              end
-            end
-          end
-          element group
-          end
-        end
-      end
-    end
-  end
-end
-element group
-  element group
-    matrix 1,0,0,1,16,56
-      rect 0,0 182x161 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
-      element group
-        element menu
-          clip 4,4 174x153
-            matrix 1,0,0,1,4,4
-              element group
-                element menuitem
-                  element group
-                  end
-                  element group
-                    matrix 1,0,0,1,8,0
-                      text 0,10 112.17x16.8 "Cut" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                    end
-                  end
-                  element group
-                    matrix 1,0,0,1,128,0
-                      text 0,10 38x15.12 "Ctrl+X" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-                    end
-                  end
-                end
-                element menuitem
-                  element group
-                  end
-                  element group
-                    matrix 1,0,0,1,8,36
-                      text 0,10 111.14x16.8 "Copy" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                    end
-                  end
-                  element group
-                    matrix 1,0,0,1,127,36
-                      text 0,10 39x15.12 "Ctrl+C" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-                    end
-                  end
-                end
-                element menuitem
-                  element group
-                  end
-                  element group
-                    matrix 1,0,0,1,8,72
-                      text 0,10 112.28x16.8 "Paste" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-                    end
-                  end
-                  element group
-                    matrix 1,0,0,1,128,72
-                      text 0,10 38x15.12 "Ctrl+V" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-                    end
-                  end
-                end
-                element separator
-                  rect 6,112 162x1 fill=#dbdeedff
-                end
-                element menuitem
-                  rect 0,117 174x36 fill=#0000000a radius=6
-                  element group
-                  end
-                  element group
-                    matrix 1,0,0,1,8,117
-                      text 0,10 144x16.8 "Share" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                    end
-                  end
-                  element group
-                    matrix 1,0,0,1,160,129
-                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
-                    end
-                  end
-                end
-              end
-            end
-          end
-        end
-        element group
-          rect 4,4 0x0 fill=#ffffffff
-        end
-        element group
-          rect 4,4 0x0 fill=#ffffffff
-        end
-      end
-    end
-  end
-  element group
-    element group
-      matrix 1,0,0,1,198,173
-        rect 0,0 182x80 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
-        element group
-          element menu
-            clip 4,4 174x72
-              matrix 1,0,0,1,4,4
+            element group
+              element button
+                rect 32,32 248x32 fill=#00000000 border=2 border-color=#171a2eff radius=10
+                rect 34,34 244x28 border=1 border-color=#ffffffff radius=8
                 element group
-                  element menuitem
-                    rect 0,0 174x36 fill=#0000000a border=2 border-color=#171a2eff radius=6
-                    rect 2,2 170x32 border=1 border-color=#ffffffff radius=4
-                    element group
-                    end
-                    element group
-                      matrix 1,0,0,1,8,0
-                        text 0,10 158x16.8 "Copy link" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                      end
-                    end
-                  end
-                  element menuitem
-                    element group
-                    end
-                    element group
-                      matrix 1,0,0,1,8,36
-                        text 0,10 158x16.8 "Email" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                      end
-                    end
+                  matrix 1,0,0,1,139,32
+                    text 0,8 34x16.8 "Logo" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none lang=en
                   end
                 end
               end
             end
-          end
-          element group
-            rect 4,4 0x0 fill=#ffffffff
-          end
-          element group
-            rect 4,4 0x0 fill=#ffffffff
           end
         end
       end

@@ -1,0 +1,58 @@
+[logic]
+use telar::preview::{by_role, by_text};
+use telar::{Key, NamedKey, Role};
+
+[previews "Overlays/Context menu" layout:padded]
+A menu of rows about what its `target` holds, opened where it was asked for: at the pointer for a secondary press on the target, or under the control the keyboard is on for the context-menu key or Shift+F10, its cursor then on its first row. Picking a row, Escape or a press away closes it, and the keyboard goes back to what held it.
+
+[preview "Default" matrix:themes]
+context_menu on_select:(|_| {})
+    col slot:"target" width:280 height:120 pad:16 gap:8 fill:$theme.surface_alt radius:8
+        text "Frame 1"
+        button label:"Logo" variant:ghost
+    item label:"Cut" shortcut:"Mod+X"
+    item label:"Copy" shortcut:"Mod+C"
+    item label:"Paste" shortcut:"Mod+V" disabled
+    separator
+    submenu label:"Share"
+        item label:"Copy link"
+        item label:"Email"
+
+[play]
+let frame = by_text("Frame 1");
+canvas.secondary_click(frame.clone())?;
+canvas.expect(by_role(Role::MenuItem).containing("Cut"))?;
+canvas.expect_expanded(by_role(Role::MenuItem).containing("Share"), false)?;
+canvas.click(by_role(Role::MenuItem).containing("Copy"))?;
+canvas.expect_action("on_select", 1)?;
+canvas.expect_absent(by_role(Role::MenuItem))?;
+canvas.secondary_click(frame)?;
+canvas.expect(by_role(Role::MenuItem).containing("Cut"))?;
+canvas.expect_accessible()?;
+
+[preview "From the keyboard"]
+context_menu
+    col slot:"target" width:280 height:120 pad:16 gap:8
+        button label:"Logo" variant:ghost
+    item label:"Cut" shortcut:"Mod+X"
+    item label:"Copy" shortcut:"Mod+C"
+    separator
+    submenu label:"Share"
+        item label:"Copy link"
+        item label:"Email"
+
+[play]
+let logo = by_role(Role::Button).named("Logo");
+let share = by_role(Role::MenuItem).containing("Share");
+canvas.tab()?;
+canvas.expect_focused(logo.clone())?;
+canvas.press(Key::Named(NamedKey::ContextMenu))?;
+canvas.expect_expanded(share.clone(), false)?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.expect_expanded(share.clone(), true)?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_expanded(share.clone(), false)?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(by_role(Role::MenuItem))?;
+canvas.expect_focused(logo)?;

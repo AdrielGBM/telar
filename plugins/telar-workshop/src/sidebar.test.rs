@@ -10,6 +10,7 @@ use telar::{
 use super::*;
 use crate::state::ViewMode;
 use crate::test_support::settle;
+use telar::PointerButton;
 
 fn blank(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(LayoutStyle::new(), Vec::new())?))

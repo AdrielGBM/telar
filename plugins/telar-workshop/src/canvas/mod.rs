@@ -16,12 +16,12 @@ use std::rc::Rc;
 use telar::preview::host::mount_preview;
 use telar::preview::{CaughtFailures, PreviewCtx, PreviewEntry};
 use telar::{
-    Accessible, AlignItems, Clip, ClippedItem, Container, LayoutError, LayoutItem, LayoutStyle,
-    PointerButton, ReactiveList, Rect, RectStyle, Role, RwSignal, ShapeStyle, SizeDimension,
+    Accessible, AlignItems, Children, Clip, ClippedItem, Container, LayoutError, LayoutItem,
+    LayoutStyle, ReactiveList, Rect, RectStyle, Role, RwSignal, ShapeStyle, SizeDimension,
     StyledContainer, Text, TextWrap, box_item, children, effect, memo, modifiers, on_cleanup,
-    pointer_position, signal, track_layout,
+    signal, track_layout,
 };
-use telar_components::{MenuPlace, menu_layer};
+use telar_components::{ContextMenuProps, context_menu};
 use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens, workbench_fill};
 
 use crate::more_menu::more_button;
@@ -250,16 +250,10 @@ fn acting_on(
     tools: &Rc<canvas_toolbar::HeaderTools>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let tools = Rc::clone(tools);
-    let open = signal(None::<MenuPlace>);
     let settings = state.canvas_settings();
     let turned = Rc::new(Cell::new(0.0_f32));
-    let stage = StyledContainer::new(fill(), |_| RectStyle::default(), vec![stage])?
-        .on_alt_press(move |button| {
-            if button == PointerButton::Secondary {
-                open.set(Some(MenuPlace::At(pointer_position().unwrap_or_default())));
-            }
-        })
-        .on_scroll(move |_, dy| {
+    let stage = StyledContainer::new(fill(), |_| RectStyle::default(), vec![stage])?.on_scroll(
+        move |_, dy| {
             let held = modifiers();
             if !(held.is_ctrl || held.is_meta) {
                 turned.set(0.0);
@@ -276,14 +270,21 @@ fn acting_on(
                     }
                 });
             }
-        });
-    Ok(box_item(Container::new(
-        fill(),
-        vec![
-            box_item(stage),
-            menu_layer(open, |place| *place, move |_| tools.menu_rows(true))?,
-        ],
-    )?))
+        },
+    );
+    let stage = std::cell::Cell::new(Some(box_item(stage)));
+    let menu = context_menu(
+        ContextMenuProps::props()
+            .target(Children::one(move || {
+                Ok(stage.take().expect("the stage is placed once"))
+            }))
+            .children(tools.menu_rows(true))
+            .build(),
+    )?;
+    telar::place_item(menu.layout_node(), |style| {
+        style.flex_grow(1.0).min_width(0.0).min_height(0.0)
+    });
+    Ok(box_item(Container::new(fill(), vec![menu])?))
 }
 
 fn fill() -> LayoutStyle {

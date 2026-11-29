@@ -363,12 +363,12 @@ link's `<a>` where it is drawn, while a press in the grown area around it is fol
 A list that drops from a control is one of two things, and the catalog says which. A `menu` and a
 `context_menu` open one panel, a `menu` of `menuitem`s: actions, run when chosen, and the list takes the keyboard
 as it opens. A row with a tick is a `menuitemcheckbox`, one of a set of choices (`radio`) a `menuitemradio`, each
-`checked` while it is on. A row for a setting that is on or off is given a `switch` instead of a tick: the same `menuitemcheckbox` with the same state, the switch drawn at its end hidden from readers, and no tick column reserved for the other rows. Committing it leaves the menu open. A `submenu` row is a `menuitem` that has a menu and is `expanded` while it shows it, and
-the submenu is a `menu` of its own; the deepest panel open holds the keyboard. The rightward arrow, Enter or Space
-open a submenu with its cursor on its first row; the leftward arrow or Escape shut it and hand the keyboard back to
+`checked` while the state it is `selected` by is on. A row for a setting that is on or off is given a `switch` instead of a tick: the same `menuitemcheckbox` with the same state, the switch drawn at its end hidden from readers, and no tick column reserved for the other rows. Committing it leaves the menu open. A `submenu` row is a `menuitem` that has a menu and is `expanded` while it shows it, and
+the submenu is a `menu` of its own; the deepest panel open holds the keyboard. The arrow toward where a line reads on (rightward, leftward in a right-to-left surface, whichever side the submenu opened on for room), Enter or Space
+open a submenu with its cursor on its first row; the arrow back or Escape shut it and hand the keyboard back to
 the panel it opened from; Escape on the first panel closes the menu and gives the keyboard back to what held it
 before, the menu's button or, for a context menu, whatever had it. A context menu asked for from the keyboard —
-the context-menu key or Shift+F10, `is_context_menu_key` — opens under the focused control (`focused_rect`) with
+the context-menu key or Shift+F10 while the keyboard is inside its target — opens under the focused control, or where a widget in the target says (a tree, under its cursor row), with
 its cursor on its first row. A
 `select` is a `combobox` whose list is a `listbox` of `option`s, the select-only combobox of WAI-ARIA: the
 keyboard stays on the combobox, and each option is `selected` while it is the bound choice, not while the

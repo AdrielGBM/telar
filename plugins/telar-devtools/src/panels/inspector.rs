@@ -73,15 +73,17 @@ fn split(
 fn components(inspection: Inspection) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let items = memo(move || inspection.nodes.with(|nodes| tree_items(nodes)));
     let menu = TreeMenu::new(items, inspection.expanded);
-    let tree = tree_view(
-        TreeViewProps::props()
-            .items(items)
-            .selected(inspection.selected)
-            .expanded(inspection.expanded)
-            .on_context(menu.on_context())
-            .label(Reactive::of(|| strings::text(COMPONENTS)))
-            .build(),
-    )?;
+    let tree = move || {
+        tree_view(
+            TreeViewProps::props()
+                .items(items)
+                .selected(inspection.selected)
+                .expanded(inspection.expanded)
+                .on_context(menu.on_context())
+                .label(Reactive::of(|| strings::text(COMPONENTS)))
+                .build(),
+        )
+    };
     menu.around(tree)
 }
 

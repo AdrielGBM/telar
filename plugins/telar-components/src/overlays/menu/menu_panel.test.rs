@@ -7,9 +7,8 @@ use telar::{ComponentList, Container, ModifiersState, RectStyle, ThemeTokens, re
 
 use super::*;
 use crate::layout::list::list::{GroupProps, ItemProps, ListTokens, group, item};
-use crate::overlays::menu::menu::{
-    ContextMenuProps, MenuProps, context_menu, is_context_menu_key, menu,
-};
+use crate::overlays::menu::context_menu::{ContextMenuProps, context_menu, is_context_menu_key};
+use crate::overlays::menu::menu::{MenuProps, menu};
 use crate::test_support::{drawn, fresh_layout_runtime};
 use crate::{SeparatorProps, separator};
 use telar::focus::Role;
@@ -118,7 +117,7 @@ fn opened_at(at: (f32, f32), lines: Vec<Line>) -> (Scoped<ComponentList>, Said) 
     let tree = scoped(|| {
         let menu = context_menu(
             ContextMenuProps::props()
-                .at(at)
+                .target(crate::test_support::asked(crate::MenuPlace::At(at)))
                 .on_close(move || closing.borrow_mut().push("cerrar".into()))
                 .panel_width(120.0)
                 .within(WINDOW)
@@ -315,8 +314,12 @@ fn every_way_out_says_so_once() {
     route(&mut tree, &press(380.0, 280.0));
     route(&mut tree, &release(380.0, 280.0));
     assert_eq!(*said.borrow(), vec!["cerrar"], "el clic fuera no lo cerró");
+    route(&mut tree, &press(380.0, 280.0));
+    route(&mut tree, &release(380.0, 280.0));
+    assert_eq!(*said.borrow(), vec!["cerrar"], "una vez");
+    drop(tree);
 
-    said.borrow_mut().clear();
+    let (mut tree, said) = opened();
     route(&mut tree, &named(NamedKey::Escape));
     assert_eq!(*said.borrow(), vec!["cerrar"], "escape no lo cerró");
 }
@@ -455,13 +458,13 @@ fn ticked_rows_say_what_they_are_and_whether_they_are_on() {
     let rows = Children::new(|| {
         let mut items = Vec::new();
         items.push(item(
-            ItemProps::props().label("Reglas").checked(true).build(),
+            ItemProps::props().label("Reglas").selected(telar::signal(true)).build(),
         )?);
         for (name, on) in [("Claro", false), ("Oscuro", true)] {
             items.push(item(
                 ItemProps::props()
                     .label(name)
-                    .checked(on)
+                    .selected(telar::signal(on))
                     .radio(true)
                     .build(),
             )?);
@@ -469,7 +472,7 @@ fn ticked_rows_say_what_they_are_and_whether_they_are_on() {
         Ok(items)
     });
     let menu = context_menu(
-        ContextMenuProps::props()
+        ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
             .within(WINDOW)
             .children(rows)
             .build(),
@@ -503,11 +506,11 @@ fn the_labels_line_up_when_one_row_carries_a_tick() {
     let rows = Children::new(|| {
         Ok(vec![
             submenu(SubmenuProps::props().label("Modo").build())?,
-            item(ItemProps::props().label("Reglas").checked(true).build())?,
+            item(ItemProps::props().label("Reglas").selected(telar::signal(true)).build())?,
         ])
     });
     let menu = context_menu(
-        ContextMenuProps::props()
+        ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
             .within(WINDOW)
             .children(rows)
             .build(),
@@ -557,7 +560,7 @@ fn a_submenu_reports_its_own_picks() {
         Ok(items)
     });
     let menu = context_menu(
-        ContextMenuProps::props()
+        ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
             .within(WINDOW)
             .on_select(move |at| outer.borrow_mut().push(at))
             .children(rows)
@@ -607,7 +610,7 @@ fn hosted(open: RwSignal<bool>, lines: Vec<Line>) -> (ComponentList, FocusId) {
             }
             context_menu(
                 ContextMenuProps::props()
-                    .at((40.0, 60.0))
+                    .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 60.0))))
                     .on_close(move || open.set(false))
                     .panel_width(120.0)
                     .within(WINDOW)
@@ -701,7 +704,7 @@ fn a_menu_asked_for_from_the_keyboard_opens_under_the_focused_control() {
     let control = Rect::new(40.0, 50.0, 100.0, 30.0);
     let menu = context_menu(
         ContextMenuProps::props()
-            .around(control)
+            .target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(control)))
             .within(WINDOW)
             .children(written(rows(3), &said))
             .build(),
@@ -742,10 +745,10 @@ fn a_menu_shows_the_keyboard_s_ring_only_when_the_keyboard_opened_it() {
         let said: Said = Rc::default();
         let props = ContextMenuProps::props().within(WINDOW);
         let props = match keyboard {
-            true => props.around(Rect::new(40.0, 50.0, 100.0, 30.0)),
+            true => props.target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(Rect::new(40.0, 50.0, 100.0, 30.0)))),
             false => {
                 focus::blur_from_pointer(40.0, 60.0);
-                props.at((40.0, 60.0))
+                props.target(crate::test_support::asked(crate::MenuPlace::At((40.0, 60.0))))
             }
         };
         let menu = context_menu(props.children(written(rows(3), &said)).build()).unwrap();
@@ -770,7 +773,7 @@ fn an_arrow_key_in_a_menu_opened_by_a_press_shows_the_ring() {
     let said: Said = Rc::default();
     let menu = context_menu(
         ContextMenuProps::props()
-            .at((40.0, 60.0))
+            .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 60.0))))
             .within(WINDOW)
             .children(written(rows(3), &said))
             .build(),
@@ -850,7 +853,7 @@ fn both_openers_open_the_same_panel() {
     let mut tree = scoped(|| {
         let opened = context_menu(
             ContextMenuProps::props()
-                .at((40.0, 30.0))
+                .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 30.0))))
                 .within(window)
                 .children(written(lines(), &said))
                 .build(),
@@ -868,13 +871,14 @@ fn both_openers_open_the_same_panel() {
     let mut tree = scoped(|| {
         let dropped = menu(
             MenuProps::props()
-                .label("Abrir")
+                .trigger(crate::test_support::menu_trigger("Abrir"))
                 .children(written(lines(), &said))
                 .build(),
         )
         .unwrap();
-        lay_out(dropped.layout_node(), window.width, window.height);
-        ComponentList::new(dropped)
+        let placed = Container::new(telar::LayoutStyle::row(), vec![dropped]).unwrap();
+        lay_out(placed.layout_node(), window.width, window.height);
+        ComponentList::new(placed)
     });
     settle(&tree);
     focus::focus_next();
@@ -1051,7 +1055,7 @@ fn a_menu_s_tokens_win_over_the_theme_s_and_its_style_amends_the_panel() {
     fresh_layout_runtime();
     let said: Said = Rc::default();
     let menu = context_menu(
-        ContextMenuProps::props()
+        ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
             .within(WINDOW)
             .tokens(MenuTokens {
                 background: Some(blue),
@@ -1089,7 +1093,7 @@ fn a_panel_widens_to_its_widest_row() {
     let said: Said = Rc::default();
     let tree = scoped(|| {
         let menu = context_menu(
-            ContextMenuProps::props()
+            ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
                 .within(WINDOW)
                 .children(written(
                     vec![Line::Hinted(
@@ -1158,20 +1162,20 @@ fn switching_at(size: ControlSize, ticked: bool) -> (Scoped<ComponentList>, RwSi
                 ItemProps::props()
                     .label("Reducir")
                     .size(size)
-                    .switch(Reactive::of(move || on.get()))
-                    .on_press(move || on.update(|on| *on = !*on))
+                    .selected(on)
+                    .switch(true)
                     .build(),
             )?);
             if ticked {
                 items.push(item(
-                    ItemProps::props().label("Reglas").checked(true).build(),
+                    ItemProps::props().label("Reglas").selected(telar::signal(true)).build(),
                 )?);
             }
             Ok(items)
         });
         let menu = context_menu(
             ContextMenuProps::props()
-                .at((40.0, 30.0))
+                .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 30.0))))
                 .on_close(move || closing.borrow_mut().push("cerrar".into()))
                 .panel_width(160.0)
                 .within(WINDOW)
@@ -1344,7 +1348,7 @@ fn a_context_menu_s_panel_and_a_submenu_s_row_stand_at_their_sizes() {
             });
             let menu = context_menu(
                 ContextMenuProps::props()
-                    .at((40.0, 30.0))
+                    .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 30.0))))
                     .size(size)
                     .within(WINDOW)
                     .children(rows)
@@ -1373,5 +1377,75 @@ fn a_switch_row_puts_its_switch_at_the_logical_end_in_a_right_to_left_region() {
         text_rect(&tree, "Reducir").x >= track.x + track.width,
         "the label is on the switch's right"
     );
+    telar::set_direction(telar::Direction::Ltr);
+}
+
+/// The theme and the rulers after committing the row `steps` down a panel of a ticked row bound to the rulers and two choices bound to the theme, starting from the rulers on and the first choice chosen.
+fn committed(steps: usize) -> (usize, bool) {
+    fresh_layout_runtime();
+    focus::clear();
+    let (theme, rulers) = (signal(0usize), signal(true));
+    let rows = Children::new(move || {
+        Ok(vec![
+            item(ItemProps::props().label("Reglas").selected(rulers).build())?,
+            item(
+                ItemProps::props()
+                    .label("Claro")
+                    .selected(theme.is(0))
+                    .radio(true)
+                    .build(),
+            )?,
+            item(
+                ItemProps::props()
+                    .label("Oscuro")
+                    .selected(theme.is(1))
+                    .radio(true)
+                    .build(),
+            )?,
+        ])
+    });
+    let menu = context_menu(
+        ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
+            .within(WINDOW)
+            .children(rows)
+            .build(),
+    )
+    .unwrap();
+    lay_out(menu.layout_node(), WINDOW.width, WINDOW.height);
+    let mut tree = ComponentList::new(menu);
+    settle(&tree);
+    for _ in 0..steps {
+        route(&mut tree, &named(NamedKey::ArrowDown));
+    }
+    route(&mut tree, &named(NamedKey::Enter));
+    settle(&tree);
+    (theme.get(), rulers.get())
+}
+
+/// A ticked row flips the state it is bound to, and a row of a set of choices chooses its value, staying chosen when committed again.
+#[test]
+fn a_committed_row_writes_the_state_it_is_bound_to() {
+    assert_eq!(committed(1), (0, false), "the ticked row flips the rulers");
+    assert_eq!(committed(3), (1, true), "the second choice is chosen");
+    assert_eq!(committed(2), (0, true), "the first choice stays chosen");
+}
+
+/// In a right-to-left region the leftward arrow opens a submenu and the rightward one closes it, as each points the way a line reads on or back.
+#[test]
+fn right_to_left_the_arrows_open_and_close_a_submenu_the_other_way() {
+    telar::set_direction(telar::Direction::Rtl);
+    let (mut tree, said) = opened();
+    route(&mut tree, &named(NamedKey::End));
+    route(&mut tree, &named(NamedKey::ArrowRight));
+    settle(&tree);
+    assert!(!shows(&tree, "hondo"), "the rightward arrow points back");
+    route(&mut tree, &named(NamedKey::ArrowLeft));
+    settle(&tree);
+    assert!(shows(&tree, "hondo"), "the leftward arrow opens it");
+    route(&mut tree, &named(NamedKey::ArrowRight));
+    settle(&tree);
+    assert!(!shows(&tree, "hondo"), "and the rightward one closes it");
+    assert!(shows(&tree, "copiar"), "leaving the menu open");
+    assert!(said.borrow().is_empty());
     telar::set_direction(telar::Direction::Ltr);
 }

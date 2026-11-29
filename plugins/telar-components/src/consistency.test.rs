@@ -155,19 +155,6 @@ fn probes() -> Vec<Probe> {
         },
         surface: Surface::First(Role::Button),
     });
-    probes.push(Probe {
-        name: "menu",
-        build: |size| {
-            crate::menu(
-                crate::MenuProps::props()
-                    .label("File")
-                    .fit(true)
-                    .size(size)
-                    .build(),
-            )
-        },
-        surface: Surface::First(Role::Button),
-    });
     probes
 }
 
@@ -491,7 +478,7 @@ fn row_probes() -> Vec<Rows> {
             build: |size| {
                 crate::menu(
                     crate::MenuProps::props()
-                        .label("Edit")
+                        .trigger(crate::test_support::menu_trigger("Edit"))
                         .size(size)
                         .children(two_items(size))
                         .build(),
@@ -505,7 +492,9 @@ fn row_probes() -> Vec<Rows> {
             build: |size| {
                 crate::context_menu(
                     crate::ContextMenuProps::props()
-                        .at((40.0, 30.0))
+                        .target(crate::test_support::asked(crate::MenuPlace::At((
+                            40.0, 30.0,
+                        ))))
                         .on_close(|| {})
                         .within(Rect::new(0.0, 0.0, 800.0, 600.0))
                         .size(size)
@@ -702,7 +691,9 @@ fn panel_probes() -> Vec<Panel> {
                 shown(|| {
                     crate::context_menu(
                         crate::ContextMenuProps::props()
-                            .at((40.0, 30.0))
+                            .target(crate::test_support::asked(crate::MenuPlace::At((
+                                40.0, 30.0,
+                            ))))
                             .on_close(|| {})
                             .within(Rect::new(0.0, 0.0, 800.0, 600.0))
                             .children(two_items(ControlSize::Regular))

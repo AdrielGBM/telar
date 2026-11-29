@@ -193,7 +193,7 @@ that names one, brings it to the top of the view as [`anchor:`](links.md#anchors
 ### `@class` and `SurfaceStyle`
 
 `@class` on a component call restyles the component's **principal surface**, the one a caller means when they
-point at it: a button's box, a menu's trigger, a tooltip's bubble. The transpiler compiles the properties the
+point at it: a button's box, a select's frame, a tooltip's bubble. The transpiler compiles the properties the
 class names (`fill`, `stroke`, `stroke_width`, `radius`) into a closure over the style the component worked out
 and passes it as the `style` prop. A component accepts it by
 

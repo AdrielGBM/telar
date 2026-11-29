@@ -1,0 +1,200 @@
+[logic]
+use std::rc::Rc;
+
+use crate::overlays::menu::menu::MenuTokens;
+use crate::overlays::menu::menu_panel::{self, Config, KeysAnswered, Level, Spec};
+use telar::{
+    Anchored, ControlSize, Handler, Key, Membership, NamedKey, NodeId, PointerButton, Rect,
+    focus, memo, pointer_position, track_layout,
+};
+
+/// How a context menu was asked for, which says where it opens and where its cursor starts: with a secondary press, at the pointer and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum MenuPlace {
+    At((f32, f32)),
+    FromKeyboard(Rect),
+}
+
+/// Where a member says a menu asked for from the keyboard opens, and what it is about, `None` to leave it to the menu.
+type KeyboardPlace = Rc<dyn Fn() -> Option<MenuPlace>>;
+
+/// The membership a [`context_menu`] gives what its `target` slot holds, which finds it with [`use_membership`](telar::use_membership): a widget that knows better than the menu where it was asked for, as a tree knows the row under the pointer or the one its cursor is on, opens it with [`ask`](Self::ask) and says where the context-menu key opens it with [`answers_keyboard`](Self::answers_keyboard). Anything else in the target opens it with a secondary press, at the pointer, or the context-menu key, under the control the keyboard is on.
+#[derive(Clone)]
+pub struct ContextMenuContext {
+    asked: RwSignal<Option<MenuPlace>>,
+    keyboard: Rc<std::cell::RefCell<Option<KeyboardPlace>>>,
+}
+
+impl Membership for ContextMenuContext {}
+
+impl ContextMenuContext {
+    /// Opens the menu as `place` says it was asked for.
+    pub fn ask(&self, place: MenuPlace) {
+        self.asked.set(Some(place));
+    }
+
+    /// Says where the menu opens when the context-menu key asks for it while the keyboard is in the target: `place` moves the widget's cursor onto what the menu is about and answers where, or `None` to leave it under the control the keyboard is on. Said by a widget being built, and withdrawn when it is cleaned up.
+    pub fn answers_keyboard(&self, place: impl Fn() -> Option<MenuPlace> + 'static) {
+        self.keyboard.replace(Some(Rc::new(place)));
+        let keyboard = Rc::clone(&self.keyboard);
+        telar::on_cleanup(move || {
+            keyboard.take();
+        });
+    }
+
+    fn keyboard_place(&self) -> Option<MenuPlace> {
+        let place = self.keyboard.borrow().clone();
+        place.and_then(|place| place())
+    }
+}
+
+/// Whether `key` asks for the context menu of whatever the keyboard is on: the context-menu key, or Shift+F10 on a keyboard without one.
+pub(crate) fn is_context_menu_key(key: &Key) -> bool {
+    match key {
+        Key::Named(NamedKey::ContextMenu) => true,
+        Key::Named(NamedKey::F10) => telar::modifiers().is_shift,
+        _ => false,
+    }
+}
+
+/// Where the control the keyboard is on is drawn, in surface coordinates: what a menu asked for from the keyboard opens under.
+pub(crate) fn focused_rect() -> Option<Rect> {
+    let node = focus::node_of(focus::current()?)?;
+    let laid = track_layout(node)?;
+    Some(telar::anchor_rect(node, &laid))
+}
+
+/// A menu of rows about what its `target` holds, opened where it was asked for: at the pointer for a secondary press on the target, or under the control the keyboard is on for the context-menu key or Shift+F10 while the keyboard is inside it, the cursor then starting on its first row. A widget in the target that knows better where it was asked for opens it through a [`ContextMenuContext`].
+///
+/// Not [`menu`](crate::menu), which drops from a button. Picking a row fires `on_select` with its index and the row's own `on_press`, and closes the menu; Escape or a press away closes it too, and the keyboard goes back to what held it before. Its rows are its children — `item`, `separator`, `group`, `submenu` — exactly as a `menu`'s are, built each time it opens, so they may read what the target says was asked about.
+pub struct Props {
+    /// Fired with the index of the row picked on the first panel, among its rows. A submenu's rows report to its own `on_select`.
+    #[props(some, default)]
+    pub on_select: Option<Handler<fn(usize)>>,
+    /// Run as the menu opens, however it was asked for, before its rows are built: for a caller that marks what it is about.
+    #[props(some, default)]
+    pub on_open: Option<Handler>,
+    /// Run when the menu closes, however it closes: for a caller that set what it was asked about to clear it.
+    #[props(some, default)]
+    pub on_close: Option<Handler>,
+    /// The least width of each panel in logical px; a panel widens to its widest row. `None` (the default) is [`MenuTokens::width`].
+    #[props(some, default)]
+    pub panel_width: Option<f32>,
+    /// How large its panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The rows are sized where they are written.
+    #[props(default)]
+    pub size: ControlSize,
+    /// The box the panel is kept inside, as well as inside the window: a pane, for a menu that belongs to one. `None` (the default) is the window alone.
+    #[props(some, default)]
+    pub within: Option<Rect>,
+    /// This menu's own tokens, over the theme's: each field it names wins, and each it leaves `None` is the theme's.
+    #[props(default)]
+    pub tokens: MenuTokens,
+    /// Amends the paint of every panel — this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`MenuTokens`] is the right instrument instead.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
+    /// What the menu is about: the area a secondary press or the context-menu key asks for it on.
+    pub target: Children,
+    /// The rows, as a [`menu`](crate::menu)'s are.
+    #[props(default)]
+    pub children: Children,
+}
+
+let asked: RwSignal<Option<MenuPlace>> = signal(None);
+let context = ContextMenuContext {
+    asked,
+    keyboard: Rc::default(),
+};
+let area: RwSignal<Option<NodeId>> = signal(None);
+let size = props.size;
+let tokens = props.tokens;
+let close = {
+    let on_close = props.on_close.clone();
+    Handler::from(move || {
+        asked.set(None);
+        if let Some(on_close) = &on_close {
+            on_close.run();
+        }
+    })
+};
+let asks_at_pointer = move |button: PointerButton| {
+    if button == PointerButton::Secondary {
+        asked.set(Some(MenuPlace::At(pointer_position().unwrap_or_default())));
+    }
+};
+let asks_from_keyboard = {
+    let context = context.clone();
+    move |key: &Key| {
+        let inside = area.peek().is_some_and(focus::holds_within);
+        let wanted = inside && is_context_menu_key(key) && asked.peek().is_none();
+        if wanted {
+            let place = context
+                .keyboard_place()
+                .or_else(|| focused_rect().map(MenuPlace::FromKeyboard));
+            if let Some(place) = place {
+                asked.set(Some(place));
+            }
+        }
+        wanted
+    }
+};
+let panel = {
+    let (rows, on_select, on_open, style, close) = (
+        props.children.clone(),
+        props.on_select.clone(),
+        props.on_open.clone(),
+        props.style.clone(),
+        close.clone(),
+    );
+    let (width, within) = (props.panel_width, props.within);
+    Children::one(move || {
+        let Some(place) = asked.peek() else {
+            return Ok(telar::box_item(telar::Container::column(Vec::new())?));
+        };
+        if let Some(on_open) = &on_open {
+            on_open.run();
+        }
+        let config = Rc::new(Config {
+            tokens,
+            width,
+            within: within.unwrap_or(Rect::new(0.0, 0.0, f32::MAX, f32::MAX)),
+            style: style.clone(),
+            color: None,
+            close: close.clone(),
+        });
+        let offset = memo(move || tokens.or(MenuTokens::current()).offset(size));
+        let anchored: menu_panel::Placed = Rc::new(move || {
+            let placed = match place {
+                MenuPlace::At(point) => Anchored::at(point),
+                MenuPlace::FromKeyboard(control) => Anchored::below(control).gap(offset.get()),
+            };
+            match within {
+                Some(area) => placed.within(area),
+                None => placed,
+            }
+        });
+        let (rows, on_select) = (rows.clone(), on_select.clone());
+        let build = move || {
+            menu_panel::panel(
+                Spec {
+                    rows,
+                    size,
+                    on_select,
+                    anchored,
+                    width: config.panel_width(size),
+                    level: Level::Root,
+                    seed: matches!(place, MenuPlace::FromKeyboard(_)),
+                },
+                config,
+            )
+        };
+        menu_panel::content(build, KeysAnswered::ByOverlay)
+    })
+};
+
+[view]
+col
+    col node_id:area grow:1 min_width:0 min_height:0 on_alt_press:asks_at_pointer on_key:(move |key: &Key| asks_from_keyboard(key))
+        children props.target member_of:context
+    if $asked.is_some()
+        overlay on_dismiss:close owned_by:area
+            children panel

@@ -1,0 +1,102 @@
+[logic]
+use telar::preview::by_role;
+use telar::{Key, NamedKey, Role};
+
+const THEMES: [&str; 3] = ["System", "Light", "Dark"];
+
+[previews "Overlays/Menu" layout:centered]
+A menu of rows dropped under the button in its `trigger` slot: a press, Enter, Space or the downward arrow opens it, picking a row runs it and closes the menu, and the keyboard goes back to the button.
+
+[preview "Default" matrix:themes]
+menu on_select:(|_| {}) size:regular
+    button slot:"trigger" label:"File" variant:ghost
+    item label:"New file" shortcut:"Mod+N"
+    item label:"Open…" shortcut:"Mod+O"
+    separator
+    item label:"Close" disabled
+
+[play]
+let file = by_role(Role::Button).named("File");
+canvas.expect_expanded(file.clone(), false)?;
+canvas.click(file.clone())?;
+canvas.expect_expanded(file.clone(), true)?;
+canvas.expect(by_role(Role::MenuItem).containing("New file"))?;
+canvas.click(by_role(Role::MenuItem).containing("Open"))?;
+canvas.expect_absent(by_role(Role::MenuItem))?;
+canvas.expect_expanded(file.clone(), false)?;
+canvas.expect_action("on_select", 1)?;
+canvas.click(file)?;
+canvas.expect(by_role(Role::MenuItem).containing("New file"))?;
+
+[preview "Drawn as an icon" matrix:themes]
+menu
+    button slot:"trigger" label:"More actions" icon:"lucide:menu" variant:ghost
+    item label:"Duplicate" shortcut:"Mod+D"
+    item label:"Group selection" shortcut:"Mod+G"
+
+[play]
+let more = by_role(Role::Button).named("More actions");
+canvas.click(more.clone())?;
+canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(by_role(Role::MenuItem))?;
+canvas.expect_focused(more)?;
+canvas.expect_accessible()?;
+
+[preview "Submenus" args(chosen:0usize rulers:true) layout:padded tags:[stateful] matrix:themes]
+menu
+    button slot:"trigger" label:"View" variant:outline
+    submenu label:"Theme" hint:(THEMES[$chosen].to_string())
+        for at in 0..THEMES.len()
+            item label:(THEMES[at]) selected:(chosen.is(at)) radio
+    submenu label:"Zoom"
+        item label:"Zoom in" shortcut:"Mod+="
+        item label:"Zoom out" shortcut:"Mod+-"
+    separator
+    item label:"Rulers" selected:rulers
+
+[play]
+let view = by_role(Role::Button).named("View");
+let theme = by_role(Role::MenuItem).containing("Theme");
+canvas.tab()?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_expanded(theme.clone(), false)?;
+canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.expect_expanded(theme.clone(), true)?;
+canvas.expect_toggled(by_role(Role::MenuItemRadio).containing("System"), true)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_absent(by_role(Role::MenuItemRadio))?;
+canvas.expect_focused(view.clone())?;
+canvas.click(view.clone())?;
+canvas.hover(theme.clone())?;
+canvas.expect_expanded(theme.clone(), true)?;
+canvas.expect_toggled(by_role(Role::MenuItemRadio).containing("Dark"), true)?;
+canvas.click(by_role(Role::MenuItemRadio).containing("Light"))?;
+canvas.expect_absent(by_role(Role::MenuItemRadio))?;
+canvas.click(view)?;
+canvas.hover(theme)?;
+canvas.expect_toggled(by_role(Role::MenuItemRadio).containing("Light"), true)?;
+
+[preview "Switches" args(chosen:0usize motion:false contrast:true) layout:padded tags:[stateful] matrix:themes]
+menu
+    button slot:"trigger" label:"Settings"
+    submenu label:"Theme" hint:(THEMES[$chosen].to_string())
+        for at in 0..THEMES.len()
+            item label:(THEMES[at]) selected:(chosen.is(at)) radio
+    separator
+    item label:"Reduce motion" selected:motion switch
+    item label:"High contrast" selected:contrast switch
+
+[play]
+let settings = by_role(Role::Button).named("Settings");
+let motion = by_role(Role::MenuItemCheckBox).containing("Reduce motion");
+canvas.click(settings)?;
+canvas.expect_toggled(motion.clone(), false)?;
+canvas.click(motion.clone())?;
+canvas.expect_toggled(motion.clone(), true)?;
+canvas.expect(by_role(Role::MenuItemCheckBox).containing("High contrast"))?;
+canvas.hover(motion.clone())?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_toggled(motion, false)?;

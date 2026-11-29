@@ -13,7 +13,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                     .on_press(|| {})
                     .label(p.arg("label", "Rename"))
                     .disabled(p.arg("disabled", false))
-                    .checked(p.arg("checked", false))
+                    .selected(p.signal("selected", false))
                     .shortcut(p.arg("shortcut", "F2"))
                     .size(p.arg("size", ControlSize::Regular))
                     .build(),

@@ -670,6 +670,25 @@ fn a_wide_header_keeps_only_the_size_zoom_and_mode_behind_its_menu() {
     }
 }
 
+/// The ⋯ menu opened with a press, and its submenu opened under the pointer, take the keyboard without showing a ring: a ring says where the keyboard is to someone using it.
+#[test]
+fn the_tools_menu_opened_with_the_pointer_shows_no_ring() {
+    let mut wide = Workshop::open(sized_probe());
+    wide.click(Role::Button, "More canvas tools");
+    let opened = telar::focus::current().expect("the open menu holds the keyboard");
+    assert!(!telar::focus::is_focus_visible(opened), "opened by a press");
+    let nodes = wide.runtime.access_snapshot(&wide.tree.commands());
+    let (x, y) = center(crate::test_support::setting_row(&nodes, "Viewport").rect);
+    route(&mut wide.tree, &telar::testing::moved(x, y));
+    settle(&wide.tree);
+    let walked = telar::focus::current().expect("the submenu holds the keyboard");
+    assert_ne!(walked, opened, "the pointer opened the submenu");
+    assert!(
+        !telar::focus::is_focus_visible(walked),
+        "opened by the pointer"
+    );
+}
+
 fn menu_rows(workshop: &Workshop) -> Vec<String> {
     workshop
         .runtime

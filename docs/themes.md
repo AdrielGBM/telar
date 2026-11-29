@@ -82,7 +82,7 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 
 | Role | For | Default |
 | --- | --- | --- |
-| `radius_control` | buttons, fields, select and menu triggers, tabs, number inputs | `radius` |
+| `radius_control` | buttons, fields, select triggers, tabs, number inputs | `radius` |
 | `radius_surface` | popups and menus, tooltips, toasts, context menus, code blocks | `radius × 1.5` |
 | `radius_dialog` | modals, the command palette, drawers | `radius × 3` |
 | `radius_item` | rows, options and items inside a surface; key caps and tags | `radius_sm` |
@@ -263,7 +263,6 @@ box radius:$tokens.radius() { … }
 | `LinkTokens` | `radius` (the wash under the pointer) → `radius_item` |
 | `ListTokens` | the rows of a `select`, a menu, the command palette and a `virtual_list`: `row_height` → `row_height`; `radius` → `radius_item`; `pad_x` → `gap_md` |
 | `MenuTokens` | a `menu`'s and a `context_menu`'s panels alike: `background` → `surface`; `border` → `border`; `label` → the inherited ink; `faint` → `muted`; `highlight` → `highlight_low`; `radius` → `radius_surface`; `row_height` → `ListTokens::row_height`; `padding` → `panel_pad`; `width` (the least; a panel widens to its widest row) → `measure(13)`; `offset` → `popup_offset` |
-| `MenuTriggerTokens` | the button a `menu` drops from: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(13)` |
 | `ModalTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `min_width` → `measure(24)`; `max_width` → `measure(32)` |
 | `NumberInputTokens` | `width` (where what holds it leaves the room) → `measure(12)`; its frame is a `text_input`'s |
 | `PopoverTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `offset` (from its trigger) → `popup_offset` |
