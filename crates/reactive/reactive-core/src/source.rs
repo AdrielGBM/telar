@@ -146,6 +146,31 @@ impl<T: 'static> RwSignal<T> {
     }
 }
 
+impl<T: PartialEq + Clone + 'static> Binding<T> {
+    /// Whether `value` is the value bound, as a state that can be written: reading it says whether it is, writing `true` makes it the value bound, and writing `false` leaves the value as it is, since one of a set of choices is turned off only by another being chosen. One per value binds a set of single-choice rows or toggles to one value, `settings.bind(…).is(Zoom::Fit)`.
+    pub fn is(self, value: T) -> Binding<bool> {
+        let Self { read, peek, write } = self;
+        let (read_as, peek_as) = (value.clone(), value.clone());
+        let peeked = Rc::clone(&peek);
+        Binding {
+            read: Rc::new(move || read() == read_as),
+            peek: Rc::new(move || peeked() == peek_as),
+            write: Rc::new(move |on| {
+                if on && peek() != value {
+                    write(value.clone());
+                }
+            }),
+        }
+    }
+}
+
+impl<T: PartialEq + Clone + 'static> RwSignal<T> {
+    /// Whether `value` is the value held, as [`Binding::is`] says of a binding: one per value binds a set of single-choice rows or toggles to one signal, `theme.is(Theme::Dark)`.
+    pub fn is(self, value: T) -> Binding<bool> {
+        Binding::from(self).is(value)
+    }
+}
+
 impl<T: PartialEq + Clone + 'static> RwSignal<Vec<T>> {
     /// Whether `value` is among the values held, as a state that can be written: reading it says whether it is, writing `true` adds it at the end while it is not, and writing `false` takes it out. One per value binds a set of checkboxes or switches to one list, `layers.holds("logo")`.
     pub fn holds(self, value: T) -> Binding<bool> {

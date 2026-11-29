@@ -136,3 +136,21 @@ fn a_list_holds_a_value_while_its_binding_is_on() {
     assert_eq!(layers.get(), vec!["logo"]);
     assert!(!frame.get());
 }
+
+#[test]
+fn a_value_is_one_of_its_choices_until_another_is_chosen() {
+    reset_runtime();
+    let theme = signal("system");
+    let (system, dark) = (theme.is("system"), theme.is("dark"));
+    assert!(system.get());
+    assert!(!dark.get());
+    dark.set(true);
+    assert_eq!(theme.get(), "dark");
+    assert!(!system.get(), "choosing one turns the other off");
+    dark.set(false);
+    assert_eq!(
+        theme.get(),
+        "dark",
+        "turning the chosen one off leaves it chosen"
+    );
+}
