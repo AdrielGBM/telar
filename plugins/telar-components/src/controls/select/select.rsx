@@ -129,6 +129,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// What qualifies the caption, drawn after it on its line: a `tag` saying the field is recommended, or in beta. Not part of the name a reader calls it by: heard after what describes it.
     #[props(default)]
     pub label_note: telar::Children,
+    /// Leaves the caption undrawn while it stays the name a reader hears, for a select whose meaning the place around it already shows. A component that takes a `label` and this flag means the same by it.
+    #[props(default)]
+    pub label_hidden: bool,
     /// Muted text shown in the frame while nothing is chosen, and what a reader calls the select when it has no `label`. `None` (the default) is "Select" in the language in force.
     #[props(some, into, default)]
     pub placeholder: Option<Reactive<String>>,
@@ -153,6 +156,7 @@ let size = props.size;
 let label_placement = props.label_placement;
 let label = props.label;
 let label_note = props.label_note;
+let label_hidden = props.label_hidden;
 let placeholder = props.placeholder;
 let tone = props.tone;
 let disabled = props.disabled;
@@ -316,7 +320,11 @@ let control = Rc::new(std::cell::Cell::new(Some((trigger, holder))));
 if let Some(field) = &field {
     field.prefers_width(move || SelectTokens::current_width(size));
 }
-let has_caption = shared::is_captioned(&label);
+let has_caption = !label_hidden && shared::is_captioned(&label);
+let caption = match label_hidden {
+    true => Reactive::default(),
+    false => label.clone(),
+};
 let preferred = || Reactive::of(move || SelectTokens::current_width(size));
 let caption_width = (field.is_none() && has_caption).then(preferred);
 let frame_width = (field.is_none() && !has_caption).then(preferred);
@@ -354,5 +362,5 @@ let frame = telar::Children::one(move || {
 });
 
 [view]
-captioned size:size label:label placement:label_placement note:label_note note_id:note required:caption_mark preferred_width:caption_width
+captioned size:size label:caption placement:label_placement note:label_note note_id:note required:caption_mark preferred_width:caption_width
     children frame

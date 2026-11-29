@@ -953,3 +953,29 @@ fn what_a_slot_holds_stands_as_far_from_the_side_as_from_the_top() {
         );
     }
 }
+
+/// A hidden caption is not drawn and is still the name a reader calls the input by.
+#[test]
+fn a_hidden_caption_is_heard_and_not_drawn() {
+    crate::test_support::fresh_layout_runtime();
+    let widget = crate::text_input(
+        crate::TextInputProps::props()
+            .label("Search layers")
+            .label_hidden(true)
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(widget.layout_node(), 300.0, 100.0);
+    let tree = telar::ComponentList::new(widget);
+    assert!(!crate::test_support::find_text(
+        &tree.commands(),
+        "Search layers"
+    ));
+    let heard = telar::inspect::snapshot(&tree.commands());
+    assert!(
+        heard
+            .iter()
+            .any(|node| node.role == telar::Role::TextInput && node.name == "Search layers"),
+        "{heard:?}"
+    );
+}

@@ -675,3 +675,30 @@ fn a_press_away_closes_the_list_as_it_goes_down() {
     assert!(!is_open(), "shut before the release");
     route(&mut tree, &release(390.0, 290.0));
 }
+
+/// A hidden caption is not drawn and is still the name a reader calls the select by.
+#[test]
+fn a_hidden_caption_is_heard_and_not_drawn() {
+    fresh_layout_runtime();
+    let widget = select(
+        SelectProps::props()
+            .options(vec![SelectOption::new(0, "Fill")])
+            .label("Blend mode")
+            .label_hidden(true)
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(widget.layout_node(), 300.0, 100.0);
+    let tree = ComponentList::new(widget);
+    assert!(!crate::test_support::find_text(
+        &tree.commands(),
+        "Blend mode"
+    ));
+    let heard = telar::inspect::snapshot(&tree.commands());
+    assert!(
+        heard
+            .iter()
+            .any(|node| node.role == telar::Role::ComboBox && node.name == "Blend mode"),
+        "{heard:?}"
+    );
+}
