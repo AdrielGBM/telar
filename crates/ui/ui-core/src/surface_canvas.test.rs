@@ -111,6 +111,47 @@ fn dispatch_maps_the_pointer_back_through_the_placement() {
     );
 }
 
+/// A press handler inside a placed surface reads where the pointer is in the surface's own coordinates, as its boxes are laid out, and the space outside reads its own again after: what a menu opened by a secondary press in a zoomed canvas is placed at.
+#[test]
+fn the_pointer_reads_in_the_surface_s_own_coordinates_while_an_event_crosses_it() {
+    reset_layout_runtime();
+    let seen = Rc::new(Cell::new(None));
+    let canvas = {
+        let seen = seen.clone();
+        SurfaceCanvas::new(Size::new(100.0, 100.0), move || {
+            let seen = seen.clone();
+            let target = StyledContainer::new(
+                LayoutStyle::new().width(20.0).height(20.0),
+                |_| RectStyle::default().with_fill(Color::BLACK),
+                vec![],
+            )?
+            .on_press(move || seen.set(crate::pointer_position()));
+            Ok(Box::new(Container::new(fill(), vec![Box::new(target)])?) as Box<dyn LayoutItem>)
+        })
+        .unwrap()
+    };
+    canvas.resize(Size::new(100.0, 100.0));
+    let _ = canvas.frame_commands();
+    canvas.set_placement(Transform {
+        a: 2.0,
+        d: 2.0,
+        e: 100.0,
+        f: 100.0,
+        ..Transform::IDENTITY
+    });
+
+    for event in [press(130.0, 130.0), release(130.0, 130.0)] {
+        crate::observe_pointer(&event);
+        canvas.dispatch(&event);
+    }
+    assert_eq!(seen.get(), Some((15.0, 15.0)), "the surface's own point");
+    assert_eq!(
+        crate::pointer_position(),
+        Some((130.0, 130.0)),
+        "the space outside reads its own"
+    );
+}
+
 #[test]
 fn content_lives_as_long_as_the_host_and_not_the_scope_it_was_built_in() {
     reset_layout_runtime();

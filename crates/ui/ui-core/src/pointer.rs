@@ -90,6 +90,20 @@ pub fn pointer_position() -> Option<(f32, f32)> {
     POSITION.with(Cell::get)
 }
 
+/// Runs `dispatch` with the pointer where `event`, in a surface's own coordinates, places it, and puts back where it was in the space outside after: a surface shown offset or zoomed inside another reads [`pointer_position`] in its own coordinates while an event crosses it, as its boxes are laid out in them.
+pub(crate) fn placed_by<R>(event: &Event, dispatch: impl FnOnce() -> R) -> R {
+    let (Event::PointerMoved { x, y, .. }
+    | Event::PointerPressed { x, y, .. }
+    | Event::PointerReleased { x, y, .. }) = event
+    else {
+        return dispatch();
+    };
+    let outside = POSITION.with(|p| p.replace(Some((*x as f32, *y as f32))));
+    let answer = dispatch();
+    POSITION.with(|p| p.set(outside));
+    answer
+}
+
 /// Drops the button state; parallels the other per-tree resets on teardown and hot reload.
 pub fn reset_pointer() {
     BUTTONS.with(|b| b.set(PointerButtons::default()));

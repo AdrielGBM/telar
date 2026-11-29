@@ -313,13 +313,15 @@ impl SurfaceCanvas {
 
     /// [`dispatch`](Self::dispatch) for an event already in the surface's own coordinates, wherever the surface is shown: what drives a canvas from inside, as a scripted play does.
     pub fn dispatch_own(&self, event: &Event) -> EventResult {
-        if self.dispatch_overlays(event) == EventResult::Handled {
-            if matches!(event, Event::PointerMoved { .. }) {
-                crate::covered(|| self.dispatch_tree(event));
+        crate::pointer::placed_by(event, || {
+            if self.dispatch_overlays(event) == EventResult::Handled {
+                if matches!(event, Event::PointerMoved { .. }) {
+                    crate::covered(|| self.dispatch_tree(event));
+                }
+                return EventResult::Handled;
             }
-            return EventResult::Handled;
-        }
-        self.dispatch_tree(event)
+            self.dispatch_tree(event)
+        })
     }
 
     /// Offers an event already in the surface's own coordinates to its overlay layer alone: a live drag, then the dismiss stack, then the overlays by priority. In its own batch, so an overlay handler's writes flush after the walk.
