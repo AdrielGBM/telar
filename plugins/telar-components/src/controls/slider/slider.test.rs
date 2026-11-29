@@ -2,9 +2,13 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::testing::{moved, press, release};
-use telar::{Color, Component, LayoutItem, NodeId, Rect, Tone, signal};
+use telar::{
+    Axis, Children, Color, Component, ControlSize, LayoutItem, LayoutStyle, NodeId, Rect,
+    RectStyle, ShapeStyle, StyledContainer, Tone, box_item, signal,
+};
 
-use super::*;
+use crate::controls::slider::slider::*;
+use crate::shared;
 
 fn lay_out(node: NodeId) -> Rect {
     telar::testing::lay_out(node, 300.0, 100.0)
@@ -665,7 +669,10 @@ fn a_drawn_track_takes_the_place_of_the_themes_and_still_carries_the_thumb() {
             vec![],
         )?))
     });
-    let mut widget = placed(SliderProps::props().value(value).track(track).build(), 200.0);
+    let mut widget = placed(
+        SliderProps::props().value(value).track(track).build(),
+        200.0,
+    );
     let rect = lay_out(widget.layout_node());
     widget.on_event(&press(across(rect, 1.0), middle(rect)));
     assert!((value.get() - 1.0).abs() < 1e-4, "got {}", value.get());

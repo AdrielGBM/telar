@@ -80,6 +80,9 @@ mod select_test;
 mod separator_test;
 mod shared;
 #[cfg(test)]
+#[path = "controls/slider/slider.test.rs"]
+mod slider_test;
+#[cfg(test)]
 #[path = "feedback/spinner/spinner.test.rs"]
 mod spinner_test;
 mod strings;
