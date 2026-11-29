@@ -1,0 +1,44 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          rect 260,284 280x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+          element group
+            element group
+              matrix 1,0,0,1,271,295
+                path M7,3.5 C7,5.43 5.43,7 3.5,7 C1.57,7 0,5.43 0,3.5 C0,1.57 1.57,0 3.5,0 C5.43,0 7,1.57 7,3.5 Z M5.97,5.97 L10,10 stroke=1.5 stroke-color=#ebedf5ff
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,288,284
+              clip 0,0 220x32
+                text 0,8 220x16.8 "Search layers" size=14 family=sans-serif weight=400 color=#ebedf5b3 line-height=1.2 wrap=none
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element button
+                  element group
+                    matrix 1,0,0,1,520,296
+                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#96b0feff
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
