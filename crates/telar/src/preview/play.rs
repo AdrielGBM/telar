@@ -395,6 +395,19 @@ impl Play {
         self.step(format!("click {query}"), outcome)
     }
 
+    /// Moves the pointer onto the node `query` matches, presses and releases the secondary button there: what asks for a context menu.
+    pub fn secondary_click(&mut self, query: Query) -> PlayResult {
+        let outcome = self.find(&query).map(|node| {
+            let (x, y) = testing::center(node.rect);
+            self.dispatch(&testing::moved(x, y));
+            for event in testing::secondary_click(x, y) {
+                self.dispatch(&event);
+            }
+            self.settle_now();
+        });
+        self.step(format!("secondary click {query}"), outcome)
+    }
+
     /// Presses and releases the pointer on the canvas beside the node `query` matches, in the widest room left around it, as a person taps outside a panel to put it away. What lies there is not looked for: behind a modal layer a reader finds nothing.
     pub fn click_outside(&mut self, query: Query) -> PlayResult {
         let size = self.canvas().size();

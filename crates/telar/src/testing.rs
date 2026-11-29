@@ -139,6 +139,25 @@ pub fn release(x: impl Into<f64>, y: impl Into<f64>) -> Event {
     }
 }
 
+/// The secondary mouse button going down and coming up at `(x, y)`: what asks for a context menu.
+pub fn secondary_click(x: impl Into<f64>, y: impl Into<f64>) -> [Event; 2] {
+    let (x, y) = (x.into(), y.into());
+    [
+        Event::PointerPressed {
+            x,
+            y,
+            button: PointerButton::Secondary,
+            source: PointerSource::Mouse,
+        },
+        Event::PointerReleased {
+            x,
+            y,
+            button: PointerButton::Secondary,
+            source: PointerSource::Mouse,
+        },
+    ]
+}
+
 /// The mouse moving to `(x, y)`.
 pub fn moved(x: impl Into<f64>, y: impl Into<f64>) -> Event {
     Event::PointerMoved {
