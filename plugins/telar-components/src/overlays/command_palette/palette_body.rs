@@ -1,208 +1,60 @@
-//! [`command_palette`]: a dialog that finds a command by typing part of its name and runs it, with the keyboard never leaving the search field.
+//! What a [`command_palette`](crate::command_palette) holds on its card: the search field, and under it the commands that match what was typed, best first and listed under their groups.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, Chord, Clip, ClippedItem, Color, Container,
-    Declared, Handler, JustifyContent, Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
-    Memo, ModifiersState, NamedKey, NodeId, OverlayControl, Props, Reactive, ReactiveList,
-    RectStyle, RwSignal, ShapeStyle, SizeDimension, Span, StyledContainer, SurfaceAmendment,
-    SurfaceStyle, Text, TextWrap, amend_surface, box_item, children, effect,
+    Accessible, AlignItems, Clip, ClippedItem, Color, Container, ControlSize, Declared, Handler,
+    JustifyContent, Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo,
+    ModifiersState, NamedKey, NodeId, Props, Reactive, ReactiveList, RwSignal, SizeDimension, Span,
+    StyledContainer, Text, TextWrap, box_item, children, effect,
     focus::{FocusId, Role},
     memo, place_item, signal,
 };
 
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
 use crate::layout::list::list::{ListTokens, row_paint, tinted};
+use crate::overlays::command_palette::command_palette::Command;
 use crate::overlays::command_palette::fuzzy::fuzzy_match;
 use crate::shared;
 use crate::shared::rows::{BuiltRows, RowPlaces, cursor_ring};
-use crate::shared::scrim;
 use crate::strings;
 use crate::{KbdProps, kbd};
-use telar::ControlSize;
 
 /// How many rows show before the list scrolls.
-const VISIBLE_ROWS: usize = 8;
+pub(crate) const VISIBLE_ROWS: usize = 8;
 const OVERSCAN: usize = 4;
 /// What a match against a keyword or the group's name gives up to one against the command's own name.
 const INDIRECT_PENALTY: i32 = 6;
-/// How many ems wide the dialog is when its tokens name no width: room for a long command's name, its group's heading and its shortcut on one line.
-const WIDTH_EMS: f32 = 40.0;
-/// How far down the window the dialog stands when its tokens say nothing, in the theme's widest spacing step: high enough that the list has the room below it to grow into.
-const INSET_IN_GAPS: f32 = 6.0;
 
-/// The command palette's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
-///
-/// Every field left `None` follows the role named beside it, read when the palette opens. Its rows follow [`ListTokens`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
-pub struct CommandPaletteTokens {
-    /// Width of the dialog at the regular size, scaled with the palette's own. `None` is 40 ems of the document's text. A palette's own `panel_width` prop wins over it.
-    pub width: Option<f32>,
-    /// Corner of the dialog. `None` is the theme's `radius_dialog`.
-    #[token(or = shared::radius_dialog)]
-    pub radius: Option<f32>,
-    /// How far below the top of the window the dialog stands, at the regular size and scaled with the palette's own. `None` is six of [`metrics::gap_xl`](crate::metrics::gap_xl).
-    #[token(or = |size| shared::gap_xl(size) * INSET_IN_GAPS, scaled)]
-    pub inset_top: Option<f32>,
-}
-
-impl CommandPaletteTokens {
-    /// The width of a palette of `size` whose call names none.
-    pub fn width(&self, size: ControlSize) -> f32 {
-        shared::width_or_measure(size, self.width, WIDTH_EMS)
-    }
-}
-
-fn card_pad(size: ControlSize) -> f32 {
-    shared::gap_md(size)
-}
-
-/// One thing the palette can run: what it is called, the group it is listed under, the other words it answers to and the shortcut that runs it without the palette.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct Command {
-    /// Unique among the palette's commands: what [`CommandPaletteProps::on_run`] tells them apart by.
-    pub id: Arc<str>,
-    pub label: Arc<str>,
-    pub group: Option<Arc<str>>,
-    /// Words the command is found by that its name does not say: `"theme"` for "Toggle dark mode".
-    pub keywords: Arc<[Arc<str>]>,
-    /// The chord shown beside it and told to a reader as the key that runs it.
-    pub shortcut: Option<Chord>,
-    /// Listed, but passed over by the keyboard and never run.
-    pub disabled: bool,
-}
-
-impl Command {
-    pub fn new(id: impl Into<Arc<str>>, label: impl Into<Arc<str>>) -> Self {
-        Self {
-            id: id.into(),
-            label: label.into(),
-            group: None,
-            keywords: Arc::new([]),
-            shortcut: None,
-            disabled: false,
-        }
-    }
-
-    pub fn in_group(mut self, group: impl Into<Arc<str>>) -> Self {
-        self.group = Some(group.into());
-        self
-    }
-
-    pub fn with_keywords<K: Into<Arc<str>>>(
-        mut self,
-        keywords: impl IntoIterator<Item = K>,
-    ) -> Self {
-        self.keywords = keywords.into_iter().map(Into::into).collect();
-        self
-    }
-
-    pub fn with_shortcut(mut self, chord: Chord) -> Self {
-        self.shortcut = Some(chord);
-        self
-    }
-
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-}
-
-/// A dialog over the page with a search field and, under it, the commands that match what was typed, best first and listed under their groups.
-///
-/// The keyboard stays in the field: the arrows walk the list, Enter runs the command the cursor is on, Escape closes. A reader hears the row the cursor is on as it moves, because the field points at it.
+/// What [`palette_body`] is built from.
 #[derive(Props)]
-#[props(layer)]
-pub struct CommandPaletteProps {
-    /// What opens and closes the palette: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds.
+pub(crate) struct PaletteBodyProps {
+    /// What it can run, ranked against `query`.
     #[props(into)]
-    pub control: OverlayControl,
-    #[props(into, default)]
     pub commands: Reactive<Vec<Command>>,
-    /// Bound search text. `None` (the default) is uncontrolled. It is cleared each time the palette closes, so it opens on the whole list unless something sets it first.
-    #[props(some, into, default)]
-    pub query: Option<RwSignal<String>>,
+    /// The search text, cleared as the body is taken out, so the next opening starts on the whole list.
+    pub query: RwSignal<String>,
     /// The field's hint. `None` (the default) uses the localized `telar_components.search_commands` message.
     #[props(some, into, default)]
     pub placeholder: Option<Reactive<String>>,
-    /// What a reader calls the dialog. `None` (the default) uses the localized `telar_components.command_palette` message.
-    #[props(some, into, default)]
-    pub label: Option<Reactive<String>>,
     /// What shows when nothing matches. `None` (the default) uses the localized `telar_components.no_results` message.
     #[props(some, into, default)]
     pub empty_label: Option<Reactive<String>>,
-    /// Fired with the command a press or Enter ran, after the palette has closed.
+    /// Closes the palette: what Escape runs, and what running a command runs before `on_run`.
+    #[props(default = Handler::from(|| {}))]
+    pub on_close: Handler,
+    /// Fired with the command a press or Enter ran, after `on_close`.
     #[props(some, default)]
     pub on_run: Option<Handler<fn(Command)>>,
-    /// Runs whenever the palette closes, whether a command ran or not.
-    #[props(some, default)]
-    pub on_close: Option<Handler>,
-    /// The dialog's width in logical px. `None` (the default) is [`CommandPaletteTokens::width`].
-    #[props(some, default)]
-    pub panel_width: Option<f32>,
-    /// How large the dialog is drawn: its search field, rows, headings, key caps, padding and, unless it names one, its width, as [`ControlSize`] works them out.
+    /// How large the field, the rows, the headings and the key caps are drawn.
     #[props(default)]
     pub size: ControlSize,
-    /// The color the matched characters are drawn in and the cursor's wash is tinted with. `None` (the default) draws the matches in the theme accent and leaves the theme's wash as it is.
+    /// The color the matched characters are drawn in and the cursor's wash is tinted with. `None` (the default) is the theme accent and the theme's wash.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
-    /// Amends the paint of the dialog — this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`CommandPaletteTokens`] is the right instrument instead.
-    #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
-}
-
-/// A dialog that finds a command by typing part of its name, and runs it.
-pub fn command_palette(props: CommandPaletteProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let CommandPaletteProps {
-        control,
-        commands,
-        query,
-        placeholder,
-        label,
-        empty_label,
-        on_run,
-        on_close,
-        panel_width,
-        size,
-        color,
-        style,
-    } = props;
-    let open = control.state();
-    let query = query.unwrap_or_else(|| signal(String::new()));
-    let parts = Parts {
-        commands,
-        query,
-        placeholder,
-        label,
-        empty_label,
-        on_run,
-        panel_width,
-        size,
-        color,
-        style,
-    };
-    scrim::scrim_overlay(open, on_close, move |dismiss| {
-        build_open_palette(parts.clone(), dismiss)
-    })
-}
-
-#[derive(Clone)]
-struct Parts {
-    commands: Reactive<Vec<Command>>,
-    query: RwSignal<String>,
-    placeholder: Option<Reactive<String>>,
-    label: Option<Reactive<String>>,
-    empty_label: Option<Reactive<String>>,
-    on_run: Option<Handler<fn(Command)>>,
-    /// `None` for the tokens' width.
-    panel_width: Option<f32>,
-    size: ControlSize,
-    color: Option<Reactive<Color>>,
-    style: SurfaceStyle,
 }
 
 /// One line of the list: a group's heading, or a command with the ranges of its name the query matched.
@@ -324,13 +176,15 @@ struct Palette {
     results: Memo<Results>,
     /// The command the keyboard is on, by id. `None`, or an id no longer listed, means the first one it can stop on.
     cursor: RwSignal<Option<Arc<str>>>,
-    /// Every row, a heading's too, at one height while the palette is open: nothing in a row runs onto a second line, so there is nothing to measure.
-    places: RowPlaces,
+    /// Where the rows of the list stand while it is built: every row, a heading's too, at one height, since nothing in a row runs onto a second line.
+    places: RefCell<Option<RowPlaces>>,
+    /// The list while it is built, which the field names as the one it controls.
+    list: RwSignal<Option<FocusId>>,
     built: BuiltRows<Arc<str>>,
     run: Handler<fn(Command)>,
     color: Option<Reactive<Color>>,
-    /// The palette's card: while the keyboard shows focus anywhere in it, the cursor's row wears the keyboard's ring.
-    card: Cell<Option<NodeId>>,
+    /// The body, field and list: while the keyboard shows focus anywhere in it, the cursor's row wears the keyboard's ring.
+    within: Cell<Option<NodeId>>,
 }
 
 impl Palette {
@@ -356,7 +210,7 @@ impl Palette {
     /// The ring the row of `id` wears: the keyboard's, while the cursor rests on it and the keyboard shows focus in the palette, in the field or on the list.
     fn cursor_ring(&self, id: &str) -> Option<telar::FocusRing> {
         let shows_focus = self
-            .card
+            .within
             .get()
             .is_some_and(telar::focus::shows_focus_within);
         (shows_focus && self.is_cursor(id)).then(|| cursor_ring(&self.color))
@@ -391,7 +245,7 @@ impl Palette {
         });
         if let Some((i, id)) = found {
             self.cursor.set(Some(id));
-            self.places.reveal(i);
+            self.reveal(i);
         }
     }
 
@@ -403,7 +257,13 @@ impl Palette {
             .position(|entry| entry.reachable_id() == Some(id))
         {
             self.cursor.set(Some(id.clone()));
-            self.places.reveal(i);
+            self.reveal(i);
+        }
+    }
+
+    fn reveal(&self, index: usize) {
+        if let Some(places) = self.places.borrow().as_ref() {
+            places.reveal(index);
         }
     }
 
@@ -416,7 +276,7 @@ impl Palette {
         }
     }
 
-    fn on_key(&self, key: &Key, modifiers: ModifiersState, dismiss: &Handler) -> bool {
+    fn on_key(&self, key: &Key, modifiers: ModifiersState, close: &Handler) -> bool {
         let Key::Named(named) = key else {
             return false;
         };
@@ -425,122 +285,82 @@ impl Palette {
             NamedKey::ArrowDown if plain => self.step(1),
             NamedKey::ArrowUp if plain => self.step(-1),
             NamedKey::Enter => self.run_cursor(),
-            NamedKey::Escape => dismiss.run(),
+            NamedKey::Escape => close.run(),
             _ => return false,
         }
         true
     }
 }
 
-fn build_open_palette(
-    parts: Parts,
-    dismiss: Handler,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let Parts {
+/// The search field over the ranked list, the keyboard staying in the field: the arrows walk the list, Enter runs the command the cursor is on, Escape closes the palette. A reader hears the row the cursor is on as it moves, because the field points at it. While nothing matches there is no list, only a status saying so where the rows would start.
+pub(crate) fn palette_body(props: PaletteBodyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let PaletteBodyProps {
         commands,
         query,
         placeholder,
-        label,
         empty_label,
+        on_close,
         on_run,
-        panel_width,
         size,
         color,
-        style,
-    } = parts;
-    let tokens = CommandPaletteTokens::current();
-    let width = panel_width.unwrap_or_else(|| tokens.width(size));
-    let row_height = ListTokens::current().row_height(size);
+    } = props;
     let results = memo(move || {
         let commands = commands.get();
         let ranked = query.with(|query| rank(&commands, query));
         Results(Rc::new(ranked.into_iter().map(Rc::new).collect()))
     });
-    let cursor = signal(None::<Arc<str>>);
-
-    let mut made: Option<Rc<Palette>> = None;
     let run = {
-        let dismiss = dismiss.clone();
+        let on_close = on_close.clone();
         Handler::from(move |command: Command| {
             if command.disabled {
                 return;
             }
-            dismiss.run();
+            on_close.run();
             if let Some(on_run) = &on_run {
                 on_run.run(command);
             }
         })
     };
-    // Short of the room as well as of eight rows: the card shrinks to the window it is in, and this is what gives.
-    let scroll = LayoutScrollArea::new_with(
-        LayoutStyle::new()
-            .max_height(VISIBLE_ROWS as f32 * row_height)
-            .flex_shrink(1.0),
-        |viewport| {
-            let palette = Rc::new(Palette {
-                results,
-                cursor,
-                places: RowPlaces::fixed(viewport, size, row_height),
-                built: BuiltRows::new(),
-                run,
-                color,
-                card: Cell::new(None),
-            });
-            made = Some(palette.clone());
-            let source = {
-                let palette = palette.clone();
-                move || palette.entries().as_ref().clone()
-            };
-            let rows = palette.places.clone().list(
-                OVERSCAN,
-                source,
-                |entry: &Rc<Entry>| (**entry).clone(),
-                move |_, entry| build_entry(&palette, &entry),
-            )?;
-            Ok(box_item(rows))
-        },
-    )?;
-    let palette = made.expect("a scroll area builds its content before it returns");
-    let scroll = {
-        let keys = palette.clone();
-        let cursor = palette.clone();
-        let dismiss = dismiss.clone();
-        scroll
-            .control(Role::ListBox)
-            .focus_ring(|| None)
-            .on_focused_key(move |key: &Key| keys.on_key(key, telar::modifiers(), &dismiss))
-            .active_descendant(move || cursor.cursor_row())
-            .a11y_label(|| strings::text(strings::COMMANDS))
-    };
-    let list = scroll.focus_id();
+    let palette = Rc::new(Palette {
+        results,
+        cursor: signal(None),
+        places: RefCell::new(None),
+        list: signal(None),
+        built: BuiltRows::new(),
+        run,
+        color,
+        within: Cell::new(None),
+    });
 
     {
         let palette = palette.clone();
-        let first = std::cell::Cell::new(true);
+        let first = Cell::new(true);
         effect(move || {
             palette.results.with(|_| ());
             if first.replace(false) {
                 return;
             }
             palette.cursor.set(None);
-            let viewport = palette.places.viewport();
-            let (x, _) = viewport.peek_offset();
-            viewport.scroll_to(x, 0.0);
+            if let Some(places) = palette.places.borrow().as_ref() {
+                let viewport = places.viewport();
+                let (x, _) = viewport.peek_offset();
+                viewport.scroll_to(x, 0.0);
+            }
         });
     }
     telar::on_cleanup(move || query.set(String::new()));
 
     let keys = {
-        let palette = palette.clone();
-        let dismiss = dismiss.clone();
+        let (palette, on_close) = (palette.clone(), on_close.clone());
         Rc::new(move |key: &Key, modifiers: ModifiersState| {
-            palette.on_key(key, modifiers, &dismiss)
+            palette.on_key(key, modifiers, &on_close)
         })
     };
     let pointed = {
         let palette = palette.clone();
         Rc::new(move || palette.cursor_row())
     };
+    let list = palette.list;
     let field = text_input(
         TextInputProps::props()
             .value(query)
@@ -551,99 +371,115 @@ fn build_open_palette(
             .size(size)
             .on_key(keys)
             .active_descendant(pointed)
-            .controls(Rc::new(move || list))
+            .controls(Rc::new(move || list.get()))
             .build(),
     )?;
     place_item(field.layout_node(), |style| {
         style.width(SizeDimension::Percent(1.0))
     });
 
-    let empty = ReactiveList::new(
-        move || vec![results.with(|results| results.0.is_empty())],
-        |empty: &bool| *empty,
-        move |empty| empty_state(size, empty, empty_label.clone()),
-        0.0,
+    let label = empty_label.unwrap_or_else(|| Reactive::of(|| strings::text(strings::NO_RESULTS)));
+    let shown = {
+        let palette = palette.clone();
+        ReactiveList::with_style(
+            LayoutStyle::column().min_height(0.0).flex_shrink(1.0),
+            move || vec![results.with(|results| results.0.is_empty())],
+            |empty: &bool| *empty,
+            move |empty| match empty {
+                true => no_results(size, label.clone()),
+                false => results_list(&palette, on_close.clone(), size),
+            },
+        )?
+    };
+
+    let body = Container::new(
+        LayoutStyle::column()
+            .gap(shared::gap_md(size))
+            .min_height(0.0)
+            .flex_shrink(1.0),
+        vec![field, box_item(shown)],
     )?;
-
-    let room = scrim::Room::new();
-    let card_box = move || {
-        LayoutStyle::column()
-            .width(width.min(room.inside(card_pad(size)).width))
-            .padding_all(card_pad(size))
-            .gap(card_pad(size))
-            .min_height(0.0)
-    };
-    let name = label.clone();
-    let card = StyledContainer::new(
-        card_box(),
-        move |_r| {
-            let card = RectStyle::default()
-                .with_fill(shared::surface())
-                .with_border(Border::uniform(shared::border(), shared::border_width()))
-                .with_radius(BorderRadius::all(CommandPaletteTokens::current().radius()));
-            amend_surface(card, &style)
-        },
-        vec![field, box_item(scroll), box_item(empty)],
-    )?
-    .styled_by(card_box)
-    .role(Role::Dialog)
-    .a11y_label(move || match &name {
-        Some(name) => name.get(),
-        None => strings::text(strings::COMMAND_PALETTE),
-    })
-    .input_opaque();
-    palette.card.set(Some(card.layout_node()));
-
-    let backdrop_box = move || {
-        LayoutStyle::column()
-            .flex_grow(1.0)
-            .min_height(0.0)
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::START)
-            .padding_top(CommandPaletteTokens::current().inset_top(size))
-            .padding_bottom(card_pad(size))
-            .padding_horizontal(card_pad(size))
-    };
-    let backdrop = StyledContainer::new(
-        backdrop_box(),
-        |_r| RectStyle::default().with_fill(shared::overlay()),
-        children![card],
-    )?
-    .styled_by(backdrop_box);
-    room.backdrop().set(Some(backdrop.layout_node()));
-    Ok(box_item(backdrop))
+    palette.within.set(Some(body.layout_node()));
+    Ok(box_item(body))
 }
 
-fn empty_state(
+/// The list of what matches, built while anything does, which records itself on `palette` until it is taken out.
+fn results_list(
+    palette: &Rc<Palette>,
+    on_close: Handler,
     size: ControlSize,
-    empty: bool,
-    empty_label: Option<Reactive<String>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    if !empty {
-        return Ok(box_item(Container::new(LayoutStyle::new(), vec![])?));
-    }
-    let text = Text::declaring(
-        move || match &empty_label {
-            Some(label) => label.get(),
-            None => strings::text(strings::NO_RESULTS),
+    let row_height = ListTokens::current().row_height(size);
+    // Short of the room as well as of eight rows: the card shrinks to the window it is in, and this is what gives.
+    let scroll = LayoutScrollArea::new_with(
+        LayoutStyle::new()
+            .max_height(VISIBLE_ROWS as f32 * row_height)
+            .flex_shrink(1.0),
+        |viewport| {
+            let places = RowPlaces::fixed(viewport, size, row_height);
+            palette.places.replace(Some(places.clone()));
+            let source = {
+                let palette = palette.clone();
+                move || palette.entries().as_ref().clone()
+            };
+            let (palette, placed) = (palette.clone(), places.clone());
+            let rows = places.list(
+                OVERSCAN,
+                source,
+                |entry: &Rc<Entry>| (**entry).clone(),
+                move |_, entry| build_entry(&palette, &placed, &entry),
+            )?;
+            Ok(box_item(rows))
         },
+    )?;
+    let (keys, cursor) = (palette.clone(), palette.clone());
+    let scroll = scroll
+        .control(Role::ListBox)
+        .focus_ring(|| None)
+        .on_focused_key(move |key: &Key| keys.on_key(key, telar::modifiers(), &on_close))
+        .active_descendant(move || cursor.cursor_row())
+        .a11y_label(|| strings::text(strings::COMMANDS));
+    let id = scroll.focus_id();
+    palette.list.set(id);
+    let palette = palette.clone();
+    telar::on_cleanup(move || {
+        if palette.list.peek() == id {
+            palette.list.set(None);
+            palette.places.replace(None);
+        }
+    });
+    Ok(box_item(scroll))
+}
+
+/// The status said in place of the list while nothing matches, its words where a row's would start.
+fn no_results(
+    size: ControlSize,
+    label: Reactive<String>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let text = Text::declaring(
+        move || label.get(),
         LayoutStyle::new(),
         move |t| shared::quiet(size, t, 1.0),
     )?;
     let status = Container::new(
         LayoutStyle::row()
-            .justify_content(JustifyContent::CENTER)
-            .padding_vertical(card_pad(size)),
+            .align_items(AlignItems::CENTER)
+            .height(ListTokens::current().row_height(size))
+            .padding_horizontal(ListTokens::current().pad_x(size)),
         children![text],
     )?
     .role(Role::Status);
     Ok(box_item(status))
 }
 
-fn build_entry(palette: &Rc<Palette>, entry: &Entry) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn build_entry(
+    palette: &Rc<Palette>,
+    places: &RowPlaces,
+    entry: &Entry,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     match entry {
-        Entry::Heading(group) => heading(group.clone(), &palette.places),
-        Entry::Item { command, marks } => build_row(palette, command, marks),
+        Entry::Heading(group) => heading(group.clone(), places),
+        Entry::Item { command, marks } => build_row(palette, places, command, marks),
     }
 }
 
@@ -666,10 +502,11 @@ fn heading(group: Arc<str>, places: &RowPlaces) -> Result<Box<dyn LayoutItem>, L
 
 fn build_row(
     palette: &Rc<Palette>,
+    places: &RowPlaces,
     command: &Command,
     marks: &[Range<usize>],
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let size = palette.places.size();
+    let size = places.size();
     let label = command.label.clone();
     let spans = {
         let marks: Vec<Range<usize>> = marks.to_vec();
@@ -739,7 +576,7 @@ fn build_row(
             }
         }
     };
-    let places = palette.places.clone();
+    let places = places.clone();
     let row_box = move || {
         places.sized(
             LayoutStyle::row()
@@ -777,5 +614,5 @@ fn build_row(
 }
 
 #[cfg(test)]
-#[path = "command_palette.test.rs"]
+#[path = "palette_body.test.rs"]
 mod tests;

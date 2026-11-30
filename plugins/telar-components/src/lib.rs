@@ -33,6 +33,9 @@ mod card_test;
 #[path = "controls/checkbox/checkbox.test.rs"]
 mod checkbox_test;
 #[cfg(test)]
+#[path = "overlays/command_palette/command_palette.test.rs"]
+mod command_palette_test;
+#[cfg(test)]
 #[path = "consistency.test.rs"]
 mod consistency_test;
 #[cfg(test)]

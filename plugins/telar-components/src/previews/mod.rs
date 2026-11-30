@@ -4,8 +4,6 @@
 mod accordion;
 #[path = "../workbench/code_view/code_view.preview.rs"]
 mod code_view;
-#[path = "../overlays/command_palette/command_palette.preview.rs"]
-mod command_palette;
 #[path = "../display/data_table/data_table.preview.rs"]
 mod data_table;
 #[path = "../display/image/image.preview.rs"]
@@ -62,7 +60,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(reorder_zones::previews());
     entries.extend(tabs::previews());
     entries.extend(tooltip::previews());
-    entries.extend(command_palette::previews());
     entries.extend(toast::previews());
     entries.extend(toolbar::previews());
     entries.extend(split_pane::previews());

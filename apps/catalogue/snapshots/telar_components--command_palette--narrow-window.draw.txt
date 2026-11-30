@@ -1,0 +1,296 @@
+frame 240x320 lang=en
+element group
+  rect 0,0 240x320 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 40,144 160x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,52,144
+                  text 0,8 136x16.8 "Search commands…" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    rect 0,0 240x320 fill=#00000080
+    element dialog
+      rect 8,96 224x216 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
+      element group
+        element group
+          rect 16,104 208x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+          rect 18,106 204x28 border=1 border-color=#ffffffff radius=8
+          element group
+            matrix 1,0,0,1,28,104
+              clip 0,0 184x32
+                text 0,8 184x16.8 "Type a command or search…" size=14 family=sans-serif weight=400 color=#171a2eb3 line-height=1.2 wrap=none
+                rect 0,8 1.5x16.8 fill=#4261edff
+              end
+            end
+          end
+        end
+        element group
+          element listbox
+            clip 16,144 208x160
+              matrix 1,0,0,1,16,144
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,8,20
+                          text 0,0 21.22x14.28 "Edit" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                  element option
+                    rect 0,36 208x36 fill=#00000014 border=2 border-color=#171a2eff radius=6
+                    rect 2,38 204x32 border=1 border-color=#ffffffff radius=4
+                    element group
+                      clip 8,36 133x36
+                        matrix 1,0,0,1,8,36
+                          text 0,10 133.2x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element keyboardinput
+                      element group
+                        element group
+                          element group
+                            rect 149,45 28x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,153,47
+                                text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            rect 179,45 21x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,185,47
+                                text 0,0 9x14.28 "D" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element option
+                    element group
+                      clip 8,72 133x36
+                        matrix 1,0,0,1,8,72
+                          text 0,10 133.2x16.8 "Group selection" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element keyboardinput
+                      element group
+                        element group
+                          element group
+                            rect 149,81 28x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,153,83
+                                text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            rect 179,81 21x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,185,83
+                                text 0,0 9x14.28 "G" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element option
+                    element group
+                      clip 8,108 98x36
+                        matrix 1,0,0,1,8,108
+                          text 0,10 98x16.8 "Ungroup" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element keyboardinput
+                      element group
+                        element group
+                          element group
+                            rect 114,117 28x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,118,119
+                                text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            rect 144,117 33x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,148,119
+                                text 0,0 25.45x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            rect 179,117 21x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,185,119
+                                text 0,0 9x14.28 "G" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,8,164
+                          text 0,0 28x14.28 "View" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                  element option
+                    element group
+                      clip 8,180 192x36
+                        matrix 1,0,0,1,8,180
+                          text 0,10 192x16.8 "Toggle dark mode" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                  element option
+                    element group
+                      clip 8,216 133x36
+                        matrix 1,0,0,1,8,216
+                          text 0,10 133.2x16.8 "Zoom in" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element keyboardinput
+                      element group
+                        element group
+                          element group
+                            rect 149,225 28x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,153,227
+                                text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            rect 179,225 21x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,186,227
+                                text 0,0 8x14.28 "=" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element option
+                    element group
+                      clip 8,252 133x36
+                        matrix 1,0,0,1,8,252
+                          text 0,10 133.2x16.8 "Zoom out" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element keyboardinput
+                      element group
+                        element group
+                          element group
+                            rect 149,261 28x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,153,263
+                                text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            rect 179,261 21x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,187,263
+                                text 0,0 5.48x14.28 "-" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,8,308
+                          text 0,0 20x14.28 "File" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                  element option
+                    element group
+                      clip 8,324 98x36
+                        matrix 1,0,0,1,8,324
+                          text 0,10 98x16.8 "Export…" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element keyboardinput
+                      element group
+                        element group
+                          element group
+                            rect 114,333 28x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,118,335
+                                text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            rect 144,333 33x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,148,335
+                                text 0,0 25.45x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            rect 179,333 21x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,186,335
+                                text 0,0 7.16x14.28 "E" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

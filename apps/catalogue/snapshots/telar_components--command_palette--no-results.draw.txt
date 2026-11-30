@@ -1,0 +1,53 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 320,284 160x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,332,284
+                  text 0,8 136x16.8 "Search commands…" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    rect 0,0 800x600 fill=#00000080
+    element dialog
+      rect 120,96 560x92 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
+      element group
+        element group
+          rect 128,104 544x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+          rect 130,106 540x28 border=1 border-color=#ffffffff radius=8
+          element group
+            matrix 1,0,0,1,140,104
+              clip 0,0 520x32
+                text 0,8 520x16.8 "Rotate" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                rect 42.31,8 1.5x16.8 fill=#4261edff
+              end
+            end
+          end
+        end
+        element group
+          element status
+            element group
+              matrix 1,0,0,1,136,144
+                text 0,10 67.19x16.8 "No results" size=14 family=sans-serif weight=400 color=#171a2eb3 lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
