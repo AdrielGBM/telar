@@ -483,6 +483,11 @@ pub(crate) fn deliver_keystroke(pressed: bool) -> Option<KeystrokeGuard> {
 
 pub(crate) struct KeystrokeGuard;
 
+/// Says the pointer took over from the keyboard without moving focus, as it does when it moves the cursor of the list focus is on: focus shows no ring from then on, until the next key brings it back. A ring left on the row the keyboard was on while the pointer walks the others says the keyboard is somewhere it is not.
+pub fn pointer_took_over() {
+    set_pointer_focus(true);
+}
+
 impl Drop for KeystrokeGuard {
     fn drop(&mut self) {
         with_focus(|s| s.keystroke = None);
