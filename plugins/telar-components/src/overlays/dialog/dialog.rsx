@@ -1,12 +1,9 @@
 [logic]
-use crate::shared::{self, Picture, PictureProps, picture};
-use crate::look::ToneLook;
-use crate::shared::scrim::Room;
-use crate::strings;
+use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
 use crate::overlays::trigger::trigger::TriggerContext;
-use telar::{
-    ControlSize, NodeId, OverlayControl, PressAway, Role, Tone, Variant,
-};
+use crate::shared::{self, Picture};
+use crate::shared::scrim::Room;
+use telar::{BorderRadius, ControlSize, NodeId, OverlayControl, PressAway, Role, Tone};
 
 /// A dialog's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -51,7 +48,7 @@ pub enum DialogKind {
 }
 
 impl DialogKind {
-    fn role(self) -> Role {
+    pub(crate) fn role(self) -> Role {
         match self {
             Self::Standard => Role::Dialog,
             Self::Alert => Role::AlertDialog,
@@ -65,7 +62,7 @@ impl DialogKind {
         }
     }
 
-    fn shows_close(self) -> bool {
+    pub(crate) fn shows_close(self) -> bool {
         self == Self::Standard
     }
 }
@@ -128,7 +125,6 @@ let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
 let kind = props.kind;
 let tokens = memo(DialogTokens::current);
-let badge = ToneLook::shown(props.tone.clone(), Variant::Soft);
 let dismiss = {
     let on_close = props.on_close.clone();
     Handler::from(move || {
@@ -137,14 +133,6 @@ let dismiss = {
             on_close.run();
         }
     })
-};
-let close_label = {
-    let label = props.close_label.clone();
-    move || label.as_ref().map_or_else(|| strings::text(strings::CLOSE), |label| label.get())
-};
-let described = {
-    let description = props.description.clone();
-    move || description.as_ref().map(|description| description.get())
 };
 let room = Room::new();
 let backdrop = room.backdrop();
@@ -159,31 +147,9 @@ col
         overlay on_dismiss:(dismiss.clone()) press_away:(kind.press_away()) owned_by:anchor
             col grow:1 min_height:0 align:center justify:center pad:($tokens.pad(size))
                     fill:(shared::overlay()) node_id:backdrop
-                col gap:(shared::gap_lg(size)) pad:($tokens.pad(size))
+                dialog_card title:props.title description:props.description kind:kind size:size
+                        pad:($tokens.pad(size)) corners:(BorderRadius::all($tokens.radius()))
+                        on_close:dismiss close_label:props.close_label color:props.color style:props.style
+                        icon:props.icon tone:props.tone children:props.children footer:props.footer
                         min_width:($tokens.min_width(size).min(fits().width))
                         max_width:($tokens.max_width(size).min(fits().width)) max_height:(fits().height)
-                        fill:(shared::resolve(&props.color, shared::surface)) stroke:(shared::border())
-                        stroke_width:(shared::border_width()) radius:($tokens.radius())
-                        surface:(props.style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:(described()) input_opaque
-                    col gap:(shared::gap_sm(size))
-                        row align:start gap:(shared::gap_lg(size))
-                            if let Some(icon) = props.icon.clone()
-                                col shrink:0 width:($tokens.badge(size)) height:($tokens.badge(size))
-                                        radius:(shared::radius_control()) align:center justify:center
-                                        fill:(badge.fill($text.ink)) color:(badge.ink($text.ink)) a11y:hidden
-                                    picture icon:icon size:size
-                            col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
-                                row align:center justify:between gap:(shared::gap_lg(size))
-                                    heading text:$props.title
-                                    if kind.shows_close()
-                                        button icon:Mark::Close label:(close_label()) variant:ghost tone:ink size:size
-                                                on_press:(dismiss.clone())
-                                if let Some(description) = props.description.clone()
-                                    text "{$description}" color:(shared::muted()) a11y:hidden
-                    if props.children.is_handed()
-                        scroll shrink:1 a11y_label:$props.title
-                            col gap:(shared::gap_lg(size)) focus_start
-                                children props.children
-                    if props.footer.is_handed()
-                        row justify:end wrap gap:(shared::gap_md(size)) focus_start
-                            children props.footer

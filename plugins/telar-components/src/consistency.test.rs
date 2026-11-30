@@ -727,6 +727,10 @@ fn panel_probes() -> Vec<Panel> {
                     crate::drawer(
                         crate::DrawerProps::props()
                             .control(telar::signal(true))
+                            .title("Filters")
+                            .footer(telar::Children::one(|| {
+                                crate::button(crate::ButtonProps::props().label("Apply").build())
+                            }))
                             .build(),
                     )
                 })
@@ -814,7 +818,7 @@ struct Pointed {
     open: fn(&mut ComponentList),
 }
 
-/// Every probe above, and the controls drawn smaller than a target that only an outset holds at the smallest one: a selection control with no label or its label hidden, a slider's thumb, a field's clear button, a dialog's close button.
+/// Every probe above, and the controls drawn smaller than a target that only an outset holds at the smallest one: a selection control with no label or its label hidden, a slider's thumb, a field's clear button, a dialog's or a drawer's close button.
 fn pointed() -> Vec<Pointed> {
     let mut pointed: Vec<Pointed> = probes()
         .into_iter()
@@ -956,6 +960,19 @@ fn pointed() -> Vec<Pointed> {
                 crate::DialogProps::props()
                     .control(telar::signal(true))
                     .title("Confirm")
+                    .size(size)
+                    .build(),
+            )
+        },
+        open: nothing_to_open,
+    });
+    pointed.push(Pointed {
+        name: "drawer",
+        build: |size| {
+            crate::drawer(
+                crate::DrawerProps::props()
+                    .control(telar::signal(true))
+                    .title("Filters")
                     .size(size)
                     .build(),
             )

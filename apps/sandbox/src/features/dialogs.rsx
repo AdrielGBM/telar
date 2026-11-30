@@ -20,9 +20,9 @@ col gap:20
     example title:"Drawer — a full-height side panel pinned to an edge, over the same scrim"
         card gap:10
             button label:"Open drawer" on_press:(|| open_overlay(NAV))
-            drawer control:NAV side:end
+            drawer control:NAV side:end title:"Navigation"
                 text "Drawer content" color:$theme.ink
-        code_line code:"drawer control:NAV side:end  >  text \"Drawer content\""
+        code_line code:"drawer control:NAV side:end title:\"Navigation\"  >  text \"Drawer content\""
     example title:"Tooltip — a hover popup anchored just below its trigger"
         card gap:10
             tooltip text:"Helpful hint"

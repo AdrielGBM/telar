@@ -1,0 +1,22 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 332,284 136x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,344,284
+                  text 0,8 112x16.8 "Export settings…" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

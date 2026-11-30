@@ -542,8 +542,8 @@ only presented (`LayoutScrollArea::presented`, the list a select opens) never is
 
 A reader landing on it has to hear what it scrolls. `a11y_label:` on `scroll` (`LayoutScrollArea::stop_label(|| …)`
 from Rust) names it while it is a stop and leaves it nameless otherwise, so a region that fits is not announced
-a second time inside the box that already names it. The catalog's `dialog` names its body after its title and
-`drawer` after its label. A scroll area that is a control is named the way any box is, with `.a11y_label`; markup
+a second time inside the box that already names it. The catalog's `dialog` and `drawer` name their body after their
+title. A scroll area that is a control is named the way any box is, with `.a11y_label`; markup
 has no way to make a `scroll` one, so there `a11y_label:` always means the stop's name.
 
 | Target | A scroll area that is a stop |

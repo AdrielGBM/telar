@@ -45,6 +45,9 @@ mod control_card_test;
 #[path = "overlays/dialog/dialog.test.rs"]
 mod dialog_test;
 #[cfg(test)]
+#[path = "overlays/drawer/drawer.test.rs"]
+mod drawer_test;
+#[cfg(test)]
 #[path = "forms/field_group/field_group.test.rs"]
 mod field_group_test;
 #[cfg(test)]

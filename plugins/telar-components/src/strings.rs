@@ -19,7 +19,6 @@ pub(crate) const COPY: &str = "copy";
 pub(crate) const DECIMAL_SEPARATOR: &str = "decimal_separator";
 pub(crate) const DECREASE: &str = "decrease";
 pub(crate) const DISMISS: &str = "dismiss";
-pub(crate) const DRAWER: &str = "drawer";
 pub(crate) const ERROR: &str = "error";
 pub(crate) const EXTERNAL_LINK: &str = "external_link";
 pub(crate) const GREEN: &str = "green";
@@ -211,14 +210,6 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("تجاهل")),
                 (locale_tag!("en"), Message::Plain("Dismiss")),
                 (locale_tag!("es"), Message::Plain("Descartar")),
-            ],
-        },
-        Entry {
-            key: DRAWER,
-            messages: &[
-                (locale_tag!("ar"), Message::Plain("درج جانبي")),
-                (locale_tag!("en"), Message::Plain("Drawer")),
-                (locale_tag!("es"), Message::Plain("Panel lateral")),
             ],
         },
         Entry {

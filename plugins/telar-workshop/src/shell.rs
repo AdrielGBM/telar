@@ -157,7 +157,7 @@ fn under_drawer(
         DrawerProps::props()
             .control(state.sidebar_drawer())
             .extent(width)
-            .label(Reactive::of(|| strings::text(PREVIEWS)))
+            .title(Reactive::of(|| strings::text(PREVIEWS)))
             .color(Reactive::of(|| -> Color {
                 use_workbench_tokens().sidebar_background
             }))

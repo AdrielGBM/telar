@@ -1,4 +1,4 @@
-//! What `dialog`, `drawer` and `command_palette` share: a dismissable layer built while the dialog is open, and the room its card may take.
+//! The room a dialog's card may take, which `dialog`, `drawer` and `command_palette` share, and the dismissable layer `command_palette` is built in.
 
 use telar::{
     Container, Handler, LayoutError, LayoutItem, LayoutStyle, NodeId, Overlay, PressAway,

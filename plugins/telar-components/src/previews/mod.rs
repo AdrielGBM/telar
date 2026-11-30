@@ -8,8 +8,6 @@ mod code_view;
 mod command_palette;
 #[path = "../display/data_table/data_table.preview.rs"]
 mod data_table;
-#[path = "../overlays/drawer/drawer.preview.rs"]
-mod drawer;
 #[path = "../display/image/image.preview.rs"]
 mod image;
 #[path = "../workbench/line_gutter/line_gutter.preview.rs"]
@@ -63,7 +61,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(reorderable::previews());
     entries.extend(reorder_zones::previews());
     entries.extend(tabs::previews());
-    entries.extend(drawer::previews());
     entries.extend(tooltip::previews());
     entries.extend(command_palette::previews());
     entries.extend(toast::previews());

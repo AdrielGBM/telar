@@ -1,0 +1,132 @@
+[logic]
+use telar::preview::by_role;
+use telar::{ControlSize, Key, NamedKey, Role, Side};
+
+[previews "Overlays/Drawer" layout:centered]
+A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: filters, layers, settings. It opens from the button in its trigger slot or from its control, takes the keyboard onto the first control of its body or else of its footer, or else onto the panel itself, keeps Tab inside it, and closes with its Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens.
+
+[preview "Default" values(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:themes]
+drawer control:open title:"Export settings" description:"Used for every frame you export." side:Side::Start size:size on_close:(|| {})
+    button slot:"trigger" label:"Export settings…" size:size
+    text_input label:"File name" size:size width:100%
+    switch label:"Include background" size:size
+    button slot:"footer" label:"Reset" variant:outline size:size
+    button slot:"footer" label:"Export" size:size on_press:(move || open.set(false))
+
+[play]
+let opener = by_role(Role::Button).named("Export settings…");
+let name = by_role(Role::TextInput).named("File name");
+let drawer = by_role(Role::Dialog).named("Export settings");
+canvas.expect_expanded(opener.clone(), false)?;
+canvas.click(opener.clone())?;
+canvas.expect_expanded(opener.clone(), true)?;
+canvas.expect(drawer.clone())?;
+canvas.expect_described(drawer.clone(), "Used for every frame you export.")?;
+canvas.expect_focused(name.clone())?;
+canvas.expect_accessible()?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Switch).named("Include background"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Reset"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Export"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Close"))?;
+canvas.tab()?;
+canvas.expect_focused(name.clone())?;
+canvas.type_text(name.clone(), "Logo")?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect(drawer.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(drawer.clone())?;
+canvas.expect_focused(opener.clone())?;
+canvas.expect_action("on_close", 1)?;
+canvas.expect_expanded(opener.clone(), false)?;
+canvas.click(opener.clone())?;
+canvas.expect_value(name.clone(), "")?;
+canvas.click(by_role(Role::Button).named("Close"))?;
+canvas.expect_absent(drawer.clone())?;
+canvas.expect_focused(opener.clone())?;
+canvas.expect_action("on_close", 2)?;
+canvas.click(opener.clone())?;
+canvas.expect(drawer.clone())?;
+canvas.click_outside(drawer.clone())?;
+canvas.expect_absent(drawer)?;
+canvas.expect_focused(opener)?;
+canvas.expect_action("on_close", 3)?;
+
+[preview "Open" values(open:signal(true)) tags:[stateful] matrix:themes]
+drawer control:open title:"Filter layers" description:"Show only the layers of these kinds."
+    button slot:"trigger" label:"Filter…"
+    checkbox label:"Frames" selected:(signal(true))
+    checkbox label:"Text" selected:(signal(true))
+    checkbox label:"Images"
+    button slot:"footer" label:"Reset" variant:outline
+    button slot:"footer" label:"Apply" on_press:(move || open.set(false))
+
+[play]
+let drawer = by_role(Role::Dialog).named("Filter layers");
+canvas.expect(drawer.clone())?;
+canvas.expect_described(drawer.clone(), "Show only the layers of these kinds.")?;
+canvas.expect_focused(by_role(Role::CheckBox).named("Frames"))?;
+canvas.expect_accessible()?;
+canvas.click(by_role(Role::Button).named("Apply"))?;
+canvas.expect_absent(drawer.clone())?;
+canvas.click(by_role(Role::Button).named("Filter…"))?;
+canvas.expect(drawer)?;
+
+[preview "At the end" values(open:signal(true)) tags:[stateful]]
+drawer control:open title:"Inspector" side:Side::End
+    button slot:"trigger" label:"Inspect"
+    number_input label:"Width" unit:"px" range:(1.0..=4096.0) value:(signal(1280.0))
+    number_input label:"Height" unit:"px" range:(1.0..=4096.0) value:(signal(720.0))
+
+[play]
+canvas.expect(by_role(Role::Dialog).named("Inspector"))?;
+canvas.expect_focused(by_role(Role::SpinButton).named("Width"))?;
+canvas.expect_accessible()?;
+
+[preview "Below" values(open:signal(true)) tags:[stateful]]
+drawer control:open title:"Version history" side:Side::Below
+    button slot:"trigger" label:"History"
+    text "Today, 10:42 — Logo moved to Frame 1"
+    text "Yesterday, 18:05 — Frame 1 added"
+    button slot:"footer" label:"Restore" on_press:(move || open.set(false))
+
+[play]
+canvas.expect(by_role(Role::Dialog).named("Version history"))?;
+canvas.expect_focused(by_role(Role::Button).named("Restore"))?;
+canvas.expect_accessible()?;
+
+[preview "Long body" values(open:signal(true)) tags:[stateful] viewport:480x360 matrix:themes]
+drawer control:open title:"Assets"
+    button slot:"trigger" label:"Assets"
+    for line in 0..40
+        text "Image {line}.png"
+    button slot:"footer" label:"Import" on_press:(move || open.set(false))
+
+[play]
+canvas.expect(by_role(Role::Dialog).named("Assets"))?;
+canvas.expect(by_role(Role::Button).named("Import"))?;
+canvas.expect(by_role(Role::Button).named("Close"))?;
+canvas.expect_accessible()?;
+
+[preview "Narrow window" values(open:signal(true)) viewport:240x320 tags:[stateful]]
+drawer control:open title:"Layers" extent:320
+    button slot:"trigger" label:"Layers"
+    text "Frame 1"
+    text "Logo"
+
+[play]
+canvas.expect_focused(by_role(Role::Dialog).named("Layers"))?;
+canvas.expect_accessible()?;
+
+[preview "Right to left" values(open:signal(true)) dir:rtl tags:[stateful]]
+drawer control:open title:"Comments" side:Side::End
+    button slot:"trigger" label:"Comments"
+    text_input label:"Reply" width:100%
+
+[play]
+canvas.expect(by_role(Role::Dialog).named("Comments"))?;
+canvas.expect_focused(by_role(Role::TextInput).named("Reply"))?;
+canvas.expect_accessible()?;

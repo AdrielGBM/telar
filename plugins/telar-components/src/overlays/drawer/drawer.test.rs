@@ -1,55 +1,12 @@
-use super::*;
-use crate::test_support::{find_text, tall_body, text_body};
+use std::rc::Rc;
+
+use crate::test_support::{PanelRole, PanelTheme, find_text, tall_body, text_body};
+use crate::{DrawerProps, DrawerTokens, drawer};
 use telar::{
-    AvailableSpace, ComponentList, DrawCommand, compute_layout, new_container, relayout_if_dirty,
-    signal,
+    AvailableSpace, BorderRadius, Children, Color, ComponentList, ControlSize, Direction,
+    DrawCommand, LayoutStyle, Reactive, RectStyle, ShapeStyle, Side, ThemeTokens, compute_layout,
+    focus::Role, new_container, relayout_if_dirty, signal,
 };
-
-#[test]
-fn open_shows_panel_and_close_hides_it() {
-    crate::test_support::fresh_layout_runtime();
-    let open = signal(false);
-    let drawer = drawer(
-        DrawerProps::props()
-            .control(open)
-            .side(Side::End)
-            .children(text_body("Drawer body"))
-            .build(),
-    )
-    .unwrap();
-
-    let root = new_container(
-        LayoutStyle::new().flex_column().width(400.0).height(400.0),
-        &[drawer.layout_node()],
-    )
-    .unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    let tree = ComponentList::new(drawer);
-
-    assert!(
-        !find_text(&tree.commands(), "Drawer body"),
-        "closing hides the panel again"
-    );
-
-    open.set(true);
-    relayout_if_dirty();
-    assert!(
-        find_text(&tree.commands(), "Drawer body"),
-        "body shows when open"
-    );
-
-    open.set(false);
-    relayout_if_dirty();
-    assert!(
-        !find_text(&tree.commands(), "Drawer body"),
-        "body hidden when closed"
-    );
-}
 
 const FILTERS: telar::OverlayName = telar::OverlayName::new("filters-test");
 
@@ -60,6 +17,7 @@ fn a_named_drawer_opens_and_closes_by_its_name() {
     let drawer = drawer(
         DrawerProps::props()
             .control(FILTERS)
+            .title("Filters")
             .children(text_body("Drawer body"))
             .build(),
     )
@@ -96,259 +54,7 @@ fn a_named_drawer_opens_and_closes_by_its_name() {
     );
 }
 
-#[test]
-fn a_named_drawer_is_a_dialog_to_a_reader() {
-    crate::test_support::fresh_layout_runtime();
-    let open = signal(true);
-    let drawer = drawer(
-        DrawerProps::props()
-            .control(open)
-            .label("Filters")
-            .children(text_body("Drawer body"))
-            .build(),
-    )
-    .unwrap();
-    let root = new_container(
-        LayoutStyle::new().flex_column().width(400.0).height(400.0),
-        &[drawer.layout_node()],
-    )
-    .unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    let tree = ComponentList::new(drawer);
-    relayout_if_dirty();
-
-    let nodes = telar::inspect::snapshot(&tree.commands());
-    assert!(
-        nodes
-            .iter()
-            .any(|node| node.role == Role::Dialog && node.name == "Filters")
-    );
-}
-
-fn open_drawer(props: DrawerProps) -> telar::testing::Scoped<ComponentList> {
-    crate::test_support::fresh_layout_runtime();
-    let tree = telar::testing::scoped(|| {
-        let drawer = drawer(DrawerProps {
-            children: text_body("Drawer body"),
-            ..props
-        })
-        .unwrap();
-        let root = new_container(
-            LayoutStyle::new().flex_column().width(400.0).height(400.0),
-            &[drawer.layout_node()],
-        )
-        .unwrap();
-        compute_layout(
-            root,
-            AvailableSpace::Definite(400.0),
-            AvailableSpace::Definite(400.0),
-        )
-        .unwrap();
-        ComponentList::new(drawer)
-    });
-    relayout_if_dirty();
-    tree
-}
-
-fn panel(tree: &ComponentList) -> (telar::Rect, RectStyle) {
-    let nodes = telar::inspect::snapshot(&tree.commands());
-    let panel = nodes
-        .iter()
-        .find(|node| node.role == Role::Dialog)
-        .expect("the drawer is open");
-    (
-        panel.rect,
-        crate::test_support::painted_at(tree, panel.rect),
-    )
-}
-
-fn rounded(left: f32, right: f32) -> BorderRadius {
-    BorderRadius {
-        top_left: left,
-        top_right: right,
-        bottom_right: right,
-        bottom_left: left,
-    }
-}
-
-#[test]
-fn the_panel_rounds_the_side_facing_the_page_by_the_dialog_role() {
-    crate::test_support::assert_panel_corner_follows_its_role(
-        crate::test_support::PanelRole::Dialog,
-        || open_drawer(DrawerProps::props().control(signal(true)).build()),
-        |tree| panel(tree).1.radius,
-        |radius| rounded(0.0, radius),
-        |radius| DrawerTokens {
-            radius: Some(radius),
-            ..DrawerTokens::default()
-        },
-    );
-}
-
-#[test]
-fn a_panel_pinned_to_the_right_rounds_its_left_corners() {
-    telar::set_theme(crate::test_support::PanelTheme::<DrawerTokens> {
-        role: crate::test_support::PanelRole::Dialog,
-        radius: 9.0,
-        tokens: None,
-    });
-    let tree = open_drawer(
-        DrawerProps::props()
-            .control(signal(true))
-            .side(Side::End)
-            .build(),
-    );
-    let (rect, paint) = panel(&tree);
-    assert_eq!(rect.x + rect.width, 400.0, "pinned to the right edge");
-    assert_eq!(paint.radius, rounded(9.0, 0.0));
-}
-
-/// Which edge of a 400 × 400 surface reading `direction` a drawer on `side` is pinned to, by the edges its panel touches.
-fn pinned_edges(side: Side, direction: telar::Direction) -> (bool, bool, bool, bool) {
-    telar::set_direction(direction);
-    let tree = open_drawer(
-        DrawerProps::props()
-            .control(signal(true))
-            .side(side)
-            .build(),
-    );
-    let rect = panel(&tree).0;
-    telar::set_direction(telar::Direction::Ltr);
-    (
-        rect.y == 0.0,
-        rect.x + rect.width == 400.0,
-        rect.y + rect.height == 400.0,
-        rect.x == 0.0,
-    )
-}
-
-#[test]
-fn a_drawer_at_the_end_opens_on_the_right_of_a_left_to_right_surface_and_on_the_left_of_a_right_to_left_one()
- {
-    let (top, right, bottom, left) = pinned_edges(Side::End, telar::Direction::Ltr);
-    assert!(top && right && bottom && !left);
-    let (top, right, bottom, left) = pinned_edges(Side::End, telar::Direction::Rtl);
-    assert!(top && !right && bottom && left);
-    let (_, right, _, left) = pinned_edges(Side::Start, telar::Direction::Rtl);
-    assert!(right && !left, "and the start the other way round");
-}
-
-#[test]
-fn a_drawer_above_or_below_spans_the_surface_s_width_at_its_top_or_bottom() {
-    let (top, right, bottom, left) = pinned_edges(Side::Above, telar::Direction::Ltr);
-    assert!(top && right && !bottom && left);
-    let (top, right, bottom, left) = pinned_edges(Side::Below, telar::Direction::Ltr);
-    assert!(!top && right && bottom && left);
-}
-
-#[test]
-fn a_transparent_panel_is_drawn_transparent_and_an_absent_color_is_the_surface() {
-    let tree = open_drawer(
-        DrawerProps::props()
-            .control(signal(true))
-            .color(Color::TRANSPARENT)
-            .build(),
-    );
-    assert_eq!(
-        panel(&tree).1.fill.map(|paint| paint.solid_color()),
-        Some(Color::TRANSPARENT)
-    );
-    drop(tree);
-    let tree = open_drawer(DrawerProps::props().control(signal(true)).build());
-    assert_eq!(
-        panel(&tree).1.fill.map(|paint| paint.solid_color()),
-        Some(shared::surface())
-    );
-}
-
-#[test]
-fn an_unset_extent_is_the_tokens_and_a_named_one_wins() {
-    let tokens = DrawerTokens {
-        extent: Some(250.0),
-        ..DrawerTokens::default()
-    };
-    telar::set_theme(crate::test_support::PanelTheme {
-        role: crate::test_support::PanelRole::Dialog,
-        radius: 9.0,
-        tokens: Some(tokens),
-    });
-    let tree = open_drawer(DrawerProps::props().control(signal(true)).build());
-    assert_eq!(panel(&tree).0.width, 250.0);
-    drop(tree);
-
-    let tree = open_drawer(
-        DrawerProps::props()
-            .control(signal(true))
-            .extent(180.0)
-            .build(),
-    );
-    assert_eq!(panel(&tree).0.width, 180.0, "the drawer's own extent wins");
-}
-
-/// An unset panel is the measure of the drawer's own size wide, and a width its tokens name at the regular size scales with the text to it.
-#[test]
-fn the_panel_s_width_follows_the_drawer_s_size() {
-    telar::set_theme(crate::test_support::PanelTheme::<DrawerTokens> {
-        role: crate::test_support::PanelRole::Dialog,
-        radius: 9.0,
-        tokens: None,
-    });
-    for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
-        let tree = open_drawer(
-            DrawerProps::props()
-                .control(signal(true))
-                .size(size)
-                .build(),
-        );
-        assert_eq!(
-            panel(&tree).0.width,
-            crate::metrics::measure(size, 20.0),
-            "{size:?}"
-        );
-    }
-    let tokens = DrawerTokens {
-        extent: Some(250.0),
-        pad: Some(10.0),
-        ..DrawerTokens::default()
-    };
-    assert_eq!(
-        tokens.extent(ControlSize::Large),
-        (250.0 * 1.125f32).round()
-    );
-    assert_eq!(tokens.pad(ControlSize::Large), 12.5);
-}
-
-#[test]
-fn a_style_amendment_and_the_overlay_role_reach_the_open_drawer() {
-    use telar::ThemeTokens;
-
-    #[derive(Clone)]
-    struct Dimmed;
-    impl ThemeTokens for Dimmed {
-        fn overlay(&self) -> Color {
-            Color::rgba(0.2, 0.1, 0.0, 0.6)
-        }
-    }
-    telar::set_theme(Dimmed);
-    let ink = Color::rgb(0.1, 0.5, 0.9);
-    let tree = open_drawer(
-        DrawerProps::props()
-            .control(signal(true))
-            .style(Rc::new(move |paint: RectStyle| paint.with_fill(ink)) as telar::SurfaceAmendment)
-            .build(),
-    );
-    assert_eq!(panel(&tree).1.fill, Some(ink.into()));
-    assert!(tree.commands().iter().any(|command| matches!(
-        command,
-        DrawCommand::Rect { style, .. } if style.fill == Some(Dimmed.overlay().into())
-    )));
-}
-
+/// An open drawer titled "Filters" holding `body` in a window of `window`.
 fn open_drawer_in(
     window: (f32, f32),
     body: Children,
@@ -357,6 +63,8 @@ fn open_drawer_in(
     crate::test_support::fresh_layout_runtime();
     let tree = telar::testing::scoped(|| {
         let drawer = drawer(DrawerProps {
+            control: Some(signal(true).into()),
+            title: Reactive::Const("Filters".to_string()),
             children: body,
             ..props
         })
@@ -381,31 +89,279 @@ fn open_drawer_in(
     tree
 }
 
+fn open_drawer(props: DrawerProps) -> telar::testing::Scoped<ComponentList> {
+    open_drawer_in((400.0, 400.0), text_body("Drawer body"), props)
+}
+
+/// The panel's box and paint, found where a reader is told the drawer is.
+fn panel(tree: &ComponentList) -> (telar::Rect, RectStyle) {
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let panel = nodes
+        .iter()
+        .find(|node| node.role == Role::Dialog)
+        .expect("the drawer is open");
+    (
+        panel.rect,
+        crate::test_support::painted_at(tree, panel.rect),
+    )
+}
+
+fn rounded(left: f32, right: f32) -> BorderRadius {
+    BorderRadius {
+        top_left: left,
+        top_right: right,
+        bottom_right: right,
+        bottom_left: left,
+    }
+}
+
+fn plain_theme(tokens: Option<DrawerTokens>) {
+    telar::set_theme(PanelTheme {
+        role: PanelRole::Dialog,
+        radius: 9.0,
+        tokens,
+    });
+}
+
 #[test]
-fn a_panel_wider_than_the_window_is_cut_to_the_window() {
-    for width in [150.0, 280.0] {
-        let tree = open_drawer_in(
-            (width, 400.0),
-            text_body("Drawer body"),
-            DrawerProps::props()
-                .control(signal(true))
-                .extent(500.0)
-                .build(),
+fn the_panel_rounds_the_side_facing_the_page_by_the_dialog_role() {
+    crate::test_support::assert_panel_corner_follows_its_role(
+        PanelRole::Dialog,
+        || open_drawer(DrawerProps::props().build()),
+        |tree| panel(tree).1.radius,
+        |radius| rounded(0.0, radius),
+        |radius| DrawerTokens {
+            radius: Some(radius),
+            ..DrawerTokens::default()
+        },
+    );
+}
+
+/// Which edges of a 400 × 400 surface reading `direction` a drawer on `side` touches, as (top, right, bottom, left), and the corners it rounds.
+fn pinned(side: Side, direction: Direction) -> ((bool, bool, bool, bool), BorderRadius) {
+    plain_theme(None);
+    telar::set_direction(direction);
+    let tree = open_drawer(DrawerProps::props().side(side).build());
+    let (rect, paint) = panel(&tree);
+    telar::set_direction(Direction::Ltr);
+    (
+        (
+            rect.y == 0.0,
+            rect.x + rect.width == 400.0,
+            rect.y + rect.height == 400.0,
+            rect.x == 0.0,
+        ),
+        paint.radius,
+    )
+}
+
+#[test]
+fn a_drawer_at_the_end_opens_on_the_right_of_a_left_to_right_surface_and_on_the_left_of_a_right_to_left_one()
+ {
+    assert_eq!(
+        pinned(Side::End, Direction::Ltr),
+        ((true, true, true, false), rounded(9.0, 0.0))
+    );
+    assert_eq!(
+        pinned(Side::End, Direction::Rtl),
+        ((true, false, true, true), rounded(0.0, 9.0))
+    );
+    assert_eq!(
+        pinned(Side::Start, Direction::Rtl),
+        ((true, true, true, false), rounded(9.0, 0.0)),
+        "and the start the other way round"
+    );
+}
+
+#[test]
+fn a_drawer_above_or_below_spans_the_surface_s_width_and_rounds_the_corners_facing_the_page() {
+    let (edges, corners) = pinned(Side::Above, Direction::Ltr);
+    assert_eq!(edges, (true, true, false, true));
+    assert_eq!(
+        corners,
+        BorderRadius {
+            top_left: 0.0,
+            top_right: 0.0,
+            bottom_right: 9.0,
+            bottom_left: 9.0,
+        }
+    );
+    let (edges, corners) = pinned(Side::Below, Direction::Ltr);
+    assert_eq!(edges, (false, true, true, true));
+    assert_eq!(
+        corners,
+        BorderRadius {
+            top_left: 9.0,
+            top_right: 9.0,
+            bottom_right: 0.0,
+            bottom_left: 0.0,
+        }
+    );
+}
+
+#[test]
+fn a_transparent_panel_is_drawn_transparent_and_an_absent_color_is_the_surface() {
+    let tree = open_drawer(DrawerProps::props().color(Color::TRANSPARENT).build());
+    assert_eq!(
+        panel(&tree).1.fill.map(|paint| paint.solid_color()),
+        Some(Color::TRANSPARENT)
+    );
+    drop(tree);
+    let tree = open_drawer(DrawerProps::props().build());
+    assert_eq!(
+        panel(&tree).1.fill.map(|paint| paint.solid_color()),
+        Some(crate::shared::surface())
+    );
+}
+
+#[test]
+fn an_unset_extent_is_the_tokens_and_a_named_one_wins() {
+    plain_theme(Some(DrawerTokens {
+        extent: Some(250.0),
+        ..DrawerTokens::default()
+    }));
+    let tree = open_drawer(DrawerProps::props().build());
+    assert_eq!(panel(&tree).0.width, 250.0);
+    drop(tree);
+
+    let tree = open_drawer(DrawerProps::props().extent(180.0).build());
+    assert_eq!(panel(&tree).0.width, 180.0, "the drawer's own extent wins");
+}
+
+/// An unset panel is the measure of the drawer's own size wide, and the widths and pad its tokens name at the regular size scale with it.
+#[test]
+fn the_panel_s_extent_and_pad_follow_the_drawer_s_size() {
+    plain_theme(None);
+    for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
+        let tree = open_drawer(DrawerProps::props().size(size).build());
+        assert_eq!(
+            panel(&tree).0.width,
+            crate::metrics::measure(size, 20.0),
+            "{size:?}"
         );
-        let rect = panel(&tree).0;
-        assert!(rect.x >= 0.0 && rect.x + rect.width <= width, "{rect:?}");
+    }
+    let tokens = DrawerTokens {
+        extent: Some(250.0),
+        pad: Some(10.0),
+        ..DrawerTokens::default()
+    };
+    let large = ControlSize::Large;
+    assert_eq!(
+        (tokens.extent(large), tokens.pad(large)),
+        ((250.0 * large.text_scale()).round(), 10.0 * large.scale())
+    );
+    let unset = DrawerTokens::default();
+    for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
+        assert_eq!(
+            unset.pad(size),
+            crate::metrics::gap_xl(size),
+            "an unset pad is the extra-large gap of the drawer's size"
+        );
+    }
+}
+
+#[derive(Clone)]
+struct Dimmed;
+
+impl ThemeTokens for Dimmed {
+    fn overlay(&self) -> Color {
+        Color::rgba(0.2, 0.1, 0.0, 0.6)
     }
 }
 
 #[test]
-fn a_tall_body_scrolls_inside_a_panel_as_tall_as_the_window() {
+fn a_style_amendment_restyles_the_panel_over_the_theme_s_scrim() {
+    telar::set_theme(Dimmed);
+    let ink = Color::rgb(0.1, 0.5, 0.9);
+    let tree = open_drawer(
+        DrawerProps::props()
+            .side(Side::End)
+            .style(Rc::new(move |paint: RectStyle| paint.with_fill(ink)) as telar::SurfaceAmendment)
+            .build(),
+    );
+    let paint = panel(&tree).1;
+    assert_eq!(paint.fill, Some(ink.into()));
+    assert_eq!(
+        paint.radius.top_right, 0.0,
+        "what the amendment left alone is the drawer's own"
+    );
+    assert!(tree.commands().iter().any(|command| matches!(
+        command,
+        DrawCommand::Rect { style, .. } if style.fill == Some(Dimmed.overlay().into())
+    )));
+}
+
+#[test]
+fn a_panel_reaching_past_the_window_leaves_the_peek_of_the_page_in_view() {
+    plain_theme(Some(DrawerTokens {
+        peek: Some(30.0),
+        ..DrawerTokens::default()
+    }));
+    for width in [150.0, 280.0] {
+        let tree = open_drawer_in(
+            (width, 400.0),
+            text_body("Drawer body"),
+            DrawerProps::props().extent(500.0).build(),
+        );
+        let rect = panel(&tree).0;
+        assert_eq!(
+            (rect.x, rect.x + rect.width),
+            (0.0, width - 30.0),
+            "{rect:?}"
+        );
+    }
     let tree = open_drawer_in(
-        (400.0, 300.0),
+        (400.0, 200.0),
         tall_body(40),
-        DrawerProps::props().control(signal(true)).build(),
+        DrawerProps::props().side(Side::Below).build(),
     );
     let rect = panel(&tree).0;
+    assert_eq!((rect.y, rect.y + rect.height), (30.0, 200.0), "{rect:?}");
+}
+
+/// A drawer above or below is as tall as what it holds: more of it makes it taller, and the drawer's own extent still wins.
+#[test]
+fn a_panel_above_or_below_is_as_tall_as_what_it_holds() {
+    let height = |body: Children, props: DrawerProps| {
+        panel(&open_drawer_in((400.0, 400.0), body, props)).0.height
+    };
+    let short = height(tall_body(1), DrawerProps::props().side(Side::Below).build());
+    let longer = height(tall_body(3), DrawerProps::props().side(Side::Above).build());
+    assert!(short < longer && longer < 400.0, "{short} {longer}");
+    assert_eq!(
+        height(
+            tall_body(1),
+            DrawerProps::props().side(Side::Below).extent(300.0).build()
+        ),
+        300.0
+    );
+}
+
+/// An inset floats the panel off every edge of the window by that much and rounds all its corners.
+#[test]
+fn an_inset_floats_the_panel_off_the_window_s_edges_and_rounds_every_corner() {
+    plain_theme(Some(DrawerTokens {
+        inset: Some(12.0),
+        ..DrawerTokens::default()
+    }));
+    let tree = open_drawer(DrawerProps::props().side(Side::End).build());
+    let (rect, paint) = panel(&tree);
+    assert_eq!(
+        (rect.y, rect.x + rect.width, rect.y + rect.height),
+        (12.0, 388.0, 388.0)
+    );
+    assert_eq!(paint.radius, BorderRadius::all(9.0));
+}
+
+#[test]
+fn a_tall_body_scrolls_inside_a_panel_as_tall_as_the_window_and_is_named_after_it() {
+    let tree = open_drawer_in((400.0, 300.0), tall_body(40), DrawerProps::props().build());
+    let rect = panel(&tree).0;
     assert!(rect.y >= 0.0 && rect.y + rect.height <= 300.0, "{rect:?}");
+
+    let close = crate::test_support::drawn(Role::Button);
+    assert_eq!(close.len(), 1, "the Close button is on screen");
+    assert!(close[0].y >= rect.y, "{close:?} {rect:?}");
 
     let stops = telar::focus::exposed()
         .into_iter()
@@ -424,5 +380,5 @@ fn a_tall_body_scrolls_inside_a_panel_as_tall_as_the_window() {
         .filter(|node| node.role == Role::ScrollArea)
         .map(|node| node.name)
         .collect();
-    assert_eq!(names, ["Drawer"], "named as the panel is");
+    assert_eq!(names, ["Filters"], "named as the drawer is");
 }
