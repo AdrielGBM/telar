@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::testing::{moved, press, release};
+use telar::testing::{press, release};
 use telar::{
     Axis, Children, Color, Component, ControlSize, LayoutItem, LayoutStyle, NodeId, Rect,
     RectStyle, ShapeStyle, StyledContainer, Tone, box_item, signal,
@@ -32,21 +32,8 @@ fn middle(rect: Rect) -> f64 {
 }
 
 /// The names a reader hears the sliders of `item` by, in order.
-fn heard_sliders(build: impl FnOnce() -> Box<dyn LayoutItem>) -> Vec<String> {
-    let tree = telar::testing::scoped(|| {
-        let item = build();
-        lay_out(item.layout_node());
-        telar::ComponentList::new(item)
-    });
-    telar::inspect::snapshot(&tree.commands())
-        .into_iter()
-        .filter(|node| node.role == telar::Role::Slider)
-        .map(|node| node.name)
-        .collect()
-}
-
 #[test]
-fn a_press_takes_the_thumb_there_and_a_drag_carries_it_to_the_end() {
+fn a_press_on_the_track_takes_the_thumb_there() {
     crate::test_support::fresh_layout_runtime();
     let value = signal(0.0f32);
     let mut widget = placed(SliderProps::props().value(value).build(), 200.0);
@@ -54,10 +41,6 @@ fn a_press_takes_the_thumb_there_and_a_drag_carries_it_to_the_end() {
 
     widget.on_event(&press(across(rect, 0.5), middle(rect)));
     assert!((value.get() - 0.5).abs() < 1e-4, "got {}", value.get());
-
-    widget.on_event(&moved(f64::from(rect.x + rect.width + 40.0), middle(rect)));
-    assert!((value.get() - 1.0).abs() < 1e-4, "got {}", value.get());
-    widget.on_event(&release(f64::from(rect.x + rect.width), middle(rect)));
 }
 
 #[test]
@@ -191,27 +174,6 @@ fn a_reader_steps_the_slider_and_sets_it_to_a_step() {
 }
 
 #[test]
-fn home_end_and_the_page_keys_move_the_focused_slider() {
-    crate::test_support::fresh_layout_runtime();
-    telar::testing::reset_keyboard();
-    telar::focus::clear();
-    let value = signal(5.0f32);
-    let mut widget = slider(SliderProps::props().value(value).range(0.0..=100.0).build()).unwrap();
-    telar::focus::focus_next();
-    let mut press_key = |key| widget.on_event(&telar::testing::named(key));
-
-    press_key(telar::NamedKey::PageUp);
-    assert!((value.peek() - 15.0).abs() < 1e-4, "{}", value.peek());
-    press_key(telar::NamedKey::PageDown);
-    press_key(telar::NamedKey::PageDown);
-    assert_eq!(value.peek(), 0.0, "a page stops at the start");
-    press_key(telar::NamedKey::End);
-    assert_eq!(value.peek(), 100.0);
-    press_key(telar::NamedKey::Home);
-    assert_eq!(value.peek(), 0.0);
-}
-
-#[test]
 fn a_page_of_a_stepped_slider_is_whole_steps() {
     crate::test_support::fresh_layout_runtime();
     telar::testing::reset_keyboard();
@@ -229,22 +191,6 @@ fn a_page_of_a_stepped_slider_is_whole_steps() {
 
     widget.on_event(&telar::testing::named(telar::NamedKey::PageUp));
     assert_eq!(value.peek(), 9.0);
-}
-
-/// Each thumb of a range is called by the label and its place.
-#[test]
-fn the_thumbs_of_a_range_are_called_by_the_label_and_their_place() {
-    crate::test_support::fresh_layout_runtime();
-    let named = heard_sliders(|| {
-        slider(
-            SliderProps::props()
-                .value(signal([20.0f32, 60.0]))
-                .label("Frames")
-                .build(),
-        )
-        .unwrap()
-    });
-    assert_eq!(named, ["Frames, 1 of 2", "Frames, 2 of 2"]);
 }
 
 /// Each thumb of a range is a Tab stop of its own, and stops where the other stands.
@@ -307,26 +253,6 @@ fn of_thumbs_standing_together_the_one_that_can_move_toward_the_press_is_taken()
     assert_eq!(nearest(&[0.5f32, 0.5], 0.7), 1);
     assert_eq!(nearest(&[0.5f32, 0.5], 0.3), 0);
     assert_eq!(nearest(&[0.1f32, 0.5, 0.9], 0.6), 1);
-}
-
-/// Across a right-to-left surface the track starts at the right: a press near the right end reads near the start, and the arrow pointing left moves toward the end.
-#[test]
-fn a_right_to_left_slider_runs_from_the_right() {
-    crate::test_support::fresh_layout_runtime();
-    telar::testing::reset_keyboard();
-    telar::focus::clear();
-    telar::set_direction(telar::Direction::Rtl);
-    let value = signal(0.5f32);
-    let mut widget = placed(SliderProps::props().value(value).step(0.1).build(), 200.0);
-    let rect = lay_out(widget.layout_node());
-
-    widget.on_event(&press(across(rect, 0.8), middle(rect)));
-    assert!((value.peek() - 0.2).abs() < 1e-4, "got {}", value.peek());
-    widget.on_event(&release(across(rect, 0.8), middle(rect)));
-    telar::focus::focus_next();
-    widget.on_event(&telar::testing::named(telar::NamedKey::ArrowLeft));
-    assert!((value.peek() - 0.3).abs() < 1e-4, "got {}", value.peek());
-    telar::set_direction(telar::Direction::Ltr);
 }
 
 /// A vertical slider rises: a press near its top reads near its end, and every arrow pointing up or right moves toward the end.

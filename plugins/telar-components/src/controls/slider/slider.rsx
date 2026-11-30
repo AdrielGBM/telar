@@ -130,7 +130,7 @@ impl SliderMark {
     }
 }
 
-/// One thumb or several dragged along a track over a range, or stepped with the arrow keys: a value, or several ([`SliderValue`]), picked by position. High-level sugar over the primitives; lives in `telar-components`, not the kernel, so an app can drop it.
+/// One thumb or several dragged along a track over a range, or stepped with the arrow keys: a value, or several ([`SliderValue`]), picked by position.
 ///
 /// Each thumb is a slider to a reader, called by the label (and by its place among several), with its value in the range, or the words [`format`](SliderProps::format) gives it. A press on the track takes the thumb nearest it there and gives it the keyboard; the arrows step it, Shift and Alt scaling the step, Page Up and Page Down by a tenth of the range, Home and End to as far as it goes. A thumb never passes another. Across, the fill and the thumbs run from the inline start, and the arrows that point along the line follow it; up a vertical slider, they rise.
 ///
