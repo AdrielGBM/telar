@@ -320,3 +320,17 @@ fn a_props_struct_attribute_follows_the_derive_it_belongs_to() {
         "{code}"
     );
 }
+
+#[test]
+fn the_component_function_carries_the_doc_of_its_props_struct() {
+    let code = transpiled(
+        "[logic]\n/// A dialog.\n///\n/// Opened from its trigger.\n#[props(layer)]\npub struct Props {\n    /// Its heading.\n    pub title: String,\n}\n\n[view]\ntext \"x\"\n",
+    );
+    assert!(
+        code.contains(
+            "/// A dialog.\n///\n/// Opened from its trigger.\n#[allow(dead_code, unused_variables, unused_mut)]\npub fn demo("
+        ),
+        "{code}"
+    );
+    assert!(!code.contains("/// Its heading.\n#[allow"), "{code}");
+}

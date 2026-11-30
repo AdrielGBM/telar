@@ -590,6 +590,11 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
         code.push("\n", None);
     }
 
+    // The component is called by its function, so the function carries the doc its props struct was given.
+    for line in props_struct.iter().flat_map(|code| component_doc(code)) {
+        code.push(line, None);
+        code.push("\n", None);
+    }
     code.push("#[allow(dead_code, unused_variables, unused_mut)]\n", None);
     code.push(&signature, None);
     code.push(" {\n", None);
@@ -926,6 +931,14 @@ fn props_generics(props_struct: &str, props_type: &str) -> (String, String) {
         .filter(|name| !name.is_empty())
         .collect();
     (declared.to_string(), format!("<{}>", names.join(", ")))
+}
+
+/// The `///` lines written above a props struct, which document the component itself.
+fn component_doc(struct_code: &str) -> impl Iterator<Item = &str> {
+    struct_code
+        .lines()
+        .take_while(|line| !line.trim_start().starts_with("pub"))
+        .filter(|line| line.trim_start().starts_with("///"))
 }
 
 fn extract_props_struct(logic: &str, fn_name: &str) -> ExtractedProps {

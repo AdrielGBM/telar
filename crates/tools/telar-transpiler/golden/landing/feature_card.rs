@@ -20,6 +20,7 @@ pub struct FeatureCardProps {
     pub icon: Children,
 }
 
+/// A feature highlighted on the landing page.
 #[allow(dead_code, unused_variables, unused_mut)]
 pub fn feature_card(props: FeatureCardProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
