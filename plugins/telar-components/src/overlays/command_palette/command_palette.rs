@@ -654,11 +654,10 @@ fn build_entry(palette: &Rc<Palette>, entry: &Entry) -> Result<Box<dyn LayoutIte
 }
 
 fn heading(group: Arc<str>, places: &RowPlaces) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let heading = crate::layout::list::list::group(
-        crate::layout::list::list::GroupProps::props()
-            .label(Reactive::of(move || group.to_string()))
-            .size(places.size())
-            .build(),
+    let heading = crate::layout::list::list::heading(
+        places.size(),
+        Reactive::of(move || group.to_string()),
+        &None,
     )?;
     let slot = Container::new(
         places.sized(
@@ -666,7 +665,7 @@ fn heading(group: Arc<str>, places: &RowPlaces) -> Result<Box<dyn LayoutItem>, L
                 .flex_shrink(0.0)
                 .justify_content(JustifyContent::END),
         ),
-        vec![heading],
+        vec![box_item(heading)],
     )?;
     Ok(box_item(slot))
 }

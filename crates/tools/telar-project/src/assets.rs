@@ -171,6 +171,10 @@ impl AssetKind {
                         tag: "control_card",
                         prop: "icon",
                     },
+                    IdProp {
+                        tag: "picture",
+                        prop: "icon",
+                    },
                 ],
             }),
         }

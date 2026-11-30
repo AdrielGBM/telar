@@ -437,8 +437,12 @@ pub(crate) fn content(
 #[derive(Props)]
 /// A row of a menu that opens another menu beside it, whose rows are this one's children.
 pub struct SubmenuProps {
-    #[props(into, default)]
+    /// What the row says, and what a reader and type-ahead know it by.
+    #[props(into)]
     pub label: Reactive<String>,
+    /// What sits before the label, in its ink: an `icon`, kept in the column the panel's other rows keep for theirs.
+    #[props(default)]
+    pub leading: Children,
     /// How large the row and the panel it opens are drawn: the row as an [`item`](crate::item) of this size, and the panel's padding and width, as [`ControlSize`] works them out. The panel's rows are sized where they are written.
     #[props(default)]
     pub size: ControlSize,
@@ -460,6 +464,7 @@ pub struct SubmenuProps {
 pub fn submenu(props: SubmenuProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let SubmenuProps {
         label,
+        leading,
         size,
         hint,
         disabled,
@@ -480,9 +485,15 @@ pub fn submenu(props: SubmenuProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
         ctx.claim(Reactive::of(move || !disabled.get()), label.clone())
     };
 
+    let ink = list::Ink {
+        list: list.clone(),
+        disabled: disabled.clone(),
+        tone: None,
+    };
     let mut content = vec![
         list::tick_column(size, &list, None, false)?,
-        box_item(list::label_text(size, label, disabled.clone(), &list)?),
+        list::leading_column(size, &list, &leading)?,
+        box_item(list::label_text(size, label, ink.clone())?),
     ];
     if let Some(hint) = hint {
         content.push(box_item(list::hint_text(size, hint, &list)?));
@@ -494,7 +505,7 @@ pub fn submenu(props: SubmenuProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
         move |_| faint.look().faint.unwrap_or_else(shared::muted).into(),
     )?);
     let opening = cascade.clone();
-    let row = list::styled_row(size, &list, Some(index), disabled, content)?
+    let row = list::styled_row(size, Some(index), ink, content)?
         .on_press(move || opening.open(index, false));
     let row = ctx.present(row, index, Mark::None);
     let shown = cascade.clone();

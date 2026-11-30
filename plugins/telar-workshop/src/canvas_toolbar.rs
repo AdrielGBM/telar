@@ -424,18 +424,57 @@ impl<T: Clone + PartialEq + 'static> Choice<T> {
     /// The rows of its submenu: one per value, the one it holds ticked, and the headings between them.
     fn choices(&self) -> Children {
         let (rows, value) = (Rc::clone(&self.rows), self.value.clone());
-        Children::new(move || rows.iter().map(|row| choice_row(row, &value)).collect())
+        Children::new(move || {
+            let mut built = Vec::new();
+            let mut at = 0;
+            while at < rows.len() {
+                let heading = match &rows[at] {
+                    Row::Heading(label) => {
+                        at += 1;
+                        Some(label.reactive())
+                    }
+                    Row::Choice { .. } => None,
+                };
+                let end = rows[at..]
+                    .iter()
+                    .position(|row| matches!(row, Row::Heading(_)))
+                    .map_or(rows.len(), |found| at + found);
+                let run = {
+                    let (rows, value, run) = (Rc::clone(&rows), value.clone(), at..end);
+                    Children::new(move || {
+                        rows[run.clone()]
+                            .iter()
+                            .filter_map(|row| match row {
+                                Row::Choice {
+                                    value: of,
+                                    label,
+                                    hint,
+                                } => Some(choice_row(of, label, hint, &value)),
+                                Row::Heading(_) => None,
+                            })
+                            .collect()
+                    })
+                };
+                match heading {
+                    Some(label) => built.push(group(
+                        GroupProps::props().label(label).children(run).build(),
+                    )?),
+                    None => built.extend(run.build()?),
+                }
+                at = end;
+            }
+            Ok(built)
+        })
     }
 }
 
-/// One value of a setting as a row of its submenu, one of a set with the value held ticked; a heading as a heading.
+/// One value of a setting as a row of its submenu, one of a set with the value held ticked.
 fn choice_row<T: Clone + PartialEq + 'static>(
-    row: &Row<T>,
+    value: &T,
+    label: &Label,
+    hint: &Option<String>,
     bound: &Binding<T>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let Row::Choice { value, label, hint } = row else {
-        return row.build();
-    };
     let props = ItemProps::props()
         .label(label.reactive())
         .selected(bound.clone().is(value.clone()))
@@ -659,20 +698,6 @@ impl<T: PartialEq> Row<T> {
             value,
             label,
             hint: None,
-        }
-    }
-
-    fn build(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        match self {
-            Self::Choice { label, hint, .. } => {
-                let props = ItemProps::props().label(label.reactive());
-                let props = match hint.clone() {
-                    Some(hint) => props.hint(Reactive::of(move || hint.clone())),
-                    None => props,
-                };
-                item(props.build())
-            }
-            Self::Heading(label) => group(GroupProps::props().label(label.reactive()).build()),
         }
     }
 }

@@ -2,7 +2,7 @@ use telar::preview::{Layout, Matrix, PreviewEntry, by_text, preview};
 use telar::{Container, LayoutError, LayoutStyle};
 
 use crate::layout::list::list::{GroupProps, ItemProps, group, item};
-use crate::{SeparatorProps, separator};
+
 use telar::ControlSize;
 
 pub(crate) fn previews() -> Vec<PreviewEntry> {
@@ -31,13 +31,22 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                 crate::layout::list::list::item(ItemProps::props().label(label).shortcut(shortcut).build())
             };
             let rows = vec![
-                group(GroupProps::props().label(p.arg("label", "Edit")).build())?,
-                row("Undo", "Mod+Z")?,
-                row("Redo", "Mod+Shift+Z")?,
-                separator(SeparatorProps::props().build())?,
-                group(GroupProps::props().label("View").build())?,
-                row("Zoom in", "Mod+=")?,
-                row("Zoom out", "Mod+-")?,
+                group(
+                    GroupProps::props()
+                        .label(p.arg("label", "Edit"))
+                        .children(telar::Children::new(move || {
+                            Ok(vec![row("Undo", "Mod+Z")?, row("Redo", "Mod+Shift+Z")?])
+                        }))
+                        .build(),
+                )?,
+                group(
+                    GroupProps::props()
+                        .label("View")
+                        .children(telar::Children::new(move || {
+                            Ok(vec![row("Zoom in", "Mod+=")?, row("Zoom out", "Mod+-")?])
+                        }))
+                        .build(),
+                )?,
             ];
             Ok::<_, LayoutError>(Container::new(LayoutStyle::column().width(240.0), rows)?)
         })

@@ -168,14 +168,23 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                             __children.push(box_item(__node_16));
                                             let __node_17 = item(ItemProps::props().label("Redo").shortcut("Mod+Shift+Z").__forward_disabled(::core::clone::Clone::clone(&cant_redo)).build())?;
                                             __children.push(box_item(__node_17));
-                                            let __node_18 = separator(SeparatorProps::props().build())?;
+                                            let __node_18 = {
+                                                let __recipe_children = Children::new(
+                                                    {
+                                                        let ruler = ruler.clone();
+                                                    move || {
+                                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                                        let __node_19 = item(ItemProps::props().label("Cut").shortcut("Mod+X").build())?;
+                                                        __children.push(box_item(__node_19));
+                                                        let __node_20 = item(ItemProps::props().label("Show ruler").__forward_selected(::core::clone::Clone::clone(&ruler)).build())?;
+                                                        __children.push(box_item(__node_20));
+                                                        Ok(__children)
+                                                    }
+                                                    }
+                                                );
+                                                group(GroupProps::props().label("Clipboard").children(__recipe_children).build())?
+                                            };
                                             __children.push(box_item(__node_18));
-                                            let __node_19 = group(GroupProps::props().label("Clipboard").build())?;
-                                            __children.push(box_item(__node_19));
-                                            let __node_20 = item(ItemProps::props().label("Cut").shortcut("Mod+X").build())?;
-                                            __children.push(box_item(__node_20));
-                                            let __node_21 = item(ItemProps::props().label("Show ruler").__forward_selected(::core::clone::Clone::clone(&ruler)).build())?;
-                                            __children.push(box_item(__node_21));
                                             Ok(__children)
                                         }
                                         }
@@ -184,9 +193,9 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 };
                                 __children.push(box_item(__node_14));
                                 let __row_0 = {
-                                    let __node_22 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&cant_redo)).label("Disable Redo").build())?;
-                                    let __node_23 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&ruler)).label("Ruler").build())?;
-                                    Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER), children![__node_22, __node_23])?
+                                    let __node_21 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&cant_redo)).label("Disable Redo").build())?;
+                                    let __node_22 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&ruler)).label("Ruler").build())?;
+                                    Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER), children![__node_21, __node_22])?
                                 };
                                 __children.push(box_item(__row_0));
                                 Ok(__children)
@@ -196,15 +205,15 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
                     };
                     __children.push(box_item(__node_13));
-                    let __node_24 = code_line(CodeLineProps::props().code("item label:'Redo' shortcut:'Mod+Shift+Z' disabled:x   ·   separator   ·   group label:'…'   ·   item selected:on").build())?;
-                    __children.push(box_item(__node_24));
+                    let __node_23 = code_line(CodeLineProps::props().code("item label:'Redo' shortcut:'Mod+Shift+Z' disabled:x   ·   group label:'Clipboard'   >   item label:'Cut'   ·   item selected:on").build())?;
+                    __children.push(box_item(__node_23));
                     Ok(__children)
                 }
                 }
             );
             example(ExampleProps::props().title("A menu is a compound component — its rows are markup, not a list of strings").children(__recipe_children).build())?
         };
-        let __node_25 = {
+        let __node_24 = {
             let __recipe_children = Children::new(
                 {
                     let shade_name = shade_name.clone();
@@ -213,7 +222,7 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     let shade = shade.clone();
                 move || {
                     let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_26 = {
+                    let __node_25 = {
                         let __recipe_children = Children::new(
                             {
                                 let shade_name = shade_name.clone();
@@ -222,12 +231,12 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 let shade = shade.clone();
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_27 = {
+                                let __node_26 = {
                                     let __recipe_trigger = Children::new(
                                         move || {
                                             let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                            let __node_28 = button(ButtonProps::props().label("View").variant(::telar::kw::ghost).build())?;
-                                            __children.push(box_item(__node_28));
+                                            let __node_27 = button(ButtonProps::props().label("View").variant(::telar::kw::ghost).build())?;
+                                            __children.push(box_item(__node_27));
                                             Ok(__children)
                                         }
                                     );
@@ -238,34 +247,34 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                             let shade_name = shade_name.clone();
                                         move || {
                                             let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                            let __node_29 = {
+                                            let __node_28 = {
                                                 let __recipe_children = Children::new(
                                                     {
                                                         let shade = shade.clone();
                                                     move || {
                                                         let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                                        let __node_30 = item(ItemProps::props().label("System").__follow_selected({ let shade = shade.clone(); move || shade.is(0) }).radio(true).build())?;
+                                                        let __node_29 = item(ItemProps::props().label("System").__follow_selected({ let shade = shade.clone(); move || shade.is(0) }).radio(true).build())?;
+                                                        __children.push(box_item(__node_29));
+                                                        let __node_30 = item(ItemProps::props().label("Light").__follow_selected({ let shade = shade.clone(); move || shade.is(1) }).radio(true).build())?;
                                                         __children.push(box_item(__node_30));
-                                                        let __node_31 = item(ItemProps::props().label("Light").__follow_selected({ let shade = shade.clone(); move || shade.is(1) }).radio(true).build())?;
+                                                        let __node_31 = item(ItemProps::props().label("Dark").__follow_selected({ let shade = shade.clone(); move || shade.is(2) }).radio(true).build())?;
                                                         __children.push(box_item(__node_31));
-                                                        let __node_32 = item(ItemProps::props().label("Dark").__follow_selected({ let shade = shade.clone(); move || shade.is(2) }).radio(true).build())?;
-                                                        __children.push(box_item(__node_32));
                                                         Ok(__children)
                                                     }
                                                     }
                                                 );
                                                 submenu(SubmenuProps::props().label("Theme").__forward_hint(::core::clone::Clone::clone(&shade_name)).children(__recipe_children).build())?
                                             };
-                                            __children.push(box_item(__node_29));
-                                            let __node_33 = item(ItemProps::props().label("Show ruler").__forward_selected(::core::clone::Clone::clone(&ruler)).build())?;
-                                            __children.push(box_item(__node_33));
+                                            __children.push(box_item(__node_28));
+                                            let __node_32 = item(ItemProps::props().label("Show ruler").__forward_selected(::core::clone::Clone::clone(&ruler)).build())?;
+                                            __children.push(box_item(__node_32));
                                             Ok(__children)
                                         }
                                         }
                                     );
                                     menu(MenuProps::props().trigger(__recipe_trigger).children(__recipe_children).build())?
                                 };
-                                __children.push(box_item(__node_27));
+                                __children.push(box_item(__node_26));
                                 let __text_2 = {
                                     Text::declaring(
                                         { let shade_name = shade_name.clone(); move || format!("Theme · {}", shade_name.get()) },
@@ -280,16 +289,16 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         );
                         card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
                     };
-                    __children.push(box_item(__node_26));
-                    let __node_34 = code_line(CodeLineProps::props().code("submenu label:'Theme' hint:name   >   item label:'Dark' selected:(shade.is(2)) radio").build())?;
-                    __children.push(box_item(__node_34));
+                    __children.push(box_item(__node_25));
+                    let __node_33 = code_line(CodeLineProps::props().code("submenu label:'Theme' hint:name   >   item label:'Dark' selected:(shade.is(2)) radio").build())?;
+                    __children.push(box_item(__node_33));
                     Ok(__children)
                 }
                 }
             );
             example(ExampleProps::props().title("A row can open a submenu — its rows are its children").children(__recipe_children).build())?
         };
-        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_5, __node_12, __node_25])?
+        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_5, __node_12, __node_24])?
     };
     Ok(Box::new(__col_0))
 }

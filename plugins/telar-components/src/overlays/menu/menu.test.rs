@@ -307,13 +307,12 @@ fn the_keyboard_steps_over_what_it_cannot_commit() {
         };
         items.push(row("Rename", false)?);
         items.push(row("Duplicate", true)?);
-        items.push(crate::separator(crate::SeparatorProps::props().build())?);
         items.push(crate::layout::list::list::group(
             crate::layout::list::list::GroupProps::props()
                 .label("Danger")
+                .children(Children::one(move || row("Delete", false)))
                 .build(),
         )?);
-        items.push(row("Delete", false)?);
         Ok(items)
     });
     let item = menu(
@@ -1210,4 +1209,50 @@ fn a_trigger_s_tooltip_goes_while_its_menu_is_open() {
         !names(&tree).iter().any(|text| text == "More actions"),
         "and the hint is gone"
     );
+}
+
+/// A menu of two rows opened from a button centered in a row of the window, lined up with `align`: the button's rect and the menu's list's.
+fn opened_lined_up(align: telar::AnchorAlign) -> (Rect, Rect) {
+    use telar::focus::Role;
+    {
+        crate::test_support::fresh_layout_runtime();
+        telar::focus::clear();
+        let item = menu(
+            MenuProps::props()
+                .trigger(crate::test_support::menu_trigger("File"))
+                .align(align)
+                .children(rows(&["New", "Open"]))
+                .build(),
+        )
+        .unwrap();
+        let row = telar::Container::new(
+            LayoutStyle::row().justify_content(telar::JustifyContent::CENTER),
+            vec![item],
+        )
+        .unwrap();
+        lay_out_in_window(row.layout_node());
+        let mut tree = ComponentList::new(row);
+        settle(&tree);
+        let button = crate::test_support::drawn(Role::Button)[0];
+        let (x, y) = telar::testing::center(button);
+        route(&mut tree, &press(x, y));
+        route(&mut tree, &release(x, y));
+        settle(&tree);
+        (button, crate::test_support::drawn(Role::Menu)[0])
+    }
+}
+
+/// A menu lined up with its button's end ends where the button ends, as one dropped from the end of a toolbar does.
+#[test]
+fn a_menu_lined_up_with_its_button_s_end_ends_where_it_ends() {
+    let (button, list) = opened_lined_up(telar::AnchorAlign::End);
+    let pad = panel_pad(ControlSize::Regular);
+    assert_eq!(list.x + list.width + pad, button.x + button.width);
+}
+
+/// By default a menu starts where its button starts.
+#[test]
+fn a_menu_starts_where_its_button_starts() {
+    let (button, list) = opened_lined_up(telar::AnchorAlign::Start);
+    assert_eq!(list.x - panel_pad(ControlSize::Regular), button.x);
 }

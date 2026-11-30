@@ -1,0 +1,76 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element button
+                rect 429,16 67x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+                element group
+                  matrix 1,0,0,1,441,16
+                    text 0,8 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element dialog
+    matrix 1,0,0,1,171,56
+      rect 0,0 325x143 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+      element scrollarea
+        clip 12,12 301x119
+          matrix 1,0,0,1,12,12
+            element group
+              element group
+                matrix 1,0,0,1,0,0
+                  text 0,0 301x16.8 "Choose the format the selection is saved in." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,0,25
+                    text 0,1 301x14.28 "File name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                  end
+                end
+                element group
+                  rect 0,48 301x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                  rect 2,50 297x28 border=1 border-color=#1c1f29ff radius=8
+                  element group
+                    matrix 1,0,0,1,12,48
+                      clip 0,0 277x32
+                        text 0,8 277x16.8 "" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                        rect 0,8 1.5x16.8 fill=#7394ffff
+                      end
+                    end
+                  end
+                end
+              end
+              element switch
+                element group
+                  rect 0,93 36x20 fill=#ffffff29 border=1.5 border-color=#63697aff radius=10
+                  element group
+                    rect 2,95 16x16 fill=#ebedf5ff radius=8
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,44,87
+                    text 0,8 141.03x16.8 "Include hidden layers" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1449,3 +1449,141 @@ fn right_to_left_the_arrows_open_and_close_a_submenu_the_other_way() {
     assert!(said.borrow().is_empty());
     telar::set_direction(telar::Direction::Ltr);
 }
+
+/// A context menu of `rows`, asked for at a point in [`WINDOW`], laid out and drawn.
+fn opened_with(rows: Children) -> Scoped<ComponentList> {
+    fresh_layout_runtime();
+    focus::clear();
+    let tree = scoped(|| {
+        let menu = context_menu(
+            ContextMenuProps::props()
+                .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 30.0))))
+                .within(WINDOW)
+                .children(rows)
+                .build(),
+        )
+        .unwrap();
+        lay_out(menu.layout_node(), WINDOW.width, WINDOW.height);
+        ComponentList::new(menu)
+    });
+    settle(&tree);
+    tree
+}
+
+fn icon() -> Children {
+    Children::one(|| {
+        crate::shared::glyph(
+            crate::shared::GlyphProps::props()
+                .shape(crate::shared::Mark::Check)
+                .build(),
+        )
+    })
+}
+
+/// Once one row of a panel has something before its label, every row keeps that column, so the labels line up whether or not their row has an icon.
+#[test]
+fn the_labels_line_up_when_one_row_has_an_icon() {
+    let tree = opened_with(Children::new(|| {
+        Ok(vec![
+            item(ItemProps::props().label("Copiar").leading(icon()).build())?,
+            item(ItemProps::props().label("Pegar").build())?,
+            submenu(SubmenuProps::props().label("Compartir").build())?,
+        ])
+    }));
+    let copy = text_rect(&tree, "Copiar");
+    assert_eq!(text_rect(&tree, "Pegar").x, copy.x);
+    assert_eq!(text_rect(&tree, "Compartir").x, copy.x);
+}
+
+/// A row in the danger tone draws its label in the theme's danger color, as what cannot be undone does.
+#[test]
+fn a_row_in_the_danger_tone_is_drawn_in_it() {
+    let tree = opened_with(Children::one(|| {
+        item(
+            ItemProps::props()
+                .label("Borrar")
+                .tone(telar::Tone::Danger)
+                .build(),
+        )
+    }));
+    let danger = telar::Tone::Danger.color(telar::use_theme_tokens().ink());
+    let mut color = None;
+    for command in tree.commands().iter() {
+        if let telar::DrawCommand::Text { text, style, .. } = command
+            && text.as_ref() == "Borrar"
+        {
+            color = Some(style.color);
+        }
+    }
+    assert_eq!(color, Some(danger.into()));
+}
+
+/// A group is heard as a group named by its label, holding its rows, and its heading is not said a second time.
+#[test]
+fn a_group_is_heard_by_its_name_around_its_rows() {
+    let tree = opened_with(Children::one(|| {
+        group(
+            GroupProps::props()
+                .label("Portapapeles")
+                .children(Children::new(|| {
+                    Ok(vec![
+                        item(ItemProps::props().label("Cortar").build())?,
+                        item(ItemProps::props().label("Copiar").build())?,
+                    ])
+                }))
+                .build(),
+        )
+    }));
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let group = nodes
+        .iter()
+        .position(|node| node.role == Role::FieldGroup && node.name == "Portapapeles")
+        .expect("a group of that name");
+    let within = |mut at: usize| loop {
+        match nodes[at].parent {
+            Some(parent) if parent == group => return true,
+            Some(parent) => at = parent,
+            None => return false,
+        }
+    };
+    let rows: Vec<&str> = nodes
+        .iter()
+        .enumerate()
+        .filter(|(at, node)| node.role == Role::MenuItem && within(*at))
+        .map(|(_, node)| node.name.as_str())
+        .collect();
+    assert_eq!(rows, ["Cortar", "Copiar"], "holding its rows");
+    assert!(
+        !nodes.iter().any(|node| node.role != Role::FieldGroup && node.name == "Portapapeles"),
+        "the heading is not said a second time"
+    );
+}
+
+/// Opened from the keyboard, a menu rings the row its cursor is on; once the pointer rests on another row it moves the cursor there and the ring goes, as the keyboard is no longer what moves it, and the next key brings it back.
+#[test]
+fn the_pointer_resting_on_a_row_takes_the_ring_away_until_a_key() {
+    fresh_layout_runtime();
+    focus::clear();
+    let said: Said = Rc::default();
+    let menu = context_menu(
+        ContextMenuProps::props()
+            .target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(Rect::new(
+                40.0, 50.0, 100.0, 30.0,
+            ))))
+            .within(WINDOW)
+            .children(written(rows(3), &said))
+            .build(),
+    )
+    .unwrap();
+    lay_out(menu.layout_node(), WINDOW.width, WINDOW.height);
+    let mut tree = ComponentList::new(menu);
+    settle(&tree);
+    assert!(ringed(&tree) > 0, "opened from the keyboard");
+    let (x, y) = center(drawn(Role::MenuItem)[2]);
+    route(&mut tree, &moved(x, y));
+    settle(&tree);
+    assert_eq!(ringed(&tree), 0, "the pointer moved the cursor");
+    route(&mut tree, &named(NamedKey::ArrowUp));
+    settle(&tree);
+    assert!(ringed(&tree) > 0, "a key brings the ring back");
+}

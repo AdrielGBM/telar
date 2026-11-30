@@ -7,8 +7,8 @@ use crate::overlays::trigger::trigger::TriggerContext;
 use crate::shared;
 use crate::shared::dropdown;
 use telar::{
-    Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId, Rect, effect, memo,
-    track_layout,
+    AnchorAlign, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId, Rect, Side,
+    effect, memo, track_layout,
 };
 
 /// A menu's own tokens — its panels, whether a `menu` dropped them or a `context_menu` opened them — which an application's theme supplies through a `#[theme(extension)]` field, and one menu through its `tokens` prop. The button a `menu` drops from is a [`button`](crate::button), drawn with its own.
@@ -88,6 +88,12 @@ pub struct Props {
     #[props(some, default)]
     pub on_select: Option<Handler<fn(usize)>>,
     /// How large the panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The trigger and the rows are sized where they are written.
+    /// Which side of what it opens from it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It opens on the other side where that one has no room.
+    #[props(default = Side::Below)]
+    pub side: Side,
+    /// Which part of that side's edge it lines up with: its start, by default, its middle or its end, following the way the surface reads.
+    #[props(default = AnchorAlign::Start)]
+    pub align: AnchorAlign,
     #[props(default)]
     pub size: ControlSize,
     /// A color the washes of its rows are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `None` (the default) leaves them the theme's own washes.
@@ -105,6 +111,7 @@ pub struct Props {
 
 let open = signal(false);
 let size = props.size;
+let (side, align) = (props.side, props.align);
 let tokens = props.tokens;
 let color = props.tone.clone().map(|tone| {
     Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink()))
@@ -162,7 +169,7 @@ let panel = {
                     rows,
                     size,
                     on_select,
-                    anchored: Rc::new(move || Anchored::below(trigger).gap(offset.get())),
+                    anchored: Rc::new(move || Anchored::new(trigger, side).align(align).gap(offset.get())),
                     width: dropdown::panel_width(look.width(size), trigger, &laid),
                     level: Level::Root,
                     seed: seed.take(),

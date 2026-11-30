@@ -13,6 +13,8 @@ element group
             end
           end
           element group
+          end
+          element group
             matrix 1,0,0,1,48,16
               text 0,10 54x16.8 "Rename" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
             end

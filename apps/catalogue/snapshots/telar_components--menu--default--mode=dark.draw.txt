@@ -39,6 +39,8 @@ element group
                     element group
                     end
                     element group
+                    end
+                    element group
                       matrix 1,0,0,1,8,0
                         text 0,10 111x16.8 "New file" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                       end
@@ -50,6 +52,8 @@ element group
                     end
                   end
                   element menuitem
+                    element group
+                    end
                     element group
                     end
                     element group
@@ -67,6 +71,8 @@ element group
                     rect 6,76 162x1 fill=#3d4252ff
                   end
                   element menuitem
+                    element group
+                    end
                     element group
                     end
                     element group

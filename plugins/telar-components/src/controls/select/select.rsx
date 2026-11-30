@@ -198,31 +198,55 @@ let list_rows = {
     let options = Rc::clone(&options);
     telar::Children::new(move || {
         let mut built = Vec::with_capacity(options.len());
-        for (choice, option) in options.iter().enumerate() {
-            if let Some(heading) = &option.group {
-                if choice > 0 {
-                    built.push(separator(SeparatorProps::props().size(size).build())?);
-                }
-                built.push(group(
+        for run in options_by_group(&options) {
+            let rows = {
+                let (options, run) = (Rc::clone(&options), run.clone());
+                telar::Children::new(move || {
+                    run.clone().map(|choice| option_row(&options[choice], size)).collect()
+                })
+            };
+            match options[run.start].group.clone() {
+                Some(heading) => built.push(group(
                     GroupProps::props()
-                        .label(heading.clone())
+                        .label(heading)
                         .size(size)
+                        .children(rows)
                         .build(),
-                )?);
+                )?),
+                None => built.extend(rows.build()?),
             }
-            let disabled = option.disabled.clone();
-            let row = ItemProps::props()
-                .label(option.label.clone())
-                .size(size)
-                .disabled(disabled);
-            built.push(item(match &option.hint {
-                Some(hint) => row.hint(hint.clone()).build(),
-                None => row.build(),
-            })?);
         }
         Ok(built)
     })
 };
+
+/// The options in runs that share a heading: a run starts at each option that names one, and the options before the first are a run of their own.
+fn options_by_group<T>(options: &[SelectOption<T>]) -> Vec<std::ops::Range<usize>> {
+    let mut runs = Vec::new();
+    let mut start = 0;
+    for (at, option) in options.iter().enumerate().skip(1) {
+        if option.group.is_some() {
+            runs.push(start..at);
+            start = at;
+        }
+    }
+    if !options.is_empty() {
+        runs.push(start..options.len());
+    }
+    runs
+}
+
+/// The row an option is drawn as in a select's list.
+fn option_row<T>(option: &SelectOption<T>, size: ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let row = ItemProps::props()
+        .label(option.label.clone())
+        .size(size)
+        .disabled(option.disabled.clone());
+    item(match &option.hint {
+        Some(hint) => row.hint(hint.clone()).build(),
+        None => row.build(),
+    })
+}
 
 let placeholder =
     placeholder.unwrap_or_else(|| Reactive::of(|| strings::text(strings::SELECT)));

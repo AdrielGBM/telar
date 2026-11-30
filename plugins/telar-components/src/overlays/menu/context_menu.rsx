@@ -4,8 +4,8 @@ use std::rc::Rc;
 use crate::overlays::menu::menu::MenuTokens;
 use crate::overlays::menu::menu_panel::{self, Config, KeysAnswered, Level, Spec};
 use telar::{
-    Anchored, ControlSize, Handler, Key, Membership, NamedKey, NodeId, PointerButton, Rect,
-    focus, memo, pointer_position, track_layout,
+    AnchorAlign, Anchored, ControlSize, Handler, Key, Membership, NamedKey, NodeId, PointerButton,
+    Rect, Side, focus, memo, pointer_position, track_layout,
 };
 
 /// How a context menu was asked for, which says where it opens and where its cursor starts: with a secondary press, at the pointer and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
@@ -81,6 +81,12 @@ pub struct Props {
     #[props(some, default)]
     pub panel_width: Option<f32>,
     /// How large its panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The rows are sized where they are written.
+    /// Which side of what it opens from it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It opens on the other side where that one has no room.
+    #[props(default = Side::Below)]
+    pub side: Side,
+    /// Which part of that side's edge it lines up with: its start, by default, its middle or its end, following the way the surface reads.
+    #[props(default = AnchorAlign::Start)]
+    pub align: AnchorAlign,
     #[props(default)]
     pub size: ControlSize,
     /// The box the panel is kept inside, as well as inside the window: a pane, for a menu that belongs to one. `None` (the default) is the window alone.
@@ -106,6 +112,7 @@ let context = ContextMenuContext {
 };
 let area: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
+let (side, align) = (props.side, props.align);
 let tokens = props.tokens;
 let close = {
     let on_close = props.on_close.clone();
@@ -164,8 +171,12 @@ let panel = {
         let offset = memo(move || tokens.or(MenuTokens::current()).offset(size));
         let anchored: menu_panel::Placed = Rc::new(move || {
             let placed = match place {
-                MenuPlace::At(point) => Anchored::at(point),
-                MenuPlace::FromKeyboard(control) => Anchored::below(control).gap(offset.get()),
+                MenuPlace::At(point) => {
+                    Anchored::new(Rect::new(point.0, point.1, 0.0, 0.0), side).align(align)
+                }
+                MenuPlace::FromKeyboard(control) => {
+                    Anchored::new(control, side).align(align).gap(offset.get())
+                }
             };
             match within {
                 Some(area) => placed.within(area),

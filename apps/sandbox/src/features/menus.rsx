@@ -39,14 +39,13 @@ col gap:20
                 button slot:"trigger" label:"Edit" variant:outline
                 item label:"Undo" shortcut:"Mod+Z"
                 item label:"Redo" shortcut:"Mod+Shift+Z" disabled:cant_redo
-                separator
                 group label:"Clipboard"
-                item label:"Cut" shortcut:"Mod+X"
-                item label:"Show ruler" selected:ruler
+                    item label:"Cut" shortcut:"Mod+X"
+                    item label:"Show ruler" selected:ruler
             row gap:10 align:center
                 switch selected:cant_redo label:"Disable Redo"
                 switch selected:ruler label:"Ruler"
-        code_line code:"item label:'Redo' shortcut:'Mod+Shift+Z' disabled:x   ·   separator   ·   group label:'…'   ·   item selected:on"
+        code_line code:"item label:'Redo' shortcut:'Mod+Shift+Z' disabled:x   ·   group label:'Clipboard'   >   item label:'Cut'   ·   item selected:on"
     example title:"A row can open a submenu — its rows are its children"
         card gap:10
             menu

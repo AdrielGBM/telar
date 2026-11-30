@@ -5,9 +5,10 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use telar::{
-    Accessible, AlignItems, Binding, BorderRadius, Children, Color, Container, Handler, KeySequence,
+    Accessible, AlignItems, Binding, BorderRadius, Children, Color, Container, Declared, Handler,
+    KeySequence,
     LayoutError, LayoutItem, LayoutStyle, NodeId, Props, Reactive, RectStyle, RwSignal, ShapeStyle,
-    StyledContainer, Text, TextWrap, box_item,
+    StyledContainer, Text, TextWrap, Tone, box_item,
     focus::{FocusId, Role},
     signal, use_context,
 };
@@ -118,6 +119,8 @@ struct ListState {
     search: RefCell<TypeAhead>,
     /// Whether any row draws a tick, so every row keeps the column the ticks stand in and the labels line up.
     ticked: RwSignal<bool>,
+    /// Whether any row writes something in its `leading`, so every row keeps that column and the labels line up.
+    led: RwSignal<bool>,
     menu: Option<Rc<crate::overlays::menu::menu_panel::Cascade>>,
     /// The control that holds the keyboard while the rows are walked: the menu itself, or the select that opened them. Its ring is what the cursor row wears while it shows focus.
     holder: Cell<Option<FocusId>>,
@@ -155,6 +158,7 @@ impl ListContext {
             rows: RefCell::new(Vec::new()),
             search: RefCell::new(TypeAhead::default()),
             ticked: signal(false),
+            led: signal(false),
             menu: None,
             holder: Cell::new(None),
         }))
@@ -175,6 +179,7 @@ impl ListContext {
             rows: RefCell::new(Vec::new()),
             search: RefCell::new(TypeAhead::default()),
             ticked: signal(false),
+            led: signal(false),
             menu: Some(cascade),
             holder: Cell::new(None),
         }))
@@ -206,6 +211,7 @@ impl ListContext {
         // A fresh open is a fresh search: a query left over from the last one would make the first keystroke land somewhere the user never typed toward.
         *self.0.search.borrow_mut() = TypeAhead::default();
         self.0.ticked.set_if_changed(false);
+        self.0.led.set_if_changed(false);
     }
 
     /// Registers a row and hands it the index it will commit. Called by each piece as it builds itself, so the order is the order they are written in.
@@ -233,6 +239,15 @@ impl ListContext {
 
     fn is_ticked(&self) -> bool {
         self.0.ticked.get()
+    }
+
+    /// Says a row writes something in its `leading`, so every row of the list keeps the column for it.
+    fn claim_leading(&self) {
+        self.0.led.set_if_changed(true);
+    }
+
+    fn is_led(&self) -> bool {
+        self.0.led.get()
     }
 
     /// Tells the list where row `index` is drawn, the control a reader is pointed at for it, and what committing it from the keyboard does.
@@ -338,6 +353,7 @@ impl ListContext {
     /// The pointer came to rest on row `index`. In a menu that is where the cursor goes, and it opens the submenu the row hangs or closes one another row had open; any other list leaves its cursor where the keyboard put it.
     pub(crate) fn pointed(&self, index: usize) {
         if let Some(cascade) = &self.0.menu {
+            telar::focus::pointer_took_over();
             self.0.highlighted.set_if_changed(Some(index));
             cascade.pointed(index, matches!(self.act_of(index), Some(Act::Opens)));
         }
@@ -351,7 +367,8 @@ impl ListContext {
 /// A call placing `shown:` on a row takes it out of the list while keeping its position, as it does a separator: hidden, it takes no room and the keyboard passes over it, so a row can come and go with what it acts on while its menu stays open.
 #[derive(Props)]
 pub struct ItemProps {
-    #[props(into, default)]
+    /// What the row says, and what a reader and type-ahead know it by.
+    #[props(into)]
     pub label: Reactive<String>,
     /// How large the row is drawn: its height, padding, tick, switch and text, as [`ControlSize`] works them out. Written on each row, as the list it is in is sized where that is written: a list's rows are sized by whoever writes them.
     #[props(default)]
@@ -359,6 +376,15 @@ pub struct ItemProps {
     /// Grays the row, takes it out of the keyboard's path, and stops it committing anything.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
+    /// What the row's color says: [`Tone::Danger`](telar::Tone::Danger) for what cannot be undone, or another tone, its label, its icons and the wash under the cursor drawn in it. `None` (the default) is the list's own ink.
+    #[props(some, into, default)]
+    pub tone: Option<Reactive<Tone>>,
+    /// What sits before the label, in its ink: an `icon`. Every row of the list keeps the column it stands in once one row has something there, so the labels line up.
+    #[props(default)]
+    pub leading: Children,
+    /// What sits after the label and its hint, in its ink: an `icon`, a `tag`.
+    #[props(default)]
+    pub trailing: Children,
     /// Makes the row a toggle bound to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a commit flips, drawn as a tick at its start while on: for a menu of toggles, where the row is a *state* rather than an action. Every row of the list keeps the tick's column once one row has one, because a column that appeared with the first tick would shift every label beside it. `None` with an `on_toggle` is a toggle that keeps its own state, starting off.
     #[props(some, into, default)]
     pub selected: Option<Binding<bool>>,
@@ -380,9 +406,6 @@ pub struct ItemProps {
     /// Fired when the row is committed, on top of whatever the enclosing list does with the index.
     #[props(some, default)]
     pub on_press: Option<Handler>,
-    /// The row's content in place of [`label`](Self::label), when it needs more than a line of text.
-    #[props(default)]
-    pub children: Children,
 }
 
 /// What a row tells a reader beyond being a row of its list.
@@ -406,9 +429,11 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         hint,
         shortcut,
         on_press,
-        children,
+        tone,
+        leading,
+        trailing,
     } = props;
-    let supplied = children.build()?;
+    let tone = toned(tone);
     let list = use_context::<ListContext>();
     let index = list.as_ref().map(|ctx| {
         let disabled = disabled.clone();
@@ -440,18 +465,16 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         }
         None => None,
     };
-    let mut content = vec![tick_column(size, &list, tick, ticked.is_some())?];
-    // Markup children are the row's content when there are any; `label` is the shorthand for the case that needs nothing else.
-    if supplied.is_empty() {
-        content.push(box_item(label_text(size, label, disabled.clone(), &list)?));
-    } else {
-        content.push(box_item(Container::new(
-            LayoutStyle::row()
-                .flex_grow(1.0)
-                .align_items(AlignItems::CENTER),
-            supplied,
-        )?));
-    }
+    let ink = Ink {
+        list: list.clone(),
+        disabled: disabled.clone(),
+        tone,
+    };
+    let mut content = vec![
+        tick_column(size, &list, tick, ticked.is_some())?,
+        leading_column(size, &list, &leading)?,
+        box_item(label_text(size, label, ink.clone())?),
+    ];
     if let Some(hint) = hint {
         content.push(box_item(hint_text(size, hint, &list)?));
     }
@@ -459,6 +482,7 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let shown = Reactive::of(move || shown_chord(&shortcut));
         content.push(box_item(hint_text(size, shown, &list)?));
     }
+    content.extend(trailing.build()?);
     if let Some(on) = toggle.clone().filter(|_| switch) {
         let track = switch_track(move || on.get(), TrackInk::plain(), None, move || SwitchSize::row(size))?
             .a11y_hidden();
@@ -486,7 +510,7 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             }
         })
     };
-    let row = styled_row(size, &list, index, disabled.clone(), content)?.on_press(commit.clone());
+    let row = styled_row(size, index, ink, content)?.on_press(commit.clone());
     // Announced without becoming a Tab stop: the list is driven by arrows from the trigger, so a reader can describe the open panel while Tab keeps treating it as one control.
     let row = match (&list, index) {
         (Some(ctx), Some(i)) => {
@@ -513,22 +537,22 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 /// A row's box at `size` and its paint in the list it is in — the wash under the cursor, the selection's, the pointer moving the cursor in a menu, the keyboard's ring on the cursor — around `content`, laid start to end.
 pub(crate) fn styled_row(
     size: ControlSize,
-    list: &Option<ListContext>,
     index: Option<usize>,
-    disabled: Reactive<bool>,
+    ink: Ink,
     content: Vec<Box<dyn LayoutItem>>,
 ) -> Result<StyledContainer, LayoutError> {
+    let (list, disabled) = (&ink.list, ink.disabled.clone());
     let row_style = {
-        let list = list.clone();
+        let (list, tone) = (list.clone(), ink.tone.clone());
         move |_r| match (&list, index) {
-            (Some(ctx), Some(i)) => ctx.row_style(i),
+            (Some(ctx), Some(i)) => ctx.row_style(i, &tone),
             _ => RectStyle::default(),
         }
     };
     let hover_style = {
-        let list = list.clone();
+        let (list, tone) = (list.clone(), ink.tone.clone());
         move |_r| match (&list, index) {
-            (Some(ctx), Some(i)) => ctx.hover_style(i),
+            (Some(ctx), Some(i)) => ctx.hover_style(i, &tone),
             _ => RectStyle::default(),
         }
     };
@@ -556,7 +580,11 @@ pub(crate) fn styled_row(
         .hover_style(hover_style)
         .keyboard_cursor(cursor)
         .on_hover(pointed)
-        .disabled(move || disabled.get()))
+        .disabled(move || disabled.get())
+        .declaring(move || match ink.color() {
+            Some(color) => Declared::default().with_color(color),
+            None => Declared::default(),
+        }))
 }
 
 /// The column a row's tick stands in: as wide as a tick of the row's `size` wherever a row of the list draws one, and out of the row, gap and all, in a list that has none.
@@ -585,24 +613,70 @@ pub(crate) fn tick_column(
 }
 
 /// A row's label at the row's `size`, taking the room the row has: in a menu, in its tokens' color, and faint while the row is disabled.
+/// The ink a row draws its label and what sits beside it in: faint while it is disabled, its tone's color where it has one, else the list's label color, or the ink it inherits where the list names none.
+#[derive(Clone)]
+pub(crate) struct Ink {
+    pub(crate) list: Option<ListContext>,
+    pub(crate) disabled: Reactive<bool>,
+    pub(crate) tone: Option<Reactive<Color>>,
+}
+
+impl Ink {
+    fn color(&self) -> Option<Color> {
+        let look = look_of(&self.list);
+        match (self.disabled.get(), &self.tone) {
+            (true, _) => Some(look.faint.unwrap_or_else(shared::muted)),
+            (false, Some(tone)) => Some(tone.get()),
+            (false, None) => look.label,
+        }
+    }
+}
+
+/// The color a row's `tone` names, read against the ink of the text around it.
+pub(crate) fn toned(tone: Option<Reactive<Tone>>) -> Option<Reactive<Color>> {
+    tone.map(|tone| Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink())))
+}
+
+/// The column what a row writes in its `leading` stands in: as wide as an icon of the row's `size` wherever a row of the list has something there, and out of the row, gap and all, in a list where none has.
+pub(crate) fn leading_column(
+    size: ControlSize,
+    list: &Option<ListContext>,
+    leading: &Children,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let own = leading.is_handed();
+    if let (true, Some(ctx)) = (own, list) {
+        ctx.claim_leading();
+    }
+    let column = {
+        let list = list.clone();
+        move || {
+            let led = own || list.as_ref().is_some_and(ListContext::is_led);
+            LayoutStyle::row()
+                .min_width(shared::icon_size(size))
+                .shown(led)
+                .flex_shrink(0.0)
+                .align_items(AlignItems::CENTER)
+                .justify_content(telar::JustifyContent::CENTER)
+        }
+    };
+    let column = Container::new(column(), leading.build()?)?.styled_by(column);
+    Ok(box_item(column))
+}
+
+/// A row's label at the row's `size`, taking the room the row has, in the row's ink.
 pub(crate) fn label_text(
     size: ControlSize,
     label: Reactive<String>,
-    disabled: Reactive<bool>,
-    list: &Option<ListContext>,
+    ink: Ink,
 ) -> Result<Text, LayoutError> {
-    let list = list.clone();
     Text::declaring(
         move || label.get(),
         LayoutStyle::new().flex_grow(1.0).min_width(0.0),
         move |t| {
             let text = shared::control_text(size, t, 1.0).with_text_wrap(TextWrap::NoWrap);
-            let look = look_of(&list);
-            match (disabled.get(), look.faint, look.label) {
-                (true, Some(faint), _) => text.with_color(faint),
-                (true, None, _) => text.with_color(shared::muted()),
-                (false, _, Some(label)) => text.with_color(label),
-                _ => text,
+            match ink.color() {
+                Some(color) => text.with_color(color),
+                None => text,
             }
         },
     )
@@ -631,20 +705,21 @@ fn look_of(list: &Option<ListContext>) -> RowLook {
     list.as_ref().map_or_else(RowLook::list, ListContext::look)
 }
 
-/// A heading over the rows beneath it. Also unreachable: it names a group, it is not one of its members.
+/// Rows of a list that belong together, under a heading that names them.
 #[derive(Props)]
 pub struct GroupProps {
-    #[props(into, default)]
-    pub label: Reactive<String>,
-    /// How large the heading is drawn: its text, padding and the tick column it lines up with, as [`ControlSize`] works them out, written to match the rows under it.
+    /// What the rows have in common: drawn as a quiet heading over them, and what a reader hears the group called. `None` (the default) draws no heading and names nothing, for rows set apart from the ones around them and no more.
+    #[props(some, into, default)]
+    pub label: Option<Reactive<String>>,
+    /// How large the heading is drawn: its text, padding and the columns it lines up with, as [`ControlSize`] works them out, written to match the rows in it.
     #[props(default)]
     pub size: ControlSize,
-    /// What the heading shows in place of [`label`](Self::label): a strip of icons, a swatch.
+    /// The rows: [`item`]s, and [`submenu`](crate::submenu)s in a menu.
     #[props(default)]
     pub children: Children,
 }
 
-/// A heading over the rows beneath it, or whatever markup its children are: a strip of icons, a swatch. Never takes the keyboard cursor.
+/// Rows of a list that belong together: set apart by a rule from whatever comes before them in the list, under a heading where the group has a `label`, and heard as a group of that name. The heading never takes the keyboard cursor, and the rows are walked as the list's others are.
 pub fn group(props: GroupProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let GroupProps {
         label,
@@ -652,23 +727,41 @@ pub fn group(props: GroupProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         children,
     } = props;
     let list = use_context::<ListContext>();
-    if let Some(ctx) = &list {
-        ctx.claim_unreachable();
+    let mut parts = Vec::new();
+    if list.as_ref().is_some_and(|ctx| ctx.len() > 0) {
+        parts.push(crate::separator(crate::SeparatorProps::props().size(size).build())?);
     }
-    let mut supplied = children.build()?;
-    if supplied.is_empty() {
-        supplied.push(box_item(Text::declaring(
-            move || label.get(),
-            LayoutStyle::new(),
-            move |t| shared::quiet(size, t, HEADING_RATIO).with_text_wrap(TextWrap::NoWrap),
-        )?));
+    if let Some(label) = &label {
+        if let Some(ctx) = &list {
+            ctx.claim_unreachable();
+        }
+        // Heard as the group's name, so not a second time as text.
+        parts.push(box_item(heading(size, label.clone(), &list)?.a11y_hidden()));
     }
+    parts.extend(children.build()?);
+    let column = StyledContainer::new(LayoutStyle::column(), |_| RectStyle::default(), parts)?;
+    Ok(box_item(match label {
+        Some(label) => column.role(Role::FieldGroup).a11y_label(move || label.get()),
+        None => column,
+    }))
+}
+
+/// A heading over rows of `size`: quiet text, its start lined up with the labels of the rows of `list`, past the columns they keep for a tick and for what sits before them.
+pub(crate) fn heading(
+    size: ControlSize,
+    label: Reactive<String>,
+    list: &Option<ListContext>,
+) -> Result<Container, LayoutError> {
+    let text = Text::declaring(
+        move || label.get(),
+        LayoutStyle::new(),
+        move |t| shared::quiet(size, t, HEADING_RATIO).with_text_wrap(TextWrap::NoWrap),
+    )?;
+    let list = list.clone();
     let heading_box = move || {
-        let ticked = list.as_ref().is_some_and(ListContext::is_ticked);
-        let lead = match ticked {
-            true => shared::icon_size(size) + shared::gap_md(size),
-            false => 0.0,
-        };
+        let column = shared::icon_size(size) + shared::gap_md(size);
+        let kept = |kept: bool| if kept { column } else { 0.0 };
+        let lead = list.as_ref().map_or(0.0, |list| kept(list.is_ticked()) + kept(list.is_led()));
         let pad = ListTokens::current().pad_x(size);
         LayoutStyle::row()
             .align_items(AlignItems::CENTER)
@@ -676,8 +769,7 @@ pub fn group(props: GroupProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .padding_end(pad)
             .padding_vertical(shared::gap_xs(size))
     };
-    let heading = Container::new(heading_box(), supplied)?.styled_by(heading_box);
-    Ok(box_item(heading))
+    Ok(Container::new(heading_box(), vec![box_item(text)])?.styled_by(heading_box))
 }
 
 fn row_layout(size: ControlSize, look: RowLook) -> LayoutStyle {
@@ -721,28 +813,34 @@ impl ListContext {
             .is_some_and(|s| s.get() == Some(index))
     }
 
-    fn highlight(&self) -> Color {
-        self.look()
-            .highlight
-            .unwrap_or_else(|| tinted(&self.0.color, shared::hover_wash()))
+    /// The color a row's washes are tinted with: its own tone's, else the list's.
+    fn wash_tint<'a>(&'a self, tone: &'a Option<Reactive<Color>>) -> &'a Option<Reactive<Color>> {
+        if tone.is_some() { tone } else { &self.0.color }
+    }
+
+    fn highlight(&self, tone: &Option<Reactive<Color>>) -> Color {
+        match (tone, self.look().highlight) {
+            (None, Some(highlight)) => highlight,
+            _ => tinted(self.wash_tint(tone), shared::hover_wash()),
+        }
     }
 
     /// The chosen row keeps the selection's wash whatever else is on it, so the cursor or the pointer passing over it never makes it look less chosen than it is.
-    fn row_style(&self, index: usize) -> RectStyle {
+    fn row_style(&self, index: usize, tone: &Option<Reactive<Color>>) -> RectStyle {
         // The keyboard cursor wears the hover paint on purpose: it says the same thing, and a wash of its own would have the list report two different places at once. The ring it adds while the keyboard shows focus is drawn on the same row.
         if self.is_selected(index) {
-            row_paint(Some(tinted(&self.0.color, shared::held_wash())))
+            row_paint(Some(tinted(self.wash_tint(tone), shared::held_wash())))
         } else if self.0.highlighted.get() == Some(index) {
-            row_paint(Some(self.highlight()))
+            row_paint(Some(self.highlight(tone)))
         } else {
             row_paint(None)
         }
     }
 
-    fn hover_style(&self, index: usize) -> RectStyle {
+    fn hover_style(&self, index: usize, tone: &Option<Reactive<Color>>) -> RectStyle {
         match self.is_selected(index) {
-            true => row_paint(Some(tinted(&self.0.color, shared::held_wash()))),
-            false => row_paint(Some(self.highlight())),
+            true => row_paint(Some(tinted(self.wash_tint(tone), shared::held_wash()))),
+            false => row_paint(Some(self.highlight(tone))),
         }
     }
 }

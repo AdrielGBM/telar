@@ -40,6 +40,8 @@ element group
                     element group
                     end
                     element group
+                    end
+                    element group
                       matrix 1,0,0,1,32,0
                         text 0,10 83x16.8 "Theme" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                       end
@@ -56,6 +58,8 @@ element group
                     end
                   end
                   element menuitem
+                    element group
+                    end
                     element group
                     end
                     element group
@@ -79,6 +83,8 @@ element group
                           path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
                         end
                       end
+                    end
+                    element group
                     end
                     element group
                       matrix 1,0,0,1,32,81
@@ -117,6 +123,8 @@ element group
                         end
                       end
                       element group
+                      end
+                      element group
                         matrix 1,0,0,1,32,0
                           text 0,10 134x16.8 "System" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                         end
@@ -131,6 +139,8 @@ element group
                         end
                       end
                       element group
+                      end
+                      element group
                         matrix 1,0,0,1,32,36
                           text 0,10 134x16.8 "Light" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                         end
@@ -143,6 +153,8 @@ element group
                             path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
                           end
                         end
+                      end
+                      element group
                       end
                       element group
                         matrix 1,0,0,1,32,72

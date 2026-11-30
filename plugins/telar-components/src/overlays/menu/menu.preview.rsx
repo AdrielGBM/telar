@@ -1,6 +1,7 @@
 [logic]
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role};
+use crate::shared::{PictureProps, picture};
+use telar::{AnchorAlign, Key, NamedKey, Role};
 
 const THEMES: [&str; 3] = ["System", "Light", "Dark"];
 
@@ -100,3 +101,41 @@ canvas.expect(by_role(Role::MenuItemCheckBox).containing("High contrast"))?;
 canvas.hover(motion.clone())?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_toggled(motion, false)?;
+
+[preview "Icons, groups and a destructive row" layout:padded matrix:themes]
+menu
+    button slot:"trigger" label:"Layer" variant:outline
+    group label:"Layer"
+        item label:"Duplicate" shortcut:"Mod+D"
+            picture slot:"leading" icon:"lucide:copy"
+        item label:"Add to favorites"
+            picture slot:"leading" icon:"lucide:star"
+        item label:"Rename"
+    group label:"Arrange"
+        item label:"Move to folder…"
+            picture slot:"leading" icon:"lucide:folder"
+        submenu label:"Align"
+            picture slot:"leading" icon:"lucide:layout-grid"
+            item label:"Left"
+            item label:"Center"
+    group
+        item label:"Delete" shortcut:"Delete" tone:danger
+            picture slot:"leading" icon:"lucide:x"
+
+[play]
+let layer = by_role(Role::Button).named("Layer");
+canvas.click(layer)?;
+canvas.expect(by_role(Role::FieldGroup).named("Arrange"))?;
+canvas.expect(by_role(Role::MenuItem).containing("Delete"))?;
+canvas.expect_accessible()?;
+
+[preview "Lined up with the end of its button" layout:padded]
+row justify:end width:480
+    menu align:AnchorAlign::End
+        button slot:"trigger" label:"More actions" icon:"lucide:menu" variant:ghost
+        item label:"Duplicate" shortcut:"Mod+D"
+        item label:"Group selection" shortcut:"Mod+G"
+
+[play]
+canvas.click(by_role(Role::Button).named("More actions"))?;
+canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;

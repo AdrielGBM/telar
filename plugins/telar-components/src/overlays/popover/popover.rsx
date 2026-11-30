@@ -1,7 +1,7 @@
 [logic]
 use crate::overlays::trigger::trigger::TriggerContext;
 use crate::shared;
-use telar::{Anchored, ControlSize, NodeId, OverlayControl, Side};
+use telar::{AnchorAlign, Anchored, ControlSize, NodeId, OverlayControl, Side};
 
 /// A popover's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -31,9 +31,15 @@ pub struct Props {
     /// What the panel is called: its name to assistive technology, usually the words on its trigger.
     #[props(into)]
     pub label: Reactive<String>,
+    /// What the panel is for, in a sentence: drawn quiet at its top, over what it holds, and what a reader hears the dialog described by. `None` (the default) draws and says nothing.
+    #[props(some, into, default)]
+    pub description: Option<Reactive<String>>,
     /// Which side of the trigger it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads.
     #[props(default = Side::Below)]
     pub side: Side,
+    /// Which part of that side's edge it lines up with: its start, by default, its middle or its end, following the way the surface reads.
+    #[props(default = AnchorAlign::Start)]
+    pub align: AnchorAlign,
     /// How large the panel is drawn: its padding, the space between what it holds, and its distance from the trigger, as [`ControlSize`] works them out. What it holds is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
@@ -49,10 +55,14 @@ pub struct Props {
 
 let open = props.control.state();
 let size = props.size;
-let side = props.side;
+let (side, align) = (props.side, props.align);
 let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let tokens = memo(PopoverTokens::current);
+let described = {
+    let description = props.description.clone();
+    move || description.as_ref().map(|description| description.get())
+};
 
 [view]
 col
@@ -60,10 +70,12 @@ col
         children props.trigger member_of:opener
     if $open
         overlay on_dismiss:(move || open.set(false)) owned_by:anchor
-            col anchored:(Anchored::new(anchor, side).gap($tokens.offset(size)))
+            col anchored:(Anchored::new(anchor, side).align(align).gap($tokens.offset(size)))
                     pad:($tokens.pad(size)) fill:$theme.surface stroke:$theme.border
                     stroke_width:(shared::border_width()) radius:($tokens.radius())
-                    surface:(props.style.clone()) role:dialog a11y_label:$props.label
+                    surface:(props.style.clone()) role:dialog a11y_label:$props.label described:(described())
                 scroll shrink:1 min_height:0 a11y_label:$props.label
                     col gap:(shared::gap_md(size))
+                        if let Some(description) = props.description.clone()
+                            text "{$description}" color:(shared::muted()) a11y:hidden
                         children props.children
