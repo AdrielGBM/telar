@@ -119,6 +119,8 @@ pub enum AnchorAlign {
     Start,
     /// The anchor's middle: a tooltip beside a button in a rail.
     Center,
+    /// The anchor's trailing edge: a menu under a button at the end of a toolbar.
+    End,
 }
 
 /// How a panel is set beside the thing it belongs to and kept inside the area it may occupy: one rule for every anchored panel, whether a transform moves it there (a tooltip) or it is sized to the room it has (a dropdown's list, a context menu and its submenus).
@@ -134,7 +136,7 @@ pub struct Anchoring {
     pub gap: f32,
     /// The area the panel has to stay inside: the overlay's, see [`overlay_viewport`](crate::overlay_viewport).
     pub viewport: Rect,
-    /// The way the surface reads, which [`Side::Start`], [`Side::End`] and [`AnchorAlign::Start`] are resolved against.
+    /// The way the surface reads, which [`Side::Start`], [`Side::End`], [`AnchorAlign::Start`] and [`AnchorAlign::End`] are resolved against.
     pub direction: Direction,
 }
 
@@ -209,6 +211,8 @@ impl Anchoring {
             (AnchorAlign::Start, false) => a_cross,
             (AnchorAlign::Start, true) => a_cross + a_cross_extent - across_size,
             (AnchorAlign::Center, _) => a_cross + (a_cross_extent - across_size) / 2.0,
+            (AnchorAlign::End, false) => a_cross + a_cross_extent - across_size,
+            (AnchorAlign::End, true) => a_cross,
         };
         // Slid along the edge rather than clamped blindly, so a panel wider than the viewport keeps its leading edge — where its content starts — visible: the clamp applied last wins.
         let (lowest, highest) = (

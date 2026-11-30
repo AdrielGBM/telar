@@ -241,6 +241,20 @@ fn a_panel_beside_its_anchor_can_line_up_with_its_start() {
     );
 }
 
+/// A panel lined up with its anchor's end ends where the anchor ends, which is its left edge in a surface written right to left.
+#[test]
+fn a_panel_under_its_anchor_can_line_up_with_its_end() {
+    let button = Rect::new(200.0, 0.0, 40.0, 36.0);
+    let ltr = below(button, window(400.0))
+        .align(AnchorAlign::End)
+        .place(Size::new(180.0, 100.0));
+    assert_eq!(ltr.x + ltr.width, 240.0);
+    let rtl = Anchoring::new(button, Side::Below, window(400.0), Direction::Rtl)
+        .align(AnchorAlign::End)
+        .place(Size::new(180.0, 100.0));
+    assert_eq!(rtl.x, 200.0);
+}
+
 /// The gap between a panel and its anchor is kept on whichever side the panel ends up: a gap below a trigger it drops from, a gap above one it flips over, and the room on each side is what is left once the gap is kept.
 #[test]
 fn the_gap_is_kept_on_the_side_the_panel_opens_on() {
