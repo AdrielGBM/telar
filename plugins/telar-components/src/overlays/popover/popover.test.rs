@@ -86,3 +86,25 @@ fn a_description_describes_the_dialog() {
         "and said once"
     );
 }
+
+/// A press on the panel stays there, where it holds nothing as well as on a control, while one away from it closes it.
+#[test]
+fn a_press_on_the_panel_keeps_it_open_and_one_away_closes_it() {
+    use telar::testing::{press, release, route};
+
+    let open = signal(true);
+    let mut tree = mounted(open);
+    relayout_if_dirty();
+    let panel = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == telar::Role::Dialog)
+        .expect("the open popover is a dialog")
+        .rect;
+    let (x, y) = (panel.x + 2.0, panel.y + 2.0);
+    route(&mut tree, &press(x, y));
+    route(&mut tree, &release(x, y));
+    assert!(open.get(), "a press on the panel's edge keeps it open");
+
+    route(&mut tree, &press(395.0, 395.0));
+    assert!(!open.get(), "a press away from it closes it");
+}

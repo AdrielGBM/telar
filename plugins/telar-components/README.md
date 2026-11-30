@@ -1,6 +1,6 @@
 # telar-components
 
-First-party widget catalog for Telar: buttons, fields, selects, tabs, sliders, menus, modals, accordions
+First-party widget catalog for Telar: buttons, fields, selects, tabs, sliders, menus, dialogs, accordions
 and more.
 
 Part of [Telar](https://github.com/AdrielGBM/telar), a modular Rust UI framework with its own template

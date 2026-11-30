@@ -11,7 +11,7 @@ use telar::{
     SystemPreferences, Text, TextStyle, box_item, focus, for_each_with_matrix,
     reset_layout_runtime, set_system_preferences, transform_clip_rect,
 };
-use telar_components::{ButtonProps, ModalProps, button, modal};
+use telar_components::{ButtonProps, DialogProps, button, dialog};
 
 use super::cell::{Status, seed, sizing};
 use super::plan::{self, CustomAxis, MatrixAxes, PickedAxis, Problem, grids, toggled};
@@ -79,7 +79,7 @@ fn confirming(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .on_press(|| telar::open_overlay(CONFIRM))
             .build(),
     )?;
-    let dialog = modal(ModalProps::props().control(CONFIRM).title("Sure?").build())?;
+    let dialog = dialog(DialogProps::props().control(CONFIRM).title("Sure?").build())?;
     Ok(box_item(telar::Container::new(
         LayoutStyle::new().flex_column(),
         vec![opener, dialog],

@@ -17,8 +17,8 @@ use telar_components::{
     glyph, image, item, link as text_link, number_input, select, tabs, text_input,
 };
 use telar_components::{
-    Command, CommandPaletteProps, MenuProps, ModalProps, SubmenuProps, command_palette, menu,
-    modal, submenu,
+    Command, CommandPaletteProps, DialogProps, MenuProps, SubmenuProps, command_palette, dialog,
+    menu, submenu,
 };
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -759,8 +759,8 @@ fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
         }
         Ok(items)
     });
-    let notice = modal(
-        ModalProps::props()
+    let notice = dialog(
+        DialogProps::props()
             .control(NOTICE)
             .title("Terms")
             .children(terms)

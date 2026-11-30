@@ -172,6 +172,10 @@ impl AssetKind {
                         prop: "icon",
                     },
                     IdProp {
+                        tag: "dialog",
+                        prop: "icon",
+                    },
+                    IdProp {
                         tag: "picture",
                         prop: "icon",
                     },

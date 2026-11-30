@@ -1,4 +1,4 @@
-//! The first-party widget catalog for Telar: buttons, fields, selects, tabs, sliders, menus, modals, accordions and the rest, built on the kernel's primitives through the `telar` facade the way an application's own components are.
+//! The first-party widget catalog for Telar: buttons, fields, selects, tabs, sliders, menus, dialogs, accordions and the rest, built on the kernel's primitives through the `telar` facade the way an application's own components are.
 //!
 //! An application depends on it beside `telar`. Every widget is in every build, and an application links only the ones it calls; a feature brings in a dependency, and none is on by default:
 //!
@@ -14,7 +14,7 @@
 //! prelude = ["telar_components"]
 //! ```
 //!
-//! The prelude entry is what lets `.rsx` call `button` or `modal` without a `use`: generated code glob-imports it after `telar`'s own items.
+//! The prelude entry is what lets `.rsx` call `button` or `dialog` without a `use`: generated code glob-imports it after `telar`'s own items.
 //!
 //! **Keep this crate on the same version as `telar`.** Every kernel type a widget here takes or returns is reached through the facade, so a mismatch resolves two copies of the kernel and a widget built here stops being the `LayoutItem` a tree over there accepts — a type error naming one trait twice. It is the same lockstep `telar` and `telar-macros` already have, and for the same reason.
 
@@ -41,6 +41,9 @@ mod control_boundary_test;
 #[cfg(test)]
 #[path = "forms/control_card/control_card.test.rs"]
 mod control_card_test;
+#[cfg(test)]
+#[path = "overlays/dialog/dialog.test.rs"]
+mod dialog_test;
 #[cfg(test)]
 #[path = "forms/field_group/field_group.test.rs"]
 mod field_group_test;
@@ -177,13 +180,13 @@ pub use overlays::command_palette::command_palette::{
     Command, CommandPaletteProps, CommandPaletteTokens, command_palette,
 };
 pub use overlays::command_palette::fuzzy::{FuzzyMatch, fuzzy_match};
+pub use overlays::dialog::dialog::{DialogKind, DialogProps, DialogTokens, dialog};
 pub use overlays::drawer::drawer::{DrawerProps, DrawerTokens, drawer};
 pub use overlays::menu::context_menu::{
     ContextMenuContext, ContextMenuProps, MenuPlace, context_menu,
 };
 pub use overlays::menu::menu::{MenuProps, MenuTokens, menu};
 pub use overlays::menu::menu_panel::{SubmenuProps, submenu};
-pub use overlays::modal::modal::{ModalProps, ModalTokens, modal};
 pub use overlays::popover::popover::{PopoverProps, PopoverTokens, popover};
 pub use overlays::toast::toast::{
     Toast, ToastAction, ToastEnd, ToastId, ToastPlacement, ToastTokens, ToastTone, ToasterProps,

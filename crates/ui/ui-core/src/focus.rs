@@ -73,7 +73,7 @@ pub struct ScopeId(u64);
 
 /// A region of the tree whose focusables are only reachable while it is showing.
 ///
-/// Declared by whatever can hide content without taking it out of the tree — an [`Overlay`](crate::Overlay) kept mounted across a close, today. It names a *node*, not a set of ids, and that is the whole trick: an overlay's children are built before the overlay that will host them, so it never learns which focusables are its own. Ancestry answers instead.
+/// Declared by whatever can hide content without taking it out of the tree, such as a styled container that is not showing. It names a *node*, not a set of ids, and that is the whole trick: an overlay's children are built before the overlay that will host them, so it never learns which focusables are its own. Ancestry answers instead.
 struct Scope {
     node: NodeId,
     showing: Rc<dyn Fn() -> bool>,
@@ -133,6 +133,8 @@ enum Stop {
     Never,
     /// An item of a [`RovingGroup`](crate::RovingGroup): it holds focus whenever it is given it, and is a stop only while `is_stop` reads true, so the group is one stop however many items it has.
     Roving(Rc<dyn Fn() -> bool>),
+    /// A box that holds focus when it is given it and is never a stop: a dialog holding nothing to start on, which takes the keyboard itself as it opens. See [`register_given`].
+    Given,
 }
 
 impl Stop {
@@ -143,9 +145,14 @@ impl Stop {
     fn is_stop(&self) -> bool {
         match self {
             Self::Always => true,
-            Self::Never => false,
+            Self::Never | Self::Given => false,
             Self::Roving(is_stop) => is_stop(),
         }
+    }
+
+    /// Whether the entry is ever a stop, as a scroll area asks of what sits inside it.
+    fn may_stop(&self) -> bool {
+        !matches!(self, Self::Never | Self::Given)
     }
 }
 
@@ -209,6 +216,7 @@ struct FocusState {
     within_sweep_at: usize,
     // A set rather than a field on each entry, because it is the minority and the only kind anyone asks about.
     text_entries: FxHashSet<FocusId>,
+    starts: FxHashSet<NodeId>,
     // Bumped when a gate or an ownership link is registered, so the guard re-reads an ancestry it could not have subscribed to yet.
     reach: RwSignal<u64>,
     // Bumped when an entry joins or leaves the order, so a scroll area re-reads whether a stop inside it takes its own away.
@@ -241,7 +249,8 @@ impl FocusState {
             next_id: FocusId(1),
             next_scope: 1,
             focused: signal(None),
-            pointer_focus: signal(false),
+            // True until a key is pressed: focus a layer hands in as the surface first draws, before anyone used the keyboard, shows no ring.
+            pointer_focus: signal(true),
             order: Roster::default(),
             scopes: Roster::default(),
             scopes_at: FxHashMap::default(),
@@ -252,6 +261,7 @@ impl FocusState {
             inside: Vec::new(),
             within_sweep_at: WITHIN_SWEEP_FLOOR,
             text_entries: FxHashSet::default(),
+            starts: FxHashSet::default(),
             reach: signal(0),
             roster: signal(0),
             layers: signal(0),
@@ -787,6 +797,13 @@ pub fn register_presented(id: FocusId, node: NodeId, role: Role, reach: impl Int
     });
 }
 
+/// Registers a box that holds focus when it is given it and is never a Tab stop, announced as `role`: a dialog holding nothing to start on, which [`pass_to_first_in`] hands the keyboard to itself, so its first Escape closes it rather than a tooltip of the first control inside.
+///
+/// Tab from it goes on to the next stop in reading order, the first one inside it, and Shift+Tab to the one before it. A press on it or a reader moving to it gives it focus, as either gives a control.
+pub fn register_given(id: FocusId, node: NodeId, role: Role) {
+    register_node(id, FocusKind::Widget, Some(node), role, Stop::Given);
+}
+
 /// Changes what the control `id` is announced as and leaves how the keyboard reaches it as it was: a [presented](register_presented) control that turns out to be a link is still reached through its owner.
 pub(crate) fn announce_as(id: FocusId, role: Role) {
     with_focus(|s| {
@@ -1000,7 +1017,7 @@ fn bump(revision: RwSignal<u64>) {
 
 /// Declares a region whose focusables are only reachable while `showing` reads true, and — when `traps` — that holds focus inside itself while it is up.
 ///
-/// The counterpart of the pointer barrier an overlay already puts up. Without it the tab order is a list built when widgets were *constructed*, which says nothing about what is on screen now: a dialog kept mounted across a close leaves its fields as Tab stops, and one that is open does not stop Tab walking out behind it.
+/// The counterpart of the pointer barrier an overlay already puts up. Without it the tab order is a list built when widgets were *constructed*, which says nothing about what is on screen now: a region hidden but still built leaves its fields as Tab stops, and a dialog that is open does not stop Tab walking out behind it.
 pub fn register_scope(node: NodeId, showing: impl Fn() -> bool + 'static, traps: bool) -> ScopeId {
     register_scope_because(node, showing, traps, ScopeReason::NotShowing)
 }
@@ -1436,7 +1453,7 @@ fn scrollers_and_holders(pick: impl Fn(FocusId) -> bool) -> (Vec<Scroller>, Vec<
         let holders: Vec<NodeId> = s
             .order
             .iter()
-            .filter(|e| e.scrolls.is_none() && e.stop.holds_focus())
+            .filter(|e| e.scrolls.is_none() && e.stop.may_stop())
             .filter_map(|e| e.node)
             .collect();
         (scrollers, holders)
@@ -1996,19 +2013,68 @@ pub fn focus_first_in(node: NodeId) -> bool {
     }
 }
 
-/// Moves focus onto the first stop inside `node` the way it is held now, as [`pass_to`] does: with its ring only if the focus it takes over showed one, so a dialog a press opened shows none. Whether there was a stop to move to.
+/// Moves focus into `node` the way it is held now, as [`pass_to`] does: with its ring only if the focus it takes over showed one, so a dialog a press opened shows none. Whether there was anywhere to move to.
+///
+/// It goes, of what is in reach inside `node`, to the first stop in reading order inside a box marked with [`mark_start`]; failing that to the first box [registered as given](register_given), such as a dialog holding nothing to start on; failing that to the first stop.
 pub fn pass_to_first_in(node: NodeId) -> bool {
-    let found = tab_order().into_iter().find(|stop| {
-        stop.node
-            .is_some_and(|widget| crate::input_region::is_inside(widget, node))
+    let within = |at: Option<NodeId>| at.is_some_and(|at| crate::input_region::is_inside(at, node));
+    let starts: Vec<NodeId> = with_focus_ref(|s| s.starts.iter().copied().collect());
+    let inside: Vec<TabStop> = tab_order()
+        .into_iter()
+        .filter(|stop| within(stop.node))
+        .collect();
+    let marked = inside.iter().find(|stop| {
+        stop.node.is_some_and(|widget| {
+            starts
+                .iter()
+                .any(|&start| crate::input_region::is_inside(widget, start))
+        })
     });
-    match found {
-        Some(stop) => {
-            pass_to(stop.id);
+    let given = || {
+        given_in_reach()
+            .into_iter()
+            .find(|candidate| within(candidate.node))
+    };
+    match marked.cloned().or_else(given).or(inside.into_iter().next()) {
+        Some(to) => {
+            pass_to(to.id);
             true
         }
         None => false,
     }
+}
+
+/// The boxes [registered as given](register_given) that Tab could reach were they stops, in reading order.
+fn given_in_reach() -> Vec<TabStop> {
+    let given: Vec<TabStop> = with_focus_ref(|s| {
+        s.order
+            .iter()
+            .filter(|e| matches!(e.stop, Stop::Given))
+            .map(|e| TabStop {
+                id: e.id,
+                node: e.node,
+                role: e.role.clone(),
+            })
+            .collect()
+    });
+    if given.is_empty() {
+        return given;
+    }
+    let reach = Reach::all();
+    in_document_order(given)
+        .into_iter()
+        .filter(|candidate| reach.admits(candidate.node))
+        .collect()
+}
+
+/// Marks `node` as where the keyboard starts when a region around it hands the keyboard in, as a dialog does as it opens. See [`pass_to_first_in`]. Withdrawn with [`unmark_start`].
+pub fn mark_start(node: NodeId) {
+    with_focus(|s| s.starts.insert(node));
+}
+
+/// Withdraws a mark made with [`mark_start`].
+pub fn unmark_start(node: NodeId) {
+    with_focus(|s| s.starts.remove(&node));
 }
 
 /// Whether the keyboard is on a control inside `node`, read without subscribing.
@@ -2154,7 +2220,7 @@ pub fn is_registered(id: FocusId) -> bool {
 
 /// Moves focus one stop along the order. Past either end the surface's [boundary](set_boundary) decides: focus wraps, or with no modal up and a boundary that releases, clears and leaves the way it went for the frame to carry on outside.
 fn step(dir: isize) {
-    let order: Vec<FocusId> = tab_order().into_iter().map(|stop| stop.id).collect();
+    let order = tab_order();
     let travel = if dir > 0 {
         Travel::Forward
     } else {
@@ -2170,15 +2236,33 @@ fn step(dir: isize) {
     if n == 0 {
         return;
     }
-    take_arriving(order[at.rem_euclid(n) as usize], false, Some(travel));
+    take_arriving(order[at.rem_euclid(n) as usize].id, false, Some(travel));
 }
 
-fn stepped_to(order: &[FocusId], from: Option<FocusId>, dir: isize) -> isize {
-    match from.and_then(|c| order.iter().position(|&x| x == c)) {
-        Some(i) => i as isize + dir,
+fn stepped_to(order: &[TabStop], from: Option<FocusId>, dir: isize) -> isize {
+    if let Some(i) = from.and_then(|c| order.iter().position(|stop| stop.id == c)) {
+        return i as isize + dir;
+    }
+    match from.and_then(|c| stops_before_given(order, c)) {
+        Some(before) if dir > 0 => before as isize,
+        Some(before) => before as isize - 1,
         None if dir > 0 => 0,
         None => order.len() as isize - 1,
     }
+}
+
+/// How many of `order` read before `id`, when `id` is a [given](register_given) box laid out somewhere: where Tab from it goes on from.
+fn stops_before_given(order: &[TabStop], id: FocusId) -> Option<usize> {
+    let given = with_focus_ref(|s| {
+        let entry = s.entry(id).filter(|e| matches!(e.stop, Stop::Given))?;
+        Some(TabStop {
+            id,
+            node: Some(entry.node?),
+            role: entry.role.clone(),
+        })
+    })?;
+    let placed = in_document_order(order.iter().cloned().chain([given]).collect());
+    placed.iter().position(|stop| stop.id == id)
 }
 
 fn releases() -> bool {
@@ -2224,7 +2308,7 @@ pub fn tab_leaves() -> TabLeaves {
     if focused.is_some_and(|id| keeps(id, ConsumedKeys::TAB)) {
         return TabLeaves::default();
     }
-    let order: Vec<FocusId> = tab_order().into_iter().map(|stop| stop.id).collect();
+    let order = tab_order();
     let leaves = |dir| !(0..order.len() as isize).contains(&stepped_to(&order, focused, dir));
     TabLeaves {
         forward: leaves(1),

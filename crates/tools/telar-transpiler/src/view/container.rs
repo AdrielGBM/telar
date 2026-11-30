@@ -160,12 +160,29 @@ fn role_contradictions(
     if has("focus_id")
         && !computed
         && !role.as_ref().is_some_and(|role| role.is_control())
-        && !["reached_by", "to", "focus_style"].into_iter().any(has)
+        && !["reached_by", "to", "focus_style", "takes_focus"]
+            .into_iter()
+            .any(has)
     {
         errors.push(
-            "`focus_id:` writes the id the box holds focus by: it needs a box that takes focus, through a role a person operates, `reached_by:`, `to:` or `focus_style`"
+            "`focus_id:` writes the id the box holds focus by: it needs a box that takes focus, through a role a person operates, `reached_by:`, `to:`, `focus_style` or `takes_focus`"
                 .to_string(),
         );
+    }
+    if has("takes_focus") {
+        if !computed && !role.as_ref().is_some_and(|role| !role.is_control()) {
+            errors.push(
+                "`takes_focus` lets a box that is no control hold the keyboard without being a Tab stop: it needs a `role:` a person does not operate, such as `role:dialog`, or an expression yielding such a role"
+                    .to_string(),
+            );
+        }
+        for key in ["to", "reached_by", "focus_style", "on_focus"] {
+            if has(key) {
+                errors.push(format!(
+                    "`takes_focus` holds the keyboard without being a Tab stop, so it cannot be combined with `{key}:`, which makes the box a stop or an item another control drives"
+                ));
+            }
+        }
     }
     errors
 }
@@ -349,7 +366,7 @@ impl ViewGen<'_> {
         let (specs, mut errors) = self.parse_transitions(el);
         errors.extend(input_contradictions(el));
         errors.extend(super::look::flag_error(el));
-        let input = ["input_opaque", "input_transparent"]
+        let input = ["input_opaque", "input_transparent", "focus_start"]
             .into_iter()
             .filter(|key| el.attributes.iter().any(|a| a.key == *key))
             .map(|key| format!(".{key}()"))
@@ -373,18 +390,27 @@ impl ViewGen<'_> {
             self.hands_target(el),
         ));
         let operated = role.as_ref().is_some_and(|(_, role)| role.is_control());
+        let takes_focus = el.attributes.iter().any(|a| a.key == "takes_focus");
         // A described role is emitted on a plain `Container` too, so calling a `col` the navigation does not turn it into a styled box.
         let (role_value, role_call) = match role {
             Some((variant, _)) => {
                 let value = format!("::telar::Role::{variant}");
-                let call = match operated {
-                    true => format!(".control({value})"),
-                    false => format!(".role({value})"),
+                let call = match (operated, takes_focus) {
+                    (true, _) => format!(".control({value})"),
+                    (false, true) => format!(".takes_focus({value})"),
+                    (false, false) => format!(".role({value})"),
                 };
                 (value, call)
             }
-            None => (String::new(), String::new()),
+            None => match &computed {
+                Some(computed) if takes_focus => {
+                    (String::new(), format!(".takes_focus({computed})"))
+                }
+                _ => (String::new(), String::new()),
+            },
         };
+        // A role worked out that takes focus is emitted whole on the styled box, as a named one is: only a role that merely describes the box drops what a control keeps.
+        let split_role = computed.as_ref().filter(|_| !takes_focus);
         // A missing or misspelled role is a build error of its own, and leaves nothing to present the box as.
         let reach = self
             .reach_handler(el, &mut errors)
@@ -483,7 +509,7 @@ impl ViewGen<'_> {
         // What the container says about the text below it: `col font_size:11` draws no text, it names the size everything under it starts from.
         let declaring = self.declaring_call(attrs, &transitions, &mut hoists);
 
-        // `on_press` is excluded because a plain Container answers it in either form; `operated`, a role worked out and `reach` make a control or a presented item, which only a StyledContainer can be.
+        // `on_press` is excluded because a plain Container answers it in either form; `operated`, `takes_focus`, a role worked out and `reach` make a box that takes focus or a presented item, which only a StyledContainer can be.
         let styling = format!(
             "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{help}"
         );
@@ -493,6 +519,7 @@ impl ViewGen<'_> {
             || has_paint(attrs)
             || !styling.is_empty()
             || operated
+            || takes_focus
             || computed.is_some()
             || reach.is_some()
             || surface.is_some()
@@ -557,7 +584,7 @@ impl ViewGen<'_> {
                     "{toggled}{roving}{busy}{keyboard_shortcut}{valued}{help}{to}{current}{styled_by}{declaring}"
                 );
                 match reach {
-                    None if let Some(computed_role) = &computed => {
+                    None if let Some(computed_role) = split_role => {
                         let kept = format!(
                             "{keyboard_cursor}{frames_focus_of}{disabled}{on_key}{on_focus}{input}{inert}{consumes_keys}"
                         );
@@ -625,7 +652,7 @@ impl ViewGen<'_> {
                 );
             }
         }
-        if !tail.is_empty() && computed.is_none() {
+        if !tail.is_empty() && split_role.is_none() {
             let _ = writeln!(code, "{tail}{inner_pad}__built");
         }
 
@@ -682,13 +709,42 @@ impl ViewGen<'_> {
                 format!(".owned_by({})", substitute_reads(value, self.theme_access))
             })
             .unwrap_or_default();
+        let mut errors = Vec::new();
+        let press_away = match el.attributes.iter().find(|a| a.key == "press_away") {
+            None => "::telar::PressAway::Dismisses".to_string(),
+            Some(attr) => {
+                if dismiss.is_none() {
+                    errors.push(
+                        "`press_away:` says what a press away from what the overlay holds does: it needs the `on_dismiss:` that press would run".to_string(),
+                    );
+                }
+                match crate::style::keyword_or_expression(
+                    "press_away",
+                    attr.value.text(),
+                    crate::registry::PRESS_AWAY_VALUES,
+                    self.theme_access,
+                ) {
+                    Ok(crate::style::Spelled::Keyword(press_away)) => press_away.to_string(),
+                    Ok(crate::style::Spelled::Expression(press_away)) => press_away,
+                    Err(message) => {
+                        errors.push(message);
+                        String::new()
+                    }
+                }
+            }
+        };
         let constructor = match &dismiss {
-            Some(dismiss) => format!("{ty}::dismissable({style}, {dismiss}, || {{"),
+            Some(dismiss) => {
+                format!("{ty}::dismissable({style}, {dismiss}, {press_away}, || {{")
+            }
             None => format!("{ty}::new({style}, || {{"),
         };
 
         let mut code = String::new();
         let _ = writeln!(code, "{pad}let {var} = {{");
+        for error in &errors {
+            let _ = writeln!(code, "{inner_pad}compile_error!({error:?});");
+        }
         let _ = writeln!(code, "{inner_pad}{constructor}");
         let children =
             self.emit_children_collection(&mut code, &child_emits, &build_pad, mode, &[]);

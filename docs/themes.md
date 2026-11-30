@@ -84,7 +84,7 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 | --- | --- | --- |
 | `radius_control` | buttons, fields, select triggers, tabs, number inputs | `radius` |
 | `radius_surface` | popups and menus, tooltips, toasts, context menus, code blocks | `radius × 1.5` |
-| `radius_dialog` | modals, the command palette, drawers | `radius × 3` |
+| `radius_dialog` | dialogs, the command palette, drawers | `radius × 3` |
 | `radius_item` | rows, options and items inside a surface; key caps and tags | `radius_sm` |
 | `border_width`, `border_width_strong` | a hairline; a frame that is the control's shape | `1`, `1.5` |
 | `control_border` | the boundary that tells a control from the page: a field's frame, an unchecked checkbox, an unselected radio, an off switch's track, a select's trigger, an unpressed toggle button or filter | the first step from `surface` toward `muted` that stands 3:1 from `surface` and from `surface_alt` over it |
@@ -92,7 +92,7 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 | `scrollbar_width`, `scrollbar_inset`, `scrollbar_radius` | the lane a scroll area's bar runs in; how much narrower the thumb is than its lane; the corner of its thumb | `8`, `2`, fully rounded (`(width - inset) / 2`) |
 | `highlight_low/med/high` | the wash of hover, of selected or held open, of pressed | neutral washes |
 | `inverse_surface`, `inverse_ink` | a tooltip's bubble and its text | `ink`, `surface` |
-| `overlay` | the scrim behind a modal or a drawer | black at 50% |
+| `overlay` | the scrim behind a dialog or a drawer | black at 50% |
 | `thumb` | a toggle's knob, a slider's thumb | `surface` in light, `ink` in dark |
 | `font_weight_strong` | titles, headings, matched runs | `600` |
 
@@ -256,6 +256,7 @@ box radius:$tokens.radius() { … }
 | `ColorPickerTokens` | `width` → `measure(16)`; `radius` → `radius_control`; `ring` → `border_width_strong` |
 | `CommandPaletteTokens` | `width` → `measure(40)`; `radius` → `radius_dialog`; `inset_top` → six `gap_xl` |
 | `DataTableTokens` | `row_height` (the header's too) → `row_height`; `pad_x` → `gap_md`; `radius` (a row's wash and the cursor's ring) → `radius_item` |
+| `DialogTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `min_width` → `measure(24)`; `max_width` → `measure(32)`; `badge` (the disc its `icon` is drawn on) → `control_height` |
 | `DrawerTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `extent` (its width at the start or the end, its height above or below) → `measure(20)` |
 | `HandleTokens` | `size` → a slider's thumb less `gap_sm`; `ring` → `border_width_strong` |
 | `ImageTokens` | `radius` (the picture and its placeholder; an image's own `radius` wins) → `radius_item` |
@@ -263,7 +264,6 @@ box radius:$tokens.radius() { … }
 | `LinkTokens` | `radius` (the wash under the pointer) → `radius_item` |
 | `ListTokens` | the rows of a `select`, a menu, the command palette and a `virtual_list`: `row_height` → `row_height`; `radius` → `radius_item`; `pad_x` → `gap_md` |
 | `MenuTokens` | a `menu`'s and a `context_menu`'s panels alike: `background` → `surface`; `border` → `border`; `label` → the inherited ink; `faint` → `muted`; `highlight` → `highlight_low`; `radius` → `radius_surface`; `row_height` → `ListTokens::row_height`; `padding` → `panel_pad`; `width` (the least; a panel widens to its widest row) → `measure(13)`; `offset` → `popup_offset` |
-| `ModalTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `min_width` → `measure(24)`; `max_width` → `measure(32)` |
 | `NumberInputTokens` | `width` (where what holds it leaves the room) → `measure(12)`; its frame is a `text_input`'s |
 | `PopoverTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `offset` (from its trigger) → `popup_offset` |
 | `ProgressTokens` | `radius` → a pill; `width` (where what holds it leaves the room) → `measure(16)`; `height` → `gap_md` |

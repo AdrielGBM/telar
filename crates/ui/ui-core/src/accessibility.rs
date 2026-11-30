@@ -113,7 +113,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
     let inside_named = controls_inside(&reading.named, &controls);
     let focused = focus::current();
     let layers = focus::ModalLayers::now();
-    let modal = |role: &Role, node: NodeId| *role == Role::Dialog && layers.holds(node);
+    let modal = |role: &Role, node: NodeId| role.is_dialog() && layers.holds(node);
     let shut_out = |node: NodeId| layers.behind(node) && !reading.announced.contains(&node);
 
     let mut named_controls = vec![false; controls.len()];
@@ -249,6 +249,11 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     .filter(|(_, (_, bounds))| contains(*bounds, piece.rect))
                     .filter(|(_, (control, _))| !piece.groups(control.node))
                     .filter(|(_, (control, _))| !piece.lies_under(control.node, &reading))
+                    // A dialog centered over the button that opened it is drawn on the layer above it, and covers it rather than labels it.
+                    .filter(|(_, (control, _))| {
+                        !(piece.drawn_in.is_some_and(|node| layers.holds(node))
+                            && !layers.holds(control.node))
+                    })
                     .min_by(|(_, (_, a)), (_, (_, b))| area(*a).total_cmp(&area(*b)))
                     .map(|(i, _)| i),
             },
@@ -436,6 +441,7 @@ impl Drawn {
             | Role::TabList
             | Role::RadioGroup
             | Role::Dialog
+            | Role::AlertDialog
             | Role::TabPanel => Self::Holds,
             Role::ScrollArea if named => Self::Holds,
             _ => Self::Names,
@@ -473,6 +479,7 @@ fn holds_structure(role: &Role) -> bool {
             | Role::Toolbar
             | Role::List
             | Role::Dialog
+            | Role::AlertDialog
             | Role::Status
             | Role::Log
             | Role::Alert

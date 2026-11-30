@@ -9,14 +9,14 @@ const NAV: OverlayName = OverlayName::new("nav");
 
 [view]
 col gap:20
-    doc_header kicker:"OVERLAYS" title:"Dialogs" desc:"Modal, drawer and tooltip — high-level widgets built on the overlay primitive (a top-layer portal that escapes clipping and blocks the page). Each renders its content only while open, so a closed overlay costs nothing and never eats a background click."
-    example title:"Modal — an opaque dialog centered over a dimming scrim; the scrim or Close dismisses"
+    doc_header kicker:"OVERLAYS" title:"Dialogs" desc:"Dialog, drawer and tooltip — high-level widgets built on the overlay primitive (a top-layer portal that escapes clipping and blocks the page). Each renders its content only while open, so a closed overlay costs nothing and never eats a background click."
+    example title:"Dialog — an opaque card centered over a dimming scrim; the scrim or Close dismisses"
         card gap:10
             text "Naming the dialog is what removes the signal(bool) per overlay: anything can open it by name — a menu item, a shortcut, a deep link — without the state being threaded down to it." font_size:13 color:$theme.muted
-            button label:"Open modal" on_press:(|| open_overlay(CONFIRM))
-            modal control:CONFIRM title:"Confirm"
+            button label:"Open dialog" on_press:(|| open_overlay(CONFIRM))
+            dialog control:CONFIRM title:"Confirm"
                 text "Body content here" font_size:14 color:$theme.ink
-        code_line code:"modal control:CONFIRM  >  …      open_overlay(CONFIRM)  from anywhere on this surface"
+        code_line code:"dialog control:CONFIRM  >  …      open_overlay(CONFIRM)  from anywhere on this surface"
     example title:"Drawer — a full-height side panel pinned to an edge, over the same scrim"
         card gap:10
             button label:"Open drawer" on_press:(|| open_overlay(NAV))

@@ -180,7 +180,7 @@ pub use named_overlay::{
 };
 pub use overlay::{
     AnchorAlign, AnchorTarget, Anchored, Anchoring, IntoAnchorTarget, IntoOverlayOwner, Overlay,
-    Side, anchor_rect,
+    PressAway, Side, anchor_rect,
 };
 pub use page_anchor::PageAnchor;
 pub use path::Path;

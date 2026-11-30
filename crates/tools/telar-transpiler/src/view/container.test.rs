@@ -1103,7 +1103,67 @@ fn an_overlay_with_on_dismiss_is_one_something_asks_to_close() {
         "overlay on_dismiss:(move || open.set(false)) owned_by:anchor\n    text \"x\"\n",
     );
     assert!(code.contains("Overlay::dismissable("), "{code}");
+    assert!(code.contains("::telar::PressAway::Dismisses"), "{code}");
     assert!(code.contains(".owned_by(anchor)"), "{code}");
     let plain = transpiled("overlay\n    text \"x\"\n");
     assert!(plain.contains("Overlay::new("), "{plain}");
+}
+
+#[test]
+fn press_away_says_whether_a_press_away_from_what_an_overlay_holds_closes_it() {
+    let held = transpiled("overlay on_dismiss:close press_away:holds\n    text \"x\"\n");
+    assert!(held.contains("::telar::PressAway::Holds"), "{held}");
+    assert!(!held.contains("compile_error!"), "{held}");
+    let chosen =
+        transpiled("overlay on_dismiss:close press_away:(kind.press_away())\n    text \"x\"\n");
+    assert!(chosen.contains(", kind.press_away(), ||"), "{chosen}");
+    for view in [
+        "overlay press_away:holds\n    text \"x\"\n",
+        "overlay on_dismiss:close press_away:stays\n    text \"x\"\n",
+    ] {
+        let code = transpiled(view);
+        assert!(code.contains("compile_error!"), "{view}: {code}");
+        assert!(code.contains("press_away"), "{view}: {code}");
+    }
+}
+
+#[test]
+fn a_focus_start_alone_makes_a_col_a_styled_box_marked_as_where_the_keyboard_starts() {
+    let code = transpiled("col focus_start\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::new("), "{code}");
+    assert!(code.contains(".focus_start()"), "{code}");
+}
+
+#[test]
+fn takes_focus_makes_a_dialog_a_styled_box_that_holds_the_keyboard_as_its_role() {
+    let code = transpiled("col role:dialog takes_focus\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::new("), "{code}");
+    assert!(
+        code.contains(".takes_focus(::telar::Role::Dialog)"),
+        "{code}"
+    );
+    assert!(!code.contains(".role("), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn takes_focus_without_a_role_no_one_operates_is_a_build_error() {
+    for view in [
+        "col takes_focus\n    text \"x\"\n",
+        "box role:button takes_focus on_press:(|| ())\n    text \"x\"\n",
+        "col role:dialog takes_focus on_focus:(|_f| ())\n    text \"x\"\n",
+    ] {
+        let code = transpiled(view);
+        assert!(code.contains("compile_error!"), "{view}: {code}");
+        assert!(code.contains("`takes_focus`"), "{view}: {code}");
+    }
+}
+
+#[test]
+fn takes_focus_with_a_role_worked_out_takes_focus_as_that_role_on_the_whole_styled_box() {
+    let code = transpiled("col role:(kind.role()) takes_focus fill:#ffffff\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::new("), "{code}");
+    assert!(code.contains(".takes_focus(kind.role())"), "{code}");
+    assert!(!code.contains("__role"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
 }

@@ -10,7 +10,7 @@ use telar::{
     UriOpener, box_item, dismiss_depth, for_each_with_matrix, relayout_if_dirty,
     reset_layout_runtime, set_uri_opener, signal, transform_clip_rect,
 };
-use telar_components::{ModalProps, modal};
+use telar_components::{DialogProps, dialog};
 use telar_devtools::workbench_scope;
 
 use super::frame::{BORDER, HANDLE, STAGE_MARGIN, VIEWPORT_MIN, clamp_viewport};
@@ -147,11 +147,11 @@ fn corner_handle(frame: Rect) -> (f32, f32) {
 }
 
 #[test]
-fn a_modal_preview_stays_inside_its_canvas() {
+fn a_dialog_preview_stays_inside_its_canvas() {
     let (_state, tree) = mounted(vec![
-        PreviewEntry::new("fake--modal--open", "modal", "Open", |_| {
-            modal(
-                ModalProps::props()
+        PreviewEntry::new("fake--dialog--open", "dialog", "Open", |_| {
+            dialog(
+                DialogProps::props()
                     .control(signal(true))
                     .title("Confirm")
                     .build(),
@@ -171,7 +171,7 @@ fn a_modal_preview_stays_inside_its_canvas() {
     assert_eq!(
         dismiss_depth(),
         0,
-        "the window's dismiss stack knows nothing of the modal"
+        "the window's dismiss stack knows nothing of the dialog"
     );
 }
 

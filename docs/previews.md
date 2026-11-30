@@ -280,7 +280,7 @@ A step finds its target in the accessibility tree, as a screen reader would: `by
 cannot be found, which is the point. Each step dispatches the events a person's input would and settles the frame
 before it returns. While a modal layer is open the page behind it is not in the tree, as it is not for a reader, so
 a tap that puts a dialog or a drawer away is `click_outside(by_role(Role::Dialog))`: a press in the widest room
-beside the target.
+beside the target. An alert dialog (`Role::AlertDialog`) stays up through one.
 
 A link never leaves a preview's canvas, in the workshop or headless: following one, on a press, Enter or with
 Ctrl, Cmd or Shift held, opens nothing, adds nothing to the host's history and switches no locale, and is logged

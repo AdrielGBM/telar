@@ -1,4 +1,4 @@
-//! The guardrails that hold the catalog to one set of proportions at every size: every single-line control is [`metrics::control_height`] tall and rounds by `radius_control`; every selection control stands a control height tall round a box scaled to the size; every list, menu, select, tree and context menu stands its rows at [`metrics::row_height`]; and every floating panel rounds by its role, `radius_surface` for a popup, a tooltip, a toast, a context menu or a code block and `radius_dialog` for a modal, a drawer or the command palette.
+//! The guardrails that hold the catalog to one set of proportions at every size: every single-line control is [`metrics::control_height`] tall and rounds by `radius_control`; every selection control stands a control height tall round a box scaled to the size; every list, menu, select, tree and context menu stands its rows at [`metrics::row_height`]; and every floating panel rounds by its role, `radius_surface` for a popup, a tooltip, a toast, a context menu or a code block and `radius_dialog` for a dialog, a drawer or the command palette.
 
 use telar::testing::{Scoped, center, moved, route, scoped};
 use telar::{
@@ -703,14 +703,17 @@ fn panel_probes() -> Vec<Panel> {
             },
         },
         Panel {
-            name: "modal",
+            name: "dialog",
             corner: Corner::Dialog,
             show: || {
                 shown(|| {
-                    crate::modal(
-                        crate::ModalProps::props()
+                    crate::dialog(
+                        crate::DialogProps::props()
                             .control(telar::signal(true))
                             .title("Confirm")
+                            .footer(telar::Children::one(|| {
+                                crate::button(crate::ButtonProps::props().label("OK").build())
+                            }))
                             .build(),
                     )
                 })
@@ -947,10 +950,10 @@ fn pointed() -> Vec<Pointed> {
         open: nothing_to_open,
     });
     pointed.push(Pointed {
-        name: "modal",
+        name: "dialog",
         build: |size| {
-            crate::modal(
-                crate::ModalProps::props()
+            crate::dialog(
+                crate::DialogProps::props()
                     .control(telar::signal(true))
                     .title("Confirm")
                     .size(size)

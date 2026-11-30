@@ -3,7 +3,7 @@ use telar::{
     AvailableSpace, ComponentList, DrawCommand, LayoutItem, LayoutStyle, compute_layout,
     new_container, signal,
 };
-use telar_components::{ModalProps, modal};
+use telar_components::{DialogProps, dialog};
 use telar_components::{SelectProps, select};
 
 fn reset() {
@@ -42,10 +42,14 @@ pub fn select_placeholder() -> Vec<String> {
     drawn_text(&lay_out(item))
 }
 
-pub fn open_modal(props: ModalProps) -> Vec<String> {
+/// What an open dialog says: the text it draws and the names a reader is told, which is where its Close, drawn as a mark, says its label.
+pub fn open_dialog(props: DialogProps) -> Vec<String> {
     reset();
-    let item = modal(props).unwrap();
+    let item = dialog(props).unwrap();
     let tree = lay_out(item);
     relayout_if_dirty();
-    drawn_text(&tree)
+    let named = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .map(|node| node.name);
+    drawn_text(&tree).into_iter().chain(named).collect()
 }

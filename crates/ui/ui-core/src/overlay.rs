@@ -460,20 +460,35 @@ impl IntoOverlayOwner for RwSignal<Option<NodeId>> {
     }
 }
 
-/// The see-through sheet a dismissable overlay lays what it holds out in, by `style`: a stroke that starts on it rather than on what it holds runs `dismiss` as the button goes down, whichever button it is.
+/// What a press on a dismissable overlay away from what it holds does. Escape and Back ask it to close whichever this is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PressAway {
+    /// Asks it to close, as Escape does: a menu, a popover, a dialog that can be set aside.
+    Dismisses,
+    /// Is held there and does nothing, so the overlay stays until Escape, Back or what it holds closes it: a dialog that asks for an answer.
+    Holds,
+}
+
+/// The see-through sheet a dismissable overlay lays what it holds out in, by `style`, as large as the surface however much it holds: a stroke that starts on it rather than on what it holds runs `dismiss` as the button goes down, whichever button it is, when a press away [dismisses](PressAway::Dismisses) the overlay.
 fn backdrop(
     style: &LayoutStyle,
     dismiss: Handler,
+    press_away: PressAway,
     children: Vec<Box<dyn LayoutItem>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let sheet = crate::StyledContainer::new(
-        style.clone().flex_grow(1.0),
+        style.clone().flex_grow(1.0).min_width(0.0).min_height(0.0),
         |_| renderer_core::RectStyle::default(),
         children,
-    )?
-    .on_drag(move |_x, _y| dismiss.run())
-    .drag_button(platform_core::PointerButton::Secondary);
-    Ok(Box::new(sheet))
+    )?;
+    Ok(match press_away {
+        PressAway::Dismisses => Box::new(
+            sheet
+                .on_drag(move |_x, _y| dismiss.run())
+                .drag_button(platform_core::PointerButton::Secondary),
+        ),
+        PressAway::Holds => Box::new(sheet),
+    })
 }
 
 /// A portal layer: its content is laid out out-of-flow, filling the viewport, and hoisted to the top at compose time — drawn above everything and free of any ancestor clip/transform. A base primitive: unstyled; wrap content in a `box` for a scrim/panel, and position it with normal flex (`align`/`justify`).
@@ -500,8 +515,6 @@ pub struct Overlay {
     focus_scope: crate::focus::ScopeId,
     // Set for `anchored`: translates the rendered content to the trigger's rect.
     anchor: Option<Anchor>,
-    // Kept mounted while false, so a modal's slotted body survives a close and reopen instead of being rebuilt from a consumed slot.
-    visible: Rc<dyn Fn() -> bool>,
     home: HomeSurface,
     dismissal: Option<Rc<Dismissal>>,
     _input: InputHandle,
@@ -529,13 +542,14 @@ impl Overlay {
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, content, true, None, Rc::new(|| true), None)
+        Self::build(layout_style, content, true, None, None)
     }
 
-    /// A modal portal that something asks to close: Escape and Back, and a stroke on the overlay away from what it holds — the moment a button goes down there, since a hand that presses away and keeps moving never releases over it — run `dismiss`, which closes it by taking it out. It takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, so one opened with a press shows no ring; and as it goes it gives the keyboard back to where it was, unless the keyboard went somewhere else while it was open.
+    /// A modal portal that something asks to close: Escape and Back run `dismiss`, which closes it by taking it out, and so does a stroke on the overlay away from what it holds when `press_away` [dismisses](PressAway::Dismisses) it — the moment a button goes down there, since a hand that presses away and keeps moving never releases over it. It takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, so one opened with a press shows no ring; and as it goes it gives the keyboard back to where it was, unless the keyboard went somewhere else while it was open.
     pub fn dismissable(
         layout_style: LayoutStyle,
         dismiss: impl Into<Handler>,
+        press_away: PressAway,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
         Self::build(
@@ -543,18 +557,8 @@ impl Overlay {
             content,
             true,
             None,
-            Rc::new(|| true),
-            Some(dismiss.into()),
+            Some((dismiss.into(), press_away)),
         )
-    }
-
-    /// A modal portal that is kept mounted and shown/hidden by `visible` (read each frame). Its content is built once and kept across close and reopen rather than built again on every open, so a dialog's body keeps its state — a half-filled field, a scroll offset — between one opening and the next. Hidden, it draws nothing and blocks nothing.
-    pub fn toggleable(
-        layout_style: LayoutStyle,
-        content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
-        visible: impl Fn() -> bool + 'static,
-    ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, content, true, None, Rc::new(visible), None)
     }
 
     /// A portal whose content fills the viewport, as a modal's does, but takes no pointer of its own: an event reaches what is behind it unless a child of the content handles it. For something drawn over the whole surface that only follows what the user does, such as the label carried with a drag.
@@ -562,7 +566,7 @@ impl Overlay {
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, content, false, None, Rc::new(|| true), None)
+        Self::build(layout_style, content, false, None, None)
     }
 
     /// A portal whose content is positioned next to `trigger` (a dropdown/menu/tooltip popping up by its button) and takes no pointer: a tooltip bubble, a hint, anything that appears because the pointer is *near* it and would be dismissed by touching it. The content sizes to its intrinsic panel and is translated to the trigger's rect per `placement` — the rect it is drawn at, so a trigger moved by a transform or a scroll still gets its panel beside it.
@@ -584,7 +588,6 @@ impl Overlay {
                 laid,
                 side,
             }),
-            Rc::new(|| true),
             None,
         )
     }
@@ -594,14 +597,20 @@ impl Overlay {
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
         blocking: bool,
         anchor: Option<Anchor>,
-        visible: Rc<dyn Fn() -> bool>,
-        dismiss: Option<Handler>,
+        dismiss: Option<(Handler, PressAway)>,
     ) -> Result<Self, LayoutError> {
         let back = dismiss.as_ref().and(crate::focus::remember());
         let children = crate::children::outside_memberships(|| {
             let children = content()?;
             let children = match &dismiss {
-                Some(dismiss) => vec![backdrop(&layout_style, dismiss.clone(), children)?],
+                Some((dismiss, press_away)) => {
+                    vec![backdrop(
+                        &layout_style,
+                        dismiss.clone(),
+                        *press_away,
+                        children,
+                    )?]
+                }
                 None => children,
             };
             // Marked before the content is mounted, which draws it: a box drawn before its mark never reads it.
@@ -620,7 +629,7 @@ impl Overlay {
             },
             children,
         )?;
-        let dismissal = dismiss.map(|dismiss| {
+        let dismissal = dismiss.map(|(dismiss, _)| {
             let dismissal = Rc::new(Dismissal {
                 dismiss,
                 registration: std::cell::Cell::new(None),
@@ -639,16 +648,8 @@ impl Overlay {
         });
         let overlay_id = register_overlay(sink);
         // Named by node rather than by the ids inside it: the children were built before this overlay existed, so ancestry has to answer at the moment Tab is pressed.
-        let focus_scope = crate::focus::register_scope(
-            content,
-            {
-                let visible = visible.clone();
-                move || visible()
-            },
-            blocking,
-        );
+        let focus_scope = crate::focus::register_scope(content, || true, blocking);
         let mut input = InputHandle::new();
-        input.gate(content, None, Some(visible.clone()));
         if blocking {
             input.answer(content, content_rect.read_only(), Answering::Watches);
         }
@@ -695,7 +696,6 @@ impl Overlay {
                 overlay_id,
                 focus_scope,
                 anchor,
-                visible,
                 home,
                 dismissal,
                 _input: input,
@@ -709,7 +709,6 @@ impl Overlay {
                 overlay_id,
                 focus_scope,
                 anchor,
-                visible,
                 home: HomeSurface::here(),
                 dismissal,
                 _input: input,
@@ -753,8 +752,8 @@ impl LayoutItem for Overlay {
 
 impl Component for Overlay {
     fn view(&self) -> RenderNode {
-        // Its content stays alive for the next time it is shown. A root of its own, it is not hidden by a box hiding where it was declared unless it asks.
-        if !(self.visible)() || track_hidden(self.layout_node) {
+        // A root of its own, it is not hidden by a box hiding where it was declared unless it asks.
+        if track_hidden(self.layout_node) {
             return RenderNode::Empty;
         }
         let boundaries = self.children.iter().map(|c| c.segment.boundary());

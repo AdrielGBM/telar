@@ -63,7 +63,7 @@ pub trait ThemeTokens: 'static {
     fn radius_surface(&self) -> f32 {
         self.radius() * 1.5
     }
-    /// Corner of a container that takes the screen's attention: a modal, the command palette, a drawer.
+    /// Corner of a container that takes the screen's attention: a dialog, the command palette, a drawer.
     fn radius_dialog(&self) -> f32 {
         self.radius() * 3.0
     }
@@ -260,7 +260,7 @@ pub trait ThemeTokens: 'static {
     fn inverse_ink(&self) -> Color {
         self.surface()
     }
-    /// The scrim laid over the page behind a modal or a drawer.
+    /// The scrim laid over the page behind a dialog or a drawer.
     fn overlay(&self) -> Color {
         Color::rgba(0.0, 0.0, 0.0, 0.5)
     }

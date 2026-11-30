@@ -1,24 +1,21 @@
-//! Shared portal-once toggleable-scrim scaffold (latch, body recipe, toggleable overlay, dismiss) behind `modal`, `drawer` and `command_palette`.
-
-use std::cell::Cell;
-use std::rc::Rc;
+//! What `dialog`, `drawer` and `command_palette` share: a dismissable layer built while the dialog is open, and the room its card may take.
 
 use telar::{
-    Container, DismissRegistration, Handler, LayoutError, LayoutItem, LayoutStyle, NodeId, Overlay,
-    ReactiveList, Rect, RwSignal, Size, box_item, children, effect, signal,
+    Container, Handler, LayoutError, LayoutItem, LayoutStyle, NodeId, Overlay, PressAway,
+    ReactiveList, RwSignal, Size, box_item, children, signal,
 };
 
-/// How much of the window a dialog's card may take, read from the backdrop the card stands on so it follows the window as it is resized and is right from the first layout of the backdrop, however the dialog came to be built.
+/// How much of the window a dialog's card may take, read from the backdrop the card stands on, whose node is written into [`backdrop`](Self::backdrop) as it is built, so it follows the window as it is resized and is right from the first layout of the backdrop.
 #[derive(Clone, Copy)]
-pub(crate) struct Room(RwSignal<Option<RwSignal<Rect>>>);
+pub(crate) struct Room(RwSignal<Option<NodeId>>);
 
 impl Room {
     pub(crate) fn new() -> Self {
         Self(signal(None))
     }
 
-    pub(crate) fn follow(self, backdrop: NodeId) {
-        self.0.set(telar::track_layout(backdrop));
+    pub(crate) fn backdrop(self) -> RwSignal<Option<NodeId>> {
+        self.0
     }
 
     /// What is left of the backdrop after `inset` on each side, subscribing the caller to it; unbounded until the backdrop has been laid out.
@@ -26,6 +23,7 @@ impl Room {
         let laid_out = self
             .0
             .get()
+            .and_then(telar::track_layout)
             .map(|rect| rect.get())
             .filter(|rect| rect.width > 0.0 && rect.height > 0.0);
         match laid_out {
@@ -38,55 +36,7 @@ impl Room {
     }
 }
 
-/// Keeps the dismiss stack in step with `open`: on the transition into open the overlay becomes the stack's top, and on the way out it withdraws — including when it was closed by its own Close button rather than by a dismissal, which is why the entry is tracked by id instead of assumed to still be on top.
-fn track_dismissible(open: RwSignal<bool>, within: NodeId, dismiss: Handler) {
-    let registered: Cell<Option<DismissRegistration>> = Cell::new(None);
-    effect(move || {
-        if open.get() {
-            let held = registered
-                .take()
-                .unwrap_or_else(|| DismissRegistration::within(within, dismiss.clone()));
-            registered.set(Some(held));
-        } else {
-            drop(registered.take());
-        }
-    });
-}
-
-/// Hands the keyboard to the dialog on open and gives it back on close.
-///
-/// Both halves matter and only together: a modal traps focus, so opening one without moving the keyboard inside leaves Tab with nowhere to go, and closing one without putting the focus back leaves it on a widget the user can no longer see. Given back only from inside the dialog or from nowhere, so a dialog whose action moved the keyboard elsewhere leaves it there, and only to a widget that survived the dialog.
-fn track_focus_handover(open: RwSignal<bool>, content: telar::NodeId) {
-    let previous: Cell<Option<telar::focus::Remembered>> = Cell::new(None);
-    let was_open = Cell::new(false);
-    effect(move || {
-        let is_open = open.get();
-        if is_open == was_open.get() {
-            return;
-        }
-        was_open.set(is_open);
-        if is_open {
-            previous.set(telar::focus::remember());
-            telar::focus::focus_first_in(content);
-        } else if let Some(back) = previous.take()
-            && telar::focus::left_within(content)
-        {
-            back.restore();
-        }
-    });
-}
-
-/// A 0-size collapsed node: the never-opened placeholder that registers no overlay and blocks nothing.
-fn collapsed() -> Result<Box<dyn LayoutItem>, LayoutError> {
-    Ok(box_item(Container::new(
-        LayoutStyle::new().width(0.0).height(0.0),
-        vec![],
-    )?))
-}
-
-/// The portal-once toggleable-scrim scaffold shared by `modal`, `drawer` and `command_palette`. Owns the build latch and the toggleable `Overlay`; `build_inner` gets the shared dismiss handler and returns its own scrim container (with the card/panel inside), which is kept mounted and shown/hidden via `open`.
-///
-/// The scrim is built ONCE — lazily on the first open, so the layout host exists and the portal attaches to the viewport — then kept mounted and shown/hidden via `open` (see `Overlay::toggleable`), preserving the body across close/reopen. The `ReactiveList` is keyed on a latch that flips true on the first open and stays true, so the built scrim is never disposed.
+/// A dialog over a scrim, built by `build_inner` each time `open` turns true and taken out as it turns false, so what it holds starts over on every open and what has to last is held by the caller. `build_inner` gets the handler that closes it and runs `on_close`, which Escape, Back and a press on the scrim run as well.
 pub(crate) fn scrim_overlay(
     open: RwSignal<bool>,
     on_close: Option<Handler>,
@@ -98,35 +48,23 @@ pub(crate) fn scrim_overlay(
             on_close.run();
         }
     });
-
-    let built = Rc::new(Cell::new(false));
-    let key = {
-        let built = built.clone();
-        move || {
-            // Latch on first open; reading `open` subscribes the list so it re-runs to build the scrim then.
-            if open.get() {
-                built.set(true);
-            }
-            vec![built.get()]
-        }
-    };
     let list = ReactiveList::new(
-        key,
-        |b: &bool| *b,
-        move |is_built| -> Result<Box<dyn LayoutItem>, LayoutError> {
-            if !is_built {
-                // Never opened: an empty placeholder (no overlay registered, nothing blocks the page).
-                return collapsed();
+        move || vec![open.get()],
+        |open: &bool| *open,
+        move |open| -> Result<Box<dyn LayoutItem>, LayoutError> {
+            if !open {
+                return Ok(box_item(Container::new(
+                    LayoutStyle::new().width(0.0).height(0.0),
+                    vec![],
+                )?));
             }
-            // Kept mounted; shown only while `open`. So the body survives a close/reopen (not rebuilt).
-            let open = open;
-            let overlay = Overlay::toggleable(
+            let dismiss = dismiss.clone();
+            let overlay = Overlay::dismissable(
                 LayoutStyle::column(),
-                || Ok(children![build_inner(dismiss.clone())?]),
-                move || open.get(),
+                dismiss.clone(),
+                PressAway::Dismisses,
+                || Ok(children![build_inner(dismiss)?]),
             )?;
-            track_dismissible(open, overlay.layout_node(), dismiss.clone());
-            track_focus_handover(open, overlay.content_node());
             Ok(box_item(overlay))
         },
         0.0,

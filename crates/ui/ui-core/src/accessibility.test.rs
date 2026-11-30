@@ -1146,9 +1146,15 @@ fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
     );
 }
 
-/// While a modal layer is up a reader keeps to it, as Tab does: the page's text under it is not read, the layer's is, and a dialog in it is modal. The control it was opened from is still read by what it draws, and closing the layer gives the page back.
+/// While a modal layer is up a reader keeps to it, as Tab does: the page's text under it is not read, the layer's is, and a dialog in it is modal, one that asks for an answer as much as any other. The control it was opened from is still read by what it draws, and closing the layer gives the page back.
 #[test]
 fn a_modal_layer_that_is_up_keeps_a_reader_inside_it() {
+    for role in [Role::Dialog, Role::AlertDialog] {
+        a_modal_layer_holding(role);
+    }
+}
+
+fn a_modal_layer_holding(role: Role) {
     use crate::annotation::Accessible;
     use crate::{Overlay, WindowRoot, relayout_if_dirty};
 
@@ -1174,21 +1180,32 @@ fn a_modal_layer_that_is_up_keeps_a_reader_inside_it() {
     .control(Role::Button)
     .on_press(|| {});
     let opener_node = opener.layout_node();
-    let dialog = StyledContainer::new(
-        LayoutStyle::new().width(200.0).height(100.0),
-        |_r| RectStyle::default(),
-        vec![words("Accept the terms")],
+    let dialog_role = role.clone();
+    let layer = crate::ReactiveList::new(
+        move || vec![open.get()],
+        |open: &bool| *open,
+        move |open| -> Result<Box<dyn LayoutItem>, layout_core::LayoutError> {
+            if !open {
+                return Ok(box_item(Container::new(
+                    LayoutStyle::new().width(0.0).height(0.0),
+                    vec![],
+                )?));
+            }
+            let dialog = StyledContainer::new(
+                LayoutStyle::new().width(200.0).height(100.0),
+                |_r| RectStyle::default(),
+                vec![words("Accept the terms")],
+            )?
+            .role(dialog_role.clone())
+            .a11y_label(|| "Terms");
+            Ok(box_item(
+                Overlay::new(LayoutStyle::new(), || Ok(vec![box_item(dialog)]))?
+                    .owned_by(opener_node),
+            ))
+        },
+        0.0,
     )
-    .unwrap()
-    .role(Role::Dialog)
-    .a11y_label(|| "Terms");
-    let layer = Overlay::toggleable(
-        LayoutStyle::new(),
-        || Ok(vec![box_item(dialog)]),
-        move || open.get(),
-    )
-    .unwrap()
-    .owned_by(opener_node);
+    .unwrap();
     let page = Container::new(
         LayoutStyle::new().flex_column(),
         vec![words("Background notes"), box_item(opener), box_item(layer)],
@@ -1207,7 +1224,7 @@ fn a_modal_layer_that_is_up_keeps_a_reader_inside_it() {
     assert!(read_on_its_own(&nodes, "Accept the terms"));
     let dialog = nodes
         .iter()
-        .find(|n| n.role == Role::Dialog)
+        .find(|n| n.role == role)
         .expect("the dialog is read");
     assert!(dialog.modal);
     assert_eq!(names_of(&nodes, Role::Button), ["Choose"]);
@@ -1216,7 +1233,7 @@ fn a_modal_layer_that_is_up_keeps_a_reader_inside_it() {
     relayout_if_dirty();
     let nodes = snapshot(&tree.commands());
     assert!(read_on_its_own(&nodes, "Background notes"));
-    assert!(nodes.iter().all(|n| n.role != Role::Dialog && !n.modal));
+    assert!(nodes.iter().all(|n| n.role != role && !n.modal));
 }
 
 /// A live region is read whatever modal layer is up, so a notice arriving behind a dialog is still announced, an alert as one; a button on it is out of reach with the rest of the page, and so is its label.
@@ -1736,6 +1753,55 @@ fn a_dialog_holds_its_content() {
     );
 }
 
+/// A dialog holding the keyboard itself is read as focused, and still holds what it asks and the controls that answer it rather than being named by them, one that asks for an answer as much as any other.
+#[test]
+fn a_dialog_that_takes_focus_is_read_focused_and_holds_its_content() {
+    for role in [Role::Dialog, Role::AlertDialog] {
+        a_dialog_taking_focus(role);
+    }
+}
+
+fn a_dialog_taking_focus(role: Role) {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let ok = StyledContainer::new(
+        LayoutStyle::new().width(60.0).height(24.0),
+        |_r| RectStyle::default(),
+        vec![box_item(words("OK"))],
+    )
+    .unwrap()
+    .control(Role::Button)
+    .on_press(|| {});
+    let dialog = StyledContainer::new(
+        LayoutStyle::new().flex_column(),
+        |_r| RectStyle::default(),
+        vec![box_item(words("Delete it?")), box_item(ok)],
+    )
+    .unwrap()
+    .takes_focus(role.clone())
+    .a11y_label(|| "Confirm");
+    focus::pass_to(dialog.focus_id().expect("the dialog takes focus"));
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![box_item(dialog), box_item(words("Below"))],
+    )
+    .unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_listed_as_a_tree(&nodes);
+    assert_eq!(
+        held(&nodes, None),
+        [(role.clone(), "Confirm"), (Role::Label, "Below")]
+    );
+    let dialog = at(&nodes, role, "Confirm");
+    assert!(nodes[dialog].focused, "{nodes:#?}");
+    assert_eq!(
+        held(&nodes, Some(dialog)),
+        [(Role::Label, "Delete it?"), (Role::Button, "OK")]
+    );
+}
+
 /// A box with a structural role and no name is still the node a reader steps into, as long as it holds something: a tab list around its tabs. Holding nothing, it is not read at all.
 #[test]
 fn an_unnamed_tab_list_holds_its_tabs_and_an_empty_one_is_not_read() {
@@ -1829,7 +1895,7 @@ fn a_menu_in_a_modal_layer_holds_its_items() {
     )
     .unwrap()
     .control(Role::Menu);
-    let layer = Overlay::toggleable(LayoutStyle::new(), || Ok(vec![box_item(menu)]), || true)
+    let layer = Overlay::new(LayoutStyle::new(), || Ok(vec![box_item(menu)]))
         .unwrap()
         .owned_by(opener_node);
     let page = Container::new(
@@ -2366,4 +2432,57 @@ fn a_control_described_by_a_box_hears_its_words_after_its_own() {
         read_on_its_own(&nodes, "Recommended"),
         "and where it stands"
     );
+}
+
+/// A dialog drawn over the control that opened it, as one centered over its button is, is read as the dialog: what it draws covers the control rather than labels it.
+#[test]
+fn a_dialog_drawn_over_its_opener_is_read_as_the_dialog() {
+    use crate::annotation::Accessible;
+    use crate::{Overlay, WindowRoot, relayout_if_dirty};
+
+    reset_layout_runtime();
+    focus::clear();
+    let opener = StyledContainer::new(
+        LayoutStyle::new().width(120.0).height(30.0),
+        |_r| RectStyle::default(),
+        vec![box_item(words("Choose"))],
+    )
+    .unwrap()
+    .control(Role::Button)
+    .on_press(|| {});
+    let opener_node = opener.layout_node();
+    let dialog = StyledContainer::new(
+        LayoutStyle::new().width(200.0).height(100.0),
+        |_r| RectStyle::default(),
+        vec![box_item(words("Accept the terms"))],
+    )
+    .unwrap()
+    .role(Role::Dialog)
+    .a11y_label(|| "Terms");
+    let centered = || {
+        LayoutStyle::new()
+            .flex_column()
+            .align_items(layout_core::AlignItems::CENTER)
+            .justify_content(layout_core::JustifyContent::CENTER)
+    };
+    let layer = Overlay::new(centered(), || Ok(vec![box_item(dialog)]))
+        .unwrap()
+        .owned_by(opener_node);
+    let page = Container::new(
+        centered().width(400.0).height(300.0),
+        vec![box_item(opener), box_item(layer)],
+    )
+    .unwrap();
+    crate::set_surface_size(geometry_core::Size::new(400.0, 300.0));
+    let mut tree = ui_tree::ComponentList::new(WindowRoot::new(Box::new(page)));
+    tree.on_event(&Event::WindowResized {
+        width: 400,
+        height: 300,
+    });
+    relayout_if_dirty();
+
+    let nodes = snapshot(&tree.commands());
+    assert_eq!(names_of(&nodes, Role::Dialog), ["Terms"], "{nodes:#?}");
+    assert_eq!(names_of(&nodes, Role::Button), ["Choose"]);
+    assert!(read_on_its_own(&nodes, "Accept the terms"));
 }

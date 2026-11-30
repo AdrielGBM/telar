@@ -23,8 +23,7 @@ fn a_modal_that_is_up_holds_tab_inside_itself() {
     )
     .unwrap()
     .on_focus(|_| {});
-    let _overlay =
-        Overlay::toggleable(LayoutStyle::new(), || Ok(vec![Box::new(inside)]), || true).unwrap();
+    let _overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(inside)])).unwrap();
     let above = focus::next_id();
 
     focus::request(behind);
@@ -33,85 +32,6 @@ fn a_modal_that_is_up_holds_tab_inside_itself() {
     assert!(
         landed > below && landed < above,
         "Tab left the modal that is up and landed on the content behind it"
-    );
-}
-
-/// `view` draws nothing while hidden and `content_rect` is an empty barrier, but the in-tree walk stayed open — so every key press still reached the children of a dialog that was shut. The settling events are the exception, or content hidden mid-gesture keeps a hover it has no way left to clear.
-#[test]
-fn a_hidden_overlay_does_not_take_the_keyboard() {
-    use std::cell::Cell;
-    use std::rc::Rc;
-
-    reset_layout_runtime();
-    let keys = Rc::new(Cell::new(0u32));
-    let counted = keys.clone();
-    let showing = signal(false);
-    let flag = showing;
-    let field = crate::StyledContainer::new(
-        LayoutStyle::new().width(50.0).height(20.0),
-        |_r| renderer_core::RectStyle::default(),
-        vec![],
-    )
-    .unwrap()
-    .on_key(move |_| counted.set(counted.get() + 1));
-    let mut overlay = Overlay::toggleable(
-        LayoutStyle::new(),
-        || Ok(vec![Box::new(field)]),
-        move || flag.get(),
-    )
-    .unwrap();
-
-    let press = Event::KeyPressed {
-        key: platform_core::Key::Char('a'),
-        modifiers: platform_core::ModifiersState::default(),
-        unmodified: None,
-    };
-    overlay.on_event(&press);
-    assert_eq!(keys.get(), 0, "a shut dialog takes no keys");
-
-    showing.set(true);
-    overlay.on_event(&press);
-    assert_eq!(keys.get(), 1, "and takes them again once it is up");
-
-    // Hidden mid-gesture: the settling events still get through, or the content keeps the look it had.
-    showing.set(false);
-    assert_eq!(
-        overlay.on_event(&Event::CursorLeft),
-        crate::EventResult::Ignored,
-        "CursorLeft reaches the children (they simply had nothing to settle)"
-    );
-}
-
-/// The pointer path already scopes itself to what is on screen: a kept-mounted overlay whose `visible` reads false is inert, an empty barrier that blocks nothing. The keyboard path does not, and the two disagreeing is the bug — a focusable joins the tab order when its widget is *built*, and `toggleable` builds its subtree once and keeps it mounted, so a field inside a dialog that is shut is still a Tab stop. Not merely reachable past a scrim, as first described: reachable when nothing is open at all.
-///
-/// Closed by naming a *node* rather than a set of ids: the overlay's children are constructed before the overlay that will host them, so it never learns which focusables are its own, and ancestry answers at the moment Tab is pressed instead.
-#[test]
-fn tab_does_not_walk_into_an_overlay_that_is_not_showing() {
-    use crate::{StyledContainer, focus};
-
-    reset_layout_runtime();
-    let base = focus::next_id();
-    focus::register_as(base, focus::FocusKind::Widget);
-
-    // Ids allocated between the two markers belong to whatever the overlay built.
-    let below = focus::next_id();
-    let field = StyledContainer::new(
-        LayoutStyle::new().width(50.0).height(20.0),
-        |_r| renderer_core::RectStyle::default(),
-        vec![],
-    )
-    .unwrap()
-    .on_focus(|_| {});
-    let _overlay =
-        Overlay::toggleable(LayoutStyle::new(), || Ok(vec![Box::new(field)]), || false).unwrap();
-    let above = focus::next_id();
-
-    focus::request(base);
-    focus::focus_next();
-    let landed = focus::current().expect("something took focus");
-    assert!(
-        !(landed > below && landed < above),
-        "Tab reached a focusable inside an overlay that is not showing"
     );
 }
 
@@ -511,7 +431,6 @@ fn click_through_overlay_lets_background_tap_through() {
         || Ok(vec![Box::new(panel)]),
         false,
         None,
-        Rc::new(|| true),
         None,
     )
     .unwrap();
@@ -584,7 +503,6 @@ fn anchored_content_tracks_trigger() {
             laid: trigger,
             side: Side::Below,
         }),
-        Rc::new(|| true),
         None,
     )
     .unwrap();
@@ -638,8 +556,7 @@ fn a_modal_open_from_the_start_covers_the_window_above_the_tree() {
             .height(layout_core::SizeDimension::Percent(1.0))
     };
     let scrim = swatch(Color::BLACK, fill());
-    let modal =
-        Overlay::toggleable(LayoutStyle::new(), || Ok(vec![Box::new(scrim)]), || true).unwrap();
+    let modal = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(scrim)])).unwrap();
     let declared_in = Container::new(
         LayoutStyle::new().width(120.0).height(60.0),
         vec![Box::new(modal)],
@@ -987,6 +904,7 @@ fn a_dismissable_overlay_takes_the_keyboard_in_and_gives_it_back() {
     let overlay = Overlay::dismissable(
         LayoutStyle::new(),
         move || counted.set(counted.get() + 1),
+        PressAway::Dismisses,
         || Ok(vec![Box::new(inside)]),
     )
     .unwrap();
@@ -1005,4 +923,240 @@ fn a_dismissable_overlay_takes_the_keyboard_in_and_gives_it_back() {
         Some(behind),
         "and it gives the keyboard back"
     );
+}
+
+/// A box marked as where the keyboard starts is where a dismissable overlay hands it in, over a stop that reads before it, as a dialog's Close does.
+#[test]
+fn a_dismissable_overlay_hands_the_keyboard_in_where_a_box_marks_the_start() {
+    use crate::{StyledContainer, focus};
+
+    reset_layout_runtime();
+    let stop = || {
+        StyledContainer::new(
+            LayoutStyle::new().width(50.0).height(20.0),
+            |_r| renderer_core::RectStyle::default(),
+            vec![],
+        )
+        .unwrap()
+        .on_focus(|_| {})
+    };
+    let close = stop();
+    let answer = stop();
+    let close_id = close.focus_id();
+    let answer_id = answer.focus_id();
+    let body = StyledContainer::new(
+        LayoutStyle::new(),
+        |_r| renderer_core::RectStyle::default(),
+        vec![Box::new(answer)],
+    )
+    .unwrap()
+    .focus_start();
+    let _overlay = Overlay::dismissable(
+        LayoutStyle::new(),
+        || {},
+        PressAway::Dismisses,
+        || Ok(vec![Box::new(close), Box::new(body)]),
+    )
+    .unwrap();
+
+    assert_ne!(
+        focus::current(),
+        close_id,
+        "not on the stop that reads first"
+    );
+    assert_eq!(
+        focus::current(),
+        answer_id,
+        "but on the first one where it starts"
+    );
+}
+
+fn plain_stop() -> crate::StyledContainer {
+    crate::StyledContainer::new(
+        LayoutStyle::new().width(50.0).height(20.0),
+        |_r| renderer_core::RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_focus(|_| {})
+}
+
+fn dialog_around(children: Vec<Box<dyn crate::LayoutItem>>) -> crate::StyledContainer {
+    crate::StyledContainer::new(
+        LayoutStyle::new(),
+        |_r| renderer_core::RectStyle::default(),
+        children,
+    )
+    .unwrap()
+    .takes_focus(crate::focus::Role::Dialog)
+}
+
+/// A box that takes focus is where a dismissable overlay hands the keyboard in when no box marks the start, over a stop that reads before everything else, as a dialog's Close does; it is no stop itself, and Tab from it goes on to the first stop inside it.
+#[test]
+fn a_dismissable_overlay_hands_the_keyboard_to_the_box_that_takes_it_where_nothing_marks_the_start()
+{
+    use crate::focus;
+
+    reset_layout_runtime();
+    let close = plain_stop();
+    let close_id = close.focus_id();
+    let dialog = dialog_around(vec![Box::new(close)]);
+    let dialog_id = dialog.focus_id();
+    let _overlay = Overlay::dismissable(
+        LayoutStyle::new(),
+        || {},
+        PressAway::Dismisses,
+        || Ok(vec![Box::new(dialog)]),
+    )
+    .unwrap();
+
+    assert_eq!(focus::current(), dialog_id, "the dialog holds the keyboard");
+    assert!(
+        focus::tab_order()
+            .iter()
+            .all(|stop| Some(stop.id) != dialog_id),
+        "without being a stop"
+    );
+    focus::focus_next();
+    assert_eq!(
+        focus::current(),
+        close_id,
+        "and Tab goes on to the first stop inside it"
+    );
+}
+
+/// A stop inside a box marked as where the keyboard starts is taken over a box that takes focus around it.
+#[test]
+fn a_marked_start_wins_over_a_box_that_takes_focus() {
+    use crate::focus;
+
+    reset_layout_runtime();
+    let answer = plain_stop();
+    let answer_id = answer.focus_id();
+    let body = crate::StyledContainer::new(
+        LayoutStyle::new(),
+        |_r| renderer_core::RectStyle::default(),
+        vec![Box::new(answer)],
+    )
+    .unwrap()
+    .focus_start();
+    let dialog = dialog_around(vec![Box::new(plain_stop()), Box::new(body)]);
+    let _overlay = Overlay::dismissable(
+        LayoutStyle::new(),
+        || {},
+        PressAway::Dismisses,
+        || Ok(vec![Box::new(dialog)]),
+    )
+    .unwrap();
+
+    assert_eq!(focus::current(), answer_id);
+}
+
+/// Shift+Tab from a box that takes focus, with nothing before it in the modal it opened, wraps to the last stop of that modal.
+#[test]
+fn shift_tab_from_a_box_that_takes_focus_wraps_to_the_last_stop_of_its_modal() {
+    use crate::focus;
+
+    reset_layout_runtime();
+    let _behind = plain_stop();
+    let first = plain_stop();
+    let last = plain_stop();
+    let last_id = last.focus_id();
+    let dialog = dialog_around(vec![Box::new(first), Box::new(last)]);
+    let dialog_id = dialog.focus_id();
+    let _overlay = Overlay::dismissable(
+        LayoutStyle::new(),
+        || {},
+        PressAway::Dismisses,
+        || Ok(vec![Box::new(dialog)]),
+    )
+    .unwrap();
+    assert_eq!(focus::current(), dialog_id);
+
+    focus::focus_prev();
+    assert_eq!(focus::current(), last_id);
+}
+
+/// A dismissable overlay up before anyone used the keyboard, as one built open is, takes the keyboard without a ring.
+#[test]
+fn a_dismissable_overlay_up_before_any_key_shows_no_ring() {
+    use crate::{StyledContainer, focus};
+
+    reset_layout_runtime();
+    let inside = StyledContainer::new(
+        LayoutStyle::new().width(50.0).height(20.0),
+        |_r| renderer_core::RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_focus(|_| {});
+    let _overlay = Overlay::dismissable(
+        LayoutStyle::new(),
+        || {},
+        PressAway::Dismisses,
+        || Ok(vec![Box::new(inside)]),
+    )
+    .unwrap();
+
+    let taken = focus::current().expect("the overlay took the keyboard");
+    assert!(!focus::is_focus_visible(taken));
+}
+
+/// A press away from what a dismissable overlay holds asks it to close when the press dismisses it; when the press is held the overlay stays, still holding the keyboard, and Escape alone asks it to close.
+#[test]
+fn a_press_away_closes_a_dismissable_overlay_only_when_it_dismisses_it() {
+    use crate::{StyledContainer, WindowRoot, focus, relayout_if_dirty};
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    for (press_away, closed_by_the_press) in [(PressAway::Dismisses, 1), (PressAway::Holds, 0)] {
+        reset_layout_runtime();
+        focus::clear();
+        let asked = Rc::new(Cell::new(0u32));
+        let counted = asked.clone();
+        let inside = StyledContainer::new(
+            LayoutStyle::new().width(50.0).height(20.0),
+            |_r| renderer_core::RectStyle::default(),
+            vec![],
+        )
+        .unwrap()
+        .on_focus(|_| {});
+        let inside_id = inside.focus_id();
+        let overlay = Overlay::dismissable(
+            LayoutStyle::column()
+                .align_items(layout_core::AlignItems::CENTER)
+                .justify_content(layout_core::JustifyContent::CENTER),
+            move || counted.set(counted.get() + 1),
+            press_away,
+            || Ok(vec![Box::new(inside)]),
+        )
+        .unwrap();
+        let page = Container::new(
+            LayoutStyle::new().flex_column().flex_grow(1.0),
+            vec![Box::new(overlay)],
+        )
+        .unwrap();
+        crate::set_surface_size(geometry_core::Size::new(400.0, 300.0));
+        let mut tree = ComponentList::new(WindowRoot::new(Box::new(page)));
+        tree.on_event(&Event::WindowResized {
+            width: 400,
+            height: 300,
+        });
+        relayout_if_dirty();
+        assert_eq!(focus::current(), inside_id, "{press_away:?}");
+
+        route(&mut tree, &press(5.0, 5.0));
+        route(&mut tree, &release(5.0, 5.0));
+        assert_eq!(asked.get(), closed_by_the_press, "{press_away:?}");
+        if press_away == PressAway::Holds {
+            assert_eq!(focus::current(), inside_id, "the keyboard stays inside");
+        }
+
+        crate::dismiss_top();
+        assert_eq!(
+            asked.get(),
+            closed_by_the_press + 1,
+            "Escape asks it to close: {press_away:?}"
+        );
+    }
 }

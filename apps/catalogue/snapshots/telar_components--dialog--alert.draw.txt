@@ -1,0 +1,66 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 357,284 86x32 fill=#3852caff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,369,284
+                  text 0,8 62x16.8 "Close file" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    rect 0,0 800x600 fill=#00000080
+    element alertdialog
+      rect 232,239 336x122 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
+      element group
+        element group
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,248,255
+                  text 0,0 181.39x25.2 "Unsaved changes" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,248,284
+                text 0,0 304x16.8 "Save them before closing “Report.pdf”?" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+              end
+            end
+          end
+        end
+      end
+      element group
+        element button
+          rect 418,313 70x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+          element group
+            matrix 1,0,0,1,430,313
+              text 0,8 46x16.8 "Cancel" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+            end
+          end
+        end
+        element button
+          rect 496,313 56x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+          element group
+            matrix 1,0,0,1,508,313
+              text 0,8 32.41x16.8 "Save" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

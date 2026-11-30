@@ -176,11 +176,27 @@ fn page_with_modal(modal: &Modal) -> impl FnOnce() -> Result<Box<dyn LayoutItem>
     let (open, hits, behind) = (modal.open, modal.hits.clone(), modal.behind.clone());
     move || {
         let page = swatch(Color::WHITE, fill())?.on_press(move || behind.set(behind.get() + 1));
-        let scrim = swatch(Color::BLACK, fill())?.on_press(move || hits.set(hits.get() + 1));
-        let overlay = Overlay::toggleable(
-            LayoutStyle::new(),
-            || Ok(vec![boxed(scrim)]),
-            move || open.get(),
+        let overlay = crate::ReactiveList::new(
+            move || vec![open.get()],
+            |open: &bool| *open,
+            {
+                let hits = hits.clone();
+                move |open: bool| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                    if !open {
+                        return Ok(boxed(Container::new(
+                            LayoutStyle::new().width(0.0).height(0.0),
+                            vec![],
+                        )?));
+                    }
+                    let hits = hits.clone();
+                    let scrim =
+                        swatch(Color::BLACK, fill())?.on_press(move || hits.set(hits.get() + 1));
+                    Ok(boxed(Overlay::new(LayoutStyle::new(), || {
+                        Ok(vec![boxed(scrim)])
+                    })?))
+                }
+            },
+            0.0,
         )?;
         let held: RefCell<Option<DismissRegistration>> = RefCell::new(None);
         effect(move || {
@@ -419,8 +435,7 @@ fn an_overlay_inside_a_frame_hears_a_scroll_end_in_the_frames_coordinates() {
                     inner: boxed(swatch(Color::BLACK, fill())?),
                     ended_at,
                 };
-                let overlay =
-                    Overlay::toggleable(LayoutStyle::new(), || Ok(vec![boxed(panel)]), || true)?;
+                let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![boxed(panel)]))?;
                 Ok(boxed(Container::new(fill(), vec![boxed(overlay)])?))
             })
             .unwrap(),
@@ -581,15 +596,24 @@ fn a_modal_open_inside_a_frame_holds_tab_until_it_closes() {
     let open = signal(true);
     let window = focus_window(
         move || {
-            let dialog = Overlay::toggleable(
-                LayoutStyle::new().flex_row(),
-                || {
-                    Ok(vec![
-                        focusable(Color::BLACK, first),
-                        focusable(Color::WHITE, second),
-                    ])
+            let dialog = crate::ReactiveList::new(
+                move || vec![open.get()],
+                |open: &bool| *open,
+                move |open| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                    if !open {
+                        return Ok(boxed(Container::new(
+                            LayoutStyle::new().width(0.0).height(0.0),
+                            vec![],
+                        )?));
+                    }
+                    Ok(boxed(Overlay::new(LayoutStyle::new().flex_row(), || {
+                        Ok(vec![
+                            focusable(Color::BLACK, first),
+                            focusable(Color::WHITE, second),
+                        ])
+                    })?))
                 },
-                move || open.get(),
+                0.0,
             )?;
             Ok(boxed(Container::new(
                 fill().flex_column().padding_top(40.0),
@@ -978,8 +1002,7 @@ fn a_modal_open_from_the_start_covers_its_frame_above_the_page() {
     let canvas = Rc::new(
         NestedCanvas::new(Size::new(1.0, 1.0), || {
             let scrim = swatch(Color::BLACK, fill())?;
-            let modal =
-                Overlay::toggleable(LayoutStyle::new(), || Ok(vec![boxed(scrim)]), || true)?;
+            let modal = Overlay::new(LayoutStyle::new(), || Ok(vec![boxed(scrim)]))?;
             let declared_in = Container::new(
                 LayoutStyle::new().width(40.0).height(20.0),
                 vec![boxed(modal)],

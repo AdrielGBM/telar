@@ -39,38 +39,38 @@ fn a_locale_the_app_does_not_translate_keeps_the_plugin_text() {
     assert!(select_placeholder().contains(&"Seleccionar".to_string()));
 }
 
-mod modal {
+mod dialog {
     use super::*;
     use telar::signal;
-    use telar_components::ModalProps;
+    use telar_components::DialogProps;
 
     #[test]
     fn the_app_overrides_close() {
         set_catalog(&APP);
         set_locale(telar::locale_tag!("en"));
-        let props = ModalProps::props()
+        let props = DialogProps::props()
             .control(signal(true))
             .title("Confirm")
             .build();
-        assert!(open_modal(props).contains(&"Dismiss".to_string()));
+        assert!(open_dialog(props).contains(&"Dismiss".to_string()));
         set_locale(telar::locale_tag!("es"));
-        let props = ModalProps::props()
+        let props = DialogProps::props()
             .control(signal(true))
             .title("Confirm")
             .build();
-        assert!(open_modal(props).contains(&"Descartar".to_string()));
+        assert!(open_dialog(props).contains(&"Descartar".to_string()));
     }
 
     #[test]
     fn the_close_label_prop_beats_the_app() {
         set_catalog(&APP);
         set_locale(telar::locale_tag!("en"));
-        let props = ModalProps::props()
+        let props = DialogProps::props()
             .control(signal(true))
             .title("Confirm")
             .close_label("Done")
             .build();
-        let drawn = open_modal(props);
+        let drawn = open_dialog(props);
         assert!(drawn.contains(&"Done".to_string()));
         assert!(!drawn.contains(&"Dismiss".to_string()));
     }

@@ -25,9 +25,9 @@ pub struct PopoverTokens {
 ///
 /// A reader hears the panel as a dialog called by its `label`, and the button in the trigger as one that opens a dialog, expanded while it is open.
 pub struct Props {
-    /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), or a signal the caller holds, which a press on the trigger writes as well.
-    #[props(into)]
-    pub control: OverlayControl,
+    /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the panel itself change.
+    #[props(some, into, default)]
+    pub control: Option<OverlayControl>,
     /// What the panel is called: its name to assistive technology, usually the words on its trigger.
     #[props(into)]
     pub label: Reactive<String>,
@@ -53,7 +53,7 @@ pub struct Props {
     pub children: Children,
 }
 
-let open = props.control.state();
+let open = props.control.map_or_else(|| signal(false), OverlayControl::state);
 let size = props.size;
 let (side, align) = (props.side, props.align);
 let opener = TriggerContext::dialog(open);

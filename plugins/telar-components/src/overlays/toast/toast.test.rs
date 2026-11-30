@@ -26,19 +26,30 @@ impl Mounted {
         let open = std::cell::OnceCell::new();
         let mounted = Self::mount(ToastPlacement::BottomEnd, 3, |toaster| {
             let up = *open.get_or_init(|| signal(false));
-            let dialog = Container::new(
-                LayoutStyle::new().width(200.0).height(100.0),
-                children![Text::declaring(
-                    || "Accept the terms".to_string(),
-                    LayoutStyle::new(),
-                    |t| shared::control_text(ControlSize::Regular, t, 1.0),
-                )?],
-            )?
-            .role(Role::Dialog);
-            let layer = telar::Overlay::toggleable(
-                LayoutStyle::new(),
-                || Ok(children![dialog]),
-                move || up.get(),
+            let layer = telar::ReactiveList::new(
+                move || vec![up.get()],
+                |up: &bool| *up,
+                |up| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                    if !up {
+                        return Ok(box_item(Container::new(
+                            LayoutStyle::new().width(0.0).height(0.0),
+                            vec![],
+                        )?));
+                    }
+                    let dialog = Container::new(
+                        LayoutStyle::new().width(200.0).height(100.0),
+                        children![Text::declaring(
+                            || "Accept the terms".to_string(),
+                            LayoutStyle::new(),
+                            |t| shared::control_text(ControlSize::Regular, t, 1.0),
+                        )?],
+                    )?
+                    .role(Role::Dialog);
+                    Ok(box_item(telar::Overlay::new(LayoutStyle::new(), || {
+                        Ok(children![dialog])
+                    })?))
+                },
+                0.0,
             )?;
             Ok(box_item(Container::column(vec![toaster, box_item(layer)])?))
         });

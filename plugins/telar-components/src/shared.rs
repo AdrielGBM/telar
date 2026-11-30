@@ -17,7 +17,7 @@ pub(crate) mod type_ahead;
 use telar::{
     AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, Color, Container, Handler, IconName,
     KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
-    StyledContainer, TextStyle, box_item, focus::Role, use_theme_tokens,
+    TextStyle, box_item, use_theme_tokens,
 };
 
 pub use marks::{Mark, MarkTokens, mark};
@@ -102,7 +102,7 @@ pub(crate) fn on_accent() -> Color {
 pub(crate) fn muted() -> Color {
     use_theme_tokens().muted()
 }
-/// The scrim laid over the page behind a modal, a drawer or the command palette.
+/// The scrim laid over the page behind a dialog, a drawer or the command palette.
 pub(crate) fn overlay() -> Color {
     use_theme_tokens().overlay()
 }
@@ -115,7 +115,7 @@ pub fn radius_control() -> f32 {
 pub fn radius_surface() -> f32 {
     use_theme_tokens().radius_surface()
 }
-/// Corner of a modal, the command palette, a drawer.
+/// Corner of a dialog, the command palette, a drawer.
 pub fn radius_dialog() -> f32 {
     use_theme_tokens().radius_dialog()
 }
@@ -402,14 +402,6 @@ pub(crate) const REQUIRED_MARK: &str = "*";
 /// The theme's error color taken toward the ink only as far as it must go to read at 4.5:1 on the surface: what a message saying something is wrong, and the frame and mark around what it is about, are drawn in.
 pub(crate) fn error_ink() -> Color {
     readable_on(use_theme_tokens().error(), surface())
-}
-
-/// Makes `backdrop` close what it holds when it is pressed, around it rather than on it. That press is the pointer's way out, as Escape is the keyboard's, so the backdrop stays a box: a box that answers a press is otherwise a button, and a button wrapped around the dialog or the menu it holds is one a reader is offered and cannot make sense of.
-pub(crate) fn dismissed_by_press(
-    backdrop: StyledContainer,
-    dismiss: impl Into<Handler>,
-) -> StyledContainer {
-    backdrop.role(Role::Group).on_press(dismiss)
 }
 
 /// What [`glyph`] draws.

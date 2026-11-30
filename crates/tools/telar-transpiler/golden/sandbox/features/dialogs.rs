@@ -27,7 +27,7 @@ pub fn dialogs(props: DialogsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
 
     let __col_0 = {
-        let __node_0 = doc_header(DocHeaderProps::props().kicker("OVERLAYS").title("Dialogs").desc("Modal, drawer and tooltip — high-level widgets built on the overlay primitive (a top-layer portal that escapes clipping and blocks the page). Each renders its content only while open, so a closed overlay costs nothing and never eats a background click.").build())?;
+        let __node_0 = doc_header(DocHeaderProps::props().kicker("OVERLAYS").title("Dialogs").desc("Dialog, drawer and tooltip — high-level widgets built on the overlay primitive (a top-layer portal that escapes clipping and blocks the page). Each renders its content only while open, so a closed overlay costs nothing and never eats a background click.").build())?;
         let __node_1 = {
             let __recipe_children = Children::new(
                 {
@@ -48,7 +48,7 @@ pub fn dialogs(props: DialogsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                     )?
                                 };
                                 __children.push(box_item(__text_0));
-                                let __node_3 = button(ButtonProps::props().label("Open modal").on_press(move || open_overlay(CONFIRM)).build())?;
+                                let __node_3 = button(ButtonProps::props().label("Open dialog").on_press(move || open_overlay(CONFIRM)).build())?;
                                 __children.push(box_item(__node_3));
                                 let __node_4 = {
                                     let __recipe_children = Children::new(
@@ -68,7 +68,7 @@ pub fn dialogs(props: DialogsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                         }
                                         }
                                     );
-                                    modal(ModalProps::props().__forward_control(CONFIRM).title("Confirm").children(__recipe_children).build())?
+                                    dialog(DialogProps::props().__forward_control(CONFIRM).title("Confirm").children(__recipe_children).build())?
                                 };
                                 __children.push(box_item(__node_4));
                                 Ok(__children)
@@ -78,13 +78,13 @@ pub fn dialogs(props: DialogsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                         card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
                     };
                     __children.push(box_item(__node_2));
-                    let __node_5 = code_line(CodeLineProps::props().code("modal control:CONFIRM  >  …      open_overlay(CONFIRM)  from anywhere on this surface").build())?;
+                    let __node_5 = code_line(CodeLineProps::props().code("dialog control:CONFIRM  >  …      open_overlay(CONFIRM)  from anywhere on this surface").build())?;
                     __children.push(box_item(__node_5));
                     Ok(__children)
                 }
                 }
             );
-            example(ExampleProps::props().title("Modal — an opaque dialog centered over a dimming scrim; the scrim or Close dismisses").children(__recipe_children).build())?
+            example(ExampleProps::props().title("Dialog — an opaque card centered over a dimming scrim; the scrim or Close dismisses").children(__recipe_children).build())?
         };
         let __node_6 = {
             let __recipe_children = Children::new(

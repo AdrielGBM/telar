@@ -140,6 +140,8 @@ Each platform states a `FocusBoundary` (`telar::FocusBoundary`, the `focus_bound
 
 A modal layer that holds focus traps Tab under either boundary: Tab wraps inside it. A control that keeps Tab, such as a text area that indents, keeps it at an end too.
 
+A layer that takes the keyboard as it opens puts it, in this order of preference: on the first control inside the first box marked `focus_start` that holds one; on the first box inside the layer marked `takes_focus`; on its first control. The Tab order stays the order the layer reads in. A box marked `takes_focus` holds the keyboard without being a Tab stop: it draws no ring, a reader hears it focused with its content inside it, and Tab from it goes on to the first control inside it. The catalog's `dialog` marks its body and its footer `focus_start` and its dialog `takes_focus`, so a dialog opens on its first field or its first action rather than on the Close beside its title, and on the dialog itself where neither holds a control, so the Close shows no tooltip and the first Escape closes the dialog.
+
 ## Focus brings a control into view
 
 Focus that arrives from the keyboard or from the application brings the box it lands on into view in every scroll it sits in, moving each no further than it has to, as Tab does in a document: Tab past the bottom of a long list follows the list down. A box larger than a view that already shows part of it is left where it is, since what of it the keyboard is on, an editor's caret, is the box's own to bring into view. Focus a press gives is not moved: the box is under the pointer. A box not yet laid out is left where it is. The same on every target; on web-dom the browser scrolls the element it focuses as well, to the same place.

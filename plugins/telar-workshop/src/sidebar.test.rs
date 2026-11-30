@@ -24,7 +24,7 @@ fn entries() -> Vec<PreviewEntry> {
         PreviewEntry::new("button--secondary", "button", "Secondary", blank).title("Inputs/Button"),
         PreviewEntry::new("checkbox--checked", "checkbox", "Checked", blank)
             .title("Inputs/Checkbox"),
-        PreviewEntry::new("modal--open", "modal", "Open", blank).title("Overlays/Modal"),
+        PreviewEntry::new("dialog--open", "dialog", "Open", blank).title("Overlays/Dialog"),
     ]
 }
 
@@ -190,7 +190,7 @@ fn a_first_run_opens_only_the_groups_holding_the_selection() {
     assert!(sidebar.drawn("Checkbox"));
     assert!(!sidebar.drawn("Checked"));
     assert!(sidebar.drawn("Overlays"));
-    assert!(!sidebar.drawn("Modal"));
+    assert!(!sidebar.drawn("Dialog"));
 }
 
 #[test]
@@ -216,7 +216,7 @@ fn a_group_collapses_and_opens_again() {
     assert!(!sidebar.drawn("Open"));
     assert!(!sidebar.state().expanded().get().contains("/Overlays"));
     sidebar.key(NamedKey::Enter);
-    assert!(sidebar.drawn("Modal"));
+    assert!(sidebar.drawn("Dialog"));
     assert!(!sidebar.drawn("Open"), "the group inside it opens shut");
     assert_eq!(sidebar.selected().as_deref(), Some("button--primary"));
 }
@@ -224,7 +224,7 @@ fn a_group_collapses_and_opens_again() {
 #[test]
 fn a_search_narrows_by_title_name_and_tags() {
     let sidebar = Mounted::new(entries());
-    sidebar.search("modal");
+    sidebar.search("dialog");
     assert!(sidebar.drawn("Open"));
     assert!(!sidebar.drawn("Primary"));
     sidebar.search("prm");
@@ -249,7 +249,7 @@ fn a_search_opens_the_groups_a_collapse_shut() {
     sidebar.key(NamedKey::ArrowUp);
     sidebar.key(NamedKey::Enter);
     assert!(!sidebar.drawn("Open"));
-    sidebar.search("modal");
+    sidebar.search("dialog");
     assert!(sidebar.drawn("Open"));
 }
 
@@ -269,8 +269,8 @@ fn clearing_a_search_keeps_open_the_groups_of_each_preview_selected_during_it() 
     let sidebar = Mounted::first_run(entries());
     sidebar.search("checked");
     sidebar.state().select("checkbox--checked");
-    sidebar.search("modal");
-    sidebar.state().select("modal--open");
+    sidebar.search("dialog");
+    sidebar.state().select("dialog--open");
     sidebar.search("");
     assert!(
         sidebar.drawn("Primary"),
@@ -313,7 +313,7 @@ fn the_arrows_walk_the_rows_and_enter_selects() {
     assert_eq!(sidebar.selected().as_deref(), Some("button--secondary"));
     sidebar.key(NamedKey::End);
     sidebar.key(NamedKey::Enter);
-    assert_eq!(sidebar.selected().as_deref(), Some("modal--open"));
+    assert_eq!(sidebar.selected().as_deref(), Some("dialog--open"));
     sidebar.key(NamedKey::ArrowUp);
     sidebar.key(NamedKey::ArrowUp);
     sidebar.key(NamedKey::Enter);
@@ -343,9 +343,9 @@ fn clicking_a_preview_selects_it_and_clicking_a_group_shuts_it() {
 fn enter_in_the_search_selects_the_first_match() {
     let mut sidebar = Mounted::new(entries());
     sidebar.tab(1);
-    sidebar.type_text("modal");
+    sidebar.type_text("dialog");
     sidebar.key(NamedKey::Enter);
-    assert_eq!(sidebar.selected().as_deref(), Some("modal--open"));
+    assert_eq!(sidebar.selected().as_deref(), Some("dialog--open"));
 }
 
 #[test]
@@ -381,7 +381,7 @@ fn the_search_field_is_a_full_size_target() {
 fn escape_clears_the_search_and_a_second_escape_leaves_for_the_tree() {
     let mut sidebar = Mounted::new(entries());
     sidebar.tab(1);
-    sidebar.type_text("modal");
+    sidebar.type_text("dialog");
     sidebar.key(NamedKey::Escape);
     assert_eq!(sidebar.state().search().get(), "");
     assert!(sidebar.drawn("Primary"));
@@ -402,7 +402,7 @@ fn arrow_down_in_the_search_hands_the_keyboard_to_the_tree() {
 #[test]
 fn the_clear_button_empties_the_search() {
     let mut sidebar = Mounted::new(entries());
-    sidebar.search("modal");
+    sidebar.search("dialog");
     let nodes = sidebar.runtime.access_snapshot(&sidebar.tree.commands());
     let clear = nodes
         .iter()
@@ -429,9 +429,9 @@ fn packaged_entries() -> Vec<PreviewEntry> {
         PreviewEntry::new("kit--button--ghost", "button", "Ghost", blank)
             .package("kit")
             .title("Inputs/Button"),
-        PreviewEntry::new("kit--modal--open", "modal", "Open", blank)
+        PreviewEntry::new("kit--dialog--open", "dialog", "Open", blank)
             .package("kit")
-            .title("Overlays/Modal"),
+            .title("Overlays/Dialog"),
     ]
 }
 
@@ -570,7 +570,7 @@ fn a_preview_s_menu_shows_it_in_a_view_and_selects_it() {
         "asking for the menu chooses nothing"
     );
     sidebar.pick("Show the docs");
-    assert_eq!(sidebar.selected().as_deref(), Some("modal--open"));
+    assert_eq!(sidebar.selected().as_deref(), Some("dialog--open"));
     assert_eq!(sidebar.state().view().get(), ViewMode::Docs);
 }
 

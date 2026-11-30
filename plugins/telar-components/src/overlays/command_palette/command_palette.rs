@@ -186,7 +186,7 @@ pub fn command_palette(props: CommandPaletteProps) -> Result<Box<dyn LayoutItem>
         style,
     };
     scrim::scrim_overlay(open, on_close, move |dismiss| {
-        build_open_palette(parts.clone(), open, dismiss)
+        build_open_palette(parts.clone(), dismiss)
     })
 }
 
@@ -434,7 +434,6 @@ impl Palette {
 
 fn build_open_palette(
     parts: Parts,
-    open: RwSignal<bool>,
     dismiss: Handler,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let Parts {
@@ -529,11 +528,7 @@ fn build_open_palette(
             viewport.scroll_to(x, 0.0);
         });
     }
-    effect(move || {
-        if !open.get() {
-            query.set(String::new());
-        }
-    });
+    telar::on_cleanup(move || query.set(String::new()));
 
     let keys = {
         let palette = palette.clone();
@@ -596,7 +591,7 @@ fn build_open_palette(
         Some(name) => name.get(),
         None => strings::text(strings::COMMAND_PALETTE),
     })
-    .on_press(|| {});
+    .input_opaque();
     palette.card.set(Some(card.layout_node()));
 
     let backdrop_box = move || {
@@ -615,8 +610,7 @@ fn build_open_palette(
         children![card],
     )?
     .styled_by(backdrop_box);
-    room.follow(backdrop.layout_node());
-    let backdrop = shared::dismissed_by_press(backdrop, dismiss);
+    room.backdrop().set(Some(backdrop.layout_node()));
     Ok(box_item(backdrop))
 }
 

@@ -1,0 +1,76 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 336,284 128x32 fill=#f58385ff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,348,284
+                  text 0,8 104.61x16.8 "Delete project…" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    rect 0,0 800x600 fill=#00000080
+    element alertdialog
+      rect 176,231 448x138 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
+      element group
+        element group
+          element group
+            rect 192,247 32x32 fill=#f06b701a radius=10
+            element group
+              element group
+                matrix 1,0,0,1,200,255
+                  path M6.67,7.33 L6.67,11.33 M9.33,7.33 L9.33,11.33 M12.67,4 L12.67,13.33 C12.67,14.07 12.07,14.67 11.33,14.67 L4.67,14.67 C3.93,14.67 3.33,14.07 3.33,13.33 L3.33,4 M2,4 L14,4 M5.33,4 L5.33,2.67 C5.33,1.93 5.93,1.33 6.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 L10.67,4 stroke=1.33 stroke-color=#f06b70ff cap=round join=round
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,236,247
+                  text 0,0 191.19x25.2 "Delete the project?" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,236,276
+                text 0,0 372x33.6 "Its files, history and settings are deleted for everyone. This cannot be undone." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+          end
+        end
+      end
+      element group
+        element button
+          rect 464,322 70x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+          element group
+            matrix 1,0,0,1,476,322
+              text 0,8 46x16.8 "Cancel" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+            end
+          end
+        end
+        element button
+          rect 542,322 66x32 fill=#f06b70ff border=1.5 border-color=#00000000 radius=10
+          element group
+            matrix 1,0,0,1,554,322
+              text 0,8 42.44x16.8 "Delete" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

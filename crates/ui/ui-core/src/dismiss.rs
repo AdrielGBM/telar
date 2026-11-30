@@ -1,4 +1,4 @@
-//! Kept apart from `ui-tree`'s overlay registry, which follows build order — a toggleable overlay is built once and kept — while Escape, Back and Enter must reach the dismissible overlay the user opened last.
+//! Kept apart from `ui-tree`'s overlay registry, which follows build order, while Escape, Back and Enter must reach the dismissible overlay the user opened last.
 //!
 //! Per surface, like the overlays it closes: Escape pressed in one window, or in the tree around a nested surface, must not close a dialog open somewhere else.
 

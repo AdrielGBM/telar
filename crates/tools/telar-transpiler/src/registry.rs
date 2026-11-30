@@ -466,6 +466,12 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         .doc("Claims the pointer over the box without a handler, so nothing beneath takes the press."),
     AttrSpec::flag("input_transparent")
         .doc("Lets the pointer through the box, cutting it out of an `input_opaque` ancestor's claim."),
+    AttrSpec::flag("focus_start").doc(
+        "Makes the box where the keyboard starts when a region around it hands the keyboard in, as a dialog does as it opens: its first control is taken over the ones before it, the first such box in reading order that holds one winning. Where none does, the keyboard goes to the first box inside the region marked `takes_focus`, and failing that to the region's first control.",
+    ),
+    AttrSpec::flag("takes_focus").doc(
+        "Lets a box that is no control hold the keyboard when it is given it, without ever being a Tab stop: a dialog holding nothing to start on, which takes the keyboard itself as it opens, so its first Escape closes it. Needs a `role:` a person does not operate, such as `role:dialog`, which a reader hears as holding focus while it does, with what it holds read inside it, or a role worked out when the box is built, such as `role:(kind.role())`. It draws no focus ring; Tab from it goes on to the first stop inside it, and a press on it that nothing inside takes gives it the keyboard.",
+    ),
     AttrSpec::free("inert").doc(
         "Takes the subtree out of input while it reads true: no pointer, keys, focus or input region.",
     ),
@@ -567,6 +573,12 @@ pub const AXIS_VALUES: &[(&str, &str)] = &[
 pub const ORIENTED_VALUES: &[(&str, &str)] = &[
     ("horizontal", "::telar::Axis::Horizontal"),
     ("vertical", "::telar::Axis::Vertical"),
+];
+
+/// `press_away:` on an `overlay` — what a press away from what it holds does.
+pub const PRESS_AWAY_VALUES: &[(&str, &str)] = &[
+    ("dismisses", "::telar::PressAway::Dismisses"),
+    ("holds", "::telar::PressAway::Holds"),
 ];
 
 /// `absolute` — out of flow, pinned by the insets the author names; `absolute:fill` is the all-four-at-zero shorthand. The empty spelling is the bare flag.
@@ -1103,7 +1115,10 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         ]),
         "overlay" => with(&[
             AttrSpec::free("on_dismiss").doc(
-                "What closes the overlay: a closure or a `Handler`, run on Escape and Back and on a stroke on the overlay away from what it holds. The overlay then takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, and gives the keyboard back as it goes.",
+                "What closes the overlay: a closure or a `Handler`, run on Escape and Back and, unless `press_away:holds`, on a stroke on the overlay away from what it holds. The overlay then takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, and gives the keyboard back as it goes.",
+            ),
+            AttrSpec::keywords_or_expression("press_away", PRESS_AWAY_VALUES).doc(
+                "With `on_dismiss:`, what a press on the overlay away from what it holds does: `dismisses`, the default, runs `on_dismiss` as Escape does, and `holds` keeps the overlay up, for a dialog that asks for an answer. Or an expression yielding a `PressAway`.",
             ),
             AttrSpec::free("owned_by").doc(
                 "The control the overlay was opened from: the signal its `node_id:` writes, written bare, or an expression yielding a `NodeId` or an `Option` of one. A reader still hears it while the overlay holds the keyboard, and Escape reaches the overlay while that control is shown.",
@@ -1187,6 +1202,7 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("listitem", "ListItem"),
     ("item", "ListItem"),
     ("dialog", "Dialog"),
+    ("alertdialog", "AlertDialog"),
     ("button", "Button"),
     (
         "link",

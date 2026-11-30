@@ -18,8 +18,6 @@ mod line_gutter;
 mod list;
 #[path = "../shared/marks.preview.rs"]
 mod marks;
-#[path = "../overlays/modal/modal.preview.rs"]
-mod modal;
 #[path = "../layout/reorder_zones/reorder_zones.preview.rs"]
 mod reorder_zones;
 #[path = "../layout/reorderable/reorderable.preview.rs"]
@@ -65,7 +63,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(reorderable::previews());
     entries.extend(reorder_zones::previews());
     entries.extend(tabs::previews());
-    entries.extend(modal::previews());
     entries.extend(drawer::previews());
     entries.extend(tooltip::previews());
     entries.extend(command_palette::previews());

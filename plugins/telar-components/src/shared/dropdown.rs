@@ -3,8 +3,9 @@
 use std::rc::Rc;
 use telar::{
     Anchored, Border, BorderRadius, Children, Color, ConsumedKeys, Container, Handler, HasPopup,
-    Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Overlay, Reactive, ReactiveList,
-    Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, box_item, children, effect,
+    Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Overlay, PressAway, Reactive,
+    ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, box_item, children,
+    effect,
     focus::{FocusId, Role},
     memo, signal, track_layout, untrack,
 };
@@ -239,6 +240,7 @@ pub(crate) fn list_box(props: ListBox, trigger: StyledContainer) -> Result<Openi
         let overlay = Overlay::dismissable(
             LayoutStyle::column(),
             move || open.set(false),
+            PressAway::Dismisses,
             || {
                 // The registry is cleared first: this builder runs again on every open, and rows left over from the last would leave the keyboard walking positions that no longer exist.
                 list.begin();

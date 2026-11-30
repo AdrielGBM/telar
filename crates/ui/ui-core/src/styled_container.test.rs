@@ -3244,3 +3244,23 @@ fn a_control_ringed_by_its_frame_draws_no_ring_of_its_own() {
     .frames_focus_of(move || Some(inner));
     assert!(rect_style(&frame.view()).and_then(|s| s.border).is_some());
 }
+
+/// A box that takes focus is announced with its role and is no Tab stop, and a press on it that nothing inside takes gives it the keyboard, as a press on a control does.
+#[test]
+fn a_box_that_takes_focus_is_no_stop_and_a_press_on_it_gives_it_the_keyboard() {
+    focus::clear();
+    let mut dialog = laid_out_box().takes_focus(focus::Role::Dialog);
+    settle(&mut dialog);
+
+    let said = semantics_of(&dialog);
+    assert_eq!(said.role, focus::Role::Dialog);
+    assert_eq!(said.focusable.map(|f| f.tab_stop), Some(false));
+    focus::focus_next();
+    assert_eq!(focus::current(), None, "Tab does not stop at it");
+
+    dialog.on_event(&press(50.0, 50.0, PointerSource::Mouse));
+    dialog.on_event(&release(50.0, 50.0, PointerSource::Mouse));
+    assert_eq!(focus::current(), dialog.focus_id());
+    assert!(semantics_of(&dialog).focused);
+    focus::clear();
+}

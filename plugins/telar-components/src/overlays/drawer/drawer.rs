@@ -86,18 +86,9 @@ pub fn drawer(props: DrawerProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let open = control.state();
     let paint = Rc::new(move || amend_surface(panel_paint(&color, side), &style));
 
-    scrim::scrim_overlay(open, on_close, move |dismiss| {
-        // Built on the first open rather than here: a body built while the drawer has never opened would register its focus stops with nothing on screen to take them.
+    scrim::scrim_overlay(open, on_close, move |_dismiss| {
         let body = children.build()?;
-        build_open_drawer(
-            size,
-            extent,
-            side,
-            body,
-            label.clone(),
-            paint.clone(),
-            dismiss,
-        )
+        build_open_drawer(size, extent, side, body, label.clone(), paint.clone())
     })
 }
 
@@ -131,7 +122,7 @@ fn inner_corners(side: Side, radius: f32) -> BorderRadius {
     }
 }
 
-/// Builds the scrim and the opaque panel for the open state: the scrim dims and dismisses, the panel is pinned to `side` and spans that edge. The panel swallows its own taps so a click inside it never dismisses.
+/// Builds the scrim and the opaque panel for the open state: the scrim dims and a press on it dismisses, the panel is pinned to `side` and spans that edge and keeps a press on it to itself.
 fn build_open_drawer(
     size: ControlSize,
     extent: Option<f32>,
@@ -139,7 +130,6 @@ fn build_open_drawer(
     body: Vec<Box<dyn LayoutItem>>,
     label: Option<Reactive<String>>,
     paint: Rc<dyn Fn() -> RectStyle>,
-    dismiss: Handler,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let room = scrim::Room::new();
     let across = matches!(side, Side::Start | Side::End);
@@ -180,8 +170,7 @@ fn build_open_drawer(
         .styled_by(sheet)
         .role(Role::Dialog)
         .a11y_label(move || name())
-        // Swallow taps on the panel so only the scrim dismisses.
-        .on_press(|| {});
+        .input_opaque();
 
     // The cross axis (STRETCH) spans the panel along its edge; the main axis (justify) pins it there, a row's start and end following the way the surface reads.
     let flow = match across {
@@ -199,8 +188,7 @@ fn build_open_drawer(
         |_r| RectStyle::default().with_fill(shared::overlay()),
         children![panel],
     )?;
-    room.follow(scrim.layout_node());
-    let scrim = shared::dismissed_by_press(scrim, dismiss);
+    room.backdrop().set(Some(scrim.layout_node()));
 
     Ok(box_item(scrim))
 }

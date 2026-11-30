@@ -225,7 +225,7 @@ thread, and no file-notification backend; reloading a config or a document when 
 [`telar-watch`](https://docs.rs/telar-watch), a plugin you add beside `telar`. It ships no `.rsx` tags, so
 there is nothing to list in `telar.toml`.
 
-Nor are the widgets. Buttons, fields, menus, modals and the rest are
+Nor are the widgets. Buttons, fields, menus, dialogs and the rest are
 [`telar-components`](https://docs.rs/telar-components), a plugin you add beside `telar`, with no default
 features. Every widget is in every build, and an application links only the ones it calls; a feature brings in a
 dependency, such as `icons` for drawing icon ids through `telar-icons`. List it in `telar.toml` so `.rsx` sees

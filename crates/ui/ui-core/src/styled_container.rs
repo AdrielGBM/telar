@@ -275,6 +275,7 @@ struct Focusable {
     // Set by `presented`: something else holds the keyboard for this box, so a tap leaves focus where it is.
     presented: bool,
     roving: Option<(crate::RovingGroup, usize)>,
+    start: bool,
 }
 
 /// The painted box every interactive widget is built on: state styles, gestures, focus and transforms.
@@ -1224,6 +1225,24 @@ impl StyledContainer {
         self
     }
 
+    /// Makes the box where the keyboard starts when a region around it hands the keyboard in, as a dialog does as it opens: its first control is taken over the ones before it, the first such box in reading order that holds one winning. Where none does, the keyboard goes to the first box inside the region that [takes focus](Self::takes_focus), and failing that to the region's first control. For a dialog whose Close comes first in reading order and is not where an answer starts.
+    pub fn focus_start(mut self) -> Self {
+        focus::mark_start(self.node);
+        self.focusable.start = true;
+        self
+    }
+
+    /// Declares what this box is, as [`role`](Self::role) does, and lets it hold the keyboard when it is given it without ever being a Tab stop: a dialog holding nothing to start on, which takes the keyboard itself as it opens, so the first Escape closes it rather than a tooltip of the first control inside (see [`focus::pass_to_first_in`]).
+    ///
+    /// It draws no focus ring, joins nothing in the tab order, and is announced as `role` holding focus while it does, with what it holds read inside it. Tab from it goes on to the next stop in reading order, the first one inside it, and Shift+Tab to the one before it, wrapping inside a modal as Tab always does there. A press on it that nothing inside takes gives it the keyboard, as a press on a control gives that control the keyboard. For a box that is no control: a control is a stop already.
+    pub fn takes_focus(mut self, role: renderer_core::Role) -> Self {
+        self.role = Some(role.clone());
+        let id = *self.focusable.id.get_or_insert_with(focus::next_id);
+        focus::register_given(id, self.node, role);
+        self.mark_interactive(Answering::Watches);
+        self
+    }
+
     /// The wheel still reaches ancestors even though a press does not, so a scroll area of opaque cards still scrolls.
     pub fn input_opaque(self) -> Self {
         self.input_mode(InputMode::Opaque)
@@ -1892,6 +1911,9 @@ impl Drop for StyledContainer {
             }
             if let Some(scope) = self.focusable.scope {
                 focus::unregister_scope(scope);
+            }
+            if self.focusable.start {
+                focus::unmark_start(self.node);
             }
         });
     }

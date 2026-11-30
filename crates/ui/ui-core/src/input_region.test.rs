@@ -762,24 +762,6 @@ fn an_overlay_opened_from_an_inert_subtree_receives_nothing_claims_nothing_and_t
 }
 
 #[test]
-fn a_closed_overlay_claims_nothing_for_the_content_it_keeps_mounted() {
-    reset_layout_runtime();
-    let open = signal(false);
-    let (_, on_tap) = counter();
-    let button = boxed(LayoutStyle::new().width(80.0).height(40.0), vec![]).on_press(on_tap);
-    let overlay =
-        Overlay::toggleable(full(), || Ok(vec![Box::new(button)]), move || open.get()).unwrap();
-    lay_out(&overlay);
-
-    assert!(
-        !claimed(40.0, 20.0),
-        "a closed dialog's button claims nothing"
-    );
-    open.set(true);
-    assert!(claimed(40.0, 20.0), "an open one claims it");
-}
-
-#[test]
 fn a_text_field_and_a_scroll_area_claim_where_they_are_drawn() {
     reset_layout_runtime();
     let field = Input::new(

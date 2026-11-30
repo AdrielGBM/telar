@@ -61,7 +61,7 @@ puts a toolbar at the bottom center. Percentages and `sw`/`sh` resolve against t
 - **Keyboard.** A layer's focusables are registered where the layer is declared, so Tab reaches them in that
   order and walks in and out of the layer freely. A layer never holds focus the way a modal does.
 - **Stacking.** A layer is drawn over every box of the page, sticky ones included, and under every overlay
-  (a modal, a menu, a tooltip), whatever order the two were declared in; overlays are hit-tested first for
+  (a dialog, a menu, a tooltip), whatever order the two were declared in; overlays are hit-tested first for
   the same reason. Layers stack among themselves in the order they are declared. A tooltip opened from a
   control in a layer is an overlay like any other.
 - **Shown by state.** A layer inside an `if` comes and goes with it, and one declared inside a box hidden

@@ -47,7 +47,7 @@ card role:article a11y_label:"Release notes"
 Every other role is a build error on the call's line. A role a person operates (`button`, `switch`, `tab`,
 `option`, `slider`, …) decides how the keyboard reaches the box and what pressing it does, which only the component
 that wires the press can keep true. A `list`, `grid`, `tree`, `menu`, `listbox`, `tablist`, `radiogroup` or `toolbar` promises what
-the boxes inside it are, and a `dialog`, `scrollarea` or `drawing` changes how the box is reached or drawn; the
+the boxes inside it are, and a `dialog`, `alertdialog`, `scrollarea` or `drawing` changes how the box is reached or drawn; the
 component's insides are not the call's to see. Those stay the component's to say from its own root —
 `split_pane`'s `region` takes the landmark its pane is.
 
@@ -424,8 +424,8 @@ keyboard there too.
 ## What a modal layer shuts out
 
 A layer that holds the keyboard inside itself shuts the rest of its surface out for a reader as it does for Tab:
-the catalog's `modal`, `drawer` and command palette, and also a `menu`, a `context_menu`, a submenu and the list a
-`select` opens. From Rust it is an `Overlay::new` or `Overlay::toggleable`, and its rule is the one `focus`
+the catalog's `dialog`, `drawer` and command palette, and also a `menu`, a `context_menu`, a submenu and the list a
+`select` opens. From Rust it is an `Overlay::new`, and its rule is the one `focus`
 already walks Tab by: only the topmost layer that is up is reachable, and a layer opened from a field inside a
 dialog shuts the dialog out too.
 
@@ -433,6 +433,10 @@ Menus are included on purpose. WAI-ARIA's menu button does not make the page ine
 not, but a Telar menu traps focus (Tab stays in it) and its backdrop takes every press outside it. What the
 keyboard and the pointer cannot reach while it is open, a reader is not offered either: one rule for every layer
 that traps, rather than a page a reader can wander through and nothing else can.
+
+A dialog that asks for an answer before work goes on is an `alertdialog`, as the catalog's `dialog` of kind
+`DialogKind::Alert` is: it is a dialog in every other way, and a press outside it does not put it away
+(`PressAway::Holds`), while Escape and Back still do.
 
 The control a layer was opened from stays (`Overlay::owned_by`): a menu button keeps saying its menu is expanded,
 and a select's combobox keeps the keyboard and points at the option its cursor is on. A tooltip, a toast and a
@@ -445,8 +449,8 @@ already has them.
 
 | Target | While a modal layer is up |
 | --- | --- |
-| Browser, document (`web-dom`) | `inert` on every box of the surface beside the layer, the control it was opened from and the live regions, written as high up as it can go: the page's outermost box, or the boxes beside the path down to them. Inside a live region only its controls go inert. A `dialog` inside the layer says `aria-modal="true"`. Both go when it closes. A layer in a surface drawn inside a frame shuts out only that surface, since each surface holds its own keyboard. |
-| Desktop | The controls behind it were already left out of the AccessKit tree; the text and the named boxes behind it are left out too, but for those inside a live region, and a dialog inside it is AccessKit `modal`. |
+| Browser, document (`web-dom`) | `inert` on every box of the surface beside the layer, the control it was opened from and the live regions, written as high up as it can go: the page's outermost box, or the boxes beside the path down to them. Inside a live region only its controls go inert. A `dialog` or an `alertdialog` inside the layer says `aria-modal="true"`. Both go when it closes. A layer in a surface drawn inside a frame shuts out only that surface, since each surface holds its own keyboard. |
+| Desktop | The controls behind it were already left out of the AccessKit tree; the text and the named boxes behind it are left out too, but for those inside a live region, and a dialog inside it, an alert dialog (AccessKit `AlertDialog`) as much as any other, is AccessKit `modal`. |
 | Terminal | The reading is the same snapshot, so what is behind it is not in the reading, but for what a live region says. |
 
 ## Notices
@@ -538,7 +542,7 @@ only presented (`LayoutScrollArea::presented`, the list a select opens) never is
 
 A reader landing on it has to hear what it scrolls. `a11y_label:` on `scroll` (`LayoutScrollArea::stop_label(|| …)`
 from Rust) names it while it is a stop and leaves it nameless otherwise, so a region that fits is not announced
-a second time inside the box that already names it. The catalog's `modal` names its body after its title and
+a second time inside the box that already names it. The catalog's `dialog` names its body after its title and
 `drawer` after its label. A scroll area that is a control is named the way any box is, with `.a11y_label`; markup
 has no way to make a `scroll` one, so there `a11y_label:` always means the stop's name.
 
@@ -720,7 +724,7 @@ tree listed in reading order: each `AccessNode` names the node it sits in by `pa
 before that node's next sibling, so reading the list in order is reading the tree depth first. A node sits in the
 nearest box around it, along the frame's element nesting, that is a node itself: a control, a box the application
 named, a box that says where it sits, or a box given no name whose role is a structure — a `tablist`, `tabpanel`, `radiogroup`,
-`menu`, `listbox`, `tree`, `grid`, `row`, `toolbar`, `list`, `dialog`, `status`, `log`, `alert`, `article` or a landmark
+`menu`, `listbox`, `tree`, `grid`, `row`, `toolbar`, `list`, `dialog`, `alertdialog`, `status`, `log`, `alert`, `article` or a landmark
 (`banner`, `navigation`, `main`, `complementary`, `contentinfo`, `search`) — as long as it holds a node; holding
 none, it is left out. A box whose role an application said with `role:` on a call (`a11y_role`) is such a node for any role a call may say but `group` — a `listitem`, an unnamed `section` or `form` included — since a role said on purpose is never scaffolding; one a widget gave its own wrapper is a node only as above. The boxes between them, plain groups and scroll areas, are not nodes. AccessKit gets each landmark as its own role (`search` as `Search`), `status` and `log` as polite live regions and `alert` as an assertive one. A box named as a group
 reads as a label beside what it groups rather than around it. A heading given no name is a node too, as the
@@ -734,7 +738,7 @@ where the control holds them as content: a heading inside it stays a heading at 
 node of its own, and the controls inside it keep their own names. A list item a person focuses, such as an item
 of a `ReorderGroup`, does both: it holds what it draws and is named by the words drawn outside the controls
 inside it, which is what a reader hears as it takes focus, unless `a11y_label:` names it. A structure a person
-operates (`listbox`, `tree`, `grid`, `menu`, `toolbar`, `tablist`, `radiogroup`, `list`, `dialog`) and a
+operates (`listbox`, `tree`, `grid`, `menu`, `toolbar`, `tablist`, `radiogroup`, `list`, `dialog`, `alertdialog`) and a
 `tabpanel` hold what they draw and are never named by it, and so does a scroll area that is a stop and was
 given a name.
 

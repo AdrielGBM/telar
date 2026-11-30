@@ -53,7 +53,7 @@ fn header_surface(state: State) -> RectStyle {
 
 /// A single collapsible section: a clickable header (title + caret) that toggles an `open` bool, and its `children` below it, present only while open. This is high-level sugar over the primitives; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
 ///
-/// The body is built ONCE from its `children`, then shown/hidden by toggling `display:none` on its layout node — the same mechanism the sandbox uses to switch doc sections — instead of a `ReactiveList` rebuild. Unlike `modal`/`drawer`'s `Overlay`, this stays IN FLOW: collapsing the body's node to a zero rect pushes following siblings back up, and expanding it pushes them down again.
+/// The body is built ONCE from its `children`, then shown/hidden by toggling `display:none` on its layout node — the same mechanism the sandbox uses to switch doc sections — instead of a `ReactiveList` rebuild. Unlike `dialog`/`drawer`'s `Overlay`, this stays IN FLOW: collapsing the body's node to a zero rect pushes following siblings back up, and expanding it pushes them down again.
 #[derive(Props)]
 pub struct AccordionProps {
     /// Header label.

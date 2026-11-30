@@ -1,6 +1,6 @@
 [logic]
 use telar::RwSignal;
-use telar_components::{KbdProps, ModalProps, kbd, modal};
+use telar_components::{DialogProps, KbdProps, dialog, kbd};
 use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens};
 
 use super::{ACTIONS, Action, GROUPS};
@@ -30,7 +30,7 @@ fn sections() -> Vec<(&'static str, Vec<Action>)> {
 }
 
 [view]
-modal control:props.open title:(strings::reactive(KEYBOARD_SHORTCUTS))
+dialog control:props.open title:(strings::reactive(KEYBOARD_SHORTCUTS))
     scroll axis:col max_height:MAX_HEIGHT a11y_label:(strings::text(KEYBOARD_SHORTCUTS))
         col width:WIDTH gap:(WORKBENCH_GRID / 2.0)
             for (group, actions) in sections()
