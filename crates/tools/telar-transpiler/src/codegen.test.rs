@@ -306,3 +306,17 @@ fn a_props_struct_with_type_parameters_makes_a_generic_component() {
         "{code}"
     );
 }
+
+/// The struct's own `#[props(layer)]` is read by the derive, so the derive goes above it and below the doc comment.
+#[test]
+fn a_props_struct_attribute_follows_the_derive_it_belongs_to() {
+    let code = transpiled(
+        "[logic]\n/// A dialog.\n#[props(layer)]\npub struct Props {\n    pub title: String,\n}\n\n[view]\ntext \"x\"\n",
+    );
+    assert!(
+        code.contains(
+            "/// A dialog.\n#[derive(::telar::Props)]\n#[props(layer)]\npub struct DemoProps"
+        ),
+        "{code}"
+    );
+}

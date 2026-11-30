@@ -961,16 +961,22 @@ fn extract_props_struct(logic: &str, fn_name: &str) -> ExtractedProps {
         .filter_map(|(k, line)| strip_default_from_derive(line).map(|line| (start + k, line)))
         .collect();
     let mut struct_out = String::new();
-    // All but the declaration, so the injected derive sits against `pub struct` rather than above the author's doc comment.
-    for (origin, line) in kept.iter().take(kept.len().saturating_sub(1)) {
-        struct_out.push_str(line);
-        struct_out.push('\n');
-        origins.push(Some(*origin));
-    }
-    struct_out.push_str("#[derive(::telar::Props)]\n");
-    origins.push(None);
-    if let Some((origin, line)) = kept.last() {
-        struct_out.push_str(line.trim_end());
+    // Below the author's doc comment and above the struct's own `#[props(…)]`, which the derive has to be in scope for.
+    let derive_at = kept
+        .iter()
+        .position(|(_, line)| line.trim_start().starts_with("#[props("))
+        .unwrap_or(kept.len().saturating_sub(1));
+    for (k, (origin, line)) in kept.iter().enumerate() {
+        if k == derive_at {
+            struct_out.push_str("#[derive(::telar::Props)]\n");
+            origins.push(None);
+        }
+        if k + 1 < kept.len() {
+            struct_out.push_str(line);
+            struct_out.push('\n');
+        } else {
+            struct_out.push_str(line.trim_end());
+        }
         origins.push(Some(*origin));
     }
     struct_out.push_str(" {\n");
