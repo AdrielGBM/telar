@@ -460,6 +460,7 @@ fn role_of(role: &Role) -> AkRole {
         Role::List => AkRole::List,
         Role::ListItem => AkRole::ListItem,
         Role::Dialog => AkRole::Dialog,
+        Role::AlertDialog => AkRole::AlertDialog,
         Role::ScrollArea => AkRole::ScrollView,
         // A picture with no name is decoration, and a reader is better off stepping over it than announcing "graphic" at every icon.
         Role::Drawing => AkRole::Image,

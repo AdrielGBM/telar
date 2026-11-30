@@ -1971,7 +1971,7 @@ fn inert(node: &BoxNode) -> bool {
 }
 
 /// A page, and a layer holding a dialog over it, as a modal draws them.
-fn page_under(layer_semantics: Semantics) -> Vec<DrawCommand> {
+fn page_under(layer_semantics: Semantics, dialog: Role) -> Vec<DrawCommand> {
     vec![
         open(1, Semantics::group()),
         open(2, Semantics::of(Role::Button)),
@@ -1980,7 +1980,7 @@ fn page_under(layer_semantics: Semantics) -> Vec<DrawCommand> {
         DrawCommand::PopElement,
         DrawCommand::PopElement,
         open(10, layer_semantics),
-        open(11, Semantics::of(Role::Dialog)),
+        open(11, Semantics::of(dialog)),
         DrawCommand::PopElement,
         DrawCommand::PopElement,
     ]
@@ -1989,7 +1989,12 @@ fn page_under(layer_semantics: Semantics) -> Vec<DrawCommand> {
 /// While a modal layer is up the page under it is inert, written once on its outermost box; the layer is not, and the dialog in it says it is modal.
 #[test]
 fn a_modal_layer_makes_the_page_under_it_inert() {
-    let frame = describe_frame(&page_under(modal_layer(10, None)), None, &mut Fixed, false);
+    let frame = describe_frame(
+        &page_under(modal_layer(10, None), Role::Dialog),
+        None,
+        &mut Fixed,
+        false,
+    );
     let [page, layer] = roots(&frame)[..] else {
         panic!("the page and the layer");
     };
@@ -2004,12 +2009,27 @@ fn a_modal_layer_makes_the_page_under_it_inert() {
     assert_eq!(attribute(dialog, "aria-modal").as_deref(), Some("true"));
 }
 
+/// A dialog that asks for an answer is said to be one, and to be modal as any dialog in a modal layer is.
+#[test]
+fn an_alert_dialog_in_a_modal_layer_says_what_it_is_and_that_it_is_modal() {
+    let frame = describe_frame(
+        &page_under(modal_layer(10, None), Role::AlertDialog),
+        None,
+        &mut Fixed,
+        false,
+    );
+    let layer = roots(&frame)[1];
+    let dialog = children(layer)[0];
+    assert_eq!(attribute(dialog, "role").as_deref(), Some("alertdialog"));
+    assert_eq!(attribute(dialog, "aria-modal").as_deref(), Some("true"));
+}
+
 /// A layer that is no modal one, and a page with no layer up, shut nothing out.
 #[test]
 fn without_a_modal_layer_up_nothing_is_inert() {
     for commands in [
-        page_under(Semantics::group()),
-        page_under(Semantics::group())[..6].to_vec(),
+        page_under(Semantics::group(), Role::Dialog),
+        page_under(Semantics::group(), Role::Dialog)[..6].to_vec(),
     ] {
         let frame = describe_frame(&commands, None, &mut Fixed, false);
         for root in roots(&frame) {
@@ -2017,7 +2037,12 @@ fn without_a_modal_layer_up_nothing_is_inert() {
             assert!(children(root).iter().all(|inside| !inert(inside)));
         }
     }
-    let frame = describe_frame(&page_under(Semantics::group()), None, &mut Fixed, false);
+    let frame = describe_frame(
+        &page_under(Semantics::group(), Role::Dialog),
+        None,
+        &mut Fixed,
+        false,
+    );
     assert_eq!(attribute(children(roots(&frame)[1])[0], "aria-modal"), None);
 }
 

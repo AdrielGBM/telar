@@ -394,6 +394,7 @@ fn needs_name(role: &Role) -> bool {
             | Role::RadioGroup
             | Role::FieldGroup
             | Role::Dialog
+            | Role::AlertDialog
             | Role::ProgressBar
     )
 }

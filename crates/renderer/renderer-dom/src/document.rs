@@ -782,7 +782,7 @@ fn holds_any(nodes: &[Node], kept: &impl Fn(&BoxNode) -> bool) -> bool {
 
 fn say_dialogs_modal(node: &mut BoxNode) {
     let surface = node.key.surface;
-    if node.role == Role::Dialog {
+    if node.role.is_dialog() {
         node.described.modal = true;
     }
     let Content::Children { children, .. } = &mut node.content else {

@@ -15,6 +15,8 @@ fn a_role_reads_back_as_the_name_it_was_written_with() {
         "search",
         "list",
         "listitem",
+        "dialog",
+        "alertdialog",
         "button",
         "checkbox",
         "radiogroup",
@@ -86,6 +88,16 @@ fn a_region_is_not_a_control_and_neither_is_a_plain_box() {
         "a plain group is neither a region"
     );
     assert!(!Role::Group.is_control(), "nor a control");
+}
+
+#[test]
+fn a_dialog_that_asks_for_an_answer_is_a_dialog_no_one_operates() {
+    for role in [Role::Dialog, Role::AlertDialog] {
+        assert!(role.is_dialog(), "{role:?}");
+        assert!(!role.is_control(), "{role:?}");
+    }
+    assert!(!Role::Alert.is_dialog(), "an alert is a live region");
+    assert!(!Role::Group.is_dialog());
 }
 
 #[test]

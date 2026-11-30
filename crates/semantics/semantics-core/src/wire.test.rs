@@ -48,7 +48,7 @@ fn link_round_trip(link: Option<Destination>) -> Option<Destination> {
 #[test]
 fn every_role_tag_reads_back_as_a_role_of_its_own() {
     let mut roles = HashSet::new();
-    for tag in 0..=52u8 {
+    for tag in 0..=53u8 {
         let bytes = match tag {
             10 => vec![tag, 2],
             17 => vec![tag, 0, 0],
@@ -58,12 +58,12 @@ fn every_role_tag_reads_back_as_a_role_of_its_own() {
         round_trip(role.clone());
         roles.insert(role);
     }
-    assert_eq!(roles.len(), 53);
+    assert_eq!(roles.len(), 54);
     assert_eq!(
-        decode::<Role>(&[53]),
+        decode::<Role>(&[54]),
         Err(WireError::Tag {
             of: "Role",
-            tag: 53
+            tag: 54
         })
     );
 }

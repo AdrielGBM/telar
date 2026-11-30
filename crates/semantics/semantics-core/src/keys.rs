@@ -174,6 +174,7 @@ impl Role {
             | Self::ListItem
             | Self::Drawing
             | Self::Dialog
+            | Self::AlertDialog
             | Self::RadioGroup
             | Self::TabList
             | Self::TabPanel

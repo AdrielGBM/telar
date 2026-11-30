@@ -85,6 +85,8 @@ pub enum Role {
     Drawing,
     /// A window within the screen that takes the interaction until it is dismissed.
     Dialog,
+    /// A dialog that interrupts and asks for an answer before work goes on.
+    AlertDialog,
 
     // The things a person operates.
     /// Something pressable, whatever it is drawn as. The right answer for anything whose whole meaning is "activating this does something".
@@ -205,6 +207,11 @@ impl Role {
         )
     }
 
+    /// Whether this is a dialog, one that asks for an answer or not: a window that takes the interaction until it is dismissed.
+    pub fn is_dialog(&self) -> bool {
+        matches!(self, Self::Dialog | Self::AlertDialog)
+    }
+
     /// Whether an application may say a box is this from outside the widget that made it, as a component call's `role:` does.
     ///
     /// The roles that only describe the box and ask nothing of what it holds: a region, an article, a heading, a live region, an item of the list the call sits in, or a plain group. A role a person operates decides how the keyboard reaches the box and what pressing it does; a list, a grid, a menu or a tab list promises what the boxes inside it are; a dialog, a scroll area or a drawing changes how the box is reached or drawn. Only the widget can keep any of those, so laid over its box from outside each would be a lie.
@@ -282,6 +289,7 @@ impl Role {
             Self::ScrollArea => "scrollarea",
             Self::Drawing => "drawing",
             Self::Dialog => "dialog",
+            Self::AlertDialog => "alertdialog",
             Self::Button => "button",
             Self::Link(_) => "link",
             Self::CheckBox => "checkbox",
@@ -410,6 +418,7 @@ impl Role {
             "scrollarea" => Self::ScrollArea,
             "drawing" | "img" | "image" => Self::Drawing,
             "dialog" => Self::Dialog,
+            "alertdialog" => Self::AlertDialog,
             "button" => Self::Button,
             "link" => Self::Link(Link::default()),
             "checkbox" => Self::CheckBox,

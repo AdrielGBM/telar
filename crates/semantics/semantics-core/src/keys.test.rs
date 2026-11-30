@@ -118,7 +118,7 @@ fn every_control_but_a_link_keeps_something() {
     }
 }
 
-const ALL_ROLES: [Role; 47] = [
+const ALL_ROLES: [Role; 48] = [
     Role::Group,
     Role::Banner,
     Role::Navigation,
@@ -136,6 +136,7 @@ const ALL_ROLES: [Role; 47] = [
     Role::ScrollArea,
     Role::Drawing,
     Role::Dialog,
+    Role::AlertDialog,
     Role::Button,
     Role::Link(Link {
         destination: None,

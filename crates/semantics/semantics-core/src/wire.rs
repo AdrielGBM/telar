@@ -69,6 +69,7 @@ wire_enum!(Role {
     RadioGroup = 50,
     FieldGroup = 51,
     Separator = 52,
+    AlertDialog = 53,
 });
 wire_enum!(HeadingLevel {
     One = 1,

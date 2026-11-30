@@ -1298,20 +1298,24 @@ fn an_item_publishes_only_the_numbers_its_role_takes() {
     assert_eq!(placed(Role::Button), (None, None, None));
 }
 
-/// A dialog inside the modal layer that is up says so, which is what keeps a reader inside it; any other dialog does not.
+/// A dialog inside the modal layer that is up says so, which is what keeps a reader inside it; any other dialog does not. One that asks for an answer is published as an alert dialog.
 #[test]
 fn a_dialog_in_a_modal_layer_is_published_modal() {
-    let dialog = |modal: bool| {
-        let node = AccessNode {
-            modal,
-            ..node(None, Role::Dialog, "Terms")
+    for (role, published) in [
+        (Role::Dialog, AkRole::Dialog),
+        (Role::AlertDialog, AkRole::AlertDialog),
+    ] {
+        let dialog = |modal: bool| {
+            let node = AccessNode {
+                modal,
+                ..node(None, role.clone(), "Terms")
+            };
+            let update = tree_update(&[node], window("Window"), None);
+            (update.nodes[0].1.role(), update.nodes[0].1.is_modal())
         };
-        tree_update(&[node], window("Window"), None).nodes[0]
-            .1
-            .is_modal()
-    };
-    assert!(dialog(true));
-    assert!(!dialog(false));
+        assert_eq!(dialog(true), (published, true), "{role:?}");
+        assert_eq!(dialog(false), (published, false), "{role:?}");
+    }
 }
 
 /// A grid's header row is no control and has no name, and still reaches a reader as a row with its index, ahead of the headers it holds and with nothing to focus or press.
