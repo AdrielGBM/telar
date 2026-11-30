@@ -11,9 +11,9 @@ element group
             end
           end
           element group
-            rect 56,32 168x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+            rect 56,31 168x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
             element group
-              matrix 1,0,0,1,68,32
+              matrix 1,0,0,1,68,31
                 clip 0,0 144x32
                   text 0,8 144x16.8 "4" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
                 end

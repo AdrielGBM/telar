@@ -42,10 +42,10 @@ element group
             end
           end
           element group
-            rect 518,288 41x24 fill=#6badfaff border=1 border-color=#00000000 radius=6
+            rect 519,288 41x24 fill=#6badfaff border=1 border-color=#00000000 radius=6
             element group
               element group
-                matrix 1,0,0,1,526,288
+                matrix 1,0,0,1,527,288
                   text 0,5 25.36x14.28 "Beta" size=11.9 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
                 end
               end

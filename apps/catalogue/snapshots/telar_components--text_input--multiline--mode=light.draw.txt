@@ -12,11 +12,11 @@ element group
               end
             end
             element group
-              rect 250,271 300x66 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-              rect 252,273 296x62 border=1 border-color=#ffffffff radius=8
+              rect 250,270 300x66 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+              rect 252,272 296x62 border=1 border-color=#ffffffff radius=8
               element scrollarea
-                clip 262,279 276x50
-                  matrix 1,0,0,1,262,279
+                clip 262,278 276x50
+                  matrix 1,0,0,1,262,278
                     element group
                       matrix 1,0,0,1,0,0
                         clip 0,0 276x50

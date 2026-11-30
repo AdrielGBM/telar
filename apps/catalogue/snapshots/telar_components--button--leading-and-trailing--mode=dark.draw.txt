@@ -29,17 +29,17 @@ element group
               element group
                 element group
                   element group
-                    rect 421,291 28x18 fill=#99a1b81a border=1 border-color=#00000000 radius=6
+                    rect 422,291 28x18 fill=#99a1b81a border=1 border-color=#00000000 radius=6
                     element group
-                      matrix 1,0,0,1,425,293
+                      matrix 1,0,0,1,426,293
                         text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
                       end
                     end
                   end
                   element group
-                    rect 451,291 21x18 fill=#99a1b81a border=1 border-color=#00000000 radius=6
+                    rect 452,291 21x18 fill=#99a1b81a border=1 border-color=#00000000 radius=6
                     element group
-                      matrix 1,0,0,1,457,293
+                      matrix 1,0,0,1,458,293
                         text 0,0 9x14.28 "G" size=11.9 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
                       end
                     end
@@ -50,12 +50,12 @@ element group
           end
           element button
             element group
-              matrix 1,0,0,1,504,284
+              matrix 1,0,0,1,505,284
                 text 0,8 86.11x16.8 "Copy as CSS" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
               end
             end
             element group
-              matrix 1,0,0,1,594,295
+              matrix 1,0,0,1,595,295
                 path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
               end
             end

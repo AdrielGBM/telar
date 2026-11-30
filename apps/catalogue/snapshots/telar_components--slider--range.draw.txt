@@ -24,17 +24,17 @@ element group
           element group
             element group
               element group
-                rect 288,308 224x8 fill=#4261ed14 radius=4
+                rect 288,307 224x8 fill=#4261ed14 radius=4
                 element group
-                  rect 378,308 134x8 fill=#4261edff radius=4
+                  rect 378,307 134x8 fill=#4261edff radius=4
                 end
               end
               element group
                 element slider
-                  rect 371,304 16x16 fill=#4261edff border=1.5 border-color=#ffffffff radius=8
+                  rect 371,303 16x16 fill=#4261edff border=1.5 border-color=#ffffffff radius=8
                 end
                 element slider
-                  rect 496,304 16x16 fill=#4261edff border=1.5 border-color=#ffffffff radius=8
+                  rect 496,303 16x16 fill=#4261edff border=1.5 border-color=#ffffffff radius=8
                 end
               end
             end

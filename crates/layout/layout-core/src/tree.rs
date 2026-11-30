@@ -285,12 +285,12 @@ impl LayoutTree {
 
     /// Rounds `node`, placed under a parent standing at `from` before rounding, and the children that are stale or whose parent moved; returns whether anything it rounded moved, stamping each such node with this pass.
     ///
-    /// Each edge is rounded where it falls in the root, not where it falls in its parent, so the gaps between boxes stay whole pixels however their fractions add up: the rule taffy's own rounding follows, value for value.
+    /// Each edge is rounded where it falls in the root, not where it falls in its parent, so the gaps between boxes stay whole pixels however their fractions add up, and a box ends where its parent's edge would put it.
     fn round(&mut self, node: NodeId, from: (f32, f32)) -> bool {
         let data = self.node_mut(node);
         let unrounded = data.unrounded;
         let at = (from.0 + unrounded.location.x, from.1 + unrounded.location.y);
-        let rounded = rounded(&unrounded, at);
+        let rounded = rounded(&unrounded, from, at);
         let mut moved = data.rounded_from.is_none() || data.rounded != rounded;
         data.rounded = rounded;
         data.rounded_from = Some(from);
@@ -320,13 +320,13 @@ impl LayoutTree {
     }
 }
 
-/// `unrounded` with every edge on a whole pixel of the root, for a box whose top-left stands at `at` there before rounding.
-fn rounded(unrounded: &Layout, at: (f32, f32)) -> Layout {
+/// `unrounded` with every edge on a whole pixel of the root, for a box whose top-left stands at `at` there before rounding, under a parent standing at `from`.
+fn rounded(unrounded: &Layout, from: (f32, f32), at: (f32, f32)) -> Layout {
     let (x, y) = at;
     let size = unrounded.size;
     let mut layout = *unrounded;
-    layout.location.x = unrounded.location.x.round();
-    layout.location.y = unrounded.location.y.round();
+    layout.location.x = x.round() - from.0.round();
+    layout.location.y = y.round() - from.1.round();
     layout.size.width = (x + size.width).round() - x.round();
     layout.size.height = (y + size.height).round() - y.round();
     layout.scrollbar_size.width = unrounded.scrollbar_size.width.round();

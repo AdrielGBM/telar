@@ -20,18 +20,18 @@ element group
               end
             end
             element button
-              rect 356,293 80x40 fill=#0000000a border=1.5,0,1.5,0 border-color=#7e8398ff
+              rect 355,293 80x40 fill=#0000000a border=1.5,0,1.5,0 border-color=#7e8398ff
               element group
-                matrix 1,0,0,1,371,293
+                matrix 1,0,0,1,370,293
                   text 0,11 50.11x18.9 "Center" size=15.75 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                 end
               end
             end
             element button
-              rect 436,293 68x40 fill=#00000000 border=2 border-color=#171a2eff radius=0,10,10,0
-              rect 438,295 64x36 border=1 border-color=#ffffffff radius=0,8,8,0
+              rect 435,293 68x40 fill=#00000000 border=2 border-color=#171a2eff radius=0,10,10,0
+              rect 437,295 64x36 border=1 border-color=#ffffffff radius=0,8,8,0
               element group
-                matrix 1,0,0,1,451,293
+                matrix 1,0,0,1,450,293
                   text 0,11 38.08x18.9 "Right" size=15.75 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
                 end
               end

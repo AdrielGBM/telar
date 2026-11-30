@@ -13,39 +13,39 @@ element group
           element radiogroup
             element radio
               element group
-                rect 373,270 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
+                rect 373,269 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
                 element group
                 end
               end
               element group
-                matrix 1,0,0,1,397,262
+                matrix 1,0,0,1,397,261
                   text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
             end
             element radio
               element group
-                rect 373,304 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
+                rect 373,303 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
                 element group
                 end
               end
               element group
-                matrix 1,0,0,1,397,296
+                matrix 1,0,0,1,397,295
                   text 0,8 29x16.8 "SVG" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
             end
             element radio
-              rect 373,330 54x32 border=2 border-color=#ebedf5ff
-              rect 375,332 50x28 border=1 border-color=#1c1f29ff
+              rect 373,329 54x32 border=2 border-color=#ebedf5ff
+              rect 375,331 50x28 border=1 border-color=#1c1f29ff
               element group
-                rect 373,338 16x16 fill=#1c1f29ff border=1.5 border-color=#ebedf5ff radius=8
+                rect 373,337 16x16 fill=#1c1f29ff border=1.5 border-color=#ebedf5ff radius=8
                 element group
-                  rect 377,342 8x8 fill=#ebedf5ff radius=4
+                  rect 377,341 8x8 fill=#ebedf5ff radius=4
                 end
               end
               element group
-                matrix 1,0,0,1,397,330
+                matrix 1,0,0,1,397,329
                   text 0,8 27.31x16.8 "PDF" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end

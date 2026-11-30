@@ -11,14 +11,14 @@ element group
             end
           end
           element group
-            rect 56,32 168x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+            rect 56,31 168x32 fill=#12141cff border=1 border-color=#63697aff radius=10
             element group
               element group
                 element group
                   element group
                     element button
                       element group
-                        matrix 1,0,0,1,68,44
+                        matrix 1,0,0,1,68,43
                           path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
                         end
                       end
@@ -32,7 +32,7 @@ element group
               end
             end
             element group
-              matrix 1,0,0,1,88,32
+              matrix 1,0,0,1,88,31
                 clip 0,0 104x32
                   text 0,8 104x16.8 "4" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
                 end
@@ -44,7 +44,7 @@ element group
                   element group
                     element button
                       element group
-                        matrix 1,0,0,1,204,44
+                        matrix 1,0,0,1,204,43
                           path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
                         end
                       end

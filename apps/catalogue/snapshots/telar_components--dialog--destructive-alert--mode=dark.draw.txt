@@ -55,17 +55,17 @@ element group
       end
       element group
         element button
-          rect 464,322 70x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+          rect 464,321 70x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
           element group
-            matrix 1,0,0,1,476,322
+            matrix 1,0,0,1,476,321
               text 0,8 46x16.8 "Cancel" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
             end
           end
         end
         element button
-          rect 542,322 66x32 fill=#f06b70ff border=1.5 border-color=#00000000 radius=10
+          rect 542,321 66x32 fill=#f06b70ff border=1.5 border-color=#00000000 radius=10
           element group
-            matrix 1,0,0,1,554,322
+            matrix 1,0,0,1,554,321
               text 0,8 42.44x16.8 "Delete" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
             end
           end

@@ -7,13 +7,13 @@ element group
         element group
           element button
             element group
-              matrix 1,0,0,1,439,284
+              matrix 1,0,0,1,440,284
                 text 0,8 62.34x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
               end
             end
           end
           element separator
-            rect 420,284 1x32 fill=#3d4252ff
+            rect 421,284 1x32 fill=#3d4252ff
           end
           element button
             rect 286,284 129x32 fill=#00000000 border=2 border-color=#ebedf5ff radius=10

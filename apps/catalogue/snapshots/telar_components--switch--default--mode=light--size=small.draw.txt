@@ -8,7 +8,7 @@ element group
           element group
             rect 347,293 27x15 fill=#00000024 border=1.5 border-color=#7e8398ff radius=7.5
             element group
-              rect 349,295 12x12 fill=#171a2eff radius=6
+              rect 348,294 12x12 fill=#171a2eff radius=6
             end
           end
           element group

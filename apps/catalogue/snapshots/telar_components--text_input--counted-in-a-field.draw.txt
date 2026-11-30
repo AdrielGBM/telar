@@ -19,10 +19,10 @@ element group
               end
             end
             element group
-              rect 250,288 300x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-              rect 252,290 296x28 border=1 border-color=#ffffffff radius=8
+              rect 250,287 300x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+              rect 252,289 296x28 border=1 border-color=#ffffffff radius=8
               element group
-                matrix 1,0,0,1,262,288
+                matrix 1,0,0,1,262,287
                   clip 0,0 276x32
                     text 0,8 276x16.8 "Moved the logo into the header and tight" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
                     rect 268.53,8 1.5x16.8 fill=#4261edff
@@ -34,7 +34,7 @@ element group
           element group
             element group
               element group
-                matrix 1,0,0,1,250,322
+                matrix 1,0,0,1,250,321
                   text 0,0 251x14.28 "Shown beside this version in the history." size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
                 end
               end
@@ -43,7 +43,7 @@ element group
             end
             element group
               element group
-                matrix 1,0,0,1,509,322
+                matrix 1,0,0,1,509,321
                   text 0,0 41.38x14.28 "40 / 40" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
                 end
               end

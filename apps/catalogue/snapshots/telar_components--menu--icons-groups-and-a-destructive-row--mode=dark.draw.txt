@@ -114,14 +114,14 @@ element group
                       element group
                         element group
                           element group
-                            matrix 1,0,0,1,8,163
+                            matrix 1,0,0,1,8,164
                               path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
                             end
                           end
                         end
                       end
                       element group
-                        matrix 1,0,0,1,32,153
+                        matrix 1,0,0,1,32,154
                           text 0,10 134x16.8 "Move to folder…" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                         end
                       end
@@ -132,7 +132,7 @@ element group
                       element group
                         element group
                           element group
-                            matrix 1,0,0,1,8,199
+                            matrix 1,0,0,1,8,200
                               path M2.67,2 L6,2 C6.37,2 6.67,2.3 6.67,2.67 L6.67,6 C6.67,6.37 6.37,6.67 6,6.67 L2.67,6.67 C2.3,6.67 2,6.37 2,6 L2,2.67 C2,2.3 2.3,2 2.67,2 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
                               path M10,2 L13.33,2 C13.7,2 14,2.3 14,2.67 L14,6 C14,6.37 13.7,6.67 13.33,6.67 L10,6.67 C9.63,6.67 9.33,6.37 9.33,6 L9.33,2.67 C9.33,2.3 9.63,2 10,2 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
                               path M10,9.33 L13.33,9.33 C13.7,9.33 14,9.63 14,10 L14,13.33 C14,13.7 13.7,14 13.33,14 L10,14 C9.63,14 9.33,13.7 9.33,13.33 L9.33,10 C9.33,9.63 9.63,9.33 10,9.33 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
@@ -142,12 +142,12 @@ element group
                         end
                       end
                       element group
-                        matrix 1,0,0,1,32,189
+                        matrix 1,0,0,1,32,190
                           text 0,10 120x16.8 "Align" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                         end
                       end
                       element group
-                        matrix 1,0,0,1,160,201
+                        matrix 1,0,0,1,160,202
                           path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
                         end
                       end

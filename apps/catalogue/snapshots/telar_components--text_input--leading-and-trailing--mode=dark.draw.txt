@@ -11,16 +11,16 @@ element group
             end
           end
           element group
-            rect 250,296 300x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+            rect 250,295 300x32 fill=#12141cff border=1 border-color=#63697aff radius=10
             element group
               element group
-                matrix 1,0,0,1,261,307
+                matrix 1,0,0,1,261,306
                   path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
                 end
               end
             end
             element group
-              matrix 1,0,0,1,278,296
+              matrix 1,0,0,1,278,295
                 clip 0,0 205x32
                   text 0,8 205x16.8 "files.example.com/logo" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                 end
@@ -28,9 +28,9 @@ element group
             end
             element group
               element button
-                rect 487,300 59x24 fill=#ffffff0d border=1.5 border-color=#00000000 radius=6
+                rect 487,299 59x24 fill=#ffffff0d border=1.5 border-color=#00000000 radius=6
                 element group
-                  matrix 1,0,0,1,496,300
+                  matrix 1,0,0,1,496,299
                     text 0,5 41.41x14.7 "Copied" size=12.25 family=sans-serif weight=400 color=#96b0feff wrap=none lang=en
                   end
                 end

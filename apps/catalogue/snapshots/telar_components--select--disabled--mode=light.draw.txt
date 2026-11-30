@@ -11,12 +11,12 @@ element group
             end
           end
           element group
-            rect 309,296 182x32 fill=#f5f7fcff border=1 border-color=#616680ff radius=10
+            rect 309,295 182x32 fill=#f5f7fcff border=1 border-color=#616680ff radius=10
             element group
               element combobox
                 element group
                   clip 321,-1000000 27x2000000
-                    matrix 1,0,0,1,321,296
+                    matrix 1,0,0,1,321,295
                       text 0,8 27.31x16.8 "PDF" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
                     end
                   end
@@ -29,7 +29,7 @@ element group
             end
             element group
               element group
-                matrix 1,0,0,1,469,309
+                matrix 1,0,0,1,469,308
                   path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#616680b3
                 end
               end

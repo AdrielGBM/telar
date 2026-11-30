@@ -286,9 +286,9 @@ element group
                   end
                   element group
                     element group
-                      rect 441,386 51x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 442,386 51x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                       element group
-                        matrix 1,0,0,1,453,386
+                        matrix 1,0,0,1,454,386
                           clip 0,0 27x32
                             text 0,8 27.75x16.8 "77" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                           end
@@ -296,7 +296,7 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,441,420
+                      matrix 1,0,0,1,442,420
                         text 0,0 51.75x14.28 "B" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
                       end
                     end

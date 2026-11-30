@@ -13,24 +13,24 @@ element group
           element group
             element button
               element group
-                matrix 1,0,0,1,324,296
+                matrix 1,0,0,1,324,295
                   text 0,8 25.38x16.8 "Left" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                 end
               end
             end
             element button
-              rect 361,296 69x32 fill=#ffffff0d border=1.5,1.5,1.5,0 border-color=#00000000
+              rect 361,295 69x32 fill=#ffffff0d border=1.5,1.5,1.5,0 border-color=#00000000
               element group
-                matrix 1,0,0,1,373,296
+                matrix 1,0,0,1,373,295
                   text 0,8 45x16.8 "Center" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                 end
               end
             end
             element button
-              rect 430,296 58x32 fill=#ffffff1a border=2 border-color=#ebedf5ff radius=0,10,10,0
-              rect 432,298 54x28 border=1 border-color=#1c1f29ff radius=0,8,8,0
+              rect 430,295 58x32 fill=#ffffff1a border=2 border-color=#ebedf5ff radius=0,10,10,0
+              rect 432,297 54x28 border=1 border-color=#1c1f29ff radius=0,8,8,0
               element group
-                matrix 1,0,0,1,442,296
+                matrix 1,0,0,1,442,295
                   text 0,8 34x16.8 "Right" size=14 family=sans-serif weight=400 color=#e2e5efff wrap=none lang=en
                 end
               end

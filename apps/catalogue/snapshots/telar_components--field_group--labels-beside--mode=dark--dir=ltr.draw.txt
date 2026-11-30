@@ -67,14 +67,14 @@ element group
                 end
                 element group
                   element group
-                    rect 333,286 168x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                    rect 333,287 168x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                     element group
                       element group
                         element group
                           element group
                             element button
                               element group
-                                matrix 1,0,0,1,345,298
+                                matrix 1,0,0,1,345,299
                                   path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
                                 end
                               end
@@ -88,7 +88,7 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,365,286
+                      matrix 1,0,0,1,365,287
                         clip 0,0 104x32
                           text 0,8 104x16.8 "2" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
                         end
@@ -100,7 +100,7 @@ element group
                           element group
                             element button
                               element group
-                                matrix 1,0,0,1,481,298
+                                matrix 1,0,0,1,481,299
                                   path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
                                 end
                               end
@@ -128,12 +128,12 @@ element group
                 end
                 element group
                   element group
-                    rect 333,322 182x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                    rect 333,323 182x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                     element group
                       element combobox
                         element group
                           clip 345,-1000000 29x2000000
-                            matrix 1,0,0,1,345,322
+                            matrix 1,0,0,1,345,323
                               text 0,8 29.94x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                             end
                           end
@@ -146,7 +146,7 @@ element group
                     end
                     element group
                       element group
-                        matrix 1,0,0,1,493,335
+                        matrix 1,0,0,1,493,336
                           path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
                         end
                       end
@@ -167,10 +167,10 @@ element group
                       end
                       element group
                         element group
-                          rect 224,362 100x24 fill=#7394ffff border=1 border-color=#00000000 radius=6
+                          rect 224,363 100x24 fill=#7394ffff border=1 border-color=#00000000 radius=6
                           element group
                             element group
-                              matrix 1,0,0,1,232,362
+                              matrix 1,0,0,1,232,363
                                 text 0,5 84.69x14.28 "Recommended" size=11.9 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
                               end
                             end
@@ -184,9 +184,9 @@ element group
                 end
                 element group
                   element group
-                    rect 333,358 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                    rect 333,359 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                     element group
-                      matrix 1,0,0,1,345,358
+                      matrix 1,0,0,1,345,359
                         clip 0,0 277x32
                           text 0,8 277x16.8 "https://" size=14 family=sans-serif weight=400 color=#ebedf5b3 line-height=1.2 wrap=none
                         end

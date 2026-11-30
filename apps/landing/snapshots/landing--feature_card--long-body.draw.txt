@@ -20,7 +20,7 @@ element group
             end
           end
           element group
-            matrix 1,0,0,1,54,324
+            matrix 1,0,0,1,54,323
               text 0,0 252x67.2 "One codebase targets desktop and Android with native event loops, plus a longer body to test how the card wraps multi-line text." size=14 family=sans-serif weight=400 color=#545973ff lang=en
             end
           end

@@ -18,12 +18,12 @@ element group
             end
             element group
               element group
-                matrix 1,0,0,1,323,284
+                matrix 1,0,0,1,323,283
                   text 0,0 169.09x16.8 "Accept the export license" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,494,284
+                matrix 1,0,0,1,494,283
                   text 0,0 7.02x16.8 "*" size=14 family=sans-serif weight=400 color=#f06b70ff lang=en
                 end
               end

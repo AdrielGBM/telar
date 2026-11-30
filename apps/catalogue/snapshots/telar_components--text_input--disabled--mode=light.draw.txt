@@ -11,9 +11,9 @@ element group
             end
           end
           element group
-            rect 250,296 300x32 fill=#f5f7fcff border=1 border-color=#616680ff radius=10
+            rect 250,295 300x32 fill=#f5f7fcff border=1 border-color=#616680ff radius=10
             element group
-              matrix 1,0,0,1,262,296
+              matrix 1,0,0,1,262,295
                 clip 0,0 276x32
                   text 0,8 276x16.8 "Logo" size=14 family=sans-serif weight=400 color=#616680ff line-height=1.2 wrap=none
                 end

@@ -19,10 +19,10 @@ element group
             end
           end
           element separator
-            rect 280,315 240x1 fill=#dbdeedff
+            rect 280,314 240x1 fill=#dbdeedff
           end
           element group
-            matrix 1,0,0,1,280,322
+            matrix 1,0,0,1,280,321
               text 0,0 240x16.8 "Effects" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
             end
           end

@@ -18,10 +18,10 @@ element group
             end
           end
           element group
-            rect 346,288 49x24 fill=#7d3bed1a border=1 border-color=#00000000 radius=6
+            rect 347,288 49x24 fill=#7d3bed1a border=1 border-color=#00000000 radius=6
             element group
               element group
-                matrix 1,0,0,1,354,288
+                matrix 1,0,0,1,355,288
                   text 0,5 33.27x14.28 "Brand" size=11.9 family=sans-serif weight=400 color=#8e7ef8ff wrap=none lang=en
                 end
               end

@@ -36,9 +36,9 @@ element group
             end
             element listitem
               element group
-                rect 358,323 84x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
+                rect 358,322 84x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
                 element group
-                  matrix 1,0,0,1,370,329
+                  matrix 1,0,0,1,370,328
                     text 0,0 60x16.8 "notes.txt" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                   end
                 end

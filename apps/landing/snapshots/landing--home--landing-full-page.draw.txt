@@ -28,7 +28,7 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,537,14
+                matrix 1,0,0,1,538,14
                   text 0,8 46.61x16.8 "Gallery" size=14 family=sans-serif weight=400 color=#545973ff lang=en
                 end
               end
@@ -338,7 +338,7 @@ element group
                   end
                 end
                 element group
-                  matrix 1,0,0,1,24,2749
+                  matrix 1,0,0,1,24,2750
                     text 0,0 752x38.4 "Fine-grained signals update only the widgets that depend on them — no virtual DOM, no diffing, no re-render storms." size=16 family=sans-serif weight=400 color=#545973ff lang=en
                   end
                 end
@@ -383,7 +383,7 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,393,3034
+                matrix 1,0,0,1,392,3034
                   text 0,8 149x16.8 "0 developers reserved" size=14 family=sans-serif weight=400 color=#ffffffff lang=en
                 end
               end

@@ -24,9 +24,9 @@ element group
                 end
               end
               element group
-                rect 423,291 21x18 fill=#f06b701a border=1 border-color=#00000000 radius=6
+                rect 422,291 21x18 fill=#f06b701a border=1 border-color=#00000000 radius=6
                 element group
-                  matrix 1,0,0,1,430,293
+                  matrix 1,0,0,1,429,293
                     text 0,0 8x14.28 "P" size=11.9 family=sans-serif weight=400 color=#f06b70ff wrap=none lang=en
                   end
                 end

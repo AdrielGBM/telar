@@ -19,9 +19,9 @@ element group
               end
             end
             element group
-              rect 250,288 300x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+              rect 250,287 300x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
               element group
-                matrix 1,0,0,1,262,288
+                matrix 1,0,0,1,262,287
                   clip 0,0 276x32
                     text 0,8 276x16.8 "name@example.com" size=14 family=sans-serif weight=400 color=#171a2eb3 line-height=1.2 wrap=none
                   end
@@ -31,7 +31,7 @@ element group
           end
           element group
             element group
-              matrix 1,0,0,1,250,322
+              matrix 1,0,0,1,250,321
                 text 0,0 300x14.28 "Only used to send your receipt." size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
               end
             end

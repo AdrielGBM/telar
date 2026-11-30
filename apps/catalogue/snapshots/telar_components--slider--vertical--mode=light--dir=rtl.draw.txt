@@ -24,47 +24,47 @@ element group
           element group
             element group
               element group
-                rect 429,200 8x224 fill=#4261ed14 radius=4
+                rect 429,199 8x224 fill=#4261ed14 radius=4
                 element group
-                  rect 429,312 8x112 fill=#4261edff radius=4
+                  rect 429,311 8x112 fill=#4261edff radius=4
                 end
               end
               element group
                 element group
                   element group
-                    rect 431,414 4x4 fill=#ffffffff radius=2
+                    rect 431,413 4x4 fill=#ffffffff radius=2
                   end
                 end
                 element group
                   element group
-                    rect 431,310 4x4 fill=#ffffffff radius=2
+                    rect 431,309 4x4 fill=#ffffffff radius=2
                   end
                 end
                 element group
                   element group
-                    rect 431,206 4x4 fill=#616680ff radius=2
+                    rect 431,205 4x4 fill=#616680ff radius=2
                   end
                 end
                 element slider
-                  rect 425,304 16x16 fill=#4261edff border=1.5 border-color=#ffffffff radius=8
+                  rect 425,303 16x16 fill=#4261edff border=1.5 border-color=#ffffffff radius=8
                 end
               end
             end
             element group
               element group
-                clip 407,200 15x0
+                clip 406,199 15x0
                   element group
-                    matrix 1,0,0,1,407,200
+                    matrix 1,0,0,1,406,199
                       text 0,0 15x14.28 "−2" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                     end
                   end
                   element group
-                    matrix 1,0,0,1,407,214
+                    matrix 1,0,0,1,406,214
                       text 0,0 15x14.28 "0" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                     end
                   end
                   element group
-                    matrix 1,0,0,1,407,229
+                    matrix 1,0,0,1,406,228
                       text 0,0 15x14.28 "+2" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                     end
                   end
@@ -73,21 +73,21 @@ element group
               element group
                 element group
                   element group
-                    matrix 1,0,0,1,407,408
+                    matrix 1,0,0,1,406,407
                       text 0,1 15x14.28 "−2" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                     end
                   end
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,414,304
+                    matrix 1,0,0,1,414,303
                       text 0,1 7.52x14.28 "0" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                     end
                   end
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,407,200
+                    matrix 1,0,0,1,406,199
                       text 0,1 15x14.28 "+2" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                     end
                   end

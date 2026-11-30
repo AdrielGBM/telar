@@ -13,37 +13,37 @@ element group
           element radiogroup
             element radio
               element group
-                rect 327,304 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=8
+                rect 327,303 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=8
                 element group
                 end
               end
               element group
-                matrix 1,0,0,1,351,296
+                matrix 1,0,0,1,351,295
                   text 0,8 15x16.8 "1×" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                 end
               end
             end
             element radio
               element group
-                rect 378,304 16x16 fill=#ffffffff border=1.5 border-color=#4261edff radius=8
+                rect 378,303 16x16 fill=#ffffffff border=1.5 border-color=#4261edff radius=8
                 element group
-                  rect 382,308 8x8 fill=#4261edff radius=4
+                  rect 382,307 8x8 fill=#4261edff radius=4
                 end
               end
               element group
-                matrix 1,0,0,1,402,296
+                matrix 1,0,0,1,402,295
                   text 0,8 17.81x16.8 "2×" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                 end
               end
             end
             element radio
               element group
-                rect 432,304 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=8
+                rect 431,303 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=8
                 element group
                 end
               end
               element group
-                matrix 1,0,0,1,456,296
+                matrix 1,0,0,1,455,295
                   text 0,8 18x16.8 "3×" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                 end
               end

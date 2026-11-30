@@ -44,7 +44,7 @@ element group
             end
           end
           element group
-            matrix 1,0,0,1,329,354
+            matrix 1,0,0,1,329,355
               text 0,0 142x16.8 "Opened: Chapter one" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
             end
           end

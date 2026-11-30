@@ -32,14 +32,14 @@ element group
             element group
               element group
                 element group
-                  rect 288,300 224x8 fill=#4261ed14 radius=4
+                  rect 288,299 224x8 fill=#4261ed14 radius=4
                   element group
-                    rect 288,300 90x8 fill=#4261edff radius=4
+                    rect 288,299 90x8 fill=#4261edff radius=4
                   end
                 end
                 element group
                   element slider
-                    rect 371,296 16x16 fill=#4261edff border=1.5 border-color=#ffffffff radius=8
+                    rect 371,295 16x16 fill=#4261edff border=1.5 border-color=#ffffffff radius=8
                   end
                 end
               end
@@ -47,7 +47,7 @@ element group
           end
           element group
             element group
-              matrix 1,0,0,1,288,314
+              matrix 1,0,0,1,288,313
                 text 0,0 224x14.28 "How much of the layer shows through" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
               end
             end

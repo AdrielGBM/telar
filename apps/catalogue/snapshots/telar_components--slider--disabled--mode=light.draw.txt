@@ -24,14 +24,14 @@ element group
           element group
             element group
               element group
-                rect 288,308 224x8 fill=#61668014 radius=4
+                rect 288,307 224x8 fill=#61668014 radius=4
                 element group
-                  rect 288,308 90x8 fill=#616680ff radius=4
+                  rect 288,307 90x8 fill=#616680ff radius=4
                 end
               end
               element group
                 element slider
-                  rect 371,304 16x16 fill=#616680ff border=1.5 border-color=#ffffffff radius=8
+                  rect 371,303 16x16 fill=#616680ff border=1.5 border-color=#ffffffff radius=8
                 end
               end
             end

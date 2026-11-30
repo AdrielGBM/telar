@@ -42,10 +42,10 @@ element group
                   end
                 end
                 element group
-                  rect 0,48 301x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                  rect 2,50 297x28 border=1 border-color=#ffffffff radius=8
+                  rect 0,47 301x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                  rect 2,49 297x28 border=1 border-color=#ffffffff radius=8
                   element group
-                    matrix 1,0,0,1,12,48
+                    matrix 1,0,0,1,12,47
                       clip 0,0 277x32
                         text 0,8 277x16.8 "" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
                         rect 0,8 1.5x16.8 fill=#4261edff

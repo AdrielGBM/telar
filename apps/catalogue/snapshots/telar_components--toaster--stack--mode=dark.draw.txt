@@ -54,32 +54,32 @@ element group
         end
       end
       element alert
-        rect 420,525 364x60 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+        rect 420,524 364x60 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
         element group
-          rect 432,537 2x36 fill=#f06b70ff radius=1
+          rect 432,536 2x36 fill=#f06b70ff radius=1
         end
         element group
           element group
-            matrix 1,0,0,1,442,537
+            matrix 1,0,0,1,442,536
               text 0,0 253x16.8 "Save failed" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
             end
           end
           element group
-            matrix 1,0,0,1,442,556
+            matrix 1,0,0,1,442,555
               text 0,0 253x16.8 "The file could not be written." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
             end
           end
         end
         element button
           element group
-            matrix 1,0,0,1,707,537
+            matrix 1,0,0,1,707,536
               text 0,0 36.2x16.8 "Retry" size=14 family=sans-serif weight=600 color=#7394ffff wrap=none lang=en
             end
           end
         end
         element button
           element group
-            matrix 1,0,0,1,759,537
+            matrix 1,0,0,1,759,536
               text 0,0 9.19x16.8 "✕" size=14 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
             end
           end

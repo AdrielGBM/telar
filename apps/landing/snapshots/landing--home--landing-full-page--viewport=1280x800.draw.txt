@@ -28,7 +28,7 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,961,14
+                matrix 1,0,0,1,962,14
                   text 0,8 46.61x16.8 "Gallery" size=14 family=sans-serif weight=400 color=#545973ff lang=en
                 end
               end
@@ -171,57 +171,57 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,80,1114
+                matrix 1,0,0,1,80,1113
                   text 0,0 1120x19.2 "Composable building blocks that scale from a button to a full app." size=16 family=sans-serif weight=400 color=#545973ff lang=en
                 end
               end
             end
             element group
               element group
-                rect 80,1161 357x156 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
+                rect 80,1160 357x156 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
                 element group
                   element group
-                    matrix 1,0,0,1,104,1185
+                    matrix 1,0,0,1,104,1184
                       path M21.22,5.33 C21.53,4.45 21.19,3.47 20.4,2.98 C19.61,2.48 18.58,2.59 17.92,3.25 L5.92,15.25 C5.35,15.82 5.18,16.68 5.49,17.43 C5.8,18.18 6.52,18.67 7.33,18.67 L12.67,18.67 C12.89,18.67 13.09,18.77 13.21,18.95 C13.34,19.12 13.37,19.35 13.3,19.55 L10.78,26.67 C10.47,27.55 10.81,28.53 11.6,29.02 C12.39,29.52 13.42,29.41 14.08,28.75 L26.08,16.75 C26.65,16.17 26.82,15.31 26.51,14.57 C26.2,13.82 25.48,13.33 24.67,13.33 L19.34,13.33 C19.12,13.33 18.92,13.23 18.79,13.05 C18.67,12.87 18.64,12.65 18.71,12.44 Z stroke=2.67 stroke-color=#bd2461ff cap=round join=round
                     end
                   end
                 end
                 element group
-                  matrix 1,0,0,1,104,1227
+                  matrix 1,0,0,1,104,1226
                     text 0,0 309.33x21.6 "Fast" size=18 family=sans-serif weight=400 color=#171a2eff lang=en
                   end
                 end
                 element group
-                  matrix 1,0,0,1,104,1259
+                  matrix 1,0,0,1,104,1258
                     text 0,0 309.33x33.6 "Software and wgpu renderers with dirty-tracking and scroll-blit detection." size=14 family=sans-serif weight=400 color=#545973ff lang=en
                   end
                 end
               end
               element group
-                rect 461,1161 358x156 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
+                rect 461,1160 358x156 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
                 element group
                   element group
-                    matrix 1,0,0,1,485,1185
+                    matrix 1,0,0,1,485,1184
                       path M20.52,5.85 C20.86,6.19 21.36,6.33 21.83,6.19 C22.29,6.06 22.65,5.69 22.76,5.22 C23.14,3.63 24.63,2.55 26.26,2.68 C27.9,2.81 29.2,4.1 29.32,5.74 C29.45,7.37 28.37,8.86 26.78,9.24 C26.31,9.35 25.94,9.71 25.81,10.18 C25.67,10.64 25.81,11.14 26.15,11.48 L28.39,13.72 C28.99,14.33 29.33,15.15 29.33,16 C29.33,16.85 28.99,17.67 28.39,18.28 L26.15,20.52 C25.81,20.86 25.31,20.99 24.84,20.86 C24.38,20.73 24.02,20.36 23.91,19.89 C23.52,18.29 22.04,17.21 20.4,17.34 C18.77,17.47 17.47,18.77 17.34,20.41 C17.21,22.04 18.29,23.53 19.89,23.91 C20.36,24.02 20.73,24.38 20.86,24.84 C20.99,25.31 20.86,25.81 20.52,26.15 L18.28,28.39 C17.67,28.99 16.85,29.33 16,29.33 C15.15,29.33 14.33,28.99 13.72,28.39 L11.48,26.15 C11.14,25.81 10.64,25.67 10.17,25.81 C9.71,25.94 9.35,26.31 9.24,26.78 C8.86,28.37 7.37,29.45 5.74,29.32 C4.1,29.19 2.8,27.9 2.68,26.26 C2.55,24.63 3.63,23.14 5.22,22.76 C5.69,22.65 6.06,22.29 6.19,21.82 C6.33,21.36 6.19,20.86 5.85,20.52 L3.61,18.28 C3.01,17.67 2.67,16.85 2.67,16 C2.67,15.15 3.01,14.33 3.61,13.72 L5.85,11.48 C6.19,11.14 6.69,11.01 7.16,11.14 C7.62,11.27 7.98,11.64 8.09,12.11 C8.48,13.71 9.96,14.79 11.6,14.66 C13.23,14.53 14.53,13.23 14.66,11.59 C14.79,9.96 13.71,8.47 12.11,8.09 C11.64,7.98 11.27,7.62 11.14,7.16 C11.01,6.69 11.14,6.19 11.48,5.85 L13.72,3.61 C14.33,3.01 15.15,2.67 16,2.67 C16.85,2.67 17.67,3.01 18.28,3.61 Z stroke=2.67 stroke-color=#bd2461ff cap=round join=round
                     end
                   end
                 end
                 element group
-                  matrix 1,0,0,1,485,1227
+                  matrix 1,0,0,1,485,1226
                     text 0,0 310x21.6 "Composable" size=18 family=sans-serif weight=400 color=#171a2eff lang=en
                   end
                 end
                 element group
-                  matrix 1,0,0,1,485,1259
+                  matrix 1,0,0,1,485,1258
                     text 0,0 310x33.6 "Signals, memos and reusable .rsx components compose right inside the markup." size=14 family=sans-serif weight=400 color=#545973ff lang=en
                   end
                 end
               end
               element group
-                rect 843,1161 357x156 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
+                rect 843,1160 357x156 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
                 element group
                   element group
-                    matrix 1,0,0,1,867,1185
+                    matrix 1,0,0,1,867,1184
                       path M16,29.33 C8.64,29.33 2.67,23.36 2.67,16 C2.67,8.64 8.64,2.67 16,2.67 C23.36,2.67 29.33,8.04 29.33,14.67 C29.33,18.35 26.35,21.33 22.67,21.33 L19.67,21.33 C18.78,21.33 17.97,21.83 17.58,22.62 C17.18,23.41 17.27,24.36 17.8,25.07 L18.2,25.6 C18.73,26.31 18.82,27.25 18.42,28.04 C18.03,28.83 17.22,29.33 16.33,29.33 Z stroke=2.67 stroke-color=#bd2461ff cap=round join=round
                       path M18.67,8.67 C18.67,9.03 18.37,9.33 18,9.33 C17.63,9.33 17.33,9.03 17.33,8.67 C17.33,8.3 17.63,8 18,8 C18.37,8 18.67,8.3 18.67,8.67 Z fill=#bd2461ff stroke=2.67 stroke-color=#bd2461ff cap=round join=round
                       path M24,14 C24,14.37 23.7,14.67 23.33,14.67 C22.97,14.67 22.67,14.37 22.67,14 C22.67,13.63 22.97,13.33 23.33,13.33 C23.7,13.33 24,13.63 24,14 Z fill=#bd2461ff stroke=2.67 stroke-color=#bd2461ff cap=round join=round
@@ -231,12 +231,12 @@ element group
                   end
                 end
                 element group
-                  matrix 1,0,0,1,867,1227
+                  matrix 1,0,0,1,867,1226
                     text 0,0 309.33x21.6 "Themeable" size=18 family=sans-serif weight=400 color=#171a2eff lang=en
                   end
                 end
                 element group
-                  matrix 1,0,0,1,867,1259
+                  matrix 1,0,0,1,867,1258
                     text 0,0 309.33x33.6 "Semantic color tokens resolve reactively, so dark mode is a single swap." size=14 family=sans-serif weight=400 color=#545973ff lang=en
                   end
                 end
@@ -257,7 +257,7 @@ element group
                   end
                 end
                 element group
-                  matrix 1,0,0,1,104,1438
+                  matrix 1,0,0,1,104,1437
                     text 0,0 1072x16.8 "One codebase targets desktop and Android with native event loops." size=14 family=sans-serif weight=400 color=#545973ff lang=en
                   end
                 end
@@ -338,20 +338,20 @@ element group
                   end
                 end
                 element group
-                  matrix 1,0,0,1,80,2419
+                  matrix 1,0,0,1,80,2420
                     text 0,0 1120x19.2 "Fine-grained signals update only the widgets that depend on them — no virtual DOM, no diffing, no re-render storms." size=16 family=sans-serif weight=400 color=#545973ff lang=en
                   end
                 end
                 element group
                   element group
                     element group
-                      matrix 1,0,0,1,80,2452
+                      matrix 1,0,0,1,80,2453
                         path M3.33,8 L12.67,8 M8,3.33 L12.67,8 L8,12.67 stroke=1.33 stroke-color=#4361eeff cap=round join=round
                       end
                     end
                   end
                   element group
-                    matrix 1,0,0,1,102,2452
+                    matrix 1,0,0,1,102,2453
                       text 0,0 134.23x16.8 "signal, memo, effect" size=14 family=sans-serif weight=400 color=#4361eeff lang=en
                     end
                   end
@@ -383,7 +383,7 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,633,2685
+                matrix 1,0,0,1,632,2685
                   text 0,8 149x16.8 "0 developers reserved" size=14 family=sans-serif weight=400 color=#ffffffff lang=en
                 end
               end
@@ -409,7 +409,7 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,80,2851
+                matrix 1,0,0,1,80,2850
                   text 0,0 776x15.6 "Native UI framework for Rust." size=13 family=sans-serif weight=400 color=#c7cce0ff lang=en
                 end
               end
@@ -421,7 +421,7 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,888,2843
+                matrix 1,0,0,1,888,2842
                   text 0,0 140x15.6 "Features" size=13 family=sans-serif weight=400 color=#c7cce0ff lang=en
                 end
               end
@@ -438,7 +438,7 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,1060,2843
+                matrix 1,0,0,1,1060,2842
                   text 0,0 140x15.6 "Docs" size=13 family=sans-serif weight=400 color=#c7cce0ff lang=en
                 end
               end

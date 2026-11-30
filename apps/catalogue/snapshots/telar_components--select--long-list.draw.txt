@@ -11,12 +11,12 @@ element group
             end
           end
           element group
-            rect 309,296 182x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+            rect 309,295 182x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
             element group
               element combobox
                 element group
                   clip 321,-1000000 72x2000000
-                    matrix 1,0,0,1,321,296
+                    matrix 1,0,0,1,321,295
                       text 0,8 72x16.8 "Version 40" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                     end
                   end
@@ -27,7 +27,7 @@ element group
             end
             element group
               element group
-                matrix 1,0,0,1,469,309
+                matrix 1,0,0,1,469,308
                   path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
                 end
               end
@@ -41,11 +41,11 @@ end
 element group
   element group
     matrix 1,0,0,1,309,4
-      rect 0,0 182x284 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+      rect 0,0 182x283 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
       element group
         element listbox
-          clip 4,4 174x276
-            matrix 1,0,0,1,4,-1160
+          clip 4,4 174x275
+            matrix 1,0,0,1,4,-1161
               element group
                 element option
                   element group
@@ -491,7 +491,7 @@ element group
               end
             end
           end
-          rect 170,227.1 6x52.9 fill=#a8adc2ff radius=3
+          rect 170,226.48 6x52.52 fill=#a8adc2ff radius=3
         end
         element group
           rect 4,4 174x20 fill=#ffffffff

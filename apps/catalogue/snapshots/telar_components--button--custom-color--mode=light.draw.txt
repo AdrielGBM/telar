@@ -14,9 +14,9 @@ element group
             end
           end
           element button
-            rect 333,284 62x32 fill=#7d3bed14 border=1.5 border-color=#00000000 radius=10
+            rect 334,284 62x32 fill=#7d3bed14 border=1.5 border-color=#00000000 radius=10
             element group
-              matrix 1,0,0,1,345,284
+              matrix 1,0,0,1,346,284
                 text 0,8 38.33x16.8 "Share" size=14 family=sans-serif weight=400 color=#6f3ad9ff wrap=none lang=en
               end
             end

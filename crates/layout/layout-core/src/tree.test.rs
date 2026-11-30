@@ -46,7 +46,7 @@ fn column_style() -> Style {
     }
 }
 
-/// The same rows in both trees, so each pass can be checked value for value against taffy's own rounding.
+/// The same rows in both trees, so each pass can be checked value for value against taffy's own layout before rounding.
 fn build(ours: &mut LayoutTree, theirs: &mut TaffyTree<()>) -> (Rows, Rows) {
     let mut built = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for index in 0..12 {
@@ -104,17 +104,45 @@ fn assert_same(ours: &LayoutTree, theirs: &TaffyTree<()>, (o, t): &(Rows, Rows))
         .chain(o.rows.iter().copied().zip(t.rows.iter().copied()))
         .chain(o.leaves.iter().copied().zip(t.leaves.iter().copied()));
     for (mine, reference) in pairs {
-        assert_eq!(ours.layout(mine), theirs.layout(reference).unwrap());
         assert_eq!(
             ours.unrounded_layout(mine),
             theirs.unrounded_layout(reference)
         );
     }
+    assert_on_whole_pixels(ours, o);
 }
 
-/// Rounding only what moved has to come out exactly where rounding everything does, pass after pass: the drawn boxes are the contract, and how much of the tree was looked at to get them is not.
+/// Every edge of every box is drawn on the pixel of the root its unrounded edge rounds to, so a box that ends inside its parent before rounding never ends past it after.
+fn assert_on_whole_pixels(ours: &LayoutTree, o: &Rows) {
+    let edges = |unrounded: (f32, f32), drawn: (f32, f32), node: NodeId| {
+        let (before, after) = (ours.unrounded_layout(node), ours.layout(node));
+        let unrounded = (
+            unrounded.0 + before.location.x,
+            unrounded.1 + before.location.y,
+        );
+        let drawn = (drawn.0 + after.location.x, drawn.1 + after.location.y);
+        assert_eq!(drawn, (unrounded.0.round(), unrounded.1.round()));
+        assert_eq!(
+            (drawn.0 + after.size.width, drawn.1 + after.size.height),
+            (
+                (unrounded.0 + before.size.width).round(),
+                (unrounded.1 + before.size.height).round()
+            )
+        );
+        (unrounded, drawn)
+    };
+    let (root_unrounded, root_drawn) = edges((0.0, 0.0), (0.0, 0.0), o.root);
+    for (index, row) in o.rows.iter().enumerate() {
+        let (row_unrounded, row_drawn) = edges(root_unrounded, root_drawn, *row);
+        for leaf in &o.leaves[index * 2..index * 2 + 2] {
+            edges(row_unrounded, row_drawn, *leaf);
+        }
+    }
+}
+
+/// Rounding only what moved puts every edge on the pixel of the root its unrounded edge rounds to, pass after pass, as rounding everything would: the drawn boxes are the contract, and how much of the tree was looked at to get them is not.
 #[test]
-fn rounding_what_moved_matches_rounding_everything() {
+fn rounding_what_moved_puts_every_edge_where_it_falls_in_the_root() {
     let mut ours = LayoutTree::new();
     let mut theirs = TaffyTree::new();
     let built = build(&mut ours, &mut theirs);
