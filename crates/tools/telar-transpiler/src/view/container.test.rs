@@ -475,6 +475,30 @@ fn a_shortcut_on_a_box_no_one_operates_is_a_build_error() {
 }
 
 #[test]
+fn a_control_names_the_box_it_decides_once_it_is_a_control_and_follows_what_it_reads() {
+    let code = transpiled(
+        "row role:tab controls:(if $shown { panel.get() } else { None })\n    text \"Fill\"\n",
+    );
+    let control = position(&code, ".control(::telar::Role::Tab)");
+    let controls = position(&code, ".controls(");
+    assert!(
+        control < controls,
+        "what a box decides is kept only by a box already registered as a control: {code}"
+    );
+    assert!(code.contains("move || if shown.get() {"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn a_box_no_one_operates_controls_nothing() {
+    let code = transpiled("col role:tabpanel controls:(panel.get())\n    text \"x\"\n");
+    assert!(
+        code.contains("`controls:` names the box whose content a control decides"),
+        "{code}"
+    );
+}
+
+#[test]
 fn a_shortcut_or_a_cursor_written_bare_is_a_build_error() {
     let code = transpiled("box role:button keyboard_shortcut keyboard_cursor\n    text \"x\"\n");
     assert!(

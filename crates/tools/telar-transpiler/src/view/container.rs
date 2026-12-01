@@ -151,6 +151,12 @@ fn role_contradictions(
                 .to_string(),
         );
     }
+    if has("controls") && !computed && !role.as_ref().is_some_and(|role| role.is_control()) {
+        errors.push(
+            "`controls:` names the box whose content a control decides: it needs a role a person operates, such as `role:tab`"
+                .to_string(),
+        );
+    }
     if has("reached_by") && !has("role") {
         errors.push(
             "`reached_by:` announces the box as an item its owner's cursor reaches: it needs the `role:` it is announced with"
@@ -423,6 +429,12 @@ impl ViewGen<'_> {
             "the chord to read: an expression yielding an `Option<Chord>`",
             &mut errors,
         );
+        let controls = self.reading_call(
+            el,
+            "controls",
+            "the box to read: an expression yielding an `Option<FocusId>`",
+            &mut errors,
+        );
         let keyboard_cursor = self.reading_call(
             el,
             "keyboard_cursor",
@@ -581,7 +593,7 @@ impl ViewGen<'_> {
                     "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
                 );
                 let states = format!(
-                    "{toggled}{roving}{busy}{keyboard_shortcut}{valued}{help}{to}{current}{styled_by}{declaring}"
+                    "{toggled}{roving}{busy}{keyboard_shortcut}{controls}{valued}{help}{to}{current}{styled_by}{declaring}"
                 );
                 match reach {
                     None if let Some(computed_role) = split_role => {
