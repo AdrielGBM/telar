@@ -424,6 +424,7 @@ fn node() -> AccessNode {
         lang: Some(semantics_core::locale_tag!("es")),
         orientation: Some(Axis::Horizontal),
         expanded: Some(false),
+        checked: Some(Toggle::On),
         position: Some(SetPosition {
             level: NonZeroU32::new(2).unwrap(),
             position: NonZeroU32::MIN,
@@ -473,6 +474,7 @@ fn audit() -> AccessAudit {
                 lang: None,
                 orientation: None,
                 expanded: None,
+                checked: None,
                 position: None,
                 active_descendant: None,
                 controls: None,

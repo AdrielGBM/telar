@@ -21,7 +21,7 @@ use super::{ActionLog, Frame, PreviewCtx, PreviewEntry, Query};
 
 /// A mounted preview a play drives: what [`PreviewEntry::play`] is handed, and what a host or a test mounts to run it.
 ///
-/// The preview is mounted the way a workshop canvas mounts it — on a surface of its own, inside an error boundary, on its page — so its focus, overlays and environment are its own and a play sees what a person would. Each action finds its target in the accessibility snapshot, as a reader would, dispatches what a person's input would, and [settles](Self::settle) before it returns. Each action and assertion is logged as a [`PlayStep`] with the [`Frame`] it left behind.
+/// The preview is mounted the way a workshop canvas mounts it — on a surface of its own, inside an error boundary, on its page — so its focus, overlays and environment are its own and a play sees what a person would. Each action finds its target in the accessibility snapshot, as a reader would, dispatches what a person's input would, and [settles](Self::settle) before it returns. Background work started on the canvas is held until the play [finishes it](Self::finish_tasks), so a play sees the state the work leaves while it runs, then the state it leaves once done, at the same steps on every target. Each action and assertion is logged as a [`PlayStep`] with the [`Frame`] it left behind.
 ///
 /// ```ignore
 /// preview!(button: ButtonProps, "Counting presses", |p| counting_button(p))
@@ -102,6 +102,9 @@ pub type PlayFn = fn(&mut Play) -> PlayResult;
 /// The most passes [`Play::settle`] takes for the animations a step started to reach their ends: one finishing can start the next.
 const SETTLE_ROUNDS: usize = 32;
 
+/// The most rounds [`Play::finish_tasks`] runs a canvas's background work for, each round running what the round before handed back: work that keeps starting more never finishes.
+pub const TASK_ROUNDS: usize = 32;
+
 /// How far a value read may stray from the one a play expects: values a widget keeps in `f32` reach a reader widened to `f64`.
 const VALUE_TOLERANCE: f64 = 1e-4;
 
@@ -168,6 +171,7 @@ impl Play {
         canvas: Rc<NestedCanvas>,
         failures: CaughtFailures,
     ) -> Self {
+        reactive_core::hold_tasks(canvas.surface().handle());
         Self {
             entry: *entry,
             ctx,
@@ -477,6 +481,26 @@ impl Play {
         self.step(format!("press {}", key_name(&key)), Ok(()))
     }
 
+    /// Presses and releases `key` wherever the keyboard is, with the modifiers `held` names held through it, as a [`Chord`](crate::Chord) writes them and in the convention in force: `"Shift"` with an arrow extends a selection, `"Mod"` with a letter is Ctrl or Command with it.
+    pub fn press_with(&mut self, key: Key, held: &str) -> PlayResult {
+        let outcome = self.modifiers(held).map(|modifiers| {
+            self.holding(modifiers, || self.key(key.clone(), modifiers));
+            self.settle_now();
+        });
+        self.step(format!("press {held}+{}", key_name(&key)), outcome)
+    }
+
+    /// [`click`](Self::click) with the modifiers `held` names held through the press, as [`press_with`](Self::press_with) reads them: `"Mod"` adds a row to a selection, `"Shift"` chooses the run of rows up to it.
+    pub fn click_with(&mut self, query: Query, held: &str) -> PlayResult {
+        let outcome = self.modifiers(held).and_then(|modifiers| {
+            let node = self.enabled_target(&query)?;
+            self.holding(modifiers, || self.press_at(node.rect));
+            self.settle_now();
+            Ok(())
+        });
+        self.step(format!("click {query} holding {held}"), outcome)
+    }
+
     /// Moves focus forward a stop, as Tab does.
     ///
     /// Fails where it steps past the canvas's last focusable: what Tab reaches then is the host's, the workshop's chrome or nothing at all, so a play that went on from there would pass in one host and fail in another.
@@ -499,7 +523,7 @@ impl Play {
         self.step(String::from("shift+tab"), outcome)
     }
 
-    /// Runs what the last input left pending — posted tasks, animations, layout — to its end. Every action settles before it returns; this is for what a play changes by other means, such as an arg.
+    /// Runs what the last input left pending — animations, layout — to its end. Every action settles before it returns; this is for what a play changes by other means, such as an arg. Background work is [`finish_tasks`](Self::finish_tasks)'s.
     pub fn settle(&mut self) -> PlayResult {
         self.settle_now();
         self.step(String::from("settle"), Ok(()))
@@ -511,6 +535,27 @@ impl Play {
         reactive_core::fire_timers();
         self.settle_now();
         self.step(format!("advance {by:?}"), Ok(()))
+    }
+
+    /// Runs the background work this canvas started, [`spawn_task`](crate::spawn_task) and [`spawn_stream`](crate::spawn_stream), to its end, here and in the order it was started, then what it hands back, and settles what that changes: the rows a request fills, the children a tree loads as a branch opens. Work what comes back starts in turn is run as well. A canvas a play drives holds its work until this, on every target, so the step is the same on the desktop and on the web. It fails where the work keeps starting more for [`TASK_ROUNDS`] rounds; a stream's work runs to its end here, so a stream that never ends never lets the step return.
+    pub fn finish_tasks(&mut self) -> PlayResult {
+        let surface = self.canvas().surface().handle();
+        let mut rounds = 0;
+        let outcome = loop {
+            let ran = reactive_core::run_held_tasks(surface);
+            reactive_core::drain_tasks();
+            self.settle_now();
+            if !ran {
+                break Ok(());
+            }
+            rounds += 1;
+            if rounds == TASK_ROUNDS {
+                break Err(PlayError::new(format!(
+                    "the canvas's background work kept starting more after {TASK_ROUNDS} rounds"
+                )));
+            }
+        };
+        self.step(String::from("finish tasks"), outcome)
     }
 
     /// That `query` matches something.
@@ -636,6 +681,24 @@ impl Play {
         self.step(format!("expect {query} {}", word(expanded)), outcome)
     }
 
+    /// That the node `query` matches is checked, not checked or partially checked, however its role carries the check: a checkbox's own state, or the check a tree row carries beside being selected. A `bool` says checked or not checked.
+    pub fn expect_checked(&mut self, query: Query, expected: impl Into<Toggle>) -> PlayResult {
+        let expected = expected.into();
+        let outcome = self.find(&query).and_then(|node| match node.is_checked() {
+            Some(state) if state == expected => Ok(()),
+            Some(state) => Err(PlayError::new(format!(
+                "expected {query} to be {}, but it is {}",
+                check_word(expected),
+                check_word(state)
+            ))),
+            None => Err(PlayError::new(format!(
+                "expected {query} to be {}, but it carries no check",
+                check_word(expected)
+            ))),
+        });
+        self.step(format!("expect {query} {}", check_word(expected)), outcome)
+    }
+
     /// That a reader is told `description` after the name, role and state of the node `query` matches: the hint and the error a field describes its control with, or a group's. `None` is a node described by nothing.
     pub fn expect_described<'a>(
         &mut self,
@@ -676,6 +739,11 @@ impl Play {
     /// That the node `query` matches is announced unavailable, and takes no press, or is available.
     pub fn expect_disabled(&mut self, query: Query, disabled: bool) -> PlayResult {
         self.expect_flag(query, "disabled", disabled, |node| !node.enabled)
+    }
+
+    /// That the node `query` matches is announced busy, at work on what it was last asked, or not.
+    pub fn expect_busy(&mut self, query: Query, busy: bool) -> PlayResult {
+        self.expect_flag(query, "busy", busy, |node| node.busy)
     }
 
     fn expect_flag(
@@ -843,6 +911,21 @@ impl Play {
         self.dispatch(&testing::release(x, y));
     }
 
+    /// The modifiers `held` names, under the convention in force.
+    fn modifiers(&self, held: &str) -> Result<ModifiersState, PlayError> {
+        ModifiersState::parse(held, crate::keyboard_convention())
+            .map_err(|error| PlayError::new(format!("`{held}` names no modifiers: {error}")))
+    }
+
+    /// Runs `act` with `modifiers` held, as everything asking the keyboard reads them, and lets them go after.
+    fn holding(&self, modifiers: ModifiersState, act: impl FnOnce()) {
+        crate::observe_keyboard(&Event::ModifiersChanged { modifiers });
+        act();
+        crate::observe_keyboard(&Event::ModifiersChanged {
+            modifiers: ModifiersState::default(),
+        });
+    }
+
     fn key(&self, key: Key, modifiers: ModifiersState) {
         self.dispatch(&testing::key_with(key.clone(), modifiers));
         self.dispatch(&Event::KeyReleased { key, modifiers });
@@ -864,14 +947,13 @@ impl Play {
         left
     }
 
-    /// Runs posted tasks and every animation to its end, laying out what they change, the way a runner settles a page before its first frame.
+    /// Runs every animation to its end, laying out what it changes, the way a runner settles a page before its first frame.
     fn settle_now(&self) {
         let canvas = self.canvas();
         let scale = motion::scale();
         motion::set_scale(0.0);
         let now = web_time::Instant::now();
         for _ in 0..SETTLE_ROUNDS {
-            reactive_core::drain_tasks();
             canvas.with_entered(|| {
                 motion::tick(now);
             });
@@ -886,7 +968,9 @@ impl Play {
 
 impl Drop for Play {
     fn drop(&mut self) {
-        self.canvas.take();
+        if let Some(canvas) = self.canvas.take() {
+            reactive_core::release_tasks(canvas.surface().handle());
+        }
         if let Some(owner) = self.owner {
             dispose_owner(owner);
         }
@@ -910,8 +994,14 @@ fn canvas(
 ) -> Result<Rc<NestedCanvas>, PlayError> {
     let built = ctx.clone();
     let record = failures.clone();
+    let held = std::cell::Cell::new(false);
     let canvas = ctx
         .canvas(viewport, move || {
+            // Held from the first build, so work a preview starts as it is built waits for the play too; a build after the play let go must not hold again.
+            if let Some(surface) = reactive_core::current_surface().filter(|_| !held.replace(true))
+            {
+                reactive_core::hold_tasks(surface);
+            }
             mount_preview(
                 entry,
                 built,
@@ -975,6 +1065,14 @@ fn toggle_word(state: Toggle) -> &'static str {
         Toggle::Off => "off",
         Toggle::On => "on",
         Toggle::Mixed => "mixed",
+    }
+}
+
+fn check_word(state: Toggle) -> &'static str {
+    match state {
+        Toggle::On => "checked",
+        Toggle::Off => "not checked",
+        Toggle::Mixed => "partially checked",
     }
 }
 

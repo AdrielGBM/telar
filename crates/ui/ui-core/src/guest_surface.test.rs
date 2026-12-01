@@ -32,6 +32,7 @@ impl ReportsSurface for Field {
             busy: false,
             orientation: None,
             expanded: None,
+            checked: None,
             position: None,
             lang: None,
             active_descendant: None,

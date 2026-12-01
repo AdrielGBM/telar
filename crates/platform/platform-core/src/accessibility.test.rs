@@ -38,6 +38,7 @@ fn node(role: Role, name: &str) -> AccessNode {
         lang: None,
         orientation: None,
         expanded: None,
+        checked: None,
         position: None,
         active_descendant: None,
         controls: None,
@@ -129,6 +130,43 @@ fn a_tree_row_is_read_as_selected_and_open_or_shut() {
     assert_eq!(
         transcript(&nodes),
         "Inputs, treeitem, expanded\nButton, treeitem, selected, collapsed\nPrimary, treeitem"
+    );
+}
+
+/// A tree row with a check says whether it is ticked apart from whether it is the chosen one, so a selected row that is partly ticked is said as both.
+#[test]
+fn a_tree_row_is_read_as_checked_beside_selected() {
+    let row = |name: &str, selected: bool, checked: Toggle| AccessNode {
+        toggled: Some(Toggle::from(selected)),
+        checked: Some(checked),
+        ..node(Role::TreeItem, name)
+    };
+    let nodes = [
+        row("src", true, Toggle::Mixed),
+        row("main.rs", false, Toggle::On),
+        row("lib.rs", false, Toggle::Off),
+    ];
+    assert_eq!(
+        transcript(&nodes),
+        "src, treeitem, selected, partially checked\nmain.rs, treeitem, checked\nlib.rs, treeitem, not checked"
+    );
+}
+
+/// A check is said only where a role takes one apart from its own state: a checkbox says its own, once.
+#[test]
+fn a_check_is_not_said_on_a_role_that_takes_none_apart() {
+    let checkbox = AccessNode {
+        toggled: Some(Toggle::On),
+        checked: Some(Toggle::Off),
+        ..node(Role::CheckBox, "Remember me")
+    };
+    let tab = AccessNode {
+        checked: Some(Toggle::On),
+        ..node(Role::Tab, "General")
+    };
+    assert_eq!(
+        transcript(&[checkbox, tab]),
+        "Remember me, checkbox, checked\nGeneral, tab"
     );
 }
 
@@ -425,4 +463,37 @@ fn a_node_is_expanded_however_its_role_carries_it() {
     assert_eq!(disclosure.is_expanded(), Some(true));
     assert_eq!(row.is_expanded(), Some(false));
     assert_eq!(switch.is_expanded(), None, "a switch is on, not expanded");
+}
+
+#[test]
+fn a_node_is_checked_however_its_role_carries_it() {
+    let checkbox = AccessNode {
+        toggled: Some(Toggle::Mixed),
+        ..node(Role::CheckBox, "Select all")
+    };
+    let row = AccessNode {
+        toggled: Some(Toggle::On),
+        checked: Some(Toggle::Off),
+        ..node(Role::TreeItem, "Frame 1")
+    };
+    let pressed = AccessNode {
+        toggled: Some(Toggle::On),
+        ..node(Role::Button, "Bold")
+    };
+    let tab = AccessNode {
+        checked: Some(Toggle::On),
+        ..node(Role::Tab, "General")
+    };
+    assert_eq!(checkbox.is_checked(), Some(Toggle::Mixed));
+    assert_eq!(
+        row.is_checked(),
+        Some(Toggle::Off),
+        "a selected row is checked apart from being selected"
+    );
+    assert_eq!(
+        pressed.is_checked(),
+        None,
+        "a toggle button is pressed, not checked"
+    );
+    assert_eq!(tab.is_checked(), None, "a tab takes no check");
 }

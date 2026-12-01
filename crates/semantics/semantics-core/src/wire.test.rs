@@ -205,6 +205,7 @@ fn every_field_set() -> Semantics {
         }),
         orientation: Some(Axis::Vertical),
         expanded: Some(true),
+        checked: Some(Toggle::Off),
         position: Some(SetPosition {
             level: NonZeroU32::MIN,
             position: NonZeroU32::new(2).unwrap(),

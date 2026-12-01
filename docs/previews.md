@@ -271,9 +271,9 @@ scope in a `[play]` zone, and an `Ok(())` is added at its end.
 
 | Does | Steps |
 | --- | --- |
-| Acts | `click`, `click_outside`, `hover`, `drag`, `type_text`, `press`, `tab`, `tab_back` |
-| Waits | `settle`, `advance` |
-| Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_cursor`, `expect_toggled`, `expect_expanded`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
+| Acts | `click`, `click_with`, `click_outside`, `hover`, `drag`, `type_text`, `press`, `press_with`, `tab`, `tab_back` |
+| Waits | `settle`, `advance`, `finish_tasks` |
+| Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_cursor`, `expect_toggled`, `expect_expanded`, `expect_checked`, `expect_described`, `expect_busy`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
 
 A step finds its target in the accessibility tree, as a screen reader would: `by_role(Role::Button).named("Save")`,
 `by_text("Sign in")`, with `.containing(…)` and `.nth(i)` to narrow a match. A control without a name or a role
@@ -281,6 +281,14 @@ cannot be found, which is the point. Each step dispatches the events a person's 
 before it returns. While a modal layer is open the page behind it is not in the tree, as it is not for a reader, so
 a tap that puts a dialog or a drawer away is `click_outside(by_role(Role::Dialog))`: a press in the widest room
 beside the target. An alert dialog (`Role::AlertDialog`) stays up through one.
+
+`press_with` and `click_with` hold modifiers through the key or the press, named as a chord writes them and read in
+the keyboard convention in force: `press_with(Key::Named(NamedKey::ArrowDown), "Shift")` extends a selection, and
+`click_with(row, "Mod")` is a Ctrl-click, a Command-click on a Mac. Background work the canvas starts, `spawn_task`
+and `spawn_stream`, as it is built or on a step, is held on the canvas rather than handed to a worker, so a play sees
+what the work leaves while it runs, a spinner, a row announced busy, and `finish_tasks` then runs it to its end, in
+the order it was started, and what it hands back, the same on every target. Work what comes back starts is run too,
+up to `TASK_ROUNDS` rounds. Once the play lets the canvas go, its work goes to the workers again.
 
 A link never leaves a preview's canvas, in the workshop or headless: following one, on a press, Enter or with
 Ctrl, Cmd or Shift held, opens nothing, adds nothing to the host's history and switches no locale, and is logged

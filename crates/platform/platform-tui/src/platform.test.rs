@@ -37,6 +37,7 @@ fn label(name: &str) -> AccessNode {
         lang: None,
         orientation: None,
         expanded: None,
+        checked: None,
         position: None,
         active_descendant: None,
         controls: None,

@@ -275,3 +275,45 @@ fn a_stream_whose_surface_goes_away_inside_its_item_is_stopped() {
 fn handle(id: u64) -> SurfaceHandle {
     SurfaceHandle::from_raw(NonZeroU64::new(id).expect("a surface id counts from one"))
 }
+
+/// A held surface's work waits on this thread until it is run, then comes back, in the order it was started, at the next drain; another surface's work is not held.
+#[test]
+fn a_held_surface_s_work_runs_where_it_is_run_and_in_order() {
+    let _serial = serial();
+    let order = Rc::new(RefCell::new(Vec::new()));
+    hold_tasks(handle(15));
+    let previous = set_current_surface(Some(handle(15)));
+    for n in [1, 2] {
+        let sink = Rc::clone(&order);
+        spawn_task(move || n * 10, move |v| sink.borrow_mut().push(v));
+    }
+    set_current_surface(previous);
+    let elsewhere = Rc::new(std::cell::Cell::new(0));
+    let sink = Rc::clone(&elsewhere);
+    crate::enter_surface(Some(handle(16)), || {
+        spawn_task(|| 7, move |v| sink.set(v));
+    });
+
+    drain_until(|| elsewhere.get() == 7);
+    assert!(order.borrow().is_empty(), "the held work has not run");
+    assert!(run_held_tasks(handle(15)));
+    crate::enter_surface(Some(handle(15)), drain_tasks);
+    assert_eq!(*order.borrow(), [10, 20]);
+    assert!(!run_held_tasks(handle(15)), "nothing is left");
+    release_tasks(handle(15));
+}
+
+/// Releasing a held surface sends the work it still keeps to the workers.
+#[test]
+fn releasing_a_held_surface_hands_its_work_to_the_workers() {
+    let _serial = serial();
+    hold_tasks(handle(17));
+    let got = Rc::new(std::cell::Cell::new(0));
+    let sink = Rc::clone(&got);
+    crate::enter_surface(Some(handle(17)), || {
+        spawn_task(|| 5, move |v| sink.set(v));
+    });
+    release_tasks(handle(17));
+    crate::enter_surface(Some(handle(17)), || drain_until(|| got.get() == 5));
+    assert!(!run_held_tasks(handle(17)));
+}

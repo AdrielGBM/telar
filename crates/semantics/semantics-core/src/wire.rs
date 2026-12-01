@@ -385,6 +385,7 @@ wire_struct!(Semantics {
     value,
     orientation,
     expanded,
+    checked,
     position,
     active_descendant,
     controls,

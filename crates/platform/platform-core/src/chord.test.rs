@@ -314,3 +314,27 @@ fn text_that_names_no_sequence_says_which_step_and_why() {
 fn a_literal_that_names_no_sequence_is_refused_where_it_is_written() {
     let _ = KeySequence::from("Mod+K Kay");
 }
+
+#[test]
+fn modifiers_are_read_without_a_key_their_primary_one_resolved() {
+    let shift = ModifiersState {
+        is_shift: true,
+        ..ModifiersState::default()
+    };
+    assert_eq!(
+        ModifiersState::parse("Shift", KeyboardConvention::Pc),
+        Ok(shift)
+    );
+    let pc = ModifiersState::parse("Mod+Shift", KeyboardConvention::Pc).unwrap();
+    assert!(pc.is_ctrl && pc.is_shift && !pc.is_meta);
+    let mac = ModifiersState::parse("Mod", KeyboardConvention::Mac).unwrap();
+    assert!(mac.is_meta && !mac.is_ctrl);
+    assert_eq!(
+        ModifiersState::parse("Hyper", KeyboardConvention::Pc),
+        Err(ChordError::UnknownModifier("Hyper".to_string()))
+    );
+    assert_eq!(
+        ModifiersState::parse(" ", KeyboardConvention::Pc),
+        Err(ChordError::Empty)
+    );
+}

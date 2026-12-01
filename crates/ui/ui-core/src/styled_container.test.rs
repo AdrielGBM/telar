@@ -2473,6 +2473,36 @@ fn a_presented_box_is_announced_but_a_tap_leaves_focus_alone() {
     assert_eq!(focus::current(), None, "nor is the box a Tab stop");
 }
 
+/// A tree row with a check says it apart from its selection, to the element and to the reader alike, re-read as the check changes; a row without one says no check.
+#[test]
+fn a_tree_row_says_its_check_beside_its_selection() {
+    focus::clear();
+    let ticked = reactive_core::signal(Toggle::Mixed);
+    let mut row = laid_out_box()
+        .presented(focus::Role::TreeItem, || {})
+        .toggled(|| true)
+        .checked(move || ticked.get());
+    settle(&mut row);
+
+    let said = semantics_of(&row);
+    assert_eq!(said.toggled, Some(Toggle::On));
+    assert_eq!(said.checked, Some(Toggle::Mixed));
+    ticked.set(Toggle::Off);
+    assert_eq!(semantics_of(&row).checked, Some(Toggle::Off));
+    let exposed = focus::exposed();
+    assert_eq!(exposed.len(), 1);
+    assert_eq!(exposed[0].toggled, Some(Toggle::On));
+    assert_eq!(exposed[0].checked, Some(Toggle::Off));
+    assert_eq!(focus::checked_state(exposed[0].id), Some(Toggle::Off));
+
+    focus::clear();
+    let mut plain = laid_out_box()
+        .presented(focus::Role::TreeItem, || {})
+        .toggled(|| false);
+    settle(&mut plain);
+    assert_eq!(semantics_of(&plain).checked, None);
+}
+
 /// A box that is no control says where it sits too, as the header row of a table whose rows are not all built does, and it stays no control for saying so.
 #[test]
 fn a_box_that_is_no_control_says_where_it_sits() {

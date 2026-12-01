@@ -1150,6 +1150,49 @@ fn a_mixed_state_is_written_as_mixed_where_its_role_can_say_it() {
     );
 }
 
+/// A tree row that is selected and partly ticked writes both: its selection in `aria-selected` and its check, mixed, in `aria-checked`; a row without a check writes no `aria-checked`.
+#[test]
+fn a_selected_tree_row_writes_its_check_beside_its_selection() {
+    let row = described_alone(Semantics {
+        checked: Some(Toggle::Mixed),
+        ..Semantics::of(Role::TreeItem).in_state(false, Some(Toggle::On), false)
+    });
+    assert_eq!(attribute(&row, "aria-selected").as_deref(), Some("true"));
+    assert_eq!(attribute(&row, "aria-checked").as_deref(), Some("mixed"));
+
+    let unticked = described_alone(Semantics {
+        checked: Some(Toggle::Off),
+        ..Semantics::of(Role::Option).in_state(false, Some(Toggle::Off), false)
+    });
+    assert_eq!(
+        attribute(&unticked, "aria-selected").as_deref(),
+        Some("false")
+    );
+    assert_eq!(
+        attribute(&unticked, "aria-checked").as_deref(),
+        Some("false")
+    );
+
+    let plain =
+        described_alone(Semantics::of(Role::TreeItem).in_state(false, Some(Toggle::Off), false));
+    assert_eq!(attribute(&plain, "aria-checked"), None);
+}
+
+/// A role whose own state is the check writes only that one, and a role that takes no check apart writes none.
+#[test]
+fn a_check_apart_is_written_only_on_a_role_that_takes_one() {
+    let switch = described_alone(Semantics {
+        checked: Some(Toggle::Off),
+        ..Semantics::of(Role::Switch).in_state(false, Some(Toggle::On), false)
+    });
+    assert_eq!(attribute(&switch, "aria-checked").as_deref(), Some("true"));
+    let tab = described_alone(Semantics {
+        checked: Some(Toggle::On),
+        ..Semantics::of(Role::Tab).in_state(false, Some(Toggle::On), false)
+    });
+    assert_eq!(attribute(&tab, "aria-checked"), None);
+}
+
 /// A range writes the words it is read as beside its number, and a field's text value writes no `aria-valuetext`: the text the element holds is what a document reads as its value.
 #[test]
 fn a_value_writes_its_words_only_on_a_range() {

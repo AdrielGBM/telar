@@ -1684,10 +1684,11 @@ pub fn set_orientation(id: FocusId, orientation: Axis) {
     });
 }
 
-/// What a row of a hierarchy, or a control that opens one, says beyond its on/off state: whether it is open, what it opens, and where it sits.
+/// What a row of a hierarchy, or a control that opens one, says beyond its on/off state: whether it is open, whether it is ticked, what it opens, and where it sits.
 #[derive(Clone, Default)]
 struct Outline {
     expanded: Option<Rc<dyn Fn() -> bool>>,
+    checked: Option<Rc<dyn Fn() -> Toggle>>,
     has_popup: Option<HasPopup>,
     shortcut: Option<Rc<dyn Fn() -> Option<Chord>>>,
     position: Option<SetPosition>,
@@ -1701,6 +1702,16 @@ pub fn set_expanded(id: FocusId, state: impl Fn() -> bool + 'static) {
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {
             entry.outline.expanded = Some(state);
+        }
+    });
+}
+
+/// Declares that `id` carries a check apart from its own on/off state, and how to read whether it is ticked, unticked or partly ticked now: a tree row that is selected and, at once, checked. Said only on a role that [`checks_apart`](Role::checks_apart); a checkbox's own check is [`set_toggled`]'s to say.
+pub fn set_checked<S: Into<Toggle>>(id: FocusId, state: impl Fn() -> S + 'static) {
+    let state: Rc<dyn Fn() -> Toggle> = Rc::new(move || state().into());
+    with_focus(|s| {
+        if let Some(entry) = s.entry_mut(id) {
+            entry.outline.checked = Some(state);
         }
     });
 }
@@ -1818,6 +1829,8 @@ pub struct Exposed {
     pub orientation: Option<Axis>,
     /// Whether a tree row with rows under it shows them; `None` for a leaf and for every other control.
     pub expanded: Option<bool>,
+    /// Whether a row that is chosen or not is also ticked, unticked or partly ticked; `None` for a control without such a check. See [`set_checked`].
+    pub checked: Option<Toggle>,
     /// What it opens; `None` for a control that opens nothing.
     pub has_popup: Option<HasPopup>,
     /// The chord that runs the same command, in `aria-keyshortcuts` syntax; `None` where it declared none or what it declared names no chord.
@@ -1896,6 +1909,7 @@ pub fn exposed() -> Vec<Exposed> {
                     busy: help.busy,
                     orientation,
                     expanded: outline.expanded.as_ref().map(|read| read()),
+                    checked: outline.checked.as_ref().map(|read| read()),
                     has_popup: outline.has_popup,
                     keyboard_shortcut: outline
                         .shortcut
@@ -2136,6 +2150,7 @@ pub(crate) fn describe(
     semantics.busy = help.busy;
     semantics.orientation = orientation_state(id);
     semantics.expanded = expanded_state(id);
+    semantics.checked = checked_state(id);
     semantics.has_popup = has_popup_state(id);
     semantics.keyboard_shortcut = keyboard_shortcut_state(id).map(Into::into);
     semantics.position = position_state(id);
@@ -2407,6 +2422,12 @@ pub fn orientation_state(id: FocusId) -> Option<Axis> {
 /// Whether `id` shows the rows under it, read now; `None` for a leaf and for anything that does not expand. Read inside `view()` for the same reason as [`toggled_state`].
 pub fn expanded_state(id: FocusId) -> Option<bool> {
     let read = with_focus(|s| s.entry(id).and_then(|e| e.outline.expanded.clone()))?;
+    Some(read())
+}
+
+/// Whether `id` is ticked, unticked or partly ticked apart from its own on/off state, read now; `None` for a control that carries no such check. Read inside `view()` for the same reason as [`toggled_state`].
+pub fn checked_state(id: FocusId) -> Option<Toggle> {
+    let read = with_focus(|s| s.entry(id).and_then(|e| e.outline.checked.clone()))?;
     Some(read())
 }
 

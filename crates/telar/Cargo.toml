@@ -453,6 +453,10 @@ name = "location_locale_web"
 path = "src/location_locale_web.test.rs"
 
 [[test]]
+name = "play_tasks_web"
+path = "src/play_tasks_web.test.rs"
+
+[[test]]
 name = "local_tree_repaints"
 path = "src/local_tree_repaints.test.rs"
 

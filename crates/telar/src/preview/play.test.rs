@@ -333,6 +333,55 @@ fn a_play_reads_the_value_and_the_expanded_state_a_reader_hears() {
     assert!(error.message.contains("neither expands"), "{error}");
 }
 
+fn ticked_rows(_: &PreviewCtx) -> Built {
+    let ticked = signal(Toggle::Mixed);
+    let row = StyledContainer::new(
+        LayoutStyle::new().padding_all(8.0),
+        |_| RectStyle::default(),
+        vec![label(|| String::from("src"))],
+    )?
+    .control(Role::TreeItem)
+    .toggled(|| true)
+    .checked(move || ticked.get())
+    .on_press(move || ticked.set(Toggle::On));
+    let all = StyledContainer::new(
+        LayoutStyle::new().padding_all(8.0),
+        |_| RectStyle::default(),
+        vec![label(|| String::from("Select all"))],
+    )?
+    .control(Role::CheckBox)
+    .toggled(|| false);
+    let plain = StyledContainer::new(
+        LayoutStyle::new().padding_all(8.0),
+        |_| RectStyle::default(),
+        vec![label(|| String::from("README.md"))],
+    )?
+    .control(Role::TreeItem)
+    .toggled(|| false);
+    Ok(box_item(Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![box_item(row), box_item(all), box_item(plain)],
+    )?))
+}
+
+#[test]
+fn a_play_reads_the_check_a_row_carries_beside_its_selection() {
+    let mut play = Play::mount(&entry(ticked_rows)).unwrap();
+    let row = by_role(Role::TreeItem).named("src");
+    play.expect_toggled(row.clone(), true).unwrap();
+    play.expect_checked(row.clone(), Toggle::Mixed).unwrap();
+    let error = play.expect_checked(row.clone(), true).unwrap_err();
+    assert!(error.message.contains("partially checked"), "{error}");
+    play.click(row.clone()).unwrap();
+    play.expect_checked(row, true).unwrap();
+
+    play.expect_checked(by_role(Role::CheckBox), false).unwrap();
+    let error = play
+        .expect_checked(by_role(Role::TreeItem).named("README.md"), false)
+        .unwrap_err();
+    assert!(error.message.contains("carries no check"), "{error}");
+}
+
 fn licensed(_: &PreviewCtx) -> Built {
     let accepted = signal(false);
     let license = StyledContainer::new(
@@ -703,4 +752,136 @@ fn expecting_where_a_link_went_fails_when_the_last_one_went_elsewhere_or_none_wa
         .map(|step| step.action.as_str())
         .collect();
     assert_eq!(failed, ["expect followed /guide", "expect followed /guide"]);
+}
+
+fn modified(_: &PreviewCtx) -> Built {
+    let last = signal(String::from("Not pressed"));
+    Ok(button(
+        move || last.get(),
+        move || {
+            let held = crate::modifiers();
+            last.set(String::from(
+                match (held.is_shift, held.is_primary(crate::keyboard_convention())) {
+                    (true, _) => "Shift press",
+                    (false, true) => "Primary press",
+                    (false, false) => "Plain press",
+                },
+            ));
+        },
+    ))
+}
+
+#[test]
+fn a_press_or_a_click_holds_what_it_names_and_lets_it_go_after() {
+    let mut play = Play::mount(&entry(modified)).unwrap();
+    play.click_with(by_role(Role::Button), "Mod").unwrap();
+    play.expect_text("Primary press").unwrap();
+    play.click(by_role(Role::Button)).unwrap();
+    play.expect_text("Plain press").unwrap();
+    play.press_with(Key::Named(NamedKey::Enter), "Shift")
+        .unwrap();
+    play.expect_text("Shift press").unwrap();
+    let error = play
+        .press_with(Key::Named(NamedKey::Enter), "Hyper")
+        .unwrap_err();
+    assert!(
+        error.message.contains("`Hyper` names no modifiers"),
+        "{error}"
+    );
+    let held: Vec<&str> = play
+        .steps()
+        .iter()
+        .map(|step| step.action.as_str())
+        .filter(|action| action.starts_with("click") || action.starts_with("press"))
+        .collect();
+    assert_eq!(
+        held,
+        [
+            "click button holding Mod",
+            "click button",
+            "press Shift+Enter",
+            "press Hyper+Enter"
+        ]
+    );
+}
+
+/// A button that starts a fetch of a page count each press, saying the counts back in the order they arrive, and a fetch started as it is built.
+fn fetching(_: &PreviewCtx) -> Built {
+    let said = signal(String::from("Fetch"));
+    let arrived = move |count: i32| {
+        move |_: ()| {
+            said.update(|said| {
+                if said.starts_with("Fetch") {
+                    said.clear();
+                }
+                said.push_str(&format!("[{count}]"));
+            })
+        }
+    };
+    crate::spawn_task(|| (), arrived(0));
+    let presses = signal(0);
+    let row = button(
+        move || said.get(),
+        move || {
+            presses.update(|n| *n += 1);
+            said.set(String::from("Fetching"));
+            crate::spawn_task(|| (), arrived(presses.peek()));
+        },
+    );
+    Ok(box_item(
+        Container::new(LayoutStyle::new().flex_column(), vec![row])?.a11y_label(|| "Pages"),
+    ))
+}
+
+/// What a play's canvas starts in the background waits for the play, as it is built and after each step, and comes back in the order it was started once the play finishes it, with nothing waited out.
+#[test]
+fn background_work_comes_back_where_the_play_finishes_it_and_in_order() {
+    let mut play = Play::mount(&entry(fetching)).unwrap();
+    play.expect_text("Fetch").unwrap();
+    play.click(by_role(Role::Button)).unwrap();
+    play.click(by_role(Role::Button)).unwrap();
+    play.settle().unwrap();
+    play.expect_text("Fetching").unwrap();
+    play.finish_tasks().unwrap();
+    play.expect_text("[0][1][2]").unwrap();
+    play.finish_tasks().unwrap();
+    play.expect_text("[0][1][2]").unwrap();
+}
+
+/// A press that starts work whose result starts more, without end.
+fn restless(_: &PreviewCtx) -> Built {
+    fn again() {
+        crate::spawn_task(|| (), |()| again());
+    }
+    Ok(button(|| String::from("Poll"), again))
+}
+
+#[test]
+fn work_that_keeps_starting_more_fails_the_step_that_finishes_it() {
+    let mut play = Play::mount(&entry(restless)).unwrap();
+    play.click(by_role(Role::Button)).unwrap();
+    let error = play.finish_tasks().unwrap_err();
+    assert!(error.message.contains("kept starting more"), "{error}");
+}
+
+fn working(_: &PreviewCtx) -> Built {
+    let busy = StyledContainer::new(
+        LayoutStyle::new().padding_all(8.0),
+        |_| RectStyle::default(),
+        vec![label(|| String::from("Export"))],
+    )?
+    .control(Role::Button)
+    .busy(|| true);
+    Ok(box_item(busy))
+}
+
+#[test]
+fn a_play_reads_a_control_at_work_as_busy() {
+    let mut play = Play::mount(&entry(working)).unwrap();
+    play.expect_busy(by_role(Role::Button).named("Export"), true)
+        .unwrap();
+    let error = play
+        .expect_busy(by_role(Role::Button).named("Export"), false)
+        .unwrap_err();
+    assert!(error.message.contains("but it is busy"), "{error}");
 }

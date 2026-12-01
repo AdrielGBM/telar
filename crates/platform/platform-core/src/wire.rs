@@ -400,6 +400,7 @@ wire_struct!(AccessNode {
     lang,
     orientation,
     expanded,
+    checked,
     position,
     active_descendant,
     controls,

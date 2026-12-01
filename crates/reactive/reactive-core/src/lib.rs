@@ -36,8 +36,8 @@ pub use signal::{ReadSignal, RwSignal, signal};
 pub use source::{Binding, Source, derive, derive_pair};
 pub use surface_scoped::SurfaceScoped;
 pub use task::{
-    Emitter, Task, cancel_tasks_for, drain_tasks, reset_tasks, set_task_waker, spawn_stream,
-    spawn_task,
+    Emitter, Task, cancel_tasks_for, drain_tasks, hold_tasks, release_tasks, reset_tasks,
+    run_held_tasks, set_task_waker, spawn_stream, spawn_task,
 };
 pub use timer::{
     Timer, advance_surface_timers, advance_timer_clock, cancel_timers_for, fire_timers,

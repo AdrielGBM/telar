@@ -94,6 +94,8 @@ pub struct AccessNode {
     pub orientation: Option<Axis>,
     /// Whether a tree row with rows under it shows them. `None` for a leaf and for every role that does not expand this way.
     pub expanded: Option<bool>,
+    /// Whether a row that is chosen or not also carries a check, ticked, unticked or partly ticked: a tree row selected and checked at once. Said only on a role that [`checks_apart`](Role::checks_apart); `None` for a row without a check and for every other role.
+    pub checked: Option<Toggle>,
     /// The level, and the place among its siblings, of an item a reader cannot count for itself: a row of a virtualized tree.
     pub position: Option<SetPosition>,
     /// The [`id`](Self::id) of the node in this snapshot that the keyboard's cursor rests on while this one keeps focus: the row of a tree, the item of a toolbar. A reader announces it as though it held focus itself.
@@ -124,6 +126,14 @@ impl AccessNode {
         match self.role.toggle_kind() {
             Some(ToggleKind::Expanded) => self.toggled.map(|state| state == Toggle::On),
             _ => self.expanded,
+        }
+    }
+
+    /// Whether the node is checked, however its role carries it: the on/off state of a role whose state is a check, a checkbox, or the [`checked`](Self::checked) a tree row or an option carries apart from being chosen. `None` for a node that carries no check.
+    pub fn is_checked(&self) -> Option<Toggle> {
+        match self.role.toggle_kind() {
+            Some(ToggleKind::Checked) => self.toggled,
+            _ => self.checked.filter(|_| self.role.checks_apart()),
         }
     }
 }
@@ -242,6 +252,10 @@ pub fn transcript(nodes: &[AccessNode]) -> String {
             out.push_str(", ");
             out.push_str(state);
         }
+        if let Some(state) = node.checked.filter(|_| node.role.checks_apart()) {
+            out.push_str(", ");
+            out.push_str(check_words(state));
+        }
         if node.required {
             out.push_str(", required");
         }
@@ -328,9 +342,7 @@ fn value_words(value: &Value) -> String {
 /// The words a reader says for a role's on/off state, or `None` where it says nothing: an unselected tab is every tab but one, and announcing each of them is noise.
 fn toggle_words(role: &Role, state: Toggle) -> Option<&'static str> {
     Some(match (role.toggle_kind()?, state) {
-        (ToggleKind::Checked, Toggle::On) => "checked",
-        (ToggleKind::Checked, Toggle::Off) => "not checked",
-        (ToggleKind::Checked, Toggle::Mixed) => "partially checked",
+        (ToggleKind::Checked, state) => check_words(state),
         (ToggleKind::Pressed, Toggle::On) => "pressed",
         (ToggleKind::Pressed, Toggle::Off) => "not pressed",
         (ToggleKind::Pressed, Toggle::Mixed) => "partially pressed",
@@ -339,6 +351,15 @@ fn toggle_words(role: &Role, state: Toggle) -> Option<&'static str> {
         (ToggleKind::Expanded, Toggle::On) => "expanded",
         (ToggleKind::Expanded, Toggle::Off | Toggle::Mixed) => "collapsed",
     })
+}
+
+/// The words a reader says for a check, whether a checkbox's own state or one a tree row carries beside being chosen.
+fn check_words(state: Toggle) -> &'static str {
+    match state {
+        Toggle::On => "checked",
+        Toggle::Off => "not checked",
+        Toggle::Mixed => "partially checked",
+    }
 }
 
 #[cfg(test)]

@@ -150,6 +150,7 @@ fn semantics() -> Semantics {
         }),
         orientation: Some(Axis::Vertical),
         expanded: Some(true),
+        checked: Some(Toggle::On),
         position: Some(SetPosition {
             level: NonZeroU32::new(2).unwrap(),
             position: NonZeroU32::new(4).unwrap(),

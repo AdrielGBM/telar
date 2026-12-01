@@ -149,6 +149,9 @@ pub fn tree_update(
         if let Some(state) = node.toggled {
             set_toggle_state(&mut ak, &node.role, state);
         }
+        if let Some(state) = node.checked.filter(|_| node.role.checks_apart()) {
+            ak.set_toggled(toggled(state));
+        }
         // A slider that says only "slider" has not reported the one thing it is for.
         if let Some(value) = &node.value {
             set_value(&mut ak, value);
@@ -386,14 +389,19 @@ fn set_value(ak: &mut Node, value: &Value) {
 fn set_toggle_state(ak: &mut Node, role: &Role, state: Toggle) {
     let on = state == Toggle::On;
     match role.toggle_kind() {
-        Some(ToggleKind::Checked | ToggleKind::Pressed) => ak.set_toggled(match state {
-            Toggle::Off => Toggled::False,
-            Toggle::On => Toggled::True,
-            Toggle::Mixed => Toggled::Mixed,
-        }),
+        Some(ToggleKind::Checked | ToggleKind::Pressed) => ak.set_toggled(toggled(state)),
         Some(ToggleKind::Selected) => ak.set_selected(on),
         Some(ToggleKind::Expanded) => ak.set_expanded(on),
         None => {}
+    }
+}
+
+/// A state in AccessKit's `toggled`, which carries a check or a press and is the only one of its properties that can be mixed.
+fn toggled(state: Toggle) -> Toggled {
+    match state {
+        Toggle::Off => Toggled::False,
+        Toggle::On => Toggled::True,
+        Toggle::Mixed => Toggled::Mixed,
     }
 }
 

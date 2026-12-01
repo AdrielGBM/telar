@@ -78,6 +78,21 @@ impl ModifiersState {
             KeyboardConvention::Pc => self.is_ctrl,
         }
     }
+
+    /// The modifiers `text` names as a [`Chord`] writes them, with no key: `"Shift"`, `"Mod+Shift"`, `"⇧⌘"`, `Mod` resolved under `convention`. What a script holds down through a press of the pointer.
+    pub fn parse(text: &str, convention: KeyboardConvention) -> Result<Self, ChordError> {
+        let held = tokens(text);
+        if held.is_empty() {
+            return Err(ChordError::Empty);
+        }
+        // A chord always has a key, and which one stands in here changes none of the modifiers.
+        let chord = held
+            .iter()
+            .try_fold(Chord::new(Key::Named(NamedKey::Space)), |chord, token| {
+                chord.holding(token)
+            })?;
+        Ok(chord.modifiers(convention))
+    }
 }
 
 /// A key and the modifiers held with it, written portably: `"Mod+Z"` is Command+Z on a Mac and Ctrl+Z elsewhere.

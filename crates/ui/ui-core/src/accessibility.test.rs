@@ -161,6 +161,34 @@ fn a_control_that_carries_a_state_reports_it() {
     assert_eq!(tab.toggled, Some(Toggle::On));
 }
 
+#[test]
+fn a_tree_row_reports_its_check_beside_its_selection() {
+    reset_layout_runtime();
+    focus::clear();
+    let row = StyledContainer::new(
+        LayoutStyle::new().width(80.0).height(30.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .control(Role::TreeItem)
+    .toggled(|| true)
+    .checked(|| Toggle::Mixed);
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(row)]).unwrap();
+    compute_layout(
+        root.layout_node(),
+        AvailableSpace::Definite(200.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+
+    let nodes = snapshot(&[]);
+    let row = nodes.iter().find(|n| n.id.is_some()).expect("exposed");
+    assert_eq!(row.toggled, Some(Toggle::On));
+    assert_eq!(row.checked, Some(Toggle::Mixed));
+    assert_eq!(row.is_checked(), Some(Toggle::Mixed));
+}
+
 /// The reading order a reader walks is the order things sit on screen, not the order they were built — which is what tab order is, and stays.
 #[test]
 fn nodes_come_back_in_reading_order() {
@@ -1116,6 +1144,7 @@ fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
         busy: false,
         orientation: None,
         expanded: None,
+        checked: None,
         position: None,
         lang: None,
         active_descendant: None,

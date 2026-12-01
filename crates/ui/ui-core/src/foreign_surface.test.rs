@@ -98,6 +98,7 @@ fn button(id: AccessId, name: &str) -> AccessNode {
         busy: false,
         orientation: None,
         expanded: None,
+        checked: None,
         position: None,
         lang: None,
         active_descendant: None,

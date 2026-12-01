@@ -245,6 +245,8 @@ pub(crate) struct Described {
     pub orientation: Option<Axis>,
     /// Whether a tree row with rows under it shows them, beside the selection its `toggled` carries.
     pub expanded: Option<bool>,
+    /// Whether a row that is chosen or not is also ticked, beside the selection its `toggled` carries, on a role that takes such a check.
+    pub checked: Option<Toggle>,
     /// What the box opens, beside whether it is open now.
     pub has_popup: Option<HasPopup>,
     /// The chord that runs the same command as the box, in `aria-keyshortcuts` syntax.
@@ -328,7 +330,7 @@ impl Described {
             ("inert", self.inert.then(String::new)),
             ("aria-modal", flag(self.modal)),
             ("aria-live", self.live.map(str::to_string)),
-            ("aria-checked", self.state_of(ToggleKind::Checked)),
+            ("aria-checked", self.checked_state()),
             ("aria-pressed", self.state_of(ToggleKind::Pressed)),
             ("aria-selected", self.state_of(ToggleKind::Selected)),
             (
@@ -423,12 +425,27 @@ impl Described {
         let (_, state) = self.toggled.filter(|(carried, _)| *carried == kind)?;
         Some(
             match (kind, state) {
-                (ToggleKind::Checked | ToggleKind::Pressed, Toggle::Mixed) => "mixed",
+                (ToggleKind::Checked | ToggleKind::Pressed, state) => mixable_state(state),
                 (_, Toggle::On) => "true",
                 (_, Toggle::Off | Toggle::Mixed) => "false",
             }
             .to_string(),
         )
+    }
+
+    /// The value of `aria-checked`: the role's own state where it is a check, otherwise the check a tree row or an option carries beside being chosen.
+    fn checked_state(&self) -> Option<String> {
+        self.state_of(ToggleKind::Checked)
+            .or_else(|| self.checked.map(|state| mixable_state(state).to_string()))
+    }
+}
+
+/// The value of a state attribute that can be partly on, as a check or a press can.
+fn mixable_state(state: Toggle) -> &'static str {
+    match state {
+        Toggle::On => "true",
+        Toggle::Off => "false",
+        Toggle::Mixed => "mixed",
     }
 }
 
@@ -1819,6 +1836,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
             .map(str::to_string),
         orientation: semantics.orientation,
         expanded: semantics.expanded,
+        checked: semantics.checked.filter(|_| semantics.role.checks_apart()),
         has_popup: semantics.has_popup,
         keyboard_shortcut: semantics.keyboard_shortcut.as_deref().map(str::to_string),
         position: semantics
@@ -1887,6 +1905,7 @@ pub(crate) fn describe_access_node(node: &AccessNode) -> Described {
             .map(str::to_string),
         orientation: node.orientation,
         expanded: node.expanded,
+        checked: node.checked.filter(|_| node.role.checks_apart()),
         has_popup: node.has_popup,
         keyboard_shortcut: node.keyboard_shortcut.clone(),
         position: node

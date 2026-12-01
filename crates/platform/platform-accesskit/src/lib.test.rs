@@ -70,6 +70,7 @@ fn node(id: Option<u64>, role: Role, name: &str) -> AccessNode {
         lang: None,
         orientation: None,
         expanded: None,
+        checked: None,
         position: None,
         active_descendant: None,
         controls: None,
@@ -401,6 +402,49 @@ fn a_tree_row_says_it_is_chosen_open_and_where_it_sits() {
     let ak = &update.nodes[0].1;
     assert_eq!(ak.is_expanded(), None, "a leaf is neither open nor shut");
     assert_eq!(ak.is_selected(), Some(false));
+}
+
+/// A tree row with a check publishes it as its toggled state beside its selection, so a row selected and partly ticked says both; a row without one publishes no toggled state.
+#[test]
+fn a_tree_row_publishes_its_check_beside_its_selection() {
+    let row = AccessNode {
+        toggled: Some(Toggle::On),
+        checked: Some(Toggle::Mixed),
+        ..node(Some(4), Role::TreeItem, "src")
+    };
+    let plain = AccessNode {
+        toggled: Some(Toggle::Off),
+        ..node(Some(5), Role::TreeItem, "README.md")
+    };
+    let update = tree_update(&[row, plain], window("Explorer"), None);
+    let checked = &update.nodes[0].1;
+    assert_eq!(checked.is_selected(), Some(true));
+    assert_eq!(checked.toggled(), Some(Toggled::Mixed));
+    let plain = &update.nodes[1].1;
+    assert_eq!(plain.is_selected(), Some(false));
+    assert_eq!(plain.toggled(), None);
+}
+
+/// A role whose own state is the check, or that takes none apart, publishes no second one over it.
+#[test]
+fn a_check_apart_is_published_only_on_a_role_that_takes_one() {
+    let switch = published_alone(AccessNode {
+        toggled: Some(Toggle::On),
+        checked: Some(Toggle::Off),
+        ..node(Some(1), Role::Switch, "Snapping")
+    });
+    assert_eq!(switch.toggled(), Some(Toggled::True));
+    let bold = published_alone(AccessNode {
+        toggled: Some(Toggle::Off),
+        checked: Some(Toggle::On),
+        ..node(Some(2), Role::Button, "Bold")
+    });
+    assert_eq!(bold.toggled(), Some(Toggled::False));
+    let tab = published_alone(AccessNode {
+        checked: Some(Toggle::On),
+        ..node(Some(3), Role::Tab, "General")
+    });
+    assert_eq!(tab.toggled(), None);
 }
 
 /// A menu button and a select's combobox publish what they open beside whether it is open; a control that opens nothing publishes no popup.

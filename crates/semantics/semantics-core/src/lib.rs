@@ -367,6 +367,11 @@ impl Role {
         }
     }
 
+    /// Whether a box of this role carries a check apart from its own on/off state, in [`Semantics::checked`]: a tree row or an option is chosen, as its [`toggle_kind`](Self::toggle_kind) says, and at once ticked, unticked or partly ticked. `false` for a role whose own state is the check, which [`Semantics::toggled`] says, and for every role a reader has no word for a check on.
+    pub fn checks_apart(&self) -> bool {
+        matches!(self, Self::TreeItem | Self::Option)
+    }
+
     /// Which numbers of a [`SetPosition`] an item of this role says, or `None` for a role that says none: a heading's level is its role, and a box that is no item of a set has no place in one.
     pub fn positioning(&self) -> Option<Positioning> {
         match self {
@@ -606,6 +611,8 @@ pub struct Semantics {
     pub orientation: Option<Axis>,
     /// Whether a row that has rows under it shows them; apart from [`toggled`](Self::toggled) because a tree row is selected and expanded at once. `None` for a leaf and for every role that does not expand this way.
     pub expanded: Option<bool>,
+    /// Whether a row that is chosen or not also carries a check, and whether it is ticked, unticked or partly ticked; apart from [`toggled`](Self::toggled) because a tree row is selected and checked at once. Said only on a role that [`checks_apart`](Role::checks_apart); `None` for a row without a check and for every other role.
+    pub checked: Option<Toggle>,
     /// Where an item sits in its hierarchy and among its siblings. `None` where a reader can count that for itself.
     pub position: Option<SetPosition>,
     /// The box under this one, that the keyboard's cursor rests on while focus stays here: the row of a tree, the item of a toolbar. `None` where there is no cursor, or its box is not built.

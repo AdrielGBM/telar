@@ -141,6 +141,36 @@ fn the_role_says_what_its_on_off_state_is() {
 }
 
 #[test]
+fn a_chosen_row_carries_a_check_apart_from_its_selection() {
+    assert!(Role::TreeItem.checks_apart());
+    assert!(Role::Option.checks_apart());
+    for role in [Role::CheckBox, Role::Switch, Role::MenuItemCheckBox] {
+        assert!(!role.checks_apart(), "{role:?} is checked by its own state");
+    }
+    for role in [Role::Button, Role::Tab, Role::Disclosure, Role::Group] {
+        assert!(!role.checks_apart(), "{role:?} takes no check");
+    }
+    let row = Semantics {
+        toggled: Some(Toggle::On),
+        checked: Some(Toggle::Mixed),
+        ..Semantics::of(Role::TreeItem)
+    };
+    assert_ne!(
+        row,
+        Semantics {
+            checked: Some(Toggle::On),
+            ..row.clone()
+        },
+        "ticking a row is a change a target has to act on"
+    );
+    assert_eq!(
+        Semantics::default().checked,
+        None,
+        "a box says nothing about a check until it carries one"
+    );
+}
+
+#[test]
 fn a_box_is_a_group_until_it_says_otherwise() {
     assert_eq!(Semantics::default().role, Role::Group);
     assert_eq!(Semantics::of(Role::Main).role, Role::Main);

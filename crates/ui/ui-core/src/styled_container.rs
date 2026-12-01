@@ -908,7 +908,7 @@ impl StyledContainer {
         self.role.as_ref()
     }
 
-    /// Announces the box as a control of `role` that something else drives: the rows of a tree, walked with the arrows while the tree holds focus. It is no Tab stop, and a tap on it leaves focus where it is, but it carries [`toggled`](Self::toggled), [`expanded`](Self::expanded) and [`positioned`](Self::positioned) like any control.
+    /// Announces the box as a control of `role` that something else drives: the rows of a tree, walked with the arrows while the tree holds focus. It is no Tab stop, and a tap on it leaves focus where it is, but it carries [`toggled`](Self::toggled), [`expanded`](Self::expanded), [`checked`](Self::checked) and [`positioned`](Self::positioned) like any control.
     ///
     /// `reach` is the owner's way to it: it moves the owner's cursor onto this box, and is what a reader moving to the box runs (see [`focus::register_presented`]). A reader activating the box runs its press, and focus stays with the owner.
     ///
@@ -1049,6 +1049,14 @@ impl StyledContainer {
     pub fn expanded(self, state: impl Fn() -> bool + 'static) -> Self {
         if let Some(id) = self.focusable.id {
             focus::set_expanded(id, state);
+        }
+        self
+    }
+
+    /// Declares that this control carries a check apart from its own on/off state, and how to read whether it is ticked, unticked or partly ticked: a tree row that is selected and, at once, checked, as a row with a checkbox drawn in it is. A row without a check leaves it out, and a checkbox says its own with [`toggled`](Self::toggled). See [`focus::set_checked`].
+    pub fn checked<S: Into<Toggle>>(self, state: impl Fn() -> S + 'static) -> Self {
+        if let Some(id) = self.focusable.id {
+            focus::set_checked(id, state);
         }
         self
     }

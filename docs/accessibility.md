@@ -190,6 +190,13 @@ Enter or Space the handler takes is the handler's, and one it leaves presses the
 From Rust, the same box is `StyledContainer::control(role)` followed by `.toggled(|| …)`; the disclosure in
 the catalog's accordion uses the same flag for expanded.
 
+A tree row or an option is chosen by its own flag and can carry a check besides, ticked, unticked or partly
+ticked: `.checked(|| …)` (`focus::set_checked`), kept apart from `toggled` as `expanded` is, so a row is selected
+and checked at once. Only those two roles take one (`Role::checks_apart`); a checkbox's check is its own flag. A
+document writes it as `aria-checked` beside `aria-selected`, the desktop and Android as AccessKit `toggled` beside
+`selected`, and the terminal says `checked`, `not checked` or `partially checked` after `selected`. A play reads
+either kind of check with `expect_checked`.
+
 A control inside a box that is disabled (`StyledContainer::disabled`) is disabled with it, the way a form's
 fields are inside a disabled fieldset: it is no Tab stop, a reader cannot activate it, and every target says it
 is unavailable, as `aria-disabled` in a document, AccessKit's disabled state on the desktop and in the snapshot

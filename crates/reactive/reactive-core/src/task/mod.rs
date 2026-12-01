@@ -5,6 +5,8 @@
 //! Two shapes, because background work comes in two: [`spawn_task`] for work that produces one result, and [`spawn_stream`] for a worker that emits many (a watcher, a scan reporting progress).
 //!
 //! A callback re-enters the [`SurfaceHandle`] that was active at spawn time, exactly as the effect flush does, so one that touches its surface's layout/overlay/focus world resolves against the right one even when another surface's frame is what drained it.
+//!
+//! A script driving one surface, as a preview's play drives its canvas, [holds](hold_tasks) that surface's work instead: it waits on the UI thread until the script [runs it](run_held_tasks), so it comes back at the same step on every target, threads or none.
 
 mod pool;
 
@@ -93,12 +95,16 @@ impl PendingTask {
         self.canceled.store(true, Ordering::Relaxed);
     }
 }
+/// Background work, as a worker runs it or a held surface keeps it.
+type Work = Box<dyn FnOnce() + Send>;
 
 #[derive(Default)]
 struct TaskRegistry {
     next_id: TaskId,
     pending: FxHashMap<TaskId, PendingTask>,
     mailbox: Arc<Mailbox>,
+    /// The work kept, in the order it was started, for each surface whose work [`hold_tasks`] holds.
+    held: FxHashMap<SurfaceHandle, Vec<Work>>,
 }
 
 crate::dropless_thread_local! {
@@ -192,17 +198,21 @@ where
             on_done(*value);
         }
     }));
-    let (id, mailbox, canceled) = register(current_surface(), callback);
+    let surface = current_surface();
+    let (id, mailbox, canceled) = register(surface, callback);
 
     let end = WorkerEnd {
         mailbox,
         id,
         canceled: Arc::clone(&canceled),
     };
-    pool::submit(Box::new(move || {
-        let value = work();
-        end.post(Message::Item(Box::new(value)));
-    }));
+    dispatch(
+        surface,
+        Box::new(move || {
+            let value = work();
+            end.post(Message::Item(Box::new(value)));
+        }),
+    );
 
     Task {
         id,
@@ -271,7 +281,8 @@ where
         }),
         end: Box::new(on_end),
     };
-    let (id, mailbox, canceled) = register(current_surface(), callback);
+    let surface = current_surface();
+    let (id, mailbox, canceled) = register(surface, callback);
 
     let emitter = Emitter::<T> {
         end: Arc::new(WorkerEnd {
@@ -281,7 +292,7 @@ where
         }),
         _item: PhantomData,
     };
-    pool::submit(Box::new(move || work(emitter)));
+    dispatch(surface, Box::new(move || work(emitter)));
 
     Task {
         id,
@@ -353,6 +364,54 @@ pub fn drain_tasks() {
     });
 }
 
+/// Keeps the work of every [`spawn_task`] and [`spawn_stream`] started while `surface` is the active one on this thread, rather than handing it to a worker, until [`run_held_tasks`] runs it, in the order it was started. For a scripted drive of one surface, as a preview's play drives its canvas: the work runs and comes back where the script says, the same on every target, while every other surface's goes on as before. [`release_tasks`] ends it.
+pub fn hold_tasks(surface: SurfaceHandle) {
+    TASKS.with(|t| {
+        t.borrow_mut().held.entry(surface).or_default();
+    });
+}
+
+/// Runs, here and in the order it was started, the work [`hold_tasks`] kept for `surface`, posting what it hands back for the next [`drain_tasks`]. Answers whether there was any.
+pub fn run_held_tasks(surface: SurfaceHandle) -> bool {
+    let work = TASKS.with(|t| {
+        t.borrow_mut()
+            .held
+            .get_mut(&surface)
+            .map(std::mem::take)
+            .unwrap_or_default()
+    });
+    let ran = !work.is_empty();
+    for job in work {
+        job();
+    }
+    ran
+}
+
+/// Ends [`hold_tasks`] for `surface`: the work still kept for it goes to the workers, as everything it starts from now on does.
+pub fn release_tasks(surface: SurfaceHandle) {
+    let kept = TASKS.with(|t| t.borrow_mut().held.remove(&surface));
+    for job in kept.into_iter().flatten() {
+        pool::submit(job);
+    }
+}
+
+/// Hands `job`, work started while `surface` was the active one, to a worker, or keeps it while that surface's work is held.
+fn dispatch(surface: Option<SurfaceHandle>, job: Work) {
+    let unheld = TASKS.with(|t| {
+        let mut registry = t.borrow_mut();
+        match surface.and_then(|surface| registry.held.get_mut(&surface)) {
+            Some(kept) => {
+                kept.push(job);
+                None
+            }
+            None => Some(job),
+        }
+    });
+    if let Some(job) = unheld {
+        pool::submit(job);
+    }
+}
+
 /// Cancels everything spawned while `surface` was the active one, discarding their callbacks and telling stream workers to stop. A surface's teardown calls this, so work started for it cannot write into the world it left.
 pub fn cancel_tasks_for(surface: SurfaceHandle) {
     // Collected out of the registry before being dropped: a callback's captured state may spawn or cancel tasks from its own `Drop`, which would re-enter this borrow.
@@ -369,7 +428,9 @@ pub fn cancel_tasks_for(surface: SurfaceHandle) {
             .inspect(|task| task.canceled.store(true, Ordering::Relaxed))
             .collect()
     });
+    let kept = TASKS.with(|t| t.borrow_mut().held.remove(&surface));
     drop(canceled);
+    drop(kept);
 }
 
 /// Stops the worker pool and drops every pending callback. Called before a hot-reload dylib is closed: its threads are parked in, and its callbacks are made of, code that is about to be unmapped.
@@ -389,15 +450,17 @@ pub fn reset_tasks() {
     // Before the registry is cleared, so a worker still finishing has a live mailbox to post its `End` into.
     pool::shutdown_and_join();
 
-    let (pending, mailbox) = TASKS.with(|t| {
+    let (pending, mailbox, held) = TASKS.with(|t| {
         let mut registry = t.borrow_mut();
         (
             std::mem::take(&mut registry.pending),
             std::mem::take(&mut registry.mailbox),
+            std::mem::take(&mut registry.held),
         )
     });
     drop(pending);
     drop(mailbox);
+    drop(held);
 }
 
 /// How many spawned tasks and open streams still hold a callback. Test-only: nothing in a normal build asks.

@@ -512,6 +512,7 @@ fn the_accessibility_tab_asks_for_the_windows_audit_and_shows_it() {
         lang: None,
         orientation: None,
         expanded: None,
+        checked: None,
         position: None,
         active_descendant: None,
         controls: None,
