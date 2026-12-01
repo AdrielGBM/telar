@@ -128,7 +128,7 @@ fn role_contradictions(
     }
     if has("toggled") && !computed && role.as_ref().and_then(|role| role.toggle_kind()).is_none() {
         errors.push(
-            "`toggled:` needs a role with an on/off state: `role:switch`, `role:checkbox` or `role:radio` (checked), `role:button` (pressed) or `role:tab` (selected)"
+            "`toggled:` needs a role with an on/off state: `role:switch`, `role:checkbox` or `role:radio` (checked), `role:button` (pressed), `role:tab` (selected) or `role:disclosure` (expanded)"
                 .to_string(),
         );
     }

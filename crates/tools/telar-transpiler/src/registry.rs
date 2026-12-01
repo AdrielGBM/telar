@@ -415,7 +415,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "What the box is, beyond a box: a region, a list, a heading. A role a person operates (`button`, `switch`, `checkbox`, `radio`, `tab`, `slider`…) also makes the box a control: a Tab stop with the theme's focus ring, pressed by Enter and Space the way `on_press` is by a tap. A role worked out when the box is built is written as an expression yielding a `Role` or an `Option` of one (`role:(Role::Heading(level))`, `role:(props.filter.then_some(Role::Button))`): a role a person operates makes the box a control as its name would, any other describes it, and `None` leaves the box with no role and no control. What the box declares to answer the pointer (handlers other than `on_press`, state styles, `cursor:`, `hit_outset:`) and `toggled:`, `busy:`, `keyboard_shortcut:` and `focus_id:` apply only while it is a control; what it paints and lays out, `on_press:`, `on_key:`, `on_focus:`, `consumes_keys:`, `valued:`, `inert:`, `disabled:`, `keyboard_cursor:` and `input_opaque` apply either way. `to:`, `reached_by:` and `input_transparent` cannot be combined with it.",
     ),
     AttrSpec::free("toggled").doc(
-        "The on/off state of a control, re-read when what it reads changes: `toggled:$on`, a `bool` or a `Toggle` (`Off`, `On`, `Mixed`). A handle written bare, `toggled:selected`, is a signal, a `Binding` or a reading the box follows, or an `Option` of one a component may not have been handed: `None` leaves the box with no on/off state, decided when it is built. Checked on `role:switch`/`checkbox`/`radio`, pressed on `role:button` (a toggle button), selected on `role:tab`.",
+        "The on/off state of a control, re-read when what it reads changes: `toggled:$on`, a `bool` or a `Toggle` (`Off`, `On`, `Mixed`). A handle written bare, `toggled:selected`, is a signal, a `Binding` or a reading the box follows, or an `Option` of one a component may not have been handed: `None` leaves the box with no on/off state, decided when it is built. Checked on `role:switch`/`checkbox`/`radio`, pressed on `role:button` (a toggle button), selected on `role:tab`, expanded on `role:disclosure`.",
     ),
     AttrSpec::free("busy").doc(
         "Says a control is at work on what it was last asked while it reads true, re-read when what it reads changes: `busy:$saving` on a `role:button` showing a spinner. A reader hears it busy (`aria-busy` in a document), and it still holds focus; what it ignores meanwhile is its handler's to decide.",
@@ -1234,6 +1234,7 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("log", "Log"),
     ("label", "Label"),
     ("keyboardinput", "KeyboardInput"),
+    ("disclosure", "Disclosure"),
 ];
 
 /// The roles an application may name on a box, as [`ROLE_VALUES`].
