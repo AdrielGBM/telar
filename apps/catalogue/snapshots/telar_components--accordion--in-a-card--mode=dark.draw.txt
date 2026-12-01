@@ -48,8 +48,8 @@ element group
                       end
                     end
                     element group
-                      rect 232,297 336x35 border=1,0,0,0 border-color=#3d4252ff
                       element heading
+                        rect 232,297 336x35 border=1,0,0,0 border-color=#3d4252ff
                         element button
                           element group
                             element group
@@ -71,8 +71,8 @@ element group
                       end
                     end
                     element group
-                      rect 232,332 336x61 border=1,0,0,0 border-color=#3d4252ff
                       element heading
+                        rect 232,332 336x36 border=1,0,0,0 border-color=#3d4252ff
                         element button
                           element group
                             element group
@@ -92,8 +92,10 @@ element group
                       end
                       element group
                         element group
-                          matrix 1,0,0,1,232,368
-                            text 0,0 336x16.8 "Pixels, shown with no decimals." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                          element group
+                            matrix 1,0,0,1,232,368
+                              text 0,0 336x16.8 "Pixels, shown with no decimals." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                            end
                           end
                         end
                       end

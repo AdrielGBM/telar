@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use crate::overlays::menu::menu::MenuTokens;
 use crate::overlays::menu::menu_panel::{self, Config, Level, Spec};
-use crate::overlays::trigger::trigger::TriggerContext;
+use crate::shared::trigger::TriggerContext;
 use crate::shared;
 use crate::shared::popup;
 use crate::shared::scrim::Room;

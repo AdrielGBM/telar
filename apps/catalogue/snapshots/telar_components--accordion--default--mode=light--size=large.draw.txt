@@ -28,8 +28,8 @@ element group
             end
           end
           element group
-            rect 240,279 320x42 border=1,0,0,0 border-color=#dbdeedff
             element heading
+              rect 240,279 320x42 border=1,0,0,0 border-color=#dbdeedff
               element button
                 element group
                   element group
@@ -51,8 +51,8 @@ element group
             end
           end
           element group
-            rect 240,321 320x42 border=1,0,0,0 border-color=#dbdeedff
             element heading
+              rect 240,321 320x42 border=1,0,0,0 border-color=#dbdeedff
               element button
                 element group
                   element group

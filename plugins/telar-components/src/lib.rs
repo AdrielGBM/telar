@@ -36,6 +36,9 @@ mod card_test;
 #[path = "controls/checkbox/checkbox.test.rs"]
 mod checkbox_test;
 #[cfg(test)]
+#[path = "layout/collapsible/collapsible.test.rs"]
+mod collapsible_test;
+#[cfg(test)]
 #[path = "overlays/command_menu/command_menu.test.rs"]
 mod command_menu_test;
 #[cfg(test)]
@@ -176,6 +179,7 @@ pub use forms::field_group::field_group::{FieldGroupProps, field_group};
 pub use layout::accordion::accordion::{AccordionProps, accordion};
 pub use layout::accordion::accordion_item::{AccordionItemProps, AccordionTokens, accordion_item};
 pub use layout::card::card::{CardProps, CardTokens, card};
+pub use layout::collapsible::collapsible::{CollapsibleProps, collapsible};
 pub use layout::control_part::control_part::ControlPartContext;
 pub use layout::framed::framed::FramedContext;
 pub use layout::heading::heading::{HeadingProps, heading};
@@ -207,11 +211,11 @@ pub use overlays::toast::toast::{
 };
 pub use overlays::toast::toaster::{ToastPlacement, ToastTokens, ToasterProps, toaster};
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
-pub use overlays::trigger::trigger::TriggerContext;
 pub use shared::DOUBLE_CLICK;
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use shared::rows::RowKey;
 pub use shared::selection::SelectionMode;
+pub use shared::trigger::TriggerContext;
 pub use shared::{GlyphProps, Mark, MarkTokens, Picture, glyph};
 pub use workbench::code_view::code_view::{
     CodeSpan, CodeViewProps, CodeViewTokens, TokenKind, TokenStyler, code_view,

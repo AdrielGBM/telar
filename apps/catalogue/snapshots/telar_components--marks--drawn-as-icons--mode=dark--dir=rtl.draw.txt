@@ -148,15 +148,17 @@ element group
               end
               element group
                 element group
-                  matrix 1,0,0,1,694,176
-                    text 0,0 78x16.8 "Solid, 100%" size=14 family=sans-serif weight=400 color=#fafaffff lang=en
+                  element group
+                    matrix 1,0,0,1,694,176
+                      text 0,0 78x16.8 "Solid, 100%" size=14 family=sans-serif weight=400 color=#fafaffff lang=en
+                    end
                   end
                 end
               end
             end
             element group
-              rect 694,200 78x36 border=1,0,0,0 border-color=#80808c59
               element heading
+                rect 694,200 78x36 border=1,0,0,0 border-color=#80808c59
                 element button
                   element group
                     element group

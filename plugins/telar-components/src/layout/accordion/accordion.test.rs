@@ -46,6 +46,36 @@ fn rules(tree: &ComponentList, width: f32) -> usize {
         .count()
 }
 
+/// The header of an open item points a reader at what the item holds, as any trigger of a collapsible does; a shut one at nothing.
+#[test]
+fn an_open_item_s_header_controls_what_it_holds() {
+    use telar::focus::{self, Role};
+
+    let tree = mounted(&["Fill", "Stroke"]);
+    let headers: Vec<_> = focus::exposed()
+        .into_iter()
+        .filter(|exposed| exposed.role == Role::Disclosure)
+        .map(|exposed| exposed.id)
+        .collect();
+    assert_eq!(headers.len(), 2);
+    assert!(
+        headers
+            .iter()
+            .all(|header| focus::controls_state(*header).is_none())
+    );
+
+    assert!(focus::perform(headers[1], focus::AccessAction::Activate));
+    telar::relayout_if_dirty();
+    let _ = tree.commands();
+    let held = focus::exposed()
+        .into_iter()
+        .find(|exposed| exposed.role == Role::Group)
+        .map(|exposed| exposed.id);
+    assert!(held.is_some(), "what the open item holds is shown");
+    assert_eq!(focus::controls_state(headers[1]), held);
+    assert_eq!(focus::controls_state(headers[0]), None);
+}
+
 #[test]
 fn a_rule_of_the_tokens_width_stands_between_one_item_and_the_next() {
     crate::test_support::fresh_layout_runtime();

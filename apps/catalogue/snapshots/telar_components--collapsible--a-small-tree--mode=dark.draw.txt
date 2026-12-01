@@ -1,0 +1,121 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              element group
+                element group
+                  matrix 1,0,0,1,292,168
+                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5ff
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,308,155
+                  text 0,8 51.05x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  element button
+                    element group
+                      element group
+                        matrix 1,0,0,1,312,200
+                          path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5ff
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,328,187
+                        text 0,8 49x16.8 "Header" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,348,227
+                          text 0,0 172x16.8 "Logo" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,348,259
+                          text 0,0 172x16.8 "Navigation" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,328,292
+                      text 0,0 192x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,328,323
+                      text 0,0 192x16.8 "Title" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element button
+              element group
+                element group
+                  matrix 1,0,0,1,292,361
+                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#99a1b8ff
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,308,348
+                  text 0,8 54x16.8 "Frame 2" size=14 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  element button
+                    rect 300,380 72x32 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+                    rect 302,382 68x28 border=1 border-color=#1c1f29ff radius=8
+                    element group
+                      element group
+                        matrix 1,0,0,1,312,393
+                          path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5ff
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,328,380
+                        text 0,8 32x16.8 "Card" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,348,420
+                          text 0,0 172x16.8 "Price" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

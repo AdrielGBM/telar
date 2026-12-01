@@ -1,0 +1,40 @@
+[logic]
+use crate::shared::trigger::TriggerContext;
+use telar::NodeId;
+use telar::focus;
+
+/// A control that shows and hides what it holds, under it and in the flow, pushing what follows: options past the common ones, the details of a row, a branch of nested groups. The control is the caller's, in the `trigger` slot: a [`button`](crate::button), which the collapsible makes the one that opens and shuts it. It draws nothing of its own, no frame and no mark; what says which way it points is the trigger's to draw.
+///
+/// What it holds is built once, with the collapsible, and kept while it is shut, so it keeps its state. A reader hears the trigger expanded while it is open and pointing at what it holds; a reader moving into what it holds takes the keyboard to its first control.
+pub struct Props {
+    /// Whether what it holds is shown. Leaving it out keeps its own state, starting shut.
+    #[props(some, into, default)]
+    pub open: Option<RwSignal<bool>>,
+    /// Whether it cannot be opened or shut now: the control in its `trigger` takes no press, is passed over by Tab, is announced as disabled, and draws muted. What it holds stays shown or hidden, as it was.
+    #[props(into, default)]
+    pub disabled: Reactive<bool>,
+    /// Amends the paint of the box round its trigger and what it holds, its **principal surface**: a frame round them, say.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
+    /// The control that opens and shuts it: a [`button`](crate::button), which the collapsible makes the one that does.
+    pub trigger: Children,
+    /// What it holds, under its trigger while it is open.
+    #[props(default)]
+    pub children: Children,
+}
+
+let open = props.open.unwrap_or_else(|| signal(false));
+let opener = TriggerContext::disclosure(open, props.disabled.clone());
+let content = opener.controls();
+let content_node = signal(None::<NodeId>);
+let reach = move || {
+    if let Some(node) = content_node.peek() {
+        focus::focus_first_in(node);
+    }
+};
+
+[view]
+col surface:props.style
+    children props.trigger member_of:opener
+    col shown:($open) role:group reached_by:reach focus_id:content node_id:content_node
+        children props.children

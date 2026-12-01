@@ -1,5 +1,5 @@
 [logic]
-use crate::overlays::trigger::trigger::TriggerContext;
+use crate::shared::trigger::TriggerContext;
 use crate::shared;
 use telar::{AnchorAlign, Anchored, ControlSize, NodeId, OverlayControl, Side};
 

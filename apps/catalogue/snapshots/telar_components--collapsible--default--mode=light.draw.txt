@@ -1,0 +1,37 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 260,255 114x32 fill=#0000000a border=2 border-color=#171a2eff radius=10
+            rect 262,257 110x28 border=1 border-color=#ffffffff radius=8
+            element group
+              matrix 1,0,0,1,272,255
+                text 0,8 74.33x16.8 "Layout grid" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,350,268
+                  path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eff
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,260,295
+                  text 0,0 280x50.4 "12 columns, 24 px apart, stretched across the frame with a 32 px margin on either side." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

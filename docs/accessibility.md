@@ -187,8 +187,10 @@ box with a destination is a link whatever else it said. `busy:` and `keyboard_sh
 Enter or Space the handler takes is the handler's, and one it leaves presses the box. A box with
 `consumes_keys:` is pressed only by the Enter or Space it declares.
 
-From Rust, the same box is `StyledContainer::control(role)` followed by `.toggled(|| …)`; the disclosure in
-the catalog's accordion uses the same flag for expanded.
+From Rust, the same box is `StyledContainer::control(role)` followed by `.toggled(|| …)`. A disclosure's flag is
+whether it is expanded, so `focus::set_expanded` on one sets that flag rather than a second state: the header of
+the catalog's accordion, the trigger of a `collapsible`, is said expanded the way a button opening a menu is, and
+read as a disclosure's own state.
 
 A tree row or an option is chosen by its own flag and can carry a check besides, ticked, unticked or partly
 ticked: `.checked(|| …)` (`focus::set_checked`), kept apart from `toggled` as `expanded` is, so a row is selected
@@ -386,7 +388,8 @@ field controls nothing and points at nothing, and the `status` saying so is all 
 
 Two relations carry the rest, from Rust `StyledContainer::controls(|| …)` and `active_descendant(|| …)`
 (a scroll area takes the second, a `text_input` both as props, and a box in `.rsx` the first as `controls:`): the list a control opened, or the panel a
-chosen tab shows (see [Tabs and radio groups](#tabs-and-radio-groups)), and the row its cursor rests on while
+chosen tab shows (see [Tabs and radio groups](#tabs-and-radio-groups)), or what an open `collapsible` holds, a `group`
+its trigger points at, and the row its cursor rests on while
 focus stays where it is. The row may sit inside the control or inside the list it controls.
 
 | Target | `controls` | `active_descendant` |

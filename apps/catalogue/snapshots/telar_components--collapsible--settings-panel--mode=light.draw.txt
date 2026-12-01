@@ -1,0 +1,88 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 260,239 127x32 fill=#0000000a border=2 border-color=#171a2eff radius=10
+            rect 262,241 123x28 border=1 border-color=#ffffffff radius=8
+            element group
+              matrix 1,0,0,1,272,239
+                text 0,8 87.17x16.8 "More options" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,363,252
+                  path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eff
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,260,279
+                        text 0,1 38x14.28 "Radius" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,477,280
+                        text 0,0 7.38x14.28 "8" size=11.9 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      rect 260,305 224x8 fill=#4261ed14 radius=4
+                      element group
+                        rect 260,305 56x8 fill=#4261edff radius=4
+                      end
+                    end
+                    element group
+                      element slider
+                        rect 312,301 16x16 fill=#4261edff border=1.5 border-color=#ffffffff radius=8
+                      end
+                    end
+                  end
+                end
+              end
+              element switch
+                element group
+                  element group
+                    element group
+                      rect 260,335 36x20 fill=#4261edff radius=10
+                      element group
+                        matrix 1,0,0,1,16,0
+                          rect 262,337 16x16 fill=#ffffffff radius=8
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,304,329
+                          text 0,8 80x16.8 "Clip content" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

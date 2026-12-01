@@ -4,7 +4,7 @@ use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
 use crate::layout::toolbar::toolbar::ToolbarContext;
 use crate::look::ToneLook;
-use crate::overlays::trigger::trigger::TriggerContext;
+use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
@@ -42,7 +42,7 @@ pub struct ButtonTokens {
 ///
 /// Inside a group that joins controls into one shape, one that makes it a member through a [`JoinedContext`], it is one of the group's members: square on the sides that meet a neighbor, with no frame of its own on the side that meets the one before it.
 ///
-/// In the `trigger` slot of a [`menu`](crate::menu) or a [`popover`](crate::popover), one that makes it a member through a [`TriggerContext`], a press opens and shuts what it drops, after its own `on_press`, and a reader hears it as a button that opens a menu or a dialog, expanded while it is open. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon.
+/// In the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or a [`collapsible`](crate::collapsible), one that makes it a member through a [`TriggerContext`], a press opens and shuts what it drops or what the collapsible holds, after its own `on_press`, and a reader hears it expanded while that is open and pointing at it; under a menu or a popover, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. Under a collapsible it is disabled while the collapsible is, in addition to while it is itself.
 ///
 /// Set at the edge of a framed box, one that makes it a member through a [`FramedContext`] as a text input's `leading` and `trailing` do, its corners are concentric with the frame's: rounded to the frame's radius less the space between them, in place of its own.
 pub struct Props {
@@ -116,9 +116,17 @@ let square = icon.is_some();
 let drawn = matches!(icon, Some(Picture::Drawn(_)));
 let toggle = shared::toggle_state(&props.selected, &props.on_toggle);
 let held: RwSignal<Option<FocusId>> = signal(None);
+let opener = use_membership::<TriggerContext>();
+if let Some(opener) = &opener {
+    opener.claim(held);
+}
+let unavailable = {
+    let (own, opener) = (props.disabled.clone(), opener.clone());
+    move || own.get() || opener.as_ref().is_some_and(TriggerContext::disabled)
+};
 let item = use_membership::<ToolbarContext>().map(|toolbar| {
-    let disabled = props.disabled.clone();
-    let member = toolbar.claim(move || !disabled.get(), held);
+    let unavailable = unavailable.clone();
+    let member = toolbar.claim(move || !unavailable(), held);
     (toolbar, member)
 });
 let joined = use_membership::<JoinedContext>().map(|group| {
@@ -127,10 +135,6 @@ let joined = use_membership::<JoinedContext>().map(|group| {
     let marked = move || variant != Variant::Ghost && toggle.as_ref().is_some_and(|on| on.get());
     group.claim(held, marked)
 });
-let opener = use_membership::<TriggerContext>();
-if let Some(opener) = &opener {
-    opener.claim(held);
-}
 let caret = !square && opener.as_ref().is_some_and(TriggerContext::caret);
 let answer = opener
     .clone()
@@ -218,10 +222,10 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
             pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
             text_wrap:nowrap font_size:($face.font_scale)em
             look:look radius:(corner()) stroke_width:($tokens.border_width())
-            color:(if $props.disabled { shared::muted() } else { look.ink($text.ink) })
+            color:(if unavailable() { shared::muted() } else { look.ink($text.ink) })
             disabled_style(fill:(disabled_fill(variant)) stroke:(disabled_frame(variant)))
-            role:button disabled:$props.disabled busy:$props.loading toggled:toggle surface:surface
-            reached_by:reach keyboard_cursor:((at_cursor() && !$props.disabled).then(shared::focus_ring))
+            role:button disabled:(unavailable()) busy:$props.loading toggled:toggle surface:surface
+            reached_by:reach keyboard_cursor:((at_cursor() && !unavailable()).then(shared::focus_ring))
             keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
             to:props.to on_key:answer consumes_keys:(kept()) on_press:press
         if $props.loading

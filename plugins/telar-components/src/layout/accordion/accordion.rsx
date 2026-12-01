@@ -35,17 +35,16 @@ impl AccordionContext {
         self.0.items.drawn().first() == Some(&item)
     }
 
-    /// Opens `item` if it is shut, closing every other unless several may be open, and shuts it if it is open.
-    pub(crate) fn toggle(&self, item: MemberId, open: RwSignal<bool>) {
-        let opening = !open.peek();
-        if opening && !self.0.multiple {
-            for other in self.0.items.drawn().into_iter().filter(|other| *other != item) {
-                if let Some(shut) = self.0.items.get(other) {
-                    shut.set(false);
-                }
+    /// Shuts every item but `item`, unless several may be open: what a press opening `item` does first.
+    pub(crate) fn opening(&self, item: MemberId) {
+        if self.0.multiple {
+            return;
+        }
+        for other in self.0.items.drawn().into_iter().filter(|other| *other != item) {
+            if let Some(shut) = self.0.items.get(other) {
+                shut.set(false);
             }
         }
-        open.set(opening);
     }
 }
 

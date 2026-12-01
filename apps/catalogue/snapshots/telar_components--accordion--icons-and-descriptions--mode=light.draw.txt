@@ -44,15 +44,17 @@ element group
             end
             element group
               element group
-                matrix 1,0,0,1,240,263
-                  text 0,0 320x16.8 "Frame 1, Logo, Header and 9 more." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                element group
+                  matrix 1,0,0,1,240,263
+                    text 0,0 320x16.8 "Frame 1, Logo, Header and 9 more." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
                 end
               end
             end
           end
           element group
-            rect 240,288 320x49 border=1,0,0,0 border-color=#dbdeedff
             element heading
+              rect 240,288 320x49 border=1,0,0,0 border-color=#dbdeedff
               element button
                 element group
                   element group
@@ -90,8 +92,8 @@ element group
             end
           end
           element group
-            rect 240,337 320x49 border=1,0,0,0 border-color=#dbdeedff
             element heading
+              rect 240,337 320x49 border=1,0,0,0 border-color=#dbdeedff
               element button
                 element group
                   element group

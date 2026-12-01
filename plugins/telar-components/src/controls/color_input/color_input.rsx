@@ -4,7 +4,7 @@ use std::rc::Rc;
 use crate::controls::color_picker::color_picker::{chip, hex_of};
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
-use crate::overlays::trigger::trigger::TriggerContext;
+use crate::shared::trigger::TriggerContext;
 use crate::shared;
 use crate::{
     ColorPickerProps, InputFrameProps, LabelPlacement, PopoverProps, TextInputTokens, color_picker,

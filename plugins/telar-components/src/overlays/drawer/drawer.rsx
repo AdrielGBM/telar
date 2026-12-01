@@ -1,6 +1,6 @@
 [logic]
 use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
-use crate::overlays::trigger::trigger::TriggerContext;
+use crate::shared::trigger::TriggerContext;
 use crate::shared;
 use crate::shared::scrim::Room;
 use telar::{

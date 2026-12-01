@@ -3,7 +3,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::overlays::menu::menu_panel::{self, Config, Keys, KeysAnswered, Level, Spec};
-use crate::overlays::trigger::trigger::TriggerContext;
+use crate::shared::trigger::TriggerContext;
 use crate::shared;
 use crate::shared::dropdown;
 use crate::shared::popup;
