@@ -58,7 +58,7 @@ pub(super) fn tile(label: Reactive<String>) -> Result<Box<dyn LayoutItem>, Layou
 }
 
 /// That the nodes `query` matches are named `names`, in reading order: the order a reader meets a list in after it was rearranged.
-pub(super) fn expect_names(canvas: &mut Play, query: &Query, names: &[&str]) -> PlayResult {
+pub(crate) fn expect_names(canvas: &mut Play, query: &Query, names: &[&str]) -> PlayResult {
     let read: Vec<String> = canvas
         .find_all(query)
         .into_iter()

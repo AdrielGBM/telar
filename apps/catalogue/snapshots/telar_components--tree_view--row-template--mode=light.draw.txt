@@ -1,0 +1,262 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element tree
+          clip 270,150 260x300
+            matrix 1,0,0,1,270,150
+              element group
+                element group
+                  element treeitem
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,14,15
+                            path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                          end
+                        end
+                      end
+                      element group
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,32,10
+                              path M2.67,2 L6,2 C6.37,2 6.67,2.3 6.67,2.67 L6.67,6 C6.67,6.37 6.37,6.67 6,6.67 L2.67,6.67 C2.3,6.67 2,6.37 2,6 L2,2.67 C2,2.3 2.3,2 2.67,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              path M10,2 L13.33,2 C13.7,2 14,2.3 14,2.67 L14,6 C14,6.37 13.7,6.67 13.33,6.67 L10,6.67 C9.63,6.67 9.33,6.37 9.33,6 L9.33,2.67 C9.33,2.3 9.63,2 10,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              path M10,9.33 L13.33,9.33 C13.7,9.33 14,9.63 14,10 L14,13.33 C14,13.7 13.7,14 13.33,14 L10,14 C9.63,14 9.33,13.7 9.33,13.33 L9.33,10 C9.33,9.63 9.63,9.33 10,9.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              path M2.67,9.33 L6,9.33 C6.37,9.33 6.67,9.63 6.67,10 L6.67,13.33 C6.67,13.7 6.37,14 6,14 L2.67,14 C2.3,14 2,13.7 2,13.33 L2,10 C2,9.63 2.3,9.33 2.67,9.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,54,10
+                            text 0,0 194x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element treeitem
+                    element group
+                      rect 20,36 1x36 fill=#dbdeedff
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,30,51
+                            path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                          end
+                        end
+                      end
+                      element group
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,48,46
+                              path M2.67,2 L6,2 C6.37,2 6.67,2.3 6.67,2.67 L6.67,6 C6.67,6.37 6.37,6.67 6,6.67 L2.67,6.67 C2.3,6.67 2,6.37 2,6 L2,2.67 C2,2.3 2.3,2 2.67,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              path M10,2 L13.33,2 C13.7,2 14,2.3 14,2.67 L14,6 C14,6.37 13.7,6.67 13.33,6.67 L10,6.67 C9.63,6.67 9.33,6.37 9.33,6 L9.33,2.67 C9.33,2.3 9.63,2 10,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              path M10,9.33 L13.33,9.33 C13.7,9.33 14,9.63 14,10 L14,13.33 C14,13.7 13.7,14 13.33,14 L10,14 C9.63,14 9.33,13.7 9.33,13.33 L9.33,10 C9.33,9.63 9.63,9.33 10,9.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              path M2.67,9.33 L6,9.33 C6.37,9.33 6.67,9.63 6.67,10 L6.67,13.33 C6.67,13.7 6.37,14 6,14 L2.67,14 C2.3,14 2,13.7 2,13.33 L2,10 C2,9.63 2.3,9.33 2.67,9.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,70,46
+                            text 0,0 178x16.8 "Header" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element treeitem
+                    element group
+                      rect 20,72 1x36 fill=#dbdeedff
+                    end
+                    element group
+                      rect 36,72 1x36 fill=#dbdeedff
+                    end
+                    element group
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,64,82
+                              path M3.33,2 L12.67,2 C13.4,2 14,2.6 14,3.33 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,3.33 C2,2.6 2.6,2 3.33,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,86,80
+                            text 0,2 108x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                        element group
+                          rect 200,80 48x20 fill=#4261edff border=1 border-color=#00000000 radius=6
+                          element group
+                            element group
+                              matrix 1,0,0,1,206,80
+                                text 0,4 36.02x12.5 "Locked" size=10.41 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element treeitem
+                    element group
+                      rect 20,108 1x36 fill=#dbdeedff
+                    end
+                    element group
+                      rect 36,108 1x36 fill=#dbdeedff
+                    end
+                    element group
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,64,118
+                              path M3.33,2 L12.67,2 C13.4,2 14,2.6 14,3.33 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,3.33 C2,2.6 2.6,2 3.33,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,86,118
+                            text 0,0 162x16.8 "Navigation" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element treeitem
+                    rect 4,144 252x36 fill=#00000014 radius=6
+                    element group
+                      rect 20,144 1x36 fill=#dbdeedff
+                    end
+                    element group
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,48,154
+                              path M3.33,2 L12.67,2 C13.4,2 14,2.6 14,3.33 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,3.33 C2,2.6 2.6,2 3.33,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,70,154
+                            text 0,0 178x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element treeitem
+                    element group
+                      rect 20,180 1x36 fill=#dbdeedff
+                    end
+                    element group
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,48,190
+                              path M3.33,2 L12.67,2 C13.4,2 14,2.6 14,3.33 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,3.33 C2,2.6 2.6,2 3.33,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,70,188
+                            text 0,2 125x16.8 "Title" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                        element group
+                          rect 201,188 47x20 fill=#4261edff border=1 border-color=#00000000 radius=6
+                          element group
+                            element group
+                              matrix 1,0,0,1,207,188
+                                text 0,4 35.23x12.5 "Hidden" size=10.41 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element treeitem
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,17,228
+                            path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
+                          end
+                        end
+                      end
+                      element group
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,32,226
+                              path M2.67,2 L6,2 C6.37,2 6.67,2.3 6.67,2.67 L6.67,6 C6.67,6.37 6.37,6.67 6,6.67 L2.67,6.67 C2.3,6.67 2,6.37 2,6 L2,2.67 C2,2.3 2.3,2 2.67,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              path M10,2 L13.33,2 C13.7,2 14,2.3 14,2.67 L14,6 C14,6.37 13.7,6.67 13.33,6.67 L10,6.67 C9.63,6.67 9.33,6.37 9.33,6 L9.33,2.67 C9.33,2.3 9.63,2 10,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              path M10,9.33 L13.33,9.33 C13.7,9.33 14,9.63 14,10 L14,13.33 C14,13.7 13.7,14 13.33,14 L10,14 C9.63,14 9.33,13.7 9.33,13.33 L9.33,10 C9.33,9.63 9.63,9.33 10,9.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              path M2.67,9.33 L6,9.33 C6.37,9.33 6.67,9.63 6.67,10 L6.67,13.33 C6.67,13.7 6.37,14 6,14 L2.67,14 C2.3,14 2,13.7 2,13.33 L2,10 C2,9.63 2.3,9.33 2.67,9.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,54,226
+                            text 0,0 194x16.8 "Frame 2" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element treeitem
+                    element group
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,32,262
+                              path M3.33,2 L12.67,2 C13.4,2 14,2.6 14,3.33 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,3.33 C2,2.6 2.6,2 3.33,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,54,262
+                            text 0,0 194x16.8 "Background" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

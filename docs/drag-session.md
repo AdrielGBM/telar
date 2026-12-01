@@ -166,8 +166,8 @@ in after what the branch holds.
 
 The tree refuses one thing itself: a node of its own into itself or anything under it. A node let go in the gap
 it came out of is not reported. Held over a shut branch, the pointer opens it, and the rows it shows are measured
-again under the pointer. A branch is any node built `with_children`, an empty list included, so an empty folder
-opens and is dropped into like any other.
+again under the pointer. A branch is any node built `with_children`, an empty list included, or `unloaded`, so an empty folder
+opens and is dropped into like any other, and one whose children are not loaded yet loads them as the pointer opens it.
 
 ## A long list
 

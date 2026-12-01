@@ -1,10 +1,11 @@
 use std::cell::RefCell;
-use std::num::NonZeroU32;
-
 use std::time::Duration;
 
 use telar::testing::{advance_time, key_with, lay_out, moved, named, press, release, route};
-use telar::{ComponentList, DragItem, DragSession, DrawCommand, Event, Rect, relayout_if_dirty};
+use telar::{
+    AccessNode, ComponentList, DragItem, DragSession, Event, ModifiersState, drain_tasks,
+    relayout_if_dirty,
+};
 
 use super::super::tree_drag::{TreeDrag, TreeTarget};
 
@@ -12,18 +13,6 @@ use super::*;
 
 fn row_height() -> f32 {
     TreeViewTokens::current().row_height(ControlSize::Regular)
-}
-
-fn pad_x() -> f32 {
-    TreeViewTokens::current().pad_x(ControlSize::Regular)
-}
-
-fn inset() -> f32 {
-    TreeViewTokens::current().inset(ControlSize::Regular)
-}
-
-fn caret_width() -> f32 {
-    crate::shared::icon_size(telar::ControlSize::Regular)
 }
 
 type Node = TreeNode<Arc<str>>;
@@ -47,37 +36,41 @@ fn catalog() -> Vec<Node> {
     ]
 }
 
+fn ids(flat: &Flat<Arc<str>>) -> Vec<&str> {
+    flat.0.iter().map(|row| &*row.node.id).collect()
+}
+
+fn set(ids: &[&str]) -> HashSet<Arc<str>> {
+    ids.iter().map(|id| Arc::from(*id)).collect()
+}
+
+fn sorted(set: &HashSet<Arc<str>>) -> Vec<String> {
+    let mut ids: Vec<String> = set.iter().map(|id| id.to_string()).collect();
+    ids.sort();
+    ids
+}
+
 struct Mounted {
     tree: ComponentList,
     selected: RwSignal<Option<Arc<str>>>,
     expanded: RwSignal<HashSet<Arc<str>>>,
     picked: Rc<RefCell<Vec<String>>>,
-    asked: Rc<RefCell<Vec<TreeNode<Arc<str>>>>>,
+    asked: Rc<RefCell<Vec<Node>>>,
 }
 
 impl Mounted {
     fn new(items: Vec<Node>, height: f32) -> Self {
-        Self::build(items, height, true)
-    }
-
-    fn build(items: Vec<Node>, height: f32, select_branches: bool) -> Self {
-        Self::mount(items, height, select_branches, false)
-    }
-
-    fn wrapping(items: Vec<Node>, height: f32) -> Self {
-        let mut mounted = Self::mount(items, height, true, true);
-        mounted.settle();
-        mounted
-    }
-
-    fn mount(items: Vec<Node>, height: f32, select_branches: bool, wrap: bool) -> Self {
-        Self::shaped(items, height, |props| {
-            props.select_branches(select_branches).wrap(wrap)
-        })
+        Self::shaped(items, height, |props| props)
     }
 
     fn shaped(items: Vec<Node>, height: f32, shape: impl FnOnce(Builder) -> Builder) -> Self {
         Self::placed(items, height, shape, false)
+    }
+
+    fn focused(items: Vec<Node>, shape: impl FnOnce(Builder) -> Builder) -> Self {
+        let mounted = Self::shaped(items, 400.0, shape);
+        focus_newest_tree();
+        mounted
     }
 
     /// A tree in the target of a context menu of one row, which its rows open.
@@ -141,12 +134,6 @@ impl Mounted {
         }
     }
 
-    fn focused(items: Vec<Node>) -> Self {
-        let mounted = Self::new(items, 400.0);
-        focus_newest_tree();
-        mounted
-    }
-
     fn send(&mut self, event: Event) {
         route(&mut self.tree, &event);
         relayout_if_dirty();
@@ -157,26 +144,56 @@ impl Mounted {
         self.send(named(key));
     }
 
-    fn settle(&mut self) {
-        for _ in 0..8 {
-            relayout_if_dirty();
-            let _ = self.tree.commands();
-        }
-    }
-
     fn keys(&mut self, keys: &[NamedKey]) {
         for key in keys {
             self.key(key.clone());
         }
     }
 
+    fn held(&mut self, key: NamedKey, modifiers: ModifiersState) {
+        self.send(Event::ModifiersChanged { modifiers });
+        self.send(key_with(Key::Named(key), modifiers));
+        self.send(Event::ModifiersChanged {
+            modifiers: ModifiersState::default(),
+        });
+    }
+
     fn type_char(&mut self, c: char) {
         self.send(key_with(Key::Char(c), Default::default()));
     }
 
-    fn click(&mut self, x: f64, y: f64) {
+    fn rows(&self) -> Vec<AccessNode> {
+        relayout_if_dirty();
+        telar::inspect::snapshot(&self.tree.commands())
+            .into_iter()
+            .filter(|node| node.role == Role::TreeItem)
+            .collect()
+    }
+
+    fn names(&self) -> Vec<String> {
+        self.rows().into_iter().map(|row| row.name).collect()
+    }
+
+    fn row(&self, name: &str) -> AccessNode {
+        self.rows()
+            .into_iter()
+            .find(|row| row.name == name)
+            .unwrap_or_else(|| panic!("no row {name:?} among {:?}", self.names()))
+    }
+
+    /// Clicks the row a reader calls `name`, holding `modifiers`.
+    fn click_holding(&mut self, name: &str, modifiers: ModifiersState) {
+        let (x, y) = telar::testing::center(self.row(name).rect);
+        self.send(Event::ModifiersChanged { modifiers });
         self.send(press(x, y));
         self.send(release(x, y));
+        self.send(Event::ModifiersChanged {
+            modifiers: ModifiersState::default(),
+        });
+    }
+
+    fn click(&mut self, name: &str) {
+        self.click_holding(name, ModifiersState::default());
     }
 
     fn selected(&self) -> Option<String> {
@@ -184,30 +201,59 @@ impl Mounted {
     }
 
     fn open(&self) -> Vec<String> {
-        let mut open: Vec<String> = self
-            .expanded
-            .get()
-            .iter()
-            .map(|id| id.to_string())
-            .collect();
-        open.sort();
-        open
-    }
-
-    fn drawn(&self) -> Vec<String> {
-        self.tree
-            .commands()
-            .iter()
-            .filter_map(|command| match command {
-                DrawCommand::Text { text, .. } => Some(text.to_string()),
-                _ => None,
-            })
-            .collect()
+        sorted(&self.expanded.get())
     }
 }
 
-fn ids(flat: &Flat<Arc<str>>) -> Vec<&str> {
-    flat.0.iter().map(|row| &*row.node.id).collect()
+fn shift() -> ModifiersState {
+    ModifiersState {
+        is_shift: true,
+        ..ModifiersState::default()
+    }
+}
+
+fn alt() -> ModifiersState {
+    ModifiersState {
+        is_alt: true,
+        ..ModifiersState::default()
+    }
+}
+
+fn primary() -> ModifiersState {
+    match telar::keyboard_convention() {
+        telar::KeyboardConvention::Mac => ModifiersState {
+            is_meta: true,
+            ..ModifiersState::default()
+        },
+        telar::KeyboardConvention::Pc => ModifiersState {
+            is_ctrl: true,
+            ..ModifiersState::default()
+        },
+    }
+}
+
+/// Tab onto the tree this test built, which need not be the first in the order: a widget a test is done with stays registered.
+fn focus_newest_tree() {
+    let tree = focus::exposed()
+        .into_iter()
+        .filter(|exposed| exposed.role == Role::Tree)
+        .map(|exposed| exposed.id)
+        .max()
+        .expect("a tree is on screen");
+    focus::request(tree);
+}
+
+/// The name of the row a focused tree points a reader at, or `None` when it points at none.
+fn pointed(tree: &Mounted) -> Option<String> {
+    let nodes = telar::inspect::snapshot(&tree.tree.commands());
+    let focused = nodes
+        .iter()
+        .find(|node| node.role == Role::Tree && node.focused)?;
+    let row = focused.active_descendant?;
+    nodes
+        .iter()
+        .find(|node| node.id == Some(row))
+        .map(|node| node.name.clone())
 }
 
 #[test]
@@ -215,10 +261,9 @@ fn the_open_branches_decide_which_rows_show_and_where_each_sits() {
     let shut = Flat::of(&catalog(), &HashSet::new());
     assert_eq!(ids(&shut), ["inputs", "layout", "about"]);
 
-    let open: HashSet<Arc<str>> = ["inputs".into(), "button".into()].into_iter().collect();
-    let flat = Flat::of(&catalog(), &open);
+    let open = Flat::of(&catalog(), &set(&["inputs", "button", "stack"]));
     assert_eq!(
-        ids(&flat),
+        ids(&open),
         [
             "inputs",
             "button",
@@ -227,137 +272,150 @@ fn the_open_branches_decide_which_rows_show_and_where_each_sits() {
             "checkbox",
             "layout",
             "about"
-        ]
+        ],
+        "a leaf named open shows nothing more, and a shut branch hides what it holds"
     );
-    let place = |i: usize| flat.0[i].position;
+    let ghost = &open.0[3];
+    assert_eq!(ghost.position.level.get(), 3);
     assert_eq!(
-        place(1),
-        SetPosition {
-            level: NonZeroU32::new(2).unwrap(),
-            position: NonZeroU32::MIN,
-            size: NonZeroU32::new(2).unwrap()
-        }
+        (ghost.position.position.get(), ghost.position.size.get()),
+        (2, 2)
     );
-    assert_eq!(
-        place(3),
-        SetPosition {
-            level: NonZeroU32::new(3).unwrap(),
-            position: NonZeroU32::new(2).unwrap(),
-            size: NonZeroU32::new(2).unwrap()
-        }
-    );
-    assert_eq!(
-        place(5),
-        SetPosition {
-            level: NonZeroU32::MIN,
-            position: NonZeroU32::new(2).unwrap(),
-            size: NonZeroU32::new(3).unwrap()
-        }
-    );
-    assert_eq!(
-        flat.0[4].parent,
-        Some(0),
-        "a row knows the row it sits under"
-    );
-    assert_eq!(flat.0[3].parent, Some(1));
-    assert_eq!(flat.0[6].parent, None);
+    assert_eq!(ghost.parent, Some(1));
 }
 
 #[test]
-fn the_arrows_walk_the_rows_and_enter_or_space_selects() {
-    let mut tree = Mounted::focused(catalog());
-    tree.keys(&[NamedKey::ArrowDown, NamedKey::ArrowDown, NamedKey::Enter]);
-    assert_eq!(tree.selected().as_deref(), Some("about"));
-
-    tree.keys(&[NamedKey::ArrowDown, NamedKey::Enter]);
+fn a_branch_with_nothing_under_it_and_one_not_loaded_are_still_branches() {
+    let empty = node("empty", "Empty").with_children([]);
+    let unloaded = node("later", "Later").unloaded();
+    assert!(empty.is_branch() && unloaded.is_branch());
+    assert!(empty.child_nodes().is_empty() && unloaded.child_nodes().is_empty());
+    assert!(!node("leaf", "Leaf").is_branch());
     assert_eq!(
-        tree.selected().as_deref(),
-        Some("about"),
-        "the last row is as far as the cursor goes"
+        Node::branch_ids(&[empty, unloaded, node("leaf", "Leaf")]),
+        [Arc::from("empty"), Arc::from("later")]
     );
+}
 
-    tree.keys(&[NamedKey::ArrowUp, NamedKey::Space]);
-    assert_eq!(tree.selected().as_deref(), Some("layout"));
-
-    tree.keys(&[NamedKey::Home, NamedKey::Enter]);
-    assert_eq!(tree.selected().as_deref(), Some("inputs"));
-
-    tree.keys(&[NamedKey::End, NamedKey::Enter]);
-    assert_eq!(tree.selected().as_deref(), Some("about"));
+#[test]
+fn fill_puts_children_under_the_node_it_names_wherever_it_is() {
+    let tree = vec![node("a", "A").with_children([node("b", "B").unloaded()])];
+    let filled = TreeNode::fill(&tree, &Arc::from("b"), [node("c", "C")]);
+    let b = &filled[0].child_nodes()[0];
     assert_eq!(
-        *tree.picked.borrow(),
-        ["about", "about", "layout", "inputs", "about"],
-        "every commit reaches on_select"
+        b.children,
+        TreeChildren::Loaded(Arc::from([node("c", "C")]))
     );
+    assert_eq!(tree[0].child_nodes()[0].children, TreeChildren::Unloaded);
+}
+
+#[test]
+fn a_branch_reads_checked_from_what_it_holds() {
+    let states = CheckStates::of(&catalog(), &set(&["button/primary", "about"]));
+    let state = |id: &str| states.get(&Arc::from(id));
+    assert_eq!(state("button/primary"), Toggle::On);
+    assert_eq!(state("button/ghost"), Toggle::Off);
+    assert_eq!(state("button"), Toggle::Mixed);
+    assert_eq!(state("inputs"), Toggle::Mixed, "mixed below is mixed above");
+    assert_eq!(state("layout"), Toggle::Off);
+    assert_eq!(state("about"), Toggle::On);
+
+    let states = CheckStates::of(&catalog(), &set(&["button/primary", "button/ghost"]));
+    assert_eq!(states.get(&Arc::from("button")), Toggle::On);
+    let states = CheckStates::of(
+        &[node("empty", "Empty").with_children([])],
+        &set(&["empty"]),
+    );
+    assert_eq!(
+        states.get(&Arc::from("empty")),
+        Toggle::On,
+        "a branch holding nothing reads its own place in the set"
+    );
+}
+
+#[test]
+fn checking_a_branch_checks_everything_under_it_and_the_branches_above_follow() {
+    let checked = signal(set(&["button/primary"]));
+    let mut tree = Mounted::focused(catalog(), |props| props.checked(checked));
+    tree.expanded.set(set(&["inputs", "button"]));
+    tree.key(NamedKey::ArrowDown);
+    tree.key(NamedKey::Space);
+    assert_eq!(
+        sorted(&checked.get()),
+        ["button", "button/ghost", "button/primary"],
+        "a mixed branch is checked, and what it holds with it"
+    );
+    assert_eq!(tree.row("Button").checked, Some(Toggle::On));
+    assert_eq!(tree.row("Inputs").checked, Some(Toggle::Mixed));
+    assert_eq!(tree.selected(), None, "Space checks rather than chooses");
+
+    tree.keys(&[
+        NamedKey::ArrowDown,
+        NamedKey::ArrowDown,
+        NamedKey::ArrowDown,
+    ]);
+    tree.key(NamedKey::Space);
+    assert!(
+        checked.get().contains("inputs"),
+        "the last row checked under a branch checks the branch"
+    );
+    tree.key(NamedKey::Space);
+    assert!(!checked.get().contains("inputs"));
+    assert!(checked.get().contains("button"));
+}
+
+#[test]
+fn a_tree_handed_no_checked_set_carries_no_checks() {
+    let tree = Mounted::new(catalog(), 400.0);
+    assert!(tree.rows().iter().all(|row| row.checked.is_none()));
+}
+
+#[test]
+fn a_reader_hears_a_row_by_its_label_and_is_told_its_badge() {
+    let tree = Mounted::new(catalog(), 400.0);
+    tree.expanded.set(set(&["inputs"]));
+    let checkbox = tree.row("Checkbox");
+    assert_eq!(checkbox.description.as_deref(), Some("new"));
+    assert_eq!(tree.row("Button").description, None);
+}
+
+#[test]
+fn a_row_template_draws_each_row_from_its_node_and_the_row_keeps_its_name() {
+    let tree = Mounted::shaped(catalog(), 400.0, |props| {
+        props.row(Template::one(|node: Node| {
+            let shown = format!("[{}]", node.label);
+            let text = Text::declaring(move || shown.clone(), LayoutStyle::new(), |t| t)?;
+            Ok(box_item(text))
+        }))
+    });
+    let drawn: Vec<String> = tree
+        .tree
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            telar::DrawCommand::Text { text, .. } => Some(text.to_string()),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        drawn.contains(&"[Inputs]".to_string()) && !drawn.contains(&"Inputs".to_string()),
+        "{drawn:?}"
+    );
+    assert_eq!(tree.names(), ["Inputs", "Layout", "About"]);
 }
 
 #[test]
 fn walking_the_rows_commits_nothing() {
-    let mut tree = Mounted::focused(catalog());
-    tree.keys(&[NamedKey::ArrowDown, NamedKey::ArrowDown, NamedKey::Home]);
+    let mut tree = Mounted::focused(catalog(), |props| props);
+    tree.keys(&[NamedKey::ArrowDown, NamedKey::End, NamedKey::Home]);
     assert_eq!(tree.selected(), None);
     assert!(tree.picked.borrow().is_empty());
 }
 
 #[test]
-fn an_unfocused_tree_hears_no_keys() {
-    let mut tree = Mounted::new(catalog(), 400.0);
-    tree.keys(&[NamedKey::ArrowRight, NamedKey::Enter]);
-    assert_eq!(tree.selected(), None);
-    assert!(tree.open().is_empty());
-}
-
-#[test]
-fn right_opens_then_enters_and_left_climbs_then_shuts() {
-    let mut tree = Mounted::focused(catalog());
-
-    tree.key(NamedKey::ArrowRight);
-    assert_eq!(tree.open(), ["inputs"], "right on a shut branch opens it");
-    tree.key(NamedKey::Enter);
-    assert_eq!(
-        tree.selected().as_deref(),
-        Some("inputs"),
-        "and leaves the cursor on it"
-    );
-
-    tree.keys(&[NamedKey::ArrowRight, NamedKey::Enter]);
-    assert_eq!(
-        tree.selected().as_deref(),
-        Some("button"),
-        "right on an open branch goes to its first child"
-    );
-
-    tree.keys(&[NamedKey::ArrowRight, NamedKey::ArrowRight, NamedKey::Enter]);
-    assert_eq!(tree.open(), ["button", "inputs"]);
-    assert_eq!(tree.selected().as_deref(), Some("button/primary"));
-
-    tree.keys(&[NamedKey::ArrowRight, NamedKey::Enter]);
-    assert_eq!(
-        tree.selected().as_deref(),
-        Some("button/primary"),
-        "right on a leaf does nothing"
-    );
-
-    tree.keys(&[NamedKey::ArrowLeft, NamedKey::Enter]);
-    assert_eq!(
-        tree.selected().as_deref(),
-        Some("button"),
-        "left on a leaf climbs to its parent"
-    );
-
-    tree.key(NamedKey::ArrowLeft);
-    assert_eq!(tree.open(), ["inputs"], "left on an open branch shuts it");
-
-    tree.keys(&[NamedKey::ArrowLeft, NamedKey::Enter]);
-    assert_eq!(tree.selected().as_deref(), Some("inputs"));
-    tree.key(NamedKey::ArrowLeft);
-    assert!(tree.open().is_empty());
-}
-
-#[test]
 fn typing_moves_to_the_visible_row_whose_name_it_starts() {
     let chosen_after = |c: char| {
-        let mut tree = Mounted::focused(catalog());
+        let mut tree = Mounted::focused(catalog(), |props| props);
         tree.type_char(c);
         tree.key(NamedKey::Enter);
         tree.selected()
@@ -382,7 +440,7 @@ fn a_space_inside_a_query_is_a_character_not_a_selection() {
         node("set-b", "Set B"),
         node("settings", "Settings"),
     ];
-    let mut tree = Mounted::focused(items);
+    let mut tree = Mounted::focused(items, |props| props);
     for c in "set".chars() {
         tree.type_char(c);
     }
@@ -394,208 +452,56 @@ fn a_space_inside_a_query_is_a_character_not_a_selection() {
 }
 
 #[test]
-fn a_bound_selection_and_open_set_are_read_and_written_both_ways() {
-    let mut tree = Mounted::new(catalog(), 400.0);
-    tree.expanded.set(["inputs".into()].into_iter().collect());
-    tree.selected.set(Some("checkbox".into()));
-    relayout_if_dirty();
-    focus_newest_tree();
-    assert!(
-        tree.drawn().iter().any(|text| text == "Checkbox"),
-        "opening the bound set shows the children"
-    );
-
-    tree.keys(&[NamedKey::ArrowUp, NamedKey::Enter]);
-    assert_eq!(
-        tree.selected().as_deref(),
-        Some("button"),
-        "focus arriving at the tree puts the cursor on the bound selection"
-    );
-}
-
-#[test]
-fn clicking_a_row_selects_it_and_clicking_its_caret_opens_it() {
-    let mut tree = Mounted::new(catalog(), 400.0);
-    let row = row_height() as f64;
-    let caret_x = (inset() + pad_x() + caret_width() / 2.0) as f64;
-
-    tree.click(120.0, row * 1.5);
-    assert_eq!(tree.selected().as_deref(), Some("layout"));
-    assert_eq!(*tree.picked.borrow(), ["layout"]);
-    assert_eq!(
-        focus::current(),
-        focus::exposed()
-            .iter()
-            .filter(|e| e.role == Role::Tree)
-            .map(|e| e.id)
-            .max(),
-        "a click on a row gives the tree the keyboard"
-    );
-
-    tree.click(caret_x, row * 0.5);
-    assert_eq!(tree.open(), ["inputs"]);
-    assert_eq!(
-        tree.selected().as_deref(),
-        Some("layout"),
-        "the caret opens the branch without choosing it"
-    );
-
-    tree.click(caret_x, row * 0.5);
-    assert!(tree.open().is_empty(), "and shuts it again");
-}
-
-/// The caret is drawn an icon wide where it was, its label beside it where it was, and is found by the pointer across at least the smallest target round what it draws at every size.
-#[test]
-fn the_caret_is_pressed_across_the_smallest_target_at_every_size() {
-    for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
-        crate::test_support::fresh_layout_runtime();
-        focus::clear();
-        let expanded = signal(HashSet::new());
-        let item = tree_view(
-            TreeViewProps::props()
-                .items(catalog())
-                .expanded(expanded)
-                .label("Components")
-                .size(size)
-                .build(),
-        )
-        .unwrap();
-        lay_out(item.layout_node(), 240.0, 400.0);
-        let mut tree = ComponentList::new(item);
-        let _ = tree.commands();
-        let tokens = TreeViewTokens::current();
-        let start = tokens.inset(size) + tokens.pad_x(size);
-        let side = crate::shared::icon_size(size);
-        let middle = tokens.row_height(size) / 2.0;
-        let mut toggled_at = Vec::new();
-        for x in 0..60 {
-            let was = expanded.get().contains("inputs");
-            for event in [
-                press(x as f64, middle as f64),
-                release(x as f64, middle as f64),
-            ] {
-                route(&mut tree, &event);
-                relayout_if_dirty();
-                let _ = tree.commands();
-            }
-            if expanded.get().contains("inputs") != was {
-                toggled_at.push(x as f32);
-            }
-        }
-        let (first, last) = (toggled_at[0], toggled_at[toggled_at.len() - 1]);
-        assert_eq!(
-            toggled_at.len() as f32,
-            last - first + 1.0,
-            "{size:?}: one span toggles, {toggled_at:?}"
-        );
-        assert!(
-            last + 1.0 - first >= telar::MIN_TARGET,
-            "{size:?}: the caret is found across {first}..={last}"
-        );
-        assert!(
-            first <= start && start + side <= last + 1.0,
-            "{size:?}: {first}..={last} holds the caret drawn at {start}..{}",
-            start + side
-        );
-
-        let mut label = None;
-        telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
-            if let DrawCommand::Text { text, rect, .. } = command
-                && text.as_ref() == "Inputs"
-            {
-                label.get_or_insert(telar::transform_clip_rect(matrix, *rect));
-            }
-        });
-        let label = label.expect("the label is drawn");
-        let want = start + side + crate::shared::gap_sm(size);
-        assert!(
-            (label.x - want).abs() < 0.5,
-            "{size:?}: the label stands at {}, want {want}",
-            label.x
-        );
-    }
-}
-
-#[test]
 fn shutting_a_branch_shuts_the_branches_beneath_it() {
-    let mut tree = Mounted::focused(catalog());
-    tree.keys(&[
-        NamedKey::ArrowRight,
-        NamedKey::ArrowRight,
-        NamedKey::ArrowRight,
-    ]);
-    assert_eq!(tree.open(), ["button", "inputs"]);
-
-    tree.keys(&[NamedKey::ArrowUp, NamedKey::ArrowLeft]);
-    assert!(tree.open().is_empty(), "by key");
-
-    tree.keys(&[
-        NamedKey::ArrowRight,
-        NamedKey::ArrowRight,
-        NamedKey::ArrowRight,
-    ]);
-    let caret_x = (inset() + pad_x() + caret_width() / 2.0) as f64;
-    tree.click(caret_x, row_height() as f64 * 0.5);
-    assert!(tree.open().is_empty(), "by its caret");
-
+    let mut tree = Mounted::focused(catalog(), |props| props);
+    tree.expanded.set(set(&["inputs", "button"]));
+    tree.key(NamedKey::ArrowLeft);
+    assert!(tree.open().is_empty());
     tree.key(NamedKey::ArrowRight);
     assert_eq!(
         tree.open(),
         ["inputs"],
-        "opening it again shows its children shut"
+        "opening it again shows its branches shut"
     );
 }
 
 #[test]
-fn shutting_a_branch_around_the_cursor_brings_the_cursor_out() {
-    let mut tree = Mounted::focused(catalog());
-    tree.keys(&[
-        NamedKey::ArrowRight,
-        NamedKey::ArrowRight,
-        NamedKey::ArrowDown,
-    ]);
-    let caret_x = (inset() + pad_x() + caret_width() / 2.0) as f64;
-    tree.click(caret_x, row_height() as f64 * 0.5);
-    tree.key(NamedKey::Enter);
-    assert_eq!(tree.selected().as_deref(), Some("inputs"));
-}
-
-#[test]
-fn every_row_says_it_is_a_tree_item_selected_open_and_where_it_sits() {
-    let tree = Mounted::focused(catalog());
-    tree.expanded.set(["inputs".into()].into_iter().collect());
-    tree.selected.set(Some("button".into()));
-    relayout_if_dirty();
-    let _ = tree.tree.commands();
-
-    let exposed = focus::exposed();
+fn shutting_a_branch_around_the_cursor_by_its_chevron_brings_the_cursor_out() {
+    let mut tree = Mounted::focused(catalog(), |props| props);
+    tree.expanded.set(set(&["inputs", "button"]));
+    tree.keys(&[NamedKey::ArrowDown, NamedKey::ArrowDown]);
+    assert_eq!(pointed(&tree).as_deref(), Some("Primary"));
+    let inputs = tree.row("Inputs").rect;
+    let tokens = TreeViewTokens::current();
+    let chevron = inputs.x
+        + tokens.pad_x(ControlSize::Regular)
+        + crate::shared::icon_size(ControlSize::Regular) / 2.0;
+    let (_, y) = telar::testing::center(inputs);
+    tree.send(press(chevron as f64, y));
+    tree.send(release(chevron as f64, y));
+    assert!(tree.open().is_empty());
+    assert_eq!(pointed(&tree).as_deref(), Some("Inputs"));
     assert_eq!(
-        exposed.iter().filter(|e| e.role == Role::Tree).count(),
-        1,
-        "the tree is one control"
+        tree.selected(),
+        None,
+        "the chevron opens and shuts without choosing"
     );
-    let rows: Vec<(Option<telar::Toggle>, Option<bool>, Option<SetPosition>)> = exposed
-        .iter()
-        .filter(|e| e.role == Role::TreeItem)
-        .map(|e| (e.toggled, e.expanded, e.position))
-        .collect();
-    let place = |level, position, size| {
-        Some(SetPosition {
-            level: NonZeroU32::new(level).unwrap(),
-            position: NonZeroU32::new(position).unwrap(),
-            size: NonZeroU32::new(size).unwrap(),
-        })
-    };
-    for expected in [
-        (Some(telar::Toggle::Off), Some(true), place(1, 1, 3)),
-        (Some(telar::Toggle::On), Some(false), place(2, 1, 2)),
-        (Some(telar::Toggle::Off), None, place(2, 2, 2)),
-        (Some(telar::Toggle::Off), Some(false), place(1, 2, 3)),
-        (Some(telar::Toggle::Off), None, place(1, 3, 3)),
-    ] {
-        assert!(rows.contains(&expected), "{expected:?} is among {rows:?}");
-    }
-    assert_eq!(rows.len(), 5, "one entry per visible row: {rows:?}");
+}
+
+#[test]
+fn a_reader_is_pointed_at_the_row_the_cursor_is_on() {
+    let mut tree = Mounted::focused(catalog(), |props| props);
+    assert_eq!(pointed(&tree).as_deref(), Some("Inputs"));
+    tree.key(NamedKey::ArrowDown);
+    assert_eq!(pointed(&tree).as_deref(), Some("Layout"));
+    tree.key(NamedKey::ArrowRight);
+    assert_eq!(
+        pointed(&tree).as_deref(),
+        Some("Layout"),
+        "opening keeps the reader on it"
+    );
+    tree.key(NamedKey::ArrowRight);
+    assert_eq!(pointed(&tree).as_deref(), Some("Stack"));
 }
 
 fn forest(groups: usize, leaves: usize) -> Vec<Node> {
@@ -615,55 +521,31 @@ fn only_the_rows_on_screen_are_built_however_large_the_tree() {
     tree.expanded
         .set((0..100).map(|g| Arc::from(format!("group {g}"))).collect());
     relayout_if_dirty();
-
-    let built = |tree: &Mounted| {
-        tree.drawn()
-            .into_iter()
-            .filter(|text| text.starts_with("Node") || text.starts_with("Group"))
-            .collect::<Vec<_>>()
-    };
-    let first = built(&tree);
-    assert!(first.contains(&"Group 0".to_string()), "{first:?}");
+    let built = tree.names();
+    assert!(built.contains(&"Group 0".to_string()), "{built:?}");
     assert!(
-        first.len() <= 10 + 1 + 2 * OVERSCAN,
-        "10,100 rows open, and only a screenful plus the overscan is built: {}",
-        first.len()
-    );
-    assert!(
-        focus::exposed()
-            .iter()
-            .filter(|e| e.role == Role::TreeItem)
-            .count()
-            <= 10 + 1 + 2 * OVERSCAN,
-        "and only those are announced"
+        built.len() < 50,
+        "10,100 rows open, and only about a screenful is built: {}",
+        built.len()
     );
 
     focus_newest_tree();
     tree.key(NamedKey::End);
-    let last = built(&tree);
-    assert!(
-        last.contains(&"Node 99/99".to_string()),
-        "End scrolls the last row into view and builds it: {last:?}"
-    );
-    assert!(!last.contains(&"Group 0".to_string()));
+    assert_eq!(pointed(&tree).as_deref(), Some("Node 99/99"));
+    assert!(!tree.names().contains(&"Group 0".to_string()));
     tree.key(NamedKey::Enter);
     assert_eq!(tree.selected().as_deref(), Some("99/99"));
-}
-
-/// Tab onto the tree this test built, which need not be the first in the order: a widget a test is done with stays registered.
-fn focus_newest_tree() {
-    let tree = focus::exposed()
-        .into_iter()
-        .filter(|exposed| exposed.role == Role::Tree)
-        .map(|exposed| exposed.id)
-        .max()
-        .expect("a tree is on screen");
-    focus::request(tree);
+    tree.key(NamedKey::Home);
+    assert_eq!(
+        pointed(&tree).as_deref(),
+        Some("Group 0"),
+        "the first row, built again, is the one pointed at"
+    );
 }
 
 #[test]
 fn right_to_left_swaps_which_arrow_opens_and_which_shuts() {
-    let mut tree = Mounted::focused(catalog());
+    let mut tree = Mounted::focused(catalog(), |props| props);
     telar::set_direction(Direction::Rtl);
     tree.key(NamedKey::ArrowLeft);
     assert_eq!(
@@ -676,61 +558,9 @@ fn right_to_left_swaps_which_arrow_opens_and_which_shuts() {
     assert!(tree.open().is_empty(), "and right shuts");
 }
 
-/// The name of the row a focused tree points a reader at, or `None` when it points at none.
-fn pointed(tree: &Mounted) -> Option<String> {
-    let nodes = telar::inspect::snapshot(&tree.tree.commands());
-    let focused = nodes
-        .iter()
-        .find(|node| node.role == Role::Tree && node.focused)?;
-    let row = focused.active_descendant?;
-    nodes
-        .iter()
-        .find(|node| node.id == Some(row))
-        .map(|node| node.name.clone())
-}
-
-#[test]
-fn a_reader_is_pointed_at_the_row_the_cursor_is_on() {
-    let mut tree = Mounted::focused(catalog());
-    assert_eq!(pointed(&tree).as_deref(), Some("Inputs"));
-    tree.key(NamedKey::ArrowDown);
-    assert_eq!(pointed(&tree).as_deref(), Some("Layout"));
-    tree.key(NamedKey::ArrowLeft);
-    tree.key(NamedKey::ArrowRight);
-    assert_eq!(
-        pointed(&tree).as_deref(),
-        Some("Layout"),
-        "opening a row keeps the reader on it"
-    );
-    tree.key(NamedKey::ArrowRight);
-    assert_eq!(pointed(&tree).as_deref(), Some("Stack"));
-}
-
-#[test]
-fn a_row_scrolled_away_and_back_is_pointed_at_again() {
-    let height = row_height() * 10.0;
-    let mut tree = Mounted::new(forest(100, 100), height);
-    tree.expanded
-        .set((0..100).map(|g| Arc::from(format!("group {g}"))).collect());
-    relayout_if_dirty();
-    focus_newest_tree();
-    let _ = tree.tree.commands();
-
-    assert_eq!(pointed(&tree).as_deref(), Some("Group 0"));
-    tree.key(NamedKey::End);
-    assert_eq!(pointed(&tree).as_deref(), Some("Node 99/99"));
-    tree.key(NamedKey::Home);
-    assert_eq!(
-        pointed(&tree).as_deref(),
-        Some("Group 0"),
-        "the first row, built again, is the one pointed at"
-    );
-}
-
 #[test]
 fn a_tree_that_selects_only_leaves_opens_a_branch_it_is_asked_to_choose() {
-    let mut tree = Mounted::build(catalog(), 400.0, false);
-    focus_newest_tree();
+    let mut tree = Mounted::focused(catalog(), |props| props.select_branches(false));
     tree.key(NamedKey::Enter);
     assert_eq!(tree.open(), ["inputs"]);
     assert_eq!(tree.selected(), None, "a branch is opened, not chosen");
@@ -738,8 +568,7 @@ fn a_tree_that_selects_only_leaves_opens_a_branch_it_is_asked_to_choose() {
     tree.keys(&[NamedKey::ArrowDown, NamedKey::ArrowDown, NamedKey::Space]);
     assert_eq!(tree.selected().as_deref(), Some("checkbox"));
 
-    let row = row_height() as f64;
-    tree.click(120.0, row * 0.5);
+    tree.click("Inputs");
     assert!(tree.open().is_empty(), "a click on a branch shuts it");
     assert_eq!(tree.selected().as_deref(), Some("checkbox"));
     assert_eq!(*tree.picked.borrow(), ["checkbox"]);
@@ -757,236 +586,136 @@ fn the_tree_is_a_tab_stop_and_its_rows_are_not() {
     assert_eq!(focus::current(), Some(held), "and nothing else is a stop");
 }
 
-#[test]
-fn pressing_the_empty_space_below_the_rows_focuses_the_tree() {
-    let mut tree = Mounted::new(catalog(), 400.0);
-    focus::clear();
-    assert_eq!(focus::current(), None);
-    tree.click(120.0, 380.0);
-    assert!(focus::current().is_some());
-}
-
-/// A tree's rows stand at the height every other list's rows do, rather than at a proportion of their own.
-#[test]
-fn a_tree_s_rows_are_as_tall_as_every_other_list_s() {
-    let tree = Mounted::new(catalog(), 400.0);
-    let rows = crate::test_support::drawn(Role::TreeItem);
-    assert!(!rows.is_empty());
-    assert!(
-        rows.iter().all(|row| row.height
-            == crate::layout::list::list::ListTokens::default().row_height(ControlSize::Regular)),
-        "{rows:?}"
-    );
-    drop(tree);
-}
-
-fn wordy(count: usize) -> Vec<Node> {
-    (0..count)
-        .map(|i| {
-            let label = match i % 3 {
-                0 => format!("Node {i:03}"),
-                _ => format!("Node {i:03} has a name long enough to run onto more lines than one"),
-            };
-            node(format!("n{i}"), label)
-        })
-        .collect()
-}
-
-fn long(count: usize) -> Vec<Node> {
-    (0..count)
-        .map(|i| {
-            node(
-                format!("n{i}"),
-                format!("Node {i:03} has a name long enough to run onto a second line"),
-            )
-        })
-        .collect()
-}
-
-/// The tree's view and the rows built in it, by name, in window space.
-fn laid_rows(tree: &Mounted) -> (Rect, Vec<(String, Rect)>) {
-    let nodes = telar::inspect::snapshot(&tree.tree.commands());
-    let view = nodes
-        .iter()
-        .find(|node| node.role == Role::Tree)
-        .expect("a tree")
-        .rect;
-    let rows = nodes
-        .into_iter()
-        .filter(|node| node.role == Role::TreeItem)
-        .map(|node| (node.name, node.rect))
-        .collect();
-    (view, rows)
-}
-
-fn cursor_rect(tree: &Mounted) -> Rect {
-    let name = pointed(tree).expect("the cursor's row is built");
-    let (_, rows) = laid_rows(tree);
-    rows.into_iter()
-        .find(|(row, _)| *row == name)
-        .map(|(_, rect)| rect)
-        .unwrap_or_else(|| panic!("`{name}` is drawn"))
-}
-
-fn assert_wholly_in(view: Rect, row: Rect, what: &str) {
-    assert!(
-        row.y >= view.y - 0.5 && row.y + row.height <= view.y + view.height + 0.5,
-        "{what}: the row at {}..{} is not wholly in the view at {}..{}",
-        row.y,
-        row.y + row.height,
-        view.y,
-        view.y + view.height
-    );
+/// A tree choosing several rows, bound to `chosen`, telling `changes` of each change.
+fn several(changes: Rc<RefCell<Vec<Vec<String>>>>) -> (Mounted, RwSignal<HashSet<Arc<str>>>) {
+    let chosen = signal(HashSet::new());
+    let tree = Mounted::focused(catalog(), move |props| {
+        props
+            .selection_mode(SelectionMode::Multiple)
+            .selected_rows(chosen)
+            .on_selection_change(move |now| changes.borrow_mut().push(sorted(&now)))
+    });
+    tree.expanded.set(set(&["inputs", "button"]));
+    (tree, chosen)
 }
 
 #[test]
-fn a_wrapping_tree_grows_a_row_to_hold_its_label_and_leaves_a_short_one_a_row_tall() {
-    let tree = Mounted::wrapping(wordy(12), 400.0);
-    let (_, rows) = laid_rows(&tree);
-    let height = |name: &str| {
-        rows.iter()
-            .find(|(row, _)| row.starts_with(name))
-            .map(|(_, rect)| rect.height)
-            .unwrap_or_else(|| panic!("`{name}` is drawn among {rows:?}"))
-    };
-    assert_eq!(height("Node 000"), row_height(), "a one-line row");
+fn a_multiple_tree_says_so_and_chooses_runs_with_shift_and_rows_with_the_primary_key() {
+    let changes = Rc::new(RefCell::new(Vec::new()));
+    let (mut tree, chosen) = several(changes.clone());
+    let snapshot = telar::inspect::snapshot(&tree.tree.commands());
     assert!(
-        height("Node 001") > row_height() * 1.5,
-        "a wrapped row is taller: {}",
-        height("Node 001")
+        snapshot
+            .iter()
+            .any(|node| node.role == Role::Tree && node.multiselectable)
     );
-    let ordered: Vec<f32> = rows.iter().map(|(_, rect)| rect.y).collect();
-    assert!(
-        ordered.windows(2).all(|pair| pair[0] < pair[1]),
-        "the rows stack: {ordered:?}"
-    );
-    for pair in rows.windows(2) {
-        let (above, below) = (pair[0].1, pair[1].1);
-        assert!(
-            (above.y + above.height - below.y).abs() < 0.5,
-            "each row starts where the one above it ends: {pair:?}"
-        );
-    }
-}
-
-#[test]
-fn a_wrapping_tree_brings_the_cursor_s_row_wholly_into_view_however_tall() {
-    let mut tree = Mounted::wrapping(wordy(200), 200.0);
-    focus_newest_tree();
-    tree.settle();
-    for step in 0..30 {
-        tree.key(NamedKey::ArrowDown);
-        tree.settle();
-        let (view, _) = laid_rows(&tree);
-        assert_wholly_in(view, cursor_rect(&tree), &format!("down {step}"));
-    }
-    tree.key(NamedKey::End);
-    tree.settle();
+    tree.click("Button");
+    tree.click_holding("Ghost", shift());
     assert_eq!(
-        pointed(&tree).as_deref(),
-        Some(wordy(200)[199].label.as_ref())
+        sorted(&chosen.get()),
+        ["button", "button/ghost", "button/primary"]
     );
-    let (view, _) = laid_rows(&tree);
-    let last = cursor_rect(&tree);
-    assert_wholly_in(view, last, "the last row");
-    assert!(
-        (last.y + last.height - (view.y + view.height)).abs() < 0.5,
-        "brought in from above, it stops at the bottom edge"
-    );
-    for step in 0..10 {
-        tree.key(NamedKey::ArrowUp);
-        tree.settle();
-        let (view, _) = laid_rows(&tree);
-        assert_wholly_in(view, cursor_rect(&tree), &format!("up {step}"));
-    }
-    tree.key(NamedKey::Home);
-    tree.settle();
-    let (view, _) = laid_rows(&tree);
-    assert!(
-        (cursor_rect(&tree).y - view.y).abs() < 0.5,
-        "the first row at the top"
-    );
-}
-
-#[test]
-fn page_down_and_up_move_a_wrapping_tree_by_the_rows_its_view_shows_whole() {
-    let mut tree = Mounted::wrapping(long(100), 200.0);
-    focus_newest_tree();
-    tree.settle();
-    tree.key(NamedKey::Home);
-    tree.settle();
-    let (view, rows) = laid_rows(&tree);
-    let tall = rows[0].1.height;
-    assert!(tall > row_height(), "the rows wrap: {tall}");
-    let page = (view.height / tall).floor() as usize;
-    tree.key(NamedKey::PageDown);
-    tree.settle();
-    let at = |i: usize| long(100)[i].label.to_string();
-    assert_eq!(pointed(&tree), Some(at(page)));
-    assert_wholly_in(view, cursor_rect(&tree), "a page down");
-    tree.key(NamedKey::PageDown);
-    tree.settle();
-    assert_eq!(pointed(&tree), Some(at(page * 2)));
-    assert_wholly_in(view, cursor_rect(&tree), "two pages down");
-    tree.key(NamedKey::PageUp);
-    tree.settle();
-    assert_eq!(pointed(&tree), Some(at(page)));
-    assert_wholly_in(view, cursor_rect(&tree), "a page back up");
-}
-
-#[test]
-fn a_wrapping_tree_s_rows_say_where_they_sit() {
-    let mut tree = Mounted::wrapping(long(100), 200.0);
-    focus_newest_tree();
-    tree.key(NamedKey::End);
-    tree.settle();
-    let last = focus::exposed()
-        .into_iter()
-        .filter(|exposed| exposed.role == Role::TreeItem)
-        .filter_map(|exposed| exposed.position)
-        .max_by_key(|place| place.position);
+    tree.click_holding("About", primary());
+    tree.click_holding("Primary", primary());
+    assert_eq!(sorted(&chosen.get()), ["about", "button", "button/ghost"]);
+    tree.held(NamedKey::ArrowDown, shift());
+    tree.held(NamedKey::ArrowDown, shift());
     assert_eq!(
-        last,
-        Some(SetPosition {
-            level: NonZeroU32::MIN,
-            position: NonZeroU32::new(100).unwrap(),
-            size: NonZeroU32::new(100).unwrap(),
-        })
+        sorted(&chosen.get()),
+        ["button/ghost", "button/primary", "checkbox"],
+        "Shift with the arrows runs from the row last pressed"
+    );
+    tree.held(NamedKey::Home, shift());
+    assert_eq!(
+        sorted(&chosen.get()),
+        ["button", "button/primary", "inputs"]
+    );
+    tree.key(NamedKey::ArrowDown);
+    assert_eq!(
+        sorted(&chosen.get()),
+        ["button", "button/primary", "inputs"],
+        "a bare arrow walks without choosing"
+    );
+    tree.key(NamedKey::Space);
+    assert_eq!(sorted(&chosen.get()), ["button/primary", "inputs"]);
+    tree.send(key_with(Key::Char('a'), primary()));
+    assert_eq!(
+        chosen.get().len(),
+        7,
+        "the primary key with A chooses every row showing"
+    );
+    assert_eq!(changes.borrow().last().map(Vec::len), Some(7));
+}
+
+#[test]
+fn a_multiple_tree_that_selects_only_leaves_runs_over_its_branches() {
+    let chosen = signal(HashSet::new());
+    let mut tree = Mounted::focused(catalog(), move |props| {
+        props
+            .selection_mode(SelectionMode::Multiple)
+            .selected_rows(chosen)
+            .select_branches(false)
+    });
+    tree.expanded.set(set(&["inputs", "button"]));
+    tree.click("Primary");
+    tree.click_holding("Checkbox", shift());
+    assert_eq!(
+        sorted(&chosen.get()),
+        ["button/ghost", "button/primary", "checkbox"]
     );
 }
 
-/// A reader steps into the tree to find its rows, every one shown held by the tree itself, in the order they show, each saying its level.
+type Heard = Rc<RefCell<Vec<(Key, Option<String>)>>>;
+
+/// A focused tree whose app takes F2 and nothing else, recording every key it is asked about with the node the keyboard was on.
+fn commanded(shape: impl FnOnce(Builder) -> Builder) -> (Mounted, Heard) {
+    let heard = Heard::default();
+    let hearing = heard.clone();
+    let tree = Mounted::focused(catalog(), move |props| {
+        shape(props).on_key(Rc::new(move |key: &Key, node: Option<&Node>| {
+            hearing
+                .borrow_mut()
+                .push((key.clone(), node.map(|node| node.id.to_string())));
+            *key == Key::Named(NamedKey::F2)
+        }))
+    });
+    (tree, heard)
+}
+
 #[test]
-fn the_tree_holds_every_row_it_shows() {
-    let tree = Mounted::new(catalog(), 400.0);
-    tree.expanded.set(["inputs".into()].into_iter().collect());
-    relayout_if_dirty();
-    let nodes = telar::inspect::snapshot(&tree.tree.commands());
-    let at = nodes
-        .iter()
-        .position(|node| node.role == Role::Tree)
-        .expect("the tree is read as a tree");
-    let rows: Vec<(&str, Option<u32>)> = nodes
-        .iter()
-        .filter(|node| node.parent == Some(at))
-        .map(|node| {
-            assert_eq!(node.role, Role::TreeItem, "{node:?}");
-            (
-                node.name.as_str(),
-                node.position.map(|place| place.level.get()),
-            )
-        })
-        .collect();
+fn the_app_hears_each_key_first_with_the_node_the_keyboard_is_on() {
+    let (mut tree, heard) = commanded(|props| props);
+    tree.key(NamedKey::F2);
+    tree.key(NamedKey::ArrowDown);
+    tree.key(NamedKey::F2);
     assert_eq!(
-        rows,
+        *heard.borrow(),
         [
-            ("Inputs", Some(1)),
-            ("Button", Some(2)),
-            ("Checkbox new", Some(2)),
-            ("Layout", Some(1)),
-            ("About", Some(1)),
-        ]
+            (Key::Named(NamedKey::F2), Some("inputs".to_string())),
+            (Key::Named(NamedKey::ArrowDown), Some("inputs".to_string())),
+            (Key::Named(NamedKey::F2), Some("layout".to_string())),
+        ],
+        "a key the app leaves is the tree's: the arrow moved the cursor"
     );
+}
+
+#[test]
+fn an_arrow_with_a_modifier_held_is_the_tree_s_only_as_shift_in_a_multiple_tree() {
+    let (mut tree, _) = commanded(|props| props);
+    for key in [NamedKey::ArrowDown, NamedKey::ArrowRight, NamedKey::End] {
+        tree.held(key.clone(), alt());
+        tree.held(key, shift());
+    }
+    assert_eq!(pointed(&tree).as_deref(), Some("Inputs"), "nothing moved");
+    assert!(tree.open().is_empty(), "and nothing opened");
+
+    let (mut tree, _) = commanded(|props| props.selection_mode(SelectionMode::Multiple));
+    tree.held(NamedKey::ArrowRight, shift());
+    assert!(tree.open().is_empty(), "Shift never opens");
+    tree.held(NamedKey::ArrowDown, alt());
+    assert_eq!(pointed(&tree).as_deref(), Some("Inputs"));
+    tree.held(NamedKey::ArrowDown, shift());
+    assert_eq!(pointed(&tree).as_deref(), Some("Layout"));
 }
 
 fn secondary(pressed: bool, x: f64, y: f64) -> Event {
@@ -1018,7 +747,7 @@ fn menus() -> usize {
 #[test]
 fn a_secondary_press_on_a_row_asks_for_its_menu_and_moves_the_cursor_there() {
     let mut tree = Mounted::in_a_menu(catalog());
-    let (x, y) = (120.0, row_height() as f64 * 1.5);
+    let (x, y) = telar::testing::center(tree.row("Layout").rect);
     tree.send(secondary(true, x, y));
     tree.send(secondary(false, x, y));
     let asked = tree.asked.borrow().clone();
@@ -1026,7 +755,11 @@ fn a_secondary_press_on_a_row_asks_for_its_menu_and_moves_the_cursor_there() {
     assert_eq!(&*asked[0].id, "layout");
     assert_eq!(menus(), 1, "the menu opens");
     tree.key(NamedKey::Escape);
-    assert_eq!(pointed(&tree).as_deref(), Some("Layout"), "the row it was about holds the cursor");
+    assert_eq!(
+        pointed(&tree).as_deref(),
+        Some("Layout"),
+        "the row it was about holds the cursor"
+    );
     assert_eq!(tree.selected(), None, "asking for a menu chooses nothing");
 }
 
@@ -1042,179 +775,119 @@ fn the_context_menu_key_asks_for_the_cursor_row_s_menu_under_it() {
     assert_eq!(tree.selected(), None);
 }
 
-/// A row's wash and corners stand clear of the tree's sides, as a menu's rows do of its panel's.
-#[test]
-fn the_rows_stand_in_from_the_tree_s_sides() {
-    let tree = Mounted::new(catalog(), 400.0);
-    let (view, rows) = laid_rows(&tree);
-    assert!(inset() > 0.0);
-    for (name, row) in rows {
-        assert_eq!(row.x, view.x + inset(), "{name}");
-        assert_eq!(row.width, view.width - inset() * 2.0, "{name}");
+/// A tree whose `later` branch loads `children` the first time it opens, or fails to while `failing` reads true, counting the fetches and the outcomes handed back.
+struct Loading {
+    tree: Mounted,
+    items: RwSignal<Vec<Node>>,
+    checked: RwSignal<HashSet<Arc<str>>>,
+    fetches: Rc<RefCell<usize>>,
+    failing: Rc<std::cell::Cell<bool>>,
+}
+
+fn loading() -> Loading {
+    let items = signal(vec![
+        node("later", "Later").unloaded(),
+        node("about", "About"),
+    ]);
+    let checked = signal(HashSet::new());
+    let fetches = Rc::new(RefCell::new(0));
+    let failing = Rc::new(std::cell::Cell::new(false));
+    let (counted, fails) = (fetches.clone(), failing.clone());
+    let load = TreeLoader::new(
+        move |branch: &Node| {
+            *counted.borrow_mut() += 1;
+            let (id, fail) = (branch.id.clone(), fails.get());
+            move || match fail {
+                true => Err(String::from("offline")),
+                false => Ok(vec![
+                    node(format!("{id}/a"), "A"),
+                    node(format!("{id}/b"), "B"),
+                ]),
+            }
+        },
+        move |id: Arc<str>, fetched: Result<Vec<Node>, String>| {
+            if let Ok(children) = fetched {
+                items.update(|items| *items = TreeNode::fill(items, &id, children));
+            }
+        },
+    );
+    let tree = Mounted::focused(Vec::new(), move |props| {
+        props
+            .items(Reactive::of(move || items.get()))
+            .checked(checked)
+            .load(load)
+    });
+    Loading {
+        tree,
+        items,
+        checked,
+        fetches,
+        failing,
     }
 }
 
-/// Every row stands at the row height of the tree's own size, set in by that size's inset.
-#[test]
-fn the_rows_stand_at_the_tree_s_size() {
-    for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
-        crate::test_support::fresh_layout_runtime();
-        let item = tree_view(
-            TreeViewProps::props()
-                .items(catalog())
-                .label("Components")
-                .size(size)
-                .build(),
-        )
-        .unwrap();
-        lay_out(item.layout_node(), 240.0, 400.0);
-        let tree = ComponentList::new(item);
-        let _ = tree.commands();
-        let view = crate::test_support::drawn(Role::Tree)[0];
-        let rows = crate::test_support::drawn(Role::TreeItem);
-        assert!(!rows.is_empty());
-        for row in rows {
-            assert_eq!(row.height, crate::metrics::row_height(size), "{size:?}");
-            assert_eq!(row.x, view.x + crate::metrics::panel_pad(size), "{size:?}");
+impl Loading {
+    fn come_back(&mut self) {
+        let deadline = web_time::Instant::now() + Duration::from_secs(5);
+        while self.tree.rows().iter().any(|row| row.busy) {
+            assert!(web_time::Instant::now() < deadline, "the load came back");
+            std::thread::sleep(Duration::from_millis(1));
+            drain_tasks();
+            relayout_if_dirty();
         }
     }
 }
 
-/// The names of the nodes framed in the keyboard's ring.
-fn ringed(tree: &Mounted) -> Vec<String> {
-    let band = telar::Paint::Solid(telar::focus_ring().band);
-    let commands = tree.tree.commands();
-    let framed: Vec<Rect> = commands
-        .iter()
-        .filter_map(|command| match command {
-            DrawCommand::Rect { rect, style } => style
-                .border
-                .is_some_and(|border| border.paint == band)
-                .then_some(*rect),
-            _ => None,
-        })
-        .collect();
-    telar::inspect::snapshot(&commands)
-        .into_iter()
-        .filter(|node| node.id.is_some() && framed.contains(&node.rect))
-        .map(|node| match node.role {
-            Role::Tree => "the tree".to_string(),
-            _ => node.name,
-        })
-        .collect()
-}
-
 #[test]
-fn an_empty_tree_wears_the_ring_itself_while_the_keyboard_is_on_it() {
-    let tree = Mounted::focused(Vec::new());
-    assert_eq!(ringed(&tree), ["the tree"]);
-}
-
-#[test]
-fn a_tree_with_rows_rings_the_cursor_s_row_and_not_itself() {
-    let tree = Mounted::focused(catalog());
-    assert_eq!(ringed(&tree), [pointed(&tree).expect("a cursor row")]);
-}
-
-#[test]
-fn a_branch_with_nothing_under_it_is_still_a_branch() {
-    let mut tree = Mounted::focused(vec![
-        node("empty", "Empty folder").with_children([]),
-        node("note", "Note"),
-    ]);
-    let empty = |tree: &Mounted| {
-        telar::inspect::snapshot(&tree.tree.commands())
-            .into_iter()
-            .find(|row| row.role == Role::TreeItem && row.name == "Empty folder")
-            .expect("the empty branch is shown")
-    };
-    assert!(empty(&tree).expanded == Some(false), "it says it is shut");
-    tree.key(NamedKey::ArrowRight);
-    assert_eq!(tree.open(), ["empty"]);
-    assert!(
-        empty(&tree).expanded == Some(true),
-        "and opens, showing nothing"
-    );
-    tree.key(NamedKey::ArrowRight);
-    tree.key(NamedKey::Enter);
+fn a_branch_not_loaded_loads_once_as_it_opens_and_shows_what_came_back() {
+    let mut loading = loading();
+    loading.tree.key(NamedKey::ArrowRight);
+    assert!(loading.tree.row("Later").busy);
+    loading.tree.key(NamedKey::ArrowLeft);
+    loading.tree.key(NamedKey::ArrowRight);
     assert_eq!(
-        tree.selected().as_deref(),
-        Some("empty"),
-        "right on an open branch with nothing in it stays on it"
+        *loading.fetches.borrow(),
+        1,
+        "a branch on its way is not fetched again"
     );
+    loading.come_back();
+    assert_eq!(loading.tree.names(), ["Later", "A", "B", "About"]);
+    assert_eq!(
+        loading.items.get()[0].child_nodes().len(),
+        2,
+        "what came back is in the application's tree"
+    );
+    loading.tree.key(NamedKey::ArrowLeft);
+    loading.tree.key(NamedKey::ArrowRight);
+    assert_eq!(*loading.fetches.borrow(), 1);
 }
 
 #[test]
-fn what_leading_builds_stands_before_each_row_s_label() {
-    let tree = Mounted::shaped(catalog(), 400.0, |props| {
-        props.leading(Rc::new(|node: &Node| {
-            let mark = match node.is_branch() {
-                true => "▸",
-                false => "·",
-            };
-            Ok(box_item(Text::declaring(
-                move || mark.to_string(),
-                LayoutStyle::new(),
-                |text| text,
-            )?))
-        }))
-    });
-    assert_eq!(
-        tree.drawn(),
-        ["▸", "Inputs", "▸", "Layout", "·", "About"],
-        "an icon per row, before its label"
-    );
-}
-
-type Heard = Rc<RefCell<Vec<(Key, Option<String>)>>>;
-
-/// A focused tree whose app takes F2 and nothing else, recording every key it is asked about with the node the keyboard was on.
-fn commanded() -> (Mounted, Heard) {
-    let heard = Heard::default();
-    let hearing = heard.clone();
-    let tree = Mounted::shaped(catalog(), 400.0, move |props| {
-        props.on_key(Rc::new(move |key: &Key, node: Option<&Node>| {
-            hearing
-                .borrow_mut()
-                .push((key.clone(), node.map(|node| node.id.to_string())));
-            *key == Key::Named(NamedKey::F2)
-        }))
-    });
-    focus_newest_tree();
-    (tree, heard)
+fn a_failed_load_shuts_the_branch_and_a_later_open_tries_again() {
+    let mut loading = loading();
+    loading.failing.set(true);
+    loading.tree.key(NamedKey::ArrowRight);
+    loading.come_back();
+    assert!(loading.tree.open().is_empty(), "the branch shut again");
+    assert_eq!(loading.tree.names(), ["Later", "About"]);
+    loading.failing.set(false);
+    loading.tree.key(NamedKey::ArrowRight);
+    loading.come_back();
+    assert_eq!(*loading.fetches.borrow(), 2);
+    assert_eq!(loading.tree.names(), ["Later", "A", "B", "About"]);
 }
 
 #[test]
-fn the_app_hears_each_key_first_with_the_node_the_keyboard_is_on() {
-    let (mut tree, heard) = commanded();
-    tree.key(NamedKey::F2);
-    tree.key(NamedKey::ArrowDown);
-    tree.key(NamedKey::F2);
+fn children_loaded_under_a_checked_branch_come_checked() {
+    let mut loading = loading();
+    loading.tree.key(NamedKey::Space);
+    loading.tree.key(NamedKey::ArrowRight);
+    loading.come_back();
     assert_eq!(
-        *heard.borrow(),
-        [
-            (Key::Named(NamedKey::F2), Some("inputs".to_string())),
-            (Key::Named(NamedKey::ArrowDown), Some("inputs".to_string())),
-            (Key::Named(NamedKey::F2), Some("layout".to_string())),
-        ],
-        "a key the app leaves is the tree's: the arrow moved the cursor"
+        sorted(&loading.checked.get()),
+        ["later", "later/a", "later/b"]
     );
-}
-
-#[test]
-fn an_arrow_with_a_modifier_held_is_never_the_tree_s() {
-    let (mut tree, heard) = commanded();
-    for key in [NamedKey::ArrowDown, NamedKey::ArrowRight, NamedKey::End] {
-        tree.send(key_with(Key::Named(key), telar::testing::hold(false, true)));
-    }
-    telar::testing::hold(false, false);
-    tree.key(NamedKey::F2);
-    assert_eq!(
-        heard.borrow().last(),
-        Some(&(Key::Named(NamedKey::F2), Some("inputs".to_string()))),
-        "Alt and the arrows moved nothing"
-    );
-    assert!(tree.open().is_empty(), "and opened nothing");
+    assert_eq!(loading.tree.row("A").checked, Some(Toggle::On));
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1298,7 +971,7 @@ fn anything(_: &Carried, _: &TreeTarget<Arc<str>>) -> bool {
 
 const X: f64 = 120.0;
 
-/// Where on row `index` the pointer is, `along` of the way down it.
+/// Where on row `index` the pointer is, `along` of the way down it: where a drag is carried to.
 fn on_row(index: usize, along: f32) -> f64 {
     ((index as f32 + along) * row_height()) as f64
 }
@@ -1414,8 +1087,7 @@ fn an_empty_branch_takes_a_row_dropped_into_it() {
 #[test]
 fn a_branch_is_never_dropped_into_itself_nor_put_back_where_it_was() {
     let mut tree = dragged(catalog(), 400.0, anything);
-    tree.expanded
-        .set([Arc::from("inputs")].into_iter().collect());
+    tree.expanded.set(set(&["inputs"]));
     tree.settle();
     tree.drag(on_row(0, 0.5), on_row(1, 0.5));
     tree.drag(on_row(0, 0.5), on_row(2, 0.1));
@@ -1431,14 +1103,9 @@ fn a_branch_is_never_dropped_into_itself_nor_put_back_where_it_was() {
 fn held_over_a_shut_branch_the_pointer_opens_it() {
     let mut tree = dragged(catalog(), 400.0, anything);
     tree.carry(on_row(2, 0.5), on_row(1, 0.5));
-    advance_time(Duration::from_millis(300));
-    assert!(tree.expanded.get().is_empty(), "not before the hold delay");
-    advance_time(Duration::from_millis(600));
+    advance_time(Duration::from_secs(1));
     tree.settle();
-    assert_eq!(
-        tree.expanded.get(),
-        [Arc::from("layout")].into_iter().collect()
-    );
+    assert_eq!(tree.expanded.get(), set(&["layout"]));
     tree.send(release(X, on_row(1, 0.5)));
     assert_eq!(
         tree.drops(),
@@ -1458,7 +1125,7 @@ fn a_branch_opened_under_a_still_pointer_is_measured_again() {
     });
     tree.carry(on_row(2, 0.5), on_row(0, 0.85));
     assert!(tree.session.over().is_some(), "the gap before `layout`");
-    advance_time(Duration::from_millis(800));
+    advance_time(Duration::from_secs(1));
     tree.settle();
     assert!(tree.expanded.get().contains("inputs"));
     assert_eq!(

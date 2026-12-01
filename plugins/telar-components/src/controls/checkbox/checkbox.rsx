@@ -1,12 +1,12 @@
 [logic]
+use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::forms::control_card::context::ControlCardContext;
 use crate::forms::field::context::{FieldContext, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
-use crate::layout::framed::framed::{FramedContext, corner_in};
-use crate::look::ToneLook;
-use crate::shared::{self, GlyphProps, Mark, glyph};
-use telar::{Binding, ControlSize, Handler, Look, Toggle, Tone, Variant, use_membership};
+use crate::layout::framed::framed::FramedContext;
+use crate::shared;
+use telar::{Binding, ControlSize, Handler, Toggle, Tone, use_membership};
 
 /// A checkbox's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -66,53 +66,11 @@ pub struct Props {
     pub style: Option<SurfaceAmendment>,
 }
 
-/// The side of the mark in a box of side `side`: inset from the box's edge by the gap between the parts of a control.
-fn mark_side(side: f32, size: ControlSize) -> f32 {
-    (side - shared::gap_sm(size) * 2.0).max(0.0)
-}
-
-/// What a disabled box is filled with while on: the theme's `muted` as a wash, as a disabled filled button is.
-fn disabled_fill() -> Color {
-    shared::muted().with_alpha(shared::held_wash().a)
-}
-
-fn box_fill(look: &ToneLook, around: Color, lit: bool, disabled: bool) -> Color {
-    match (lit, disabled) {
-        (true, false) => look.fill(around),
-        (true, true) => disabled_fill(),
-        (false, _) => shared::surface(),
-    }
-}
-
-fn box_frame(
-    look: &ToneLook,
-    around: Color,
-    lit: bool,
-    disabled: bool,
-    invalid: bool,
-) -> Color {
-    match (lit, disabled, invalid) {
-        (true, _, _) => look.frame(around),
-        (false, true, _) => shared::muted(),
-        (false, false, true) => shared::error_ink(),
-        (false, false, false) => shared::control_border(),
-    }
-}
-
-fn mark_ink(look: &ToneLook, around: Color, lit: bool, disabled: bool) -> Color {
-    match (lit, disabled) {
-        (true, false) => look.ink(around),
-        (true, true) => shared::muted(),
-        (false, _) => Color::TRANSPARENT,
-    }
-}
-
 let size = props.size;
 let selected: Binding<bool> = props
     .selected
     .clone()
     .unwrap_or_else(|| signal(false).into());
-let look = ToneLook::shown(props.tone.clone(), Variant::Solid);
 let lit = {
     let (selected, indeterminate) = (selected.clone(), props.indeterminate.clone());
     move || indeterminate.get() || selected.get()
@@ -188,12 +146,4 @@ col font_size:(size.text_scale())em color:(if disabled() { shared::muted() } els
         described:(described()) invalid:(invalid()) required:(required()) ringed_by_frame:(carded) focus_id:held
     control_label label:props.label label_hidden:props.label_hidden required:(required())
             description:props.description size:size
-        row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
-                fill:(box_fill(&look, $text.ink, lit(), disabled())) stroke:(box_frame(&look, $text.ink, lit(), disabled(), invalid()))
-                color:(mark_ink(&look, $text.ink, lit(), disabled()))
-                stroke_width:($tokens.border_width()) radius:(corner_in(framed.as_ref(), $tokens.radius(), $tokens.size(size))) surface:props.style
-            // The mark is always laid out and only inked while lit, so toggling never reflows.
-            if $props.indeterminate
-                glyph shape:Mark::Dash size:size width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
-            else
-                glyph shape:Mark::Check size:size width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
+        checkbox_box state:(state()) tone:props.tone size:size disabled:(disabled()) invalid:(invalid()) style:props.style

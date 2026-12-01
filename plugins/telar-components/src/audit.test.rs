@@ -211,7 +211,7 @@ fn controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(column))
 }
 
-/// A tree with an open branch, a selected row and a badge, in a box of its own height: a tree fills the height it is given and scrolls inside it.
+/// A tree with an open branch, a selected row, checks with a mixed branch and a badge, in a box of its own height: a tree fills the height it is given and scrolls inside it.
 fn tree() -> Result<Box<dyn LayoutItem>, LayoutError> {
     use telar_components::{TreeNode, TreeViewProps, tree_view};
     let items = vec![
@@ -226,6 +226,7 @@ fn tree() -> Result<Box<dyn LayoutItem>, LayoutError> {
             .items(items)
             .expanded(telar::signal(["inputs"].into_iter().collect()))
             .selected(telar::signal(Some("button")))
+            .checked(telar::signal(["button"].into_iter().collect()))
             .label("Components")
             .build(),
     )?;

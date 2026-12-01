@@ -18,11 +18,10 @@ use super::subject;
 use crate::state::WorkshopState;
 use crate::strings::{
     self, NOTHING_SELECTED, SNAPSHOT_ACCEPT, SNAPSHOT_ACCEPT_FAILED, SNAPSHOT_COMPARE,
-    SNAPSHOT_DRAW_CHANGED, SNAPSHOT_DRAW_DIFF, SNAPSHOT_DRIFT, SNAPSHOT_END, SNAPSHOT_FAILED,
-    SNAPSHOT_MATCHES, SNAPSHOT_MOMENT, SNAPSHOT_NO_GOLDEN, SNAPSHOT_NO_REPORT,
-    SNAPSHOT_NO_REPORT_HINT, SNAPSHOT_NOT_TAKEN, SNAPSHOT_OVERLAY, SNAPSHOT_PIXELS,
-    SNAPSHOT_RESIZED, SNAPSHOT_SIDE_BY_SIDE, SNAPSHOT_START, SNAPSHOT_SWIPE, SNAPSHOT_UNREADABLE,
-    SNAPSHOT_WRITTEN,
+    SNAPSHOT_DRAW_CHANGED, SNAPSHOT_DRAW_DIFF, SNAPSHOT_END, SNAPSHOT_FAILED, SNAPSHOT_MATCHES,
+    SNAPSHOT_MOMENT, SNAPSHOT_NO_GOLDEN, SNAPSHOT_NO_REPORT, SNAPSHOT_NO_REPORT_HINT,
+    SNAPSHOT_NOT_TAKEN, SNAPSHOT_OVERLAY, SNAPSHOT_PIXELS, SNAPSHOT_RESIZED, SNAPSHOT_SIDE_BY_SIDE,
+    SNAPSHOT_START, SNAPSHOT_SWIPE, SNAPSHOT_UNREADABLE, SNAPSHOT_WRITTEN,
 };
 
 const MESSAGE_MAX_WIDTH: f32 = WORKBENCH_GRID * 90.0;
@@ -117,30 +116,6 @@ pub(crate) fn tab_badge(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, La
         },
     )?;
     Ok(box_item(count))
-}
-
-/// "Drifted" in red after a preview's row in the sidebar while the last test run failed one of its snapshots.
-pub(crate) fn drift_badge(
-    review: &SnapshotReview,
-    preview: &str,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let review = review.clone();
-    let preview = preview.to_string();
-    let shown = ReactiveList::with_style(
-        LayoutStyle::row().flex_shrink(0.0),
-        move || match review.drifted(&preview) {
-            0 => Vec::new(),
-            _ => vec![()],
-        },
-        |_: &()| (),
-        |()| {
-            tag(TagProps::props()
-                .label(strings::reactive(SNAPSHOT_DRIFT))
-                .tone(Tone::Danger)
-                .build())
-        },
-    )?;
-    Ok(box_item(shown))
 }
 
 fn reviewed(

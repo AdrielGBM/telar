@@ -226,7 +226,7 @@ pub use workbench::split_pane::split_pane::{
 };
 pub use workbench::tree_view::tree_drag::{TreeDrag, TreeTarget};
 pub use workbench::tree_view::tree_view::{
-    TreeKeyHandler, TreeNode, TreeRowBuilder, TreeViewProps, TreeViewTokens, tree_view,
+    TreeChildren, TreeKeyHandler, TreeLoader, TreeNode, TreeViewProps, TreeViewTokens, tree_view,
 };
 
 /// The geometry, washes, type and marks every catalog control is drawn from, for an application drawing controls of its own that have to sit beside the catalog's.

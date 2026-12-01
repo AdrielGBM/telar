@@ -10,19 +10,22 @@ use std::sync::Arc;
 use telar::focus::{self, Role};
 use telar::preview::PreviewEntry;
 use telar::{
-    Accessible, AlignItems, BorderRadius, Children, Container, Key, LayoutError, LayoutItem,
-    LayoutStyle, Memo, NamedKey, NodeId, Reactive, ReactiveList, RectStyle, RwSignal,
-    StyledContainer, Text, box_item, children, effect, memo, signal, use_theme_tokens,
+    Accessible, AlignItems, BorderRadius, Children, Clip, ClippedItem, Container, Key, LayoutError,
+    LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Reactive, ReactiveList, RectStyle, RwSignal,
+    StyledContainer, Template, Text, TextWrap, Tone, box_item, children, effect, memo, signal,
+    use_theme_tokens,
 };
 use telar_components::{
-    ContextMenuProps, GlyphProps, Mark, TextInputProps, TreeNode, TreeRowBuilder, TreeViewProps,
-    context_menu, glyph, text_input, tree_view,
+    ContextMenuProps, GlyphProps, Mark, TagProps, TextInputProps, TreeNode, TreeViewProps,
+    context_menu, glyph, tag, text_input, tree_view,
 };
 use telar_devtools::{WORKBENCH_GRID, WORKBENCH_RADIUS, workbench_muted};
 
-use crate::snapshot::drift_badge;
+use crate::snapshot::SnapshotReview;
 use crate::state::WorkshopState;
-use crate::strings::{self, CLEAR_SEARCH, NO_MATCHES, NO_PREVIEWS, PREVIEWS, SEARCH};
+use crate::strings::{
+    self, CLEAR_SEARCH, NO_MATCHES, NO_PREVIEWS, PREVIEWS, SEARCH, SNAPSHOT_DRIFT,
+};
 
 pub(crate) use model::{group_ids, groups_holding, listed};
 
@@ -62,9 +65,9 @@ pub(crate) fn sidebar(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layo
     Ok(box_item(sidebar))
 }
 
-/// The hook for a status badge on a preview row: the text it carries, or `None` for no badge.
-fn badge(_entry: &PreviewEntry) -> Option<String> {
-    None
+/// The badge a preview's row carries: "Drifted" while the last test run failed one of its snapshots, which a reader hears as the row's description, and nothing otherwise.
+fn drift(review: &SnapshotReview, entry: &PreviewEntry) -> Option<String> {
+    (review.drifted(entry.id) > 0).then(|| strings::text(SNAPSHOT_DRIFT))
 }
 
 struct Panel {
@@ -79,7 +82,10 @@ impl Panel {
     fn new(state: &WorkshopState) -> Self {
         let search = state.search();
         let source = state.clone();
-        let items = memo(move || search.with(|query| model::tree(source.entries(), query, badge)));
+        let review = state.snapshots().clone();
+        let items = memo(move || {
+            search.with(|query| model::tree(source.entries(), query, |entry| drift(&review, entry)))
+        });
         Self {
             state: state.clone(),
             items,
@@ -222,10 +228,31 @@ fn empty(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(column))
 }
 
-/// Marks each preview a snapshot of which the last test run failed.
-fn drift_badges(state: &WorkshopState) -> TreeRowBuilder<Arc<str>> {
-    let review = state.snapshots().clone();
-    Rc::new(move |node: &TreeNode<Arc<str>>| drift_badge(&review, &node.id))
+/// A row of the tree: its label, then a group's count of previews, quiet, or a drifted preview's badge as a tag in the danger tone.
+fn row(node: TreeNode<Arc<str>>) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+    let label = node.label.clone();
+    let text = Text::declaring(
+        move || label.to_string(),
+        LayoutStyle::new()
+            .flex_grow(1.0)
+            .flex_shrink(1.0)
+            .min_width(0.0),
+        |text| text.with_text_wrap(TextWrap::NoWrap),
+    )?;
+    let mut drawn = vec![box_item(ClippedItem::new(box_item(text), Clip::both()))];
+    match (node.is_branch(), node.badge) {
+        (true, Some(count)) => drawn.push(box_item(Text::declaring(
+            move || count.to_string(),
+            LayoutStyle::new().flex_shrink(0.0),
+            workbench_muted,
+        )?)),
+        (false, Some(drifted)) => drawn.push(tag(TagProps::props()
+            .label(drifted.to_string())
+            .tone(Tone::Danger)
+            .build())?),
+        (_, None) => {}
+    }
+    Ok(drawn)
 }
 
 fn tree(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -242,7 +269,7 @@ fn tree(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
             })
             .on_context(move |node| asked.set(Some(node)))
             .select_branches(false)
-            .trailing(drift_badges(state))
+            .row(Template::new(row))
             .label(Reactive::of(|| strings::text(PREVIEWS)))
             .build(),
     )?;
