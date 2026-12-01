@@ -674,7 +674,7 @@ pub fn set_layout_style(node: NodeId, style: LayoutStyle) -> Result<(), LayoutEr
     });
     // Laid over outside the runtime's borrow: what a caller places a node with may read text measured against the tree.
     let style = match place {
-        Some(place) => place(style),
+        Some(place) => laid_over(&place, style),
         None => style,
     };
     restyle(node, |rt| match rt.engine.set_style(node, style)? {
@@ -686,13 +686,21 @@ pub fn set_layout_style(node: NodeId, style: LayoutStyle) -> Result<(), LayoutEr
 /// How the caller placing a node sizes and positions it, laid over whatever style the node declares for itself.
 type Place = Rc<dyn Fn(LayoutStyle) -> LayoutStyle>;
 
+/// `declared` with `place` laid over it, the caller's winning but on whether the node is in flow: it is hidden while either hides it, since a caller showing a node never means to undo what the node hides of itself.
+fn laid_over(place: &Place, declared: LayoutStyle) -> LayoutStyle {
+    let shown = declared.is_shown();
+    let placed = place(declared);
+    let both = shown && placed.is_shown();
+    placed.shown(both)
+}
+
 /// A placed node: the caller's placement, and the style the node itself last declared, which every later placement is laid over.
 struct Placement {
     place: Place,
     declared: LayoutStyle,
 }
 
-/// Lays `place` over the style `node` declares, now and every time the node declares another through [`set_layout_style`]: what the caller of a component says about where it sits and how large it is (`width:`, `grow:`, `self:`), over what the component says about itself, the caller's winning. Calling it again replaces the placement, laid over the style the node declared, not over the last placement.
+/// Lays `place` over the style `node` declares, now and every time the node declares another through [`set_layout_style`]: what the caller of a component says about where it sits and how large it is (`width:`, `grow:`, `self:`), over what the component says about itself, the caller's winning but where the component hides itself. Calling it again replaces the placement, laid over the style the node declared, not over the last placement.
 pub fn place_layout(node: NodeId, place: Place) -> Result<(), LayoutError> {
     let declared = with_runtime(|rt| match rt.placements.get(&node) {
         Some(placement) => Some(placement.declared.clone()),
@@ -708,7 +716,7 @@ pub fn place_layout(node: NodeId, place: Place) -> Result<(), LayoutError> {
             },
         )
     });
-    let style = place(declared);
+    let style = laid_over(&place, declared);
     restyle(node, |rt| match rt.engine.set_style(node, style)? {
         true => rt.engine.mark_dirty(node),
         false => Ok(()),

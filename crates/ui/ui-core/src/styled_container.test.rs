@@ -2940,6 +2940,25 @@ fn a_placement_follows_what_it_reads() {
     assert_eq!(width_in_a_row(node), 120.0);
 }
 
+/// A caller can take a component out of the flow, but showing it never undoes what the component hides of itself.
+#[test]
+fn a_box_is_hidden_while_either_it_or_its_caller_hides_it() {
+    reset_layout_runtime();
+    let hides_itself = reactive_core::signal(true);
+    let caller_shows = reactive_core::signal(true);
+    let item = crate::container::Container::new(LayoutStyle::new(), vec![]).unwrap();
+    let node = item.layout_node();
+    style_follows(node, move || LayoutStyle::new().shown(!hides_itself.get()));
+    place_item(node, move |style| style.shown(caller_shows.get()));
+    assert!(crate::is_hidden(node), "hidden by the component");
+
+    hides_itself.set(false);
+    assert!(!crate::is_hidden(node), "shown by both");
+
+    caller_shows.set(false);
+    assert!(crate::is_hidden(node), "hidden by the caller");
+}
+
 /// A state handed as an `Option` decides when the box is built whether it toggles at all: `None` says no on/off state, and `Some` is followed.
 #[test]
 fn a_box_handed_no_toggle_state_has_none_and_one_handed_a_state_follows_it() {

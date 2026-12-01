@@ -458,6 +458,11 @@ impl LayoutStyle {
         self
     }
 
+    /// Whether the style itself keeps the node in flow, what [`shown`](Self::shown) last said: a caller placing the node reads it to hide what the node shows without showing what it hides.
+    pub fn is_shown(&self) -> bool {
+        !self.logical.hidden
+    }
+
     /// Declares the node out of layout flow (no space, not laid out) as part of its own style — e.g. a tab panel that should start inactive, as opposed to the out-of-band `LayoutEngine::set_display`.
     pub fn display_none(self) -> Self {
         self.shown(false)
