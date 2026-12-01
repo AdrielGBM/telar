@@ -727,13 +727,13 @@ fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     });
     let actions = menu(
         MenuProps::props()
-            .trigger(crate::test_support::menu_trigger("Actions"))
+            .trigger(menu_trigger("Actions"))
             .children(rows)
             .build(),
     )?;
     let view = menu(
         MenuProps::props()
-            .trigger(crate::test_support::menu_trigger("View"))
+            .trigger(menu_trigger("View"))
             .children(view_rows())
             .build(),
     )?;
@@ -1733,4 +1733,16 @@ async fn a_labeled_code_block_keeps_its_code_readable() {
     assert_clean(&host, "around labeled code blocks").await;
     drop(renderer);
     host.remove();
+}
+
+/// The button a menu drops from: a ghost button called `label`.
+fn menu_trigger(label: &'static str) -> Children {
+    Children::one(move || {
+        button(
+            ButtonProps::props()
+                .label(label)
+                .variant(Variant::Ghost)
+                .build(),
+        )
+    })
 }
