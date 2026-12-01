@@ -257,6 +257,25 @@ pub fn advance_timer_clock(by: Duration) {
     TIMERS.with(|t| t.borrow_mut().advanced += by);
 }
 
+/// Moves the timer clock of `surface` alone forward by `by`: every wait scheduled while it was the active surface comes due that much sooner, a paused one keeping what it has left, and no other surface's wait moves. For a scripted drive of one surface beside others, as a preview's play drives its canvas beside the copy a check replays it on. Call [`fire_timers`] afterwards to run what came due.
+pub fn advance_surface_timers(surface: SurfaceHandle, by: Duration) {
+    TIMERS.with(|t| {
+        let mut registry = t.borrow_mut();
+        let now = registry.now();
+        let scheduled = registry
+            .pending
+            .values_mut()
+            .filter(|timer| timer.surface == Some(surface));
+        for timer in scheduled {
+            if let Clock::Running { due } = timer.clock {
+                timer.clock = Clock::Running {
+                    due: due.checked_sub(by).unwrap_or(now),
+                };
+            }
+        }
+    });
+}
+
 /// Cancels every timer scheduled while `surface` was the active one. A surface's teardown calls this, so a wait started for it cannot write into the world it left.
 pub fn cancel_timers_for(surface: SurfaceHandle) {
     let canceled: Vec<PendingTimer> = TIMERS.with(|t| {

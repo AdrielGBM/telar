@@ -505,9 +505,10 @@ impl Play {
         self.step(String::from("settle"), Ok(()))
     }
 
-    /// Lets `by` pass on the timer clock, runs every [`run_after`](crate::run_after) that came due — a notice that puts itself away, a tooltip that opens once the pointer rests — and settles what they changed, without the play waiting it out. Nothing else a play does fires a timer, so one fires where the play says.
+    /// Lets `by` pass on the canvas's timer clock, runs every [`run_after`](crate::run_after) that came due — a notice that puts itself away, a tooltip that opens once the pointer rests — and settles what they changed, without the play waiting it out. Nothing else a play does fires a timer, so one fires where the play says. Only the waits scheduled on this canvas move, so a copy a check replays the play on leaves this one's where they were.
     pub fn advance(&mut self, by: Duration) -> PlayResult {
-        testing::advance_time(by);
+        reactive_core::advance_surface_timers(self.canvas().surface().handle(), by);
+        reactive_core::fire_timers();
         self.settle_now();
         self.step(format!("advance {by:?}"), Ok(()))
     }

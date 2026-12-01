@@ -276,6 +276,20 @@ fn advance_lets_a_wait_pass_and_runs_what_came_due() {
     assert_eq!(advanced, ["advance 2s", "advance 1s"]);
 }
 
+#[test]
+fn a_check_replaying_the_play_leaves_the_canvas_clock_where_it_was() {
+    let entry = entry(notice).play(|canvas| {
+        canvas.advance(Duration::from_secs(2))?;
+        canvas.expect_accessible()?;
+        canvas.advance(Duration::from_millis(500))?;
+        canvas.expect_text("Saved")?;
+        canvas.advance(Duration::from_millis(500))?;
+        canvas.expect_text("Gone")
+    });
+    let mut play = Play::mount(&entry).unwrap();
+    play.run().unwrap();
+}
+
 fn volume(_: &PreviewCtx) -> Built {
     let level = signal(0.5f64);
     let open = signal(false);
