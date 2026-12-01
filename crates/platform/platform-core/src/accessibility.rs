@@ -118,6 +118,16 @@ pub struct AccessNode {
     pub supports: ActionSupport,
 }
 
+impl AccessNode {
+    /// Whether the node is expanded, however its role carries it: the `expanded` of a tree row or of what opens a popup, or the on/off state of a role whose state is expanded, a disclosure. `None` for a node that neither expands nor collapses.
+    pub fn is_expanded(&self) -> Option<bool> {
+        match self.role.toggle_kind() {
+            Some(ToggleKind::Expanded) => self.toggled.map(|state| state == Toggle::On),
+            _ => self.expanded,
+        }
+    }
+}
+
 /// Which [`AccessAction`]s a control answers beyond the ones every control does — [`Focus`](AccessAction::Focus), [`Activate`](AccessAction::Activate) and [`ScrollIntoView`](AccessAction::ScrollIntoView).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ActionSupport {

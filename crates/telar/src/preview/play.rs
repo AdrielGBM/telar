@@ -620,7 +620,7 @@ impl Play {
     /// That the node `query` matches is expanded — its popup open, its branch shown — or collapsed.
     pub fn expect_expanded(&mut self, query: Query, expanded: bool) -> PlayResult {
         let word = |expanded| if expanded { "expanded" } else { "collapsed" };
-        let outcome = self.find(&query).and_then(|node| match node.expanded {
+        let outcome = self.find(&query).and_then(|node| match node.is_expanded() {
             Some(state) if state == expanded => Ok(()),
             Some(state) => Err(PlayError::new(format!(
                 "expected {query} to be {}, but it is {}",

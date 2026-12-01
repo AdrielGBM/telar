@@ -407,3 +407,22 @@ fn a_field_group_is_read_as_a_group_around_its_controls() {
 fn a_rule_is_read_as_a_separator() {
     assert_eq!(transcript(&[node(Role::Separator, "")]), "separator");
 }
+
+#[test]
+fn a_node_is_expanded_however_its_role_carries_it() {
+    let disclosure = AccessNode {
+        toggled: Some(Toggle::On),
+        ..node(Role::Disclosure, "Fill")
+    };
+    let row = AccessNode {
+        expanded: Some(false),
+        ..node(Role::TreeItem, "Frame 1")
+    };
+    let switch = AccessNode {
+        toggled: Some(Toggle::On),
+        ..node(Role::Switch, "Snapping")
+    };
+    assert_eq!(disclosure.is_expanded(), Some(true));
+    assert_eq!(row.is_expanded(), Some(false));
+    assert_eq!(switch.is_expanded(), None, "a switch is on, not expanded");
+}
