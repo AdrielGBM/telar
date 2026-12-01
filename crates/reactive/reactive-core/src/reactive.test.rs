@@ -61,6 +61,13 @@ fn one_message_or_none_reads_as_a_list_of_messages() {
 }
 
 #[test]
+fn words_written_together_read_as_a_list_of_them() {
+    reset_runtime();
+    let words: Reactive<Vec<String>> = ["theme", "appearance"].into_reading();
+    assert_eq!(words.get(), ["theme", "appearance"]);
+}
+
+#[test]
 fn written_words_are_there_for_text_that_may_be_absent() {
     reset_runtime();
     let written: Reactive<Option<String>> = "Snaps to the grid".into_reading();

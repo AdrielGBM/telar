@@ -12,8 +12,7 @@ pub(crate) const CLEAR: &str = "clear";
 pub(crate) const CLOSE: &str = "close";
 pub(crate) const CODE: &str = "code";
 pub(crate) const COLOR_FORMAT: &str = "color_format";
-pub(crate) const COMMAND_PALETTE: &str = "command_palette";
-pub(crate) const COMMANDS: &str = "commands";
+pub(crate) const COMMAND_MENU: &str = "command_menu";
 pub(crate) const COPIED: &str = "copied";
 pub(crate) const COPY: &str = "copy";
 pub(crate) const DECIMAL_SEPARATOR: &str = "decimal_separator";
@@ -45,6 +44,7 @@ pub(crate) const SATURATION: &str = "saturation";
 pub(crate) const SATURATION_BRIGHTNESS: &str = "saturation_brightness";
 pub(crate) const SEARCH: &str = "search";
 pub(crate) const SEARCH_COMMANDS: &str = "search_commands";
+pub(crate) const SEARCH_LIST: &str = "search_list";
 pub(crate) const SELECT: &str = "select";
 pub(crate) const SUCCESS: &str = "success";
 pub(crate) const SWATCHES: &str = "swatches";
@@ -157,19 +157,11 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
-            key: COMMAND_PALETTE,
+            key: COMMAND_MENU,
             messages: &[
-                (locale_tag!("ar"), Message::Plain("لوحة الأوامر")),
-                (locale_tag!("en"), Message::Plain("Command palette")),
-                (locale_tag!("es"), Message::Plain("Paleta de comandos")),
-            ],
-        },
-        Entry {
-            key: COMMANDS,
-            messages: &[
-                (locale_tag!("ar"), Message::Plain("الأوامر")),
-                (locale_tag!("en"), Message::Plain("Commands")),
-                (locale_tag!("es"), Message::Plain("Comandos")),
+                (locale_tag!("ar"), Message::Plain("قائمة الأوامر")),
+                (locale_tag!("en"), Message::Plain("Command menu")),
+                (locale_tag!("es"), Message::Plain("Menú de comandos")),
             ],
         },
         Entry {
@@ -461,6 +453,14 @@ static CATALOG: Catalog = Catalog {
                     locale_tag!("es"),
                     Message::Plain("Escribe un comando o busca…"),
                 ),
+            ],
+        },
+        Entry {
+            key: SEARCH_LIST,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("بحث…")),
+                (locale_tag!("en"), Message::Plain("Search…")),
+                (locale_tag!("es"), Message::Plain("Buscar…")),
             ],
         },
         Entry {

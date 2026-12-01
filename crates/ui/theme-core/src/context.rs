@@ -63,7 +63,7 @@ pub trait ThemeTokens: 'static {
     fn radius_surface(&self) -> f32 {
         self.radius() * 1.5
     }
-    /// Corner of a container that takes the screen's attention: a dialog, the command palette, a drawer.
+    /// Corner of a container that takes the screen's attention: a dialog, the command menu, a drawer.
     fn radius_dialog(&self) -> f32 {
         self.radius() * 3.0
     }

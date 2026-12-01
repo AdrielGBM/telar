@@ -10,8 +10,10 @@ use telar::{
     memo, signal, track_layout, untrack,
 };
 
+use crate::layout::list::list::{ListContext, is_typed};
 use crate::shared;
 use crate::shared::popup;
+use crate::shared::search::{self, Searching};
 use telar::ControlSize;
 
 /// How many ems wide a trigger and the panel it opens are when their tokens name no width: room for a two-word label beside the caret, and a width the panel lines up under.
@@ -68,6 +70,8 @@ pub(crate) struct ListBox {
     /// The least width the panel opens at, at the control's size.
     pub width: fn(ControlSize) -> f32,
     pub offset: fn(ControlSize) -> f32,
+    /// The field the rows are searched with, for a list searched by typing, which takes the keyboard while the list is open. `None` for a list walked from the trigger alone.
+    pub search: Option<Searching>,
 }
 
 /// Where the cursor lands as a shut list opens.
@@ -103,6 +107,8 @@ impl Anchor {
 }
 
 /// Makes `trigger` the combobox that opens `props`' list: a press opens and shuts it, and the keys the select-only combobox pattern gives it. Shut, Down, Up, Enter and Space open it on the choice held, Home and End on the first and last row, and a character on the first row it starts. Open, the arrows and the edges move the cursor without choosing, a character finds a row, Enter, Space, Alt+Up and Tab choose the row under the cursor (Tab moving on, as a field keeps what was typed when it is left), and Escape shuts it with nothing chosen.
+///
+/// A list searched by typing opens with the keyboard in its field, which a character typed on the shut trigger starts the search in: the same keys walk and choose from there, but for a space, which is typed.
 pub(crate) fn list_box(props: ListBox, trigger: StyledContainer) -> Result<Opening, LayoutError> {
     let ListBox {
         size,
@@ -112,6 +118,7 @@ pub(crate) fn list_box(props: ListBox, trigger: StyledContainer) -> Result<Openi
         pick,
         width,
         offset,
+        search,
     } = props;
     let open = signal(false);
     // Not the same as what is chosen: a select opens with its value under the cursor, and moving off it must not commit anything.
@@ -123,11 +130,12 @@ pub(crate) fn list_box(props: ListBox, trigger: StyledContainer) -> Result<Openi
         open.set(false);
     });
     // Made here rather than per open, so the key handler, which lives as long as the trigger, asks the same registry the last build filled.
-    let list = crate::layout::list::list::ListContext::new(
+    let list = ListContext::new(
         picked,
         highlighted,
         Some(chosen.clone()),
         color,
+        search.as_ref().map(|_| signal(String::new())),
     );
     let open_list: RwSignal<Option<FocusId>> = signal(None);
     let anchor = Anchor::default();
@@ -155,14 +163,12 @@ pub(crate) fn list_box(props: ListBox, trigger: StyledContainer) -> Result<Openi
             None => open.set(false),
         }
     };
-    // One handler on the trigger, which lives for the widget's whole life. The panel is rebuilt on every open and would lose a handler hung on it.
-    let on_key = {
+    // One handler on the trigger, which lives for the widget's whole life. The panel is rebuilt on every open and would lose a handler hung on it; a search field over it answers the same keys through it.
+    let on_key: Rc<dyn Fn(&Key) -> bool> = {
         let list = list.clone();
         let tabbing = Rc::clone(&tabbing);
-        move |key: &Key| -> bool {
+        Rc::new(move |key: &Key| -> bool {
             let mods = telar::modifiers();
-            // Ctrl or Meta makes a character a command rather than a query, so Ctrl+S must not walk to the first row starting with "s". Alt is left out, as everywhere here: on many layouts it is how a character is typed.
-            let typed = |c: &char| !c.is_control() && !mods.is_ctrl && !mods.is_meta;
             if !open.peek() {
                 if !trigger_focused.peek() {
                     return false;
@@ -171,7 +177,7 @@ pub(crate) fn list_box(props: ListBox, trigger: StyledContainer) -> Result<Openi
                     Key::Named(NamedKey::ArrowDown | NamedKey::ArrowUp) => open_at(Landing::Chosen),
                     Key::Named(NamedKey::Home) => open_at(Landing::First),
                     Key::Named(NamedKey::End) => open_at(Landing::Last),
-                    Key::Char(c) if typed(c) => open_at(Landing::Typed(*c)),
+                    Key::Char(c) if is_typed(*c) => open_at(Landing::Typed(*c)),
                     // Enter and Space fall through to the press, which opens it.
                     _ => return false,
                 }
@@ -181,36 +187,21 @@ pub(crate) fn list_box(props: ListBox, trigger: StyledContainer) -> Result<Openi
                 // `dispatch_overlays` only dismisses when nothing holds focus: right for a field, which blurs itself first, and wrong here, where the focused thing is the control the list belongs to.
                 Key::Named(NamedKey::Escape) => open.set(false),
                 Key::Named(NamedKey::ArrowUp) if mods.is_alt => choose_highlighted(),
-                Key::Named(NamedKey::ArrowDown) => {
-                    highlighted.set(list.step(highlighted.peek(), 1))
-                }
-                Key::Named(NamedKey::ArrowUp) => highlighted.set(list.step(highlighted.peek(), -1)),
-                Key::Named(NamedKey::Home) => highlighted.set(list.edge(1)),
-                Key::Named(NamedKey::End) => highlighted.set(list.edge(-1)),
+                key if list.steer(key) => {}
                 Key::Named(NamedKey::Tab) => {
                     tabbing.set(Some(mods.is_shift));
                     choose_highlighted();
                 }
-                // A space is a character only inside a query already under way, and confirms the row like Enter every other time.
-                Key::Named(NamedKey::Space) if list.is_searching() => {
-                    if let Some(index) = list.type_ahead(' ', highlighted.peek()) {
-                        highlighted.set(Some(index));
-                    }
-                }
-                Key::Named(NamedKey::Enter | NamedKey::Space) => choose_highlighted(),
-                Key::Char(c) if typed(c) => {
-                    if let Some(index) = list.type_ahead(*c, highlighted.peek()) {
-                        highlighted.set(Some(index));
-                    }
-                }
+                key if list.commits(key) => choose_highlighted(),
                 _ => return false,
             }
             // Taken, so the list the panel scrolls does not also answer an arrow by scrolling when it holds focus.
             true
-        }
+        })
     };
     let trigger = {
         let list = list.clone();
+        let on_key = Rc::clone(&on_key);
         trigger
             .on_press(toggle)
             // A control, which is what makes every key above addressable; Enter and Space on a shut list fall through to the press, which opens it.
@@ -218,7 +209,7 @@ pub(crate) fn list_box(props: ListBox, trigger: StyledContainer) -> Result<Openi
             .has_popup(HasPopup::ListBox)
             .expanded(move || open.get())
             .on_focus(move |now| trigger_focused.set(now))
-            .on_key(on_key)
+            .on_key(move |key: &Key| on_key(key))
             .consumes_keys(|| {
                 ConsumedKeys::VERTICAL_ARROWS | ConsumedKeys::EDGES | ConsumedKeys::ACTIVATION
             })
@@ -232,7 +223,7 @@ pub(crate) fn list_box(props: ListBox, trigger: StyledContainer) -> Result<Openi
             })
     };
     let trigger_node = trigger.layout_node();
-    list.held_by(trigger.focus_id().expect("a combobox is a control"));
+    list.held_by(vec![trigger.focus_id().expect("a combobox is a control")]);
 
     let dropped_from = anchor.clone();
     let holder = while_open(open, move || {
@@ -245,35 +236,59 @@ pub(crate) fn list_box(props: ListBox, trigger: StyledContainer) -> Result<Openi
                 // The registry is cleared first: this builder runs again on every open, and rows left over from the last would leave the keyboard walking positions that no longer exist.
                 list.begin();
                 let row_items = rows.build_with(list.clone())?;
-                highlighted.set(match landing.get() {
-                    Landing::Chosen => untrack(|| chosen.get()),
-                    Landing::First => list.edge(1),
-                    Landing::Last => list.edge(-1),
-                    Landing::Typed(c) => {
+                list.claimed_all();
+                highlighted.set(match (landing.get(), list.query()) {
+                    (Landing::Chosen, _) => untrack(|| chosen.get()),
+                    (Landing::First, _) => list.edge(1),
+                    (Landing::Last, _) => list.edge(-1),
+                    (Landing::Typed(c), Some(query)) => {
+                        query.set(c.to_string());
+                        list.edge(1)
+                    }
+                    (Landing::Typed(c), None) => {
                         let from = untrack(|| chosen.get());
                         list.type_ahead(c, from).or(from)
                     }
                 });
+                list.follow_query();
                 let panel_width = panel_width(width(size), frame, &frame_rect);
                 let row_column = Container::column(row_items)?;
                 let cursor = {
                     let list = list.clone();
                     Rc::new(move || highlighted.get().and_then(|i| list.node_of(i)))
                 };
+                let field = signal(None);
+                let head = match &search {
+                    Some(searching) => Some(search::head(
+                        &list,
+                        searching,
+                        size,
+                        Rc::clone(&on_key),
+                        open_list,
+                        field,
+                    )?),
+                    None => None,
+                };
                 let placed = popup::Popup {
-                    anchored: {
-                        let gap = memo(move || offset(size));
-                        Rc::new(move || Anchored::below(frame).gap(gap.get()))
+                    place: popup::Place::Anchored {
+                        anchored: {
+                            let gap = memo(move || offset(size));
+                            Rc::new(move || Anchored::below(frame).gap(gap.get()))
+                        },
+                        width: popup::Width::Exactly(panel_width),
                     },
-                    width: popup::Width::Exactly(panel_width),
                     padding: shared::panel_pad(size),
                     cursor,
                     keyboard: popup::Keyboard::Stays,
                     size,
                     fill: Rc::new(shared::surface),
+                    search: head,
                 };
                 let opened = popup::popup(placed, box_item(row_column), |_r| panel_rect_style())?;
                 open_list.set(Some(opened.list));
+                if let Some(field) = field.peek() {
+                    list.held_by(vec![field]);
+                }
                 Ok(children![opened.panel])
             },
         )?

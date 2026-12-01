@@ -1,4 +1,4 @@
-//! The top bar, which is also the title bar of a window the workshop frames itself: the sidebar's opener, the "Telar Workshop" label and the preview settings at the start, the trigger of the command palette in the middle, and the view switch, then the window's own controls, at the end.
+//! The top bar, which is also the title bar of a window the workshop frames itself: the sidebar's opener, the "Telar Workshop" label and the preview settings at the start, the trigger of the command menu in the middle, and the view switch, then the window's own controls, at the end.
 //!
 //! The trigger is centered on the window rather than between its neighbors: the two ends split the rest of the bar evenly whatever each holds. A window too narrow for that sets it between the two groups instead, as far from one as from the other, rather than letting the group that needs more push it toward the other and leave a gap on one side only.
 
@@ -26,7 +26,7 @@ use find_field::{FindFieldProps, find_field};
 
 const HEIGHT: f32 = 40.0;
 const GAP: f32 = WORKBENCH_GRID * 2.0;
-/// The widest the palette's trigger grows, in a window with room to spare.
+/// The widest the command menu's trigger grows, in a window with room to spare.
 pub(crate) const FIND_WIDTH: f32 = WORKBENCH_GRID * 60.0;
 
 /// Who frames the window the workshop is shown in.
@@ -90,7 +90,7 @@ pub(crate) fn top_bar(
     }))
 }
 
-/// Whether the bar centers the palette's field on itself: only while the wider of its two groups still fits in an even share of what the field leaves.
+/// Whether the bar centers the command menu's field on itself: only while the wider of its two groups still fits in an even share of what the field leaves.
 fn centering(start: NodeId, end: NodeId, bar: RwSignal<Option<RwSignal<Rect>>>) -> Memo<bool> {
     let start = track_layout(start).expect("the start group is laid out");
     let end = track_layout(end).expect("the end group is laid out");
@@ -208,7 +208,7 @@ fn sidebar_opener(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutEr
     )
 }
 
-/// The palette's field in the middle of the bar, while the bar has room for one: as wide as the field while the field is centered, and the whole room between the groups, the field in the middle of it, while it is not.
+/// The command menu's field in the middle of the bar, while the bar has room for one: as wide as the field while the field is centered, and the whole room between the groups, the field in the middle of it, while it is not.
 fn middle(
     keymap: &Keymap,
     project: &Rc<dyn Fn() -> String>,
@@ -255,7 +255,7 @@ enum End {
     Controls,
 }
 
-/// The palette's button where the bar has no room for its field, the view switch, then the window's controls where the workshop frames its window.
+/// The command menu's button where the bar has no room for its field, the view switch, then the window's controls where the workshop frames its window.
 fn end(
     state: &WorkshopState,
     keymap: &Keymap,
@@ -288,7 +288,7 @@ fn end(
     Ok(box_item(end))
 }
 
-/// The palette's trigger as an icon button, with the name and the shortcut of the field it stands in for.
+/// The command menu's trigger as an icon button, with the name and the shortcut of the field it stands in for.
 fn find_button(
     keymap: &Keymap,
     project: Rc<dyn Fn() -> String>,

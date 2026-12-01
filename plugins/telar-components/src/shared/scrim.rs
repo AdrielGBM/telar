@@ -1,4 +1,4 @@
-//! The room a dialog's card may take, which `dialog`, `drawer` and `command_palette` share.
+//! The room a dialog's card may take, which `dialog`, `drawer` and `command_menu` share.
 
 use telar::{NodeId, RwSignal, Size, signal};
 

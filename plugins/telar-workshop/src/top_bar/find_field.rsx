@@ -12,7 +12,7 @@ use crate::arrangement::FIND_FIELD_COMFORT;
 use crate::keymap::{Action, Keymap};
 use crate::strings::{self, FIND, FIND_IN};
 
-/// Drawn as the field the palette searches in, with the project's name in it, and pressed to open the palette, as the shortcut its tooltip names does from anywhere a field is not taking text.
+/// Drawn as the field the command menu searches in, with the project's name in it, and pressed to open the command menu, as the shortcut its tooltip names does from anywhere a field is not taking text.
 pub struct Props {
     pub keymap: Keymap,
     pub project: Rc<dyn Fn() -> String>,

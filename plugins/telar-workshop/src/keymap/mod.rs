@@ -1,10 +1,10 @@
-//! The workshop's keyboard: the shortcuts it answers anywhere, the command palette that finds every preview and runs every command, and the `?` overlay listing the shortcuts.
+//! The workshop's keyboard: the shortcuts it answers anywhere, the command menu that finds every preview and runs every command, and the `?` overlay listing the shortcuts.
 //!
 //! Its chords hold Alt, so they never reach a control inside a preview and never meet the devtools' Ctrl+Shift ones. None fires while a text entry has the caret, in the chrome or inside a canvas: the keys are the field's.
 
 telar::rsx_modules!();
 
-mod palette;
+mod commands;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -26,7 +26,7 @@ use crate::strings::{
     ZOOM_OUT, ZOOM_RESET,
 };
 
-/// Something the workshop does on a shortcut, from the palette or both.
+/// Something the workshop does on a shortcut, from the command menu or both.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Action {
     Find,
@@ -56,7 +56,7 @@ pub(crate) enum Action {
     Remount,
 }
 
-/// Every action, in the order the palette and the shortcuts overlay list them.
+/// Every action, in the order the command menu and the shortcuts overlay list them.
 pub(crate) const ACTIONS: [Action; 25] = [
     Action::Find,
     Action::Shortcuts,
@@ -89,7 +89,7 @@ pub(crate) const ACTIONS: [Action; 25] = [
 pub(crate) const GROUPS: [&str; 3] = [GROUP_NAVIGATE, GROUP_VIEW, GROUP_CANVAS];
 
 impl Action {
-    /// Unique among the palette's commands, and never a preview's.
+    /// Unique among the command menu's commands, and never a preview's.
     pub(crate) fn id(self) -> &'static str {
         match self {
             Self::Find => "workshop:find",
@@ -239,16 +239,16 @@ fn pressed_action(key: &Key) -> Option<Action> {
     })
 }
 
-/// The id a preview is listed under in the palette.
+/// The id a preview is listed under in the command menu.
 fn preview_command(entry: &PreviewEntry) -> Arc<str> {
     format!("preview:{}", entry.id).into()
 }
 
-/// What runs the workshop's actions, and the palette and shortcuts overlay it opens. A cheap handle: clones share one.
+/// What runs the workshop's actions, and the command menu and shortcuts overlay it opens. A cheap handle: clones share one.
 #[derive(Clone)]
 pub(crate) struct Keymap {
     state: WorkshopState,
-    palette: RwSignal<bool>,
+    commands: RwSignal<bool>,
     shortcuts: RwSignal<bool>,
     /// Whether the sidebar and the panels were folded before the canvas went fullscreen, to put them back as they were.
     before_fullscreen: Rc<Cell<Option<(bool, bool)>>>,
@@ -258,21 +258,21 @@ impl Keymap {
     pub(crate) fn new(state: &WorkshopState) -> Self {
         Self {
             state: state.clone(),
-            palette: signal(false),
+            commands: signal(false),
             shortcuts: signal(false),
             before_fullscreen: Rc::default(),
         }
     }
 
-    /// The palette and the shortcuts overlay, each drawn over the workshop while open, for the shell to place.
+    /// The command menu and the shortcuts overlay, each drawn over the workshop while open, for the shell to place.
     pub(crate) fn overlays(&self) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
         let shortcuts = help(HelpProps::props().open(self.shortcuts).build())?;
-        Ok(vec![palette::palette(self)?, shortcuts])
+        Ok(vec![commands::menu(self)?, shortcuts])
     }
 
-    /// Runs the action `key` names, and answers whether there was one. Nothing runs while a text entry has the caret, nor while the palette is open; while the shortcuts overlay is, only `?` does, closing it.
+    /// Runs the action `key` names, and answers whether there was one. Nothing runs while a text entry has the caret, nor while the command menu is open; while the shortcuts overlay is, only `?` does, closing it.
     pub(crate) fn on_key(&self, key: &Key) -> bool {
-        if focus::text_entry_focused() || self.palette.peek() {
+        if focus::text_entry_focused() || self.commands.peek() {
             return false;
         }
         let Some(action) = pressed_action(key) else {
@@ -289,7 +289,7 @@ impl Keymap {
         let state = &self.state;
         let settings = state.canvas_settings();
         match action {
-            Action::Find => self.palette.set(true),
+            Action::Find => self.commands.set(true),
             Action::Shortcuts => self.shortcuts.update(|open| *open = !*open),
             Action::PreviousPreview => self.step_preview(-1),
             Action::NextPreview => self.step_preview(1),
@@ -335,7 +335,7 @@ impl Keymap {
         }
     }
 
-    /// Runs the palette command `id` names: selects a preview, or runs an action.
+    /// Runs the command menu command `id` names: selects a preview, or runs an action.
     fn run_command(&self, id: &str) {
         if let Some(entry) = self
             .state

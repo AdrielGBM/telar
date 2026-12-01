@@ -25,6 +25,26 @@ fn blend_modes() -> Vec<SelectOption<&'static str>> {
     ]
 }
 
+fn fonts() -> Vec<SelectOption<&'static str>> {
+    vec![
+        SelectOption::new("inter", "Inter").group("Sans serif"),
+        SelectOption::new("roboto", "Roboto"),
+        SelectOption::new("open-sans", "Open Sans"),
+        SelectOption::new("lato", "Lato"),
+        SelectOption::new("montserrat", "Montserrat"),
+        SelectOption::new("source-sans", "Source Sans"),
+        SelectOption::new("noto-sans", "Noto Sans"),
+        SelectOption::new("merriweather", "Merriweather").group("Serif"),
+        SelectOption::new("playfair", "Playfair Display"),
+        SelectOption::new("lora", "Lora"),
+        SelectOption::new("source-serif", "Source Serif"),
+        SelectOption::new("jetbrains-mono", "JetBrains Mono").group("Monospace"),
+        SelectOption::new("fira-code", "Fira Code"),
+        SelectOption::new("source-code", "Source Code Pro"),
+        SelectOption::new("plex-mono", "IBM Plex Mono"),
+    ]
+}
+
 fn versions() -> Vec<SelectOption<u32>> {
     (1..=40)
         .map(|n| SelectOption::new(n, format!("Version {n}")))
@@ -124,3 +144,46 @@ canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_invalid(chosen.clone(), true)?;
 canvas.expect_text(FORMAT_ERROR)?;
 canvas.click_outside(chosen)?;
+
+[preview "With search" values(font:signal(Some("inter"))) tags:[stateful] matrix:themes]
+select label:"Font" options:(fonts()) value:font search on_select:(|_| {})
+
+[play]
+let font = by_role(Role::ComboBox).named("Font");
+let field = by_role(Role::TextInput);
+canvas.click(font.clone())?;
+canvas.expect_expanded(font.clone(), true)?;
+canvas.expect_focused(field.clone())?;
+canvas.expect_cursor(by_role(Role::Option).named("Inter"))?;
+canvas.expect_accessible()?;
+canvas.type_text(field.clone(), "mono")?;
+canvas.expect_cursor(by_role(Role::Option).named("JetBrains Mono"))?;
+canvas.expect_absent(by_role(Role::Option).named("Inter"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(by_role(Role::Option).named("Fira Code"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_expanded(font.clone(), false)?;
+canvas.expect_value(font.clone(), "Fira Code")?;
+canvas.expect_action("on_select", 1)?;
+canvas.expect_focused(font.clone())?;
+canvas.click(font.clone())?;
+canvas.expect_value(field.clone(), "")?;
+canvas.expect_cursor(by_role(Role::Option).named("Fira Code"))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_expanded(font.clone(), false)?;
+canvas.expect_value(font.clone(), "Fira Code")?;
+canvas.click(font.clone())?;
+canvas.type_text(field.clone(), "lora")?;
+canvas.press(Key::Named(NamedKey::Tab))?;
+canvas.expect_expanded(font.clone(), false)?;
+canvas.expect_value(font.clone(), "Lora")?;
+canvas.expect_action("on_select", 2)?;
+canvas.click(font.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_focused(font.clone())?;
+canvas.press(Key::Char('p'))?;
+canvas.expect_expanded(font.clone(), true)?;
+canvas.expect_value(field.clone(), "p")?;
+canvas.type_text(field.clone(), "lex")?;
+canvas.expect_cursor(by_role(Role::Option).named("IBM Plex Mono"))?;
+canvas.expect_accessible()?;

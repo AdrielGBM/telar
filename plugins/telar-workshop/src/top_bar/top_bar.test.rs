@@ -98,7 +98,7 @@ impl Workshop {
             .collect()
     }
 
-    /// A point of the bar with nothing drawn on it: between the end of the start side's controls and the palette's trigger.
+    /// A point of the bar with nothing drawn on it: between the end of the start side's controls and the command menu's trigger.
     fn empty_bar(&self) -> (f64, f64) {
         let settings = self.control(Role::Button, "Settings").rect;
         let find = self
@@ -114,7 +114,7 @@ fn middle_of(rect: Rect) -> f32 {
 }
 
 #[test]
-fn the_palette_trigger_is_centered_on_the_window_rather_than_between_its_neighbors() {
+fn the_command_menu_trigger_is_centered_on_the_window_rather_than_between_its_neighbors() {
     for width in [WIDE, MEDIUM] {
         let workshop = Workshop::open(Frame::Own, width);
         let find = workshop
@@ -140,15 +140,15 @@ fn a_window_with_no_room_for_the_field_folds_it_into_a_search_button_before_the_
     let close = workshop.control(Role::Button, "Close").rect;
     assert!(close.x + close.width <= 700.0, "{close:?}");
     workshop.click(Role::Button, name);
-    assert!(workshop.find(Role::Dialog, "Command palette").is_some());
+    assert!(workshop.find(Role::Dialog, "Command menu").is_some());
 }
 
 #[test]
-fn the_trigger_shows_the_project_and_opens_the_palette() {
+fn the_trigger_shows_the_project_and_opens_the_command_menu() {
     let mut workshop = Workshop::open(Frame::Host, WIDE);
     assert!(texts(&workshop.tree).iter().any(|text| text == PROJECT));
     workshop.click(Role::Button, "Find a preview or command in catalogue");
-    assert!(workshop.find(Role::Dialog, "Command palette").is_some());
+    assert!(workshop.find(Role::Dialog, "Command menu").is_some());
 }
 
 #[test]
@@ -364,7 +364,7 @@ fn every_control_of_the_bar_is_as_tall_as_the_window_controls_and_centered_in_th
 }
 
 #[test]
-fn the_palette_field_is_as_tall_as_the_rest_of_the_bar() {
+fn the_command_menu_field_is_as_tall_as_the_rest_of_the_bar() {
     let workshop = Workshop::open(Frame::Own, WIDE);
     let find = workshop
         .control(Role::Button, "Find a preview or command in catalogue")

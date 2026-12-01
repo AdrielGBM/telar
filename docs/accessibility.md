@@ -213,7 +213,7 @@ it sits in. A value control steps by `Increment` and `Decrement` through the sam
 (`focus::set_stepping`, `StyledContainer::stepped`), as the catalog's `slider` and `number_input` do,
 and one that takes a value whole registers `SetValue` (`focus::set_assignment`, `StyledContainer::assigned`),
 as the `slider` and the `number_input` do for a number. A field takes `SetValue` for its text and `SetSelection` for its caret or
-selection, counted in the characters it shows. A row that a list, tree, table, menu, toolbar or palette walks
+selection, counted in the characters it shows. A row that a list, tree, table, menu or toolbar walks
 with a cursor while it keeps the keyboard (`StyledContainer::presented`) never takes focus: `Focus` on it moves
 its owner's cursor onto it and the owner keeps the keyboard, and `Activate` runs the row's press, so the next
 arrow key carries on from that row.
@@ -372,8 +372,10 @@ the context-menu key or Shift+F10 while the keyboard is inside its target — op
 its cursor on its first row. A
 `select` is a `combobox` whose list is a `listbox` of `option`s, the select-only combobox of WAI-ARIA: the
 keyboard stays on the combobox, and each option is `selected` while it is the bound choice, not while the
-cursor is on it. It is named by its label, or by its placeholder when it has none, and says the choice it holds as its value. Shut, Down, Up, Enter and Space open the list on that choice, Home and End on the first and last, and a character on the first choice it starts; open, the arrows move the cursor without choosing, Enter, Space, Alt+Up and Tab choose (Tab then moves on, as a field keeps what was typed when it is left), and Escape shuts it with the choice unchanged. The command palette's results are a `listbox` named "Commands" that its search field
-controls; there nothing is chosen until it runs, so the option the cursor is on is the selected one.
+cursor is on it. It is named by its label, or by its placeholder when it has none, and says the choice it holds as its value. Shut, Down, Up, Enter and Space open the list on that choice, Home and End on the first and last, and a character on the first choice it starts; open, the arrows move the cursor without choosing, Enter, Space, Alt+Up and Tab choose (Tab then moves on, as a field keeps what was typed when it is left), and Escape shuts it with the choice unchanged. A `menu` or a `select` with `search` on, and the `command_menu`,
+open with the keyboard in a search field (`textbox`) over their rows, which controls the `menu` or `listbox` of rows
+and points at the row the cursor is on as the keyboard stays in it; while nothing matches there is no list, so the
+field controls nothing and points at nothing, and the `status` saying so is all there is under it.
 
 Two relations carry the rest, from Rust `StyledContainer::controls(|| …)` and `active_descendant(|| …)`
 (a scroll area takes the second, a `text_input` both as props): the list a control opened, or the panel a
@@ -424,7 +426,7 @@ keyboard there too.
 ## What a modal layer shuts out
 
 A layer that holds the keyboard inside itself shuts the rest of its surface out for a reader as it does for Tab:
-the catalog's `dialog`, `drawer` and command palette, and also a `menu`, a `context_menu`, a submenu and the list a
+the catalog's `dialog`, `drawer` and `command_menu`, and also a `menu`, a `context_menu`, a submenu and the list a
 `select` opens. From Rust it is an `Overlay::new`, and its rule is the one `focus`
 already walks Tab by: only the topmost layer that is up is reachable, and a layer opened from a field inside a
 dialog shuts the dialog out too.
@@ -516,7 +518,7 @@ holds nothing but its rows: its `empty_label`, or the children it was given, els
 The status is there all along, so a reader hears the message as the last row goes; the list keeps a row's height,
 the table its header, so the control still has a box to hold focus in. With no row for the keyboard's cursor to rest
 on, a list or a tree wears the ring on its own box, and a table on its header, so the keyboard still shows where it is.
-A menu, a select's list and the command palette mark the row their cursor is on with the keyboard's ring as well as
+A menu, a select's list and the command menu mark the row their cursor is on with the keyboard's ring as well as
 the pointer's wash while the keyboard shows focus there; a menu a press opened shows no ring, as a press that hands
 focus on shows none, and the list a select opens is called what the select is called.
 
@@ -565,11 +567,10 @@ it was declared, its parse error reported there. The reader is told
 key spelled as UI Events names it, so `Mod+Shift+Z` is `Control+Shift+Z` on a PC and `Shift+Meta+Z` on a
 Mac, and `Ctrl++` is `Control+Plus`. It is `aria-keyshortcuts` in a document, AccessKit `keyboard_shortcut`
 on the desktop, and `, shortcut Control+Z` in the terminal's reading; `None` says nothing.
-The catalog sets it on a menu row, a button and a tab with `shortcut`, and on a
-command palette row. Those props are a `KeySequence`, which may be a sequence (`"Mod+K S"`) to show; a reader
+The catalog sets it on a menu row, a button and a tab with `shortcut`. Those props are a `KeySequence`, which may be a sequence (`"Mod+K S"`) to show; a reader
 is told the keys only of a sequence of one chord, since `aria-keyshortcuts` has no form for a sequence.
 
-The visible shortcut stays in the control's name (`Undo, Ctrl+Z`; a palette row is `Open file, Ctrl+O`).
+The visible shortcut stays in the control's name (`Undo, Ctrl+Z`; a menu row is `Open file Ctrl+O`).
 `aria-keyshortcuts` is a hint on top of the name, not a replacement for it: VoiceOver and TalkBack do not
 speak it, and WAI-ARIA gives no way to ask a reader to, so dropping the drawn keys from the name would take
 the only announcement away from them. A reader that does speak the attribute says the keys twice; that

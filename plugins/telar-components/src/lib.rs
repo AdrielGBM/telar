@@ -33,8 +33,8 @@ mod card_test;
 #[path = "controls/checkbox/checkbox.test.rs"]
 mod checkbox_test;
 #[cfg(test)]
-#[path = "overlays/command_palette/command_palette.test.rs"]
-mod command_palette_test;
+#[path = "overlays/command_menu/command_menu.test.rs"]
+mod command_menu_test;
 #[cfg(test)]
 #[path = "consistency.test.rs"]
 mod consistency_test;
@@ -182,10 +182,7 @@ pub use layout::virtual_list::virtual_list::{ListRow, RowBuilder, VirtualListPro
 pub use navigation::link::link::{LinkProps, LinkTokens, link};
 pub use navigation::tabs::tab_panel::{TabPanelLink, TabPanelProps, tab_panel};
 pub use navigation::tabs::tabs::{Tab, TabsProps, TabsTokens, tab_list, tabs};
-pub use overlays::command_palette::command_palette::{
-    Command, CommandPaletteProps, CommandPaletteTokens, command_palette,
-};
-pub use overlays::command_palette::fuzzy::{FuzzyMatch, fuzzy_match};
+pub use overlays::command_menu::command_menu::{CommandMenuProps, CommandMenuTokens, command_menu};
 pub use overlays::dialog::dialog::{DialogKind, DialogProps, DialogTokens, dialog};
 pub use overlays::drawer::drawer::{DrawerProps, DrawerTokens, drawer};
 pub use overlays::menu::context_menu::{
@@ -201,6 +198,7 @@ pub use overlays::toast::toast::{
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
 pub use overlays::trigger::trigger::TriggerContext;
 pub use shared::DOUBLE_CLICK;
+pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use shared::rows::RowKey;
 pub use shared::selection::SelectionMode;
 pub use shared::{GlyphProps, Mark, MarkTokens, Picture, glyph};

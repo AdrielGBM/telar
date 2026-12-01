@@ -17,8 +17,8 @@ use telar_components::{
     glyph, image, item, link as text_link, number_input, select, tabs, text_input,
 };
 use telar_components::{
-    Command, CommandPaletteProps, DialogProps, MenuProps, SubmenuProps, command_palette, dialog,
-    menu, submenu,
+    CommandMenuProps, DialogProps, GroupProps, MenuProps, SubmenuProps, command_menu, dialog,
+    group, menu, submenu,
 };
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -713,7 +713,7 @@ fn key(key: telar::NamedKey) {
     });
 }
 
-/// A menu of more rows than the page holds and a command palette, both shut until a test opens them.
+/// A menu of more rows than the page holds and a command menu, both shut until a test opens them.
 fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let rows = Children::new(|| {
         let mut items = Vec::new();
@@ -737,14 +737,24 @@ fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             .children(view_rows())
             .build(),
     )?;
-    let commands: Vec<Command> = [Command::new("zoom", "Zoom in").in_group("View")]
-        .into_iter()
-        .chain((1..=20).map(|n| Command::new(format!("c{n}"), format!("Command {n}"))))
-        .collect();
-    let palette = command_palette(
-        CommandPaletteProps::props()
-            .control(PALETTE)
-            .commands(commands)
+    let commands = Children::new(|| {
+        let view = Children::new(|| Ok(vec![item(ItemProps::props().label("Zoom in").build())?]));
+        let mut rows = vec![group(
+            GroupProps::props().label("View").children(view).build(),
+        )?];
+        for n in 1..=20 {
+            rows.push(item(
+                ItemProps::props()
+                    .label(Reactive::of(move || format!("Command {n}")))
+                    .build(),
+            )?);
+        }
+        Ok(rows)
+    });
+    let commands = command_menu(
+        CommandMenuProps::props()
+            .control(COMMANDS)
+            .children(commands)
             .build(),
     )?;
     let terms = Children::new(|| {
@@ -766,7 +776,7 @@ fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             .children(terms)
             .build(),
     )?;
-    Ok(vec![actions, view, palette, notice])
+    Ok(vec![actions, view, commands, notice])
 }
 
 /// A submenu of choices, one of them on, and a row beside it.
@@ -807,7 +817,7 @@ fn view_rows() -> Children {
     })
 }
 
-const PALETTE: telar::OverlayName = telar::OverlayName::new("commands");
+const COMMANDS: telar::OverlayName = telar::OverlayName::new("commands");
 
 /// A list that scrolls is one control that takes focus, drawn where it opened; focused, it points a reader at the row its cursor is on, a `menuitem` of a menu or an `option` of a list box.
 async fn assert_list_points_at_its_cursor(list: Role, row_role: &str, what: &str) {
@@ -1035,30 +1045,25 @@ async fn an_open_submenu_says_what_opened_it_and_adds_no_violations() {
 }
 
 #[wasm_bindgen_test]
-async fn an_open_command_palette_adds_no_violations() {
-    telar::open_overlay(PALETTE);
+async fn an_open_command_menu_adds_no_violations() {
+    telar::open_overlay(COMMANDS);
     let host = render();
     let field = focus::exposed()
         .into_iter()
         .find(|exposed| exposed.role == Role::TextInput && focus::current() == Some(exposed.id))
-        .expect("the palette's field holds the keyboard");
+        .expect("the command menu's field holds the keyboard");
     let (list, row) = controlled(&element_of(field.node));
-    assert_eq!(list.get_attribute("role").as_deref(), Some("listbox"));
-    assert_eq!(
-        list.get_attribute("aria-label").as_deref(),
-        Some("Commands")
-    );
+    assert_eq!(list.get_attribute("role").as_deref(), Some("menu"));
     let row = row.expect("the field points at the row its cursor is on");
-    assert_eq!(row.get_attribute("role").as_deref(), Some("option"));
-    assert_eq!(
-        row.get_attribute("aria-selected").as_deref(),
-        Some("true"),
-        "the row the cursor is on is the selected option"
-    );
-    assert_clean(&host, "with the command palette open").await;
-    assert_list_points_at_its_cursor(Role::ListBox, "option", "with the palette's list focused")
-        .await;
-    telar::close_overlay(PALETTE);
+    assert_eq!(row.get_attribute("role").as_deref(), Some("menuitem"));
+    assert_clean(&host, "with the command menu open").await;
+    assert_list_points_at_its_cursor(
+        Role::Menu,
+        "menuitem",
+        "with the command menu's list focused",
+    )
+    .await;
+    telar::close_overlay(COMMANDS);
     focus::clear();
     render();
 }

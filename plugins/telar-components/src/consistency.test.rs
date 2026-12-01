@@ -1,4 +1,4 @@
-//! The guardrails that hold the catalog to one set of proportions at every size: every single-line control is [`metrics::control_height`] tall and rounds by `radius_control`; every selection control stands a control height tall round a box scaled to the size; every list, menu, select, tree and context menu stands its rows at [`metrics::row_height`]; and every floating panel rounds by its role, `radius_surface` for a popup, a tooltip, a toast, a context menu or a code block and `radius_dialog` for a dialog, a drawer or the command palette.
+//! The guardrails that hold the catalog to one set of proportions at every size: every single-line control is [`metrics::control_height`] tall and rounds by `radius_control`; every selection control stands a control height tall round a box scaled to the size; every list, menu, select, tree and context menu stands its rows at [`metrics::row_height`]; and every floating panel rounds by its role, `radius_surface` for a popup, a tooltip, a toast, a context menu or a code block and `radius_dialog` for a dialog, a drawer or the command menu.
 
 use telar::testing::{Scoped, center, moved, route, scoped};
 use telar::{
@@ -737,14 +737,18 @@ fn panel_probes() -> Vec<Panel> {
             },
         },
         Panel {
-            name: "command palette",
+            name: "command menu",
             corner: Corner::Dialog,
             show: || {
                 shown(|| {
-                    crate::command_palette(
-                        crate::CommandPaletteProps::props()
+                    crate::command_menu(
+                        crate::CommandMenuProps::props()
                             .control(telar::signal(true))
-                            .commands(vec![crate::Command::new("save", "Save")])
+                            .children(telar::Children::new(|| {
+                                Ok(vec![crate::item(
+                                    crate::ItemProps::props().label("Save").build(),
+                                )?])
+                            }))
                             .build(),
                     )
                 })

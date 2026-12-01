@@ -139,3 +139,70 @@ row justify:end width:480
 [play]
 canvas.click(by_role(Role::Button).named("More actions"))?;
 canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
+
+[preview "With search" layout:padded tags:[stateful] matrix:themes]
+menu search on_select:(|_| {})
+    button slot:"trigger" label:"Move to layer…" variant:outline
+    group label:"Home page"
+        item label:"Header" keywords:(["top", "navigation"])
+        item label:"Hero image"
+        item label:"Feature grid"
+        item label:"Pricing table"
+        item label:"Footer" keywords:(["bottom"])
+    group label:"Sign-in page"
+        item label:"Sign-in form" keywords:(["login"])
+        item label:"Password reset"
+        item label:"Onboarding steps"
+    group label:"Components"
+        item label:"Button"
+        item label:"Card"
+        item label:"Avatar" keywords:(["profile", "picture"])
+        item label:"Locked layer" disabled
+
+[play]
+let trigger = by_role(Role::Button).named("Move to layer…");
+let field = by_role(Role::TextInput);
+canvas.click(trigger.clone())?;
+canvas.expect_focused(field.clone())?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Header"))?;
+canvas.expect_accessible()?;
+canvas.type_text(field.clone(), "zzz")?;
+canvas.expect_text("No results")?;
+canvas.expect(by_role(Role::Status))?;
+canvas.expect_absent(by_role(Role::Menu))?;
+canvas.expect_absent(by_role(Role::MenuItem))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(field.clone())?;
+canvas.expect_focused(trigger.clone())?;
+canvas.click(trigger.clone())?;
+canvas.expect_value(field.clone(), "")?;
+canvas.type_text(field.clone(), "login")?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Sign-in form"))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.click(trigger.clone())?;
+canvas.type_text(field.clone(), "sign-in page")?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Sign-in form"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Password reset"))?;
+canvas.expect_absent(by_role(Role::MenuItem).named("Header"))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.click(trigger.clone())?;
+canvas.type_text(field.clone(), "ca")?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Pricing table"))?;
+canvas.expect_absent(by_role(Role::FieldGroup).named("Sign-in page"))?;
+canvas.expect_absent(by_role(Role::MenuItem).named("Header"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Card"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Pricing table"))?;
+canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Card"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_absent(field.clone())?;
+canvas.expect_action("on_select", 1)?;
+canvas.expect_focused(trigger.clone())?;
+canvas.click(trigger)?;
+canvas.expect_value(field.clone(), "")?;
+canvas.expect(by_role(Role::MenuItem).named("Header"))?;
+canvas.type_text(field, "ca")?;
+canvas.expect_accessible()?;

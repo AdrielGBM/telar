@@ -39,15 +39,21 @@ element group
           end
         end
         element group
-          element status
-            element group
-              matrix 1,0,0,1,136,144
-                text 0,10 67.19x16.8 "No results" size=14 family=sans-serif weight=400 color=#171a2eb3 lang=en
+        end
+        element group
+          element group
+            element status
+              element group
+                matrix 1,0,0,1,136,144
+                  text 0,10 67.19x16.8 "No results" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                end
               end
             end
           end
         end
       end
     end
+  end
+  element group
   end
 end

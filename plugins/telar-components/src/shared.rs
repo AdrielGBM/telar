@@ -5,12 +5,14 @@
 pub(crate) mod drag_label;
 pub(crate) mod dropdown;
 pub(crate) mod edit;
+pub(crate) mod fuzzy;
 mod marks;
 pub(crate) mod members;
 pub(crate) mod popup;
 pub(crate) mod resize;
 pub(crate) mod rows;
 pub(crate) mod scrim;
+pub(crate) mod search;
 pub(crate) mod selection;
 pub(crate) mod type_ahead;
 
@@ -102,7 +104,7 @@ pub(crate) fn on_accent() -> Color {
 pub(crate) fn muted() -> Color {
     use_theme_tokens().muted()
 }
-/// The scrim laid over the page behind a dialog, a drawer or the command palette.
+/// The scrim laid over the page behind a dialog, a drawer or the command menu.
 pub(crate) fn overlay() -> Color {
     use_theme_tokens().overlay()
 }
@@ -115,7 +117,7 @@ pub fn radius_control() -> f32 {
 pub fn radius_surface() -> f32 {
     use_theme_tokens().radius_surface()
 }
-/// Corner of a dialog, the command palette, a drawer.
+/// Corner of a dialog, the command menu, a drawer.
 pub fn radius_dialog() -> f32 {
     use_theme_tokens().radius_dialog()
 }

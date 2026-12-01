@@ -1,0 +1,165 @@
+[logic]
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use crate::overlays::menu::menu::MenuTokens;
+use crate::overlays::menu::menu_panel::{self, Config, Level, Spec};
+use crate::overlays::trigger::trigger::TriggerContext;
+use crate::shared;
+use crate::shared::popup;
+use crate::shared::scrim::Room;
+use crate::shared::search::Searching;
+use crate::strings;
+use telar::{ControlSize, LayoutItem, NodeId, OverlayControl, PressAway, Rect};
+
+/// How many ems wide the command menu is when its tokens name no width: room for a long command's name, its group's heading and its shortcut on one line.
+const WIDTH_EMS: f32 = 40.0;
+/// How far down the window the command menu stands when its tokens say nothing, in the theme's widest spacing step: high enough that its list has the room below it to grow into.
+const INSET_IN_GAPS: f32 = 6.0;
+/// How many rows tall its list grows before it scrolls.
+const VISIBLE_ROWS: f32 = 8.0;
+
+/// The command menu's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
+///
+/// Every field left `None` follows the theme role or measure named beside it, read when the command menu paints and lays out. Its rows are a menu's, drawn with [`MenuTokens`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
+pub struct CommandMenuTokens {
+    /// Width of the card at the regular size, scaled with the command menu's own. `None` is 40 ems of the document's text. A command menu's own `panel_width` prop wins over it.
+    pub width: Option<f32>,
+    /// Corner radius of the card. `None` is the theme's `radius_dialog`.
+    #[token(or = shared::radius_dialog)]
+    pub radius: Option<f32>,
+    /// How far below the top of the window the card stands, at the regular size, scaled with the command menu's own. `None` is six of [`metrics::gap_xl`](crate::metrics::gap_xl).
+    #[token(or = |size| shared::gap_xl(size) * INSET_IN_GAPS, scaled)]
+    pub inset_top: Option<f32>,
+}
+
+impl CommandMenuTokens {
+    /// The width of a command menu of `size` whose call names none.
+    pub fn width(&self, size: ControlSize) -> f32 {
+        shared::width_or_measure(size, self.width, WIDTH_EMS)
+    }
+}
+
+/// A [`menu`](crate::menu) searched by typing, standing in a dialog near the top of the window over a scrim that dims the page: a search field, and under it the rows that match what was typed, for finding a command by part of its name and running it. Its rows are its children, exactly as a menu's are — `item`, `separator`, `group` and `submenu` — each with its shortcut, its icon, its tick or its tone, and an `item`'s `keywords` find it by words its label does not say.
+///
+/// It is built each time it opens and taken out as it closes, so what was typed is gone the next time it opens, which shows every row. It takes the keyboard into its field as it opens, and the keyboard stays there while the rows are walked: the cursor starts on the first row, the arrows move it down and up the rows shown, wrapping at the ends and passing over disabled rows, Home and End take it to either end, and typing narrows the rows to the ones that match, in the order they are written, a group whose rows are all hidden going with its heading, and puts it back on the first of them. Enter, or a press on a row, runs the row as a menu runs it: the command menu closes, `on_select` fires with the row's index, then the row's own `on_press` runs, so what the row does happens with the command menu gone. Escape, Back or a press on the scrim closes it without running anything. Every way it closes runs `on_close` and gives the keyboard back to where it was. While nothing matches there is no list, only `empty_label` under the field.
+///
+/// It opens from the [`button`](crate::button) in its `trigger` slot, when it has one, which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone, as an application's shortcut opens it.
+///
+/// A reader hears it as a dialog named by its `label`, with no title shown, the field as pointing at the row the cursor is on in the menu it controls, each row as a menu's, and the button in its trigger as one that opens a dialog, expanded while it is open.
+pub struct Props {
+    /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the command menu itself change.
+    #[props(some, into, default)]
+    pub control: Option<OverlayControl>,
+    /// Its name to a reader, which nothing on it shows. `None` (the default) uses the localized `telar_components.command_menu` message.
+    #[props(some, into, default)]
+    pub label: Option<Reactive<String>>,
+    /// The search field's hint. `None` (the default) uses the localized `telar_components.search_commands` message.
+    #[props(some, into, default)]
+    pub placeholder: Option<Reactive<String>>,
+    /// What shows in place of the rows while nothing matches. `None` (the default) uses the localized `telar_components.no_results` message.
+    #[props(some, into, default)]
+    pub empty_label: Option<Reactive<String>>,
+    /// Fired with the index of the row run, among its rows, after the command menu has closed and before the row's own `on_press`. A submenu's rows report to its own `on_select`.
+    #[props(some, default)]
+    pub on_select: Option<Handler<fn(usize)>>,
+    /// Runs as the command menu closes, whether a row ran or not: from Enter or a press on a row, Escape, Back or a press on the scrim.
+    #[props(some, default)]
+    pub on_close: Option<Handler>,
+    /// The card's width in logical px, never wider than the window leaves it. `None` (the default) is [`CommandMenuTokens::width`].
+    #[props(some, default)]
+    pub panel_width: Option<f32>,
+    /// How large the card is drawn: its search field, padding and, unless it names one, its width, as [`ControlSize`] works them out. The rows are sized where they are written.
+    #[props(default)]
+    pub size: ControlSize,
+    /// A color the washes of its rows and the characters a search matched are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `None` (the default) leaves the theme's washes and draws the matches in the theme's accent.
+    #[props(some, into, default)]
+    pub tone: Option<Reactive<Tone>>,
+    /// Amends the paint of the card — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`CommandMenuTokens`] is the right instrument instead.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
+    /// What opens it: a [`button`](crate::button), which the command menu makes the control that opens it. Nothing by default, for a command menu its `control` opens.
+    #[props(default)]
+    pub trigger: Children,
+    /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu).
+    #[props(default)]
+    pub children: Children,
+}
+
+let open = props.control.map_or_else(|| signal(false), OverlayControl::state);
+let opener = TriggerContext::dialog(open);
+let anchor: RwSignal<Option<NodeId>> = signal(None);
+let size = props.size;
+let panel_width = props.panel_width;
+let tokens = memo(CommandMenuTokens::current);
+let dismiss = {
+    let on_close = props.on_close.clone();
+    Handler::from(move || {
+        open.set(false);
+        if let Some(on_close) = &on_close {
+            on_close.run();
+        }
+    })
+};
+let name = {
+    let label = props.label.clone();
+    move || label.as_ref().map_or_else(|| strings::text(strings::COMMAND_MENU), |label| label.get())
+};
+let pad = shared::gap_md(size);
+let room = Room::new();
+let backdrop = room.backdrop();
+let width = move || panel_width.unwrap_or_else(|| tokens.get().width(size)).min(room.inside(pad).width);
+let searching = Searching::new(props.placeholder.clone(), props.empty_label.clone(), strings::SEARCH_COMMANDS);
+let color = props.tone.clone().map(|tone| {
+    Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink()))
+});
+// The layer the submenus open in, which the body hands over as it is built, since it stands over everything rather than on the card.
+let layer: Rc<RefCell<Option<Box<dyn LayoutItem>>>> = Rc::default();
+let body = {
+    let (rows, on_select, dismiss, layer) =
+        (props.children.clone(), props.on_select.clone(), dismiss.clone(), Rc::clone(&layer));
+    Children::one(move || {
+        let config = Rc::new(Config {
+            tokens: MenuTokens::default(),
+            width: None,
+            within: Rect::new(0.0, 0.0, f32::MAX, f32::MAX),
+            style: None,
+            color: color.clone(),
+            close: dismiss.clone(),
+        });
+        let spec = Spec {
+            rows: rows.clone(),
+            size,
+            on_select: on_select.clone(),
+            place: popup::Place::Inline {
+                max_height: VISIBLE_ROWS * MenuTokens::current().row_height(size),
+            },
+            level: Level::Root,
+            seed: false,
+            search: Some(searching.clone()),
+        };
+        let (panel, held) = menu_panel::hosted(move || menu_panel::panel(spec, config))?;
+        layer.replace(Some(held));
+        Ok(panel)
+    })
+};
+let layer = Children::one(move || {
+    let held = layer.take().expect("the body hands over its layer as it is built");
+    Ok(held)
+});
+
+[view]
+col
+    if props.trigger.is_handed()
+        col node_id:anchor
+            children props.trigger member_of:opener
+    if $open
+        overlay on_dismiss:(dismiss.clone()) press_away:(PressAway::Dismisses) owned_by:anchor
+            col grow:1 min_height:0 align:center justify:start pad_top:($tokens.inset_top(size))
+                    pad_bottom:(pad) pad_x:(pad) fill:(shared::overlay()) node_id:backdrop
+                col width:(width()) min_height:0 pad:(pad) fill:(shared::surface()) stroke:(shared::border())
+                        stroke_width:(shared::border_width()) radius:($tokens.radius()) surface:(props.style.clone())
+                        role:dialog a11y_label:(name()) input_opaque
+                    children body
+            children layer

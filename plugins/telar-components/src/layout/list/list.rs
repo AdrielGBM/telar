@@ -3,17 +3,19 @@
 //! This is the compound-component half of the catalog: the parent publishes a context, and each piece reads it, so a row can be disabled, carry a shortcut or show a tick while still being written in markup. The piece is an ordinary component with ordinary props, and `disabled:$x` on a row means what it means on any other widget. See [`Children`] for why a row is not built before the menu it belongs to exists, though a child is an argument.
 
 use std::cell::{Cell, RefCell};
+use std::ops::Range;
 use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, Binding, BorderRadius, Children, Color, Container, Declared, Handler,
-    KeySequence,
-    LayoutError, LayoutItem, LayoutStyle, NodeId, Props, Reactive, RectStyle, RwSignal, ShapeStyle,
-    StyledContainer, Text, TextWrap, Tone, box_item,
+    Key, KeySequence, LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Props,
+    Reactive, RectStyle, RwSignal, ShapeStyle, Span, StyledContainer, Text, TextWrap, Tone,
+    box_item, effect,
     focus::{FocusId, Role},
-    signal, use_context,
+    memo, signal, untrack, use_context,
 };
 
 use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
+use crate::shared::fuzzy::fuzzy_match;
 use crate::shared::type_ahead::TypeAhead;
 use crate::shared::{self, shown_chord};
 use telar::ControlSize;
@@ -22,7 +24,7 @@ use telar::ControlSize;
 const HINT_RATIO: f32 = 0.9;
 const HEADING_RATIO: f32 = 0.85;
 
-/// The tokens of the rows a list draws — the items of a menu and a select, the commands of the palette — which an application's theme supplies through a `#[theme(extension)]` field.
+/// The tokens of the rows a list draws — the items of a menu, a select and a command menu — which an application's theme supplies through a `#[theme(extension)]` field.
 ///
 /// Every field left `None` follows the role named beside it, read when the row is laid out or painted, so every list in an application keeps one row height and one corner unless its theme says otherwise.
 #[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
@@ -116,52 +118,107 @@ struct ListState {
     selected: Option<Reactive<Option<usize>>>,
     color: Option<Reactive<Color>>,
     rows: RefCell<Vec<Row>>,
-    search: RefCell<TypeAhead>,
+    /// The span of the registry each [`group`] holds, its rule and heading included.
+    groups: RefCell<Vec<Range<usize>>>,
+    /// The names of the [`group`]s whose rows are being claimed, outermost first, by which the query finds those rows too.
+    open_groups: RefCell<Vec<Reactive<String>>>,
+    /// Whether every row is claimed: what a piece works out from the rows around it, which it reads as it is built, is read again once the rows after it are there too. Set once, rather than as each row is claimed, so a build that reads it while rows are still being claimed is not built again for every row.
+    complete: RwSignal<bool>,
+    typed: RefCell<TypeAhead>,
+    /// What the list's search field holds, for a list searched by typing: the rows it finds nowhere are hidden. `None` for a list with no search field, which shows every row.
+    query: Option<RwSignal<String>>,
     /// Whether any row draws a tick, so every row keeps the column the ticks stand in and the labels line up.
     ticked: RwSignal<bool>,
     /// Whether any row writes something in its `leading`, so every row keeps that column and the labels line up.
     led: RwSignal<bool>,
     menu: Option<Rc<crate::overlays::menu::menu_panel::Cascade>>,
-    /// The control that holds the keyboard while the rows are walked: the menu itself, or the select that opened them. Its ring is what the cursor row wears while it shows focus.
-    holder: Cell<Option<FocusId>>,
+    /// The controls that hold the keyboard while the rows are walked: the menu itself, the select that opened them, the search field over them. Their ring is what the cursor row wears while one of them shows focus.
+    holders: RefCell<Vec<FocusId>>,
 }
 
+/// What a place in the registry holds, which says what the query does to it.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Row,
+    Rule,
+    Heading,
+}
+
+/// The ranges of a row's label the query matched, `None` while the query finds the row nowhere.
+type Found = Option<Vec<Range<usize>>>;
+
 struct Row {
+    kind: Kind,
     /// Whether the keyboard cursor may land here — a closure, not a flag, so a row that becomes disabled while the panel is open stops being a stop straight away instead of at the next rebuild.
     reachable: Reactive<bool>,
-    /// What type-ahead matches against, for the same reason a closure: a row whose label tracks a signal is findable by what it says now. Empty for a piece that is not a destination, and for a row written with markup children instead of a label — there is no text to match, so nothing claims to match it.
+    /// What type-ahead and the query match against, for the same reason a closure: a row whose label tracks a signal is findable by what it says now. Empty for a piece that is not a destination.
     label: Reactive<String>,
+    /// What the list's query makes of the row. `None` in a list with no search field, and for a piece that is not a row.
+    found: Option<Memo<Found>>,
     node: Cell<Option<NodeId>>,
     focus: Cell<Option<FocusId>>,
     act: RefCell<Option<Act>>,
 }
 
 impl Row {
-    /// Whether the keyboard cursor may stop here now: a row its caller placed out of the list with `shown:` is passed over as a disabled one is.
+    /// Whether the row is shown: always, but in a list whose query finds it nowhere.
+    fn is_shown(&self) -> bool {
+        self.found.is_none_or(|found| found.with(Option::is_some))
+    }
+
+    /// Whether the keyboard cursor may stop here now: a row the query hides, or its caller placed out of the list with `shown:`, is passed over as a disabled one is.
     fn is_destination(&self) -> bool {
-        self.reachable.get() && !self.node.get().is_some_and(telar::is_hidden)
+        self.reachable.get() && self.is_shown() && !self.node.get().is_some_and(telar::is_hidden)
     }
 }
 
+/// Whether any of `rows` is a row the query shows.
+fn shows_a_row(rows: &[Row]) -> bool {
+    rows.iter()
+        .any(|row| row.kind == Kind::Row && row.is_shown())
+}
+
+/// What `query` makes of a row called `label`, found by `keywords` and by the names of the `groups` it is in too: the ranges of the label it matched, none where only a keyword or a group matched, and `None` where it matched none of them.
+fn find(query: &str, label: &str, keywords: &[String], groups: &[Reactive<String>]) -> Found {
+    match fuzzy_match(query, label) {
+        Some(found) => Some(found.ranges),
+        None => {
+            let matches = |word: &str| fuzzy_match(query, word).is_some();
+            let found = keywords.iter().any(|keyword| matches(keyword))
+                || groups.iter().any(|group| matches(&group.get()));
+            found.then(Vec::new)
+        }
+    }
+}
+
+/// The spans that draw the matched ranges of a label, in `color` and the strong weight.
+fn marked(ranges: Vec<Range<usize>>, color: Color) -> Vec<Span> {
+    ranges
+        .into_iter()
+        .map(|range| {
+            Span::new(
+                range.start as u32..range.end as u32,
+                Declared::default()
+                    .with_color(color)
+                    .with_font_weight(shared::strong_weight()),
+            )
+        })
+        .collect()
+}
+
+/// The ranges of a row's label to draw as matched, read as the query changes.
+pub(crate) type Marks = Rc<dyn Fn() -> Vec<Range<usize>>>;
+
 impl ListContext {
+    /// A list whose rows `pick` commits, its cursor in `highlighted`, the choice it holds in `selected` where it holds one, its washes tinted by `color`, and searched by typing into `query` where it is.
     pub(crate) fn new(
         pick: Handler<fn(usize)>,
         highlighted: RwSignal<Option<usize>>,
         selected: Option<Reactive<Option<usize>>>,
         color: Option<Reactive<Color>>,
+        query: Option<RwSignal<String>>,
     ) -> Self {
-        Self(Rc::new(ListState {
-            pick,
-            highlighted,
-            selected,
-            color,
-            rows: RefCell::new(Vec::new()),
-            search: RefCell::new(TypeAhead::default()),
-            ticked: signal(false),
-            led: signal(false),
-            menu: None,
-            holder: Cell::new(None),
-        }))
+        Self::with_menu(pick, highlighted, selected, color, query, None)
     }
 
     /// The list of one panel of a menu, whose rows move the cursor as the pointer rests on them, draw with the menu's tokens, and may open a submenu.
@@ -170,19 +227,40 @@ impl ListContext {
         highlighted: RwSignal<Option<usize>>,
         color: Option<Reactive<Color>>,
         cascade: Rc<crate::overlays::menu::menu_panel::Cascade>,
+        query: Option<RwSignal<String>>,
+    ) -> Self {
+        Self::with_menu(pick, highlighted, None, color, query, Some(cascade))
+    }
+
+    fn with_menu(
+        pick: Handler<fn(usize)>,
+        highlighted: RwSignal<Option<usize>>,
+        selected: Option<Reactive<Option<usize>>>,
+        color: Option<Reactive<Color>>,
+        query: Option<RwSignal<String>>,
+        menu: Option<Rc<crate::overlays::menu::menu_panel::Cascade>>,
     ) -> Self {
         Self(Rc::new(ListState {
             pick,
             highlighted,
-            selected: None,
+            selected,
             color,
             rows: RefCell::new(Vec::new()),
-            search: RefCell::new(TypeAhead::default()),
+            groups: RefCell::new(Vec::new()),
+            open_groups: RefCell::new(Vec::new()),
+            complete: signal(false),
+            typed: RefCell::new(TypeAhead::default()),
+            query,
             ticked: signal(false),
             led: signal(false),
-            menu: Some(cascade),
-            holder: Cell::new(None),
+            menu,
+            holders: RefCell::new(Vec::new()),
         }))
+    }
+
+    /// What the list's search field holds, for a list searched by typing.
+    pub(crate) fn query(&self) -> Option<RwSignal<String>> {
+        self.0.query
     }
 
     /// The panel of a menu this list is, if it is one.
@@ -208,28 +286,165 @@ impl ListContext {
     /// Drops the row registry ahead of a rebuild. The panel is remade on every open, and rows that accumulated across opens would leave the keyboard walking through positions that no longer exist.
     pub(crate) fn begin(&self) {
         self.0.rows.borrow_mut().clear();
+        self.0.groups.borrow_mut().clear();
+        self.0.open_groups.borrow_mut().clear();
+        self.0.complete.set_if_changed(false);
         // A fresh open is a fresh search: a query left over from the last one would make the first keystroke land somewhere the user never typed toward.
-        *self.0.search.borrow_mut() = TypeAhead::default();
+        *self.0.typed.borrow_mut() = TypeAhead::default();
+        if let Some(query) = self.0.query {
+            query.set_if_changed(String::new());
+        }
         self.0.ticked.set_if_changed(false);
         self.0.led.set_if_changed(false);
     }
 
-    /// Registers a row and hands it the index it will commit. Called by each piece as it builds itself, so the order is the order they are written in.
-    pub(crate) fn claim(&self, reachable: Reactive<bool>, label: Reactive<String>) -> usize {
-        let mut rows = self.0.rows.borrow_mut();
-        rows.push(Row {
+    /// Says every row is claimed, once the rows are built.
+    pub(crate) fn claimed_all(&self) {
+        self.0.complete.set_if_changed(true);
+    }
+
+    /// Registers a row and hands it the index it will commit. Called by each piece as it builds itself, so the order is the order they are written in. The list's query finds it by its `label`, by one of its `keywords`, or by the name of a group it is in.
+    pub(crate) fn claim(
+        &self,
+        reachable: Reactive<bool>,
+        label: Reactive<String>,
+        keywords: Reactive<Vec<String>>,
+    ) -> usize {
+        let found = self.0.query.map(|query| {
+            let label = label.clone();
+            let groups = self.0.open_groups.borrow().clone();
+            memo(move || query.with(|query| find(query, &label.get(), &keywords.get(), &groups)))
+        });
+        self.push(Row {
+            kind: Kind::Row,
             reachable,
             label,
+            found,
             node: Cell::new(None),
             focus: Cell::new(None),
             act: RefCell::new(None),
-        });
+        })
+    }
+
+    /// Registers a rule between rows, which the keyboard passes straight over, and hands it its place: see [`is_rule_shown`](Self::is_rule_shown).
+    pub(crate) fn claim_rule(&self) -> usize {
+        self.claim_unreachable(Kind::Rule)
+    }
+
+    /// Registers the heading of a group called `label`, which the keyboard passes straight over, and finds the rows claimed until [`close_group`](Self::close_group) by that name too.
+    fn open_group(&self, label: Reactive<String>) {
+        self.claim_unreachable(Kind::Heading);
+        self.0.open_groups.borrow_mut().push(label);
+    }
+
+    /// Registers a piece that holds a position without being a row. It takes an index so the rows around it keep the ones they commit with.
+    fn claim_unreachable(&self, kind: Kind) -> usize {
+        self.push(Row {
+            kind,
+            reachable: Reactive::Const(false),
+            label: Reactive::default(),
+            found: None,
+            node: Cell::new(None),
+            focus: Cell::new(None),
+            act: RefCell::new(None),
+        })
+    }
+
+    fn push(&self, row: Row) -> usize {
+        let mut rows = self.0.rows.borrow_mut();
+        rows.push(row);
         rows.len() - 1
     }
 
-    /// Registers a piece that holds a position without being one — a rule, a heading. It takes an index so the rows around it keep the ones they commit with, and the keyboard passes straight over it.
-    pub(crate) fn claim_unreachable(&self) {
-        self.claim(Reactive::of(|| false), Reactive::default());
+    /// Says the pieces at `span`, a rule and a heading among them, are the rows of one [`group`], which the query hides whole once it finds none of them; a group that was `named` stops finding the rows claimed after it.
+    fn close_group(&self, span: Range<usize>, named: bool) {
+        self.0.groups.borrow_mut().push(span);
+        if named {
+            self.0.open_groups.borrow_mut().pop();
+        }
+    }
+
+    /// Whether the row at `index` is shown: always, but in a list whose query finds it nowhere.
+    pub(crate) fn is_shown(&self, index: usize) -> bool {
+        self.0.rows.borrow().get(index).is_none_or(Row::is_shown)
+    }
+
+    /// Whether a row of `span` is shown, which is what keeps a group shown. Every group is, in a list with no search field.
+    fn shows_any(&self, span: Range<usize>) -> bool {
+        if self.0.query.is_none() {
+            return true;
+        }
+        self.0.complete.get();
+        let rows = self.0.rows.borrow();
+        shows_a_row(&rows[span.start.min(rows.len())..span.end.min(rows.len())])
+    }
+
+    /// Whether the query finds any row at all: while it finds none, a list searched by typing shows no list, only a status saying so.
+    pub(crate) fn matches_any(&self) -> bool {
+        self.shows_any(0..usize::MAX)
+    }
+
+    /// Whether the rule at `index` is drawn. In a list with no search field, always. In one, a rule stands only between rows the query shows: never before the first of them nor after the last, one where several would stand together — the last of them, so a group shown after rows the query took out keeps its own — and none inside a group the query hides whole.
+    pub(crate) fn is_rule_shown(&self, index: usize) -> bool {
+        if self.0.query.is_none() {
+            return true;
+        }
+        self.0.complete.get();
+        let rows = self.0.rows.borrow();
+        let groups = self.0.groups.borrow();
+        let hidden_with_its_group = |at: usize| {
+            groups
+                .iter()
+                .any(|span| span.contains(&at) && !shows_a_row(&rows[span.clone()]))
+        };
+        let mut after_a_row = false;
+        let mut waiting = None;
+        for (at, row) in rows.iter().enumerate() {
+            match row.kind {
+                Kind::Row if row.is_shown() => {
+                    if waiting == Some(index) {
+                        return true;
+                    }
+                    waiting = None;
+                    after_a_row = true;
+                }
+                Kind::Rule if after_a_row && !hidden_with_its_group(at) => waiting = Some(at),
+                _ => {}
+            }
+        }
+        false
+    }
+
+    /// The ranges of the label of the row at `index` its list's query matched, for a list searched by typing: `None` in one with no search field.
+    pub(crate) fn marks(&self, index: usize) -> Option<Marks> {
+        let found = self.0.rows.borrow().get(index)?.found?;
+        Some(Rc::new(move || found.get().unwrap_or_default()))
+    }
+
+    /// The color a row's matched characters are drawn in: the list's own, else the theme's accent.
+    fn mark_color(&self) -> Color {
+        shared::resolve(&self.0.color, shared::accent)
+    }
+
+    /// Puts the cursor on the first row it can take each time the query changes, so a list narrowed by typing always leads with its first match.
+    pub(crate) fn follow_query(&self) {
+        let Some(query) = self.0.query else {
+            return;
+        };
+        let list = self.clone();
+        let opened = Cell::new(true);
+        effect(move || {
+            query.with(|_| ());
+            if opened.replace(false) {
+                return;
+            }
+            let list = list.clone();
+            // The rows the query shows again are laid out by effects of their own, which have to have run before the first of them can be found.
+            telar::after_settle(move || {
+                let first = untrack(|| list.edge(1));
+                list.0.highlighted.set(first);
+            });
+        });
     }
 
     /// Says a row draws a tick, so every row of the list keeps the column for it.
@@ -284,18 +499,19 @@ impl ListContext {
         self.0.highlighted
     }
 
-    /// Says which control holds the keyboard while the rows are walked: see [`cursor_ring`](Self::cursor_ring).
-    pub(crate) fn held_by(&self, holder: FocusId) {
-        self.0.holder.set(Some(holder));
+    /// Says which controls hold the keyboard while the rows are walked: see [`cursor_ring`](Self::cursor_ring).
+    pub(crate) fn held_by(&self, holders: Vec<FocusId>) {
+        self.0.holders.replace(holders);
     }
 
-    /// The ring the row at `index` wears: the keyboard's, while the cursor rests on it and the control holding the keyboard shows focus, as a tree's row wears it. A pointer resting on a row moves the cursor too, and shows only the wash.
+    /// The ring the row at `index` wears: the keyboard's, while the cursor rests on it and a control holding the keyboard for the rows shows focus, as a tree's row wears it. A pointer resting on a row moves the cursor too, and shows only the wash.
     fn cursor_ring(&self, index: usize) -> Option<telar::FocusRing> {
         let shows_focus = self
             .0
-            .holder
-            .get()
-            .is_some_and(telar::focus::is_focus_visible);
+            .holders
+            .borrow()
+            .iter()
+            .any(|holder| telar::focus::is_focus_visible(*holder));
         (shows_focus && self.0.highlighted.get() == Some(index))
             .then(|| shared::rows::cursor_ring(&self.0.color))
     }
@@ -335,19 +551,47 @@ impl ListContext {
         self.0.pick.run(index);
     }
 
-    /// Whether a type-ahead query is still running, which is what makes a space a character rather than a key.
-    pub(crate) fn is_searching(&self) -> bool {
-        self.0.search.borrow().is_searching()
-    }
-
     /// Extends the type-ahead query with `c` and returns the row it now names, or `None` when nothing matches. See [`TypeAhead::extend`] for why a repeated letter cycles and a refined query holds still.
     pub(crate) fn type_ahead(&self, c: char, from: Option<usize>) -> Option<usize> {
-        let needle = self.0.search.borrow_mut().extend(c);
+        let needle = self.0.typed.borrow_mut().extend(c);
         let rows = self.0.rows.borrow();
         needle.find(from, rows.len(), |i| {
             let row = &rows[i];
             row.is_destination().then(|| row.label.get())
         })
+    }
+
+    /// Moves the cursor as `key` asks of any open list, and answers whether it did: the vertical arrows step, Home and End go to the ends, and, in a list with no search field, a character typed finds a row by how its label starts, a space only inside a query under way. Every list walks its rows here, whichever control holds the keyboard: a menu's list, a select, the search field over either.
+    pub(crate) fn steer(&self, key: &Key) -> bool {
+        let highlighted = self.0.highlighted;
+        let held = highlighted.peek();
+        let typing_ahead = self.0.query.is_none();
+        let find = |c: char| {
+            if let Some(at) = self.type_ahead(c, held) {
+                highlighted.set(Some(at));
+            }
+        };
+        match key {
+            Key::Named(NamedKey::ArrowDown) => highlighted.set(self.step(held, 1)),
+            Key::Named(NamedKey::ArrowUp) => highlighted.set(self.step(held, -1)),
+            Key::Named(NamedKey::Home) => highlighted.set(self.edge(1)),
+            Key::Named(NamedKey::End) => highlighted.set(self.edge(-1)),
+            Key::Named(NamedKey::Space) if typing_ahead && self.0.typed.borrow().is_searching() => {
+                find(' ')
+            }
+            Key::Char(c) if typing_ahead && is_typed(*c) => find(*c),
+            _ => return false,
+        }
+        true
+    }
+
+    /// Whether `key` commits the row under the cursor: Enter, and Space but in a list searched by typing, whose field takes it as a character.
+    pub(crate) fn commits(&self, key: &Key) -> bool {
+        match key {
+            Key::Named(NamedKey::Enter) => true,
+            Key::Named(NamedKey::Space) => self.0.query.is_none(),
+            _ => false,
+        }
     }
 
     /// The pointer came to rest on row `index`. In a menu that is where the cursor goes, and it opens the submenu the row hangs or closes one another row had open; any other list leaves its cursor where the keyboard put it.
@@ -360,6 +604,12 @@ impl ListContext {
     }
 }
 
+/// Whether `c` was typed as a character: Ctrl or Meta makes it a command rather than a query, so Ctrl+S never walks to the first row starting with "s". Alt is left out: on many layouts it is how a character is typed.
+pub(crate) fn is_typed(c: char) -> bool {
+    let mods = telar::modifiers();
+    !c.is_control() && !mods.is_ctrl && !mods.is_meta
+}
+
 /// One row of a list — an action in a menu, a choice in a select.
 ///
 /// Outside any list it still builds, as a plain row that fires its own `on_press`. That is deliberate: the mistake of writing an item somewhere it has no parent is made in markup, and a component that panicked on it would report a markup error as a crash in Rust nobody wrote.
@@ -367,9 +617,12 @@ impl ListContext {
 /// A call placing `shown:` on a row takes it out of the list while keeping its position, as it does a separator: hidden, it takes no room and the keyboard passes over it, so a row can come and go with what it acts on while its menu stays open.
 #[derive(Props)]
 pub struct ItemProps {
-    /// What the row says, and what a reader and type-ahead know it by.
+    /// What the row says, and what a reader, type-ahead and a search field know it by.
     #[props(into)]
     pub label: Reactive<String>,
+    /// Other words a list's search field finds the row by, which its label does not say: `"theme"` for "Toggle dark mode". Never shown. Empty (the default) leaves the row found by its label alone.
+    #[props(into, default)]
+    pub keywords: Reactive<Vec<String>>,
     /// How large the row is drawn: its height, padding, tick, switch and text, as [`ControlSize`] works them out. Written on each row, as the list it is in is sized where that is written: a list's rows are sized by whoever writes them.
     #[props(default)]
     pub size: ControlSize,
@@ -420,6 +673,7 @@ pub(crate) enum Mark {
 pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ItemProps {
         label,
+        keywords,
         size,
         disabled,
         selected,
@@ -437,7 +691,11 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let list = use_context::<ListContext>();
     let index = list.as_ref().map(|ctx| {
         let disabled = disabled.clone();
-        ctx.claim(Reactive::of(move || !disabled.get()), label.clone())
+        ctx.claim(
+            Reactive::of(move || !disabled.get()),
+            label.clone(),
+            keywords,
+        )
     });
 
     let toggle = shared::toggle_state(&selected, &on_toggle)
@@ -473,7 +731,7 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let mut content = vec![
         tick_column(size, &list, tick, ticked.is_some())?,
         leading_column(size, &list, &leading)?,
-        box_item(label_text(size, label, ink.clone())?),
+        box_item(label_text(size, label, ink.clone(), index)?),
     ];
     if let Some(hint) = hint {
         content.push(box_item(hint_text(size, hint, &list)?));
@@ -484,8 +742,13 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     }
     content.extend(trailing.build()?);
     if let Some(on) = toggle.clone().filter(|_| switch) {
-        let track = switch_track(move || on.get(), TrackInk::plain(), None, move || SwitchSize::row(size))?
-            .a11y_hidden();
+        let track = switch_track(
+            move || on.get(),
+            TrackInk::plain(),
+            None,
+            move || SwitchSize::row(size),
+        )?
+        .a11y_hidden();
         content.push(box_item(track));
     }
 
@@ -558,7 +821,13 @@ pub(crate) fn styled_row(
     };
     let layout = {
         let list = list.clone();
-        move || row_layout(size, look_of(&list))
+        move || {
+            let shown = match (&list, index) {
+                (Some(ctx), Some(i)) => ctx.is_shown(i),
+                _ => true,
+            };
+            row_layout(size, look_of(&list)).shown(shown)
+        }
     };
     let pointed = {
         let (list, disabled) = (list.clone(), disabled.clone());
@@ -663,23 +932,34 @@ pub(crate) fn leading_column(
     Ok(box_item(column))
 }
 
-/// A row's label at the row's `size`, taking the room the row has, in the row's ink.
+/// The label of the row at `index` at the row's `size`, taking the room the row has, in the row's ink; in a list searched by typing, the characters the query matched drawn in the list's color, else the theme's accent.
 pub(crate) fn label_text(
     size: ControlSize,
     label: Reactive<String>,
     ink: Ink,
+    index: Option<usize>,
 ) -> Result<Text, LayoutError> {
-    Text::declaring(
-        move || label.get(),
-        LayoutStyle::new().flex_grow(1.0).min_width(0.0),
-        move |t| {
-            let text = shared::control_text(size, t, 1.0).with_text_wrap(TextWrap::NoWrap);
-            match ink.color() {
-                Some(color) => text.with_color(color),
-                None => text,
-            }
-        },
-    )
+    let layout = LayoutStyle::new().flex_grow(1.0).min_width(0.0);
+    let list = ink.list.clone();
+    let style = move |t| {
+        let text = shared::control_text(size, t, 1.0).with_text_wrap(TextWrap::NoWrap);
+        match ink.color() {
+            Some(color) => text.with_color(color),
+            None => text,
+        }
+    };
+    let searched = list
+        .zip(index)
+        .and_then(|(list, index)| Some((list.marks(index)?, list)));
+    match searched {
+        Some((marks, list)) => Text::spanned_declaring(
+            move || label.get(),
+            move || marked(marks(), list.mark_color()),
+            layout,
+            style,
+        ),
+        None => Text::declaring(move || label.get(), layout, style),
+    }
 }
 
 /// Trailing text at the row's `size`, quiet: a shortcut, a count, the value a submenu holds.
@@ -719,7 +999,7 @@ pub struct GroupProps {
     pub children: Children,
 }
 
-/// Rows of a list that belong together: set apart by a rule from whatever comes before them in the list, under a heading where the group has a `label`, and heard as a group of that name. The heading never takes the keyboard cursor, and the rows are walked as the list's others are.
+/// Rows of a list that belong together: set apart by a rule from whatever comes before them in the list, under a heading where the group has a `label`, and heard as a group of that name. The heading never takes the keyboard cursor, and the rows are walked as the list's others are. In a list searched by typing, a query matching its `label` finds every row of it, and the group, heading and rule, is hidden while the query finds none of its rows.
 pub fn group(props: GroupProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let GroupProps {
         label,
@@ -727,21 +1007,35 @@ pub fn group(props: GroupProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         children,
     } = props;
     let list = use_context::<ListContext>();
+    let start = list.as_ref().map_or(0, ListContext::len);
     let mut parts = Vec::new();
-    if list.as_ref().is_some_and(|ctx| ctx.len() > 0) {
-        parts.push(crate::separator(crate::SeparatorProps::props().size(size).build())?);
+    if start > 0 {
+        parts.push(crate::separator(
+            crate::SeparatorProps::props().size(size).build(),
+        )?);
     }
     if let Some(label) = &label {
         if let Some(ctx) = &list {
-            ctx.claim_unreachable();
+            ctx.open_group(label.clone());
         }
         // Heard as the group's name, so not a second time as text.
         parts.push(box_item(heading(size, label.clone(), &list)?.a11y_hidden()));
     }
     parts.extend(children.build()?);
-    let column = StyledContainer::new(LayoutStyle::column(), |_| RectStyle::default(), parts)?;
+    let held = list.map(|ctx| {
+        let span = start..ctx.len();
+        ctx.close_group(span.clone(), label.is_some());
+        (ctx, span)
+    });
+    let column = move || match &held {
+        Some((ctx, span)) => LayoutStyle::column().shown(ctx.shows_any(span.clone())),
+        None => LayoutStyle::column(),
+    };
+    let column = StyledContainer::new(column(), |_| RectStyle::default(), parts)?.styled_by(column);
     Ok(box_item(match label {
-        Some(label) => column.role(Role::FieldGroup).a11y_label(move || label.get()),
+        Some(label) => column
+            .role(Role::FieldGroup)
+            .a11y_label(move || label.get()),
         None => column,
     }))
 }
@@ -758,18 +1052,43 @@ pub(crate) fn heading(
         move |t| shared::quiet(size, t, HEADING_RATIO).with_text_wrap(TextWrap::NoWrap),
     )?;
     let list = list.clone();
-    let heading_box = move || {
-        let column = shared::icon_size(size) + shared::gap_md(size);
-        let kept = |kept: bool| if kept { column } else { 0.0 };
-        let lead = list.as_ref().map_or(0.0, |list| kept(list.is_ticked()) + kept(list.is_led()));
-        let pad = ListTokens::current().pad_x(size);
-        LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .padding_start(pad + lead)
-            .padding_end(pad)
-            .padding_vertical(shared::gap_xs(size))
-    };
+    let heading_box =
+        move || lined_up(size, &list, LayoutStyle::row()).padding_vertical(shared::gap_xs(size));
     Ok(Container::new(heading_box(), vec![box_item(text)])?.styled_by(heading_box))
+}
+
+/// `row` padded at the sides as a row of `size` in `list` is, its start past the columns the rows keep for a tick and for what sits before them, so what it holds lines up with their labels.
+fn lined_up(size: ControlSize, list: &Option<ListContext>, row: LayoutStyle) -> LayoutStyle {
+    let column = shared::icon_size(size) + shared::gap_md(size);
+    let kept = |kept: bool| if kept { column } else { 0.0 };
+    let lead = list
+        .as_ref()
+        .map_or(0.0, |list| kept(list.is_ticked()) + kept(list.is_led()));
+    let pad = ListTokens::current().pad_x(size);
+    row.align_items(AlignItems::CENTER)
+        .padding_start(pad + lead)
+        .padding_end(pad)
+}
+
+/// What a list searched by typing says in place of its rows while its query finds none of them: `label`, quiet, a row of `size` tall and lined up with the labels the rows would show, and announced as a status as it appears.
+pub(crate) fn nothing_found(
+    size: ControlSize,
+    label: Reactive<String>,
+    list: &ListContext,
+) -> Result<StyledContainer, LayoutError> {
+    let text = Text::declaring(
+        move || label.get(),
+        LayoutStyle::new(),
+        move |t| shared::quiet(size, t, 1.0).with_text_wrap(TextWrap::NoWrap),
+    )?;
+    let list = Some(list.clone());
+    let status =
+        move || lined_up(size, &list, LayoutStyle::row()).height(look_of(&list).height(size));
+    Ok(
+        StyledContainer::new(status(), |_| RectStyle::default(), vec![box_item(text)])?
+            .styled_by(status)
+            .role(Role::Status),
+    )
 }
 
 fn row_layout(size: ControlSize, look: RowLook) -> LayoutStyle {

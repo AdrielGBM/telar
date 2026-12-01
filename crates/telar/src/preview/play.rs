@@ -571,6 +571,34 @@ impl Play {
         self.step(format!("expect focus on {query}"), outcome)
     }
 
+    /// That the keyboard's cursor rests on the node `query` matches: the row the control holding focus points a reader at while the keyboard stays on it, as a menu's list or the field over a list of suggestions does.
+    pub fn expect_cursor(&mut self, query: Query) -> PlayResult {
+        let outcome = self.find(&query).and_then(|node| {
+            let snapshot = self.snapshot();
+            let holder = snapshot.iter().find(|node| node.focused).ok_or_else(|| {
+                PlayError::new(format!(
+                    "expected the cursor on {query}; nothing holds focus"
+                ))
+            })?;
+            let pointed = holder
+                .active_descendant
+                .and_then(|id| snapshot.iter().find(|node| node.id == Some(id)));
+            match pointed {
+                Some(pointed) if pointed.id.is_some() && pointed.id == node.id => Ok(()),
+                Some(pointed) => Err(PlayError::new(format!(
+                    "expected the cursor on {query}; {} points at {}",
+                    describe(holder),
+                    describe(pointed)
+                ))),
+                None => Err(PlayError::new(format!(
+                    "expected the cursor on {query}; {} points at nothing",
+                    describe(holder)
+                ))),
+            }
+        });
+        self.step(format!("expect cursor on {query}"), outcome)
+    }
+
     /// That the node `query` matches is in `expected` — on, off or mixed, where on is checked, pressed, selected or expanded as its role says. A `bool` says on or off.
     pub fn expect_toggled(&mut self, query: Query, expected: impl Into<Toggle>) -> PlayResult {
         let expected = expected.into();

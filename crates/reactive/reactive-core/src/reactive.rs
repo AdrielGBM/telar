@@ -137,6 +137,13 @@ impl IntoReading<Vec<String>> for String {
     }
 }
 
+/// Words written where several are taken, as a row's keywords are: `keywords:(["theme", "appearance"])` is a list of those two.
+impl<const N: usize> IntoReading<Vec<String>> for [&'static str; N] {
+    fn into_reading(self) -> Reactive<Vec<String>> {
+        Reactive::Const(self.map(str::to_owned).into())
+    }
+}
+
 /// A message that may be absent where several may be said: `None` is no message, and `Some` a list of one, so a check that finds one thing wrong at most hands over what it found.
 impl IntoReading<Vec<String>> for Option<String> {
     fn into_reading(self) -> Reactive<Vec<String>> {

@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use crate::overlays::menu::menu::MenuTokens;
 use crate::overlays::menu::menu_panel::{self, Config, KeysAnswered, Level, Spec};
+use crate::shared::popup;
 use telar::{
     AnchorAlign, Anchored, ControlSize, Handler, Key, Membership, NamedKey, NodeId, PointerButton,
     Rect, Side, focus, memo, pointer_position, track_layout,
@@ -190,10 +191,13 @@ let panel = {
                     rows,
                     size,
                     on_select,
-                    anchored,
-                    width: config.panel_width(size),
+                    place: popup::Place::Anchored {
+                        anchored,
+                        width: popup::Width::AtLeast(config.panel_width(size)),
+                    },
                     level: Level::Root,
                     seed: matches!(place, MenuPlace::FromKeyboard(_)),
+                    search: None,
                 },
                 config,
             )

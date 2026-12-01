@@ -39,7 +39,7 @@ impl Scrim {
 
 /// Which side of the viewport a [`SurfaceScaffold`] pins its panel to, and the direction it slides in from.
 ///
-/// [`Center`](Edge::Center) is not an edge: it means the panel is centered on both axes and arrives by fading rather than sliding, which is what a launcher or a command palette wants.
+/// [`Center`](Edge::Center) is not an edge: it means the panel is centered on both axes and arrives by fading rather than sliding, which is what a launcher or a command menu wants.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Edge {
     Top,

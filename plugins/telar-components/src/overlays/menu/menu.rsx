@@ -6,6 +6,9 @@ use crate::overlays::menu::menu_panel::{self, Config, Keys, KeysAnswered, Level,
 use crate::overlays::trigger::trigger::TriggerContext;
 use crate::shared;
 use crate::shared::dropdown;
+use crate::shared::popup;
+use crate::shared::search::Searching;
+use crate::strings;
 use telar::{
     AnchorAlign, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId, Rect, Side,
     effect, memo, track_layout,
@@ -102,6 +105,15 @@ pub struct Props {
     /// This menu's own panel tokens, over the theme's: each field it names wins, and each it leaves `None` is the theme's.
     #[props(default)]
     pub tokens: MenuTokens,
+    /// Puts a search field over the rows of its first panel, which takes the keyboard as the menu opens and finds rows by typing: a row shows while what was typed fuzzily matches its label, the matched characters drawn in its `tone` or the theme's accent, one of its `keywords`, or the label of a `group` it is in. Rows keep the order they are written in; a `group` whose rows are all hidden is hidden with its heading and rule, a `separator` stands only between rows that show, and a `submenu` is found by its own label. The cursor goes to the first row shown as the query changes, and the arrows, Home and End walk only the rows shown, Enter runs the row under the cursor or opens its submenu, and Escape closes the menu. While nothing matches, there is no list, only `empty_label` under the field. What was typed is gone the next time it opens. Off by default: the rows are walked with their keys and found by type-ahead.
+    #[props(default)]
+    pub search: bool,
+    /// The search field's hint. `None` (the default) uses the localized `telar_components.search_list` message, "Search…".
+    #[props(some, into, default)]
+    pub search_placeholder: Option<Reactive<String>>,
+    /// What shows in place of the rows while the search finds none of them. `None` (the default) uses the localized `telar_components.no_results` message.
+    #[props(some, into, default)]
+    pub empty_label: Option<Reactive<String>>,
     /// What the menu drops from: a [`button`](crate::button), which the menu makes the one that opens it.
     pub trigger: Children,
     /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu).
@@ -146,6 +158,9 @@ let opener = {
 };
 let open_list = opener.controls();
 let anchor: RwSignal<Option<NodeId>> = signal(None);
+let search = props.search.then(|| {
+    Searching::new(props.search_placeholder.clone(), props.empty_label.clone(), strings::SEARCH_LIST)
+});
 let panel = {
     let (rows, on_select, held) = (props.children.clone(), props.on_select.clone(), Rc::clone(&held));
     Children::one(move || {
@@ -161,18 +176,21 @@ let panel = {
         });
         let look = tokens.or(MenuTokens::current());
         let offset = memo(move || tokens.or(MenuTokens::current()).offset(size));
-        let (rows, on_select, held, seed) =
-            (rows.clone(), on_select.clone(), Rc::clone(&held), Rc::clone(&seed));
+        let (rows, on_select, held, seed, search) =
+            (rows.clone(), on_select.clone(), Rc::clone(&held), Rc::clone(&seed), search.clone());
         let build = move || {
             let built = menu_panel::panel(
                 Spec {
                     rows,
                     size,
                     on_select,
-                    anchored: Rc::new(move || Anchored::new(trigger, side).align(align).gap(offset.get())),
-                    width: dropdown::panel_width(look.width(size), trigger, &laid),
+                    place: popup::Place::Anchored {
+                        anchored: Rc::new(move || Anchored::new(trigger, side).align(align).gap(offset.get())),
+                        width: popup::Width::AtLeast(dropdown::panel_width(look.width(size), trigger, &laid)),
+                    },
                     level: Level::Root,
                     seed: seed.take(),
+                    search,
                 },
                 config,
             )?;

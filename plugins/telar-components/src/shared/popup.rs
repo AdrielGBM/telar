@@ -1,4 +1,4 @@
-//! The panel a list opens in beside what it belongs to — a dropdown's under its trigger, a context menu's at a point, a submenu's beside its row — kept inside the surface, and scrolling when it holds more than fits there.
+//! The panel a list opens in beside what it belongs to — a dropdown's under its trigger, a context menu's at a point, a submenu's beside its row — kept inside the surface, and scrolling when it holds more than fits there; or the same list standing on a card of its own, as a command menu's.
 
 use crate::shared;
 use std::cell::RefCell;
@@ -7,15 +7,13 @@ use std::time::Duration;
 use telar::{
     AlignItems, Anchored, Color, Container, ControlSize, JustifyContent, LayoutError, LayoutItem,
     LayoutScrollArea, LayoutStyle, NodeId, Rect, RectStyle, ScrollViewport, ShapeStyle,
-    StyledContainer, Timer, children, effect,
+    StyledContainer, Timer, box_item, children, effect,
     focus::{FocusId, Role},
 };
 
 /// What a panel is placed and sized by, and where the keyboard is while it is open.
 pub(crate) struct Popup {
-    /// Where the panel is set, read whenever it is laid out or drawn, so it follows an anchor that moves and a surface that is resized.
-    pub anchored: Rc<dyn Fn() -> Anchored>,
-    pub width: Width,
+    pub place: Place,
     pub padding: f32,
     /// The row the keyboard is on: kept scrolled into view.
     pub cursor: Rc<dyn Fn() -> Option<NodeId>>,
@@ -24,6 +22,31 @@ pub(crate) struct Popup {
     pub size: ControlSize,
     /// The panel's fill, which the strips at the ends of its list are drawn in, so the rows pass under them.
     pub fill: Rc<dyn Fn() -> Color>,
+    /// The field over the rows of a list searched by typing, and what it says in their place while the search finds none. `None` for a list walked by its keys alone.
+    pub search: Option<Search>,
+}
+
+/// Where a panel stands.
+#[derive(Clone)]
+pub(crate) enum Place {
+    /// Floating where `anchored` says, read whenever it is laid out or drawn, so it follows an anchor that moves and a surface that is resized: a dropdown's, a context menu's, a submenu's.
+    Anchored {
+        anchored: Rc<dyn Fn() -> Anchored>,
+        width: Width,
+    },
+    /// In the flow of what holds it, as wide as that and as tall as its rows up to `max_height`, past which it scrolls: a command menu's, on its card.
+    Inline { max_height: f32 },
+}
+
+/// The search field a list searched by typing stands under, and the status said in place of the list while the search finds none of its rows.
+pub(crate) struct Search {
+    pub field: Box<dyn LayoutItem>,
+    /// Built while the search finds nothing.
+    pub empty: Box<dyn LayoutItem>,
+    /// Whether the search finds any row, read as it changes: while it finds none, the list is taken out of the panel, and with it out of a reader's way and the order Tab walks.
+    pub matches: Rc<dyn Fn() -> bool>,
+    /// The space between the field and what stands under it.
+    pub gap: f32,
 }
 
 /// How wide a panel is.
@@ -37,7 +60,7 @@ pub(crate) enum Width {
 
 /// Where the keyboard is while a list is open, which is what the widget it belongs to is: the two patterns a list that drops from a control comes in.
 pub(crate) enum Keyboard {
-    /// A menu's: the list is a menu that takes focus as it opens and points a reader at the row its cursor is on, `pointed`.
+    /// A menu's: the list is a menu that takes focus as it opens, unless a search field over it takes it, and points a reader at the row its cursor is on, `pointed`.
     Held {
         pointed: Rc<dyn Fn() -> Option<FocusId>>,
     },
@@ -53,22 +76,22 @@ pub(crate) struct Opened {
     pub list: FocusId,
 }
 
-/// A panel holding `rows`, set where `anchored` says: as tall as they are up to the room it has there, and never wider than that room.
+/// A panel holding `rows`, set where `place` says: as tall as they are up to the room it has there, and never wider than that room.
 ///
-/// The list scrolls inside it as one control whose rows are not Tab stops: a menu that takes the keyboard or, for a list whose keyboard stays where it opened from, a list box that is only announced.
+/// The list scrolls inside it as one control whose rows are not Tab stops: a menu that takes the keyboard or, for a list whose keyboard stays where it opened from, a list box that is only announced. A list searched by typing stands under its field, and gives way to the status that says nothing matches while the search finds none of its rows.
 pub(crate) fn popup(
     spec: Popup,
     rows: Box<dyn LayoutItem>,
     paint: impl Fn(Rect) -> RectStyle + 'static,
 ) -> Result<Opened, LayoutError> {
     let Popup {
-        anchored,
-        width,
+        place,
         padding,
         cursor,
         keyboard,
         size,
         fill,
+        search,
     } = spec;
     let mut handed = None;
     let scroll = LayoutScrollArea::new_with(LayoutStyle::new().flex_shrink(1.0), |viewport| {
@@ -108,32 +131,75 @@ pub(crate) fn popup(
     }
 
     let sheet = {
-        let anchored = Rc::clone(&anchored);
-        move || {
-            let sheet = LayoutStyle::column().padding_all(padding);
-            let room = anchored()
-                .anchoring()
-                .map(|anchoring| anchoring.room().width);
-            match width {
-                Width::Exactly(width) => sheet.width(width),
-                Width::AtLeast(width) => {
-                    sheet.min_width(room.map_or(width, |room| width.min(room)))
+        let place = place.clone();
+        let gap = search.as_ref().map_or(0.0, |search| search.gap);
+        move || match &place {
+            Place::Anchored { anchored, width } => {
+                let sheet = LayoutStyle::column().padding_all(padding).gap(gap);
+                let room = anchored()
+                    .anchoring()
+                    .map(|anchoring| anchoring.room().width);
+                match width {
+                    Width::Exactly(width) => sheet.width(*width),
+                    Width::AtLeast(width) => {
+                        sheet.min_width(room.map_or(*width, |room| width.min(room)))
+                    }
                 }
             }
+            Place::Inline { .. } => LayoutStyle::column()
+                .padding_all(padding)
+                .gap(gap)
+                .min_height(0.0)
+                .flex_shrink(1.0),
         }
     };
     let top = edge(&view, End::Top, size, Rc::clone(&fill))?;
     let bottom = edge(&view, End::Bottom, size, fill)?;
+    let list_box = {
+        let matches = search.as_ref().map(|search| Rc::clone(&search.matches));
+        let max_height = match place {
+            Place::Inline { max_height } => Some(max_height),
+            Place::Anchored { .. } => None,
+        };
+        move || {
+            let list_box = LayoutStyle::column().flex_shrink(1.0).min_height(0.0);
+            let list_box = match max_height {
+                Some(max_height) => list_box.max_height(max_height),
+                None => list_box,
+            };
+            match &matches {
+                Some(matches) => list_box.shown(matches()),
+                None => list_box,
+            }
+        }
+    };
     let list_box = Container::new(
-        LayoutStyle::column().flex_shrink(1.0).min_height(0.0),
-        children![scroll, top, bottom],
-    )?;
-    let panel = StyledContainer::new(sheet(), paint, children![list_box])?
-        .styled_by(sheet)
-        .anchored(move || anchored())
-        // A press on its own padding is not a press away from it. Answering one would make the box a button, so it says it is the group it is.
-        .on_press(|| {})
-        .role(Role::Group);
+        list_box(),
+        vec![box_item(scroll), box_item(top), box_item(bottom)],
+    )?
+    .styled_by(list_box);
+    let parts = match search {
+        Some(Search {
+            field,
+            empty,
+            matches,
+            ..
+        }) => {
+            let empty_box = move || LayoutStyle::column().shown(!matches());
+            let empty = Container::new(empty_box(), vec![empty])?.styled_by(empty_box);
+            vec![field, box_item(list_box), box_item(empty)]
+        }
+        None => vec![box_item(list_box)],
+    };
+    let panel = StyledContainer::new(sheet(), paint, parts)?.styled_by(sheet);
+    let panel = match place {
+        Place::Anchored { anchored, .. } => panel
+            .anchored(move || anchored())
+            // A press on its own padding is not a press away from it. Answering one would make the box a button, so it says it is the group it is.
+            .on_press(|| {})
+            .role(Role::Group),
+        Place::Inline { .. } => panel,
+    };
     Ok(Opened { panel, view, list })
 }
 

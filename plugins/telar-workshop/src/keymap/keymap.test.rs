@@ -336,13 +336,13 @@ fn alt_shift_r_remounts_and_alt_r_alone_does_not() {
 }
 
 #[test]
-fn slash_and_mod_k_open_the_palette_without_typing_into_it() {
+fn slash_and_mod_k_open_the_command_menu_without_typing_into_it() {
     let mut workshop = Workshop::open(entries());
     workshop.type_text("/");
-    assert_eq!(workshop.dialogs(), ["Command palette"]);
+    assert_eq!(workshop.dialogs(), ["Command menu"]);
     assert!(
         workshop.draws("Inputs/Checkbox / Checked") && !workshop.draws("No results"),
-        "the palette opens on the whole list: {:?}",
+        "the command menu opens on the whole list: {:?}",
         texts(&workshop.tree)
     );
     workshop.key(NamedKey::Escape);
@@ -370,20 +370,20 @@ fn slash_and_mod_k_open_the_palette_without_typing_into_it() {
             "{convention:?}: Mod is not {other:?}"
         );
         workshop.press(Key::Char('k'), primary);
-        assert_eq!(workshop.dialogs(), ["Command palette"], "{convention:?}");
+        assert_eq!(workshop.dialogs(), ["Command menu"], "{convention:?}");
         workshop.key(NamedKey::Escape);
     }
 }
 
 #[test]
-fn the_find_trigger_opens_the_palette() {
+fn the_find_trigger_opens_the_command_menu() {
     let mut workshop = Workshop::open(entries());
     workshop.click(Role::Button, "Find a preview or command in Workshop");
-    assert_eq!(workshop.dialogs(), ["Command palette"]);
+    assert_eq!(workshop.dialogs(), ["Command menu"]);
 }
 
 #[test]
-fn the_palette_lists_every_preview_then_every_command_with_its_keys() {
+fn the_command_menu_lists_every_preview_then_every_command_with_its_keys() {
     let mut workshop = Workshop::open(entries());
     workshop.type_text("/");
     for shown in [
@@ -392,7 +392,7 @@ fn the_palette_lists_every_preview_then_every_command_with_its_keys() {
         "Inputs/Button / Secondary",
         "Navigate",
         "Next preview",
-        "Alt",
+        "Alt+↓",
     ] {
         assert!(
             workshop.draws(shown),
@@ -400,9 +400,10 @@ fn the_palette_lists_every_preview_then_every_command_with_its_keys() {
             texts(&workshop.tree)
         );
     }
-    let ids: Vec<_> = palette::commands(workshop.state())
+    let ids: Vec<_> = commands::sections(workshop.state())
         .into_iter()
-        .map(|command| command.id.to_string())
+        .flat_map(|section| section.rows)
+        .map(|listed| listed.id.to_string())
         .collect();
     assert_eq!(
         ids[..3],
@@ -416,7 +417,7 @@ fn the_palette_lists_every_preview_then_every_command_with_its_keys() {
 }
 
 #[test]
-fn the_arrows_walk_the_palette_and_enter_runs_what_the_cursor_is_on() {
+fn the_arrows_walk_the_command_menu_and_enter_runs_what_the_cursor_is_on() {
     let mut workshop = Workshop::open(entries());
     workshop.type_text("/");
     workshop.key(NamedKey::ArrowDown);
@@ -428,7 +429,7 @@ fn the_arrows_walk_the_palette_and_enter_runs_what_the_cursor_is_on() {
 }
 
 #[test]
-fn typing_in_the_palette_finds_a_preview_or_a_command() {
+fn typing_in_the_command_menu_finds_a_preview_or_a_command() {
     let mut workshop = Workshop::open(entries());
     workshop.type_text("/");
     workshop.type_text("checked");

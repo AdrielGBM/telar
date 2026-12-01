@@ -273,7 +273,7 @@ scope in a `[play]` zone, and an `Ok(())` is added at its end.
 | --- | --- |
 | Acts | `click`, `click_outside`, `hover`, `drag`, `type_text`, `press`, `tab`, `tab_back` |
 | Waits | `settle`, `advance` |
-| Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_toggled`, `expect_expanded`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
+| Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_cursor`, `expect_toggled`, `expect_expanded`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
 
 A step finds its target in the accessibility tree, as a screen reader would: `by_role(Role::Button).named("Save")`,
 `by_text("Sign in")`, with `.containing(…)` and `.nth(i)` to narrow a match. A control without a name or a role
@@ -461,7 +461,7 @@ line that adds it, `cargo add -p <package> telar-workshop --optional`; `--list` 
   its choices, then high contrast and reduced motion, ticked while on (the mode is System until Light, Dark or another registered
   mode is picked: a preview's own mode where it asks for one, else the application's light or dark mode as the
   system's scheme is, following it live); a search field centered on the window, showing the project's
-  name, that opens the command palette (`/` or Mod+K), which folds into a search button before the views when the window is too narrow for it; and the Canvas, Matrix and Docs views as icon tabs. On the
+  name, that opens the command menu (`/` or Mod+K), which folds into a search button before the views when the window is too narrow for it; and the Canvas, Matrix and Docs views as icon tabs. On the
   desktop it is the window's title bar: the window opens without the system's decorations, the bar moves it and a
   double-click maximizes it, minimize, maximize and close sit at its end, and the window's borders resize it.
 - **Sidebar.** Search over the tree of group, component and preview, with a badge on a preview whose snapshot
@@ -478,7 +478,7 @@ on a Mac.
 
 | Keys | Action |
 | --- | --- |
-| `/`, Mod+K | Command palette: every preview and command |
+| `/`, Mod+K | Command menu: every preview and command |
 | `?` | Shortcuts |
 | Alt+↑ / ↓ | Previous / next preview |
 | Alt+← / → | Previous / next component |

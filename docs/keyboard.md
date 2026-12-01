@@ -248,8 +248,8 @@ The components that show a shortcut take a `KeySequence` and show it the platfor
 `shortcut`, `kbd`'s `chord`, `tooltip`'s and `button`'s `shortcut` and a tab's `.shortcut(…)`. A
 reader hears the same text the row shows, a sequence step after step (`Ctrl+K, then S`). A string literal
 converts to one where the prop is declared, and text that names no sequence panics there, naming the step
-that names no chord; text read at run time goes through `KeySequence::parse`. A command palette entry's
-`with_shortcut(…)` takes a `Chord`: `Chord::parse("Mod+O")?`, or `Chord::new(Key::Char('o')).with_primary()`.
+that names no chord; text read at run time goes through `KeySequence::parse`. A `command_menu`'s rows are `item`s,
+so they take a `shortcut` as a menu's do.
 
 ```text
 menu

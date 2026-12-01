@@ -14,7 +14,7 @@ pub struct Props {
 const WIDTH: f32 = WORKBENCH_GRID * 52.0;
 const MAX_HEIGHT: f32 = WORKBENCH_GRID * 60.0;
 
-/// Each group that has an action with a shortcut, with those actions in the order the palette lists them.
+/// Each group that has an action with a shortcut, with those actions in the order the command menu lists them.
 fn sections() -> Vec<(&'static str, Vec<Action>)> {
     GROUPS
         .into_iter()

@@ -1,16 +1,15 @@
-//! The panel every menu opens, whichever way it was opened: a button dropping it (`menu`) or a gesture asking for it at a point (`context_menu`). One panel, so a row, a submenu, a key and a token mean the same thing in both.
+//! The panel every menu opens, whichever way it was opened: a button dropping it (`menu`), a gesture asking for it at a point (`context_menu`), or a dialog holding it on its card (`command_menu`). One panel, so a row, a submenu, a key and a token mean the same thing in all three.
 //!
-//! **What it owns:** the rows' look and the cursor, the keys that move and commit, the submenus that open beside a row, and the keyboard kept on the deepest panel open. **What it does not own:** the overlay the panels stand in and where the first panel is placed — its opener says both — and what the rows are, which are its children: `item`, `separator`, `group` and `submenu`.
+//! **What it owns:** the rows' look and the cursor, the keys that move and commit, the search field over the rows where its opener asks for one, the submenus that open beside a row, and the keyboard kept on the deepest panel open. **What it does not own:** the overlay the panels stand in and where the first panel is placed — its opener says both — and what the rows are, which are its children: `item`, `separator`, `group` and `submenu`.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use telar::{
     AnchorAlign, Anchored, Border, Children, Color, Container, DismissRegistration, Handler,
-    HasPopup, Key,
-    LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Props, Reactive, Rect, RectStyle,
-    RwSignal, ScrollViewport, Side, StyledContainer, SurfaceStyle, amend_surface, box_item,
-    effect,
+    HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Props, Reactive, Rect,
+    RectStyle, RwSignal, ScrollViewport, Side, StyledContainer, SurfaceStyle, amend_surface,
+    box_item, effect,
     focus::{self, FocusId},
     memo, signal, track_layout, use_context,
 };
@@ -19,6 +18,7 @@ use crate::layout::list::list::{self, Act, ListContext, Mark, RowLook};
 use crate::overlays::menu::menu::MenuTokens;
 use crate::shared;
 use crate::shared::popup;
+use crate::shared::search::{self, Searching};
 use telar::ControlSize;
 
 /// Where a panel is set, read as it is laid out and drawn.
@@ -72,11 +72,13 @@ pub(crate) struct Spec {
     pub(crate) size: ControlSize,
     /// Fired with the index of the picked row among this panel's rows.
     pub(crate) on_select: Option<Handler<fn(usize)>>,
-    pub(crate) anchored: Placed,
-    pub(crate) width: f32,
+    /// Where the panel stands: floating beside what opens it, or on a card of its caller's.
+    pub(crate) place: popup::Place,
     pub(crate) level: Level,
     /// Opens with the cursor on the first row it can take, as a menu opened from the keyboard does.
     pub(crate) seed: bool,
+    /// The field its rows are searched with, for a panel searched by typing, which opens with the cursor on its first row and the keyboard in the field.
+    pub(crate) search: Option<Searching>,
 }
 
 /// One open panel, as its opener or the panel it opened from needs it.
@@ -86,6 +88,8 @@ pub(crate) struct Built {
     pub(crate) layers: Vec<Box<dyn LayoutItem>>,
     pub(crate) keys: Keys,
     pub(crate) list: FocusId,
+    /// What holds the keyboard while this panel is the deepest open: its search field, else its list.
+    keyboard: FocusId,
     deepest: Deepest,
     /// Puts the cursor on the first row, or on none, as the panel is shown again.
     enter: Handler<fn(bool)>,
@@ -200,10 +204,10 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
         rows,
         size,
         on_select,
-        anchored,
-        width,
+        place,
         level,
         seed,
+        search,
     } = spec;
     let cascade = Rc::new(Cascade::new(config.clone()));
     stack_submenus(cascade.opened);
@@ -217,11 +221,20 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
             }
         })
     };
-    let list = ListContext::menu(pick, highlighted, config.color.clone(), cascade.clone());
+    let query = search.as_ref().map(|_| signal(String::new()));
+    let list = ListContext::menu(
+        pick,
+        highlighted,
+        config.color.clone(),
+        cascade.clone(),
+        query,
+    );
     let built_rows = rows.build_with(list.clone())?;
-    if seed {
+    list.claimed_all();
+    if seed || search.is_some() {
         list.seed_cursor();
     }
+    list.follow_query();
     let layers = cascade.layers.take();
     let column = Container::column(built_rows)?;
 
@@ -233,20 +246,46 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
         let list = list.clone();
         Rc::new(move || highlighted.get().and_then(|at| list.focus_of(at)))
     };
+    let floats = matches!(place, popup::Place::Anchored { .. });
     let paint = {
         let config = config.clone();
-        move |_| {
-            let look = config.look();
-            let panel = RectStyle::filled(look.background(), look.radius())
-                .with_border(Border::uniform(look.border(), shared::border_width()));
-            amend_surface(panel, &config.style)
+        move |_| match floats {
+            true => {
+                let look = config.look();
+                let panel = RectStyle::filled(look.background(), look.radius())
+                    .with_border(Border::uniform(look.border(), shared::border_width()));
+                amend_surface(panel, &config.style)
+            }
+            false => RectStyle::default(),
         }
+    };
+    let panel_keys = keys(
+        list.clone(),
+        cascade.clone(),
+        level,
+        Arrows::reading(telar::use_direction()),
+    );
+    let padding = match floats {
+        true => config.look().padding(size),
+        false => 0.0,
+    };
+    let controlled = signal(None);
+    let field = signal(None);
+    let search = match &search {
+        Some(searching) => Some(search::head(
+            &list,
+            searching,
+            size,
+            panel_keys.clone(),
+            controlled,
+            field,
+        )?),
+        None => None,
     };
     let opened = popup::popup(
         popup::Popup {
-            anchored,
-            width: popup::Width::AtLeast(width),
-            padding: config.look().padding(size),
+            place,
+            padding,
             cursor,
             keyboard: popup::Keyboard::Held { pointed },
             size,
@@ -254,6 +293,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
                 let config = config.clone();
                 Rc::new(move || config.look().background())
             },
+            search,
         },
         box_item(column),
         paint,
@@ -266,10 +306,12 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
     *cascade.host.view.borrow_mut() = Some(opened.view);
 
     let list_id = opened.list;
-    list.held_by(list_id);
+    controlled.set(Some(list_id));
+    let keyboard = field.peek().unwrap_or(list_id);
+    list.held_by(field.peek().into_iter().chain([list_id]).collect());
     let deepest: Deepest = {
         let cascade = cascade.clone();
-        Rc::new(move || cascade.deepest().unwrap_or(list_id))
+        Rc::new(move || cascade.deepest().unwrap_or(keyboard))
     };
     let enter = {
         let list = list.clone();
@@ -278,8 +320,9 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
     Ok(Built {
         panel: box_item(panel),
         layers,
-        keys: keys(list, cascade, level, Arrows::reading(telar::use_direction())),
+        keys: panel_keys,
         list: list_id,
+        keyboard,
         deepest,
         enter,
         from_keyboard: seed,
@@ -309,10 +352,19 @@ struct Arrows {
 
 impl Arrows {
     fn reading(direction: telar::Direction) -> Self {
-        let (right, left) = (Key::Named(NamedKey::ArrowRight), Key::Named(NamedKey::ArrowLeft));
+        let (right, left) = (
+            Key::Named(NamedKey::ArrowRight),
+            Key::Named(NamedKey::ArrowLeft),
+        );
         match direction {
-            telar::Direction::Ltr => Self { on: right, back: left },
-            telar::Direction::Rtl => Self { on: left, back: right },
+            telar::Direction::Ltr => Self {
+                on: right,
+                back: left,
+            },
+            telar::Direction::Rtl => Self {
+                on: left,
+                back: right,
+            },
         }
     }
 }
@@ -322,37 +374,22 @@ fn keys(list: ListContext, cascade: Rc<Cascade>, level: Level, arrows: Arrows) -
         if let Some(taken) = cascade.route(key, arrows.clone()) {
             return taken;
         }
-        let highlighted = list.highlighted();
-        let held = highlighted.peek();
+        if list.steer(key) {
+            return true;
+        }
+        let held = list.highlighted().peek();
         let act = held.and_then(|at| list.act_of(at));
-        let mods = telar::modifiers();
         match key {
-            Key::Named(NamedKey::ArrowDown) => highlighted.set(list.step(held, 1)),
-            Key::Named(NamedKey::ArrowUp) => highlighted.set(list.step(held, -1)),
-            Key::Named(NamedKey::Home) => highlighted.set(list.edge(1)),
-            Key::Named(NamedKey::End) => highlighted.set(list.edge(-1)),
-            // A space is a character only inside a query already under way.
-            Key::Named(NamedKey::Space) if list.is_searching() => {
-                if let Some(at) = list.type_ahead(' ', held) {
-                    highlighted.set(Some(at));
-                }
-            }
             key if *key == arrows.on => match (held, act) {
                 (Some(at), Some(Act::Opens)) => cascade.open(at, true),
                 _ => return false,
             },
-            Key::Named(NamedKey::Enter | NamedKey::Space) => match (held, act) {
+            key if list.commits(key) => match (held, act) {
                 (Some(at), Some(Act::Opens)) => cascade.open(at, true),
                 (Some(at), Some(Act::Run(_))) => list.commit(at),
                 _ => {}
             },
             Key::Named(NamedKey::Escape) if level == Level::Root => cascade.config.close.run(),
-            // Ctrl or Meta makes a character a command rather than a query. Alt is left out: on many layouts it is how a character is typed.
-            Key::Char(c) if !c.is_control() && !mods.is_ctrl && !mods.is_meta => {
-                if let Some(at) = list.type_ahead(*c, held) {
-                    highlighted.set(Some(at));
-                }
-            }
             _ => return false,
         }
         true
@@ -395,7 +432,7 @@ pub(crate) enum KeysAnswered {
     ByOverlay,
 }
 
-/// A menu's panels as the overlay it opens in holds them, built by `build`: the keyboard taken onto its first panel's list, with its ring when the keyboard opened the menu, and kept on the deepest panel open, the one the keys go to; `keys` says whether the panels answer their keys here or the opener hands them on.
+/// A menu's panels as the overlay it opens in holds them, built by `build`: the keyboard taken onto its first panel, with its ring when the keyboard opened the menu, and kept on the deepest panel open, the one the keys go to; `keys` says whether the panels answer their keys here or the opener hands them on.
 pub(crate) fn content(
     build: impl FnOnce() -> Result<Built, LayoutError>,
     keys: KeysAnswered,
@@ -404,34 +441,68 @@ pub(crate) fn content(
         panel,
         layers,
         keys: panel_keys,
-        list,
+        keyboard,
         deepest,
         from_keyboard,
         ..
     } = build()?;
     let mut panels = vec![panel];
     panels.extend(layers);
-    let held = StyledContainer::new(
-        LayoutStyle::new().absolute_fill(),
-        |_| RectStyle::default(),
-        panels,
-    )?;
-    let held = match keys {
+    let held = layer(LayoutStyle::new().absolute_fill(), panels, keys, panel_keys)?;
+    take_keyboard(vec![held.layout_node()], keyboard, deepest, from_keyboard);
+    Ok(box_item(held))
+}
+
+/// A menu whose first panel stands on a card of its caller's, built by `build`: that panel, for the caller to place on its card, and the layer its submenus open in, for the caller to lay over everything, which answers the panels' keys. The keyboard is taken onto the first panel and kept on the deepest open, as [`content`] keeps it.
+pub(crate) fn hosted(
+    build: impl FnOnce() -> Result<Built, LayoutError>,
+) -> Result<(Box<dyn LayoutItem>, Box<dyn LayoutItem>), LayoutError> {
+    let Built {
+        panel,
+        layers,
+        keys,
+        keyboard,
+        deepest,
+        from_keyboard,
+        ..
+    } = build()?;
+    // No bigger than the corner it hangs from, so a press on the card under it reaches the card rather than landing on a layer that would take it for a press away.
+    let corner = LayoutStyle::new()
+        .absolute()
+        .inset_top(0.0)
+        .inset_start(0.0);
+    let held = layer(corner, layers, KeysAnswered::ByOverlay, keys)?;
+    let within = vec![panel.layout_node(), held.layout_node()];
+    take_keyboard(within, keyboard, deepest, from_keyboard);
+    Ok((panel, box_item(held)))
+}
+
+/// The layer `panels` stand in over everything, laid out as `style` says, which answers `panel_keys` where `keys` says the overlay does.
+fn layer(
+    style: LayoutStyle,
+    panels: Vec<Box<dyn LayoutItem>>,
+    keys: KeysAnswered,
+    panel_keys: Keys,
+) -> Result<StyledContainer, LayoutError> {
+    let held = StyledContainer::new(style, |_| RectStyle::default(), panels)?;
+    Ok(match keys {
         KeysAnswered::ByOverlay => held.on_key(move |key: &Key| panel_keys(key)),
         KeysAnswered::ByOpener => held,
-    };
-    let node = held.layout_node();
+    })
+}
+
+/// Takes the keyboard onto `keyboard`, with its ring when the keyboard opened the menu, and keeps it on the deepest panel open while it stays `within` the menu.
+fn take_keyboard(within: Vec<NodeId>, keyboard: FocusId, deepest: Deepest, from_keyboard: bool) {
     match from_keyboard {
-        true => focus::request(list),
-        false => focus::pass_to(list),
+        true => focus::request(keyboard),
+        false => focus::pass_to(keyboard),
     }
     effect(move || {
         let panel = deepest();
-        if focus::left_within(node) {
+        if within.iter().any(|node| focus::left_within(*node)) {
             focus::pass_to(panel);
         }
     });
-    Ok(box_item(held))
 }
 
 #[derive(Props)]
@@ -482,7 +553,11 @@ pub fn submenu(props: SubmenuProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     let ctx = list.clone().expect("a cascade comes from a list");
     let index = {
         let disabled = disabled.clone();
-        ctx.claim(Reactive::of(move || !disabled.get()), label.clone())
+        ctx.claim(
+            Reactive::of(move || !disabled.get()),
+            label.clone(),
+            Reactive::default(),
+        )
     };
 
     let ink = list::Ink {
@@ -493,7 +568,7 @@ pub fn submenu(props: SubmenuProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     let mut content = vec![
         list::tick_column(size, &list, None, false)?,
         list::leading_column(size, &list, &leading)?,
-        box_item(list::label_text(size, label, ink.clone())?),
+        box_item(list::label_text(size, label, ink.clone(), Some(index))?),
     ];
     if let Some(hint) = hint {
         content.push(box_item(list::hint_text(size, hint, &list)?));
@@ -532,10 +607,13 @@ pub fn submenu(props: SubmenuProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                     rows: children,
                     size,
                     on_select,
-                    anchored: anchoring,
-                    width: config.panel_width(size),
+                    place: popup::Place::Anchored {
+                        anchored: anchoring,
+                        width: popup::Width::AtLeast(config.panel_width(size)),
+                    },
                     level: Level::Sub,
                     seed: parent.seeding.take(),
+                    search: None,
                 },
                 config,
             )?;
