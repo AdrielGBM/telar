@@ -610,7 +610,7 @@ pub(crate) fn is_typed(c: char) -> bool {
     !c.is_control() && !mods.is_ctrl && !mods.is_meta
 }
 
-/// One row of a list — an action in a menu, a choice in a select.
+/// One row of a list: an action in a menu, or a choice in a select, which an [`option`](crate::option) draws as one.
 ///
 /// Outside any list it still builds, as a plain row that fires its own `on_press`. That is deliberate: the mistake of writing an item somewhere it has no parent is made in markup, and a component that panicked on it would report a markup error as a crash in Rust nobody wrote.
 ///
@@ -671,6 +671,13 @@ pub(crate) enum Mark {
 
 /// One row of a list: its content, and what a commit on it does.
 pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    Ok(claimed_item(props)?.0)
+}
+
+/// An [`item`], and the index it claimed in the list it is in: `None` outside any list.
+pub(crate) fn claimed_item(
+    props: ItemProps,
+) -> Result<(Box<dyn LayoutItem>, Option<usize>), LayoutError> {
     let ItemProps {
         label,
         keywords,
@@ -794,7 +801,7 @@ pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         Some(on) => row.toggled(move || on.get()),
         None => row,
     };
-    Ok(box_item(row))
+    Ok((box_item(row), index))
 }
 
 /// A row's box at `size` and its paint in the list it is in — the wash under the cursor, the selection's, the pointer moving the cursor in a menu, the keyboard's ring on the cursor — around `content`, laid start to end.
@@ -994,7 +1001,7 @@ pub struct GroupProps {
     /// How large the heading is drawn: its text, padding and the columns it lines up with, as [`ControlSize`] works them out, written to match the rows in it.
     #[props(default)]
     pub size: ControlSize,
-    /// The rows: [`item`]s, and [`submenu`](crate::submenu)s in a menu.
+    /// The rows: [`item`]s, [`submenu`](crate::submenu)s in a menu, and [`option`](crate::option)s in a select.
     #[props(default)]
     pub children: Children,
 }

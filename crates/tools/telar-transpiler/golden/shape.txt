@@ -1,3 +1,3 @@
 # The generated code changed if this digest did. When it does, decide whether an older `telar` can still compile the new shape: if it cannot, bump BUILD_ARTIFACT_FORMAT before updating this.
 BUILD_ARTIFACT_FORMAT = 15
-corpus digest = a4fb9aa15a68fdcc
+corpus digest = 9e4155528eefe5ac

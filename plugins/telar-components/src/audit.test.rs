@@ -13,8 +13,8 @@ use telar::{
 };
 use telar_components::{
     ButtonProps, CheckboxProps, GlyphProps, ImageProps, ImageSource, ItemProps, LinkProps, Mark,
-    NumberInputProps, SelectOption, SelectProps, TabsProps, TextInputProps, button, checkbox,
-    glyph, image, item, link as text_link, number_input, select, tabs, text_input,
+    NumberInputProps, OptionProps, SelectProps, TabsProps, TextInputProps, button, checkbox, glyph,
+    image, item, link as text_link, number_input, option, select, tabs, text_input,
 };
 use telar_components::{
     CommandMenuProps, DialogProps, GroupProps, MenuProps, SubmenuProps, command_menu, dialog,
@@ -105,10 +105,12 @@ fn labeled_fields() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let size = select(
         SelectProps::props()
             .value(telar::signal(Some("small")))
-            .options(vec![
-                SelectOption::new("small", "Small"),
-                SelectOption::new("large", "Large"),
-            ])
+            .children(Children::new(|| {
+                Ok(vec![
+                    option(OptionProps::props().value("small").label("Small").build())?,
+                    option(OptionProps::props().value("large").label("Large").build())?,
+                ])
+            }))
             .build(),
     )?;
     let size = Container::new(LayoutStyle::new(), vec![size])?.a11y_label(|| "Size");

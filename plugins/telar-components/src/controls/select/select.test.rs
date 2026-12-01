@@ -8,8 +8,8 @@ use telar::{
     ModifiersState, NamedKey, Toggle, compute_layout, relayout_if_dirty, signal, track_layout,
 };
 
-use crate::test_support::{drawn, fresh_layout_runtime};
-use crate::{SelectOption, SelectProps, SelectTokens, select};
+use crate::test_support::{drawn, fresh_layout_runtime, options};
+use crate::{GroupProps, OptionProps, SelectProps, SelectTokens, group, option, select};
 use telar::ShapeStyle;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,21 +19,25 @@ enum Size {
     Large,
 }
 
-fn sizes() -> Vec<SelectOption<Size>> {
-    vec![
-        SelectOption::new(Size::Small, "Small"),
-        SelectOption::new(Size::Medium, "Medium"),
-        SelectOption::new(Size::Large, "Large"),
-    ]
+fn sizes() -> telar::Children {
+    options([
+        (Size::Small, "Small"),
+        (Size::Medium, "Medium"),
+        (Size::Large, "Large"),
+    ])
 }
 
 /// Choices of very different lengths, so a select sized from what it shows would change width with the pick.
-fn uneven() -> Vec<SelectOption<usize>> {
-    ["S", "Medium", "An extraordinarily long choice"]
-        .into_iter()
-        .enumerate()
-        .map(|(at, label)| SelectOption::new(at, label))
-        .collect()
+fn uneven() -> telar::Children {
+    options(
+        ["S", "Medium", "An extraordinarily long choice"]
+            .into_iter()
+            .enumerate(),
+    )
+}
+
+fn numbered(count: u32) -> telar::Children {
+    options((0..count).map(|n| (n, format!("Row {n}"))))
 }
 
 fn regular_width() -> f32 {
@@ -119,7 +123,7 @@ fn cursor() -> Option<usize> {
 
 #[test]
 fn a_select_is_a_control_tall_and_its_regular_width() {
-    let _tree = mounted(SelectProps::props().options(sizes()).build());
+    let _tree = mounted(SelectProps::<Size>::props().children(sizes()).build());
     let frame = drawn(Role::ComboBox)[0];
     assert!(frame.height >= crate::shared::control_height(ControlSize::Regular) - 0.5);
     assert!(frame.width <= regular_width());
@@ -133,7 +137,7 @@ fn picking_a_choice_keeps_its_value_says_it_and_closes() {
     let mut tree = mounted(
         SelectProps::props()
             .value(value)
-            .options(sizes())
+            .children(sizes())
             .on_select(move |size| sink.borrow_mut().push(size))
             .build(),
     );
@@ -150,7 +154,7 @@ fn picking_a_choice_keeps_its_value_says_it_and_closes() {
 #[test]
 fn nothing_chosen_shows_the_placeholder_and_says_no_value() {
     let value = signal(None::<Size>);
-    let mut tree = mounted(SelectProps::props().value(value).options(sizes()).build());
+    let mut tree = mounted(SelectProps::props().value(value).children(sizes()).build());
     assert!(telar::testing::find_text(&tree, "Select"));
     assert_eq!(combobox().value, None);
     tap(&mut tree, drawn(Role::ComboBox)[0]);
@@ -164,7 +168,7 @@ fn a_value_no_choice_holds_shows_the_placeholder() {
     let _tree = mounted(
         SelectProps::props()
             .value(signal(Some(7)))
-            .options(uneven())
+            .children(uneven())
             .placeholder("Pick one")
             .build(),
     );
@@ -175,12 +179,30 @@ fn a_value_no_choice_holds_shows_the_placeholder() {
 #[test]
 fn a_disabled_choice_is_passed_over_and_commits_nothing() {
     let value = signal(Some(Size::Small));
-    let options = vec![
-        SelectOption::new(Size::Small, "Small"),
-        SelectOption::new(Size::Medium, "Medium").disabled(true),
-        SelectOption::new(Size::Large, "Large"),
-    ];
-    let mut tree = mounted(SelectProps::props().value(value).options(options).build());
+    let choices = telar::Children::new(|| {
+        Ok(vec![
+            option(
+                OptionProps::props()
+                    .value(Size::Small)
+                    .label("Small")
+                    .build(),
+            )?,
+            option(
+                OptionProps::props()
+                    .value(Size::Medium)
+                    .label("Medium")
+                    .disabled(true)
+                    .build(),
+            )?,
+            option(
+                OptionProps::props()
+                    .value(Size::Large)
+                    .label("Large")
+                    .build(),
+            )?,
+        ])
+    });
+    let mut tree = mounted(SelectProps::props().value(value).children(choices).build());
     tap(&mut tree, drawn(Role::ComboBox)[0]);
     tap(&mut tree, drawn(Role::Option)[1]);
     assert_eq!(value.get(), Some(Size::Small), "a tap commits nothing");
@@ -193,12 +215,23 @@ fn a_disabled_choice_is_passed_over_and_commits_nothing() {
 #[test]
 fn a_group_heading_is_no_choice_and_moves_none_of_the_values() {
     let value = signal(None::<Size>);
-    let options = vec![
-        SelectOption::new(Size::Small, "Small"),
-        SelectOption::new(Size::Medium, "Medium").group("Bigger"),
-        SelectOption::new(Size::Large, "Large"),
-    ];
-    let mut tree = mounted(SelectProps::props().value(value).options(options).build());
+    let choices = telar::Children::new(|| {
+        Ok(vec![
+            option(
+                OptionProps::props()
+                    .value(Size::Small)
+                    .label("Small")
+                    .build(),
+            )?,
+            group(
+                GroupProps::props()
+                    .label("Bigger")
+                    .children(options([(Size::Medium, "Medium"), (Size::Large, "Large")]))
+                    .build(),
+            )?,
+        ])
+    });
+    let mut tree = mounted(SelectProps::props().value(value).children(choices).build());
     tap(&mut tree, drawn(Role::ComboBox)[0]);
     assert!(telar::testing::find_text(&tree, "Bigger"));
     assert_eq!(drawn(Role::Option).len(), 3, "the heading is no option");
@@ -216,13 +249,85 @@ fn a_group_heading_is_no_choice_and_moves_none_of_the_values() {
     );
 }
 
+#[test]
+fn the_select_shows_the_options_written_now() {
+    let written = signal(vec![(Size::Small, "Small")]);
+    let choices = telar::Children::one(move || {
+        Ok(telar::box_item(telar::ReactiveList::new(
+            move || written.get(),
+            |(_, label): &(Size, &'static str)| *label,
+            |(value, label)| option(OptionProps::props().value(value).label(label).build()),
+            0.0,
+        )?))
+    });
+    let value = signal(Some(Size::Large));
+    let tree = mounted(SelectProps::props().value(value).children(choices).build());
+    assert_eq!(said(), None, "no option stands for it yet");
+    written.update(|written| written.push((Size::Large, "Large")));
+    settle(&tree);
+    assert_eq!(said().as_deref(), Some("Large"));
+    written.update(|written| written.retain(|(size, _)| *size != Size::Large));
+    settle(&tree);
+    assert_eq!(said(), None);
+    assert!(telar::testing::find_text(&tree, "Select"));
+}
+
+#[test]
+fn an_option_is_searched_by_its_keywords() {
+    let choices = telar::Children::new(|| {
+        Ok(vec![
+            option(
+                OptionProps::props()
+                    .value(Size::Small)
+                    .label("Small")
+                    .build(),
+            )?,
+            option(
+                OptionProps::props()
+                    .value(Size::Large)
+                    .label("Large")
+                    .keywords(vec![String::from("big")])
+                    .leading(crate::test_support::text_body("L"))
+                    .build(),
+            )?,
+        ])
+    });
+    let value = signal(None::<Size>);
+    let mut tree = mounted(
+        SelectProps::props()
+            .value(value)
+            .search(true)
+            .children(choices)
+            .build(),
+    );
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    assert!(
+        telar::testing::find_text(&tree, "L"),
+        "its leading is drawn"
+    );
+    for c in "big".chars() {
+        route(
+            &mut tree,
+            &key_with(Key::Char(c), ModifiersState::default()),
+        );
+        settle(&tree);
+    }
+    assert_eq!(
+        drawn(Role::Option).len(),
+        1,
+        "only the one its keyword finds"
+    );
+    key(&mut tree, NamedKey::Enter);
+    assert_eq!(value.get(), Some(Size::Large));
+}
+
 /// Shut, the arrows, Enter and Space open the list on the choice held, Home and End on the first and last, and a character on the first choice it starts.
 #[test]
 fn the_keys_of_a_shut_select_open_it_where_they_say() {
     let mut tree = mounted(
         SelectProps::props()
             .value(signal(Some(Size::Medium)))
-            .options(sizes())
+            .children(sizes())
             .build(),
     );
     telar::focus::focus_next();
@@ -253,7 +358,7 @@ fn the_keys_of_a_shut_select_open_it_where_they_say() {
 #[test]
 fn the_keys_of_an_open_select_move_the_cursor_and_choose_only_when_told() {
     let value = signal(Some(Size::Small));
-    let mut tree = mounted(SelectProps::props().value(value).options(sizes()).build());
+    let mut tree = mounted(SelectProps::props().value(value).children(sizes()).build());
     telar::focus::focus_next();
     key(&mut tree, NamedKey::ArrowDown);
     key(&mut tree, NamedKey::ArrowDown);
@@ -273,7 +378,7 @@ fn the_keys_of_an_open_select_move_the_cursor_and_choose_only_when_told() {
 #[test]
 fn tab_chooses_the_row_under_the_cursor_and_moves_on() {
     let value = signal(Some(Size::Small));
-    let mut tree = mounted(SelectProps::props().value(value).options(sizes()).build());
+    let mut tree = mounted(SelectProps::props().value(value).children(sizes()).build());
     telar::focus::focus_next();
     let select = combobox().id;
     key(&mut tree, NamedKey::ArrowDown);
@@ -292,7 +397,7 @@ fn tab_chooses_the_row_under_the_cursor_and_moves_on() {
 /// A tap anywhere on the frame opens the list, the caret beside the choice and the padding included.
 #[test]
 fn a_tap_on_the_frame_outside_the_choice_opens_the_list() {
-    let mut tree = mounted(SelectProps::props().options(sizes()).build());
+    let mut tree = mounted(SelectProps::<Size>::props().children(sizes()).build());
     let frame = drawn(Role::ComboBox)[0];
     let rects = drawn_rects(&tree);
     let outer = rects
@@ -309,7 +414,12 @@ fn a_tap_on_the_frame_outside_the_choice_opens_the_list() {
 
 #[test]
 fn a_disabled_select_says_so_and_does_not_open() {
-    let mut tree = mounted(SelectProps::props().options(sizes()).disabled(true).build());
+    let mut tree = mounted(
+        SelectProps::<Size>::props()
+            .children(sizes())
+            .disabled(true)
+            .build(),
+    );
     assert!(!combobox().enabled);
     tap(&mut tree, drawn(Role::ComboBox)[0]);
     assert!(!is_open());
@@ -341,7 +451,7 @@ fn a_select_narrowed_by_its_row_keeps_the_row_s_width_after_a_longer_pick() {
     fresh_layout_runtime();
     assert!(regular_width() > 136.0);
     let value = signal(Some(0usize));
-    let item = select(SelectProps::props().value(value).options(uneven()).build()).unwrap();
+    let item = select(SelectProps::props().value(value).children(uneven()).build()).unwrap();
     let field_rect = track_layout(item.layout_node()).unwrap();
     let row = telar::new_container(
         LayoutStyle::new()
@@ -376,7 +486,7 @@ fn selects_placed_to_grow_share_a_row_evenly_whatever_they_show() {
             select(
                 SelectProps::props()
                     .value(signal(Some(held)))
-                    .options(uneven())
+                    .children(uneven())
                     .build(),
             )
             .unwrap(),
@@ -411,7 +521,7 @@ fn a_select_placed_across_a_row_widens_its_frame() {
     fresh_layout_runtime();
     assert!(regular_width() < 300.0);
     let item = placed(
-        select(SelectProps::props().options(sizes()).build()).unwrap(),
+        select(SelectProps::<Size>::props().children(sizes()).build()).unwrap(),
         |style| style.width(telar::SizeDimension::Percent(1.0)),
     );
     let field_rect = track_layout(item.layout_node()).unwrap();
@@ -439,7 +549,7 @@ fn a_select_in_a_content_sized_row_takes_its_width_whatever_it_shows() {
     let item = select(
         SelectProps::props()
             .value(signal(Some(2usize)))
-            .options(uneven())
+            .children(uneven())
             .build(),
     )
     .unwrap();
@@ -468,10 +578,12 @@ fn a_select_in_a_content_sized_row_takes_its_width_whatever_it_shows() {
 #[test]
 fn a_tall_list_is_capped_to_the_window_and_follows_the_keyboard() {
     let value = signal(Some(0u32));
-    let options = (0..25)
-        .map(|n| SelectOption::new(n, format!("Row {n}")))
-        .collect();
-    let mut tree = mounted(SelectProps::props().value(value).options(options).build());
+    let mut tree = mounted(
+        SelectProps::props()
+            .value(value)
+            .children(numbered(25))
+            .build(),
+    );
     telar::focus::focus_next();
     key(&mut tree, NamedKey::ArrowDown);
 
@@ -524,8 +636,8 @@ fn the_frame_is_a_text_input_s_and_amended_by_its_caller() {
     });
     let red = Color::rgba(1.0, 0.0, 0.0, 1.0);
     let item = select(
-        SelectProps::props()
-            .options(sizes())
+        SelectProps::<Size>::props()
+            .children(sizes())
             .style(Rc::new(move |s: telar::RectStyle| s.with_fill(red)))
             .build(),
     )
@@ -563,7 +675,7 @@ fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_themes_selection_
     let item = select(
         SelectProps::props()
             .value(signal(Some(Size::Medium)))
-            .options(sizes())
+            .children(sizes())
             .build(),
     )
     .unwrap();
@@ -600,7 +712,7 @@ fn a_tone_tints_the_chosen_rows_wash() {
     let item = select(
         SelectProps::props()
             .value(signal(Some(Size::Medium)))
-            .options(sizes())
+            .children(sizes())
             .tone(telar::Tone::Accent)
             .build(),
     )
@@ -626,13 +738,10 @@ fn a_tone_tints_the_chosen_rows_wash() {
 /// The pointer resting on the end of a list too long for its panel scrolls it that way, a chevron there saying there is more, until it reaches the end; moving off stops it.
 #[test]
 fn the_pointer_resting_on_the_end_of_a_long_list_scrolls_it() {
-    let options = (0..25)
-        .map(|n| SelectOption::new(n, format!("Row {n}")))
-        .collect();
     let mut tree = mounted(
         SelectProps::props()
             .value(signal(Some(0u32)))
-            .options(options)
+            .children(numbered(25))
             .build(),
     );
     tap(&mut tree, drawn(Role::ComboBox)[0]);
@@ -667,7 +776,7 @@ fn the_pointer_resting_on_the_end_of_a_long_list_scrolls_it() {
 /// A press away closes the list as the button goes down, as a menu's does, without waiting for the release.
 #[test]
 fn a_press_away_closes_the_list_as_it_goes_down() {
-    let mut tree = mounted(SelectProps::props().options(sizes()).build());
+    let mut tree = mounted(SelectProps::<Size>::props().children(sizes()).build());
     tap(&mut tree, drawn(Role::ComboBox)[0]);
     assert!(is_open());
     route(&mut tree, &press(390.0, 290.0));
@@ -681,8 +790,8 @@ fn a_press_away_closes_the_list_as_it_goes_down() {
 fn a_hidden_caption_is_heard_and_not_drawn() {
     fresh_layout_runtime();
     let widget = select(
-        SelectProps::props()
-            .options(vec![SelectOption::new(0, "Fill")])
+        SelectProps::<i32>::props()
+            .children(options([(0, "Fill")]))
             .label("Blend mode")
             .label_hidden(true)
             .build(),

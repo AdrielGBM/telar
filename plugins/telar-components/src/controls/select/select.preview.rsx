@@ -1,61 +1,19 @@
 [logic]
-use crate::{LabelPlacement, SelectOption};
+use crate::LabelPlacement;
 use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
 
 const FORMAT_ERROR: &str = "Choose a format to export";
 
-fn formats() -> Vec<SelectOption<&'static str>> {
-    vec![
-        SelectOption::new("png", "PNG"),
-        SelectOption::new("jpg", "JPG"),
-        SelectOption::new("svg", "SVG"),
-        SelectOption::new("pdf", "PDF"),
-    ]
-}
-
-fn blend_modes() -> Vec<SelectOption<&'static str>> {
-    vec![
-        SelectOption::new("normal", "Normal"),
-        SelectOption::new("darken", "Darken").group("Darken"),
-        SelectOption::new("multiply", "Multiply"),
-        SelectOption::new("burn", "Color burn").disabled(true),
-        SelectOption::new("lighten", "Lighten").group("Lighten"),
-        SelectOption::new("screen", "Screen"),
-    ]
-}
-
-fn fonts() -> Vec<SelectOption<&'static str>> {
-    vec![
-        SelectOption::new("inter", "Inter").group("Sans serif"),
-        SelectOption::new("roboto", "Roboto"),
-        SelectOption::new("open-sans", "Open Sans"),
-        SelectOption::new("lato", "Lato"),
-        SelectOption::new("montserrat", "Montserrat"),
-        SelectOption::new("source-sans", "Source Sans"),
-        SelectOption::new("noto-sans", "Noto Sans"),
-        SelectOption::new("merriweather", "Merriweather").group("Serif"),
-        SelectOption::new("playfair", "Playfair Display"),
-        SelectOption::new("lora", "Lora"),
-        SelectOption::new("source-serif", "Source Serif"),
-        SelectOption::new("jetbrains-mono", "JetBrains Mono").group("Monospace"),
-        SelectOption::new("fira-code", "Fira Code"),
-        SelectOption::new("source-code", "Source Code Pro"),
-        SelectOption::new("plex-mono", "IBM Plex Mono"),
-    ]
-}
-
-fn versions() -> Vec<SelectOption<u32>> {
-    (1..=40)
-        .map(|n| SelectOption::new(n, format!("Version {n}")))
-        .collect()
-}
-
 [previews "Controls/Select" layout:centered props:(SelectProps<&'static str>)]
 A field that opens a list of choices and keeps the one picked. A reader hears its label as its name and the choice it holds as its value; the keyboard opens the list and walks it while focus stays on the field.
 
 [preview "Default" args(value:Some("png")) matrix:(mode size)]
-select label:"Format" options:(formats()) value:value size:regular label_placement:LabelPlacement::Above disabled:false on_select:(|_| {})
+select label:"Format" value:value size:regular label_placement:LabelPlacement::Above disabled:false on_select:(|_| {})
+    option value:"png" label:"PNG"
+    option value:"jpg" label:"JPG"
+    option value:"svg" label:"SVG"
+    option value:"pdf" label:"PDF"
 
 [play]
 let format = by_role(Role::ComboBox).named("Format");
@@ -83,7 +41,11 @@ canvas.expect_value(format.clone(), "PNG")?;
 canvas.click_outside(format)?;
 
 [preview "Disabled" matrix:themes]
-select label:"Format" options:(formats()) value:(signal(Some("pdf"))) disabled:true
+select label:"Format" value:(signal(Some("pdf"))) disabled:true
+    option value:"png" label:"PNG"
+    option value:"jpg" label:"JPG"
+    option value:"svg" label:"SVG"
+    option value:"pdf" label:"PDF"
 
 [play]
 let format = by_role(Role::ComboBox).named("Format");
@@ -92,7 +54,11 @@ canvas.expect_expanded(format, false)?;
 canvas.expect_accessible()?;
 
 [preview "Nothing chosen" matrix:themes]
-select label:"Export as" options:(formats())
+select label:"Export as" value:(signal(None::<&'static str>))
+    option value:"png" label:"PNG"
+    option value:"jpg" label:"JPG"
+    option value:"svg" label:"SVG"
+    option value:"pdf" label:"PDF"
 
 [play]
 let export = by_role(Role::ComboBox).named("Export as");
@@ -107,7 +73,15 @@ canvas.expect_text("Select")?;
 canvas.click_outside(export)?;
 
 [preview "Groups and hints" matrix:themes]
-select label:"Blend mode" options:(blend_modes()) value:(signal(Some("normal")))
+select label:"Blend mode" value:(signal(Some("normal")))
+    option value:"normal" label:"Normal"
+    group label:"Darken"
+        option value:"darken" label:"Darken"
+        option value:"multiply" label:"Multiply"
+        option value:"burn" label:"Color burn" disabled
+    group label:"Lighten"
+        option value:"lighten" label:"Lighten"
+        option value:"screen" label:"Screen"
 
 [play]
 let blend = by_role(Role::ComboBox).named("Blend mode");
@@ -118,7 +92,9 @@ canvas.expect_disabled(by_role(Role::Option).named("Color burn"), true)?;
 canvas.expect_expanded(blend, true)?;
 
 [preview "Long list" tags:[stateful] props:(SelectProps<u32>)]
-select label:"Restore" options:(versions()) value:(signal(Some(1)))
+select label:"Restore" value:(signal(Some(1u32)))
+    for n in 1..=40u32
+        option value:n label:(format!("Version {n}"))
 
 [play]
 let restore = by_role(Role::ComboBox).named("Restore");
@@ -131,7 +107,11 @@ canvas.expect_toggled(by_role(Role::Option).named("Version 40"), true)?;
 
 [preview "In a field" values(format:signal(None::<&'static str>)) tags:[stateful] matrix:themes]
 field required error:(if format.get().is_some() { None } else { Some(String::from(FORMAT_ERROR)) })
-    select label:"Format" options:(formats()) value:format
+    select label:"Format" value:format
+        option value:"png" label:"PNG"
+        option value:"jpg" label:"JPG"
+        option value:"svg" label:"SVG"
+        option value:"pdf" label:"PDF"
 
 [play]
 let chosen = by_role(Role::ComboBox).named("Format");
@@ -146,7 +126,25 @@ canvas.expect_text(FORMAT_ERROR)?;
 canvas.click_outside(chosen)?;
 
 [preview "With search" values(font:signal(Some("inter"))) tags:[stateful] matrix:themes]
-select label:"Font" options:(fonts()) value:font search on_select:(|_| {})
+select label:"Font" value:font search on_select:(|_| {})
+    group label:"Sans serif"
+        option value:"inter" label:"Inter"
+        option value:"roboto" label:"Roboto"
+        option value:"open-sans" label:"Open Sans"
+        option value:"lato" label:"Lato"
+        option value:"montserrat" label:"Montserrat"
+        option value:"source-sans" label:"Source Sans"
+        option value:"noto-sans" label:"Noto Sans"
+    group label:"Serif"
+        option value:"merriweather" label:"Merriweather"
+        option value:"playfair" label:"Playfair Display"
+        option value:"lora" label:"Lora"
+        option value:"source-serif" label:"Source Serif"
+    group label:"Monospace"
+        option value:"jetbrains-mono" label:"JetBrains Mono"
+        option value:"fira-code" label:"Fira Code"
+        option value:"source-code" label:"Source Code Pro"
+        option value:"plex-mono" label:"IBM Plex Mono"
 
 [play]
 let font = by_role(Role::ComboBox).named("Font");

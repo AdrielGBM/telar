@@ -8,8 +8,9 @@ use telar::{
     Size, Tone, Variant, effect, signal,
 };
 use telar_components::{
-    ButtonProps, GroupProps, ItemProps, MenuProps, SelectOption, SelectProps, SeparatorProps,
-    SubmenuProps, ToolbarProps, button, group, item, menu, select, separator, submenu, toolbar,
+    ButtonProps, GroupProps, ItemProps, MenuProps, OptionProps, SelectProps, SeparatorProps,
+    SubmenuProps, ToolbarProps, button, group, item, menu, option, select, separator, submenu,
+    toolbar,
 };
 use telar_devtools::WORKBENCH_GRID;
 use telar_icons::icon;
@@ -423,7 +424,27 @@ impl<T: Clone + PartialEq + 'static> Choice<T> {
 
     /// The rows of its submenu: one per value, the one it holds ticked, and the headings between them.
     fn choices(&self) -> Children {
-        let (rows, value) = (Rc::clone(&self.rows), self.value.clone());
+        let value = self.value.clone();
+        self.grouped(move |of, label, hint| choice_row(of, label, hint, &value))
+    }
+
+    fn options(&self) -> Children {
+        self.grouped(|value, label, hint| {
+            let props = OptionProps::props()
+                .value(value.clone())
+                .label(label.reactive());
+            option(match hint.clone() {
+                Some(hint) => props.hint(hint).build(),
+                None => props.build(),
+            })
+        })
+    }
+
+    fn grouped(
+        &self,
+        row: impl Fn(&T, &Label, &Option<String>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+    ) -> Children {
+        let (rows, row) = (Rc::clone(&self.rows), Rc::new(row));
         Children::new(move || {
             let mut built = Vec::new();
             let mut at = 0;
@@ -440,16 +461,12 @@ impl<T: Clone + PartialEq + 'static> Choice<T> {
                     .position(|row| matches!(row, Row::Heading(_)))
                     .map_or(rows.len(), |found| at + found);
                 let run = {
-                    let (rows, value, run) = (Rc::clone(&rows), value.clone(), at..end);
+                    let (rows, row, run) = (Rc::clone(&rows), Rc::clone(&row), at..end);
                     Children::new(move || {
                         rows[run.clone()]
                             .iter()
-                            .filter_map(|row| match row {
-                                Row::Choice {
-                                    value: of,
-                                    label,
-                                    hint,
-                                } => Some(choice_row(of, label, hint, &value)),
+                            .filter_map(|choice| match choice {
+                                Row::Choice { value, label, hint } => Some(row(value, label, hint)),
                                 Row::Heading(_) => None,
                             })
                             .collect()
@@ -493,31 +510,13 @@ impl<T: Clone + PartialEq + 'static> Setting for Choice<T> {
         effect(move || {
             value.set_if_changed(Some(bound.get()));
         });
-        let mut options = Vec::new();
-        let mut heading = None;
-        for row in self.rows.iter() {
-            match row {
-                Row::Heading(label) => heading = Some(label.reactive()),
-                Row::Choice { value, label, hint } => {
-                    let option = SelectOption::new(value.clone(), label.reactive());
-                    let option = match hint.clone() {
-                        Some(hint) => option.hint(hint),
-                        None => option,
-                    };
-                    options.push(match heading.take() {
-                        Some(heading) => option.group(heading),
-                        None => option,
-                    });
-                }
-            }
-        }
         let (bound, name) = (self.value.clone(), self.name);
         let field = select(
             SelectProps::props()
                 .value(value)
-                .options(options)
                 .placeholder(Reactive::of(move || strings::text(name)))
                 .on_select(move |picked: T| bound.set(picked))
+                .children(self.options())
                 .build(),
         )?;
         let width = self.width;

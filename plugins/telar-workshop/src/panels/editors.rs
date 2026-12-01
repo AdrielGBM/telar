@@ -6,12 +6,12 @@ use std::rc::Rc;
 use telar::preview::host::{ArgState, Args};
 use telar::preview::{ArgValue, ControlKind, NumberControl, PreviewArg};
 use telar::{
-    Accessible, AlignItems, Color, Container, LayoutError, LayoutItem, LayoutStyle, Reactive,
-    ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item, effect, signal,
+    Accessible, AlignItems, Children, Color, Container, LayoutError, LayoutItem, LayoutStyle,
+    Reactive, ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item, effect, signal,
 };
 use telar_components::{
-    NumberButtons, NumberInputProps, SelectOption, SelectProps, SliderProps, SwitchProps,
-    TabsProps, TextInputProps, number_input, select, slider, switch, tabs, text_input,
+    NumberButtons, NumberInputProps, OptionProps, SelectProps, SliderProps, SwitchProps, TabsProps,
+    TextInputProps, number_input, option, select, slider, switch, tabs, text_input,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_card, workbench_mono};
 
@@ -375,13 +375,15 @@ fn choice_editor(
             let item = select(
                 SelectProps::props()
                     .value(bound.shown)
-                    .options(
+                    .placeholder(name)
+                    .children(Children::new(move || {
                         variants
                             .iter()
-                            .map(|variant| SelectOption::new(*variant, *variant))
-                            .collect(),
-                    )
-                    .placeholder(name)
+                            .map(|variant| {
+                                option(OptionProps::props().value(*variant).label(*variant).build())
+                            })
+                            .collect()
+                    }))
                     .build(),
             )?;
             (item, bound.current)

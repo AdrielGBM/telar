@@ -282,6 +282,28 @@ pub(crate) fn tall_body(lines: usize) -> telar::Children {
     })
 }
 
+pub(crate) fn options<T: Clone + PartialEq + 'static, L: Into<String>>(
+    choices: impl IntoIterator<Item = (T, L)>,
+) -> telar::Children {
+    let choices: Vec<(T, String)> = choices
+        .into_iter()
+        .map(|(value, label)| (value, label.into()))
+        .collect();
+    telar::Children::new(move || {
+        choices
+            .iter()
+            .map(|(value, label)| {
+                crate::option(
+                    crate::OptionProps::props()
+                        .value(value.clone())
+                        .label(label.clone())
+                        .build(),
+                )
+            })
+            .collect()
+    })
+}
+
 /// Whether any text `cmds` draw reads exactly `needle`.
 pub(crate) fn find_text(cmds: &[telar::DrawCommand], needle: &str) -> bool {
     cmds.iter()

@@ -17,8 +17,8 @@ use crate::controls::text_input::text_input::{TextInputProps, text_input};
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::{
-    CaptionedProps, LabelPlacement, NumberButtons, NumberInputProps, SelectOption, SelectProps,
-    SliderProps, ToggleGroupProps, captioned, number_input, select, slider, toggle_group,
+    CaptionedProps, LabelPlacement, NumberButtons, NumberInputProps, OptionProps, SelectProps,
+    SliderProps, ToggleGroupProps, captioned, number_input, option, select, slider, toggle_group,
 };
 use crate::layout::framed::framed::concentric;
 use crate::shared;
@@ -1002,14 +1002,21 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
     let chooser = select(
         SelectProps::props()
             .value(format)
-            .options(vec![
-                SelectOption::new(ColorFormat::Hex, Reactive::of(|| strings::text(strings::HEX))),
-                SelectOption::new(ColorFormat::Rgb, "RGB"),
-                SelectOption::new(ColorFormat::Hsl, "HSL"),
-            ])
             .placeholder(Reactive::of(|| strings::text(strings::COLOR_FORMAT)))
             .size(size)
             .disabled(Reactive::of(move || disabled()))
+            .children(Children::new(|| {
+                Ok(vec![
+                    option(
+                        OptionProps::props()
+                            .value(ColorFormat::Hex)
+                            .label(Reactive::of(|| strings::text(strings::HEX)))
+                            .build(),
+                    )?,
+                    option(OptionProps::props().value(ColorFormat::Rgb).label("RGB").build())?,
+                    option(OptionProps::props().value(ColorFormat::Hsl).label("HSL").build())?,
+                ])
+            }))
             .build(),
     )?;
     telar::place_item(chooser.layout_node(), move |style| {

@@ -1,5 +1,5 @@
 [logic]
-use crate::{LabelPlacement, SelectOption};
+use crate::LabelPlacement;
 use telar::preview::by_role;
 use telar::{ControlSize, Key, NamedKey, Role};
 
@@ -13,13 +13,6 @@ fn none_chosen(layers: &Vec<&'static str>) -> Option<String> {
 
 fn some_chosen(layers: &Vec<&'static str>) -> bool {
     !layers.is_empty() && layers.len() < LAYERS.len()
-}
-
-fn formats() -> Vec<SelectOption<&'static str>> {
-    vec![
-        SelectOption::new("png", "PNG"),
-        SelectOption::new("svg", "SVG"),
-    ]
 }
 
 [previews "Forms/Field group" layout:centered]
@@ -147,7 +140,9 @@ field_group label:"Export"
     field description:"Where the file is written"
         text_input label:"File name" label_placement:(LabelPlacement::Beside) value:(signal(String::from("Logo")))
     number_input label:"Scale" label_placement:(LabelPlacement::Beside) value:(signal(2.0))
-    select label:"Format" label_placement:(LabelPlacement::Beside) options:(formats()) value:(signal(Some("png")))
+    select label:"Format" label_placement:(LabelPlacement::Beside) value:(signal(Some("png")))
+        option value:"png" label:"PNG"
+        option value:"svg" label:"SVG"
     text_input label:"Webhook" label_placement:(LabelPlacement::Beside) placeholder:"https://"
         tag label:"Recommended" slot:"label_note"
 

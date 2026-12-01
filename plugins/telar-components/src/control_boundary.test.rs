@@ -63,8 +63,8 @@ fn probes() -> Vec<Probe> {
             name: "select",
             build: || {
                 crate::select(
-                    crate::SelectProps::props()
-                        .options(vec![crate::SelectOption::new(0, "Zero")])
+                    crate::SelectProps::<i32>::props()
+                        .children(crate::test_support::options([(0, "Zero")]))
                         .build(),
                 )
             },

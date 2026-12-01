@@ -8,8 +8,8 @@ use telar::{
 use super::sample;
 use crate::shared::{gap_lg, gap_md, radius_surface};
 use crate::{
-    AccordionProps, CheckboxProps, GlyphProps, LinkProps, Mark, MarkTokens, SelectOption,
-    SelectProps, TagProps, TextInputProps, accordion, checkbox, glyph, link, select, tag,
+    AccordionProps, CheckboxProps, GlyphProps, LinkProps, Mark, MarkTokens, OptionProps,
+    SelectProps, TagProps, TextInputProps, accordion, checkbox, glyph, link, option, select, tag,
     text_input,
 };
 
@@ -57,11 +57,13 @@ fn icon_marks() -> EditorTheme {
     }
 }
 
-fn formats() -> Vec<SelectOption<&'static str>> {
-    ["PNG", "SVG", "PDF"]
-        .into_iter()
-        .map(|format| SelectOption::new(format, format))
-        .collect()
+fn formats() -> Children {
+    Children::new(|| {
+        ["PNG", "SVG", "PDF"]
+            .into_iter()
+            .map(|format| option(OptionProps::props().value(format).label(format).build()))
+            .collect()
+    })
 }
 
 fn row(children: Vec<Box<dyn LayoutItem>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -102,7 +104,7 @@ fn editor_panel() -> Result<Box<dyn LayoutItem>, LayoutError> {
     let export = select(
         SelectProps::props()
             .value(signal(Some("PNG")))
-            .options(formats())
+            .children(formats())
             .build(),
     )?;
     let fill = accordion(

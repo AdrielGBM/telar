@@ -139,7 +139,8 @@ pub use controls::number_input::number_input::{
 };
 pub use controls::radio_group::radio::{RadioProps, RadioTokens, radio};
 pub use controls::radio_group::radio_group::{RadioGroupProps, radio_group};
-pub use controls::select::select::{SelectOption, SelectProps, SelectTokens, select};
+pub use controls::select::option::{OptionProps, option};
+pub use controls::select::select::{SelectProps, SelectTokens, select};
 pub use controls::slider::slider::{SliderMark, SliderProps, SliderTokens, SliderValue, slider};
 pub use controls::switch::switch::{SwitchProps, SwitchTokens, switch};
 pub use controls::text_input::text_input::{

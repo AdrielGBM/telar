@@ -116,9 +116,9 @@ fn probes() -> Vec<Probe> {
             name: "select",
             build: |size| {
                 crate::select(
-                    crate::SelectProps::props()
+                    crate::SelectProps::<&'static str>::props()
                         .size(size)
-                        .options(two_choices())
+                        .children(two_choices())
                         .build(),
                 )
             },
@@ -422,11 +422,8 @@ fn open_from_keyboard(tree: &mut ComponentList) {
 fn nothing_to_open(_: &mut ComponentList) {}
 
 /// Two choices, for a select.
-fn two_choices() -> Vec<crate::SelectOption<&'static str>> {
-    vec![
-        crate::SelectOption::new("cut", "Cut"),
-        crate::SelectOption::new("copy", "Copy"),
-    ]
+fn two_choices() -> Children {
+    crate::test_support::options([("cut", "Cut"), ("copy", "Copy")])
 }
 
 fn two_items(size: ControlSize) -> Children {
@@ -462,9 +459,9 @@ fn row_probes() -> Vec<Rows> {
             name: "select",
             build: |size| {
                 crate::select(
-                    crate::SelectProps::props()
+                    crate::SelectProps::<&'static str>::props()
                         .size(size)
-                        .options(two_choices())
+                        .children(two_choices())
                         .build(),
                 )
             },
@@ -639,8 +636,13 @@ fn panel_probes() -> Vec<Panel> {
         name: "popup",
         corner: Corner::Surface,
         show: || {
-            let mut tree =
-                shown(|| crate::select(crate::SelectProps::props().options(two_choices()).build()));
+            let mut tree = shown(|| {
+                crate::select(
+                    crate::SelectProps::<&'static str>::props()
+                        .children(two_choices())
+                        .build(),
+                )
+            });
             open_from_keyboard(&mut tree);
             settle(&tree);
             tree
