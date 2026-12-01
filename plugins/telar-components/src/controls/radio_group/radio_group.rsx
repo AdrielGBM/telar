@@ -182,6 +182,10 @@ let orientation = props.orientation;
 
 [view]
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) required:caption_mark
-    col role:radiogroup a11y_label:$props.label described:(described()) invalid:(wrong())
-            axis:(orientation) gap:(radio_gap(orientation, size)) wrap
-        children props.children member_of:context
+    // Only a horizontal group wraps: lines of wrapped radios are as wide as their widest radio, where one column of them is as wide as the group, so a description wraps in the group's width.
+    if orientation == Axis::Horizontal
+        row role:radiogroup a11y_label:$props.label described:(described()) invalid:(wrong()) gap:(radio_gap(orientation, size)) wrap
+            children props.children member_of:context
+    else
+        col role:radiogroup a11y_label:$props.label described:(described()) invalid:(wrong()) gap:(radio_gap(orientation, size))
+            children props.children member_of:context

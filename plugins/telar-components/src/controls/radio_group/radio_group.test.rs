@@ -281,6 +281,64 @@ fn a_group_in_a_field_is_described_invalid_required_and_ringed_in_danger() {
     assert_eq!(danger, 3, "every ring is drawn in the danger tone");
 }
 
+/// Inside a field whose error asks for a choice, choosing a radio leaves the group valid, described by the field's description alone, and no ring in the danger tone.
+#[test]
+fn choosing_a_radio_settles_a_field_that_asks_for_a_choice() {
+    let selected = signal(None);
+    let mut props = crate::FieldProps::props()
+        .description("Pick the size to print")
+        .build();
+    props.error = Reactive::of(move || match selected.get() {
+        Some(_) => Vec::new(),
+        None => vec![String::from("Choose a size")],
+    });
+    let mut tree = in_field(props, selected);
+    assert!(the_group(&read(&tree)).invalid);
+
+    tap(&mut tree, "Medium");
+    let nodes = read(&tree);
+    let heard = the_group(&nodes);
+    assert!(!heard.invalid);
+    assert_eq!(heard.description.as_deref(), Some("Pick the size to print"));
+    let danger = tree.commands().iter().any(|command| {
+        matches!(command, telar::DrawCommand::Rect { style, .. }
+            if style.border.is_some_and(|border| border.paint.solid_color() == crate::shared::error_ink()))
+    });
+    assert!(!danger, "no ring is drawn in the danger tone");
+}
+
+/// A radio's own description is drawn under its label and heard first, then what the card around it says.
+#[test]
+fn a_radio_is_described_by_its_own_description_then_its_card_s() {
+    crate::test_support::fresh_layout_runtime();
+    let control = Children::one(|| {
+        radio(
+            RadioProps::props()
+                .value(())
+                .label("PDF")
+                .description("Fonts embedded")
+                .build(),
+        )
+    });
+    let item = crate::control_card(
+        crate::ControlCardProps::props()
+            .description("Pages, ready to print")
+            .children(control)
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(item.layout_node(), 400.0, 200.0);
+    let tree = ComponentList::new(item);
+    assert!(crate::test_support::find_text(
+        &tree.commands(),
+        "Fonts embedded"
+    ));
+    assert_eq!(
+        radio_named(&read(&tree), "PDF").description.as_deref(),
+        Some("Fonts embedded Pages, ready to print")
+    );
+}
+
 #[test]
 fn a_group_in_a_disabled_field_group_disables_every_radio() {
     crate::test_support::fresh_layout_runtime();

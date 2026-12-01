@@ -8,51 +8,74 @@ element group
           element group
             element group
               element group
-                matrix 1,0,0,1,311,231
-                  text 0,1 39.36x14.28 "Format" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                matrix 1,0,0,1,311,222
+                  text 0,2 39.36x14.28 "Format" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,352,231
-                  text 0,1 6x14.28 "*" size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
+                matrix 1,0,0,1,352,222
+                  text 0,2 6x14.28 "*" size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
                 end
               end
             end
             element radiogroup
               element radio
                 element group
-                  rect 311,261 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
                   element group
+                    element group
+                      rect 311,253 16x16 fill=#1c1f29ff border=1.5 border-color=#f06b70ff radius=8
+                      element group
+                      end
+                    end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,335,253
-                    text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,335,245
+                          text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
                   end
                 end
               end
               element radio
                 element group
-                  rect 311,295 16x16 fill=#1c1f29ff border=1.5 border-color=#7394ffff radius=8
                   element group
-                    rect 315,299 8x8 fill=#7394ffff radius=4
+                    element group
+                      rect 311,287 16x16 fill=#1c1f29ff border=1.5 border-color=#f06b70ff radius=8
+                      element group
+                      end
+                    end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,335,287
-                    text 0,8 28.63x16.8 "SVG" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,335,279
+                          text 0,8 28.63x16.8 "SVG" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
                   end
                 end
               end
               element radio
                 element group
-                  rect 311,329 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
                   element group
+                    element group
+                      rect 311,321 16x16 fill=#1c1f29ff border=1.5 border-color=#f06b70ff radius=8
+                      element group
+                      end
+                    end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,335,321
-                    text 0,8 27.31x16.8 "PDF" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,335,313
+                          text 0,8 27.31x16.8 "PDF" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
                   end
                 end
               end
@@ -60,11 +83,16 @@ element group
           end
           element group
             element group
-              matrix 1,0,0,1,311,355
+              matrix 1,0,0,1,311,347
                 text 0,0 178.3x14.28 "Applies to every selected frame" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=en
               end
             end
             element status
+              element group
+                matrix 1,0,0,1,311,363
+                  text 0,0 178.3x14.28 "Choose a format to export in" size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
+                end
+              end
             end
           end
         end

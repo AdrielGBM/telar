@@ -6,16 +6,24 @@ element group
       element group
         element checkbox
           element group
-            rect 335,292 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
             element group
-              matrix 1,0,0,1,339,296
-                path M0,4 L8,4 stroke=1.5 stroke-color=#ffffffff
+              element group
+                rect 335,292 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                element group
+                  matrix 1,0,0,1,339,296
+                    path M0,4 L8,4 stroke=1.5 stroke-color=#ffffffff
+                  end
+                end
               end
             end
-          end
-          element group
-            matrix 1,0,0,1,359,284
-              text 0,8 106x16.8 "Export all layers" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,359,284
+                    text 0,8 106x16.8 "Export all layers" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
             end
           end
         end

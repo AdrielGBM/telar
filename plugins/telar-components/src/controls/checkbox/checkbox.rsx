@@ -1,4 +1,5 @@
 [logic]
+use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::forms::control_card::context::ControlCardContext;
 use crate::forms::field::context::{FieldContext, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
@@ -27,9 +28,9 @@ pub struct CheckboxTokens {
 ///
 /// Off, the box is the surface in the theme's control frame; on, it is filled in its tone and marked in an ink worked out to read on that fill. While `indeterminate`, it stands for a set of which only some are on: filled as when on, and announced as mixed.
 ///
-/// The whole row is the control, so a press on the label toggles it too, and the focus ring goes round both. With `label_hidden` the box is drawn alone and the label is still its name.
+/// The box and its words are one control, so a press on the label or on the description under it toggles it too, and the focus ring goes round all of them. With `label_hidden` the box is drawn alone, the label still its name and the description still what describes it.
 ///
-/// Inside a [`field`](crate::field), it is described by the field's description and error, announced invalid while there is an error and required while the field is, with the required mark after its label unless the label is hidden, and its box's frame is drawn in the danger tone while off and invalid; the field's texts line up with its label. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), it is described by its own description, then the field's description and error, announced invalid while there is an error and required while the field is, with the required mark after its label unless the label is hidden, and its box's frame is drawn in the danger tone while off and invalid; the field's texts line up with its label. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 ///
 /// Set at the edge of a framed box ([`FramedContext`]), its box is rounded concentric with the frame.
 pub struct Props {
@@ -39,6 +40,9 @@ pub struct Props {
     /// Leaves the label undrawn while it stays the name a reader hears, for a control whose meaning the place around it already shows: a table row's "Select Frame 1", the "Select all" over a column. The box alone is then the visible control, its pointer target grown to the smallest one. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
+    /// What the checkbox says of its choice: drawn under the label in the quieter ink of a caption, wrapping in the room the row leaves it, and what a reader hears it described by, before what a [`control_card`](crate::control_card) or a [`field`](crate::field) around it says. While the label is hidden it is not drawn and still heard. `None` (the default) says nothing.
+    #[props(into, default)]
+    pub description: Reactive<Option<String>>,
     /// Binds the checkbox to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: its box filled and marked while on. `None` (the default) is a checkbox that keeps its own state, starting off.
     #[props(some, into, default)]
     pub selected: Option<Binding<bool>>,
@@ -146,9 +150,10 @@ let invalid = {
 };
 let card = use_membership::<ControlCardContext>();
 let described = {
-    let (field, card) = (field.clone(), card.clone());
+    let (own, field, card) = (props.description.clone(), field.clone(), card.clone());
     move || {
         said_together([
+            own.get(),
             card.as_ref().and_then(ControlCardContext::description),
             field.as_ref().and_then(FieldContext::description),
         ])
@@ -178,24 +183,17 @@ let carded = card.is_some();
 
 [view]
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
-row gap:(shared::gap_md(size)) min_height:(shared::control_height(size)) align:center font_size:(size.text_scale())em
-        color:(if disabled() { shared::muted() } else { $text.ink })
+col font_size:(size.text_scale())em color:(if disabled() { shared::muted() } else { $text.ink })
         role:checkbox toggled:(state()) disabled:(disabled()) a11y_label:$props.label on_press:press
         described:(described()) invalid:(invalid()) required:(required()) ringed_by_frame:(carded) focus_id:held
-    row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
-            fill:(box_fill(&look, $text.ink, lit(), disabled())) stroke:(box_frame(&look, $text.ink, lit(), disabled(), invalid()))
-            color:(mark_ink(&look, $text.ink, lit(), disabled()))
-            stroke_width:($tokens.border_width()) radius:(corner_in(framed.as_ref(), $tokens.radius(), $tokens.size(size))) surface:props.style
-        // The mark is always laid out and only inked while lit, so toggling never reflows.
-        if $props.indeterminate
-            glyph shape:Mark::Dash size:size width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
-        else
-            glyph shape:Mark::Check size:size width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
-    if !props.label_hidden
-        // The mark and its row are built only while required, so any other checkbox draws its label alone.
-        if required()
-            row gap:(shared::gap_xs(size))
-                text "{$props.label}"
-                text "{shared::REQUIRED_MARK}" color:(shared::error_ink()) a11y:hidden
-        else
-            text "{$props.label}"
+    control_label label:props.label label_hidden:props.label_hidden required:(required())
+            description:props.description size:size
+        row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
+                fill:(box_fill(&look, $text.ink, lit(), disabled())) stroke:(box_frame(&look, $text.ink, lit(), disabled(), invalid()))
+                color:(mark_ink(&look, $text.ink, lit(), disabled()))
+                stroke_width:($tokens.border_width()) radius:(corner_in(framed.as_ref(), $tokens.radius(), $tokens.size(size))) surface:props.style
+            // The mark is always laid out and only inked while lit, so toggling never reflows.
+            if $props.indeterminate
+                glyph shape:Mark::Dash size:size width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
+            else
+                glyph shape:Mark::Check size:size width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))

@@ -1,8 +1,10 @@
 [logic]
 use std::rc::Rc;
 
+use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::controls::radio_group::radio_group::RadioGroupContext;
 use crate::forms::control_card::context::ControlCardContext;
+use crate::forms::field::context::said_together;
 use crate::shared;
 use telar::{ControlSize, Tone, use_membership};
 
@@ -43,9 +45,9 @@ fn dot_fill(tone: &Tone, ink: Color, chosen: bool, disabled: bool) -> Color {
 
 /// One choice of a [`radio_group`](crate::radio_group): a ring and the words that name it, standing for `value`, its dot filled while the group holds that value. Built outside a group of its value's type, it keeps its own state, chosen once pressed.
 ///
-/// The whole row is the control, so a press on the label chooses it too, and the focus ring goes round both. With `label_hidden` the ring is drawn alone and the label is still its name. Drawn in the group's size and tone; while not chosen and the group is invalid, its ring is drawn in the danger tone.
+/// The ring and its words are one control, so a press on the label or on the description under it chooses it too, and the focus ring goes round all of them. With `label_hidden` the ring is drawn alone, the label still its name and the description still what describes it. Drawn in the group's size and tone; while not chosen and the group is invalid, its ring is drawn in the danger tone.
 ///
-/// Inside a [`control_card`](crate::control_card), the card is its frame: the card takes its presses and draws its focus ring, and the card's description describes it.
+/// Inside a [`control_card`](crate::control_card), the card is its frame: the card takes its presses and draws its focus ring, and the card's description describes it after the radio's own.
 pub struct Props<T: Clone + PartialEq + 'static> {
     /// The value the radio stands for, which the group holds while it is chosen.
     pub value: T,
@@ -55,6 +57,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// Leaves the label undrawn while it stays the name a reader hears, for a radio whose meaning the place around it already shows. The ring alone is then the visible control, its pointer target grown to the smallest one. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
+    /// What the radio says of its choice: drawn under the label in the quieter ink of a caption, wrapping in the room the row leaves it, and what a reader hears it described by, before what a [`control_card`](crate::control_card) around it says. While the label is hidden it is not drawn and still heard. `None` (the default) says nothing.
+    #[props(into, default)]
+    pub description: Reactive<Option<String>>,
     /// Whether it cannot be chosen now, besides while its group cannot: it takes no press, the arrows pass over it, it is announced as disabled, and it draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -103,8 +108,13 @@ if let Some(card) = &card {
     }
 }
 let described = {
-    let card = card.clone();
-    move || card.as_ref().and_then(ControlCardContext::description)
+    let (description, card) = (props.description.clone(), card.clone());
+    move || {
+        said_together([
+            description.get(),
+            card.as_ref().and_then(ControlCardContext::description),
+        ])
+    }
 };
 let held = card.as_ref().map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
@@ -115,14 +125,12 @@ let unavailable = move || unavailable();
 
 [view]
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
-row gap:(shared::gap_md(size)) min_height:(shared::control_height(size)) align:center font_size:(size.text_scale())em
-        color:(if unavailable() { shared::muted() } else { $text.ink })
+col font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
         role:radio toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:press
         described:(described()) roving:(roving.clone()) ringed_by_frame:(carded) focus_id:held
-    row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
-            fill:(shared::surface()) stroke:(ring_frame(&tone.get(), $text.ink, is_chosen(), unavailable(), invalid()))
-            stroke_width:($tokens.border_width()) radius:($tokens.size(size) / 2.0) surface:props.style
-        box width:(dot_side($tokens.size(size), size)) height:(dot_side($tokens.size(size), size))
-                radius:(dot_side($tokens.size(size), size) / 2.0) fill:(dot_fill(&tone.get(), $text.ink, is_chosen(), unavailable()))
-    if !props.label_hidden
-        text "{$props.label}"
+    control_label label:props.label label_hidden:props.label_hidden description:props.description size:size
+        row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
+                fill:(shared::surface()) stroke:(ring_frame(&tone.get(), $text.ink, is_chosen(), unavailable(), invalid()))
+                stroke_width:($tokens.border_width()) radius:($tokens.size(size) / 2.0) surface:props.style
+            box width:(dot_side($tokens.size(size), size)) height:(dot_side($tokens.size(size), size))
+                    radius:(dot_side($tokens.size(size), size) / 2.0) fill:(dot_fill(&tone.get(), $text.ink, is_chosen(), unavailable()))

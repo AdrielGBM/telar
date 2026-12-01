@@ -415,3 +415,49 @@ fn tap_toggles_a_bound_field() {
     assert!(export.get().transparent);
     assert_eq!(export.get().scale, 2);
 }
+
+/// A description is drawn under the label and heard as what describes the checkbox.
+#[test]
+fn a_description_is_drawn_and_heard_as_the_checkbox_s() {
+    crate::test_support::fresh_layout_runtime();
+    let widget = built(
+        CheckboxProps::props()
+            .label("Export hidden layers")
+            .description("Layers turned off are kept")
+            .build(),
+    );
+    telar::testing::lay_out(widget.layout_node(), 200.0, 100.0);
+    let tree = ComponentList::new(widget);
+    assert!(crate::test_support::find_text(
+        &tree.commands(),
+        "Layers turned off are kept"
+    ));
+    let heard = heard(&tree);
+    assert_eq!(
+        heard.description.as_deref(),
+        Some("Layers turned off are kept")
+    );
+}
+
+/// With its label hidden, the checkbox draws no description and is still described by it.
+#[test]
+fn a_hidden_label_leaves_the_description_heard_and_not_drawn() {
+    crate::test_support::fresh_layout_runtime();
+    let widget = built(
+        CheckboxProps::props()
+            .label("Select Logo")
+            .label_hidden(true)
+            .description("Hidden on export")
+            .build(),
+    );
+    telar::testing::lay_out(widget.layout_node(), 200.0, 100.0);
+    let tree = ComponentList::new(widget);
+    assert!(!crate::test_support::find_text(
+        &tree.commands(),
+        "Hidden on export"
+    ));
+    assert_eq!(
+        heard(&tree).description.as_deref(),
+        Some("Hidden on export")
+    );
+}

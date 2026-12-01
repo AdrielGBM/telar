@@ -7,46 +7,70 @@ element group
         element group
           element checkbox
             element group
-              rect 345,256 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
               element group
-                matrix 1,0,0,1,349,260
-                  path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                element group
+                  rect 345,256 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                  element group
+                    matrix 1,0,0,1,349,260
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                    end
+                  end
                 end
               end
-            end
-            element group
-              matrix 1,0,0,1,369,248
-                text 0,8 81x16.8 "Snap to grid" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,369,248
+                      text 0,8 81x16.8 "Snap to grid" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    end
+                  end
+                end
               end
             end
           end
           element checkbox
             element group
-              rect 345,292 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
               element group
-                matrix 1,0,0,1,349,296
-                  path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                element group
+                  rect 345,292 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                  element group
+                    matrix 1,0,0,1,349,296
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                    end
+                  end
                 end
               end
-            end
-            element group
-              matrix 1,0,0,1,369,284
-                text 0,8 79x16.8 "Show rulers" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,369,284
+                      text 0,8 79x16.8 "Show rulers" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    end
+                  end
+                end
               end
             end
           end
           element checkbox
             element group
-              rect 345,328 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
               element group
-                matrix 1,0,0,1,349,332
-                  path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                element group
+                  rect 345,328 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                  element group
+                    matrix 1,0,0,1,349,332
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                    end
+                  end
                 end
               end
-            end
-            element group
-              matrix 1,0,0,1,369,320
-                text 0,8 86x16.8 "Show guides" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,369,320
+                      text 0,8 86x16.8 "Show guides" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    end
+                  end
+                end
               end
             end
           end

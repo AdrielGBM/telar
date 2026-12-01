@@ -6,14 +6,22 @@ element group
       element group
         element switch
           element group
-            rect 326,288 45x25 fill=#ffffff29 border=1.5 border-color=#63697aff radius=12.5
             element group
-              rect 328,290 20x20 fill=#ebedf5ff radius=10
+              element group
+                rect 326,288 45x25 fill=#ffffff29 border=1.5 border-color=#63697aff radius=12.5
+                element group
+                  rect 328,290 20x20 fill=#ebedf5ff radius=10
+                end
+              end
             end
-          end
-          element group
-            matrix 1,0,0,1,381,280
-              text 0,11 93.95x18.9 "Notifications" size=15.75 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,381,280
+                    text 0,11 93.95x18.9 "Notifications" size=15.75 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
+              end
             end
           end
         end

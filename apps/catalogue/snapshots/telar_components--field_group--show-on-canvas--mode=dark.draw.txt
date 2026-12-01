@@ -23,31 +23,47 @@ element group
             element group
               element checkbox
                 element group
-                  rect 295,278 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                   element group
-                    matrix 1,0,0,1,299,282
-                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                    element group
+                      rect 295,278 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                      element group
+                        matrix 1,0,0,1,299,282
+                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                        end
+                      end
                     end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,319,270
-                    text 0,8 41.52x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,319,270
+                          text 0,8 41.52x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
                   end
                 end
               end
               element checkbox
                 element group
-                  rect 295,314 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                   element group
-                    matrix 1,0,0,1,299,318
-                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                    element group
+                      rect 295,314 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                      element group
+                        matrix 1,0,0,1,299,318
+                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                        end
+                      end
                     end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,319,306
-                    text 0,8 46.25x16.8 "Guides" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,319,306
+                          text 0,8 46.25x16.8 "Guides" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
                   end
                 end
               end
@@ -55,16 +71,24 @@ element group
                 rect 295,342 210x32 border=2 border-color=#ebedf5ff
                 rect 297,344 206x28 border=1 border-color=#1c1f29ff
                 element group
-                  rect 295,350 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                   element group
-                    matrix 1,0,0,1,299,354
-                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                    element group
+                      rect 295,350 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                      element group
+                        matrix 1,0,0,1,299,354
+                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                        end
+                      end
                     end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,319,342
-                    text 0,8 28x16.8 "Grid" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,319,342
+                          text 0,8 28x16.8 "Grid" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
                   end
                 end
               end

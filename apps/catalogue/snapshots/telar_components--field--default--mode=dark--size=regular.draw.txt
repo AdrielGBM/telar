@@ -7,16 +7,24 @@ element group
         element group
           element checkbox
             element group
-              rect 355,284 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=6
               element group
-                matrix 1,0,0,1,359,288
-                  path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                element group
+                  rect 355,284 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=6
+                  element group
+                    matrix 1,0,0,1,359,288
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                    end
+                  end
                 end
               end
-            end
-            element group
-              matrix 1,0,0,1,379,276
-                text 0,8 66.66x16.8 "Checkbox" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,379,276
+                      text 0,8 66.66x16.8 "Checkbox" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    end
+                  end
+                end
               end
             end
           end

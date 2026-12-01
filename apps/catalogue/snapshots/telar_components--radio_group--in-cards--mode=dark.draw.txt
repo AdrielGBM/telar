@@ -18,13 +18,21 @@ element group
                   element group
                     element radio
                       element group
-                        rect 132,289 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
                         element group
+                          element group
+                            rect 132,289 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
+                            element group
+                            end
+                          end
                         end
-                      end
-                      element group
-                        matrix 1,0,0,1,156,281
-                          text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,156,281
+                                text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                              end
+                            end
+                          end
                         end
                       end
                     end
@@ -56,13 +64,21 @@ element group
                   element group
                     element radio
                       element group
-                        rect 314,289 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
                         element group
+                          element group
+                            rect 314,289 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
+                            element group
+                            end
+                          end
                         end
-                      end
-                      element group
-                        matrix 1,0,0,1,338,281
-                          text 0,8 29x16.8 "SVG" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,338,281
+                                text 0,8 29x16.8 "SVG" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                              end
+                            end
+                          end
                         end
                       end
                     end
@@ -93,14 +109,22 @@ element group
                   element group
                     element radio
                       element group
-                        rect 496,289 16x16 fill=#1c1f29ff border=1.5 border-color=#7394ffff radius=8
                         element group
-                          rect 500,293 8x8 fill=#7394ffff radius=4
+                          element group
+                            rect 496,289 16x16 fill=#1c1f29ff border=1.5 border-color=#7394ffff radius=8
+                            element group
+                              rect 500,293 8x8 fill=#7394ffff radius=4
+                            end
+                          end
                         end
-                      end
-                      element group
-                        matrix 1,0,0,1,520,281
-                          text 0,8 27.31x16.8 "PDF" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,520,281
+                                text 0,8 27.31x16.8 "PDF" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                              end
+                            end
+                          end
                         end
                       end
                     end

@@ -11,16 +11,24 @@ element group
               element group
                 element switch
                   element group
-                    rect 232,283 36x20 fill=#4261edff radius=10
                     element group
-                      matrix 1,0,0,1,16,0
-                        rect 234,285 16x16 fill=#ffffffff radius=8
+                      element group
+                        rect 232,283 36x20 fill=#4261edff radius=10
+                        element group
+                          matrix 1,0,0,1,16,0
+                            rect 234,285 16x16 fill=#ffffffff radius=8
+                          end
+                        end
                       end
                     end
-                  end
-                  element group
-                    matrix 1,0,0,1,276,277
-                      text 0,8 82.2x16.8 "Dark canvas" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,276,277
+                            text 0,8 82.2x16.8 "Dark canvas" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
                     end
                   end
                 end

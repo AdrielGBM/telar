@@ -17,16 +17,24 @@ element group
               element group
                 element checkbox
                   element group
-                    rect 254,270 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
                     element group
-                      matrix 1,0,0,1,258,274
-                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                      element group
+                        rect 254,270 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                        element group
+                          matrix 1,0,0,1,258,274
+                            path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                          end
+                        end
                       end
                     end
-                  end
-                  element group
-                    matrix 1,0,0,1,278,262
-                      text 0,8 80.36x16.8 "Snap to grid" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,278,262
+                            text 0,8 80.36x16.8 "Snap to grid" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
                     end
                   end
                 end
@@ -43,16 +51,24 @@ element group
               element group
                 element checkbox
                   element group
-                    rect 254,323 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
                     element group
-                      matrix 1,0,0,1,258,327
-                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                      element group
+                        rect 254,323 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                        element group
+                          matrix 1,0,0,1,258,327
+                            path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                          end
+                        end
                       end
                     end
-                  end
-                  element group
-                    matrix 1,0,0,1,278,315
-                      text 0,8 103x16.8 "Snap to objects" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,278,315
+                            text 0,8 103x16.8 "Snap to objects" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
                     end
                   end
                 end

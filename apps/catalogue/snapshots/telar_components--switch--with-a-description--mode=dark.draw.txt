@@ -1,0 +1,40 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element switch
+          element group
+            element group
+              element group
+                rect 260,278 36x20 fill=#ffffff29 border=1.5 border-color=#63697aff radius=10
+                element group
+                  rect 262,280 16x16 fill=#ebedf5ff radius=8
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,304,272
+                    text 0,8 103x16.8 "Snap to objects" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,304,300
+                      text 0,0 236x28.56 "Edges and centers of nearby layers pull a dragged layer into line" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

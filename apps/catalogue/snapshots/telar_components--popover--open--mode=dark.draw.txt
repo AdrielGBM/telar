@@ -49,14 +49,22 @@ element group
               end
               element switch
                 element group
-                  rect 0,69 36x20 fill=#ffffff29 border=1.5 border-color=#63697aff radius=10
                   element group
-                    rect 2,71 16x16 fill=#ebedf5ff radius=8
+                    element group
+                      rect 0,69 36x20 fill=#ffffff29 border=1.5 border-color=#63697aff radius=10
+                      element group
+                        rect 2,71 16x16 fill=#ebedf5ff radius=8
+                      end
+                    end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,44,63
-                    text 0,8 66.34x16.8 "Only mine" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,44,63
+                          text 0,8 66.34x16.8 "Only mine" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
                   end
                 end
               end

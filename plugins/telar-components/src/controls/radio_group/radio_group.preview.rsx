@@ -65,8 +65,22 @@ field required description:"Applies to every selected frame" error:(if format.ge
 [play]
 let group = by_role(Role::RadioGroup).named("Format");
 canvas.expect_invalid(group.clone(), true)?;
-canvas.click(by_role(Role::Radio).named("SVG"))?;
-canvas.expect_invalid(group, false)?;
+canvas.expect_described(group, format!("Required. Applies to every selected frame {FORMAT_ERROR}").as_str())?;
+canvas.expect_toggled(by_role(Role::Radio).named("PNG"), false)?;
+
+[preview "With descriptions" matrix:themes]
+radio_group label:"Quality" value:(signal(Some("balanced"))) width:320
+    radio value:"draft" label:"Draft" description:"Quick to export, for a first look"
+    radio value:"balanced" label:"Balanced" description:"Sharp on screen, at a moderate file size"
+    radio value:"full" label:"Full detail" description:"Every pixel kept, for print and archiving: the largest files and the slowest export"
+
+[play]
+let full = by_role(Role::Radio).named("Full detail");
+canvas.expect_described(by_role(Role::Radio).named("Draft"), "Quick to export, for a first look")?;
+canvas.expect_toggled(by_role(Role::Radio).named("Balanced"), true)?;
+canvas.click(full.clone())?;
+canvas.expect_toggled(full.clone(), true)?;
+canvas.expect_described(full, "Every pixel kept, for print and archiving: the largest files and the slowest export")?;
 
 [preview "In cards" matrix:themes]
 radio_group label:"Format" value:(signal(Some("svg"))) orientation:horizontal width:560

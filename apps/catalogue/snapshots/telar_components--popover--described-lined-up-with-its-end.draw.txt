@@ -56,14 +56,22 @@ element group
               end
               element switch
                 element group
-                  rect 0,93 36x20 fill=#00000024 border=1.5 border-color=#7e8398ff radius=10
                   element group
-                    rect 2,95 16x16 fill=#171a2eff radius=8
+                    element group
+                      rect 0,93 36x20 fill=#00000024 border=1.5 border-color=#7e8398ff radius=10
+                      element group
+                        rect 2,95 16x16 fill=#171a2eff radius=8
+                      end
+                    end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,44,87
-                    text 0,8 141.03x16.8 "Include hidden layers" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,44,87
+                          text 0,8 141.03x16.8 "Include hidden layers" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                    end
                   end
                 end
               end

@@ -7,16 +7,24 @@ element group
         element group
           element checkbox
             element group
-              rect 338,280 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
               element group
-                matrix 1,0,0,1,342,284
-                  path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                element group
+                  rect 338,280 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                  element group
+                    matrix 1,0,0,1,342,284
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                    end
+                  end
                 end
               end
-            end
-            element group
-              matrix 1,0,0,1,362,272
-                text 0,8 79x16.8 "Show rulers" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,362,272
+                      text 0,8 79x16.8 "Show rulers" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
               end
             end
           end

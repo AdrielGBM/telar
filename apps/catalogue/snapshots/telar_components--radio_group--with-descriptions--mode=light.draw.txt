@@ -1,0 +1,107 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,240,216
+              text 0,2 320x14.28 "Quality" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+            end
+          end
+          element radiogroup
+            element radio
+              element group
+                element group
+                  element group
+                    rect 240,247 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=8
+                    element group
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,264,239
+                        text 0,8 33x16.8 "Draft" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,264,267
+                          text 0,0 171x14.28 "Quick to export, for a first look" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element radio
+              element group
+                element group
+                  element group
+                    rect 240,291 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=8
+                    element group
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,264,283
+                        text 0,8 61.28x16.8 "Balanced" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,264,311
+                          text 0,0 223.13x14.28 "Sharp on screen, at a moderate file size" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element radio
+              element group
+                element group
+                  element group
+                    rect 240,335 16x16 fill=#ffffffff border=1.5 border-color=#4261edff radius=8
+                    element group
+                      rect 244,339 8x8 fill=#4261edff radius=4
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,264,327
+                        text 0,8 63x16.8 "Full detail" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,264,355
+                          text 0,0 296x28.56 "Every pixel kept, for print and archiving: the largest files and the slowest export" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -383,3 +383,26 @@ fn a_switch_in_a_field_is_described_invalid_required_and_framed_in_danger() {
     });
     assert!(danger, "the off track is framed in the danger tone");
 }
+
+/// Inside a field, the switch's own description is drawn under its label and heard first, then the field's description.
+#[test]
+fn its_own_description_is_said_before_the_field_s() {
+    let props = crate::FieldProps::props()
+        .description("Sent every morning at nine")
+        .build();
+    let tree = in_field(
+        props,
+        SwitchProps::props()
+            .label("Daily digest")
+            .description("A summary of the day's comments")
+            .build(),
+    );
+    assert!(crate::test_support::find_text(
+        &tree.commands(),
+        "A summary of the day's comments"
+    ));
+    assert_eq!(
+        heard(&tree).description.as_deref(),
+        Some("A summary of the day's comments Sent every morning at nine")
+    );
+}

@@ -8,10 +8,14 @@ element group
           element group
             element checkbox
               element group
-                rect 348,238 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                 element group
-                  matrix 1,0,0,1,352,242
-                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                  element group
+                    rect 348,238 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                    element group
+                      matrix 1,0,0,1,352,242
+                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                      end
+                    end
                   end
                 end
               end
@@ -25,10 +29,14 @@ element group
           element group
             element checkbox
               element group
-                rect 348,274 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                 element group
-                  matrix 1,0,0,1,352,278
-                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                  element group
+                    rect 348,274 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                    element group
+                      matrix 1,0,0,1,352,278
+                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                      end
+                    end
                   end
                 end
               end
@@ -42,10 +50,14 @@ element group
           element group
             element checkbox
               element group
-                rect 348,310 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                 element group
-                  matrix 1,0,0,1,352,314
-                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                  element group
+                    rect 348,310 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                    element group
+                      matrix 1,0,0,1,352,314
+                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                      end
+                    end
                   end
                 end
               end
@@ -59,10 +71,14 @@ element group
           element group
             element checkbox
               element group
-                rect 348,346 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                 element group
-                  matrix 1,0,0,1,352,350
-                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                  element group
+                    rect 348,346 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                    element group
+                      matrix 1,0,0,1,352,350
+                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                      end
+                    end
                   end
                 end
               end
