@@ -26,7 +26,7 @@ impl ViewGen<'_> {
         result
     }
 
-    fn with_loop_bindings<R>(
+    pub(super) fn with_loop_bindings<R>(
         &mut self,
         names: Vec<String>,
         emit: impl FnOnce(&mut Self) -> R,

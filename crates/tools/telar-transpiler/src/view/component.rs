@@ -51,8 +51,17 @@ impl ViewGen<'_> {
         }
         let mut setters = String::new();
         for recipe in &routed.recipes {
+            let built = self.emit_recipe(&recipe.nodes, recipe.binding.as_ref());
+            // Handed in place rather than bound first, since the setter's `Fn(T)` bound is what types the closure's binding.
+            if recipe.binding.is_some() {
+                let _ = write!(
+                    setters,
+                    ".__template_{}(\n{built}\n{inner_pad})",
+                    recipe.prop
+                );
+                continue;
+            }
             let binding = format!("__recipe_{}", recipe.prop);
-            let built = self.emit_recipe(&recipe.nodes);
             let _ = writeln!(
                 code,
                 "{inner_pad}let {binding} = Children::new(\n{built}\n{inner_pad});"
@@ -90,7 +99,9 @@ impl ViewGen<'_> {
     }
 
     /// The closure is `Fn` rather than `FnOnce` — a dropdown remakes its rows on every open — so its body is a rebuilding region, which copies what it reads rather than moving it, exactly as a reactive `if`/`for` branch does.
-    fn emit_recipe(&mut self, nodes: &[ViewNode]) -> String {
+    ///
+    /// For a `Template` prop the closure takes the value the component builds the children from, bound by the pattern their `with:` names, which the markup reads as a loop's item is read, cloned into every closure that takes it.
+    fn emit_recipe(&mut self, nodes: &[ViewNode], binding: Option<&Binding>) -> String {
         let pad = self.indent_str();
         let mut body = String::new();
         self.indent += 2;
@@ -99,32 +110,47 @@ impl ViewGen<'_> {
             body,
             "{inner_pad}let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();"
         );
+        let bound = binding.map_or_else(Vec::new, |binding| {
+            super::signals::pattern_idents(&binding.pattern)
+        });
         // The callee decides where its children sit, so there is no container here to host a transparent fragment, and the caller's axis must not leak into them.
-        self.in_reactive(|g| {
-            g.within_host(super::style_helpers::HostAxis::Column, |g| {
-                g.with_child_sink(ChildMode::Vec, |g| {
-                    for node in nodes {
-                        match g.emit_node(node) {
-                            ChildEmit::Simple { name, code } => {
-                                let _ = writeln!(body, "{code}");
-                                let _ =
-                                    writeln!(body, "{inner_pad}__children.push(box_item({name}));");
-                            }
-                            ChildEmit::Dynamic { code } => {
-                                let _ = writeln!(body, "{code}");
-                            }
-                            ChildEmit::Fragment { .. } => {
-                                unreachable!("a recipe's children never enter a slot host")
+        self.with_loop_bindings(bound.clone(), |g| {
+            g.in_reactive(|g| {
+                g.within_host(super::style_helpers::HostAxis::Column, |g| {
+                    g.with_child_sink(ChildMode::Vec, |g| {
+                        for node in nodes {
+                            match g.emit_node(node) {
+                                ChildEmit::Simple { name, code } => {
+                                    let _ = writeln!(body, "{code}");
+                                    let _ = writeln!(
+                                        body,
+                                        "{inner_pad}__children.push(box_item({name}));"
+                                    );
+                                }
+                                ChildEmit::Dynamic { code } => {
+                                    let _ = writeln!(body, "{code}");
+                                }
+                                ChildEmit::Fragment { .. } => {
+                                    unreachable!("a recipe's children never enter a slot host")
+                                }
                             }
                         }
-                    }
+                    })
                 })
             })
         });
         self.indent -= 2;
 
-        let closure = format!("{pad}    move || {{\n{body}{inner_pad}Ok(__children)\n{pad}    }}");
-        let snippets = super::signals::scoped_snippets(nodes, &[]);
+        let parameter = binding.map_or_else(String::new, |binding| {
+            format!(
+                "{}{}",
+                expr_marker(binding.start, binding.pattern.len()),
+                binding.pattern
+            )
+        });
+        let closure =
+            format!("{pad}    move |{parameter}| {{\n{body}{inner_pad}Ok(__children)\n{pad}    }}");
+        let snippets = super::signals::scoped_snippets(nodes, &bound);
         self.owning_subtree(&snippets, closure, &format!("{pad}    "))
     }
 
@@ -296,7 +322,7 @@ impl ViewGen<'_> {
         Some(format!("std::rc::Rc::new({closure})"))
     }
 
-    /// Emits a `children` placeholder, `children props.header [in:ctx | member_of:group]`: builds the `Children` its expression names where it stands and splices them into the enclosing container's child accumulator, with `ctx` readable to them when `in:` provides one, or as members of `group` when `member_of:` names one. Dynamic, so the container builds a child vec (see `forces_child_vec`).
+    /// Emits a `children` placeholder, `children props.header [with:value] [in:ctx | member_of:group]`: builds the `Children` its expression names where it stands, or the `Template` from the value `with:` names, and splices them into the enclosing container's child accumulator, with `ctx` readable to them when `in:` provides one, or as members of `group` when `member_of:` names one. Dynamic, so the container builds a child vec (see `forces_child_vec`).
     ///
     /// Built here rather than once up front, so the children are made under the owner of the node they are placed in and see that node's `theme:` and every context provided around it, exactly as a child written inline there would. Each placement builds its own.
     pub(super) fn emit_children_placeholder(&mut self, el: &Element) -> ChildEmit {
@@ -310,6 +336,16 @@ impl ViewGen<'_> {
             }
         };
         let provided = |key: &str| el.attributes.iter().find(|a| a.key == key);
+        let value =
+            provided(crate::registry::WITH_ATTR).map(|value| self.placeholder_context_arg(value));
+        let arguments = |context: Option<&Attr>| {
+            value
+                .iter()
+                .cloned()
+                .chain(context.map(|context| self.placeholder_context_arg(context)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
         let built = match (provided("in"), provided("member_of")) {
             (Some(_), Some(_)) => {
                 return ChildEmit::Dynamic {
@@ -319,15 +355,16 @@ impl ViewGen<'_> {
                     ),
                 };
             }
-            (Some(context), None) => format!(
-                "{recipe}.build_with({})?",
-                self.placeholder_context_arg(context)
-            ),
-            (None, Some(group)) => format!(
-                "{recipe}.build_with_membership({})?",
-                self.placeholder_context_arg(group)
-            ),
-            (None, None) => format!("{recipe}.build()?"),
+            (Some(context), None) => {
+                format!("{recipe}.build_with({})?", arguments(Some(context)))
+            }
+            (None, Some(group)) => {
+                format!(
+                    "{recipe}.build_with_membership({})?",
+                    arguments(Some(group))
+                )
+            }
+            (None, None) => format!("{recipe}.build({})?", arguments(None)),
         };
         let placed = match self.child_sinks.last() {
             Some(sink) if sink.slots => format!(
@@ -530,16 +567,27 @@ pub(crate) fn props_type(tag: &str) -> String {
 
 struct Routed {
     recipes: Vec<Recipe>,
-    /// A child whose `slot:` names no field, and the line it sits on.
+    /// A child whose `slot:` names no field, or whose `with:` its prop's other children do not share, and the line it sits on.
     errors: Vec<(usize, String)>,
 }
 
 struct Recipe {
     prop: String,
     nodes: Vec<ViewNode>,
+    /// The pattern its children name the value they are built from with, `with:node`, for a prop that is a `Template`; `None` for one that is `Children`.
+    binding: Option<Binding>,
+}
+
+/// What a child handed through a `Template` prop names the value it is built from: the pattern, and where its text starts in the source.
+#[derive(Clone, PartialEq)]
+struct Binding {
+    pattern: String,
+    start: usize,
 }
 
 /// Bare children go to `children` and a child written with `slot:"header"` to `header`, its `slot:` consumed; the props come in the order they first appear. A view `let` goes into every recipe holding a child after it, since a later sibling in any of them may read it, and a comment into the recipe of the child it precedes.
+///
+/// A prop whose children write `with:` is a `Template` built from the value it names, its `with:` consumed too: every child handed through it names the same binding, since they are built in one closure taking one value.
 fn route_children(children: &[ViewNode]) -> Routed {
     let mut errors = Vec::new();
     let props: Vec<Option<String>> = children
@@ -578,7 +626,7 @@ fn route_children(children: &[ViewNode]) -> Routed {
     let recipes = order
         .into_iter()
         .map(|prop| {
-            let nodes = children
+            let nodes: Vec<ViewNode> = children
                 .iter()
                 .enumerate()
                 .filter_map(|(at, node)| match node {
@@ -587,23 +635,127 @@ fn route_children(children: &[ViewNode]) -> Routed {
                         .any(|later| later.as_ref() == Some(prop))
                         .then(|| node.clone()),
                     ViewNode::Comment(_) => (next_prop(at) == Some(prop)).then(|| node.clone()),
-                    ViewNode::Element(el) if props[at].as_ref() == Some(prop) => {
-                        let mut routed = el.clone();
-                        routed
-                            .attributes
-                            .retain(|a| a.key != crate::registry::SLOT_ATTR);
-                        Some(ViewNode::Element(routed))
-                    }
                     _ => (props[at].as_ref() == Some(prop)).then(|| node.clone()),
+                })
+                .collect();
+            let binding = recipe_binding(prop, &nodes).unwrap_or_else(|(line, message)| {
+                errors.push((line, message));
+                None
+            });
+            let nodes = nodes
+                .into_iter()
+                .map(|node| match node {
+                    ViewNode::Element(mut el) => {
+                        el.attributes.retain(|a| {
+                            a.key != crate::registry::SLOT_ATTR
+                                && a.key != crate::registry::WITH_ATTR
+                        });
+                        ViewNode::Element(el)
+                    }
+                    other => other,
                 })
                 .collect();
             Recipe {
                 prop: prop.clone(),
                 nodes,
+                binding,
             }
         })
         .collect();
     Routed { recipes, errors }
+}
+
+/// The binding the children handed through `prop` are built from, `None` when none of them names one, or why they disagree and the line of the first that does: one naming none, a block that cannot name one, or another binding.
+fn recipe_binding(prop: &str, nodes: &[ViewNode]) -> Result<Option<Binding>, (usize, String)> {
+    let built = nodes
+        .iter()
+        .filter(|node| !matches!(node, ViewNode::LetStmt(_) | ViewNode::Comment(_)));
+    let mut named: Option<Binding> = None;
+    let mut unnamed: Option<usize> = None;
+    for node in built {
+        let ViewNode::Element(el) = node else {
+            unnamed.get_or_insert(node_line(node));
+            continue;
+        };
+        let Some(attr) = el
+            .attributes
+            .iter()
+            .find(|a| a.key == crate::registry::WITH_ATTR)
+        else {
+            unnamed.get_or_insert(el.line);
+            continue;
+        };
+        let binding = binding_of(attr).map_err(|message| (el.line, message))?;
+        match &named {
+            Some(first) if first.pattern != binding.pattern => {
+                return Err((
+                    el.line,
+                    format!(
+                        "every child handed through `{prop}` is built from one value, so each names it alike: `with:{}`, where this one writes `with:{}`",
+                        first.pattern, binding.pattern
+                    ),
+                ));
+            }
+            Some(_) => {}
+            None => named = Some(binding),
+        }
+    }
+    match (named, unnamed) {
+        (Some(binding), Some(line)) => Err((
+            line,
+            format!(
+                "`{prop}` is built from a value its other children name with `with:{}`, so this child names it too: an `if`, `for` or `match` goes inside a child that does",
+                binding.pattern
+            ),
+        )),
+        (named, _) => Ok(named),
+    }
+}
+
+/// The pattern `with:` names, or why it names none: a binding is written bare, `with:node`, or as a pattern in parens.
+fn binding_of(attr: &Attr) -> Result<Binding, String> {
+    let Value::Expr(text) = &attr.value else {
+        return Err(
+            "`with:` names the value this child is built from as a binding, `with:node`, not as text or a flag"
+                .to_string(),
+        );
+    };
+    let lead = text.len() - text.trim_start().len();
+    let written = text.trim();
+    let (start, pattern) = match super::redundant_parens(written) {
+        Some(inner) => (attr.value_start + lead + 1, inner),
+        None => (attr.value_start + lead, written),
+    };
+    Ok(Binding {
+        pattern: pattern.to_string(),
+        start,
+    })
+}
+
+/// The pattern a child of a component call names the value it is built from with, `with:node`, while that child is still in the markup; `None` for every other element, a `children` placeholder's `with:` being the value it builds with.
+pub(super) fn template_binding(el: &Element) -> Option<&str> {
+    if el.tag == "children" {
+        return None;
+    }
+    let attr = el
+        .attributes
+        .iter()
+        .find(|a| a.key == crate::registry::WITH_ATTR)?;
+    let Value::Expr(text) = &attr.value else {
+        return None;
+    };
+    let written = text.trim();
+    Some(super::redundant_parens(written).unwrap_or(written))
+}
+
+fn node_line(node: &ViewNode) -> usize {
+    match node {
+        ViewNode::Element(el) => el.line,
+        ViewNode::IfBlock(block) => block.line,
+        ViewNode::ForBlock(block) => block.line,
+        ViewNode::MatchBlock(block) => block.line,
+        ViewNode::LetStmt(_) | ViewNode::Comment(_) => 0,
+    }
 }
 
 const CHILDREN_PROP: &str = "children";
@@ -735,6 +887,21 @@ pub(super) fn former_lang_key_error(el: &Element) -> Option<String> {
         .iter()
         .any(|attr| attr.key == crate::registry::FORMER_LANG_ATTR);
     (component && written).then(|| crate::registry::former_lang_error(&el.tag))
+}
+
+/// Why `with:` on `el` names nothing: it reaches an element only where no component call routed the element and consumed it, so the element is no child handed through a prop. A `children` placeholder's `with:` is the value it builds with, its own.
+pub(super) fn stray_binding_error(el: &Element) -> Option<String> {
+    let stray = el.tag != "children"
+        && el
+            .attributes
+            .iter()
+            .any(|attr| attr.key == crate::registry::WITH_ATTR);
+    stray.then(|| {
+        format!(
+            "`with:` names the value a child handed through a component's `Template` prop is built from, and this `{}` is no child of a component call: write it on a child nested under the call, beside its `slot:`",
+            el.tag
+        )
+    })
 }
 
 /// Why a state key on a component call names nothing: a component's states are its own, and a class reaches them through the surface it amends.

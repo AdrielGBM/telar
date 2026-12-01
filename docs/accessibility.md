@@ -57,7 +57,7 @@ keyboard reaches keeps it too, so `role:navigation` on a `button` call cannot an
 Enter. The build cannot see which root a component returns, so this is the runtime's answer rather than an error:
 the same rule in the document's element, the snapshot, AccessKit and the terminal's reading.
 
-A call keeps these keys for itself — `a11y_label`, `lang`, `a11y`, `role`, `slot`, and the state keys
+A call keeps these keys for itself — `a11y_label`, `lang`, `a11y`, `role`, `slot`, `with`, and the state keys
 `hover_style`, `active_style`, `disabled_style` and `focus_style` — so none of them ever reaches a prop, and
 `#[derive(Props)]` refuses a field named after one, saying what the key does on a call.
 

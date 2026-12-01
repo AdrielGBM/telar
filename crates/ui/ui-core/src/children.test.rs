@@ -253,3 +253,37 @@ fn a_membership_reaches_what_its_group_builds_and_a_nested_group_shadows_only_it
         "and closes with the build"
     );
 }
+
+/// A template is built once for each value it is handed, each build seeing its own value and the context in force where it runs.
+#[test]
+fn a_template_builds_what_it_makes_of_each_value_it_is_handed() {
+    reset_layout_runtime();
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let template = {
+        let seen = seen.clone();
+        Template::one(move |title: &'static str| {
+            seen.borrow_mut()
+                .push((title, use_context::<Menu>().map(|m| m.0)));
+            Ok(box_item(Container::new(LayoutStyle::new(), vec![])?))
+        })
+    };
+    assert!(template.is_handed());
+    assert_eq!(template.build("Logo").unwrap().len(), 1);
+    assert_eq!(
+        template.build_with("Header", Menu("layers")).unwrap().len(),
+        1
+    );
+    assert_eq!(
+        *seen.borrow(),
+        vec![("Logo", None), ("Header", Some("layers"))]
+    );
+}
+
+/// A template the call never handed builds nothing, and says so before it is asked to.
+#[test]
+fn a_template_not_handed_builds_nothing() {
+    reset_layout_runtime();
+    let template = Template::<&'static str>::default();
+    assert!(!template.is_handed());
+    assert!(template.build("Logo").unwrap().is_empty());
+}

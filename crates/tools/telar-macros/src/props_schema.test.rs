@@ -383,3 +383,26 @@ fn slider_asks_for_a_ranged_number_to_be_drawn_as_a_slider() {
         "{schema}"
     );
 }
+
+#[test]
+fn a_template_is_held_as_itself() {
+    for (source, says) in [
+        (
+            "struct P { #[props(some, default)] row: Option<Template<u8>> }",
+            "`row` holds an optional template",
+        ),
+        (
+            "struct P { #[props(some, default)] row: Option<telar::Template<u8>> }",
+            "`row` holds an optional template",
+        ),
+        (
+            "struct P { #[props(into, default)] row: Template<u8> }",
+            "`row` is a template",
+        ),
+    ] {
+        let error = expand_str(source).expect_err("refused").to_string();
+        assert!(error.starts_with(says), "{source}: {error}");
+    }
+    let out = expand_str("struct P { #[props(default)] row: Template<u8> }").expect("a template");
+    assert!(out.contains("fn __template_row"), "{out}");
+}

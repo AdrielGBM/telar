@@ -43,7 +43,7 @@ pub fn builtin_tag_doc(tag: &str) -> Option<&'static str> {
             "A layer fixed to the surface over the page, out of its flow and its scroll: a bar that stays at the top while the page scrolls under it. Laid out against the whole surface like an `overlay`, so `align`/`justify`/`pad` and its children's sizes place its boxes. Not modal: it takes the pointer only over its own boxes, and its focusables keep their place in the Tab order. Drawn over every box of the page, sticky ones included, and under every overlay."
         }
         "children" => {
-            "Places a `Children` prop where it stands: `children props.children` the call site's bare children, `children props.header` the ones it wrote with `slot:\"header\"`, each declared in `Props` as `#[props(default)] pub header: Children`. Each placement builds them there, so they see the `theme:` and contexts in force around it, and `in:ctx` provides one more. An indented body under it is placed instead where the call handed nothing for that prop."
+            "Places a `Children` prop where it stands: `children props.children` the call site's bare children, `children props.header` the ones it wrote with `slot:\"header\"`, each declared in `Props` as `#[props(default)] pub header: Children`. A `Template` prop is placed with the value it is built from, `children props.row with:node`. Each placement builds them there, so they see the `theme:` and contexts in force around it, and `in:ctx` provides one more. An indented body under it is placed instead where the call handed nothing for that prop."
         }
         _ => return None,
     })
@@ -191,8 +191,11 @@ pub(crate) fn former_lang_error(tag: &str) -> String {
     )
 }
 
-/// The key a child of a component call names the `Children` prop it is handed through with.
+/// The key a child of a component call names the `Children` or `Template` prop it is handed through with.
 pub const SLOT_ATTR: &str = telar_project::call_keys::SLOT;
+
+/// The key a child of a component call names the value it is built from with, where the prop it is handed through is a `Template`; on a `children` placeholder, the value the template it places is built with.
+pub const WITH_ATTR: &str = telar_project::call_keys::WITH;
 
 /// The keys a `box`, `row`, `col` or `grid` paints a state of its own with. On a component call they name nothing: a component's states are its own.
 pub const STATE_STYLE_KEYS: &[&str] = telar_project::call_keys::STATE_STYLE_KEYS;
@@ -212,7 +215,12 @@ pub(crate) fn is_part_style_key(key: &str) -> bool {
 
 /// `slot:` on any child of a component call, whatever its own tag: the call routes it, so neither the child nor the callee lists it.
 const SLOT: AttrSpec = AttrSpec::free(SLOT_ATTR).doc(
-    "Hands this child to the component through the `Children` prop it names, `slot:\"header\"` through `header`, where a child without one goes through `children`. The callee places it with `children props.header`.",
+    "Hands this child to the component through the `Children` or `Template` prop it names, `slot:\"header\"` through `header`, where a child without one goes through `children`. The callee places it with `children props.header`.",
+);
+
+/// `with:` on any child of a component call, whatever its own tag: the call builds the child from the value it names, so neither the child nor the callee lists it.
+const WITH: AttrSpec = AttrSpec::free(WITH_ATTR).doc(
+    "Names the value this child is built from, where the prop it is handed through is a `Template`: the component builds the child once for each value it hands the template, `row slot:\"row\" with:node` building each row from its `node`, which the child and everything in it read by that name. A pattern binds its parts, `with:(Shelf { title, .. })`. Every child handed through the same prop names the same binding.",
 );
 
 /// What a component call may say about the item the component returns, beside its props, spelled as on a built-in tag.
@@ -830,6 +838,9 @@ impl AttrSpec {
 ///
 /// A component tag has no table of its own — its keys are `Props` fields, which rustc checks — but the layout and paint attributes written on one still mean what they mean on a container, so it is read against `box`.
 pub fn attr_spec(tag: &str, key: &str) -> Option<AttrSpec> {
+    if key == WITH_ATTR && tag != "children" {
+        return Some(WITH);
+    }
     if key == SLOT_ATTR {
         return Some(SLOT);
     }
@@ -978,6 +989,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         }
         // Spliced children own their own style, so the placeholder takes no layout or paint keys.
         "children" => vec![
+            AttrSpec::free("with").doc(
+                "The value a `Template` prop is built with where it is placed, `children props.row with:node`, as the call that handed it names it in `with:`. A `Children` prop takes none.",
+            ),
             AttrSpec::free("in").doc(
                 "A value the placed children read with `use_context`, while they are built and whenever they draw or handle an event later.",
             ),

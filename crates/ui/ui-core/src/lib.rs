@@ -117,7 +117,7 @@ pub use canvas::Canvas;
 pub use child_host::{
     ChildSlot, branch_cell, fragment, fragment_branches, fragment_keyed, fragment_positional,
 };
-pub use children::{Children, Membership, use_context, use_membership};
+pub use children::{Children, Membership, Template, use_context, use_membership};
 pub use container::Container;
 pub use context::{
     NodeId, RelayoutHook, absolute_rect, compute_layout, current_direction, layout_grid,

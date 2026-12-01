@@ -178,7 +178,7 @@ The type of an arg decides its control, and the prop of the same name refines it
 | `Option<T>` | `T`'s control, with a way to leave it unset |
 | `RwSignal<T>` | `T`'s control, two-way |
 | Callbacks | Not a control: each call is logged in the Actions panel |
-| `Children`, slots, `t"…"` | Not a control |
+| `Children`, `Template<T>`, slots, `t"…"` | Not a control |
 
 A type without `PreviewArg` is shown read-only. A prop whose type is a parameter of its props struct, as a slider's `value` is, names no control, since one schema serves every instance: the arg feeding it takes the control its value has. `#[props(control = …)]` on a prop takes `range(min, max)`,
 `step(n)`, `slider`, `multiline`, chained as in `range(0, 1).step(0.01).slider`, or `read_only`. A control that does not fit its prop's

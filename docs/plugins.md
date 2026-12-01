@@ -220,6 +220,29 @@ Named content is a prop of type `Children` as well, `pub header: Children`; a ca
 call handed nothing for that prop: `children props.children` over `glyph shape:Mark::Arc` is a spinner's arc unless its
 call nests something to turn.
 
+Content built from a value is a prop of type `Template<T>`, `pub row: Template<TreeNode<K>>`, declared with
+`#[props(default)]` like `Children`: the row a list or a tree draws, written once and built for each row it shows, with
+that row's value. A call site fills it with children that name the value with `with:`, and they read it, and every
+closure inside them takes a copy of it, as a loop's body reads its item:
+
+```rsx
+tree_view items:layers
+    row slot:"row" with:node gap:6
+        picture icon:(icon_of(&node))
+        text "{node.label}"
+```
+
+The binding is typed by the prop, so the markup never names `T`: the call hands the closure to the setter the `Props`
+derive makes for the prop, whose `Fn(T)` bound is what rustc reads the binding's type from. `with:` takes a pattern too,
+`with:(Layer { label, .. })`. Every child handed through one prop names the same binding, since they are built in one
+closure taking one value; an `if`, `for` or `match` among them goes inside a child that names it. A child naming none
+fills a `Children` prop as before, and `with:` on an element no call routes is an error on its line.
+
+The component builds it with the value, `children props.row with:node` in `.rsx`, where `in:` and `member_of:` still
+apply, or `props.row.build(node)?` in Rust; `is_handed` tells a template the call handed from none, as it does for
+`Children`, and a placeholder's indented body stands in for one not handed. A Rust caller makes one from a closure,
+`Template::new(|node: TreeNode<K>| …)`, or `Template::one` for a closure building one item.
+
 ### Painting a box from a look
 
 A component whose colors are worked out from one value, a tone in a variant, a toggle's state, says how in one type

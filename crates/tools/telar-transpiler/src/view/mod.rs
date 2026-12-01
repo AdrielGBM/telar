@@ -669,6 +669,7 @@ impl<'a> ViewGen<'a> {
             .iter()
             .filter(|attr| !allowed.contains(&attr.key.as_str()))
             .filter(|attr| !(el.tag == "children" && component::is_placeholder_operand(attr)))
+            .filter(|attr| attr.key != crate::registry::WITH_ATTR)
             .map(|attr| {
                 let message = match attr.key.as_str() {
                     "surface" => format!(
@@ -832,6 +833,7 @@ impl ViewGen<'_> {
             .into_iter()
             .chain(component::state_key_errors(el))
             .chain(component::former_lang_key_error(el))
+            .chain(component::stray_binding_error(el))
             .chain(self.paintless_part_errors(el))
             .map(|message| format!("{pad}compile_error!({message:?});\n"))
             .collect()

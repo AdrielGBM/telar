@@ -333,3 +333,70 @@ fn every_setter_of_an_excluding_prop_takes_its_place() {
         .build();
     assert_eq!(props.to.as_deref(), Some("/x"));
 }
+
+/// Stands in for the runtime's: what a component builds.
+pub trait LayoutItem {}
+
+/// Stands in for the runtime's.
+#[derive(Debug)]
+pub struct LayoutError;
+
+type Built = Result<Vec<Box<dyn LayoutItem>>, LayoutError>;
+
+/// Stands in for the runtime's: a recipe of one value, kept to be run.
+pub struct Template<T>(Option<std::rc::Rc<dyn Fn(T) -> Built>>);
+
+impl<T> Template<T> {
+    pub fn new(build: impl Fn(T) -> Built + 'static) -> Self {
+        Self(Some(std::rc::Rc::new(build)))
+    }
+}
+
+impl<T> Clone for Template<T> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<T> Default for Template<T> {
+    fn default() -> Self {
+        Self(None)
+    }
+}
+
+pub struct Shelf<K> {
+    pub key: K,
+    pub title: String,
+}
+
+#[derive(Props)]
+pub struct ShelvesProps<K: Clone + 'static> {
+    #[props(default)]
+    pub shelves: Vec<K>,
+    #[props(default)]
+    pub row: Template<Shelf<K>>,
+}
+
+/// What a `.rsx` call hands a template is the closure building its markup, whose binding reads as the value the template takes, a field of it included, before anything else in the call says what the props' parameter is.
+#[test]
+fn a_template_setter_types_the_binding_of_the_closure_it_is_handed() {
+    let titles = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let seen = titles.clone();
+    let props = ShelvesProps::props()
+        .__template_row(move |shelf| {
+            seen.borrow_mut().push(shelf.title.clone());
+            Ok(Vec::new())
+        })
+        .shelves(vec![7u8])
+        .build();
+    let row = props.row.0.expect("the call handed a template");
+    assert!(
+        row(Shelf {
+            key: 7,
+            title: "Poems".to_string(),
+        })
+        .is_ok()
+    );
+    assert_eq!(*titles.borrow(), ["Poems"]);
+    assert!(ShelvesProps::<u8>::props().build().row.0.is_none());
+}

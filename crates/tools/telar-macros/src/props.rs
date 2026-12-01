@@ -27,6 +27,8 @@ pub struct Prop {
     pub callback: Option<Callback>,
     /// `#[props(excludes(a, b))]`: props that cannot be set together with this one. Checked by the builder's types, and symmetric: after `a`, this one cannot be set either.
     pub excludes: Vec<Ident>,
+    /// The `T` of a field holding a `Template<T>`: what its markup is built from, which its `__template_<name>` setter hands the closure.
+    pub template: Option<Type>,
 }
 
 /// One `excludes` declaration: the prop that states it, the props it cannot be set with, and the types that carry the conflict through the builder.
@@ -305,6 +307,27 @@ impl Prop {
         }
     }
 
+    /// `__template_<name>`, on a prop holding a `Template<T>`: what a `.rsx` call hands the children it built from a value, as the closure building them. Bounded by `Fn(T)` itself, since that bound is the only one rustc reads a closure's argument type from, so the markup's binding is a `T` without the markup naming it. `returns` is what the prop's own setter returns.
+    fn template_setter(&self, returns: &TokenStream2) -> TokenStream2 {
+        let Some(value) = &self.template else {
+            return quote! {};
+        };
+        let name = &self.name;
+        let setter = format_ident!("__template_{}", name.unraw());
+        quote! {
+            #[doc(hidden)]
+            pub fn #setter(
+                self,
+                build: impl ::core::ops::Fn(#value) -> ::core::result::Result<
+                    ::std::vec::Vec<::std::boxed::Box<dyn ::telar::LayoutItem>>,
+                    ::telar::LayoutError,
+                > + 'static,
+            ) -> #returns {
+                self.#name(::telar::Template::new(build))
+            }
+        }
+    }
+
     /// `__follow_<name>`: what a `.rsx` call hands a worked-out value to, as a closure, so the prop's type decides what becomes of it. A `Reactive<T>` prop follows what the value read ([`Reactive::follow`](telar::Reactive::follow)), the value being anything that reads as a `T` ([`IntoReading`](telar::IntoReading)), as a color does as a `Tone`; any other takes the value worked out once, a `some` or callback prop anything `__forward_<name>` takes, and panics if working it out read state, since it would never hear that state change: the one case only the run can see. `returns` is what the prop's own setter returns.
     fn follow_setter(&self, props: &Ident, returns: &TokenStream2) -> TokenStream2 {
         let name = &self.name;
@@ -454,6 +477,52 @@ fn callback_of(
         arguments,
         optional,
     }))
+}
+
+/// The `T` of a field holding a `Template<T>`, or `None` for any other type. Refuses the declarations its setter cannot serve: an `Option` of one, since a template the call does not hand is the default already and builds nothing, and `some` or `into`, which leave nothing to wrap or convert.
+fn template_of(
+    name: &Ident,
+    ty: &Type,
+    some: bool,
+    into: bool,
+) -> Result<Option<Type>, syn::Error> {
+    let key = name.unraw();
+    if option_inner(ty).as_ref().and_then(template_value).is_some() {
+        return Err(syn::Error::new(
+            ty.span(),
+            format!(
+                "`{key}` holds an optional template, which is `#[props(default)] pub {key}: Template<…>`: a template the call does not hand builds nothing, and `is_handed` tells it apart"
+            ),
+        ));
+    }
+    let Some(value) = template_value(ty) else {
+        return Ok(None);
+    };
+    if some || into {
+        return Err(syn::Error::new(
+            name.span(),
+            format!(
+                "`{key}` is a template, whose setter takes the `Template` itself and whose markup hands it the closure building it: drop `some` and `into`"
+            ),
+        ));
+    }
+    Ok(Some(value))
+}
+
+/// `T` when `ty` is a `Template<T>`, written by any path that ends in it.
+fn template_value(ty: &Type) -> Option<Type> {
+    let Type::Path(path) = ty else { return None };
+    let last = path.path.segments.last()?;
+    if last.ident != "Template" {
+        return None;
+    }
+    let syn::PathArguments::AngleBracketed(args) = &last.arguments else {
+        return None;
+    };
+    args.args.iter().find_map(|arg| match arg {
+        syn::GenericArgument::Type(inner) => Some(inner.clone()),
+        _ => None,
+    })
 }
 
 /// `T` when `ty` is a `Reactive<T>`, written by any path that ends in it.
@@ -679,6 +748,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         let maybe = p.maybe_setter(&returns, &rebuild);
         let forward = p.forward_setter(&returns, None);
         let follow = p.follow_setter(&input.ident, &returns);
+        let template = p.template_setter(&returns);
         let body = rebuilt(name, &stored);
         quote! {
             impl #declared #builder #before #where_clause {
@@ -688,6 +758,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
                 #maybe
                 #forward
                 #follow
+                #template
             }
         }
     });
@@ -726,6 +797,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         let given = rebuilt(name, &quote! { value });
         let forward = target.forward_setter(&quote! { #builder #after }, Some(given));
         let follow = target.follow_setter(&input.ident, &quote! { #builder #after });
+        let template = target.template_setter(&quote! { #builder #after });
         let others = with_own(true, others);
         quote! {
             impl #others #builder #before #where_clause {
@@ -734,6 +806,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
                 }
                 #forward
                 #follow
+                #template
             }
         }
     });
@@ -1042,6 +1115,7 @@ fn read_prop(field: &syn::Field) -> Result<Prop, syn::Error> {
         })?;
     }
     let callback = callback_of(&name, &field.ty, some, into, default.is_some())?;
+    let template = template_of(&name, &field.ty, some, into)?;
     Ok(Prop {
         name,
         ty: field.ty.clone(),
@@ -1052,6 +1126,7 @@ fn read_prop(field: &syn::Field) -> Result<Prop, syn::Error> {
         control,
         callback,
         excludes,
+        template,
     })
 }
 

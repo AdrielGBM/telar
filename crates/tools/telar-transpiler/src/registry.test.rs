@@ -117,7 +117,7 @@ fn every_key_a_component_call_takes_is_one_no_prop_may_have() {
     let keys = COMPONENT_INSTANCE_ATTRS
         .iter()
         .map(|spec| spec.key)
-        .chain([SLOT_ATTR, FORMER_LANG_ATTR])
+        .chain([SLOT_ATTR, WITH_ATTR, FORMER_LANG_ATTR])
         .chain(STATE_STYLE_KEYS.iter().copied());
     for key in keys {
         assert!(

@@ -604,7 +604,14 @@ fn collect_snippets(nodes: &[ViewNode], scope: &mut Vec<String>, out: &mut Vec<S
                         }
                     }
                 }
+                let binding = super::component::template_binding(el);
+                if let Some(pattern) = binding {
+                    scope.extend(pattern_idents(pattern));
+                }
                 for attr in &el.attributes {
+                    if binding.is_some() && attr.key == crate::registry::WITH_ATTR {
+                        continue;
+                    }
                     // A quoted value is data, handed through as a string literal with no `$` substitution. Scanning it made a doc string mentioning `$x` clone a binding called `x` that the file never had.
                     if !attr.value.is_quoted() {
                         out.push(ScopedSnippet::new(attr.value.text().to_string(), scope));

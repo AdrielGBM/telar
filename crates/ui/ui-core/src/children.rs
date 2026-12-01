@@ -1,4 +1,4 @@
-//! [`Children`], [`use_context`] and [`use_membership`]: the content a caller hands a component as a recipe it builds where it places it, and the contexts a parent provides to what it builds.
+//! [`Children`], [`Template`], [`use_context`] and [`use_membership`]: the content a caller hands a component as a recipe it builds where it places it, with a value of its own for a template, and the contexts a parent provides to what it builds.
 
 use std::any::{Any, TypeId};
 use std::rc::Rc;
@@ -72,6 +72,74 @@ impl Children {
         membership: T,
     ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
         within(Memberships::current().with(membership), || self.build())
+    }
+}
+
+/// Content a caller hands a component as a recipe of one value, **not yet built**: what a row of a list or a tree draws, written once and built for each row the component shows, with that row's value.
+///
+/// [`Children`] with an argument: the component decides when to build it, how many times and with which value, and builds it where it places it, so what it builds sees the theme and contexts in force there. In `.rsx` a call fills a prop of this type with children that name the value they are built from with `with:`, `row slot:"row" with:node`, and the component places it with `children props.row with:value`.
+///
+/// The default is no recipe at all, which a component tells apart with [`is_handed`](Self::is_handed) to draw something of its own in its place.
+pub struct Template<T>(Option<Rc<TemplateRecipe<T>>>);
+
+type TemplateRecipe<T> = dyn Fn(T) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>;
+
+impl<T> Clone for Template<T> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<T> Default for Template<T> {
+    fn default() -> Self {
+        Self(None)
+    }
+}
+
+impl<T: 'static> Template<T> {
+    /// A recipe building what `build` makes of each value it is handed.
+    pub fn new(
+        build: impl Fn(T) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> + 'static,
+    ) -> Self {
+        Self(Some(Rc::new(build)))
+    }
+
+    /// A recipe that builds one item, the same as [`Template::new`] over `Ok(vec![build(value)?])`.
+    pub fn one(build: impl Fn(T) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static) -> Self {
+        Self::new(move |value| Ok(vec![build(value)?]))
+    }
+
+    /// Builds what the recipe makes of `value` under the current owner, so it sees the theme and contexts in force where this is called. Nothing when the call handed no recipe.
+    pub fn build(&self, value: T) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+        match &self.0 {
+            Some(recipe) => recipe(value),
+            None => Ok(Vec::new()),
+        }
+    }
+
+    /// Whether the call handed a recipe, which a component draws in place of what it would draw itself.
+    pub fn is_handed(&self) -> bool {
+        self.0.is_some()
+    }
+
+    /// [`build`](Self::build) with `context` visible to what it builds, as [`Children::build_with`].
+    pub fn build_with<C: Any + 'static>(
+        &self,
+        value: T,
+        context: C,
+    ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+        within(context, || self.build(value))
+    }
+
+    /// [`build`](Self::build) with what it builds made members of a group, as [`Children::build_with_membership`].
+    pub fn build_with_membership<M: Membership>(
+        &self,
+        value: T,
+        membership: M,
+    ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+        within(Memberships::current().with(membership), || {
+            self.build(value)
+        })
     }
 }
 

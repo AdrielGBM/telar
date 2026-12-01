@@ -2856,3 +2856,109 @@ fn a_note_between_match_arms_builds_nothing() {
         "the note builds nothing:\n{noted}"
     );
 }
+
+/// A child naming the value it is built from with `with:` makes its prop a template: the call hands the closure building it in place, to the setter that types its binding, and the binding reads in the child and in every closure inside it, each taking its own copy.
+#[test]
+fn a_child_that_names_its_value_is_built_by_a_template() {
+    let code = transpile_view(
+        "[logic]\nlet accent = signal(1);\n[view]\nshelf items:books\n    row slot:\"row\" with:book on_press:(move || open(book.id))\n        text \"{book.title}\"\n        text \"{$accent}\"\n    text \"Footer\" slot:\"footer\"\n",
+    );
+    assert!(code.contains(".__template_row("), "{code}");
+    assert!(code.contains("move |book| {"), "{code}");
+    assert!(!code.contains("__recipe_row"), "handed in place:\n{code}");
+    assert!(
+        code.contains("{ let book = book.clone(); move || format!(\"{}\", book.title) }"),
+        "{code}"
+    );
+    assert!(
+        code.contains("{ let book = book.clone(); move || open(book.id) }"),
+        "{code}"
+    );
+    assert!(
+        code.contains("let __recipe_footer = Children::new("),
+        "a sibling slot naming no value stays children:\n{code}"
+    );
+    assert!(
+        !code.contains("slot") && !code.contains("with"),
+        "`slot:` and `with:` are consumed:\n{code}"
+    );
+}
+
+/// A pattern binds its parts, which the children read as names of their own rather than as bindings of the view around the call.
+#[test]
+fn a_template_binding_may_be_a_pattern() {
+    let code = transpile_view(
+        "[logic]\nlet title = \"outer\";\n[view]\nshelf\n    text \"{title}\" with:(Shelf { title, .. })\n",
+    );
+    assert!(
+        code.contains(".__template_children(\n            move |Shelf { title, .. }| {"),
+        "the pattern's `title` is not the logic binding:\n{code}"
+    );
+}
+
+/// The children of one prop are built in one closure taking one value, so they name it alike, and a block among them cannot name it at all.
+#[test]
+fn the_children_of_a_template_name_one_binding() {
+    let differing = transpile_view(
+        "[view]\nshelf\n    text \"a\" slot:\"row\" with:book\n    text \"b\" slot:\"row\" with:volume\n",
+    );
+    assert!(
+        differing.contains("every child handed through `row` is built from one value, so each names it alike: `with:book`, where this one writes `with:volume`"),
+        "{differing}"
+    );
+    let unnamed = transpile_view(
+        "[view]\nshelf\n    text \"a\" slot:\"row\" with:book\n    text \"b\" slot:\"row\"\n",
+    );
+    assert!(
+        unnamed.contains("`row` is built from a value its other children name with `with:book`, so this child names it too"),
+        "{unnamed}"
+    );
+    let block = transpile_view(
+        "[view]\nshelf\n    text \"a\" with:book\n    if ready\n        text \"b\"\n",
+    );
+    assert!(
+        block.contains("`children` is built from a value its other children name with `with:book`"),
+        "{block}"
+    );
+    let flag = transpile_view("[view]\nshelf\n    text \"a\" with\n");
+    assert!(
+        flag.contains("`with:` names the value this child is built from as a binding"),
+        "{flag}"
+    );
+}
+
+/// `with:` reaches an element only where no call routed it, so on anything else it is an error on its line rather than a key quietly dropped.
+#[test]
+fn a_binding_outside_a_call_is_an_error() {
+    for source in [
+        "[view]\ncol\n    row with:book\n        text \"a\"\n",
+        "[view]\nshelf with:book\n",
+    ] {
+        let code = transpile_view(source);
+        assert!(
+            code.contains("compile_error!(\"`with:` names the value a child handed through a component's `Template` prop is built from"),
+            "{source}:\n{code}"
+        );
+        assert!(
+            !code.contains("is not an attribute of"),
+            "one error, not two:\n{code}"
+        );
+    }
+}
+
+/// A placeholder builds a template with the value `with:` names, before the context `in:` or the group `member_of:` provides.
+#[test]
+fn a_placeholder_builds_a_template_with_its_value() {
+    let code = transpile_view("[view]\ncol\n    children props.row with:(props.first.clone())\n");
+    assert!(
+        code.contains("props.row.build(props.first.clone())?"),
+        "{code}"
+    );
+    let code = transpile_view("[view]\ncol\n    children props.row with:node in:ctx\n");
+    assert!(code.contains("props.row.build_with(node, ctx)?"), "{code}");
+    let code = transpile_view("[view]\ncol\n    children props.row with:node member_of:group\n");
+    assert!(
+        code.contains("props.row.build_with_membership(node, group)?"),
+        "{code}"
+    );
+}
