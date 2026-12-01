@@ -45,12 +45,17 @@ impl Page {
         reset_layout_runtime();
         clear();
         let group = RovingGroup::new(axis, move || chosen.get(), move |at| chosen.set(Some(at)));
+        Self::of(&group, disabled)
+    }
+
+    /// The page, its row of three items joining `group`, the one at `disabled` unavailable.
+    fn of(group: &RovingGroup, disabled: Option<usize>) -> Self {
         let items: Vec<StyledContainer> = (0..3)
             .map(|at| {
                 control()
                     .control(Role::Radio)
                     .disabled(move || disabled == Some(at))
-                    .roving(&group, at)
+                    .roving(group, at)
             })
             .collect();
         let ids = items.iter().filter_map(StyledContainer::focus_id).collect();
@@ -255,5 +260,32 @@ fn a_disabled_item_is_passed_over_by_the_arrows_and_by_tab() {
     assert_eq!((current(), chosen.get()), (Some(page.items[2]), Some(2)));
     page.key(NamedKey::ArrowLeft);
     assert_eq!((current(), chosen.get()), (Some(page.items[0]), Some(0)));
+    clear();
+}
+
+#[test]
+fn items_that_each_stay_a_stop_are_walked_by_tab_and_by_the_arrows_alike() {
+    reset_layout_runtime();
+    clear();
+    let mut page = Page::of(&RovingGroup::each_a_stop(RovingAxis::Horizontal), Some(1));
+    focus_next();
+    focus_next();
+    assert_eq!(current(), Some(page.items[0]));
+    focus_next();
+    assert_eq!(
+        current(),
+        Some(page.items[2]),
+        "Tab goes on to the next item in reach"
+    );
+    page.key(NamedKey::ArrowRight);
+    assert_eq!(
+        current(),
+        Some(page.items[0]),
+        "past the last item comes the first"
+    );
+    page.key(NamedKey::End);
+    assert_eq!(current(), Some(page.items[2]));
+    focus_next();
+    assert_eq!(current(), Some(page.after));
     clear();
 }
