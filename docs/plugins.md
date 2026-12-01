@@ -173,7 +173,7 @@ body reads as `$item`. Either way the items must be `Clone`: the list keeps what
 from a clone of its item, so the source runs again only when what it reads changes, not on every scroll; a type that
 is not is refused with a message naming `Clone`. `overscan:<px>` is how far beyond each edge to build (two estimated
 rows by default), and `rows:handle` stores the handle in a `signal(None::<VirtualRows>)` so the view can call
-`rows.reveal(index, margin)`, the way `view_progress:p` writes into a signal. Unbuilt rows stand at the estimate
+`rows.reveal(index, margin)`, the way `view_progress:p` writes into a signal. A list made in code keeps rows built wherever the view is with `.keep_built(|| indexes)`, as a list walked by a cursor keeps the cursor's row for a reader to be pointed at; a loop has no clause for it. Unbuilt rows stand at the estimate
 until some are measured and at the mean of those from then on (to the pixel), built ones are measured after layout, and
 the first row on screen holds still while estimates are corrected. A loop may sit below anything else in its scroll, a title or a form: the rows on screen are found from the list's own top in the content, and `rows.offset_of(index)` answers in the content's coordinates. When the source changes by a few inserted, removed
 or moved rows, only those rows are looked up and the height index is spliced; a change to most rows rebuilds it. Give the

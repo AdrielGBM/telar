@@ -736,6 +736,76 @@ fn secondary(pressed: bool, x: f64, y: f64) -> Event {
     }
 }
 
+impl Mounted {
+    /// Turns the wheel over the tree by `y` px, up for a positive `y`, leaving the cursor where it is.
+    fn wheel(&mut self, y: f32) {
+        let tree = telar::inspect::snapshot(&self.tree.commands())
+            .into_iter()
+            .find(|node| node.role == Role::Tree)
+            .expect("a tree");
+        let (x, at) = telar::testing::center(tree.rect);
+        self.send(Event::Scrolled {
+            delta: telar::ScrollDelta::Pixels { x: 0.0, y },
+            x,
+            y: at,
+        });
+        telar::testing::settle_motion();
+        for _ in 0..8 {
+            relayout_if_dirty();
+            let _ = self.tree.commands();
+        }
+    }
+}
+
+/// The cursor sent to the last of ten thousand rows open, then the wheel turned back to the top without moving it: the row it rests on stays built, alone so far from the view and saying its own level and place, so a reader is still pointed at it, in a tree of fixed rows and in one whose rows are measured.
+#[test]
+fn a_reader_still_hears_the_cursor_s_row_once_the_view_scrolls_far_from_it() {
+    for wrap in [false, true] {
+        let mut tree = Mounted::shaped(forest(100, 100), row_height() * 10.0, |props| {
+            props.wrap(wrap)
+        });
+        tree.expanded
+            .set((0..100).map(|g| Arc::from(format!("group {g}"))).collect());
+        relayout_if_dirty();
+        focus_newest_tree();
+        tree.key(NamedKey::End);
+        assert_eq!(pointed(&tree).as_deref(), Some("Node 99/99"), "wrap {wrap}");
+
+        tree.wheel(10_000_000.0);
+        let names = tree.names();
+        assert_eq!(
+            names.first().map(String::as_str),
+            Some("Group 0"),
+            "wrap {wrap}: the view is back at the top"
+        );
+        assert_eq!(
+            pointed(&tree).as_deref(),
+            Some("Node 99/99"),
+            "wrap {wrap}: the cursor's row is still there to point a reader at"
+        );
+        assert_eq!(
+            names.last().map(String::as_str),
+            Some("Node 99/99"),
+            "wrap {wrap}: it is built where it stands, after the rows on screen"
+        );
+        assert!(
+            !names
+                .iter()
+                .any(|name| name == "Node 99/98" || name == "Group 99"),
+            "wrap {wrap}: neither the rows between nor the branch above it are built"
+        );
+        let place = tree
+            .row("Node 99/99")
+            .position
+            .map(|place| (place.level.get(), place.position.get(), place.size.get()));
+        assert_eq!(
+            place,
+            Some((2, 100, 100)),
+            "wrap {wrap}: it says its own level and place among its siblings"
+        );
+    }
+}
+
 /// The context menus a tree's rows open, as a reader finds them.
 fn menus() -> usize {
     focus::exposed()

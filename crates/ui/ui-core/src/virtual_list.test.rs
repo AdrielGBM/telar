@@ -62,6 +62,7 @@ mod measured {
         live: Rc<RefCell<BTreeMap<usize, NodeId>>>,
         builds: Rc<RefCell<usize>>,
         runs: Rc<Cell<usize>>,
+        kept: RwSignal<Vec<usize>>,
     }
 
     fn numbered(heights: impl IntoIterator<Item = f32>) -> Vec<Item> {
@@ -105,6 +106,7 @@ mod measured {
             let live: Rc<RefCell<BTreeMap<usize, NodeId>>> = Rc::default();
             let builds = Rc::new(RefCell::new(0));
             let runs = Rc::new(Cell::new(0));
+            let kept = signal(Vec::new());
             let mut handed = None;
             let scroll = {
                 let (live, builds, counted) =
@@ -154,7 +156,8 @@ mod measured {
                                 });
                                 Ok(box_item(row))
                             },
-                        )?;
+                        )?
+                        .keep_built(move || kept.get());
                         if header == 0.0 {
                             return Ok(box_item(list));
                         }
@@ -187,6 +190,7 @@ mod measured {
                 live,
                 builds,
                 runs,
+                kept,
             };
             mounted.settle();
             mounted
@@ -606,6 +610,57 @@ mod measured {
         );
     }
 
+    #[test]
+    fn a_row_kept_built_far_below_the_window_is_built_and_measured_and_the_rows_between_are_not() {
+        let heights = (0..1000).map(|at| if at == 700 { 150.0 } else { 20.0 });
+        let list = Mounted::new(numbered(heights), 20.0, 0.0);
+        let window = list.built();
+        assert!(!list.rows.is_measured(700));
+
+        list.kept.set(vec![700]);
+        list.settle();
+        let mut expected = window.clone();
+        expected.push(700);
+        assert_eq!(
+            list.built(),
+            expected,
+            "the kept row joins the window, and nothing between them is built"
+        );
+        assert!(
+            list.rows.is_measured(700),
+            "the kept row is measured as any row built is"
+        );
+
+        list.kept.set(Vec::new());
+        list.settle();
+        assert_eq!(list.built(), window, "a row no longer kept leaves");
+    }
+
+    #[test]
+    fn the_first_row_on_screen_holds_still_while_a_row_kept_built_above_it_is_measured() {
+        let heights = (0..1000).map(|at| if at == 300 { 90.0 } else { 20.0 });
+        let list = Mounted::new(numbered(heights), 20.0, 0.0);
+        list.scroll_to(10_000.0);
+        list.settle();
+        let anchor = list.rows.row_at(list.offset());
+        let window = list.built();
+        assert!(!window.contains(&300) && !list.rows.is_measured(300));
+
+        list.kept.set(vec![300]);
+        list.settle();
+        assert!(list.rows.is_measured(300), "row 300 was built and measured");
+        assert_eq!(
+            list.built(),
+            [300].into_iter().chain(window).collect::<Vec<_>>(),
+            "row 300 is built with the window and none of the rows between them"
+        );
+        assert_eq!(
+            list.rows.row_at(list.offset()),
+            anchor,
+            "row {anchor} still starts the view though row 300 came out taller than guessed"
+        );
+    }
+
     fn at(path: &str) -> platform_core::Location {
         platform_core::LocationFormat::root().parse(path).unwrap()
     }
@@ -750,6 +805,7 @@ mod fixed {
         items: RwSignal<Vec<Row>>,
         runs: Rc<Cell<usize>>,
         built: Rc<RefCell<BTreeMap<usize, usize>>>,
+        kept: RwSignal<Vec<usize>>,
     }
 
     impl Fixed {
@@ -758,6 +814,7 @@ mod fixed {
             let items = signal(rows);
             let runs = Rc::new(Cell::new(0));
             let built: Rc<RefCell<BTreeMap<usize, usize>>> = Rc::default();
+            let kept = signal(Vec::new());
             let mut handed = None;
             let scroll = {
                 let (runs, built) = (Rc::clone(&runs), Rc::clone(&built));
@@ -789,7 +846,8 @@ mod fixed {
                                     |_| RenderNode::Empty,
                                 )?))
                             },
-                        )?;
+                        )?
+                        .keep_built(move || kept.get());
                         Ok(box_item(list))
                     },
                 )
@@ -807,6 +865,7 @@ mod fixed {
                 items,
                 runs,
                 built,
+                kept,
             }
         }
 
@@ -847,6 +906,34 @@ mod fixed {
             (48..58).map(|at| (at, 5000 + at)).collect::<Vec<_>>(),
             "and the window was rebuilt from them"
         );
+    }
+
+    #[test]
+    fn a_row_kept_built_far_outside_the_window_is_built_and_the_rows_between_are_not() {
+        let list = Fixed::new(labeled(0..1000));
+        let at =
+            |list: &Fixed| -> Vec<usize> { list.built().into_iter().map(|(at, _)| at).collect() };
+        assert_eq!(at(&list), (0..8).collect::<Vec<_>>());
+
+        list.kept.set(vec![900, 5_000]);
+        relayout_if_dirty();
+        assert_eq!(
+            at(&list),
+            (0..8).chain([900]).collect::<Vec<_>>(),
+            "row 900 is built beside the window, nothing between, and an index past the end is passed over"
+        );
+
+        list.kept.set(vec![4, 500]);
+        list.scroll_to(10_000.0);
+        assert_eq!(
+            at(&list),
+            [4].into_iter().chain(498..508).collect::<Vec<_>>(),
+            "row 4 is built above the window, and row 500, on screen now, once"
+        );
+
+        list.kept.set(Vec::new());
+        relayout_if_dirty();
+        assert_eq!(at(&list), (498..508).collect::<Vec<_>>());
     }
 
     #[test]

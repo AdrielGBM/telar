@@ -1219,3 +1219,91 @@ fn the_rows_and_the_header_stand_at_the_table_s_size() {
         drop(grid);
     }
 }
+
+impl Mounted {
+    /// Turns the wheel over the grid by `y` px, up for a positive `y`, leaving the cursor where it is.
+    fn wheel(&mut self, y: f32) {
+        let grid = self.of_role(Role::Grid).into_iter().next().expect("a grid");
+        let (x, at) = center(grid.rect);
+        self.send(Event::Scrolled {
+            delta: telar::ScrollDelta::Pixels { x: 0.0, y },
+            x,
+            y: at,
+        });
+        telar::testing::settle_motion();
+        for _ in 0..4 {
+            self.settle();
+        }
+    }
+}
+
+/// The cursor sent to the last of five thousand rows, then the wheel turned back to the top without moving it: the cursor's row stays built, alone so far from the view, every cell of it there and its index among all the rows its own, so a reader is still pointed at the cell the cursor is on, in a table of fixed rows and in one whose rows are measured.
+#[test]
+fn a_reader_still_hears_the_cursor_s_cell_once_the_view_scrolls_far_from_it() {
+    for wrap in [false, true] {
+        let mut mounted = match wrap {
+            false => Mounted::new(many(5_000), 240.0),
+            true => Mounted::wrapping(many(5_000), 240.0),
+        };
+        let grid = telar::focus::exposed()
+            .into_iter()
+            .find(|exposed| exposed.role == Role::Grid)
+            .expect("a grid");
+        telar::focus::request(grid.id);
+        mounted.settle();
+        let ctrl = telar::ModifiersState {
+            is_ctrl: true,
+            ..Default::default()
+        };
+        mounted.send(Event::ModifiersChanged { modifiers: ctrl });
+        mounted.send(telar::testing::key_with(Key::Named(NamedKey::End), ctrl));
+        mounted.send(Event::ModifiersChanged {
+            modifiers: Default::default(),
+        });
+        mounted.key(NamedKey::Home);
+        assert_eq!(
+            mounted.pointed().as_deref(),
+            Some("Row 4999"),
+            "wrap {wrap}"
+        );
+
+        mounted.wheel(10_000_000.0);
+        let first = mounted.first_column();
+        assert_eq!(
+            first.first().map(String::as_str),
+            Some("Row 0"),
+            "wrap {wrap}: the view is back at the top"
+        );
+        assert_eq!(
+            mounted.pointed().as_deref(),
+            Some("Row 4999"),
+            "wrap {wrap}: the cursor's cell is still there to point a reader at"
+        );
+        assert_eq!(
+            first.last().map(String::as_str),
+            Some("Row 4999"),
+            "wrap {wrap}: its row is built where it stands, after the rows on screen"
+        );
+        assert!(
+            !first.iter().any(|name| name == "Row 4998"),
+            "wrap {wrap}: none of the rows between are built"
+        );
+        let nodes = mounted.read();
+        let (at, row) = nodes
+            .iter()
+            .enumerate()
+            .rfind(|(_, node)| node.role == Role::Row)
+            .expect("rows");
+        assert_eq!(
+            row.position
+                .map(|place| (place.position.get(), place.size.get())),
+            Some((5_001, 5_001)),
+            "wrap {wrap}: the kept row is the last line of the grid, the header counted"
+        );
+        let cells = nodes
+            .iter()
+            .filter(|node| node.parent == Some(at) && node.role == Role::GridCell)
+            .count();
+        assert_eq!(cells, 3, "wrap {wrap}: a cell for each column");
+    }
+}

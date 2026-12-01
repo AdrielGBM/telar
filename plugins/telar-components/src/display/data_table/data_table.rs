@@ -210,7 +210,7 @@ pub struct TableSort {
 
 /// Rows of data under a header of columns, read by a screen reader as a grid.
 ///
-/// It fills the height its parent gives it and scrolls within it, header held at the top, building only the rows on screen, so a table of thousands of rows costs what a screenful does. Every row stands at [`DataTableTokens::row_height`], unless a column [wraps](Column::wrap): then each row is measured once built, as tall as its tallest cell, and stands at the row height until then.
+/// It fills the height its parent gives it and scrolls within it, header held at the top, building only the rows on screen and the row of the keyboard's cursor, so a table of thousands of rows costs what a screenful does and a reader is pointed at the cursor's cell wherever the view is scrolled. Every row stands at [`DataTableTokens::row_height`], unless a column [wraps](Column::wrap): then each row is measured once built, as tall as its tallest cell, and stands at the row height until then.
 ///
 /// The keyboard walks a cursor from cell to cell — the arrows, Home and End along a row, Ctrl with them to the table's corners, Page Up and Page Down — and a reader hears the cell it is on. Enter, Space or a press on a row's cell chooses the row; on a sortable column's header they sort the rows by it, and again the other way. In [`SelectionMode::Multiple`] the grid says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`SelectionMode::Multiple`] says.
 ///
@@ -325,6 +325,10 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
             let table = table.clone();
             move || counted(&table.rows())
         };
+        let cursor = {
+            let table = table.clone();
+            move || table.cursor_index()
+        };
         let body = {
             let table = table.clone();
             table.places.clone().list(
@@ -332,6 +336,7 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
                 source,
                 |item: &(TableRow<K>, usize)| item.clone(),
                 move |index, (row, count)| body_row(&table, row, line_place(index + 1, count)),
+                cursor,
             )?
         };
         let content = Container::new(LayoutStyle::column(), children![header, body])?;
@@ -487,6 +492,12 @@ impl<K: RowKey> Table<K> {
     fn shows_cursor(&self, at: &At<K>) -> bool {
         self.focus.get().is_some_and(focus::is_focus_visible)
             && self.cursor.with(|cursor| cursor.as_ref() == Some(at))
+    }
+
+    /// Where among the rows the cursor's row stands, while the cursor rests on a row shown rather than on the header: the row kept built wherever the view is.
+    fn cursor_index(&self) -> Option<usize> {
+        let row = self.cursor.with(|cursor| cursor.as_ref()?.row.clone())?;
+        self.rows.with(|rows| rows.0.iter().position(|shown| shown.id == row))
     }
 
     fn cursor_cell(&self) -> Option<FocusId> {

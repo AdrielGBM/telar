@@ -1,11 +1,11 @@
-//! What every list that builds only the rows on screen and walks them with a cursor shares: the controls of the rows that are built, for the cursor to point a reader at, and where its rows stand, built or not, for scrolling one into view and paging, and what a list or a table shows while it has no rows.
+//! What every list that builds only the rows on screen and walks them with a cursor shares: the controls of the rows that are built, for the cursor to point a reader at, its own row built wherever the view is, and where its rows stand, built or not, for scrolling one into view and paging, and what a list or a table shows while it has no rows.
 
 use std::collections::HashMap;
 use std::hash::Hash;
 
 use telar::{
-    LayoutError, LayoutItem, LayoutStyle, ReactiveList, Rect, RwSignal, ScrollViewport,
-    VirtualList, VirtualRows, focus::FocusId, on_cleanup, signal,
+    LayoutError, LayoutItem, LayoutStyle, Rect, RwSignal, ScrollViewport, VirtualList, VirtualRows,
+    focus::FocusId, on_cleanup, signal,
 };
 
 use crate::shared;
@@ -22,7 +22,7 @@ pub trait RowKey: Clone + Eq + Hash + 'static {}
 
 impl<K: Clone + Eq + Hash + 'static> RowKey for K {}
 
-/// The presented control of each row that is built, by the key the list names its rows by: what a cursor resting on a row names to a reader, and nothing for a row scrolled out of the built window.
+/// The presented control of each row that is built, by the key the list names its rows by: what a cursor resting on a row names to a reader, and nothing for a row out of the built window, which the cursor's row never is, since [`RowPlaces::list`] keeps it built.
 pub(crate) struct BuiltRows<K: 'static>(RwSignal<HashMap<K, FocusId>>);
 
 impl<K: 'static> Clone for BuiltRows<K> {
@@ -139,14 +139,15 @@ impl RowPlaces {
         }
     }
 
-    /// The list of `source`'s items, building only those on screen and `overscan` rows' height more beyond each edge.
+    /// The list of `source`'s items, building only those on screen and `overscan` rows' height more beyond each edge, and the row at the index `cursor` answers wherever the view is, so the cursor always points a reader at a row that exists.
     pub(crate) fn list<Item, Key, S, K, B>(
         &self,
         overscan: usize,
         source: S,
         key: K,
         build: B,
-    ) -> Result<ReactiveList, LayoutError>
+        cursor: impl Fn() -> Option<usize> + 'static,
+    ) -> Result<VirtualList, LayoutError>
     where
         Key: Hash + 'static,
         Item: Clone + 'static,
@@ -154,7 +155,7 @@ impl RowPlaces {
         K: Fn(&Item) -> Key + 'static,
         B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
-        match &self.measured {
+        let list = match &self.measured {
             None => VirtualList::new(
                 LayoutStyle::column(),
                 self.viewport.clone(),
@@ -172,7 +173,8 @@ impl RowPlaces {
                 key,
                 build,
             ),
-        }
+        }?;
+        Ok(list.keep_built(move || cursor().into_iter().collect()))
     }
 
     /// Scrolls the least distance down or up that brings row `index` fully into view below the header. Worked out from where the row stands rather than from a node, because it may not be built; a measured row not yet built is followed again once it is.

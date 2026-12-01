@@ -2,15 +2,18 @@
 
 use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
+use platform_core::Event;
 use reactive_core::{
-    ReadSignal, RwSignal, after_settle, batch, effect, on_cleanup, signal, untrack,
+    Memo, ReadSignal, RwSignal, after_settle, batch, effect, memo, on_cleanup, signal, untrack,
 };
 use renderer_core::RectStyle;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
+use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::context::{surface_size, track_layout};
 use crate::height_index::HeightIndex;
@@ -53,15 +56,15 @@ const ESTIMATE_TOLERANCE: f32 = 0.01;
 
 /// One row of a virtualized list, or the space standing in for the rows that were not built.
 enum Slot<Item> {
-    /// The run of skipped rows above or below the window, as a single box of their combined height. Keeping the scrollable content the full height is what makes the scrollbar and the wheel behave as if every row were there — which, as far as the user is concerned, they are.
-    Gap { before: bool, height: f32 },
+    /// A run of skipped rows, from the row at index `from` up to the next row built, as a single box of their combined height. Keeping the scrollable content the full height is what makes the scrollbar and the wheel behave as if every row were there — which, as far as the user is concerned, they are.
+    Gap { from: usize, height: f32 },
     /// The row at index `at`, identified among the list's items by `key`.
     Row { at: usize, key: u64, item: Item },
 }
 
 /// A keyed list that builds only the rows currently on screen.
 ///
-/// [`ReactiveList`] builds every item it is given, which is right until the list is long: a wallpaper grid or a full application list pays for thousands of widgets to show a dozen. This builds the visible window plus a little overscan and represents the rest as two spacer boxes, so the content keeps its true height and the scrollbar keeps telling the truth.
+/// [`ReactiveList`] builds every item it is given, which is right until the list is long: a wallpaper grid or a full application list pays for thousands of widgets to show a dozen. This builds the visible window plus a little overscan and represents the rest as spacer boxes, so the content keeps its true height and the scrollbar keeps telling the truth.
 ///
 /// Two kinds of row height:
 ///
@@ -71,14 +74,20 @@ enum Slot<Item> {
 /// And two kinds of row identity, as for [`ReactiveList`]: `new` and `measured` key each row on its item and build it from an owned copy, while `positional` and `measured_positional` key it on its index and hand it a live handle on the item now at that index, so a row stays put while the items under it move or change.
 ///
 /// `source` still returns every item, but runs only when what it reads changes: every constructor keeps the list it last returned, and a scroll or a moved cursor cuts the new window from that, cloning just the rows it builds — which is why the items must be [`VirtualItem`], any `Clone` type. Producing a `Vec` of plain data is cheap next to what this defers: constructing widgets, decoding images, laying out text.
-pub struct VirtualList;
+///
+/// A row that has to exist wherever the view is scrolled, the row a keyboard cursor rests on above all, is kept built with [`keep_built`](Self::keep_built).
+pub struct VirtualList {
+    list: ReactiveList,
+    kept: RwSignal<KeptRows>,
+}
+
+/// The indexes of the rows a [`VirtualList`] builds wherever the view is, worked out again only when what the caller's set reads changes, so a scroll cuts its window from the set as it last stood.
+type KeptRows = Option<Memo<Vec<usize>>>;
 
 impl VirtualList {
     /// A list whose every row is `row_height` tall, building the rows on screen and `overscan` more on each side: until the viewport is laid out, the rows a surface's height of it would show, and every row only where the surface's size is not known either.
     ///
     /// `viewport` is the enclosing scroll area's live window (see [`crate::LayoutScrollArea::new_with`]). `build` constructs one row and receives its index alongside the item, since a virtualized row often wants to know where it sits.
-    // `VirtualList` is only a name for this constructor, which builds a `ReactiveList`; `VirtualList::new` is public API and what the transpiler emits for a `virtual` loop.
-    #[allow(clippy::new_ret_no_self)]
     pub fn new<Item, Key, S, K, B>(
         container_style: LayoutStyle,
         viewport: ScrollViewport,
@@ -87,7 +96,7 @@ impl VirtualList {
         source: S,
         key: K,
         build: B,
-    ) -> Result<ReactiveList, LayoutError>
+    ) -> Result<Self, LayoutError>
     where
         Key: Hash + 'static,
         Item: VirtualItem,
@@ -96,15 +105,18 @@ impl VirtualList {
         B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         let origin = signal(0.0);
+        let kept = signal(None);
         let slots = fixed_slots(
             viewport,
             origin,
+            kept,
             row_height,
             overscan,
             source,
             move |_, item| hash_key(&key(item)),
         );
-        by_value(container_style, slots, origin, None, build)
+        let list = by_value(container_style, slots, origin, None, build)?;
+        Ok(Self { list, kept })
     }
 
     /// [`new`](Self::new) without a key: each row is keyed on its index, and `build` receives a handle on the item now at that index rather than a copy, so the row follows whatever moves into its place.
@@ -115,17 +127,25 @@ impl VirtualList {
         overscan: usize,
         source: S,
         build: B,
-    ) -> Result<ReactiveList, LayoutError>
+    ) -> Result<Self, LayoutError>
     where
         Item: VirtualItem,
         S: Fn() -> Vec<Item> + 'static,
         B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         let origin = signal(0.0);
-        let slots = fixed_slots(viewport, origin, row_height, overscan, source, |at, _| {
-            at as u64
-        });
-        by_handle(container_style, slots, origin, None, build)
+        let kept = signal(None);
+        let slots = fixed_slots(
+            viewport,
+            origin,
+            kept,
+            row_height,
+            overscan,
+            source,
+            |at, _| at as u64,
+        );
+        let list = by_handle(container_style, slots, origin, None, build)?;
+        Ok(Self { list, kept })
     }
 
     /// A list whose rows may each be a different height, building the rows on screen and `overscan` px more beyond each edge.
@@ -142,7 +162,7 @@ impl VirtualList {
         source: S,
         key: K,
         build: B,
-    ) -> Result<ReactiveList, LayoutError>
+    ) -> Result<Self, LayoutError>
     where
         Key: Hash + 'static,
         Item: VirtualItem,
@@ -150,10 +170,12 @@ impl VirtualList {
         K: Fn(&Item) -> Key + 'static,
         B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
-        let slots = measured_slots(&rows.0, overscan, source, move |_, item| {
+        let kept = signal(None);
+        let slots = measured_slots(&rows.0, overscan, kept, source, move |_, item| {
             hash_key(&key(item))
         });
-        by_value(container_style, slots, rows.0.origin, Some(rows.0), build)
+        let list = by_value(container_style, slots, rows.0.origin, Some(rows.0), build)?;
+        Ok(Self { list, kept })
     }
 
     /// [`measured`](Self::measured) without a key: each row is keyed on its index, and `build` receives a handle on the item now at that index rather than a copy. Heights are remembered by index too, and a row whose new item lays out taller or shorter is measured again.
@@ -163,21 +185,113 @@ impl VirtualList {
         overscan: f32,
         source: S,
         build: B,
-    ) -> Result<ReactiveList, LayoutError>
+    ) -> Result<Self, LayoutError>
     where
         Item: VirtualItem,
         S: Fn() -> Vec<Item> + 'static,
         B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
-        let slots = measured_slots(&rows.0, overscan, source, |at, _| hash_key(&at));
-        by_handle(container_style, slots, rows.0.origin, Some(rows.0), build)
+        let kept = signal(None);
+        let slots = measured_slots(&rows.0, overscan, kept, source, |at, _| hash_key(&at));
+        let list = by_handle(container_style, slots, rows.0.origin, Some(rows.0), build)?;
+        Ok(Self { list, kept })
+    }
+
+    /// Builds the rows at the indexes `rows` answers wherever the view is scrolled, besides the rows on screen: what a control needs of the row it points a reader at, which has to exist for the reader to hear it.
+    ///
+    /// A kept row outside the window is built where it stands among all the rows, with a spacer for the rows between it and the window, so the content keeps its true height and the scrollbar its truth; in a measured list it is measured like any other row built. Indexes past the last row, and rows already on screen, are passed over, so `rows` may answer whatever it likes while the items change.
+    ///
+    /// Rows are named by index rather than by key because a positional list has no key, and a caller following a row by an id of its own finds that row's index among the items it hands the list. `rows` runs again whenever what it reads changes, and only then, so a set that follows a cursor or the items moves with them while a scroll costs it nothing.
+    pub fn keep_built(self, rows: impl Fn() -> Vec<usize> + 'static) -> Self {
+        self.kept.set(Some(memo(rows)));
+        self
     }
 }
 
-/// The window of a list whose every row is `row_height` tall, between the spacers standing for the rows outside it.
+impl LayoutItem for VirtualList {
+    fn layout_node(&self) -> NodeId {
+        self.list.layout_node()
+    }
+}
+
+impl Component for VirtualList {
+    fn view(&self) -> RenderNode {
+        self.list.view()
+    }
+
+    fn on_event(&mut self, event: &Event) -> EventResult {
+        self.list.on_event(event)
+    }
+
+    fn debug_name(&self) -> &'static str {
+        "VirtualList"
+    }
+}
+
+/// The indexes of the rows `kept` keeps built, read now.
+fn kept_rows(kept: RwSignal<KeptRows>) -> Vec<usize> {
+    kept.get().map_or_else(Vec::new, |rows| rows.get())
+}
+
+/// The runs of rows to build among `count`: the window `[first, last)` and each of `kept` outside it, in order, runs that touch joined into one.
+fn built_runs(first: usize, last: usize, count: usize, kept: Vec<usize>) -> Vec<Range<usize>> {
+    let mut outside: Vec<usize> = kept
+        .into_iter()
+        .filter(|&at| at < count && !(first..last).contains(&at))
+        .collect();
+    outside.sort_unstable();
+    outside.dedup();
+    let above = outside.partition_point(|&at| at < first);
+    let single = |&at: &usize| at..at + 1;
+    let ordered = outside[..above]
+        .iter()
+        .map(single)
+        .chain((first < last).then_some(first..last))
+        .chain(outside[above..].iter().map(single));
+    let mut runs: Vec<Range<usize>> = Vec::with_capacity(outside.len() + 1);
+    for run in ordered {
+        match runs.last_mut() {
+            Some(previous) if previous.end == run.start => previous.end = run.end,
+            _ => runs.push(run),
+        }
+    }
+    runs
+}
+
+/// The slots of a list of `total` rows that builds `runs`: each run's rows as `row` makes them, and for each stretch of rows around them a spacer as tall as `gap` says.
+fn slots_around<Item>(
+    runs: &[Range<usize>],
+    total: usize,
+    gap: impl Fn(Range<usize>) -> f32,
+    row: impl Fn(usize) -> Slot<Item>,
+) -> Vec<Slot<Item>> {
+    let built: usize = runs.iter().map(ExactSizeIterator::len).sum();
+    let mut slots = Vec::with_capacity(built + runs.len() + 1);
+    let mut next = 0;
+    for run in runs {
+        if run.start > next {
+            slots.push(Slot::Gap {
+                from: next,
+                height: gap(next..run.start),
+            });
+        }
+        slots.extend(run.clone().map(&row));
+        next = run.end;
+    }
+    if next < total {
+        slots.push(Slot::Gap {
+            from: next,
+            height: gap(next..total),
+        });
+    }
+    slots
+}
+
+/// The window of a list whose every row is `row_height` tall, and the rows `kept` keeps built, between the spacers standing for the rows around them.
 fn fixed_slots<Item: VirtualItem>(
     viewport: ScrollViewport,
     origin: RwSignal<f32>,
+    kept: RwSignal<KeptRows>,
     row_height: f32,
     overscan: usize,
     source: impl Fn() -> Vec<Item> + 'static,
@@ -189,37 +303,30 @@ fn fixed_slots<Item: VirtualItem>(
     move || {
         let offset = offset_y.get() - origin.get();
         let viewport_height = laid_out_or_surface(rect.get().height);
+        let kept = kept_rows(kept);
         items.with(|items| {
             let count = items.len();
             let (first, last) =
                 visible_window(offset, viewport_height, row_height, count, overscan);
-            let mut slots = Vec::with_capacity(last - first + 2);
-            if first > 0 {
-                slots.push(Slot::Gap {
-                    before: true,
-                    height: first as f32 * row_height,
-                });
-            }
-            slots.extend((first..last).map(|at| Slot::Row {
-                at,
-                key: key(at, &items[at]),
-                item: items[at].clone(),
-            }));
-            if last < count {
-                slots.push(Slot::Gap {
-                    before: false,
-                    height: (count - last) as f32 * row_height,
-                });
-            }
-            slots
+            slots_around(
+                &built_runs(first, last, count, kept),
+                count,
+                |skipped| skipped.len() as f32 * row_height,
+                |at| Slot::Row {
+                    at,
+                    key: key(at, &items[at]),
+                    item: items[at].clone(),
+                },
+            )
         })
     }
 }
 
-/// The window of a list whose rows are measured, between the spacers standing for the rows outside it, with each row's key handed to `rows` so its height is remembered under it.
+/// The window of a list whose rows are measured, and the rows `kept` keeps built, between the spacers standing for the rows around them, with each row's key handed to `rows` so its height is remembered under it.
 fn measured_slots<Item: VirtualItem>(
     rows: &Rc<Rows>,
     overscan: f32,
+    kept: RwSignal<KeptRows>,
     source: impl Fn() -> Vec<Item> + 'static,
     key: impl Fn(usize, &Item) -> u64 + 'static,
 ) -> impl Fn() -> Vec<Slot<Item>> + 'static {
@@ -243,6 +350,7 @@ fn measured_slots<Item: VirtualItem>(
         rows.revision.get();
         let offset = offset_y.get() - (rows.origin.get() - rows.header.get()).max(0.0);
         let viewport_height = laid_out_or_surface(rect.get().height);
+        let kept = kept_rows(kept);
         items.with(|items| {
             let heights = rows.heights.borrow();
             let keys = rows.keys.borrow();
@@ -250,25 +358,16 @@ fn measured_slots<Item: VirtualItem>(
             let (first, last) = heights.window(offset, viewport_height, overscan);
             let last = last.min(count);
             let first = first.min(last);
-            let mut slots = Vec::with_capacity(last - first + 2);
-            if first > 0 {
-                slots.push(Slot::Gap {
-                    before: true,
-                    height: heights.span(0, first),
-                });
-            }
-            slots.extend((first..last).map(|at| Slot::Row {
-                at,
-                key: keys[at],
-                item: items[at].clone(),
-            }));
-            if last < heights.len() {
-                slots.push(Slot::Gap {
-                    before: false,
-                    height: heights.span(last, heights.len()),
-                });
-            }
-            slots
+            slots_around(
+                &built_runs(first, last, count, kept),
+                heights.len(),
+                |skipped| heights.span(skipped.start, skipped.end),
+                |at| Slot::Row {
+                    at,
+                    key: keys[at],
+                    item: items[at].clone(),
+                },
+            )
         })
     }
 }
@@ -356,10 +455,10 @@ fn follow_origin(origin: RwSignal<f32>, node: NodeId) {
     });
 }
 
-/// What a row or a spacer is reconciled under. A spacer keys on its height, so a scroll that changes it rebuilds the spacer; a row keys on its index as well as its key, because the same item at a new index sits at a new height.
+/// What a row or a spacer is reconciled under. A spacer keys on the row it starts at and its height, so a scroll that changes either rebuilds the spacer; a row keys on its index as well as its key, because the same item at a new index sits at a new height.
 fn slot_key<Item>(slot: &Slot<Item>) -> u64 {
     match slot {
-        Slot::Gap { before, height } => hash_key(&(0u8, *before, height.to_bits())),
+        Slot::Gap { from, height } => hash_key(&(0u8, *from, height.to_bits())),
         Slot::Row { at, key, .. } => hash_key(&(1u8, *at, *key)),
     }
 }

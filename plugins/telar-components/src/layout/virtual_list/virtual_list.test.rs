@@ -71,7 +71,11 @@ impl Mounted {
     }
 
     fn focused(items: Vec<Entry>, height: f32) -> Self {
-        let mounted = Self::new(items, height);
+        Self::new(items, height).focus()
+    }
+
+    fn focus(self) -> Self {
+        let mounted = self;
         let list = telar::focus::exposed()
             .into_iter()
             .find(|exposed| exposed.role == Role::ListBox)
@@ -945,4 +949,85 @@ fn an_empty_list_wears_the_ring_itself_while_the_keyboard_is_on_it() {
 fn a_list_with_rows_rings_the_cursor_s_row_and_not_itself() {
     let mounted = Mounted::focused(fruit(), 200.0);
     assert_eq!(ringed(&mounted), [mounted.pointed().expect("a cursor row")]);
+}
+
+impl Mounted {
+    /// Turns the wheel over the list by `y` px, up for a positive `y`, leaving the cursor where it is.
+    fn wheel(&mut self, y: f32) {
+        let list = self
+            .read()
+            .into_iter()
+            .find(|node| node.role == Role::ListBox)
+            .expect("a list box");
+        let (x, at) = telar::testing::center(list.rect);
+        self.send(Event::Scrolled {
+            delta: telar::ScrollDelta::Pixels { x: 0.0, y },
+            x,
+            y: at,
+        });
+        telar::testing::settle_motion();
+        self.settle();
+    }
+
+    fn options(&self) -> Vec<String> {
+        self.read()
+            .into_iter()
+            .filter(|node| node.role == Role::Option)
+            .map(|node| node.name)
+            .collect()
+    }
+}
+
+/// The cursor sent to the last of ten thousand rows, then the wheel turned back to the top without moving it: the row it rests on stays built, the one row so far from the view, so a reader is still pointed at it, in a list of fixed rows and in one whose rows are measured.
+#[test]
+fn a_reader_still_hears_the_cursor_s_row_once_the_view_scrolls_far_from_it() {
+    for wrap in [false, true] {
+        let mut mounted = Mounted::mount(rows(10_000), 200.0, wrap).focus();
+        mounted.settle();
+        mounted.key(NamedKey::End);
+        mounted.settle();
+        assert_eq!(
+            mounted.pointed().as_deref(),
+            Some("Row 9999"),
+            "wrap {wrap}"
+        );
+
+        mounted.wheel(1_000_000.0);
+        let options = mounted.options();
+        assert_eq!(
+            options.first().map(String::as_str),
+            Some("Row 0"),
+            "wrap {wrap}: the view is back at the top"
+        );
+        assert_eq!(
+            mounted.pointed().as_deref(),
+            Some("Row 9999"),
+            "wrap {wrap}: the cursor's row is still there to point a reader at"
+        );
+        assert_eq!(
+            options.last().map(String::as_str),
+            Some("Row 9999"),
+            "wrap {wrap}: it is built where it stands, after the rows on screen"
+        );
+        assert!(
+            !options.iter().any(|name| name == "Row 9998"),
+            "wrap {wrap}: none of the rows between are built"
+        );
+        let place = mounted
+            .read()
+            .into_iter()
+            .find(|node| node.role == Role::Option && node.name == "Row 9999")
+            .and_then(|node| node.position)
+            .map(|place| (place.position.get(), place.size.get()));
+        assert_eq!(
+            place,
+            Some((10_000, 10_000)),
+            "wrap {wrap}: it says its own place among all the rows"
+        );
+        assert_eq!(
+            ringed(&mounted),
+            ["Row 9999"],
+            "wrap {wrap}: the list wears no ring of its own"
+        );
+    }
 }

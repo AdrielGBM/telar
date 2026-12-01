@@ -63,7 +63,7 @@ pub type RowBuilder<K> = Rc<dyn Fn(&ListRow<K>) -> Result<Box<dyn LayoutItem>, L
 
 /// A list of any length to choose rows from, read by a screen reader as a list box.
 ///
-/// It fills the height its parent gives it and scrolls within it, building only the rows on screen, so ten thousand rows cost what a screenful does. Every row stands at [`ListTokens::row_height`] of the list's size, which is what lets it place the rows it has not built, unless [`wrap`](Self::wrap) lets rows grow: then each is measured once built, and stands at the row height until then.
+/// It fills the height its parent gives it and scrolls within it, building only the rows on screen and the row the keyboard's cursor is on, so ten thousand rows cost what a screenful does and a reader is pointed at the cursor's row wherever the view is scrolled. Every row stands at [`ListTokens::row_height`] of the list's size, which is what lets it place the rows it has not built, unless [`wrap`](Self::wrap) lets rows grow: then each is measured once built, and stands at the row height until then.
 ///
 /// The keyboard walks a cursor over the rows — the arrows, Home and End, Page Up and Page Down, and type-ahead on the rows' labels — and Enter, Space or a press chooses the row it is on. A reader hears the row the cursor is on as it moves. In [`SelectionMode::Multiple`] the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`SelectionMode::Multiple`] says.
 #[derive(Props)]
@@ -149,6 +149,10 @@ pub fn virtual_list<K: RowKey>(
             let list = list.clone();
             move || counted(&list.rows())
         };
+        let cursor = {
+            let list = list.clone();
+            move || list.cursor_index()
+        };
         let built = list.places.clone().list(
             OVERSCAN,
             source,
@@ -156,6 +160,7 @@ pub fn virtual_list<K: RowKey>(
             move |index, (item, count)| {
                 build_row(&list, item, place(index, count), row.as_ref(), &color)
             },
+            cursor,
         )?;
         Ok(box_item(built))
     })?;
@@ -240,15 +245,18 @@ impl<K: RowKey> List<K> {
             && self.cursor.with(|cursor| cursor.as_ref() == Some(id))
     }
 
+    /// Where among the rows the cursor rests, while it rests on a row listed: the row kept built wherever the view is.
+    fn cursor_index(&self) -> Option<usize> {
+        Self::index_of(&self.rows(), self.cursor.get())
+    }
+
     fn cursor_row(&self) -> Option<FocusId> {
         self.built.get(&self.cursor.get()?)
     }
 
     /// The ring the list wears itself while it holds the keyboard: the cursor's, while the cursor rests on no row listed, so an empty list still shows where the keyboard is.
     fn own_ring(&self, color: &Option<Reactive<Color>>) -> Option<FocusRing> {
-        Self::index_of(&self.rows(), self.cursor.get())
-            .is_none()
-            .then(|| cursor_ring(color))
+        self.cursor_index().is_none().then(|| cursor_ring(color))
     }
 
     /// Puts the cursor where Tab arriving at the list should find it: on the first row chosen, or on the first row it can stop on.

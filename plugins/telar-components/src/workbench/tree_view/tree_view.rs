@@ -213,7 +213,7 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
 
 /// A tree of rows given as data, walked with the arrow keys, Home, End, Page Up, Page Down and type-ahead, and bound to a selection of one row or several, a set of open branches and, when given one, a set of checked rows, each named by the caller's own key `K`.
 ///
-/// It fills the height its parent gives it and scrolls within it, building only the rows on screen, so a tree of thousands of nodes costs what a screenful does. Every row stands at [`TreeViewTokens::row_height`] of the tree's size, unless [`wrap`](Self::wrap) lets rows grow: then each is measured once built, and stands at the row height until then.
+/// It fills the height its parent gives it and scrolls within it, building only the rows on screen and the row the keyboard's cursor is on, so a tree of thousands of nodes costs what a screenful does and a reader is pointed at the cursor's row wherever the view is scrolled. Every row stands at [`TreeViewTokens::row_height`] of the tree's size, unless [`wrap`](Self::wrap) lets rows grow: then each is measured once built, and stands at the row height until then.
 ///
 /// A row draws its node's level as an indent, a faint guide under each open branch above it running down what it holds, a chevron on a branch, a checkbox while the tree has [`checked`](Self::checked), then what [`row`](Self::row) builds of the node, or its label and badge. A reader hears the row by its node's label, told its badge as a description, whether it is selected, open and checked, mixed included, and where it sits; what the row draws after its checkbox is not heard.
 ///
@@ -364,6 +364,10 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             move || tree.flat.with(|flat| flat.0.as_ref().clone())
         };
         let builds = tree.clone();
+        let cursor = {
+            let tree = tree.clone();
+            move || tree.cursor_index()
+        };
         let rows = tree.places.clone().list(
             OVERSCAN,
             source,
@@ -382,6 +386,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
                 )
             },
             move |_, row| build_row(&builds, row),
+            cursor,
         )?;
         let list = rows.layout_node();
         let mut content = vec![box_item(rows)];
@@ -630,6 +635,11 @@ impl<K: RowKey> Tree<K> {
             && self.cursor.with(|cursor| cursor.as_ref() == Some(id))
     }
 
+    /// Where among the rows showing the cursor rests, while it rests on one: the row kept built wherever the view is. Only that row: each row says its own level and its place among its siblings, so a reader needs none of the branches above it built to know where it is.
+    fn cursor_index(&self) -> Option<usize> {
+        Self::index_of(&self.rows(), self.cursor.get())
+    }
+
     fn cursor_row(&self) -> Option<FocusId> {
         self.built.get(&self.cursor.get()?)
     }
@@ -646,9 +656,7 @@ impl<K: RowKey> Tree<K> {
 
     /// The ring the tree wears itself while it holds the keyboard: the cursor's, while the cursor rests on no row showing, so an empty tree still shows where the keyboard is.
     fn own_ring(&self) -> Option<FocusRing> {
-        Self::index_of(&self.rows(), self.cursor.get())
-            .is_none()
-            .then(|| cursor_ring(&None))
+        self.cursor_index().is_none().then(|| cursor_ring(&None))
     }
 
     /// Puts the cursor where Tab arriving at the tree should find it: on the first row chosen, or on the first row.
