@@ -1696,12 +1696,19 @@ struct Outline {
     multiselectable: bool,
 }
 
-/// Declares that `id` has rows under it, and how to read whether it shows them now.
+/// Declares that `id` has rows under it, or opens what it shows, and how to read whether it shows them now.
+///
+/// On a role whose own on/off state is being expanded, a disclosure, it is that state, read as [`set_toggled`] would have it, so a disclosure says it one way whichever of the two declared it.
 pub fn set_expanded(id: FocusId, state: impl Fn() -> bool + 'static) {
     let state: Rc<dyn Fn() -> bool> = Rc::new(state);
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {
-            entry.outline.expanded = Some(state);
+            match entry.role.toggle_kind() {
+                Some(platform_core::ToggleKind::Expanded) => {
+                    entry.toggled = Some(Rc::new(move || Toggle::from(state())));
+                }
+                _ => entry.outline.expanded = Some(state),
+            }
         }
     });
 }

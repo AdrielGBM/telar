@@ -381,6 +381,32 @@ fn a_control_keeps_what_its_role_keeps_and_is_a_tab_stop() {
 }
 
 #[test]
+fn a_disclosure_says_what_it_shows_as_its_own_state_and_a_button_as_expanded() {
+    use crate::LayoutItem;
+    crate::context::reset_layout_runtime();
+    let open = reactive_core::signal(true);
+    let node = laid_out_box().layout_node();
+    let disclosure = next_id();
+    register_with_role(disclosure, FocusKind::Widget, node, Role::Disclosure);
+    set_expanded(disclosure, move || open.get());
+    let button = next_id();
+    register_with_role(button, FocusKind::Widget, node, Role::Button);
+    set_expanded(button, move || open.get());
+
+    assert_eq!(toggled_state(disclosure), Some(Toggle::On));
+    assert_eq!(expanded_state(disclosure), None);
+    assert_eq!(
+        toggled_state(button),
+        None,
+        "a button opening something is not pressed"
+    );
+    assert_eq!(expanded_state(button), Some(true));
+    open.set(false);
+    assert_eq!(toggled_state(disclosure), Some(Toggle::Off));
+    assert_eq!(expanded_state(button), Some(false));
+}
+
+#[test]
 fn a_declared_set_replaces_the_role_s() {
     use crate::LayoutItem;
     crate::context::reset_layout_runtime();
