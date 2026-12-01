@@ -1,0 +1,67 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element tablist
+              rect 240,270 226x36 fill=#f5f7fcff radius=12
+              element group
+                element group
+                end
+                element scrollarea
+                  clip 242,272 222x32
+                    matrix 1,0,0,1,242,272
+                      element group
+                        element group
+                          element tab
+                            rect 0,0 70x32 fill=#ffffffff border=2 border-color=#171a2eff radius=10
+                            rect 2,2 66x28 border=1 border-color=#ffffffff radius=8
+                            element group
+                              matrix 1,0,0,1,12,0
+                                text 0,8 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element tab
+                            element group
+                              matrix 1,0,0,1,84,0
+                                text 0,8 65x16.8 "Prototype" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element tab
+                            element group
+                              matrix 1,0,0,1,175,0
+                                text 0,8 35.36x16.8 "Code" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element tabpanel
+                element group
+                  matrix 1,0,0,1,240,314
+                    text 0,0 320x16.8 "Fill, stroke and effects of the selected layer." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

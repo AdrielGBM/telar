@@ -13,8 +13,9 @@ use telar::{
 };
 use telar_components::{
     ButtonProps, CheckboxProps, GlyphProps, ImageProps, ImageSource, ItemProps, LinkProps, Mark,
-    NumberInputProps, OptionProps, SelectProps, TabsProps, TextInputProps, button, checkbox, glyph,
-    image, item, link as text_link, number_input, option, select, tabs, text_input,
+    NumberInputProps, OptionProps, SelectProps, TabProps, TabsProps, TextInputProps, button,
+    checkbox, glyph, image, item, link as text_link, number_input, option, select, tab, tabs,
+    text_input,
 };
 use telar_components::{
     CommandMenuProps, DialogProps, GroupProps, MenuProps, SubmenuProps, command_menu, dialog,
@@ -172,8 +173,14 @@ fn controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
     .a11y_hidden();
     let sections = tabs(
         TabsProps::props()
-            .items(vec!["General", "Advanced"])
+            .value(telar::signal("General"))
             .label("Sections")
+            .children(Children::new(|| {
+                ["General", "Advanced"]
+                    .into_iter()
+                    .map(|section| tab(TabProps::props().value(section).label(section).build()))
+                    .collect()
+            }))
             .build(),
     )?;
     let mut controls = vec![

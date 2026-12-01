@@ -8,16 +8,17 @@ mod editors;
 
 use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use telar::ControlSize;
 use telar::preview::PreviewEntry;
 use telar::{
-    AlignItems, Children, Container, LayoutError, LayoutItem, LayoutStyle, Memo, Reactive,
-    ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, box_item, effect, memo,
-    signal, track_layout,
+    AlignItems, Border, Children, Container, LayoutError, LayoutItem, LayoutStyle, Memo, Reactive,
+    ReactiveList, RectStyle, RwSignal, SurfaceAmendment, box_item, effect, memo, signal,
+    track_layout,
 };
 use telar_components::{
-    ButtonProps, ItemProps, Tab, TabPanelLink, TabPanelProps, item, metrics, tab_list, tab_panel,
+    ButtonProps, ItemProps, TabProps, TabsProps, TabsVariant, item, metrics, tab, tabs,
 };
 use telar_devtools::{
     WORKBENCH_GRID, accessibility_panel, inspection_toggles, inspector_panel, use_workbench_tokens,
@@ -46,67 +47,109 @@ const TABS: [PanelTab; 6] = [
     PanelTab::Snapshot,
 ];
 
-/// What fills the panels pane the shell sizes.
-pub(crate) fn panels(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let link = TabPanelLink::new();
-    let panels = Container::new(
-        LayoutStyle::column().flex_grow(1.0).min_height(0.0),
-        vec![header(state, link.clone())?, divider()?, body(state, link)?],
-    )?;
-    Ok(box_item(panels))
-}
-
 const HEADER_PAD: f32 = WORKBENCH_GRID;
 /// The strip of tabs, which is all of the panels that folding them leaves.
 pub(crate) const HEADER_HEIGHT: f32 = WORKBENCH_GRID * 5.0;
 
-/// The tabs, and what acts on the panel shown at the strip's end. Where the two do not fit side by side the tools fold behind one menu before the tabs give up any room, so the tabs only scroll once the tools have gone.
-fn header(state: &WorkshopState, link: TabPanelLink) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let shown = state.panel_tab();
-    let laid = signal(None::<RwSignal<Rect>>);
-    let tabs_width = signal(0.0_f32);
-    let tools_widths = signal(HashMap::<PanelTab, f32>::new());
-    // Against widths taken while nothing was folded, so folding cannot change the answer that folded.
-    let folded = memo(move || {
-        let Some(header) = laid.get() else {
-            return false;
-        };
-        let tab = shown.get();
-        let tools = tools_widths.with(|widths| widths.get(&tab).copied().unwrap_or(0.0));
-        let fold = metrics::control_height(ControlSize::Regular) + WORKBENCH_GRID;
-        let room = header.get().width - 2.0 * HEADER_PAD - WORKBENCH_GRID - fold;
-        tools > 0.0 && tabs_width.get() + tools > room
+/// What fills the panels pane the shell sizes: the tabs, each holding its panel, and at the strip's end what acts on the panel shown. Where the tabs and the tools do not fit side by side the tools fold behind one menu before the tabs give up any room, so the tabs only scroll once the tools have gone.
+pub(crate) fn panels(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let room = Room::new();
+    let folded = room.folded(state.panel_tab());
+    let ends = state.clone();
+    let holds = state.clone();
+    let bar = tabs(
+        TabsProps::props()
+            .value(state.panel_tab())
+            .label(strings::reactive(PANELS))
+            .variant(TabsVariant::Line)
+            .style(subtle_rule())
+            .end(Children::one(move || end(&ends, &room, folded)))
+            .children(Children::new(move || {
+                TABS.into_iter()
+                    .map(|shown| panel_tab(&holds, shown))
+                    .collect()
+            }))
+            .build(),
+    )?;
+    telar::place_item(bar.layout_node(), |style| {
+        style.flex_grow(1.0).min_width(0.0).min_height(0.0)
     });
-    let tabs_box = move || match folded.get() {
-        true => LayoutStyle::row().flex_shrink(1.0).min_width(0.0),
-        false => LayoutStyle::row().flex_shrink(0.0),
-    };
-    let tabs = Container::new(tabs_box(), vec![strip(state, link)?])?.styled_by(tabs_box);
-    let tabs_rect = track_layout(tabs.layout_node()).expect("the tabs are laid out");
-    effect(move || {
-        let width = tabs_rect.get().width;
-        if !folded.get() {
-            tabs_width.set_if_changed(width);
+    unfold_on_a_tab(state);
+    Ok(bar)
+}
+
+/// What the strip measures to decide whether a panel's tools fold: the room its end leaves beyond everything drawn there, and how wide the tools of each panel stand in place.
+#[derive(Clone, Copy)]
+struct Room {
+    spare: RwSignal<f32>,
+    tools: RwSignal<HashMap<PanelTab, f32>>,
+}
+
+impl Room {
+    fn new() -> Self {
+        Self {
+            spare: signal(0.0),
+            tools: signal(HashMap::new()),
         }
+    }
+
+    /// Whether the tools of the panel `shown` names are folded, held between frames: tabs squeezed beside the tools fold them, and folded tools come back once the room spare beside the menu holds them.
+    fn folded(self, shown: RwSignal<PanelTab>) -> Memo<bool> {
+        let folded = signal(false);
+        let Room { spare, tools } = self;
+        effect(move || {
+            let tools = tools.with(|widths| widths.get(&shown.get()).copied().unwrap_or(0.0));
+            let spare = spare.get();
+            // Folding swaps the tools for the menu, one square tool, so the spare room changes by the difference between them.
+            let menu = metrics::control_height(ControlSize::Regular);
+            let fold = match folded.peek() {
+                false => tools > 0.0 && spare < 1.0,
+                true => tools > 0.0 && spare - (tools - menu) < 1.0,
+            };
+            folded.set_if_changed(fold);
+        });
+        memo(move || folded.get())
+    }
+}
+
+/// The end of the strip: the room the tabs leave, the tools of the panel shown, and the fold button.
+fn end(
+    state: &WorkshopState,
+    room: &Room,
+    folded: Memo<bool>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let spacer = Container::new(LayoutStyle::new().flex_grow(1.0).min_width(0.0), Vec::new())?;
+    let spare = track_layout(spacer.layout_node()).expect("the spacer is laid out");
+    let measured = room.spare;
+    effect(move || {
+        measured.set_if_changed(spare.get().width);
     });
-    let spacer = Container::new(LayoutStyle::new().flex_grow(1.0), Vec::new())?;
-    let header = Container::new(
+    // Level with the tabs, which a line bar stands on its rule.
+    let end = Container::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_shrink(0.0)
-            .height(HEADER_HEIGHT)
+            .align_items(AlignItems::END)
+            .flex_grow(1.0)
+            .min_height(HEADER_HEIGHT)
             .gap(WORKBENCH_GRID)
-            .padding_horizontal(HEADER_PAD),
+            .padding_end(HEADER_PAD),
         vec![
-            box_item(tabs),
             box_item(spacer),
-            tools(state, folded, tools_widths)?,
+            tools(state, folded, room.tools)?,
             fold_button(state)?,
         ],
     )?;
-    unfold_on_a_tab(state);
-    laid.set(track_layout(header.layout_node()));
-    Ok(box_item(header))
+    Ok(box_item(end))
+}
+
+/// The strip's rule in the workbench's own quiet line.
+fn subtle_rule() -> SurfaceAmendment {
+    Rc::new(|style: RectStyle| match style.border {
+        Some(border) => style.with_border(Border {
+            paint: use_workbench_tokens().border_subtle.into(),
+            ..border
+        }),
+        None => style,
+    })
 }
 
 /// Folds the panels down to their strip of tabs, or unfolds them; with the panels on the right, where a strip of tabs has no room to stand on its own, it hides them instead.
@@ -147,37 +190,35 @@ fn unfold_on_a_tab(state: &WorkshopState) {
     });
 }
 
-fn strip(state: &WorkshopState, link: TabPanelLink) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let tabs = TABS
-        .into_iter()
-        .map(|tab| {
-            let named = Tab::new(tab, strings::reactive(tab_key(tab)));
-            let state = state.clone();
-            match tab {
-                PanelTab::Controls => {
-                    named.trailing(Children::one(move || controls::count_badge(&state)))
-                }
-                PanelTab::Actions => {
-                    named.trailing(Children::one(move || actions::count_badge(state.actions())))
-                }
-                PanelTab::Interactions => {
-                    named.trailing(Children::one(move || interactions::tab_badge(&state)))
-                }
-                PanelTab::Snapshot => {
-                    named.trailing(Children::one(move || snapshot::tab_badge(&state)))
-                }
-                PanelTab::Layout | PanelTab::Accessibility => named,
-            }
-        })
-        .collect::<Vec<_>>();
-    tab_list(
-        state.panel_tab(),
-        tabs,
-        None,
-        Some(strings::reactive(PANELS)),
-        Some(link),
-        ControlSize::Regular,
-    )
+/// The tab of panel `shown`, with what it counts after its name, holding the panel.
+fn panel_tab(state: &WorkshopState, shown: PanelTab) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let counted = state.clone();
+    let trailing = match shown {
+        PanelTab::Controls => Children::one(move || controls::count_badge(&counted)),
+        PanelTab::Actions => Children::one(move || actions::count_badge(counted.actions())),
+        PanelTab::Interactions => Children::one(move || interactions::tab_badge(&counted)),
+        PanelTab::Snapshot => Children::one(move || snapshot::tab_badge(&counted)),
+        PanelTab::Layout | PanelTab::Accessibility => Children::default(),
+    };
+    let building = state.clone();
+    tab(TabProps::props()
+        .value(shown)
+        .label(strings::reactive(tab_key(shown)))
+        .trailing(trailing)
+        .children(Children::one(move || panel(&building, shown)))
+        .build())
+}
+
+fn panel(state: &WorkshopState, shown: PanelTab) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let panel = match shown {
+        PanelTab::Controls => controls::controls(state),
+        PanelTab::Actions => actions::actions(state),
+        PanelTab::Interactions => interactions::panel(state),
+        PanelTab::Layout => inspector_panel(state.inspection()),
+        PanelTab::Accessibility => accessibility_panel(state.inspection()),
+        PanelTab::Snapshot => snapshot::panel(state),
+    }?;
+    Ok(box_item(Container::new(workbench_fill(), vec![panel])?))
 }
 
 fn tab_key(tab: PanelTab) -> &'static str {
@@ -307,35 +348,6 @@ fn switch_row(label: &'static str, on: RwSignal<bool>) -> Result<Box<dyn LayoutI
     )
 }
 
-fn body(state: &WorkshopState, link: TabPanelLink) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let state = state.clone();
-    tab_panel(
-        TabPanelProps::props()
-            .link(link)
-            .children(Children::one(move || shown_panel(&state)))
-            .build(),
-    )
-}
-
-fn shown_panel(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let shown = state.panel_tab();
-    let building = state.clone();
-    let panel = ReactiveList::with_style(
-        workbench_fill(),
-        move || vec![shown.get()],
-        |tab: &PanelTab| *tab,
-        move |tab| match tab {
-            PanelTab::Controls => controls::controls(&building),
-            PanelTab::Actions => actions::actions(&building),
-            PanelTab::Interactions => interactions::panel(&building),
-            PanelTab::Layout => inspector_panel(building.inspection()),
-            PanelTab::Accessibility => accessibility_panel(building.inspection()),
-            PanelTab::Snapshot => snapshot::panel(&building),
-        },
-    )?;
-    Ok(box_item(panel))
-}
-
 /// Puts every arg of the selected preview back to its default, offered only while one holds something else.
 fn reset_all(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let edited = state.clone();
@@ -366,15 +378,6 @@ fn reset_all(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> 
 
 fn nothing() -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(LayoutStyle::new(), Vec::new())?))
-}
-
-fn divider() -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let divider = StyledContainer::new(
-        LayoutStyle::new().height(1.0).flex_shrink(0.0),
-        |_| RectStyle::default().with_fill(use_workbench_tokens().border_subtle),
-        Vec::new(),
-    )?;
-    Ok(box_item(divider))
 }
 
 #[cfg(test)]

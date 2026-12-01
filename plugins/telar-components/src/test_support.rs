@@ -384,3 +384,13 @@ pub(crate) fn asked(place: crate::MenuPlace) -> telar::Children {
         Ok(telar::box_item(telar::Container::column(Vec::new())?))
     })
 }
+
+/// One [`tab`](crate::tab) per name, standing for that name and called by it, with no panel: the children of a [`tabs`](crate::tabs) whose value is a `&'static str`.
+pub(crate) fn tabs_named(names: &'static [&'static str]) -> telar::Children {
+    telar::Children::new(move || {
+        names
+            .iter()
+            .map(|name| crate::tab(crate::TabProps::props().value(*name).label(*name).build()))
+            .collect()
+    })
+}

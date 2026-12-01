@@ -415,12 +415,18 @@ fn bar_controls(workshop: &Workshop) -> Vec<AccessNode> {
     controls
 }
 
-/// The space between the field and the control before it, and between it and the control after it.
+/// The space between the field and what stands before it, and between it and what stands after it: a control, or the track a set of tabs stands in.
 fn gaps_around_the_field(workshop: &Workshop) -> (f32, f32) {
     let field = workshop
         .control(Role::Button, "Find a preview or command in catalogue")
         .rect;
-    let controls = bar_controls(workshop);
+    let mut controls = bar_controls(workshop);
+    controls.extend(
+        workshop
+            .nodes()
+            .into_iter()
+            .filter(|node| node.role == Role::TabList && node.rect.width > 0.0),
+    );
     let before = controls
         .iter()
         .filter(|node| node.rect.x + node.rect.width <= field.x)

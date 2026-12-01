@@ -23,8 +23,6 @@ pub(crate) mod sample;
 mod section;
 #[path = "../workbench/split_pane/split_pane.preview.rs"]
 mod split_pane;
-#[path = "../navigation/tabs/tabs.preview.rs"]
-mod tabs;
 #[path = "../overlays/toast/toast.preview.rs"]
 mod toast;
 #[path = "../layout/toolbar/toolbar.preview.rs"]
@@ -55,7 +53,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(data_table::previews());
     entries.extend(reorderable::previews());
     entries.extend(reorder_zones::previews());
-    entries.extend(tabs::previews());
     entries.extend(tooltip::previews());
     entries.extend(toast::previews());
     entries.extend(toolbar::previews());

@@ -1,14 +1,14 @@
 //! The panel itself: the snapshot of the selected preview, or of the focused matrix cell, against its golden as the last test run found it, and what acts on it.
 
+use telar::Tone;
 use telar::preview::snapshot::{FileStatus, Moment, SnapshotResult, SnapshotStatus};
 use telar::{
-    AlignItems, Container, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
-    Reactive, ReactiveList, Role, Text, box_item, children, use_theme_tokens,
+    AlignItems, Children, Container, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea,
+    LayoutStyle, Reactive, ReactiveList, Role, Text, box_item, children, use_theme_tokens,
 };
-use telar::{ControlSize, Tone};
 use telar_components::{
-    ButtonProps, CodeSpan, CodeViewProps, Tab, TagProps, TokenKind, button, code_view, tab_list,
-    tag,
+    ButtonProps, CodeSpan, CodeViewProps, TabProps, TabsProps, TagProps, TokenKind, button,
+    code_view, tab, tabs, tag,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_mono, workbench_muted};
 
@@ -197,23 +197,27 @@ fn moment_switch(
     review: &SnapshotReview,
     moments: &[Moment],
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let tabs = moments
-        .iter()
-        .map(|&moment| {
-            let label = match moment {
-                Moment::Start => SNAPSHOT_START,
-                Moment::End => SNAPSHOT_END,
-            };
-            Tab::new(moment, strings::reactive(label))
-        })
-        .collect();
-    tab_list(
-        review.moment(),
-        tabs,
-        None,
-        Some(strings::reactive(SNAPSHOT_MOMENT)),
-        None,
-        ControlSize::Regular,
+    let moments = moments.to_vec();
+    tabs(
+        TabsProps::props()
+            .value(review.moment())
+            .label(strings::reactive(SNAPSHOT_MOMENT))
+            .children(Children::new(move || {
+                moments
+                    .iter()
+                    .map(|&moment| {
+                        let label = match moment {
+                            Moment::Start => SNAPSHOT_START,
+                            Moment::End => SNAPSHOT_END,
+                        };
+                        tab(TabProps::props()
+                            .value(moment)
+                            .label(strings::reactive(label))
+                            .build())
+                    })
+                    .collect()
+            }))
+            .build(),
     )
 }
 
@@ -289,20 +293,26 @@ fn found(result: &SnapshotResult) -> String {
 }
 
 fn mode_switch(review: &SnapshotReview) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    tab_list(
-        review.mode(),
-        vec![
-            Tab::new(
-                CompareMode::SideBySide,
-                strings::reactive(SNAPSHOT_SIDE_BY_SIDE),
-            ),
-            Tab::new(CompareMode::Overlay, strings::reactive(SNAPSHOT_OVERLAY)),
-            Tab::new(CompareMode::Swipe, strings::reactive(SNAPSHOT_SWIPE)),
-        ],
-        None,
-        Some(strings::reactive(SNAPSHOT_COMPARE)),
-        None,
-        ControlSize::Regular,
+    tabs(
+        TabsProps::props()
+            .value(review.mode())
+            .label(strings::reactive(SNAPSHOT_COMPARE))
+            .children(Children::new(|| {
+                [
+                    (CompareMode::SideBySide, SNAPSHOT_SIDE_BY_SIDE),
+                    (CompareMode::Overlay, SNAPSHOT_OVERLAY),
+                    (CompareMode::Swipe, SNAPSHOT_SWIPE),
+                ]
+                .into_iter()
+                .map(|(mode, label)| {
+                    tab(TabProps::props()
+                        .value(mode)
+                        .label(strings::reactive(label))
+                        .build())
+                })
+                .collect()
+            }))
+            .build(),
     )
 }
 

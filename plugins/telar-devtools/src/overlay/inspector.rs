@@ -2,12 +2,12 @@
 
 use telar::{
     Accessible, AlignItems, Border, Children, Container, LayoutError, LayoutItem, LayoutStyle,
-    Reactive, ReactiveList, RectStyle, Role, ShapeStyle, StyledContainer, Text, box_item,
+    Reactive, RectStyle, Role, ShapeStyle, StyledContainer, Text, box_item,
 };
-use telar::{ControlSize, Tone, Variant};
+use telar::{Tone, Variant};
 use telar_components::{
-    ButtonProps, PaneLimit, SplitPaneProps, Tab, TabPanelLink, TabPanelProps, button, split_pane,
-    tab_list, tab_panel,
+    ButtonProps, PaneLimit, SplitPaneProps, TabProps, TabsProps, TabsVariant, button, split_pane,
+    tab, tabs,
 };
 
 use super::{DrawerTab, Model, banner, mounted_while, stats};
@@ -53,7 +53,6 @@ fn uncovered(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 fn pane(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let link = TabPanelLink::new();
     let pane = StyledContainer::new(
         workbench_fill(),
         |_| {
@@ -62,11 +61,7 @@ fn pane(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 .with_fill(tokens.panel_background)
                 .with_border(Border::uniform(tokens.border_subtle, 1.0))
         },
-        vec![
-            header(model)?,
-            strip(model, link.clone())?,
-            body(model, link)?,
-        ],
+        vec![header(model)?, sections(model)?],
     )?
     .input_opaque()
     .role(Role::Complementary)
@@ -106,66 +101,48 @@ fn header(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(header))
 }
 
-fn strip(model: Model, link: TabPanelLink) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let tabs = tab_list(
-        model.drawer_tab,
-        vec![
-            Tab::new(
-                DrawerTab::Components,
-                Reactive::of(|| strings::text(COMPONENTS)),
-            ),
-            Tab::new(
-                DrawerTab::Accessibility,
-                Reactive::of(|| strings::text(ACCESSIBILITY)),
-            ),
-        ],
-        None,
-        Some(Reactive::of(|| strings::text(INSPECTOR))),
-        Some(link),
-        ControlSize::Regular,
+/// The inspector's two sections, each a tab holding its panel.
+fn sections(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let sections = tabs(
+        TabsProps::props()
+            .value(model.drawer_tab)
+            .label(Reactive::of(|| strings::text(INSPECTOR)))
+            .variant(TabsVariant::Line)
+            .children(Children::new(move || {
+                Ok(vec![
+                    tab(TabProps::props()
+                        .value(DrawerTab::Components)
+                        .label(Reactive::of(|| strings::text(COMPONENTS)))
+                        .children(Children::one(move || components(model)))
+                        .build())?,
+                    tab(TabProps::props()
+                        .value(DrawerTab::Accessibility)
+                        .label(Reactive::of(|| strings::text(ACCESSIBILITY)))
+                        .children(Children::one(move || accessibility_panel(model.inspection)))
+                        .build())?,
+                ])
+            }))
+            .build(),
     )?;
-    Ok(box_item(Container::new(
+    telar::place_item(sections.layout_node(), |style| {
+        style.flex_grow(1.0).min_width(0.0).min_height(0.0)
+    });
+    Ok(sections)
+}
+
+fn components(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let inspection = model.inspection;
+    let toggles = Container::new(
         LayoutStyle::row()
             .flex_shrink(0.0)
-            .padding_horizontal(WORKBENCH_GRID),
-        vec![tabs],
-    )?))
-}
-
-fn body(model: Model, link: TabPanelLink) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    tab_panel(
-        TabPanelProps::props()
-            .link(link)
-            .children(Children::one(move || shown_tab(model)))
-            .build(),
-    )
-}
-
-fn shown_tab(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let shown = model.drawer_tab;
-    let inspection = model.inspection;
-    let panel = ReactiveList::with_style(
-        workbench_fill(),
-        move || vec![shown.get()],
-        |tab: &DrawerTab| *tab,
-        move |tab| match tab {
-            DrawerTab::Components => {
-                let toggles = Container::new(
-                    LayoutStyle::row()
-                        .flex_shrink(0.0)
-                        .padding_horizontal(WORKBENCH_GRID * 1.5)
-                        .padding_vertical(WORKBENCH_GRID / 2.0),
-                    vec![inspection_toggles(inspection)?],
-                )?;
-                Ok(box_item(Container::new(
-                    workbench_fill(),
-                    vec![box_item(toggles), inspector_panel(inspection)?],
-                )?))
-            }
-            DrawerTab::Accessibility => accessibility_panel(inspection),
-        },
+            .padding_horizontal(WORKBENCH_GRID * 1.5)
+            .padding_vertical(WORKBENCH_GRID / 2.0),
+        vec![inspection_toggles(inspection)?],
     )?;
-    Ok(box_item(panel))
+    Ok(box_item(Container::new(
+        workbench_fill(),
+        vec![box_item(toggles), inspector_panel(inspection)?],
+    )?))
 }
 
 fn spacer() -> Result<Box<dyn LayoutItem>, LayoutError> {

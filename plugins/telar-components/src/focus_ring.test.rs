@@ -39,7 +39,15 @@ fn probes() -> [Probe; 3] {
         },
         Probe {
             name: "selected tab",
-            build: || crate::tabs(crate::TabsProps::props().items(vec!["One", "Two"]).build()),
+            build: || {
+                crate::tabs(
+                    crate::TabsProps::props()
+                        .value(telar::signal("One"))
+                        .label("Sections")
+                        .children(crate::test_support::tabs_named(&["One", "Two"]))
+                        .build(),
+                )
+            },
         },
     ]
 }

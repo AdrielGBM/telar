@@ -1,0 +1,59 @@
+frame 800x600 dir=rtl lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element tablist
+              rect 506,231 74x138 fill=#f5f7fcff radius=12
+              element tab
+                element group
+                  matrix 1,0,0,1,522,233
+                    text 0,8 44.42x16.8 "Layout" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                  end
+                end
+              end
+              element tab
+                rect 508,267 70x32 fill=#0000000a border=1 border-color=#00000000 radius=10
+                element group
+                  matrix 1,0,0,1,548,267
+                    text 0,8 18.44x16.8 "Fill" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                  end
+                end
+              end
+              element tab
+                element group
+                  matrix 1,0,0,1,523,301
+                    text 0,8 43x16.8 "Stroke" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                  end
+                end
+              end
+              element tab
+                rect 508,335 70x32 fill=#ffffffff border=2 border-color=#171a2eff radius=10
+                rect 510,337 66x28 border=1 border-color=#ffffffff radius=8
+                element group
+                  matrix 1,0,0,1,520,335
+                    text 0,8 46x16.8 "Effects" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element tabpanel
+                element group
+                  matrix 1,0,0,1,220,231
+                    text 0,0 274.17x16.8 "A drop shadow, 4 px down, blurred 12 px." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

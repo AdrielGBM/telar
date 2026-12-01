@@ -378,7 +378,7 @@ and points at the row the cursor is on as the keyboard stays in it; while nothin
 field controls nothing and points at nothing, and the `status` saying so is all there is under it.
 
 Two relations carry the rest, from Rust `StyledContainer::controls(|| …)` and `active_descendant(|| …)`
-(a scroll area takes the second, a `text_input` both as props): the list a control opened, or the panel a
+(a scroll area takes the second, a `text_input` both as props, and a box in `.rsx` the first as `controls:`): the list a control opened, or the panel a
 chosen tab shows (see [Tabs and radio groups](#tabs-and-radio-groups)), and the row its cursor rests on while
 focus stays where it is. The row may sit inside the control or inside the list it controls.
 
@@ -406,16 +406,15 @@ unlike the rows a cursor walks, and a reader moving to an item gives it focus wi
 
 | Set | Its box | Its items |
 | --- | --- | --- |
-| `tabs`, `tab_list` | `tablist`, named by `label` | `tab`, `selected` while chosen |
+| `tabs` | `tablist`, named by `label` | each `tab`, named by its `label`, `selected` while chosen |
 | `radio_group` | `radiogroup`, named by `label`, described by its `field` after "Required" while the field is required | each `radio`, named by its `label`, `checked` while chosen, described by the `control_card` it stands in |
 | `toggle_group` | `group`, named by `label` | each `toggle_item`, a `button` named by its `label`, `pressed` while pressed; walked by a cursor, as a toolbar's items are, so the arrows move it without pressing |
 
-The content a tab shows sits in a `tab_panel`, joined to its row by a `TabPanelLink` handed to both
-(`TabsProps::panel`, `tab_list`'s `panel`, `TabPanelProps::link`). The panel is a `tabpanel` called by the
-chosen tab's name, holding what it shows, and the chosen tab `controls` it, so a reader can go from the tab to
-what it shows; a tab not chosen controls nothing, since its content is not built. The panel is no Tab stop:
-Tab goes from the chosen tab to the first control inside it, and a reader asking to move to the panel takes the
-keyboard there too.
+What a tab shows is its own children, its panel, which `tabs` draws after the bar. The panel shown is a
+`tabpanel` called by its tab's name, holding what it shows, and the chosen tab `controls` it, so a reader can go
+from the tab to what it shows; a tab not chosen controls nothing, since its panel is hidden or not built yet. The
+panel is no Tab stop: Tab goes from the chosen tab, past what stands in the bar's `end`, to the first control
+inside it, and a reader asking to move to the panel takes the keyboard there too.
 
 | Target | The tab and its panel |
 | --- | --- |

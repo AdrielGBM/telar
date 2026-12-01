@@ -1,0 +1,84 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 240,264 320x32 border=0,0,1,0 border-color=#dbdeedff
+            element tablist
+              element group
+                element group
+                end
+                element scrollarea
+                  clip 240,264 226x32
+                    matrix 1,0,0,1,240,264
+                      element group
+                        element group
+                          element tab
+                            rect 0,0 70x32 fill=#0000000a border=0,0,1.5,0 border-color=#4261edff
+                            element group
+                              matrix 1,0,0,1,12,0
+                                text 0,8 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element tab
+                            element group
+                              matrix 1,0,0,1,86,0
+                                text 0,8 65x16.8 "Prototype" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              end
+                            end
+                          end
+                          element tab
+                            element group
+                              matrix 1,0,0,1,179,0
+                                text 0,8 35.36x16.8 "Code" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element tabpanel
+                element switch
+                  element group
+                    element group
+                      element group
+                        rect 240,310 36x20 fill=#4261edff radius=10
+                        element group
+                          matrix 1,0,0,1,16,0
+                            rect 242,312 16x16 fill=#ffffffff radius=8
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,284,304
+                            text 0,8 80x16.8 "Clip content" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

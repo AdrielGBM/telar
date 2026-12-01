@@ -3,8 +3,7 @@ use crate::shared::components::card::{CardProps, card};
 use crate::shared::components::code_line::{CodeLineProps, code_line};
 use crate::shared::components::doc_header::{DocHeaderProps, doc_header};
 use crate::shared::components::example::{ExampleProps, example};
-let tab = signal(0usize);
-let pages = TabPanelLink::new();
+let page = signal("overview");
 let open = signal(true);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -48,18 +47,18 @@ let depth = memo(move || panes.depth());
 
 [view]
 col gap:20
-    doc_header kicker:"NAVIGATION" title:"Tabs, accordion & address" desc:"tabs is a bound selected-index bar, one Tab stop walked with the arrows; a TabPanelLink joins it to the tab_panel whose content reactive ifs swap. accordion is a stack of collapsible items that push what follows as they open. Both are components."
-    example title:"tabs — a bound index, and the panel it shows"
+    doc_header kicker:"NAVIGATION" title:"Tabs, accordion & address" desc:"tabs is a bar bound to the value of the tab chosen, one Tab stop walked with the arrows; each tab holds its own panel, built the first time it is chosen and kept. accordion is a stack of collapsible items that push what follows as they open. Both are components."
+    example title:"tabs — a bound value, each tab holding its panel"
         card gap:10
-            tabs selected:tab items:vec!["Overview","Pricing","Team"] panel:(pages.clone())
-            tab_panel link:(pages.clone())
-                if $tab == 0
+            tabs value:page label:"Product"
+                tab value:"overview" label:"Overview"
                     text "Overview — what the product does." font_size:14 color:$theme.ink
-                if $tab == 1
+                tab value:"pricing" label:"Pricing"
                     text "Pricing — plans and limits." font_size:14 color:$theme.ink
-                if $tab == 2
+                tab value:"team" label:"Team"
                     text "Team — who is behind it." font_size:14 color:$theme.ink
-        code_line code:"tabs selected:tab items:vec!['Overview','Pricing','Team'] panel:(pages.clone())   >   tab_panel link:(pages.clone())"
+            text "value · {$page}" font_size:13 color:$theme.muted
+        code_line code:"tabs value:page  >  tab value:'overview' label:'Overview'  >  …panel…"
     example title:"accordion — items that open one at a time, one bound to a signal"
         card gap:10
             accordion

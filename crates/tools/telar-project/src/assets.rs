@@ -179,6 +179,10 @@ impl AssetKind {
                         tag: "picture",
                         prop: "icon",
                     },
+                    IdProp {
+                        tag: "tab",
+                        prop: "icon",
+                    },
                 ],
             }),
         }

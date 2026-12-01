@@ -85,7 +85,7 @@ Home and End go to the first and the last:
 
 | Group | Arrows |
 | --- | --- |
-| `tabs`, `tab_list` | Left, Right |
+| `tabs` | Left and Right along a horizontal bar, Up and Down along a vertical one, passing over a disabled tab |
 | `radio_group` | all four: Right and Down toward the last item, Left and Up toward the first, passing over a disabled radio |
 
 Left and Right follow the surface's writing direction (`use_direction`), so in a right-to-left surface, where

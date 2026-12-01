@@ -129,8 +129,10 @@ fn probes() -> Vec<Probe> {
             build: |size| {
                 crate::tabs(
                     crate::TabsProps::props()
-                        .items(vec!["One", "Two"])
+                        .value(telar::signal("One"))
+                        .label("Sections")
                         .size(size)
+                        .children(crate::test_support::tabs_named(&["One", "Two"]))
                         .build(),
                 )
             },
@@ -203,26 +205,15 @@ fn measure(probe: &Probe, size: ControlSize) -> Measured {
         let (x, y) = center(surface);
         route(tree, &moved(x, y));
     }
-    let commands = tree.commands();
-    let radius = surface.and_then(|surface| {
-        commands.iter().rev().find_map(|command| match command {
-            DrawCommand::Rect { rect, style, .. } if same(*rect, surface) => Some(style.radius),
-            _ => None,
-        })
-    });
+    let radius = surface
+        .and_then(|surface| crate::test_support::drawn_at(tree, surface))
+        .map(|style| style.radius);
     let measured = Measured {
         height: surface.map_or(root.height, |surface| surface.height),
         radius,
     };
-    drop(commands);
     drop(built);
     measured
-}
-
-fn same(a: Rect, b: Rect) -> bool {
-    [a.x - b.x, a.y - b.y, a.width - b.width, a.height - b.height]
-        .iter()
-        .all(|d| d.abs() < 0.5)
 }
 
 fn expected_height(size: ControlSize) -> f32 {

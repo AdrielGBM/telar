@@ -56,8 +56,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let tab = signal(0usize);
-    let pages = TabPanelLink::new();
+    let page = signal("overview");
     let open = signal(true);
 
     // Following the address makes this stack the app's history: the browser's back and forward, a `--location` argument and an Android link all land on a pane.
@@ -66,39 +65,33 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let depth = memo(move || panes.depth());
 
     let __col_0 = {
-        let __node_0 = doc_header(DocHeaderProps::props().kicker("NAVIGATION").title("Tabs, accordion & address").desc("tabs is a bound selected-index bar, one Tab stop walked with the arrows; a TabPanelLink joins it to the tab_panel whose content reactive ifs swap. accordion is a stack of collapsible items that push what follows as they open. Both are components.").build())?;
+        let __node_0 = doc_header(DocHeaderProps::props().kicker("NAVIGATION").title("Tabs, accordion & address").desc("tabs is a bar bound to the value of the tab chosen, one Tab stop walked with the arrows; each tab holds its own panel, built the first time it is chosen and kept. accordion is a stack of collapsible items that push what follows as they open. Both are components.").build())?;
         let __node_1 = {
             let __recipe_children = Children::new(
                 {
-                    let tab = tab.clone();
                     let theme = theme.clone();
-                    let pages = pages.clone();
+                    let page = page.clone();
                 move || {
                     let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                     let __node_2 = {
                         let __recipe_children = Children::new(
                             {
-                                let tab = tab.clone();
                                 let theme = theme.clone();
-                                let pages = pages.clone();
+                                let page = page.clone();
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_3 = tabs(TabsProps::props().__forward_selected(::core::clone::Clone::clone(&tab)).__follow_items(move || vec!["Overview","Pricing","Team"]).__follow_panel({ let pages = pages.clone(); move || pages.clone() }).build())?;
-                                __children.push(box_item(__node_3));
-                                let __node_4 = {
+                                let __node_3 = {
                                     let __recipe_children = Children::new(
                                         {
-                                            let tab = tab.clone();
                                             let theme = theme.clone();
                                         move || {
                                             let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                            let __node_5_build =
-                                                {
-                                                    let tab = tab.clone();
-                                                    let theme = theme.clone();
-                                                move || -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> { let tab = ::core::clone::Clone::clone(&tab); let theme = ::core::clone::Clone::clone(&theme); 
-                                                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                                    if tab.get() == 0 {
+                                            let __node_4 = {
+                                                let __recipe_children = Children::new(
+                                                    {
+                                                        let theme = theme.clone();
+                                                    move || {
+                                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                                         let __text_0 = {
                                                             Text::declaring(
                                                                 || "Overview — what the product does.".to_string(),
@@ -107,33 +100,19 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                                             )?
                                                         };
                                                         __children.push(box_item(__text_0));
+                                                        Ok(__children)
                                                     }
-                                                    Ok(__children)
-                                                }
-                                                };
-                                            let __node_5_source =
-                                                {
-                                                    let tab = tab.clone();
-move || vec![tab.get() == 0]
-                                                };
-                                            if reads_state(&__node_5_source).1 {
-                                                let __node_5 = ReactiveList::new(
-                                                    __node_5_source,
-                                                    |__truth: &bool| *__truth,
-                                                    move |_| branch_cell(LayoutStyle::new().flex_column(), __node_5_build()?),
-                                                    0.0,
-                                                )?;
-                                                __children.push(box_item(__node_5));
-                                            } else {
-                                                __children.extend(__node_5_build()?);
-                                            }
-                                            let __node_6_build =
-                                                {
-                                                    let tab = tab.clone();
-                                                    let theme = theme.clone();
-                                                move || -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> { let tab = ::core::clone::Clone::clone(&tab); let theme = ::core::clone::Clone::clone(&theme); 
-                                                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                                    if tab.get() == 1 {
+                                                    }
+                                                );
+                                                tab(TabProps::props().value("overview").label("Overview").children(__recipe_children).build())?
+                                            };
+                                            __children.push(box_item(__node_4));
+                                            let __node_5 = {
+                                                let __recipe_children = Children::new(
+                                                    {
+                                                        let theme = theme.clone();
+                                                    move || {
+                                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                                         let __text_1 = {
                                                             Text::declaring(
                                                                 || "Pricing — plans and limits.".to_string(),
@@ -142,33 +121,19 @@ move || vec![tab.get() == 0]
                                                             )?
                                                         };
                                                         __children.push(box_item(__text_1));
+                                                        Ok(__children)
                                                     }
-                                                    Ok(__children)
-                                                }
-                                                };
-                                            let __node_6_source =
-                                                {
-                                                    let tab = tab.clone();
-move || vec![tab.get() == 1]
-                                                };
-                                            if reads_state(&__node_6_source).1 {
-                                                let __node_6 = ReactiveList::new(
-                                                    __node_6_source,
-                                                    |__truth: &bool| *__truth,
-                                                    move |_| branch_cell(LayoutStyle::new().flex_column(), __node_6_build()?),
-                                                    0.0,
-                                                )?;
-                                                __children.push(box_item(__node_6));
-                                            } else {
-                                                __children.extend(__node_6_build()?);
-                                            }
-                                            let __node_7_build =
-                                                {
-                                                    let tab = tab.clone();
-                                                    let theme = theme.clone();
-                                                move || -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> { let tab = ::core::clone::Clone::clone(&tab); let theme = ::core::clone::Clone::clone(&theme); 
-                                                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                                    if tab.get() == 2 {
+                                                    }
+                                                );
+                                                tab(TabProps::props().value("pricing").label("Pricing").children(__recipe_children).build())?
+                                            };
+                                            __children.push(box_item(__node_5));
+                                            let __node_6 = {
+                                                let __recipe_children = Children::new(
+                                                    {
+                                                        let theme = theme.clone();
+                                                    move || {
+                                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                                         let __text_2 = {
                                                             Text::declaring(
                                                                 || "Team — who is behind it.".to_string(),
@@ -177,33 +142,28 @@ move || vec![tab.get() == 1]
                                                             )?
                                                         };
                                                         __children.push(box_item(__text_2));
+                                                        Ok(__children)
                                                     }
-                                                    Ok(__children)
-                                                }
-                                                };
-                                            let __node_7_source =
-                                                {
-                                                    let tab = tab.clone();
-move || vec![tab.get() == 2]
-                                                };
-                                            if reads_state(&__node_7_source).1 {
-                                                let __node_7 = ReactiveList::new(
-                                                    __node_7_source,
-                                                    |__truth: &bool| *__truth,
-                                                    move |_| branch_cell(LayoutStyle::new().flex_column(), __node_7_build()?),
-                                                    0.0,
-                                                )?;
-                                                __children.push(box_item(__node_7));
-                                            } else {
-                                                __children.extend(__node_7_build()?);
-                                            }
+                                                    }
+                                                );
+                                                tab(TabProps::props().value("team").label("Team").children(__recipe_children).build())?
+                                            };
+                                            __children.push(box_item(__node_6));
                                             Ok(__children)
                                         }
                                         }
                                     );
-                                    tab_panel(TabPanelProps::props().__follow_link({ let pages = pages.clone(); move || pages.clone() }).children(__recipe_children).build())?
+                                    tabs(TabsProps::props().__forward_value(::core::clone::Clone::clone(&page)).label("Product").children(__recipe_children).build())?
                                 };
-                                __children.push(box_item(__node_4));
+                                __children.push(box_item(__node_3));
+                                let __text_3 = {
+                                    Text::declaring(
+                                        { let page = page.clone(); move || format!("value · {}", page.get()) },
+                                        LayoutStyle::new(),
+                                        { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
+                                    )?
+                                };
+                                __children.push(box_item(__text_3));
                                 Ok(__children)
                             }
                             }
@@ -211,57 +171,36 @@ move || vec![tab.get() == 2]
                         card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
                     };
                     __children.push(box_item(__node_2));
-                    let __node_8 = code_line(CodeLineProps::props().code("tabs selected:tab items:vec!['Overview','Pricing','Team'] panel:(pages.clone())   >   tab_panel link:(pages.clone())").build())?;
-                    __children.push(box_item(__node_8));
+                    let __node_7 = code_line(CodeLineProps::props().code("tabs value:page  >  tab value:'overview' label:'Overview'  >  …panel…").build())?;
+                    __children.push(box_item(__node_7));
                     Ok(__children)
                 }
                 }
             );
-            example(ExampleProps::props().title("tabs — a bound index, and the panel it shows").children(__recipe_children).build())?
+            example(ExampleProps::props().title("tabs — a bound value, each tab holding its panel").children(__recipe_children).build())?
         };
-        let __node_9 = {
+        let __node_8 = {
             let __recipe_children = Children::new(
                 {
                     let theme = theme.clone();
                     let open = open.clone();
                 move || {
                     let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_10 = {
+                    let __node_9 = {
                         let __recipe_children = Children::new(
                             {
                                 let theme = theme.clone();
                                 let open = open.clone();
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_11 = {
+                                let __node_10 = {
                                     let __recipe_children = Children::new(
                                         {
                                             let theme = theme.clone();
                                             let open = open.clone();
                                         move || {
                                             let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                            let __node_12 = {
-                                                let __recipe_children = Children::new(
-                                                    {
-                                                        let theme = theme.clone();
-                                                    move || {
-                                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                                        let __text_3 = {
-                                                            Text::declaring(
-                                                                || "Ships in 2–3 business days. Free over $50.".to_string(),
-                                                                LayoutStyle::new(),
-                                                                { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
-                                                            )?
-                                                        };
-                                                        __children.push(box_item(__text_3));
-                                                        Ok(__children)
-                                                    }
-                                                    }
-                                                );
-                                                accordion_item(AccordionItemProps::props().title("Shipping details").__forward_open(::core::clone::Clone::clone(&open)).children(__recipe_children).build())?
-                                            };
-                                            __children.push(box_item(__node_12));
-                                            let __node_13 = {
+                                            let __node_11 = {
                                                 let __recipe_children = Children::new(
                                                     {
                                                         let theme = theme.clone();
@@ -269,7 +208,7 @@ move || vec![tab.get() == 2]
                                                         let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                                         let __text_4 = {
                                                             Text::declaring(
-                                                                || "Free returns within 30 days.".to_string(),
+                                                                || "Ships in 2–3 business days. Free over $50.".to_string(),
                                                                 LayoutStyle::new(),
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                                             )?
@@ -279,40 +218,61 @@ move || vec![tab.get() == 2]
                                                     }
                                                     }
                                                 );
+                                                accordion_item(AccordionItemProps::props().title("Shipping details").__forward_open(::core::clone::Clone::clone(&open)).children(__recipe_children).build())?
+                                            };
+                                            __children.push(box_item(__node_11));
+                                            let __node_12 = {
+                                                let __recipe_children = Children::new(
+                                                    {
+                                                        let theme = theme.clone();
+                                                    move || {
+                                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                                        let __text_5 = {
+                                                            Text::declaring(
+                                                                || "Free returns within 30 days.".to_string(),
+                                                                LayoutStyle::new(),
+                                                                { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
+                                                            )?
+                                                        };
+                                                        __children.push(box_item(__text_5));
+                                                        Ok(__children)
+                                                    }
+                                                    }
+                                                );
                                                 accordion_item(AccordionItemProps::props().title("Returns").children(__recipe_children).build())?
                                             };
-                                            __children.push(box_item(__node_13));
+                                            __children.push(box_item(__node_12));
                                             Ok(__children)
                                         }
                                         }
                                     );
                                     accordion(AccordionProps::props().children(__recipe_children).build())?
                                 };
-                                __children.push(box_item(__node_11));
-                                let __text_5 = {
+                                __children.push(box_item(__node_10));
+                                let __text_6 = {
                                     Text::declaring(
                                         { let open = open.clone(); move || format!("open · {}", open.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_5));
+                                __children.push(box_item(__text_6));
                                 Ok(__children)
                             }
                             }
                         );
                         card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
                     };
-                    __children.push(box_item(__node_10));
-                    let __node_14 = code_line(CodeLineProps::props().code("accordion  >  accordion_item title:'Shipping details' open:open  >  …body…").build())?;
-                    __children.push(box_item(__node_14));
+                    __children.push(box_item(__node_9));
+                    let __node_13 = code_line(CodeLineProps::props().code("accordion  >  accordion_item title:'Shipping details' open:open  >  …body…").build())?;
+                    __children.push(box_item(__node_13));
                     Ok(__children)
                 }
                 }
             );
             example(ExampleProps::props().title("accordion — items that open one at a time, one bound to a signal").children(__recipe_children).build())?
         };
-        let __node_15 = {
+        let __node_14 = {
             let __recipe_children = Children::new(
                 {
                     let address = address.clone();
@@ -321,7 +281,7 @@ move || vec![tab.get() == 2]
                     let panes = panes.clone();
                 move || {
                     let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_16 = {
+                    let __node_15 = {
                         let __recipe_children = Children::new(
                             {
                                 let address = address.clone();
@@ -331,45 +291,45 @@ move || vec![tab.get() == 2]
                             move || {
                                 let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __row_0 = {
-                                    let __node_17 = button(ButtonProps::props().label("Overview").on_press({ let panes = panes.clone(); move || { panes.push(Pane::Overview) } }).build())?;
-                                    let __node_18 = button(ButtonProps::props().label("Pricing").on_press({ let panes = panes.clone(); move || { panes.push(Pane::Pricing) } }).build())?;
-                                    let __node_19 = button(ButtonProps::props().label("Team").on_press({ let panes = panes.clone(); move || { panes.push(Pane::Team) } }).build())?;
-                                    let __node_20 = button(ButtonProps::props().label("Back").variant(::telar::kw::ghost).on_press(move || { navigate_back(); }).build())?;
-                                    Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_17, __node_18, __node_19, __node_20])?
+                                    let __node_16 = button(ButtonProps::props().label("Overview").on_press({ let panes = panes.clone(); move || { panes.push(Pane::Overview) } }).build())?;
+                                    let __node_17 = button(ButtonProps::props().label("Pricing").on_press({ let panes = panes.clone(); move || { panes.push(Pane::Pricing) } }).build())?;
+                                    let __node_18 = button(ButtonProps::props().label("Team").on_press({ let panes = panes.clone(); move || { panes.push(Pane::Team) } }).build())?;
+                                    let __node_19 = button(ButtonProps::props().label("Back").variant(::telar::kw::ghost).on_press(move || { navigate_back(); }).build())?;
+                                    Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_16, __node_17, __node_18, __node_19])?
                                 };
                                 __children.push(box_item(__row_0));
-                                let __text_6 = {
+                                let __text_7 = {
                                     Text::declaring(
                                         { let address = address.clone(); let depth = depth.clone(); move || format!("{} · {} deep", address.get(), depth.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_6));
-                                let __text_7 = {
+                                __children.push(box_item(__text_7));
+                                let __text_8 = {
                                     Text::declaring(
                                         { let address = address.clone(); move || format!("Open it again with --location {} on desktop or in a terminal, or reload the page on the web.", address.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_7));
+                                __children.push(box_item(__text_8));
                                 Ok(__children)
                             }
                             }
                         );
                         card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
                     };
-                    __children.push(box_item(__node_16));
-                    let __node_21 = code_line(CodeLineProps::props().code("let panes = Navigator::new(Pane::Overview).follow_location();").build())?;
-                    __children.push(box_item(__node_21));
+                    __children.push(box_item(__node_15));
+                    let __node_20 = code_line(CodeLineProps::props().code("let panes = Navigator::new(Pane::Overview).follow_location();").build())?;
+                    __children.push(box_item(__node_20));
                     Ok(__children)
                 }
                 }
             );
             example(ExampleProps::props().title("follow_location — a page stack that is the app's address").children(__recipe_children).build())?
         };
-        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_9, __node_15])?
+        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_8, __node_14])?
     };
     Ok(Box::new(__col_0))
 }

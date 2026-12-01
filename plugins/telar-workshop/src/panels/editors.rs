@@ -10,8 +10,8 @@ use telar::{
     Reactive, ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item, effect, signal,
 };
 use telar_components::{
-    NumberButtons, NumberInputProps, OptionProps, SelectProps, SliderProps, SwitchProps, TabsProps,
-    TextInputProps, number_input, option, select, slider, switch, tabs, text_input,
+    NumberButtons, NumberInputProps, OptionProps, SelectProps, SliderProps, SwitchProps, TabProps,
+    TabsProps, TextInputProps, number_input, option, select, slider, switch, tab, tabs, text_input,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_card, workbench_mono};
 
@@ -353,8 +353,17 @@ fn choice_editor(
             );
             let item = tabs(
                 TabsProps::props()
-                    .items(variants.to_vec())
-                    .selected(bound.shown)
+                    .value(bound.shown)
+                    .label(name)
+                    .children(Children::new(move || {
+                        variants
+                            .iter()
+                            .enumerate()
+                            .map(|(index, variant)| {
+                                tab(TabProps::props().value(index).label(*variant).build())
+                            })
+                            .collect()
+                    }))
                     .build(),
             )?;
             (item, bound.current)

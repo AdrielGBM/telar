@@ -108,6 +108,9 @@ mod style_scan_test;
 #[path = "controls/switch/switch.test.rs"]
 mod switch_test;
 #[cfg(test)]
+#[path = "navigation/tabs/tabs.test.rs"]
+mod tabs_test;
+#[cfg(test)]
 #[path = "display/tag/tag.test.rs"]
 mod tag_test;
 #[cfg(test)]
@@ -185,8 +188,8 @@ pub use layout::separator::separator::{SeparatorProps, separator};
 pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
 pub use layout::virtual_list::virtual_list::{ListRow, RowBuilder, VirtualListProps, virtual_list};
 pub use navigation::link::link::{LinkProps, LinkTokens, link};
-pub use navigation::tabs::tab_panel::{TabPanelLink, TabPanelProps, tab_panel};
-pub use navigation::tabs::tabs::{Tab, TabsProps, TabsTokens, tab_list, tabs};
+pub use navigation::tabs::tab::{TabProps, tab};
+pub use navigation::tabs::tabs::{TabsProps, TabsTokens, TabsVariant, tabs};
 pub use overlays::command_menu::command_menu::{CommandMenuProps, CommandMenuTokens, command_menu};
 pub use overlays::dialog::dialog::{DialogKind, DialogProps, DialogTokens, dialog};
 pub use overlays::drawer::drawer::{DrawerProps, DrawerTokens, drawer};

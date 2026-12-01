@@ -96,10 +96,6 @@ pub(crate) fn control_border() -> Color {
 pub(crate) fn accent() -> Color {
     use_theme_tokens().primary()
 }
-/// Readable ink for a label sitting on [`accent`].
-pub(crate) fn on_accent() -> Color {
-    use_theme_tokens().on_primary()
-}
 /// Secondary text: captions, placeholders, and the rail a slider runs along.
 pub(crate) fn muted() -> Color {
     use_theme_tokens().muted()
