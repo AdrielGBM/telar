@@ -1,0 +1,61 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element section
+          rect 240,124 320x352 border=1 border-color=#3d4252ff radius=12
+          element group
+            clip 241,125 318x350 radius=11
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,252,136
+                        text 0,0 296x21 "Release notes" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,252,161
+                        text 0,0 296x16.8 "Version 2.4" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,252,190
+                      text 0,0 296x84 "Components can now hold slots of their own, so a caller places a button at the end of a header or a picture across the top without wrapping the component in a frame of its own." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,252,282
+                      text 0,0 296x67.2 "Frames remember the padding they were given when they are detached from a component, and pasting a style keeps the effects it carried." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,252,357
+                      text 0,0 296x50.4 "Exports at three times their size no longer blur thin strokes, and a PDF keeps its fonts as text." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    end
+                  end
+                end
+              end
+              element group
+                rect 240,420 320x56 fill=#12141cff border=1,0,0,0 border-color=#3d4252ff
+                element button
+                  rect 486,432 62x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                  element group
+                    matrix 1,0,0,1,498,432
+                      text 0,8 38x16.8 "Close" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

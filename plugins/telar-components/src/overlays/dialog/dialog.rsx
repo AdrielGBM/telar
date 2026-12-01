@@ -81,6 +81,9 @@ pub struct Props {
     /// The dialog's heading, shown beside its Close, and its name to a reader.
     #[props(into, default)]
     pub title: Reactive<String>,
+    /// Where the title sits in the page's outline: 1 for the page's own title, down to 6; a number outside is the nearest of the two.
+    #[props(control = range(1, 6))]
+    pub heading_level: u8 = 2,
     /// What the dialog is for, in a sentence: drawn quiet under its title, and what a reader hears the dialog described by. `None` (the default) draws and says nothing.
     #[props(some, into, default)]
     pub description: Option<Reactive<String>>,
@@ -123,6 +126,7 @@ let open = props.control.map_or_else(|| signal(false), OverlayControl::state);
 let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
+let heading_level = props.heading_level;
 let kind = props.kind;
 let tokens = memo(DialogTokens::current);
 let dismiss = {
@@ -147,7 +151,7 @@ col
         overlay on_dismiss:(dismiss.clone()) press_away:(kind.press_away()) owned_by:anchor
             col grow:1 min_height:0 align:center justify:center pad:($tokens.pad(size))
                     fill:(shared::overlay()) node_id:backdrop
-                dialog_card title:props.title description:props.description kind:kind size:size
+                dialog_card title:props.title heading_level:heading_level description:props.description kind:kind size:size
                         pad:($tokens.pad(size)) corners:(BorderRadius::all($tokens.radius()))
                         on_close:dismiss close_label:props.close_label color:props.color style:props.style
                         icon:props.icon tone:props.tone children:props.children footer:props.footer

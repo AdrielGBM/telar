@@ -382,3 +382,42 @@ fn a_tall_body_scrolls_inside_a_panel_as_tall_as_the_window_and_is_named_after_i
         .collect();
     assert_eq!(names, ["Filters"], "named as the drawer is");
 }
+
+/// The headings a reader meets in the open drawer, each with the role of the node holding it.
+fn headings(tree: &ComponentList) -> Vec<(Role, String, Option<Role>)> {
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    nodes
+        .iter()
+        .filter(|node| matches!(node.role, Role::Heading(_)))
+        .map(|node| {
+            let parent = node.parent.map(|parent| nodes[parent].role.clone());
+            (node.role.clone(), node.name.clone(), parent)
+        })
+        .collect()
+}
+
+#[test]
+fn the_title_is_a_second_level_heading_inside_the_drawer() {
+    let tree = open_drawer(DrawerProps::props().build());
+    assert_eq!(
+        headings(&tree),
+        vec![(
+            Role::Heading(telar::HeadingLevel::Two),
+            "Filters".to_string(),
+            Some(Role::Dialog)
+        )]
+    );
+}
+
+#[test]
+fn the_title_takes_the_heading_level_it_is_given() {
+    let tree = open_drawer(DrawerProps::props().heading_level(3).build());
+    assert_eq!(
+        headings(&tree),
+        vec![(
+            Role::Heading(telar::HeadingLevel::Three),
+            "Filters".to_string(),
+            Some(Role::Dialog)
+        )]
+    );
+}

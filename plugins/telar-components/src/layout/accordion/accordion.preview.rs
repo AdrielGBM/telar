@@ -1,6 +1,6 @@
 use super::sample::Given;
 use telar::preview::{Layout, Matrix, PreviewEntry, by_role, by_text, preview};
-use telar::{Color, Role};
+use telar::{Color, HeadingLevel, Role};
 
 use super::sample;
 use crate::layout::accordion::accordion::{AccordionProps, accordion};
@@ -12,6 +12,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             accordion(
                 AccordionProps::props()
                     .title(p.arg("title", "Shipping details"))
+                    .heading_level(p.arg("heading_level", 3u8))
                     .size(p.arg("size", ControlSize::Regular))
                     .open(p.signal("open", true))
                     .given(p.arg("color", None::<Color>), |props, color| props.color(color))
@@ -26,7 +27,8 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
         .matrix(Matrix::Named("themes"))
         .tags(&["stateful"])
         .play(|canvas| {
-            let details = by_role(Role::Disclosure).containing("Shipping details");
+            let details = by_role(Role::Disclosure).named("Shipping details");
+            canvas.expect(by_role(Role::Heading(HeadingLevel::Three)).named("Shipping details"))?;
             canvas.expect_text("Orders leave the warehouse within two working days.")?;
             canvas.click(details.clone())?;
             canvas.expect_toggled(details.clone(), false)?;

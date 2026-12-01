@@ -1,0 +1,61 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element section
+          rect 260,146 280x308 border=1 border-color=#dbdeedff radius=12
+          element group
+            clip 261,147 278x306 radius=11
+              element group
+                element group
+                  matrix 1,0,0,1,260,146
+                    clip 0,0 280x140
+                      image 0,-23.33 280x186.67 source=96x64
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,272,298
+                        text 0,0 256x21 "Summer fair poster" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,272,323
+                        text 0,0 256x16.8 "Edited 2 hours ago." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,272,352
+                      text 0,0 256x33.6 "Two pages, shared with the print team." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+              end
+              element group
+                rect 260,398 280x56 fill=#f5f7fcff border=1,0,0,0 border-color=#dbdeedff
+                element button
+                  rect 468,410 60x32 fill=#4261edff border=2 border-color=#171a2eff radius=10
+                  rect 470,412 56x28 border=1 border-color=#ffffffff radius=8
+                  element group
+                    matrix 1,0,0,1,480,410
+                      text 0,8 36x16.8 "Open" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

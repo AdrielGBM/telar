@@ -241,3 +241,54 @@ fn a_hovered_header_takes_the_theme_s_wash_on_the_amended_shape() {
     assert!(hovered.fill.is_some());
     assert_eq!(hovered.radius, telar::BorderRadius::all(0.0));
 }
+
+fn read(props: AccordionProps) -> Vec<(Role, String, Option<usize>)> {
+    crate::test_support::fresh_layout_runtime();
+    let item = accordion(props).unwrap();
+    telar::testing::lay_out(item.layout_node(), 400.0, 400.0);
+    let tree = telar::ComponentList::new(item);
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .map(|node| (node.role, node.name, node.parent))
+        .collect()
+}
+
+#[test]
+fn the_title_is_a_third_level_heading_holding_the_disclosure() {
+    let props = AccordionProps::props()
+        .title("Shipping details")
+        .children(text_body("Body"))
+        .build();
+    assert_eq!(
+        read(props),
+        vec![
+            (
+                Role::Heading(telar::HeadingLevel::Three),
+                "Shipping details".to_string(),
+                None
+            ),
+            (Role::Disclosure, "Shipping details".to_string(), Some(0)),
+        ]
+    );
+}
+
+#[test]
+fn the_title_takes_the_heading_level_it_is_given() {
+    let props = AccordionProps::props()
+        .title("Shipping details")
+        .heading_level(2)
+        .children(text_body("Body"))
+        .build();
+    let headings: Vec<(Role, String)> = read(props)
+        .into_iter()
+        .filter(|(role, ..)| matches!(role, Role::Heading(_)))
+        .map(|(role, name, _)| (role, name))
+        .collect();
+    assert_eq!(
+        headings,
+        vec![(
+            Role::Heading(telar::HeadingLevel::Two),
+            "Shipping details".to_string()
+        )]
+    );
+}

@@ -547,3 +547,53 @@ fn the_icon_is_drawn_unheard_and_the_kind_says_the_role_and_the_close() {
         }
     }
 }
+
+/// The headings a reader meets in the open dialog, each with the role of the node holding it.
+fn headings(tree: &ComponentList) -> Vec<(Role, String, Option<Role>)> {
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    nodes
+        .iter()
+        .filter(|node| matches!(node.role, Role::Heading(_)))
+        .map(|node| {
+            let parent = node.parent.map(|parent| nodes[parent].role.clone());
+            (node.role.clone(), node.name.clone(), parent)
+        })
+        .collect()
+}
+
+#[test]
+fn the_title_is_a_second_level_heading_inside_the_dialog() {
+    let tree = open_dialog(
+        DialogProps::props()
+            .control(signal(true))
+            .title("Confirm")
+            .build(),
+    );
+    assert_eq!(
+        headings(&tree),
+        vec![(
+            Role::Heading(telar::HeadingLevel::Two),
+            "Confirm".to_string(),
+            Some(Role::Dialog)
+        )]
+    );
+}
+
+#[test]
+fn the_title_takes_the_heading_level_it_is_given() {
+    let tree = open_dialog(
+        DialogProps::props()
+            .control(signal(true))
+            .title("Confirm")
+            .heading_level(1)
+            .build(),
+    );
+    assert_eq!(
+        headings(&tree),
+        vec![(
+            Role::Heading(telar::HeadingLevel::One),
+            "Confirm".to_string(),
+            Some(Role::Dialog)
+        )]
+    );
+}

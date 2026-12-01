@@ -1,0 +1,101 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element section
+          rect 240,197 320x206 border=1 border-color=#dbdeedff radius=12
+          element group
+            clip 241,198 318x204 radius=11
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,252,209
+                        text 0,0 296x21 "Export" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,252,234
+                        text 0,0 296x16.8 "Frames are exported at twice their size." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element checkbox
+                    element group
+                      element group
+                        element group
+                          rect 252,271 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                          element group
+                            matrix 1,0,0,1,256,275
+                              path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,276,263
+                              text 0,8 141.03x16.8 "Include hidden layers" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element checkbox
+                    element group
+                      element group
+                        element group
+                          rect 252,311 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                          element group
+                            matrix 1,0,0,1,256,315
+                              path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,276,303
+                              text 0,8 142x16.8 "Keep the background" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                rect 240,347 320x56 fill=#f5f7fcff border=1,0,0,0 border-color=#dbdeedff
+                element button
+                  rect 403,359 70x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                  element group
+                    matrix 1,0,0,1,415,359
+                      text 0,8 46x16.8 "Cancel" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                    end
+                  end
+                end
+                element button
+                  rect 481,359 67x32 fill=#4261edff border=2 border-color=#171a2eff radius=10
+                  rect 483,361 63x28 border=1 border-color=#ffffffff radius=8
+                  element group
+                    matrix 1,0,0,1,493,359
+                      text 0,8 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

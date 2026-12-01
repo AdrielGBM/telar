@@ -1,10 +1,10 @@
 //! [`accordion`]: a header that expands and collapses the body beneath it.
 
 use telar::{
-    AlignItems, BorderRadius, Children, Clip, ClippedItem, Color, Container, JustifyContent,
-    LayoutError, LayoutItem, LayoutStyle, Props, Reactive, RectStyle, RwSignal, ShapeStyle,
-    StyledContainer, SurfaceAmendment, Text, amend_surface, box_item, children, focus::Role,
-    signal,
+    Accessible, AlignItems, BorderRadius, Children, Clip, ClippedItem, Color, Container,
+    HeadingLevel, JustifyContent, LayoutError, LayoutItem, LayoutStyle, Props, Reactive, RectStyle,
+    RwSignal, ShapeStyle, StyledContainer, SurfaceAmendment, Text, amend_surface, box_item,
+    children, focus::Role, signal,
 };
 
 use crate::shared;
@@ -53,12 +53,17 @@ fn header_surface(state: State) -> RectStyle {
 
 /// A single collapsible section: a clickable header (title + caret) that toggles an `open` bool, and its `children` below it, present only while open. This is high-level sugar over the primitives; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
 ///
+/// A reader meets the header as a heading of `heading_level` holding the disclosure that opens and closes the body, both named by the `title`; the title keeps the header's control size whatever its level.
+///
 /// The body is built ONCE from its `children`, then shown/hidden by toggling `display:none` on its layout node — the same mechanism the sandbox uses to switch doc sections — instead of a `ReactiveList` rebuild. Unlike `dialog`/`drawer`'s `Overlay`, this stays IN FLOW: collapsing the body's node to a zero rect pushes following siblings back up, and expanding it pushes them down again.
 #[derive(Props)]
 pub struct AccordionProps {
     /// Header label.
     #[props(into, default)]
     pub title: Reactive<String>,
+    /// Where the title sits in the page's outline: 1 for the page's own title, down to 6; a number outside is the nearest of the two.
+    #[props(default = 3, control = range(1, 6))]
+    pub heading_level: u8,
     /// Bound open/closed state. `None` (the default) is uncontrolled — the widget owns its own `signal(false)`.
     #[props(some, into, default)]
     pub open: Option<RwSignal<bool>>,
@@ -80,6 +85,7 @@ pub struct AccordionProps {
 pub fn accordion(props: AccordionProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let AccordionProps {
         title,
+        heading_level,
         open,
         size,
         color,
@@ -100,6 +106,7 @@ pub fn accordion(props: AccordionProps) -> Result<Box<dyn LayoutItem>, LayoutErr
         move |_| shared::resolve(&caret_color, shared::accent).into(),
     )?;
 
+    let heading_name = title.clone();
     let title_widget = Text::declaring(
         move || title.get(),
         LayoutStyle::new(),
@@ -121,13 +128,17 @@ pub fn accordion(props: AccordionProps) -> Result<Box<dyn LayoutItem>, LayoutErr
     .control(Role::Disclosure)
     .toggled(move || announced_open.get())
     .on_press(move || toggle_open.update(|o| *o = !*o));
+    // The words a control draws name only the control, so the heading around it is given the title as its own name.
+    let heading = Container::column(vec![box_item(header)])?
+        .a11y_role(Role::Heading(HeadingLevel::nearest(heading_level)))
+        .a11y_label(move || heading_name.get());
 
     // Built once from its children, and clipped to its own rect so a collapsed body draws nothing even if a child paints at fixed coordinates.
     let body = Container::column(body_children)?;
     let body_node = body.layout_node();
     let clipped_body = ClippedItem::new(box_item(body), Clip::both());
 
-    let root = Container::column(children![header, clipped_body])?;
+    let root = Container::column(children![heading, clipped_body])?;
 
     shared::displayed_while(body_node, move || open.get());
 

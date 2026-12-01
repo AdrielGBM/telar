@@ -1,12 +1,12 @@
 [logic]
 use telar::preview::by_role;
-use telar::{ControlSize, Key, NamedKey, Role, Side};
+use telar::{ControlSize, HeadingLevel, Key, NamedKey, Role, Side};
 
 [previews "Overlays/Drawer" layout:centered]
 A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: filters, layers, settings. It opens from the button in its trigger slot or from its control, takes the keyboard onto the first control of its body or else of its footer, or else onto the panel itself, keeps Tab inside it, and closes with its Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens.
 
 [preview "Default" values(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:themes]
-drawer control:open title:"Export settings" description:"Used for every frame you export." side:Side::Start size:size on_close:(|| {})
+drawer control:open title:"Export settings" heading_level:2 description:"Used for every frame you export." side:Side::Start size:size on_close:(|| {})
     button slot:"trigger" label:"Export settings…" size:size
     text_input label:"File name" size:size width:100%
     switch label:"Include background" size:size
@@ -21,6 +21,7 @@ canvas.expect_expanded(opener.clone(), false)?;
 canvas.click(opener.clone())?;
 canvas.expect_expanded(opener.clone(), true)?;
 canvas.expect(drawer.clone())?;
+canvas.expect(by_role(Role::Heading(HeadingLevel::Two)).named("Export settings"))?;
 canvas.expect_described(drawer.clone(), "Used for every frame you export.")?;
 canvas.expect_focused(name.clone())?;
 canvas.expect_accessible()?;

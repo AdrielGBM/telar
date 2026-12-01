@@ -5,16 +5,18 @@ element group
     element group
       element group
         element group
-          element button
-            rect 16,16 354x36 fill=#ffffff0d radius=10
-            element group
-              matrix 1,0,0,1,28,16
-                text 0,10 105.41x16.8 "Shipping details" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+          element group
+            element button
+              rect 16,16 354x36 fill=#ffffff0d radius=10
+              element group
+                matrix 1,0,0,1,28,16
+                  text 0,10 105.41x16.8 "Shipping details" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
               end
-            end
-            element group
-              matrix 1,0,0,1,346,31
-                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#7394ffff
+              element group
+                matrix 1,0,0,1,346,31
+                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#7394ffff
+                end
               end
             end
           end

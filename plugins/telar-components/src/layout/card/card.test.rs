@@ -33,6 +33,48 @@ fn what_a_card_holds_is_read_as_it_is() {
 }
 
 #[test]
+fn a_titled_card_is_a_section_named_by_its_title() {
+    crate::test_support::fresh_layout_runtime();
+    let content = Children::one(|| button(ButtonProps::props().label("Upgrade").build()));
+    let item = card(CardProps::props().title("Plan").children(content).build()).unwrap();
+    telar::testing::lay_out(item.layout_node(), 300.0, 200.0);
+    let tree = ComponentList::new(item);
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let read: Vec<(Role, &str, Option<usize>)> = nodes
+        .iter()
+        .map(|node| (node.role.clone(), node.name.as_str(), node.parent))
+        .collect();
+    assert_eq!(
+        read,
+        vec![
+            (Role::Section, "Plan", None),
+            (Role::Heading(telar::HeadingLevel::Three), "Plan", Some(0)),
+            (Role::Button, "Upgrade", Some(0)),
+        ],
+        "{nodes:?}"
+    );
+}
+
+#[test]
+fn a_card_s_title_takes_the_heading_level_it_is_given() {
+    crate::test_support::fresh_layout_runtime();
+    let item = card(CardProps::props().title("Plan").heading_level(2).build()).unwrap();
+    telar::testing::lay_out(item.layout_node(), 300.0, 200.0);
+    let tree = ComponentList::new(item);
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let headings: Vec<(Role, &str)> = nodes
+        .iter()
+        .filter(|node| matches!(node.role, Role::Heading(_)))
+        .map(|node| (node.role.clone(), node.name.as_str()))
+        .collect();
+    assert_eq!(
+        headings,
+        vec![(Role::Heading(telar::HeadingLevel::Two), "Plan")],
+        "{nodes:?}"
+    );
+}
+
+#[test]
 fn the_card_tokens_frame_and_round_the_card() {
     crate::test_support::fresh_layout_runtime();
     telar::set_theme(Carded {
@@ -49,4 +91,18 @@ fn the_card_tokens_frame_and_round_the_card() {
                 && style.radius == telar::BorderRadius::all(3.0))
     });
     assert!(framed);
+}
+
+#[test]
+fn a_call_can_make_a_titled_card_an_article() {
+    use telar::Accessible;
+    crate::test_support::fresh_layout_runtime();
+    let item = card(CardProps::props().title("Release notes").build())
+        .unwrap()
+        .a11y_role(Role::Article);
+    telar::testing::lay_out(item.layout_node(), 300.0, 200.0);
+    let tree = ComponentList::new(item);
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    assert_eq!(nodes[0].role, Role::Article, "{nodes:?}");
+    assert_eq!(nodes[0].name, "Release notes", "{nodes:?}");
 }

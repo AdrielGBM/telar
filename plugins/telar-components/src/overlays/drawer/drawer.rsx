@@ -80,6 +80,9 @@ pub struct Props {
     /// The drawer's heading, shown beside its Close, and its name to a reader.
     #[props(into, default)]
     pub title: Reactive<String>,
+    /// Where the title sits in the page's outline: 1 for the page's own title, down to 6; a number outside is the nearest of the two.
+    #[props(control = range(1, 6))]
+    pub heading_level: u8 = 2,
     /// What the drawer is for, in a sentence: drawn quiet under its title, and what a reader hears the drawer described by. `None` (the default) draws and says nothing.
     #[props(some, into, default)]
     pub description: Option<Reactive<String>>,
@@ -119,6 +122,7 @@ let open = props.control.map_or_else(|| signal(false), OverlayControl::state);
 let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
+let heading_level = props.heading_level;
 let side = props.side;
 let extent = props.extent;
 let tokens = memo(DrawerTokens::current);
@@ -163,7 +167,7 @@ col
         overlay on_dismiss:(dismiss.clone()) press_away:(PressAway::Dismisses) owned_by:anchor
             col grow:1 min_width:0 min_height:0 axis:(flow) align:stretch justify:(pinned)
                     pad:(inset()) fill:(shared::overlay()) node_id:backdrop
-                dialog_card title:props.title description:props.description size:size
+                dialog_card title:props.title heading_level:heading_level description:props.description size:size
                         pad:($tokens.pad(size)) corners:(corners())
                         on_close:dismiss close_label:props.close_label color:props.color style:props.style
                         children:props.children footer:props.footer

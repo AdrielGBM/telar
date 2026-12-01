@@ -4,23 +4,40 @@ element group
   element group
     element group
       element group
-        element group
-          rect 240,232 320x136 border=1 border-color=#3d4252ff radius=12
+        element section
+          rect 240,214 320x172 border=1 border-color=#3d4252ff radius=12
           element group
-            matrix 1,0,0,1,255,247
-              text 0,0 290x21 "Card" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
-            end
-          end
-          element group
-            matrix 1,0,0,1,255,278
-              text 0,0 290x33.6 "Version history keeps every save for 30 days." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-            end
-          end
-          element button
-            rect 255,321 290x32 fill=#86a5ffff border=1.5 border-color=#00000000 radius=10
-            element group
-              matrix 1,0,0,1,358,321
-                text 0,8 84.91x16.8 "Open history" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+            clip 241,215 318x170 radius=11
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,255,229
+                        text 0,0 290x21 "Version history" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,255,255
+                        text 0,0 290x16.8 "Every save of this file is kept for 30 days." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,255,287
+                      text 0,0 290x33.6 "Restore an earlier save, or copy it into a new file." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    end
+                  end
+                  element button
+                    rect 255,331 290x40 fill=#86a5ffff border=1.5 border-color=#00000000 radius=10
+                    element group
+                      matrix 1,0,0,1,352,331
+                        text 0,11 96x18.9 "Open history" size=15.75 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
               end
             end
           end

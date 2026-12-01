@@ -12,6 +12,8 @@ pub(crate) struct Props {
     /// The card's heading, shown beside its Close, and its name to a reader.
     #[props(into)]
     pub title: Reactive<String>,
+    /// Where the title sits in the page's outline: 1 for the page's own title, down to 6; a number outside is the nearest of the two.
+    pub heading_level: u8,
     /// Drawn quiet under the title, and what a reader hears the card described by. `None` (the default) draws and says nothing.
     #[props(some, into, default)]
     pub description: Option<Reactive<String>>,
@@ -55,6 +57,7 @@ pub(crate) struct Props {
 
 let size = props.size;
 let kind = props.kind;
+let heading_level = props.heading_level;
 let tokens = memo(DialogTokens::current);
 let badge = ToneLook::shown(props.tone.clone(), Variant::Soft);
 let corners = props.corners.clone();
@@ -83,7 +86,7 @@ col gap:(shared::gap_lg(size)) pad:($props.pad)
                     picture icon:icon size:size
             col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
                 row align:center justify:between gap:(shared::gap_lg(size))
-                    heading text:$props.title
+                    heading text:$props.title level:heading_level
                     if kind.shows_close()
                         button icon:Mark::Close label:(close_label()) variant:ghost tone:ink size:size
                                 on_press:(props.on_close.clone())

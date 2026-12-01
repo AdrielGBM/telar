@@ -125,16 +125,18 @@ element group
             end
           end
           element group
-            element button
-              element group
-                matrix 1,0,0,1,742,140
-                  text 0,10 18.44x16.8 "Fill" size=14 family=sans-serif weight=400 color=#fafaffff lang=en
+            element group
+              element button
+                element group
+                  matrix 1,0,0,1,742,140
+                    text 0,10 18.44x16.8 "Fill" size=14 family=sans-serif weight=400 color=#fafaffff lang=en
+                  end
                 end
-              end
-              element group
-                matrix 1,0,0,1,706,155
-                  matrix 1,0,0,1,-2.57,-5.57
-                    path M4.29,6.43 L8.57,10.71 L12.86,6.43 stroke=1.43 stroke-color=#6b9effff cap=round join=round
+                element group
+                  matrix 1,0,0,1,706,155
+                    matrix 1,0,0,1,-2.57,-5.57
+                      path M4.29,6.43 L8.57,10.71 L12.86,6.43 stroke=1.43 stroke-color=#6b9effff cap=round join=round
+                    end
                   end
                 end
               end
@@ -150,17 +152,19 @@ element group
             end
           end
           element group
-            element button
-              element group
-                matrix 1,0,0,1,717,201
-                  text 0,10 43x16.8 "Stroke" size=14 family=sans-serif weight=400 color=#fafaffff lang=en
+            element group
+              element button
+                element group
+                  matrix 1,0,0,1,717,201
+                    text 0,10 43x16.8 "Stroke" size=14 family=sans-serif weight=400 color=#fafaffff lang=en
+                  end
                 end
-              end
-              element group
-                matrix 1,0,0,1,703,213
-                  matrix -1,0,0,1,6,0
-                    matrix 1,0,0,1,-5.57,-2.57
-                      path M6.43,12.86 L10.71,8.57 L6.43,4.29 stroke=1.43 stroke-color=#6b9effff cap=round join=round
+                element group
+                  matrix 1,0,0,1,703,213
+                    matrix -1,0,0,1,6,0
+                      matrix 1,0,0,1,-5.57,-2.57
+                        path M6.43,12.86 L10.71,8.57 L6.43,4.29 stroke=1.43 stroke-color=#6b9effff cap=round join=round
+                      end
                     end
                   end
                 end

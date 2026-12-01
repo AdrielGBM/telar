@@ -20,7 +20,7 @@ mod reorder_zones;
 mod reorderable;
 #[path = "../workbench/resizable/resizable.preview.rs"]
 mod resizable;
-mod sample;
+pub(crate) mod sample;
 #[path = "../layout/section/section.preview.rs"]
 mod section;
 #[path = "../workbench/split_pane/split_pane.preview.rs"]
