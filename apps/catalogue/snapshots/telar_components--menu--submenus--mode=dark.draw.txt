@@ -97,10 +97,8 @@ element group
             end
           end
           element group
-            rect 4,4 0x0 fill=#1c1f29ff
           end
           element group
-            rect 4,4 0x0 fill=#1c1f29ff
           end
         end
       end
@@ -167,10 +165,8 @@ element group
               end
             end
             element group
-              rect 4,4 0x0 fill=#1c1f29ff
             end
             element group
-              rect 4,4 0x0 fill=#1c1f29ff
             end
           end
         end

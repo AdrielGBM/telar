@@ -147,7 +147,7 @@ impl Component for FixedLayer {
         let boundaries = self.children.iter().map(|child| child.segment.boundary());
         RenderNode::group([
             RenderNode::element(place, []),
-            RenderNode::fixed([RenderNode::element(content, boundaries)]),
+            RenderNode::fixed([crate::element::holding(content, boundaries)]),
         ])
     }
 

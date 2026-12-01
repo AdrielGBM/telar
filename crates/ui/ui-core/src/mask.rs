@@ -56,7 +56,7 @@ impl Component for Mask {
         let element = crate::element::for_target(self.node, renderer_core::Role::Drawing, || {
             crate::element::with_semantics(self.node, renderer_core::Semantics::drawing())
         });
-        RenderNode::element(element, [masked])
+        crate::element::holding(element, [masked])
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {

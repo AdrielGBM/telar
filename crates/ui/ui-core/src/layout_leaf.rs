@@ -46,7 +46,7 @@ impl LayoutLeaf {
             && let Some(picture) = picture()
         {
             let element = crate::element::showing(self.node, semantics(), picture);
-            return RenderNode::element(element, [content]);
+            return crate::element::holding(element, [content]);
         }
         self.at_layout_position_as(semantics, content)
     }
@@ -60,7 +60,7 @@ impl LayoutLeaf {
     ) -> RenderNode {
         if ui_tree::element_capture() {
             let element = crate::element::editing(self.node, semantics(), editing());
-            return RenderNode::element(element, [content]);
+            return crate::element::holding(element, [content]);
         }
         self.at_layout_position_as(semantics, content)
     }
@@ -74,10 +74,10 @@ impl LayoutLeaf {
         // Every leaf is placed through here, which makes it the one place a document backend has to be told about them. The translation is dropped there rather than carried: it says where the box goes, which on that target is already what the element says, and emitting both stepped a row of cards diagonally down the page.
         if ui_tree::element_capture() {
             let element = crate::element::with_semantics(self.node, semantics());
-            return RenderNode::element(element, [content]);
+            return crate::element::holding(element, [content]);
         }
         let r = self.rect.get();
-        RenderNode::element(
+        crate::element::holding(
             crate::element::identity(self.node),
             [RenderNode::translate(r.x, r.y, [content])],
         )

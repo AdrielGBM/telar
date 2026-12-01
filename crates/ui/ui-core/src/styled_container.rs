@@ -1656,7 +1656,7 @@ impl Component for StyledContainer {
             None => composed,
         };
         // The element wraps everything, so a document backend folds the transform and the layer into the box's own style rather than inventing a wrapper for each.
-        RenderNode::element(element, [placed])
+        crate::element::holding(element, [placed])
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {

@@ -13,9 +13,6 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,316,265
-                  text 0,0 0x0 "" size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
-                end
               end
             end
             element group

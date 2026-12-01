@@ -502,7 +502,6 @@ element group
           end
         end
         element group
-          rect 4,4 0x0 fill=#ffffffff
         end
       end
     end

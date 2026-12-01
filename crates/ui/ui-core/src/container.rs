@@ -189,7 +189,7 @@ impl Component for Container {
             semantics.click_through = !self.occludes();
             crate::element::with_semantics(self.node, semantics)
         });
-        RenderNode::element(element, [content])
+        crate::element::holding(element, [content])
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {

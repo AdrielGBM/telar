@@ -757,14 +757,15 @@ pub fn is_display_none(node: NodeId) -> bool {
 
 /// [`is_display_none`], read reactively: the caller runs again when the node is hidden or shown.
 pub fn track_display_none(node: NodeId) -> bool {
-    let (hidden, read) = with_runtime(|rt| {
-        let read = *rt
-            .display_reads
-            .entry(node)
-            .or_insert_with(|| reactive_core::in_surface_world(|| signal(0u64)));
-        (rt.engine.is_display_none(node), read)
+    let (hidden, read) = with_runtime_ref(|rt| {
+        (
+            rt.engine.is_display_none(node),
+            rt.display_reads.get(&node).copied(),
+        )
     });
-    let _ = read.get();
+    if let Some(read) = read {
+        let _ = read.get();
+    }
     hidden
 }
 
@@ -969,7 +970,7 @@ struct LayoutRuntime {
     next_relayout_hook: u64,
     /// A generation per node whose [`declared_css`] something read, bumped by [`restyle`] when that CSS changes. Minted on first read, like `abs_pos_signals`: only a document backend reads it.
     css_reads: FxHashMap<NodeId, RwSignal<u64>>,
-    /// A generation per node whose display something tracked, bumped by [`restyle`] when the node is hidden or shown. Minted on first read, like `css_reads`. See [`track_display_none`].
+    /// A generation per node, bumped by [`restyle`] when the node is hidden or shown. Made with the node rather than on first read, as every box that draws tracks its own display. See [`track_display_none`].
     display_reads: FxHashMap<NodeId, RwSignal<u64>>,
     /// A generation per node whose parent something tracked, bumped when the node is hung somewhere else or taken down. See [`track_parent`].
     parent_reads: FxHashMap<NodeId, RwSignal<u64>>,
@@ -1028,14 +1029,20 @@ impl LayoutRuntime {
         })
     }
 
+    /// The signals a node is made with, under the owner making it, so they are freed with what built the node: its rect, and the generation its display is tracked by.
+    fn register(&mut self, node: NodeId) -> RwSignal<Rect> {
+        let rect = signal(Rect::default());
+        self.registry.insert(node, rect);
+        self.display_reads.insert(node, signal(0u64));
+        rect
+    }
+
     pub(crate) fn new_leaf(
         &mut self,
         style: LayoutStyle,
     ) -> Result<(NodeId, RwSignal<Rect>), LayoutError> {
         let node = self.engine.new_leaf(style)?;
-        let signal = signal(Rect::default());
-        self.registry.insert(node, signal);
-        Ok((node, signal))
+        Ok((node, self.register(node)))
     }
 
     pub(crate) fn new_measured_leaf(
@@ -1044,9 +1051,7 @@ impl LayoutRuntime {
         measure: MeasureFn,
     ) -> Result<(NodeId, RwSignal<Rect>), LayoutError> {
         let node = self.engine.new_measured_leaf(style, measure)?;
-        let signal = signal(Rect::default());
-        self.registry.insert(node, signal);
-        Ok((node, signal))
+        Ok((node, self.register(node)))
     }
 
     pub(crate) fn new_container(
@@ -1055,8 +1060,7 @@ impl LayoutRuntime {
         children: &[NodeId],
     ) -> Result<NodeId, LayoutError> {
         let node = self.engine.new_container(style, children)?;
-        let signal = signal(Rect::default());
-        self.registry.insert(node, signal);
+        self.register(node);
         for &child in children {
             link_parent(self, child, node);
         }

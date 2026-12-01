@@ -462,7 +462,7 @@ pub enum ClipAxis {
 fn cut_inside(view: RenderNode, rect: Rect, radius: BorderRadius) -> RenderNode {
     match view {
         RenderNode::Element { element, children } => {
-            RenderNode::element(element, [RenderNode::clip(rect, radius, children)])
+            crate::element::holding(element, [RenderNode::clip(rect, radius, children)])
         }
         view => RenderNode::clip(rect, radius, [view]),
     }

@@ -1415,7 +1415,7 @@ impl Component for LayoutScrollArea {
                     use_theme_tokens().focus_ring_offset(),
                 )
             });
-        RenderNode::element(element, std::iter::once(content).chain(ring))
+        crate::element::holding(element, std::iter::once(content).chain(ring))
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {

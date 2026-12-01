@@ -147,13 +147,6 @@ element group
               end
             end
             element group
-              clip 28,201 0x0
-                element group
-                  matrix 1,0,0,1,28,201
-                    text 0,0 0x0 "Inside, 1 px" size=14 family=sans-serif weight=400 color=#262633ff lang=en
-                  end
-                end
-              end
             end
           end
           element group
