@@ -459,14 +459,26 @@ already has them.
 A `toaster`'s stack is a `status`, named by the localized `Notifications`, there before any notice arrives so a
 reader hears each one as it comes. A notice's `ToastTone` is a closed set: `Info` and `Success` are heard when the
 reader is next quiet, as part of the stack; `Warning` and `Error` make the notice an `alert`, heard at once over
-what the reader is saying (`Role::live` reads assertive). The tone is part of what is heard, not only the color of
-the stripe: the notice is read as its name, the tone's localized word then its title and message, as in
-`Error: Save failed. The file could not be written.`
+what the reader is saying (`Role::live` reads assertive). The tone is part of what is heard, not only the color and
+shape of the sign before the notice: the notice is read as its name, the tone's localized word then its title and
+message, as in `Error: Export failed. The PNG could not be written.` A notice changed with `Toasts::update` says
+what it says now in a node built afresh, so a reader hears it as a notice just posted, a status or an alert by its
+new tone. A loading notice (`ToastEnd::Loading`) is neutral, whatever its tone: it is heard in the stack's status
+with no tone's word, its title and message alone, and its spinner is drawn in the ink of its text.
 
 A notice with an action (`ToastEnd::Action`) never puts itself away: reaching its button can take a reader longer
-than any timeout. One on a clock (`ToastEnd::After`) holds it while the pointer rests on the stack, while the
-keyboard is on one of its buttons, and while a modal layer is up (`focus::modal_layer_up`), so a notice that
-arrives behind a dialog is still there when the dialog closes.
+than any timeout, and neither does one loading (`ToastEnd::Loading`), which waits for the update that says how the
+work went. One on a clock (`ToastEnd::After`) holds it while the pointer rests on the stack, while the keyboard is on
+one of its buttons, and while a modal layer is up (`focus::modal_layer_up`), so a notice that arrives behind a dialog
+is still there when the dialog closes.
+
+The newest notice always shows at once. Past the toaster's `max_visible`, the oldest shown steps out of view without
+being dismissed: it is out of the tree, a reader hears none of it and Tab passes it by, and its clock is stopped. It
+comes back in its place, with the time it had left, once a newer one goes.
+
+A notice's dismiss button is drawn only while the pointer is over the notice or the keyboard is inside it, its room
+kept while it is not. It is a Tab stop and in the reader's tree all the while: only its ink is withdrawn, since a box
+whose opacity reaches zero takes no input and is told to no reader.
 
 In a play the page behind a modal layer is not in the tree either; a tap that puts the layer away is
 `click_outside` (see [previews.md](previews.md#play)).

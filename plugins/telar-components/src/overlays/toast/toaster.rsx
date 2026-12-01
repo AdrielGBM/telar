@@ -1,0 +1,123 @@
+[logic]
+use crate::overlays::toast::toast::{Hold, Toasts, toasts};
+use crate::overlays::toast::toast_card::{ToastCardProps, toast_card};
+use crate::shared;
+use crate::strings;
+use telar::{AlignItems, ControlSize, JustifyContent, NodeId};
+
+/// A notice's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
+///
+/// Every field left `None` follows the theme role or measure named beside it, read when the notice paints and lays out.
+#[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
+pub struct ToastTokens {
+    /// Corner radius of each notice. `None` is the theme's `radius_surface`.
+    #[token(or = shared::radius_surface)]
+    pub radius: Option<f32>,
+    /// Space between a notice's edge and what it says, at the regular size, scaled with the toaster's own. `None` is [`metrics::gap_lg`](crate::metrics::gap_lg).
+    #[token(or = shared::gap_lg, scaled)]
+    pub pad: Option<f32>,
+    /// A notice's width when the toaster names no `toast_width`, at the regular size, scaled with the toaster's text. `None` is 26 ems of the document's text.
+    pub width: Option<f32>,
+}
+
+impl ToastTokens {
+    /// A notice's width in a toaster of `size` that names none.
+    pub fn width(&self, size: ControlSize) -> f32 {
+        shared::width_or_measure(size, self.width, 26.0)
+    }
+}
+
+/// Which corner or edge of the surface the stack stands against. The newest notice is always the one nearest the edge.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, telar::PreviewArg)]
+pub enum ToastPlacement {
+    /// The top corner at the start of the line.
+    TopStart,
+    /// The middle of the top edge.
+    TopCenter,
+    /// The top corner at the end of the line.
+    TopEnd,
+    /// The bottom corner at the start of the line.
+    BottomStart,
+    /// The middle of the bottom edge.
+    BottomCenter,
+    /// The bottom corner at the end of the line.
+    #[default]
+    BottomEnd,
+}
+
+impl ToastPlacement {
+    fn is_top(self) -> bool {
+        matches!(
+            self,
+            ToastPlacement::TopStart | ToastPlacement::TopCenter | ToastPlacement::TopEnd
+        )
+    }
+
+    fn across(self) -> AlignItems {
+        match self {
+            ToastPlacement::TopStart | ToastPlacement::BottomStart => AlignItems::START,
+            ToastPlacement::TopCenter | ToastPlacement::BottomCenter => AlignItems::CENTER,
+            ToastPlacement::TopEnd | ToastPlacement::BottomEnd => AlignItems::END,
+        }
+    }
+
+    fn along(self) -> JustifyContent {
+        match self.is_top() {
+            true => JustifyContent::START,
+            false => JustifyContent::END,
+        }
+    }
+}
+
+/// Where the notices of a [`Toasts`] queue show: a stack against one edge of the surface, over the page and out of its scroll, announced to a reader as each one arrives or is updated, a dialog or a menu up or not.
+///
+/// Each notice is a card holding an icon in its tone's color, or a spinner in the ink of its text while it is [loading](crate::Toast::loading), then its title and message, its action as a small button, and a button that dismisses it. That button shows while the pointer is over the notice or the keyboard is inside it, its room kept while it is hidden, and a reader and Tab reach it at all times.
+///
+/// Mount one per surface. A notice on a clock puts itself away when its time is up, and the pointer resting on the stack, the keyboard on one of its buttons or a modal layer up holds every clock until it leaves. The newest notice always shows at once: past [`max_visible`](Self::max_visible), the oldest shown steps out of view without being dismissed, its clock stopped, and comes back in its place once there is room again.
+///
+/// A reader hears the stack as a status, called by its `label`, and each notice as its tone's word, then its title and message: a warning or an error as an alert, at once, and the others when the reader is next quiet. A loading notice is heard with no tone's word, when the reader is next quiet, and the notice it is updated to as a notice just posted.
+#[props(layer)]
+pub struct Props {
+    /// The queue to show. `None` (the default) shows the shared one [`show_toast`](crate::show_toast) posts to.
+    #[props(some, default)]
+    pub toasts: Option<Toasts>,
+    /// Which corner or edge of the surface the stack stands against: the bottom corner at the end of the line by default.
+    #[props(default)]
+    pub placement: ToastPlacement,
+    /// How many notices show at once, the newest ones: three by default.
+    pub max_visible: u32 = 3,
+    /// Each notice's width in logical px. `None` (the default) is [`ToastTokens::width`].
+    #[props(some, default)]
+    pub toast_width: Option<f32>,
+    /// How large the notices are drawn: their padding, text, icons, buttons and the gaps between them, and the width they take when the toaster names none, as [`ControlSize`] works them out.
+    #[props(default)]
+    pub size: ControlSize,
+    /// What a reader calls the stack. `None` (the default) uses the localized `telar_components.notifications` message.
+    #[props(some, into, default)]
+    pub label: Option<Reactive<String>>,
+    /// Amends the paint of each notice's card, its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`ToastTokens`] is the right instrument instead.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
+}
+
+let size = props.size;
+let placement = props.placement;
+let max_visible = props.max_visible as usize;
+let toast_width = props.toast_width;
+let queue = props.toasts.unwrap_or_else(toasts);
+let stack = signal(None::<NodeId>);
+let hold = Hold::new(stack);
+let posted = memo(move || queue.ids(placement.is_top()));
+let tokens = memo(ToastTokens::current);
+let width = move || toast_width.unwrap_or_else(|| tokens.get().width(size));
+let name = {
+    let label = props.label.clone();
+    move || label.as_ref().map_or_else(|| strings::text(strings::NOTIFICATIONS), Reactive::get)
+};
+
+[view]
+layer align:(placement.across()) justify:(placement.along()) pad:(shared::gap_xl(size))
+    col role:status a11y_label:(name()) node_id:stack on_hover:(move |resting| hold.pointer(resting))
+            width:(width()) gap:(shared::gap_md(size))
+        for id in $posted key *id
+            toast_card id:id queue:queue hold:hold max_visible:max_visible size:size style:props.style

@@ -50,6 +50,7 @@ pub(crate) const SUCCESS: &str = "success";
 pub(crate) const SWATCHES: &str = "swatches";
 pub(crate) const THEN: &str = "then";
 pub(crate) const THUMB_OF: &str = "thumb_of";
+pub(crate) const TITLED_MESSAGE: &str = "titled_message";
 pub(crate) const TITLED_NOTICE: &str = "titled_notice";
 pub(crate) const WARNING: &str = "warning";
 pub(crate) const WINDOW: &str = "window";
@@ -540,6 +541,23 @@ static CATALOG: Catalog = Catalog {
                         Part::Lit(" de "),
                         Part::Arg("count"),
                     ]),
+                ),
+            ],
+        },
+        Entry {
+            key: TITLED_MESSAGE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("title"), Part::Lit(". "), Part::Arg("message")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("title"), Part::Lit(". "), Part::Arg("message")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("title"), Part::Lit(". "), Part::Arg("message")]),
                 ),
             ],
         },

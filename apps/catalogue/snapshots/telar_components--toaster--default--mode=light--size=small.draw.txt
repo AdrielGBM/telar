@@ -1,0 +1,67 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 377,288 46x24 fill=#3852caff border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,386,288
+                text 0,5 28.36x14.7 "Save" size=12.25 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+              end
+            end
+          end
+          element group
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element status
+    element group
+      rect 469,539 319x49 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,478,552
+              path M10,5 C10,7.76 7.76,10 5,10 C2.24,10 0,7.76 0,5 C0,2.24 2.24,0 5,0 C7.76,0 10,2.24 10,5 Z M3.2,5.18 L4.57,6.62 L6.8,3.56 stroke=1.5 stroke-color=#1a7a4dff cap=round join=round
+            end
+          end
+        end
+        element group
+          element group
+            matrix 1,0,0,1,494,548
+              text 0,0 255x14.7 "File saved" size=12.25 family=sans-serif weight=600 color=#171a2eff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,494,564
+              text 0,0 255x14.7 "Every change to “Poster” is in the cloud." size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
+            end
+          end
+        end
+      end
+      element group
+        element group
+          element group
+            element button
+              element group
+                matrix 1,0,0,1,763,556
+                  path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#00000000
+                end
+              end
+            end
+          end
+          element group
+            element group
+            end
+          end
+        end
+      end
+    end
+  end
+end

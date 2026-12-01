@@ -1,72 +1,44 @@
-//! [`toaster`]: the stack of short notices an application posts with [`show_toast`] or [`Toasts::push`], each put away when its time is up, its action is pressed or it is dismissed.
+//! The notices an application posts with [`show_toast`] or [`Toasts::push`], and the queue a [`toaster`](crate::toaster) shows them from.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
+use telar::focus::{self, Role};
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, BoxText, Container, FixedLayer, Handler,
-    JustifyContent, LayoutError, LayoutItem, LayoutStyle, Props, Reactive, ReactiveList, RectStyle,
-    RwSignal, ShapeStyle, StyledContainer, SurfaceAmendment, Text, TextWrap, Timer, amend_surface,
-    box_item, children, detached, effect, focus, focus::Role, on_cleanup, run_after, signal,
-    style_follows,
+    Handler, Memo, NodeId, RwSignal, Timer, Tone, detached, effect, on_cleanup, run_after, signal,
+    spawn_task,
 };
 
-use crate::shared;
+use crate::shared::Mark;
 use crate::strings;
-use telar::{ControlSize, Tone};
-
-const DISMISS_GLYPH: &str = "✕";
-
-/// A notice's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
-///
-/// Every field left `None` follows the theme role or measure named beside it, read when the notice paints and lays out.
-#[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
-pub struct ToastTokens {
-    /// Corner radius of each notice. `None` is the theme's `radius_surface`.
-    #[token(or = shared::radius_surface)]
-    pub radius: Option<f32>,
-    /// Space between a notice's edge and what it says, at the regular size, scaled with the toaster's own. `None` is [`metrics::gap_lg`](crate::metrics::gap_lg).
-    #[token(or = shared::gap_lg, scaled)]
-    pub pad: Option<f32>,
-    /// A notice's width when the toaster names no `toast_width`, at the regular size, scaled with the toaster's text. `None` is 26 ems of the document's text.
-    pub width: Option<f32>,
-    /// Width of the stripe in the color of the notice's tone, at the regular size, scaled with the toaster's own. `None` is [`metrics::gap_xs`](crate::metrics::gap_xs).
-    #[token(or = shared::gap_xs, scaled)]
-    pub stripe_width: Option<f32>,
-}
-
-impl ToastTokens {
-    /// A notice's width in a toaster of `size` that names none.
-    pub fn width(&self, size: ControlSize) -> f32 {
-        shared::width_or_measure(size, self.width, 26.0)
-    }
-}
 
 /// A button on a notice that does something about it: "Undo", "Retry". Pressing it also puts the notice away.
 #[derive(Clone)]
 pub struct ToastAction {
+    /// What the button says, and the name a reader hears it by.
     pub label: Arc<str>,
+    /// What pressing it does, before the notice goes.
     pub run: Handler,
 }
 
-/// What a notice is about: the color of its stripe, the word a reader hears before it, and whether it interrupts what a reader is saying.
+/// What a notice is about: the color and shape of the icon before what it says, the word a reader hears before it, and whether it interrupts what a reader is saying.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum ToastTone {
-    /// Worth knowing, with nothing to do about it.
+    /// Worth knowing, with nothing to do about it. Drawn with a ringed i.
     #[default]
     Info,
-    /// Done, or gone well.
+    /// Done, or gone well. Drawn with a ringed check.
     Success,
-    /// Worth a look before it becomes a problem. Interrupts a reader.
+    /// Worth a look before it becomes a problem. Drawn with a triangle round an exclamation mark, and interrupts a reader.
     Warning,
-    /// Failed. Interrupts a reader.
+    /// Failed. Drawn with a ringed cross, and interrupts a reader.
     Error,
 }
 
 impl ToastTone {
-    /// The theme's color of this intent, which the stripe is drawn in.
+    /// The theme's color of this intent, which the notice's icon is drawn in.
     pub fn tone(self) -> Tone {
         match self {
             ToastTone::Info => Tone::Info,
@@ -81,6 +53,16 @@ impl ToastTone {
         match self {
             ToastTone::Info | ToastTone::Success => None,
             ToastTone::Warning | ToastTone::Error => Some(Role::Alert),
+        }
+    }
+
+    /// The mark drawn before a notice of this tone.
+    pub(crate) fn mark(self) -> Mark {
+        match self {
+            ToastTone::Info => Mark::Info,
+            ToastTone::Success => Mark::Success,
+            ToastTone::Warning => Mark::Warning,
+            ToastTone::Error => Mark::Error,
         }
     }
 
@@ -104,12 +86,16 @@ pub enum ToastEnd {
     Dismissed,
     /// Its action being pressed. Never its time being up, since reaching the button can take a reader longer than any notice lasts.
     Action(ToastAction),
+    /// Nothing, while the work it tells of is under way: it turns a spinner in the ink of the text in place of its tone's icon, is heard with no tone's word in the stack's status whatever its tone, and stays until [`Toasts::update`] says what came of the work, or it is dismissed.
+    Loading,
 }
 
 /// One notice: what it says, what it is about and what puts it away.
 #[derive(Clone)]
 pub struct Toast {
+    /// What it says, under its title when it has one.
     pub message: Arc<str>,
+    /// A few words standing out above the message. `None` draws the message alone.
     pub title: Option<Arc<str>>,
     /// A new notice is [`ToastTone::Info`].
     pub tone: ToastTone,
@@ -121,6 +107,7 @@ impl Toast {
     /// How long a notice shows unless it says otherwise.
     pub const DEFAULT_DURATION: Duration = Duration::from_secs(5);
 
+    /// A notice saying `message`, of the [`Info`](ToastTone::Info) tone, that puts itself away after [`DEFAULT_DURATION`](Self::DEFAULT_DURATION).
     pub fn new(message: impl Into<Arc<str>>) -> Self {
         Self {
             message: message.into(),
@@ -130,11 +117,13 @@ impl Toast {
         }
     }
 
+    /// Puts `title` above the message, in the theme's strong weight.
     pub fn titled(mut self, title: impl Into<Arc<str>>) -> Self {
         self.title = Some(title.into());
         self
     }
 
+    /// Says what the notice is about.
     pub fn tone(mut self, tone: ToastTone) -> Self {
         self.tone = tone;
         self
@@ -161,8 +150,23 @@ impl Toast {
         self
     }
 
-    /// What a reader hears for the notice: its tone's word, then its title and its message.
-    fn spoken(&self) -> String {
+    /// Makes the notice a neutral one for work under way, as [`ToastEnd::Loading`] says: a spinner in place of the tone's icon, no tone's word and no clock, kept until [`Toasts::update`] says what came of the work, or it is dismissed.
+    pub fn loading(mut self) -> Self {
+        self.end = ToastEnd::Loading;
+        self
+    }
+
+    /// What a reader hears for the notice: its tone's word, then its title and its message. A loading notice is neutral and says no tone.
+    pub(crate) fn spoken(&self) -> String {
+        if self.is_loading() {
+            return match &self.title {
+                Some(title) => strings::text_with(
+                    strings::TITLED_MESSAGE,
+                    &[("title", title), ("message", &self.message)],
+                ),
+                None => self.message.to_string(),
+            };
+        }
         let tone = self.tone.word();
         match &self.title {
             Some(title) => strings::text_with(
@@ -179,6 +183,27 @@ impl Toast {
             ),
         }
     }
+
+    /// The role the notice takes: its tone's, or none for a loading one, which is heard in the stack's status.
+    pub(crate) fn role(&self) -> Option<Role> {
+        match self.is_loading() {
+            true => None,
+            false => self.tone.role(),
+        }
+    }
+
+    /// Whether it tells of work still under way.
+    pub(crate) fn is_loading(&self) -> bool {
+        matches!(self.end, ToastEnd::Loading)
+    }
+
+    /// How long it shows before it puts itself away, `None` for one on no clock.
+    fn lasts(&self) -> Option<Duration> {
+        match self.end {
+            ToastEnd::After(duration) => Some(duration),
+            ToastEnd::Dismissed | ToastEnd::Action(_) | ToastEnd::Loading => None,
+        }
+    }
 }
 
 impl From<&str> for Toast {
@@ -193,17 +218,44 @@ impl From<String> for Toast {
     }
 }
 
-/// Names one posted notice, to take it down early with [`Toasts::dismiss`].
+/// Names one posted notice, to change it with [`Toasts::update`] or take it down early with [`Toasts::dismiss`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ToastId(u64);
+
+/// What a posted notice says now. Each post and each update is a new revision, so two are the same only when nothing was posted over the first.
+#[derive(Clone)]
+pub(crate) struct Notice {
+    revision: u64,
+    pub(crate) toast: Rc<Toast>,
+}
+
+impl Notice {
+    fn new(toast: Toast) -> Self {
+        Self {
+            revision: fresh(),
+            toast: Rc::new(toast),
+        }
+    }
+
+    /// Which post or update this is.
+    pub(crate) fn revision(&self) -> u64 {
+        self.revision
+    }
+}
+
+impl PartialEq for Notice {
+    fn eq(&self, other: &Self) -> bool {
+        self.revision == other.revision
+    }
+}
 
 #[derive(Clone)]
 struct Posted {
     id: ToastId,
-    toast: Rc<Toast>,
+    notice: Notice,
 }
 
-/// A queue of notices and the handle to post into it: copy it anywhere, and whatever [`toaster`] shows it puts each notice up.
+/// A queue of notices and the handle to post into it: copy it anywhere, and whatever [`toaster`](crate::toaster) shows it puts each notice up.
 ///
 /// [`toasts`] is the one every toaster shows unless told otherwise, so most code never makes one: it calls [`show_toast`].
 #[derive(Clone, Copy)]
@@ -216,6 +268,11 @@ telar::dropless_thread_local! {
     static SHARED: Cell<Option<Toasts>> = const { Cell::new(None) };
 }
 
+/// A number no post or update has taken before.
+fn fresh() -> u64 {
+    NEXT_ID.with(|next| next.replace(next.get() + 1))
+}
+
 impl Toasts {
     /// An empty queue of its own, for a toaster kept apart from the shared one.
     pub fn new() -> Self {
@@ -224,26 +281,72 @@ impl Toasts {
         }
     }
 
-    /// Posts `toast` and hands back the id that takes it down early.
+    /// Posts `toast` and hands back the id that changes it or takes it down early.
     pub fn push(self, toast: impl Into<Toast>) -> ToastId {
-        let id = ToastId(NEXT_ID.with(|next| next.replace(next.get() + 1)));
-        let toast = Rc::new(toast.into());
+        let id = ToastId(fresh());
+        let notice = Notice::new(toast.into());
         self.posted
-            .update(|posted| posted.push(Posted { id, toast }));
+            .update(|posted| posted.push(Posted { id, notice }));
+        id
+    }
+
+    /// Says `toast` in place of what the notice `id` says, where it stands in the stack, and starts its clock afresh by the new [`ToastEnd`]. A reader hears it as a notice just posted. Answers whether the notice was still posted to take it: one already gone is left gone.
+    pub fn update(self, id: ToastId, toast: impl Into<Toast>) -> bool {
+        if !self.holds(id) {
+            return false;
+        }
+        let notice = Notice::new(toast.into());
+        self.posted.update(|posted| {
+            if let Some(entry) = posted.iter_mut().find(|entry| entry.id == id) {
+                entry.notice = notice;
+            }
+        });
+        true
+    }
+
+    /// Posts `loading` as a [loading](Toast::loading) notice, runs `work` on a background thread, and once it returns updates that notice where it stands: to what `done` makes of its value, in the [`Success`](ToastTone::Success) tone, or to what `failed` makes of its error, in the [`Error`](ToastTone::Error) tone. Both run on this thread. The id takes the notice down early, and dismissing it before the work is done leaves the work to finish unseen.
+    ///
+    /// ```ignore
+    /// toasts().push_task(
+    ///     "Uploading 3 images…",
+    ///     move || upload(images),
+    ///     |count| format!("{count} images uploaded"),
+    ///     |error: UploadError| Toast::new(error.to_string()).titled("Upload failed"),
+    /// );
+    /// ```
+    pub fn push_task<T, E, Done, Failed>(
+        self,
+        loading: impl Into<Toast>,
+        work: impl FnOnce() -> Result<T, E> + Send + 'static,
+        done: impl FnOnce(T) -> Done + 'static,
+        failed: impl FnOnce(E) -> Failed + 'static,
+    ) -> ToastId
+    where
+        T: Send + 'static,
+        E: Send + 'static,
+        Done: Into<Toast>,
+        Failed: Into<Toast>,
+    {
+        let id = self.push(loading.into().loading());
+        spawn_task(work, move |outcome| {
+            let said = match outcome {
+                Ok(value) => done(value).into().tone(ToastTone::Success),
+                Err(error) => failed(error).into().tone(ToastTone::Error),
+            };
+            self.update(id, said);
+        });
         id
     }
 
     /// Takes the notice down, shown or still waiting its turn. Nothing happens when it is already gone.
     pub fn dismiss(self, id: ToastId) {
-        if self
-            .posted
-            .peek_with(|posted| posted.iter().any(|entry| entry.id == id))
-        {
+        if self.holds(id) {
             self.posted
                 .update(|posted| posted.retain(|entry| entry.id != id));
         }
     }
 
+    /// Takes every notice down, shown or waiting.
     pub fn clear(self) {
         self.posted.set(Vec::new());
     }
@@ -253,8 +356,46 @@ impl Toasts {
         self.posted.with(Vec::len)
     }
 
+    /// Whether no notice is posted. Reactive.
     pub fn is_empty(self) -> bool {
         self.len() == 0
+    }
+
+    /// Every notice posted, the newest last, or first with `newest_first`. Reactive.
+    pub(crate) fn ids(self, newest_first: bool) -> Vec<ToastId> {
+        let mut ids: Vec<ToastId> = self
+            .posted
+            .with(|posted| posted.iter().map(|entry| entry.id).collect());
+        if newest_first {
+            ids.reverse();
+        }
+        ids
+    }
+
+    /// Whether the notice `id` is among the `max_visible` newest, which a toaster shows while the older ones step out of view. Reactive.
+    pub(crate) fn in_view(self, id: ToastId, max_visible: usize) -> bool {
+        self.posted.with(|posted| {
+            posted
+                .iter()
+                .rev()
+                .take(max_visible)
+                .any(|entry| entry.id == id)
+        })
+    }
+
+    /// What the notice `id` says now, `None` once it is gone. Reactive.
+    pub(crate) fn notice(self, id: ToastId) -> Option<Notice> {
+        self.posted.with(|posted| {
+            posted
+                .iter()
+                .find(|entry| entry.id == id)
+                .map(|entry| entry.notice.clone())
+        })
+    }
+
+    fn holds(self, id: ToastId) -> bool {
+        self.posted
+            .peek_with(|posted| posted.iter().any(|entry| entry.id == id))
     }
 
     fn is_alive(self) -> bool {
@@ -268,7 +409,7 @@ impl Default for Toasts {
     }
 }
 
-/// The queue every [`toaster`] shows unless it is handed one of its own, minted on first use.
+/// The queue every [`toaster`](crate::toaster) shows unless it is handed one of its own, minted on first use.
 pub fn toasts() -> Toasts {
     SHARED.with(|shared| match shared.get() {
         Some(toasts) if toasts.is_alive() => toasts,
@@ -285,370 +426,70 @@ pub fn show_toast(toast: impl Into<Toast>) -> ToastId {
     toasts().push(toast)
 }
 
-/// Which corner or edge of the surface the stack stands against. The newest notice is always the one nearest the edge.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum ToastPlacement {
-    TopStart,
-    TopCenter,
-    TopEnd,
-    BottomStart,
-    BottomCenter,
-    #[default]
-    BottomEnd,
-}
-
-impl ToastPlacement {
-    fn is_top(self) -> bool {
-        matches!(
-            self,
-            ToastPlacement::TopStart | ToastPlacement::TopCenter | ToastPlacement::TopEnd
-        )
-    }
-
-    fn across(self) -> AlignItems {
-        match self {
-            ToastPlacement::TopStart | ToastPlacement::BottomStart => AlignItems::START,
-            ToastPlacement::TopCenter | ToastPlacement::BottomCenter => AlignItems::CENTER,
-            ToastPlacement::TopEnd | ToastPlacement::BottomEnd => AlignItems::END,
-        }
-    }
-}
-
-/// Where the notices of a [`Toasts`] queue show: a stack against one edge of the surface, over the page and out of its scroll, announced to a reader as each one arrives, a dialog or a menu up or not.
-///
-/// Mount one per surface. A notice on a clock puts itself away when its time is up, and the pointer resting on the stack, the keyboard on one of its buttons or a modal layer up holds every clock until it leaves. Notices past [`max_visible`](Self::max_visible) wait their turn rather than push the oldest out unread.
-#[derive(Props)]
-#[props(layer)]
-pub struct ToasterProps {
-    /// The queue to show. `None` (the default) shows the shared one [`show_toast`] posts to.
-    #[props(some, default)]
-    pub toasts: Option<Toasts>,
-    #[props(default)]
-    pub placement: ToastPlacement,
-    /// How many notices show at once. Three by default.
-    #[props(default = 3)]
-    pub max_visible: u32,
-    /// Each notice's width in logical px. `None` (the default) is [`ToastTokens::width`].
-    #[props(some, default)]
-    pub toast_width: Option<f32>,
-    /// How large the notices are drawn: their padding, text, buttons and the gaps between them, and the width they take when the toaster names none, as [`ControlSize`] works them out.
-    #[props(default)]
-    pub size: ControlSize,
-    /// What a reader calls the stack. `None` (the default) uses the localized `telar_components.notifications` message.
-    #[props(some, into, default)]
-    pub label: Option<Reactive<String>>,
-    /// Amends the paint of each notice's card — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`ToastTokens`] is the right instrument instead.
-    #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
-}
-
-/// A stack of notices against one edge of the surface, each putting itself away after a while.
-pub fn toaster(props: ToasterProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let ToasterProps {
-        toasts: queue,
-        placement,
-        max_visible,
-        toast_width,
-        size,
-        label,
-        style,
-    } = props;
-    let queue = queue.unwrap_or_else(toasts);
-    let max_visible = max_visible as usize;
-    let width = Width {
-        named: toast_width,
-        size,
-    };
-    let held = Rc::new(Hold::default());
-    effect({
-        let held = held.clone();
-        move || held.modal(focus::modal_layer_up())
-    });
-
-    let shown = move || {
-        let mut shown: Vec<Posted> = queue
-            .posted
-            .with(|posted| posted.iter().take(max_visible).cloned().collect());
-        if placement.is_top() {
-            shown.reverse();
-        }
-        shown
-    };
-    let content = move || {
-        let stack_box = move || LayoutStyle::column().gap(shared::gap_md(size));
-        let stack = ReactiveList::with_style(stack_box(), shown, |entry: &Posted| entry.id, {
-            let held = held.clone();
-            move |entry| notice(size, queue, entry, width, &style, &held)
-        })?;
-        style_follows(stack.layout_node(), stack_box);
-        let region_box = move || LayoutStyle::column().width(width.get());
-        let region =
-            StyledContainer::new(region_box(), |_r| RectStyle::default(), children![stack])?
-                .styled_by(region_box)
-                .on_hover(move |inside| held.pointer(inside))
-                .role(Role::Status)
-                .a11y_label(move || match &label {
-                    Some(label) => label.get(),
-                    None => strings::text(strings::NOTIFICATIONS),
-                });
-        Ok(children![region])
-    };
-
-    let layer_box = move || {
-        LayoutStyle::column()
-            .align_items(placement.across())
-            .justify_content(if placement.is_top() {
-                JustifyContent::START
-            } else {
-                JustifyContent::END
-            })
-            .padding_all(shared::gap_xl(size))
-    };
-    let layer = FixedLayer::new(layer_box(), content)?.styled_by(layer_box);
-    Ok(box_item(layer))
-}
-
-/// The width a toaster was given, else its theme's at its size.
+/// What holds the clock of every notice a toaster shows, so the one being read or acted on never closes under it: the pointer resting on the stack, the keyboard on one of its buttons, or a modal layer up that keeps the keyboard and a reader from reaching it.
 #[derive(Clone, Copy)]
-struct Width {
-    named: Option<f32>,
-    size: ControlSize,
-}
-
-impl Width {
-    fn get(self) -> f32 {
-        self.named
-            .unwrap_or_else(|| ToastTokens::current().width(self.size))
-    }
-}
-
-/// What holds the clock of every shown notice, so the one being read or acted on never closes under it: the pointer resting on the stack, the keyboard on one of its buttons, or a modal layer up that keeps the keyboard and a reader from reaching it.
-#[derive(Default)]
-struct Hold {
-    pointer: Cell<bool>,
-    keyboard: Cell<bool>,
-    modal: Cell<bool>,
-    clocks: RefCell<Vec<(ToastId, Timer)>>,
+pub(crate) struct Hold {
+    pointer: RwSignal<bool>,
+    stack: RwSignal<Option<NodeId>>,
 }
 
 impl Hold {
-    fn pointer(&self, held: bool) {
-        self.pointer.set(held);
-        self.apply();
-    }
-
-    fn keyboard(&self, held: bool) {
-        self.keyboard.set(held);
-        self.apply();
-    }
-
-    fn modal(&self, held: bool) {
-        self.modal.set(held);
-        self.apply();
-    }
-
-    fn is_held(&self) -> bool {
-        self.pointer.get() || self.keyboard.get() || self.modal.get()
-    }
-
-    fn apply(&self) {
-        let held = self.is_held();
-        for (_, clock) in self.clocks.borrow().iter() {
-            if held {
-                clock.pause();
-            } else {
-                clock.resume();
-            }
+    /// A hold over the stack whose box `stack` names once it is built.
+    pub(crate) fn new(stack: RwSignal<Option<NodeId>>) -> Self {
+        Self {
+            pointer: signal(false),
+            stack,
         }
     }
 
-    fn track(&self, id: ToastId, clock: Timer) {
-        if self.is_held() {
-            clock.pause();
+    /// Says whether the pointer rests on the stack.
+    pub(crate) fn pointer(self, resting: bool) {
+        self.pointer.set(resting);
+    }
+
+    /// Whether anything holds the clocks now. Reactive.
+    pub(crate) fn is_held(self) -> bool {
+        self.pointer.get()
+            || self.stack.get().is_some_and(focus::shows_focus_within)
+            || focus::modal_layer_up()
+    }
+}
+
+/// Runs the clock of the notice `notice` reads, which `dismiss` puts away when it runs out: started as the notice is posted and afresh each time it is updated, stopped while `held` reads true, and dropped as the notice goes.
+pub(crate) fn keep_time(
+    notice: Memo<Option<Notice>>,
+    held: impl Fn() -> bool + 'static,
+    dismiss: impl Fn() + Clone + 'static,
+) {
+    let clock: Rc<RefCell<Option<Timer>>> = Rc::default();
+    let holding = Rc::new(Cell::new(false));
+    effect({
+        let (clock, holding) = (clock.clone(), holding.clone());
+        move || {
+            let lasts =
+                notice.with(|notice| notice.as_ref().and_then(|notice| notice.toast.lasts()));
+            let started = lasts.map(|lasts| {
+                let started = run_after(lasts, dismiss.clone());
+                if holding.get() {
+                    started.pause();
+                }
+                started
+            });
+            clock.replace(started);
         }
-        self.clocks.borrow_mut().push((id, clock));
-    }
-
-    fn forget(&self, id: ToastId) {
-        self.clocks.borrow_mut().retain(|(at, _)| *at != id);
-    }
-}
-
-fn notice(
-    size: ControlSize,
-    queue: Toasts,
-    entry: Posted,
-    width: Width,
-    style: &Option<SurfaceAmendment>,
-    held: &Rc<Hold>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let Posted { id, toast } = entry;
-    let dismiss = Rc::new(move || queue.dismiss(id));
-
-    if let ToastEnd::After(duration) = toast.end {
-        let clock = run_after(duration, {
-            let dismiss = dismiss.clone();
-            move || dismiss()
-        });
-        held.track(id, clock);
-        let held = held.clone();
-        on_cleanup(move || held.forget(id));
-    }
-
-    let mut words: Vec<Box<dyn LayoutItem>> = Vec::new();
-    if let Some(title) = toast.title.clone() {
-        words.push(box_item(Text::declaring(
-            move || title.to_string(),
-            LayoutStyle::new(),
-            move |t| shared::control_text(size, t, 1.0).with_font_weight(shared::strong_weight()),
-        )?));
-    }
-    let message = toast.message.clone();
-    words.push(box_item(Text::declaring(
-        move || message.to_string(),
-        LayoutStyle::new(),
-        move |t| shared::control_text(size, t, 1.0).with_text_wrap(TextWrap::Wrap),
-    )?));
-    let column = move || {
-        LayoutStyle::column()
-            .flex_grow(1.0)
-            .flex_shrink(1.0)
-            .min_width(0.0)
-            .gap(shared::gap_xs(size))
-    };
-    let text = Container::new(column(), words)?
-        .styled_by(column)
-        .a11y_label({
-            let toast = toast.clone();
-            move || toast.spoken()
-        });
-
-    let mut parts: Vec<Box<dyn LayoutItem>> =
-        vec![stripe(size, toast.tone.tone())?, box_item(text)];
-    if let ToastEnd::Action(action) = toast.end.clone() {
-        let dismiss = dismiss.clone();
-        let label = action.label.clone();
-        parts.push(text_button(
-            size,
-            move || label.to_string(),
-            move || {
-                action.run.run();
-                dismiss();
-            },
-            held,
-            false,
-        )?);
-    }
-    parts.push(text_button(
-        size,
-        || DISMISS_GLYPH.to_string(),
-        move || dismiss(),
-        held,
-        true,
-    )?);
-
-    let card_box = move || {
-        LayoutStyle::row()
-            .align_items(AlignItems::START)
-            .width(width.get())
-            .padding_all(ToastTokens::current().pad(size))
-            .gap(shared::gap_md(size))
-    };
-    let style = style.clone();
-    let card = StyledContainer::new(
-        card_box(),
-        move |_r| amend_surface(card_paint(), &style),
-        parts,
-    )?
-    .styled_by(card_box);
-    Ok(box_item(match toast.tone.role() {
-        Some(role) => card.role(role),
-        None => card,
-    }))
-}
-
-/// A notice's paint before the caller's amendment.
-fn card_paint() -> RectStyle {
-    RectStyle::default()
-        .with_fill(shared::surface())
-        .with_border(Border::uniform(shared::border(), shared::border_width()))
-        .with_radius(BorderRadius::all(ToastTokens::current().radius()))
-}
-
-fn stripe(size: ControlSize, tone: Tone) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let stripe_box = move || {
-        LayoutStyle::new()
-            .width(ToastTokens::current().stripe_width(size))
-            .align_self_stretch()
-            .flex_shrink(0.0)
-    };
-    let text = signal(BoxText::initial());
-    let stripe = StyledContainer::new(
-        stripe_box(),
-        move |r| {
-            RectStyle::default()
-                .with_fill(tone.color(text.get().ink))
-                .with_radius(shared::pill(r))
-        },
-        vec![],
-    )?
-    .following_text(text)
-    .styled_by(stripe_box)
-    .a11y_hidden();
-    Ok(box_item(stripe))
-}
-
-/// A small button of text on a notice: its action, or the glyph that dismisses it, which a reader hears by name instead.
-fn text_button(
-    size: ControlSize,
-    words: impl Fn() -> String + 'static,
-    press: impl Fn() + 'static,
-    held: &Rc<Hold>,
-    dismisses: bool,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let text = Text::declaring(words, LayoutStyle::new(), move |t| {
-        let t = match dismisses {
-            true => shared::quiet(size, t, 1.0),
-            false => shared::control_text(size, t, 1.0)
-                .with_color(shared::accent())
-                .with_font_weight(shared::strong_weight()),
-        };
-        t.with_text_wrap(TextWrap::NoWrap)
-    })?;
-    let shell = move || {
-        LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_shrink(0.0)
-            .padding_horizontal(shared::gap_sm(size))
-    };
-    let shape = || RectStyle::default().with_radius(BorderRadius::all(shared::radius_item()));
-    let focused = Rc::new(Cell::new(false));
-    {
-        let (held, focused) = (held.clone(), focused.clone());
-        on_cleanup(move || {
-            if focused.get() {
-                held.keyboard(false);
+    });
+    effect({
+        let clock = clock.clone();
+        move || {
+            let now = held();
+            holding.set(now);
+            if let Some(clock) = clock.borrow().as_ref() {
+                match now {
+                    true => clock.pause(),
+                    false => clock.resume(),
+                }
             }
-        });
-    }
-    let held = held.clone();
-    let button = StyledContainer::new(shell(), move |_r| shape(), children![text])?
-        .styled_by(shell)
-        .hover_style(move |_r| shape().with_fill(shared::hover_wash()))
-        .active_style(move |_r| shape().with_fill(shared::pressed_wash()))
-        .control(Role::Button)
-        .on_focus(move |now| {
-            focused.set(now);
-            held.keyboard(now);
-        })
-        .on_press(press);
-    Ok(box_item(if dismisses {
-        button.a11y_label(|| strings::text(strings::DISMISS))
-    } else {
-        button
-    }))
+        }
+    });
+    on_cleanup(move || drop(clock.take()));
 }
-
-#[cfg(test)]
-#[path = "toast.test.rs"]
-mod tests;

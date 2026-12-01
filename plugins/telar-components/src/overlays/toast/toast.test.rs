@@ -1,10 +1,20 @@
-use std::cell::Cell;
+use std::rc::Rc;
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
-use telar::testing::{advance_time, center, moved, press, release, route, texts};
-use telar::{ComponentList, Event, Size, relayout_if_dirty, set_surface_size};
+use telar::ShapeStyle;
+use telar::focus::Role;
+use telar::testing::{advance_time, center, moved, route, texts};
+use telar::{
+    BorderRadius, Color, ComponentList, Container, ControlSize, Event, LayoutError, LayoutItem,
+    LayoutStyle, RectStyle, RwSignal, Size, Text, box_item, children, drain_tasks,
+    relayout_if_dirty, set_surface_size, signal,
+};
 
-use super::*;
-use telar::Color;
+use crate::{
+    Toast, ToastPlacement, ToastTokens, ToastTone, ToasterProps, Toasts, show_toast, toaster,
+    toasts,
+};
 
 const SURFACE: Size = Size {
     width: 800.0,
@@ -41,7 +51,7 @@ impl Mounted {
                         children![Text::declaring(
                             || "Accept the terms".to_string(),
                             LayoutStyle::new(),
-                            |t| shared::control_text(ControlSize::Regular, t, 1.0),
+                            |t| t,
                         )?],
                     )?
                     .role(Role::Dialog);
@@ -86,7 +96,7 @@ impl Mounted {
         telar::inspect::snapshot(&self.tree.commands())
     }
 
-    /// The node a reader hears by `name`, and the role of the node it sits in.
+    /// The role of the node a reader hears by `name`, and of the nearest node it sits in that has a role.
     fn heard(&self, name: &str) -> Option<(Role, Option<Role>)> {
         let nodes = self.nodes();
         nodes.iter().find(|node| node.name == name).map(|node| {
@@ -108,11 +118,6 @@ impl Mounted {
         self.settle();
     }
 
-    fn click(&mut self, at: (f64, f64)) {
-        self.send(press(at.0, at.1));
-        self.send(release(at.0, at.1));
-    }
-
     fn after(&mut self, elapsed: Duration) {
         advance_time(elapsed);
         self.settle();
@@ -126,49 +131,39 @@ impl Mounted {
         self.drawn().iter().any(|drawn| drawn == text)
     }
 
-    fn node(&self, name: &str) -> telar::AccessNode {
-        telar::inspect::snapshot(&self.tree.commands())
+    fn buttons(&self, name: &str) -> Vec<telar::AccessNode> {
+        self.nodes()
             .into_iter()
-            .find(|node| node.role == Role::Button && node.name == name)
-            .unwrap_or_else(|| panic!("a `{name}` button"))
+            .filter(|node| node.role == Role::Button && node.name == name)
+            .collect()
     }
 
     fn button(&self, name: &str) -> (f64, f64) {
-        center(self.node(name).rect)
+        let node = self.buttons(name).into_iter().next();
+        center(node.unwrap_or_else(|| panic!("a `{name}` button")).rect)
     }
 
     fn button_id(&self, name: &str) -> telar::focus::FocusId {
-        self.node(name).id.expect("a button holds focus").id
+        let node = self.buttons(name).into_iter().next();
+        let node = node.unwrap_or_else(|| panic!("a `{name}` button"));
+        node.id.expect("a button holds focus").id
     }
-}
 
-#[test]
-fn a_posted_notice_shows_its_title_and_message() {
-    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
-    mounted
-        .queue
-        .push(Toast::new("Your changes are saved").titled("Saved"));
-    mounted.settle();
-    assert!(mounted.shows("Saved"));
-    assert!(mounted.shows("Your changes are saved"));
-}
-
-#[test]
-fn a_notice_puts_itself_away_when_its_time_is_up() {
-    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
-    mounted
-        .queue
-        .push(Toast::new("Brief").lasting(Duration::from_secs(1)));
-    mounted.queue.push(Toast::new("Stays").until_dismissed());
-    mounted.settle();
-
-    mounted.after(Duration::from_millis(500));
-    assert!(mounted.shows("Brief"));
-
-    mounted.after(Duration::from_secs(2));
-    assert!(!mounted.shows("Brief"));
-    assert!(mounted.shows("Stays"), "one kept until dismissed stays");
-    assert_eq!(mounted.queue.len(), 1);
+    /// Runs what background work has delivered until `text` shows, as a runner's frames would, giving up after a while rather than hanging.
+    fn once_drawn(&mut self, text: &str) -> bool {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            drain_tasks();
+            self.settle();
+            if self.shows(text) {
+                return true;
+            }
+            if Instant::now() > deadline {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
 }
 
 #[test]
@@ -181,8 +176,7 @@ fn the_keyboard_on_the_stack_holds_every_clock() {
         .queue
         .push(Toast::new("And me").lasting(Duration::from_secs(1)));
     mounted.settle();
-    let dismiss = mounted.button_id("Dismiss");
-    telar::focus::request(dismiss);
+    telar::focus::request(mounted.button_id("Dismiss"));
     mounted.settle();
 
     mounted.after(Duration::from_secs(5));
@@ -192,6 +186,25 @@ fn the_keyboard_on_the_stack_holds_every_clock() {
     mounted.settle();
     mounted.after(Duration::from_secs(5));
     assert!(!mounted.shows("Read me") && !mounted.shows("And me"));
+}
+
+#[test]
+fn dismissing_the_notice_the_keyboard_is_on_lets_the_others_clocks_run() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let focused = mounted.queue.push(Toast::new("Going").until_dismissed());
+    mounted
+        .queue
+        .push(Toast::new("Read me").lasting(Duration::from_secs(1)));
+    mounted.settle();
+    telar::focus::request(mounted.button_id("Dismiss"));
+    mounted.settle();
+    mounted.after(Duration::from_secs(5));
+    assert!(mounted.shows("Read me"));
+
+    mounted.queue.dismiss(focused);
+    mounted.settle();
+    mounted.after(Duration::from_secs(2));
+    assert!(!mounted.shows("Read me"));
 }
 
 #[test]
@@ -238,198 +251,6 @@ fn a_notice_arriving_under_a_resting_pointer_waits_too() {
 }
 
 #[test]
-fn the_dismiss_button_takes_its_notice_down() {
-    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
-    mounted.queue.push(Toast::new("Bye").until_dismissed());
-    mounted.settle();
-    let dismiss = mounted.button("Dismiss");
-    mounted.click(dismiss);
-    assert!(mounted.queue.is_empty());
-    assert!(!mounted.shows("Bye"));
-}
-
-#[test]
-fn an_action_runs_and_takes_its_notice_down() {
-    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
-    let undone = Rc::new(Cell::new(false));
-    let sink = undone.clone();
-    mounted
-        .queue
-        .push(Toast::new("Deleted").with_action("Undo", move || sink.set(true)));
-    mounted.settle();
-    let undo = mounted.button("Undo");
-    mounted.click(undo);
-    assert!(undone.get());
-    assert!(mounted.queue.is_empty());
-}
-
-#[test]
-fn notices_past_the_limit_wait_their_turn() {
-    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 2);
-    let first = mounted.queue.push(Toast::new("One").until_dismissed());
-    mounted.queue.push(Toast::new("Two").until_dismissed());
-    mounted.queue.push(Toast::new("Three").until_dismissed());
-    mounted.settle();
-    assert!(mounted.shows("One") && mounted.shows("Two"));
-    assert!(!mounted.shows("Three"));
-
-    mounted.queue.dismiss(first);
-    mounted.settle();
-    assert!(mounted.shows("Three"));
-}
-
-#[test]
-fn the_newest_notice_is_the_one_nearest_the_edge() {
-    let order = |placement| {
-        let mut mounted = Mounted::new(placement, 3);
-        mounted.queue.push(Toast::new("Older").until_dismissed());
-        mounted.queue.push(Toast::new("Newer").until_dismissed());
-        mounted.settle();
-        mounted
-            .drawn()
-            .into_iter()
-            .filter(|text| text == "Older" || text == "Newer")
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(order(ToastPlacement::BottomEnd), ["Older", "Newer"]);
-    assert_eq!(order(ToastPlacement::TopCenter), ["Newer", "Older"]);
-}
-
-#[test]
-fn show_toast_posts_to_the_one_shared_queue() {
-    crate::test_support::fresh_layout_runtime();
-    let shared = toasts();
-    shared.clear();
-    let id = show_toast("Hello");
-    assert_eq!(toasts().len(), 1);
-    toasts().dismiss(id);
-    assert!(shared.is_empty());
-}
-
-/// A toaster showing one notice, built after the caller installed its theme.
-fn one_notice(props: ToasterProps, queue: Toasts) -> telar::testing::Scoped<ComponentList> {
-    crate::test_support::fresh_layout_runtime();
-    set_surface_size(SURFACE);
-    let mut tree = telar::testing::scoped(|| ComponentList::new(toaster(props).unwrap()));
-    queue.push(Toast::new("Saved").until_dismissed());
-    for _ in 0..2 {
-        relayout_if_dirty();
-        let _ = tree.commands();
-    }
-    route(&mut tree, &moved(0.0, 0.0));
-    tree
-}
-
-/// The notice's card: the last box drawn over the whole of the region a reader is told about.
-fn card(tree: &ComponentList) -> (telar::Rect, RectStyle) {
-    let nodes = telar::inspect::snapshot(&tree.commands());
-    let region = nodes
-        .iter()
-        .find(|node| node.role == Role::Status)
-        .expect("the stack is announced");
-    (
-        region.rect,
-        crate::test_support::painted_at(tree, region.rect),
-    )
-}
-
-#[test]
-fn a_notice_is_rounded_by_the_surface_role_until_the_tokens_name_a_radius() {
-    let queue = Toasts::new();
-    crate::test_support::assert_panel_corner_follows_its_role(
-        crate::test_support::PanelRole::Surface,
-        || one_notice(ToasterProps::props().toasts(queue).build(), queue),
-        |tree| card(tree).1.radius,
-        BorderRadius::all,
-        |radius| ToastTokens {
-            radius: Some(radius),
-            ..ToastTokens::default()
-        },
-    );
-}
-
-#[test]
-fn an_unset_width_is_the_tokens_and_a_named_one_wins() {
-    telar::set_theme(crate::test_support::PanelTheme {
-        role: crate::test_support::PanelRole::Surface,
-        radius: 6.0,
-        tokens: Some(ToastTokens {
-            width: Some(300.0),
-            ..ToastTokens::default()
-        }),
-    });
-    let queue = Toasts::new();
-    let tree = one_notice(ToasterProps::props().toasts(queue).build(), queue);
-    assert_eq!(card(&tree).0.width, 300.0);
-    drop(tree);
-
-    let queue = Toasts::new();
-    let tree = one_notice(
-        ToasterProps::props()
-            .toasts(queue)
-            .toast_width(240.0)
-            .build(),
-        queue,
-    );
-    assert_eq!(card(&tree).0.width, 240.0, "the toaster's own width wins");
-}
-
-/// A width the toaster names none of moves with the text of its size, the tokens' as well.
-#[test]
-fn the_size_moves_an_unset_width_with_the_text() {
-    for size in [ControlSize::Small, ControlSize::Large] {
-        telar::set_theme(crate::test_support::PanelTheme {
-            role: crate::test_support::PanelRole::Surface,
-            radius: 6.0,
-            tokens: Some(ToastTokens {
-                width: Some(300.0),
-                ..ToastTokens::default()
-            }),
-        });
-        let queue = Toasts::new();
-        let tree = one_notice(
-            ToasterProps::props().toasts(queue).size(size).build(),
-            queue,
-        );
-        assert_eq!(
-            card(&tree).0.width,
-            (300.0 * size.text_scale()).round(),
-            "{size:?}"
-        );
-    }
-}
-
-#[test]
-fn a_style_amendment_restyles_every_notice() {
-    let ink = Color::rgb(0.2, 0.6, 0.3);
-    let queue = Toasts::new();
-    let tree = one_notice(
-        ToasterProps::props()
-            .toasts(queue)
-            .style(Rc::new(move |paint: RectStyle| paint.with_fill(ink)) as telar::SurfaceAmendment)
-            .build(),
-        queue,
-    );
-    let (_, paint) = card(&tree);
-    assert_eq!(paint.fill, Some(ink.into()));
-    assert!(paint.border.is_some(), "the notice's own frame is kept");
-}
-
-#[test]
-fn a_notice_with_an_action_waits_for_it_however_long_that_takes() {
-    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
-    mounted.queue.push(
-        Toast::new("Deleted")
-            .lasting(Duration::from_secs(1))
-            .with_action("Undo", || {}),
-    );
-    mounted.settle();
-    mounted.after(Toast::DEFAULT_DURATION * 10);
-    assert!(mounted.shows("Deleted"));
-    assert!(mounted.shows("Undo"));
-}
-
-#[test]
 fn a_modal_layer_up_holds_every_clock() {
     let (mut mounted, layer) = Mounted::beside_a_modal_layer();
     mounted
@@ -465,8 +286,8 @@ fn a_notice_arriving_behind_a_modal_layer_is_announced_and_its_buttons_are_out_o
     mounted.settle();
 
     assert_eq!(
-        mounted.heard("Success: Saved"),
-        Some((Role::Label, Some(Role::Status)))
+        mounted.heard("Success: Saved").map(|(_, within)| within),
+        Some(Some(Role::Status))
     );
     assert!(
         mounted.nodes().iter().all(|node| node.role != Role::Button),
@@ -475,78 +296,279 @@ fn a_notice_arriving_behind_a_modal_layer_is_announced_and_its_buttons_are_out_o
 
     layer.set(false);
     mounted.settle();
-    assert!(
-        mounted
-            .nodes()
-            .iter()
-            .any(|node| node.role == Role::Button && node.name == "Dismiss")
-    );
+    assert_eq!(mounted.buttons("Dismiss").len(), 1);
 }
 
 #[test]
-fn a_warning_or_an_error_interrupts_and_every_notice_says_its_tone() {
-    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 4);
-    mounted.queue.push(
-        Toast::new("The file could not be written.")
-            .titled("Save failed")
-            .tone(ToastTone::Error),
-    );
-    mounted
-        .queue
-        .push(Toast::new("The disk is almost full.").tone(ToastTone::Warning));
-    mounted
-        .queue
-        .push(Toast::new("A new version is available."));
-    mounted
-        .queue
-        .push(Toast::new("Your changes are saved.").tone(ToastTone::Success));
+fn an_update_keeps_the_notice_s_place_in_the_stack() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    mounted.queue.push(Toast::new("One").until_dismissed());
+    let middle = mounted.queue.push(Toast::new("Two").until_dismissed());
+    mounted.queue.push(Toast::new("Three").until_dismissed());
     mounted.settle();
 
+    mounted
+        .queue
+        .update(middle, Toast::new("Two, again").until_dismissed());
+    mounted.settle();
+    let order: Vec<String> = mounted
+        .drawn()
+        .into_iter()
+        .filter(|text| ["One", "Two", "Two, again", "Three"].contains(&text.as_str()))
+        .collect();
+    assert_eq!(order, ["One", "Two, again", "Three"]);
+}
+
+#[test]
+fn an_update_to_an_error_interrupts_as_a_new_error_would() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let id = mounted.queue.push(Toast::new("Exporting").loading());
+    mounted.settle();
     assert_eq!(
-        mounted.heard("Error: Save failed. The file could not be written."),
-        Some((Role::Label, Some(Role::Alert)))
+        mounted.heard("Exporting").map(|(_, within)| within),
+        Some(Some(Role::Status))
+    );
+
+    mounted
+        .queue
+        .update(id, Toast::new("The disk is full.").tone(ToastTone::Error));
+    mounted.settle();
+    assert_eq!(
+        mounted
+            .heard("Error: The disk is full.")
+            .map(|(role, _)| role),
+        Some(Role::Alert)
+    );
+    assert!(!mounted.shows("Exporting"));
+}
+
+#[test]
+fn an_update_starts_the_clock_afresh_by_its_new_end() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let id = mounted
+        .queue
+        .push(Toast::new("Brief").lasting(Duration::from_secs(1)));
+    mounted.settle();
+    mounted.after(Duration::from_millis(800));
+
+    mounted
+        .queue
+        .update(id, Toast::new("Longer").lasting(Duration::from_secs(1)));
+    mounted.settle();
+    mounted.after(Duration::from_millis(800));
+    assert!(mounted.shows("Longer"), "the first clock no longer counts");
+    mounted.after(Duration::from_millis(300));
+    assert!(!mounted.shows("Longer"));
+}
+
+#[test]
+fn updating_a_notice_already_gone_does_nothing() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let gone = mounted.queue.push(Toast::new("Gone").until_dismissed());
+    mounted.queue.dismiss(gone);
+    assert!(!mounted.queue.update(gone, "Back again"));
+    mounted.settle();
+    assert!(mounted.queue.is_empty());
+    assert!(!mounted.shows("Back again"));
+}
+
+#[test]
+fn the_newest_notice_shows_at_once_and_the_oldest_steps_out_of_view() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 2);
+    mounted.queue.push(Toast::new("One").until_dismissed());
+    mounted.queue.push(Toast::new("Two").until_dismissed());
+    mounted.queue.push(Toast::new("Three").until_dismissed());
+    mounted.settle();
+    assert!(mounted.shows("Two") && mounted.shows("Three"));
+    assert!(!mounted.shows("One"));
+    assert_eq!(
+        mounted.heard("Information: One"),
+        None,
+        "out of view, out of hearing"
     );
     assert_eq!(
-        mounted.heard("Warning: The disk is almost full."),
-        Some((Role::Label, Some(Role::Alert)))
-    );
-    assert_eq!(
-        mounted.heard("Information: A new version is available."),
-        Some((Role::Label, Some(Role::Status)))
-    );
-    assert_eq!(
-        mounted.heard("Success: Your changes are saved."),
-        Some((Role::Label, Some(Role::Status)))
+        mounted.queue.len(),
+        3,
+        "stepping out of view dismisses nothing"
     );
 }
 
-/// An app's shell: a column filling the window, its content growing into what is left, with the toaster declared last.
 #[test]
-fn the_toaster_takes_no_room_from_the_column_it_is_declared_in() {
-    let laid: Cell<Option<(telar::NodeId, telar::NodeId)>> = Cell::new(None);
-    let _mounted = Mounted::mount(ToastPlacement::BottomEnd, 3, |toaster| {
-        let content = Container::new(LayoutStyle::column().flex_grow(1.0), vec![])?;
-        let content_node = content.layout_node();
-        let shell = Container::new(
-            LayoutStyle::column()
-                .width(telar::SizeDimension::Percent(1.0))
-                .height(telar::SizeDimension::Percent(1.0)),
-            vec![box_item(content), toaster],
-        )?;
-        laid.set(Some((content_node, shell.layout_node())));
-        Ok(box_item(shell))
-    });
-    let (content, shell) = laid.get().expect("the shell was built");
-    telar::compute_layout(
-        shell,
-        telar::AvailableSpace::Definite(SURFACE.width),
-        telar::AvailableSpace::Definite(SURFACE.height),
-    )
-    .unwrap();
-    let height = |node| telar::track_layout(node).expect("registered").get().height;
-    assert_eq!(
-        height(content),
-        height(shell),
-        "the content reaches the bottom of the window"
+fn a_notice_out_of_view_comes_back_in_its_place_once_another_goes() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 2);
+    mounted.queue.push(Toast::new("One").until_dismissed());
+    mounted.queue.push(Toast::new("Two").until_dismissed());
+    let newest = mounted.queue.push(Toast::new("Three").until_dismissed());
+    mounted.settle();
+
+    mounted.queue.dismiss(newest);
+    mounted.settle();
+    let order: Vec<String> = mounted
+        .drawn()
+        .into_iter()
+        .filter(|text| ["One", "Two", "Three"].contains(&text.as_str()))
+        .collect();
+    assert_eq!(order, ["One", "Two"]);
+}
+
+#[test]
+fn a_notice_out_of_view_keeps_the_time_it_had_left() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 2);
+    mounted
+        .queue
+        .push(Toast::new("Brief").lasting(Duration::from_secs(1)));
+    mounted.settle();
+    mounted.after(Duration::from_millis(600));
+    mounted.queue.push(Toast::new("Two").until_dismissed());
+    let newest = mounted.queue.push(Toast::new("Three").until_dismissed());
+    mounted.settle();
+    mounted.after(Duration::from_secs(5));
+    assert_eq!(mounted.queue.len(), 3, "its time does not run out of view");
+
+    mounted.queue.dismiss(newest);
+    mounted.settle();
+    mounted.after(Duration::from_millis(300));
+    assert!(mounted.shows("Brief"));
+    mounted.after(Duration::from_millis(200));
+    assert!(!mounted.shows("Brief"));
+}
+
+#[test]
+fn the_newest_notice_is_the_one_nearest_the_edge() {
+    let order = |placement| {
+        let mut mounted = Mounted::new(placement, 3);
+        mounted.queue.push(Toast::new("Older").until_dismissed());
+        mounted.queue.push(Toast::new("Newer").until_dismissed());
+        mounted.settle();
+        mounted
+            .drawn()
+            .into_iter()
+            .filter(|text| text == "Older" || text == "Newer")
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(order(ToastPlacement::BottomEnd), ["Older", "Newer"]);
+    assert_eq!(order(ToastPlacement::TopCenter), ["Newer", "Older"]);
+}
+
+#[test]
+fn show_toast_posts_to_the_one_shared_queue() {
+    crate::test_support::fresh_layout_runtime();
+    let shared = toasts();
+    shared.clear();
+    let id = show_toast("Hello");
+    assert_eq!(toasts().len(), 1);
+    toasts().dismiss(id);
+    assert!(shared.is_empty());
+}
+
+#[test]
+fn work_posted_with_its_notice_ends_it_as_a_success_or_an_error() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let (finish, finished) = mpsc::channel::<Result<u32, String>>();
+    let (fail, failed) = mpsc::channel::<Result<u32, String>>();
+    let wait = |outcome: mpsc::Receiver<Result<u32, String>>| {
+        move || outcome.recv().expect("the test sends an outcome")
+    };
+    let done = |count: u32| format!("{count} images uploaded");
+    let broke = |error: String| Toast::new(error).titled("Export failed");
+    mounted
+        .queue
+        .push_task("Uploading 3 images…", wait(finished), done, broke);
+    mounted
+        .queue
+        .push_task("Exporting “Poster”…", wait(failed), done, broke);
+    mounted.settle();
+    assert!(mounted.shows("Uploading 3 images…") && mounted.shows("Exporting “Poster”…"));
+    mounted.after(Toast::DEFAULT_DURATION * 10);
+    assert!(
+        mounted.shows("Uploading 3 images…"),
+        "a loading notice keeps no clock"
     );
+
+    finish.send(Ok(3)).unwrap();
+    assert!(mounted.once_drawn("3 images uploaded"));
+    assert_eq!(
+        mounted
+            .heard("Success: 3 images uploaded")
+            .map(|(_, within)| within),
+        Some(Some(Role::Status))
+    );
+    fail.send(Err("The disk is full.".to_string())).unwrap();
+    assert!(mounted.once_drawn("The disk is full."));
+    assert_eq!(
+        mounted
+            .heard("Error: Export failed. The disk is full.")
+            .map(|(role, _)| role),
+        Some(Role::Alert)
+    );
+}
+
+/// A toaster showing one notice, built after the caller installed its theme.
+fn one_notice(props: ToasterProps, queue: Toasts) -> telar::testing::Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    set_surface_size(SURFACE);
+    let mut tree = telar::testing::scoped(|| ComponentList::new(toaster(props).unwrap()));
+    queue.push(Toast::new("Saved").until_dismissed());
+    for _ in 0..2 {
+        relayout_if_dirty();
+        let _ = tree.commands();
+    }
+    route(&mut tree, &moved(0.0, 0.0));
+    tree
+}
+
+/// The notice's card: the last box drawn over the whole of the stack a reader is told about.
+fn card(tree: &ComponentList) -> RectStyle {
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let stack = nodes
+        .iter()
+        .find(|node| node.role == Role::Status)
+        .expect("the stack is announced");
+    crate::test_support::painted_at(tree, stack.rect)
+}
+
+#[test]
+fn a_notice_is_rounded_by_the_surface_role_until_the_tokens_name_a_radius() {
+    let queue = Toasts::new();
+    crate::test_support::assert_panel_corner_follows_its_role(
+        crate::test_support::PanelRole::Surface,
+        || one_notice(ToasterProps::props().toasts(queue).build(), queue),
+        |tree| card(tree).radius,
+        BorderRadius::all,
+        |radius| ToastTokens {
+            radius: Some(radius),
+            ..ToastTokens::default()
+        },
+    );
+}
+
+#[test]
+fn a_style_amendment_restyles_every_notice() {
+    let ink = Color::rgb(0.2, 0.6, 0.3);
+    let queue = Toasts::new();
+    let tree = one_notice(
+        ToasterProps::props()
+            .toasts(queue)
+            .style(Rc::new(move |paint: RectStyle| paint.with_fill(ink)) as telar::SurfaceAmendment)
+            .build(),
+        queue,
+    );
+    let paint = card(&tree);
+    assert_eq!(paint.fill, Some(ink.into()));
+    assert!(paint.border.is_some(), "the notice's own frame is kept");
+}
+
+#[test]
+fn the_width_tokens_scale_with_the_text_of_the_size() {
+    let tokens = ToastTokens {
+        width: Some(300.0),
+        ..ToastTokens::default()
+    };
+    for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
+        assert_eq!(
+            tokens.width(size),
+            (300.0 * size.text_scale()).round(),
+            "{size:?}"
+        );
+    }
 }

@@ -7,18 +7,18 @@ element group
         element group
           element group
             element button
-              rect 343,284 49x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+              rect 289,284 146x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
               element group
-                matrix 1,0,0,1,355,284
-                  text 0,8 25.2x16.8 "Info" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                matrix 1,0,0,1,301,284
+                  text 0,8 122x16.8 "Check for updates" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
                 end
               end
             end
             element button
-              rect 400,284 57x32 fill=#86a5ffff border=1.5 border-color=#00000000 radius=10
+              rect 443,284 68x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
               element group
-                matrix 1,0,0,1,412,284
-                  text 0,8 33x16.8 "Error" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                matrix 1,0,0,1,455,284
+                  text 0,8 44x16.8 "Export" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
                 end
               end
             end
@@ -33,54 +33,134 @@ end
 element group
   element status
     element group
-      element group
-        rect 420,476 364x40 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+      rect 420,367 364x77 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+      element alert
         element group
-          rect 432,488 2x16 fill=#6badfaff radius=1
+          element group
+            matrix 1,0,0,1,432,382
+              path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,4.48 L9.52,9.52 M9.52,4.48 L4.48,9.52 stroke=1.5 stroke-color=#f06b70ff cap=round join=round
+            end
+          end
         end
         element group
           element group
-            matrix 1,0,0,1,442,488
-              text 0,0 305x16.8 "A new version is available." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            matrix 1,0,0,1,454,379
+              text 0,0 235x16.8 "Export failed" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,454,398
+              text 0,0 235x33.6 "The PNG could not be written to “Exports”." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
             end
           end
         end
         element button
+          rect 697,379 43x24 fill=#ebedf51a border=1.5 border-color=#00000000 radius=10
           element group
-            matrix 1,0,0,1,759,488
-              text 0,0 9.19x16.8 "✕" size=14 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+            matrix 1,0,0,1,703,379
+              text 0,5 31x14.7 "Retry" size=12.25 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
             end
           end
         end
       end
+      element group
+        element group
+          element group
+            element button
+              element group
+                matrix 1,0,0,1,756,387
+                  path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#00000000
+                end
+              end
+            end
+          end
+          element group
+            element group
+            end
+          end
+        end
+      end
+    end
+    element group
+      rect 420,452 364x76 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
       element alert
-        rect 420,524 364x60 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
         element group
-          rect 432,536 2x36 fill=#f06b70ff radius=1
+          element group
+            matrix 1,0,0,1,432,466
+              path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,4.48 L9.52,9.52 M9.52,4.48 L4.48,9.52 stroke=1.5 stroke-color=#f06b70ff cap=round join=round
+            end
+          end
         end
         element group
           element group
-            matrix 1,0,0,1,442,536
-              text 0,0 253x16.8 "Save failed" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+            matrix 1,0,0,1,454,464
+              text 0,0 235x16.8 "Export failed" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
             end
           end
           element group
-            matrix 1,0,0,1,442,555
-              text 0,0 253x16.8 "The file could not be written." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            matrix 1,0,0,1,454,482
+              text 0,0 235x33.6 "The PNG could not be written to “Exports”." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
             end
           end
         end
         element button
+          rect 697,464 43x24 fill=#ebedf51a border=1.5 border-color=#00000000 radius=10
           element group
-            matrix 1,0,0,1,707,536
-              text 0,0 36.2x16.8 "Retry" size=14 family=sans-serif weight=600 color=#7394ffff wrap=none lang=en
+            matrix 1,0,0,1,703,464
+              text 0,5 31x14.7 "Retry" size=12.25 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
             end
           end
         end
-        element button
+      end
+      element group
+        element group
           element group
-            matrix 1,0,0,1,759,536
-              text 0,0 9.19x16.8 "✕" size=14 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+            element button
+              element group
+                matrix 1,0,0,1,756,472
+                  path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#00000000
+                end
+              end
+            end
+          end
+          element group
+            element group
+            end
+          end
+        end
+      end
+    end
+    element group
+      rect 420,536 364x48 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,432,553
+              path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M7,6.44 L7,10.08 M7,4.06 L7,4.2 stroke=1.5 stroke-color=#6badfaff cap=round join=round
+            end
+          end
+        end
+        element group
+          element group
+            matrix 1,0,0,1,454,552
+              text 0,0 286x16.8 "A new version is available." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+        end
+      end
+      element group
+        element group
+          element group
+            element button
+              element group
+                matrix 1,0,0,1,756,556
+                  path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#00000000
+                end
+              end
+            end
+          end
+          element group
+            element group
             end
           end
         end

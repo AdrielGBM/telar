@@ -125,6 +125,9 @@ mod text_input_field_test;
 #[path = "controls/text_input/text_input.test.rs"]
 mod text_input_test;
 #[cfg(test)]
+#[path = "overlays/toast/toast.test.rs"]
+mod toast_test;
+#[cfg(test)]
 #[path = "controls/toggle_group/toggle_group.test.rs"]
 mod toggle_group_test;
 
@@ -200,9 +203,9 @@ pub use overlays::menu::menu::{MenuProps, MenuTokens, menu};
 pub use overlays::menu::menu_panel::{SubmenuProps, submenu};
 pub use overlays::popover::popover::{PopoverProps, PopoverTokens, popover};
 pub use overlays::toast::toast::{
-    Toast, ToastAction, ToastEnd, ToastId, ToastPlacement, ToastTokens, ToastTone, ToasterProps,
-    Toasts, show_toast, toaster, toasts,
+    Toast, ToastAction, ToastEnd, ToastId, ToastTone, Toasts, show_toast, toasts,
 };
+pub use overlays::toast::toaster::{ToastPlacement, ToastTokens, ToasterProps, toaster};
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
 pub use overlays::trigger::trigger::TriggerContext;
 pub use shared::DOUBLE_CLICK;

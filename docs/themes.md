@@ -275,7 +275,7 @@ box radius:$tokens.radius() { … }
 | `TabsTokens` | `radius` (a segmented bar's tabs, its track rounded to match) → `radius_control`; `pad_x` → `control_pad_x`; `inset` (between a segmented track and its tabs) → `gap_xs`; `line_width` (the line under a line bar's chosen tab) → `border_width_strong` |
 | `TagTokens` | `radius` → `radius_item` (a pill is `radius:full` in a class); `pad_x` → `gap_md`; `border_width` (an outline's frame, and an unselected filter's) → `border_width` |
 | `TextInputTokens` | a `text_input`'s frame, of one line or several, and every `input_frame`'s, a `number_input`'s and a `select`'s included: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(21.5)` |
-| `ToastTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `width` → `measure(26)`; `stripe_width` → `gap_xs` |
+| `ToastTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `width` → `measure(26)` |
 | `SwitchTokens` | `knob` → `icon_size`; `inset` → `gap_xs`; `radius` → a pill. A menu row's `switch` draws the same track as tall as `icon_size`, its knob what the inset leaves |
 | `TooltipTokens` | `radius` → `radius_surface`; `pad_x` → `gap_md`; `pad_y` → `gap_sm`; `max_width` → `measure(17)` |
 | `TreeViewTokens` | `row_height` → `row_height`; `indent` → `gap_xl`; `radius` → `radius_item`; `pad_x` → `gap_md`; `inset` → `panel_pad` |
@@ -283,9 +283,10 @@ box radius:$tokens.radius() { … }
 ## A component's marks
 
 The marks the catalog draws — a check, a dash, the chevrons of a select, a menu, an accordion or a tree, a close, a
-magnifying glass, an external link's arrow, the window controls, a spinner's arc — are drawn as strokes by
-default. A theme draws any of them as an icon instead with `telar_components::MarkTokens`, a map from the closed
-set of `telar_components::Mark` to the icons it stands for, supplied as a `#[theme(extension)]` field. Every
+magnifying glass, an external link's arrow, the window controls, a spinner's arc, the sign before a notice of
+each tone — are drawn as strokes by default. A theme draws any of them as an icon instead with
+`telar_components::MarkTokens`, a map from the closed set of `telar_components::Mark` to the icons it stands for,
+supplied as a `#[theme(extension)]` field. Every
 component showing a mark it maps changes together, and every mark it leaves out stays drawn:
 
 ```rust

@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use telar::{
     Accessible, Color, Component, ControlSize, Direction, EventResult, IconName, LayoutError,
-    LayoutItem, LayoutLeaf, LayoutStyle, NodeId, ObjectFit, Paint, PathData, PathStyle, Point,
-    Rect, RenderNode, Semantics, Stroke, SvgData, TextStyle, Transform, box_item,
+    LayoutItem, LayoutLeaf, LayoutStyle, LineCap, LineJoin, NodeId, ObjectFit, Paint, PathData,
+    PathStyle, Point, Rect, RenderNode, Semantics, Stroke, SvgData, TextStyle, Transform, box_item,
     inherited_text_style, style_follows, use_direction,
 };
 
@@ -38,6 +38,14 @@ pub enum Mark {
     Search,
     /// An arrow leaving its box up and toward the end of the line: a link that leaves the application. Turns round in a right-to-left region.
     External,
+    /// A ring round an i: what is worth knowing.
+    Info,
+    /// A ring round a check: what is done, or went well.
+    Success,
+    /// A triangle round an exclamation mark: what is worth a look before it becomes a problem.
+    Warning,
+    /// A ring round a cross: what failed.
+    Error,
 }
 
 impl Mark {
@@ -56,8 +64,16 @@ impl Mark {
             | Self::Ring
             | Self::Search
             | Self::External => SQUARE_RATIO,
-            Self::Arc => ARC_RATIO,
+            Self::Arc | Self::Info | Self::Success | Self::Warning | Self::Error => ARC_RATIO,
         }
+    }
+
+    /// Whether the mark is a sign, drawn in round strokes with a dot among them, rather than in the square-ended strokes of a control's marks.
+    fn is_sign(self) -> bool {
+        matches!(
+            self,
+            Self::Info | Self::Success | Self::Warning | Self::Error
+        )
     }
 
     /// Whether the mark points along the line, and so turns round in a right-to-left region.
@@ -122,7 +138,7 @@ const CHEVRON_RATIO: f32 = 0.7;
 /// The side of the square the other marks fill, as a share of the icon size: smaller than a chevron's span, since a cross or a box is dense where a chevron is two strokes.
 const SQUARE_RATIO: f32 = 0.6;
 
-/// The side of the square an arc fills, as a share of the icon size: two strokes with nothing inside, so it stands as large as an icon's drawing in its box.
+/// The side of the square an arc or a sign fills, as a share of the icon size: strokes with little inside them, so it stands as large as an icon's drawing in its box.
 const ARC_RATIO: f32 = 0.875;
 
 /// How far the square behind a restore mark stands up and across from the one in front, as a share of the mark's side.
@@ -142,6 +158,21 @@ const EXTERNAL_HEAD: f32 = 0.6;
 
 /// Where a check's ends and elbow sit in its box, as shares of its width and height.
 const CHECK_POINTS: [(f32, f32); 3] = [(0.0, 0.55), (0.38, 0.95), (1.0, 0.1)];
+
+/// Where the symbol inside a sign's ring starts and ends, as shares of the sign's side.
+const SIGN_INSET: (f32, f32) = (0.32, 0.68);
+
+/// Where an i's stem starts and ends and where its dot sits, as shares of the sign's height.
+const INFO_POINTS: [f32; 3] = [0.46, 0.72, 0.29];
+
+/// Where an exclamation mark's stem starts and ends and where its dot sits, as shares of the warning sign's height.
+const WARNING_POINTS: [f32; 3] = [0.4, 0.62, 0.78];
+
+/// How far below its box's top a warning sign's point stands and how far down its base runs, as shares of its height, so its weight sits where a ring's would.
+const WARNING_SPAN: (f32, f32) = (0.04, 0.94);
+
+/// How long the stroke drawing a dot runs, as a share of the sign's side: its round caps make it a dot, and a stroke of no length draws nothing.
+const DOT: f32 = 0.01;
 
 fn mark_box(size: ControlSize, shape: Mark) -> LayoutStyle {
     // Whole, even pixels on both sides, so the strokes meet at the same point wherever the box lands on the pixel grid.
@@ -221,6 +252,40 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
             stroke(&[(w - head_x, 0.0), (w, 0.0), (w, head_y)])
                 .move_to(at((w, 0.0)))
                 .line_to(at((0.0, h)))
+        }
+        (Mark::Info, _) => {
+            let [top, foot, dot] = INFO_POINTS.map(|y| y * h);
+            ring(rect)
+                .move_to(at((w / 2.0, top)))
+                .line_to(at((w / 2.0, foot)))
+                .move_to(at((w / 2.0, dot)))
+                .line_to(at((w / 2.0, dot + DOT * h)))
+        }
+        (Mark::Success, _) => {
+            let (near, far) = SIGN_INSET;
+            let inside = |(x, y): (f32, f32)| {
+                at((w * (near + x * (far - near)), h * (near + y * (far - near))))
+            };
+            let [start, elbow, end] = CHECK_POINTS.map(inside);
+            ring(rect).move_to(start).line_to(elbow).line_to(end)
+        }
+        (Mark::Warning, _) => {
+            let (point, base) = (WARNING_SPAN.0 * h, WARNING_SPAN.1 * h);
+            let [top, foot, dot] = WARNING_POINTS.map(|y| y * h);
+            stroke(&[(w / 2.0, point), (w, base), (0.0, base)])
+                .close()
+                .move_to(at((w / 2.0, top)))
+                .line_to(at((w / 2.0, foot)))
+                .move_to(at((w / 2.0, dot)))
+                .line_to(at((w / 2.0, dot + DOT * h)))
+        }
+        (Mark::Error, _) => {
+            let (near, far) = (SIGN_INSET.0 * w, SIGN_INSET.1 * w);
+            ring(rect)
+                .move_to(at((near, near)))
+                .line_to(at((far, far)))
+                .move_to(at((far, near)))
+                .line_to(at((near, far)))
         }
     }
 }
@@ -319,10 +384,17 @@ impl Component for MarkLeaf {
         let direction = use_direction();
         let drawing = match mapped_artwork(shape) {
             Some(artwork) => icon_drawing(shape, &artwork, local, ink.solid_color(), direction),
-            None => RenderNode::path(
-                Arc::new(mark_path(shape, local, direction)),
-                PathStyle::default().with_stroke(Stroke::new(ink, border_width_strong())),
-            ),
+            None => {
+                let stroke = Stroke::new(ink, border_width_strong());
+                let stroke = match shape.is_sign() {
+                    true => stroke.with_cap(LineCap::Round).with_join(LineJoin::Round),
+                    false => stroke,
+                };
+                RenderNode::path(
+                    Arc::new(mark_path(shape, local, direction)),
+                    PathStyle::default().with_stroke(stroke),
+                )
+            }
         };
         self.leaf.at_layout_position_as(Semantics::drawing, drawing)
     }

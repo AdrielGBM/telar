@@ -1,0 +1,191 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+        end
+      end
+    end
+  end
+end
+element group
+  element status
+    element group
+      rect 420,333 364x48 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,432,350
+              path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M7,6.44 L7,10.08 M7,4.06 L7,4.2 stroke=1.5 stroke-color=#6badfaff cap=round join=round
+            end
+          end
+        end
+        element group
+          element group
+            matrix 1,0,0,1,454,349
+              text 0,0 286x16.8 "A new version is available." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+        end
+      end
+      element group
+        element group
+          element group
+            element button
+              rect 748,345 24x24 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+              rect 750,347 20x20 border=1 border-color=#1c1f29ff radius=8
+              element group
+                matrix 1,0,0,1,756,353
+                  path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                end
+              end
+            end
+          end
+          element group
+          end
+        end
+      end
+    end
+    element group
+      rect 420,389 364x60 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,432,404
+              path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,7.25 L6.4,9.27 L9.52,4.98 stroke=1.5 stroke-color=#4dc78cff cap=round join=round
+            end
+          end
+        end
+        element group
+          element group
+            matrix 1,0,0,1,454,401
+              text 0,0 286x16.8 "File saved" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,454,420
+              text 0,0 286x16.8 "Every change to “Poster” is in the cloud." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+        end
+      end
+      element group
+        element group
+          element group
+            element button
+              element group
+                matrix 1,0,0,1,756,409
+                  path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#00000000
+                end
+              end
+            end
+          end
+          element group
+            element group
+            end
+          end
+        end
+      end
+    end
+    element group
+      rect 420,457 364x59 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+      element alert
+        element group
+          element group
+            matrix 1,0,0,1,432,472
+              path M7,0.56 L14,13.16 L0,13.16 Z M7,5.6 L7,8.68 M7,10.92 L7,11.06 stroke=1.5 stroke-color=#f5b847ff cap=round join=round
+            end
+          end
+        end
+        element group
+          element group
+            matrix 1,0,0,1,454,469
+              text 0,0 286x16.8 "Missing fonts" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,454,488
+              text 0,0 286x16.8 "“Poster” uses 2 fonts that are not installed." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+        end
+      end
+      element group
+        element group
+          element group
+            element button
+              element group
+                matrix 1,0,0,1,756,477
+                  path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#00000000
+                end
+              end
+            end
+          end
+          element group
+            element group
+            end
+          end
+        end
+      end
+    end
+    element group
+      rect 420,524 364x60 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+      element alert
+        element group
+          element group
+            matrix 1,0,0,1,432,539
+              path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,4.48 L9.52,9.52 M9.52,4.48 L4.48,9.52 stroke=1.5 stroke-color=#f06b70ff cap=round join=round
+            end
+          end
+        end
+        element group
+          element group
+            matrix 1,0,0,1,454,536
+              text 0,0 286x16.8 "Export failed" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,454,555
+              text 0,0 286x16.8 "The PNG could not be written to “Exports”." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+        end
+      end
+      element group
+        element group
+          element group
+            element button
+              element group
+                matrix 1,0,0,1,756,544
+                  path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                end
+              end
+            end
+          end
+          element group
+            element group
+            end
+          end
+        end
+      end
+    end
+  end
+end
+matrix 1,0,0,1,737,373
+  element group
+    rect 0,0 59x18 fill=#ebedf5ff radius=9
+    element group
+      element group
+        matrix 1,0,0,1,6,3
+          text 0,0 38.17x12.5 "Dismiss" size=10.41 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+        end
+      end
+      element group
+      end
+    end
+    element group
+    end
+  end
+end
