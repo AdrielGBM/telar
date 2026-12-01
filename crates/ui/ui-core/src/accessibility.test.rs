@@ -2045,30 +2045,342 @@ fn a_heading_is_named_by_the_names_inside_it_and_holds_its_links() {
     );
 }
 
-/// The words of a control inside a heading name the control, as anywhere else, and the heading holds it.
-#[test]
-fn a_heading_around_a_control_leaves_the_control_its_words() {
-    reset_layout_runtime();
-    focus::clear();
-    let button = StyledContainer::new(
+fn pressable(caption: &'static str) -> StyledContainer {
+    StyledContainer::new(
         LayoutStyle::new(),
         |_r| RectStyle::default(),
-        vec![box_item(words("Open"))],
+        vec![box_item(words(caption))],
     )
     .unwrap()
     .control(Role::Button)
-    .on_press(|| {});
-    let heading = Container::new(LayoutStyle::new(), vec![box_item(button)])
+    .on_press(|| {})
+}
+
+fn heading_of(level: HeadingLevel, held: Vec<Box<dyn LayoutItem>>) -> Container {
+    Container::new(LayoutStyle::new().flex_row(), held)
         .unwrap()
-        .role(Role::Heading(HeadingLevel::Three));
+        .role(Role::Heading(level))
+}
+
+/// A heading holding a control is named by the control's name, as a document's `<h3>` around a button is, and still holds the control with its own role and name.
+#[test]
+fn a_heading_is_named_by_the_words_of_the_control_it_holds() {
+    reset_layout_runtime();
+    focus::clear();
+    let heading = heading_of(HeadingLevel::Three, vec![box_item(pressable("Shipping"))]);
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(heading)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_listed_as_a_tree(&nodes);
+    assert_eq!(
+        held(&nodes, None),
+        [(Role::Heading(HeadingLevel::Three), "Shipping")]
+    );
+    assert_eq!(held(&nodes, Some(0)), [(Role::Button, "Shipping")]);
+}
+
+/// A control given a name is called that inside a heading too: the heading takes the control's name, not the words it draws.
+#[test]
+fn a_heading_is_named_by_the_name_given_to_the_control_it_holds() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let button = pressable("Shipping").a11y_label(|| "Shipping options");
+    let heading = heading_of(HeadingLevel::Three, vec![box_item(button)]);
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(heading)]).unwrap();
 
     let nodes = snapshot_of(root);
     assert_eq!(
         held(&nodes, None),
-        [(Role::Heading(HeadingLevel::Three), "")]
+        [(Role::Heading(HeadingLevel::Three), "Shipping options")]
+    );
+    assert_eq!(held(&nodes, Some(0)), [(Role::Button, "Shipping options")]);
+}
+
+/// A heading's name is what it holds in order: its own words, and the name of each control among them. The words are not read again on their own; the controls are.
+#[test]
+fn a_heading_is_named_by_its_words_and_its_controls_in_order() {
+    reset_layout_runtime();
+    focus::clear();
+    let heading = heading_of(
+        HeadingLevel::Two,
+        vec![
+            box_item(words("Orders")),
+            box_item(pressable("Edit")),
+            box_item(words("today")),
+        ],
+    );
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(heading)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_eq!(
+        held(&nodes, None),
+        [(Role::Heading(HeadingLevel::Two), "Orders Edit today")]
+    );
+    assert_eq!(held(&nodes, Some(0)), [(Role::Button, "Edit")]);
+}
+
+/// A box given a name inside a heading lends the heading that name in place of everything inside it, whatever its role, and a box that only wraps a control lends the control's name, which its own name has become.
+#[test]
+fn a_heading_takes_the_name_of_a_named_box_in_place_of_what_it_holds() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let keys = Container::new(LayoutStyle::new().flex_row(), vec![box_item(words("^K"))])
+        .unwrap()
+        .role(Role::KeyboardInput)
+        .a11y_label(|| "Control K");
+    let wrapper = Container::new(
+        LayoutStyle::new().flex_row(),
+        vec![box_item(pressable("now"))],
+    )
+    .unwrap()
+    .a11y_label(|| "Search");
+    let heading = heading_of(
+        HeadingLevel::Two,
+        vec![box_item(words("Press")), box_item(keys), box_item(wrapper)],
+    );
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(heading)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_eq!(
+        held(&nodes, None),
+        [(
+            Role::Heading(HeadingLevel::Two),
+            "Press Control K Search now"
+        )]
+    );
+    assert_eq!(
+        held(&nodes, Some(0)),
+        [
+            (Role::KeyboardInput, "Control K"),
+            (Role::Button, "Search now")
+        ]
+    );
+}
+
+/// A box with no role of its own, given a name and drawing words, is read as its name in place of those words, as a document says the name as text there: the controls inside it still add their names to the heading's, in draw order, and are read inside the heading under their own.
+#[test]
+fn a_heading_takes_the_controls_inside_a_named_box_read_in_place_of_its_words() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let unread = Container::new(
+        LayoutStyle::new().flex_row(),
+        vec![box_item(words("3")), box_item(pressable("Open"))],
+    )
+    .unwrap()
+    .a11y_label(|| "3 unread");
+    let heading = heading_of(
+        HeadingLevel::Two,
+        vec![
+            box_item(words("Inbox")),
+            box_item(unread),
+            box_item(words("today")),
+        ],
+    );
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(heading)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_listed_as_a_tree(&nodes);
+    assert_eq!(
+        held(&nodes, None),
+        [(
+            Role::Heading(HeadingLevel::Two),
+            "Inbox 3 unread Open today"
+        )]
     );
     assert_eq!(held(&nodes, Some(0)), [(Role::Button, "Open")]);
+}
+
+/// A named box that draws no words of its own outside its controls is called by its name, which stands in the heading's name for everything inside it; the controls inside it are still read under their own names.
+#[test]
+fn a_heading_takes_only_the_name_of_a_named_box_that_draws_no_words() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let actions = Container::new(
+        LayoutStyle::new().flex_row(),
+        vec![box_item(pressable("Edit")), box_item(pressable("Delete"))],
+    )
+    .unwrap()
+    .a11y_label(|| "Actions");
+    let heading = heading_of(
+        HeadingLevel::Two,
+        vec![box_item(words("Orders")), box_item(actions)],
+    );
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(heading)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_eq!(
+        names_of(&nodes, Role::Heading(HeadingLevel::Two)),
+        ["Orders Actions"]
+    );
+    assert_eq!(names_of(&nodes, Role::Button), ["Edit", "Delete"]);
+}
+
+/// A text holding a link, inside a named box in a heading, names the heading with its words once the box is read as its name in place of other words it draws, as a document leaves such a text to be read there. In a box drawing no other words, the box's name stands for it, and the text is read inside the heading on its own.
+#[test]
+fn a_heading_takes_a_linked_text_inside_a_named_box_only_while_the_box_is_read_in_place() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let linked = || {
+        Text::runs(
+            vec![
+                crate::text::TextRun::new(|| "read ".to_string()),
+                crate::text::TextRun::new(|| "more".to_string())
+                    .to(|| platform_core::Location::root().segment("more")),
+            ],
+            LayoutStyle::new().width(120.0).height(16.0),
+            |style| style,
+        )
+        .unwrap()
+    };
+    let read_in_place = Container::new(
+        LayoutStyle::new().flex_row(),
+        vec![box_item(words("3")), box_item(linked())],
+    )
+    .unwrap()
+    .a11y_label(|| "3 new");
+    let only_linked = Container::new(LayoutStyle::new().flex_row(), vec![box_item(linked())])
+        .unwrap()
+        .a11y_label(|| "Notes");
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![
+            box_item(heading_of(HeadingLevel::Two, vec![box_item(read_in_place)])),
+            box_item(heading_of(HeadingLevel::Two, vec![box_item(only_linked)])),
+        ],
+    )
+    .unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_listed_as_a_tree(&nodes);
+    let more = Role::Link(Link::to(
+        platform_core::Location::root().segment("more").into(),
+    ));
+    let first = at(&nodes, Role::Heading(HeadingLevel::Two), "3 new read more");
+    assert_eq!(held(&nodes, Some(first)), [(more.clone(), "more")]);
+    let second = at(&nodes, Role::Heading(HeadingLevel::Two), "Notes");
+    assert_eq!(
+        held(&nodes, Some(second)),
+        [(Role::Label, "read more"), (more, "more")]
+    );
+}
+
+/// A heading's name leaves out what is inside a box a browser does not look into while naming it, given no name: a toolbar, a landmark, a group of controls under one name. Such a box is still read inside the heading with what it holds. A section and a list given no name are looked into.
+#[test]
+fn a_heading_is_not_named_by_what_a_toolbar_or_a_landmark_inside_it_holds() {
+    reset_layout_runtime();
+    focus::clear();
+    let boxed = |role: Role, held: Vec<Box<dyn LayoutItem>>| {
+        Container::new(LayoutStyle::new().flex_row(), held)
+            .unwrap()
+            .role(role)
+    };
+    let heading = heading_of(
+        HeadingLevel::Two,
+        vec![
+            box_item(words("Orders")),
+            box_item(boxed(Role::Toolbar, vec![box_item(pressable("Edit"))])),
+            box_item(boxed(Role::Navigation, vec![box_item(words("Places"))])),
+            box_item(boxed(Role::FieldGroup, vec![box_item(pressable("Pick"))])),
+            box_item(boxed(Role::Section, vec![box_item(words("this"))])),
+            box_item(boxed(Role::List, vec![box_item(words("week"))])),
+        ],
+    );
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(heading)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_listed_as_a_tree(&nodes);
+    assert_eq!(
+        held(&nodes, None),
+        [(Role::Heading(HeadingLevel::Two), "Orders this week")]
+    );
+    assert_eq!(
+        held(&nodes, Some(0)),
+        [
+            (Role::Toolbar, ""),
+            (Role::Navigation, ""),
+            (Role::FieldGroup, "")
+        ]
+    );
+    assert_eq!(
+        held(&nodes, Some(at(&nodes, Role::Toolbar, ""))),
+        [(Role::Button, "Edit")]
+    );
+    assert_eq!(
+        held(&nodes, Some(at(&nodes, Role::Navigation, ""))),
+        [(Role::Label, "Places")]
+    );
+    assert_eq!(
+        held(&nodes, Some(at(&nodes, Role::FieldGroup, ""))),
+        [(Role::Button, "Pick")]
+    );
+}
+
+/// A progress bar inside a heading says how far it has filled there, named or not, as a browser reads a range inside a name by its value.
+#[test]
+fn a_heading_takes_the_value_of_a_progress_bar_inside_it() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let bar = |filled: f64| {
+        StyledContainer::new(
+            LayoutStyle::new().width(40.0).height(8.0),
+            |_r| RectStyle::default(),
+            vec![],
+        )
+        .unwrap()
+        .role(Role::ProgressBar)
+        .valued(move || platform_core::NumericValue::new(0.0..=100.0, filled).ok())
+    };
+    let heading = heading_of(
+        HeadingLevel::Two,
+        vec![
+            box_item(words("Upload")),
+            box_item(bar(40.0)),
+            box_item(words("sync")),
+            box_item(bar(70.0).a11y_label(|| "Sync")),
+        ],
+    );
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(heading)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_eq!(
+        names_of(&nodes, Role::Heading(HeadingLevel::Two)),
+        ["Upload 40 sync 70"]
+    );
+    assert_eq!(names_of(&nodes, Role::ProgressBar), ["", "Sync"]);
+}
+
+/// A heading inside another is part of the outer one's name, as a browser reads the inner element while naming the outer, and is still a heading of its own level named by what it holds.
+#[test]
+fn a_heading_inside_another_is_part_of_its_name() {
+    reset_layout_runtime();
+    focus::clear();
+    let inner = heading_of(
+        HeadingLevel::Three,
+        vec![box_item(words("notes")), box_item(pressable("Edit"))],
+    );
+    let outer = heading_of(
+        HeadingLevel::Two,
+        vec![box_item(words("Release")), box_item(inner)],
+    );
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(outer)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_listed_as_a_tree(&nodes);
+    assert_eq!(
+        held(&nodes, None),
+        [(Role::Heading(HeadingLevel::Two), "Release notes Edit")]
+    );
+    assert_eq!(
+        held(&nodes, Some(0)),
+        [(Role::Heading(HeadingLevel::Three), "notes Edit")]
+    );
+    assert_eq!(held(&nodes, Some(1)), [(Role::Button, "Edit")]);
 }
 
 /// A role said from outside a widget is read as the box's own over a plain group, a heading said over a text is named by it, and a control keeps the role it was made with.

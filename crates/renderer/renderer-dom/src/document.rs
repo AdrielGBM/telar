@@ -1815,7 +1815,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
             .value
             .as_ref()
             .and_then(Value::text)
-            .filter(|_| carries_range(&semantics.role))
+            .filter(|_| semantics.role.is_range())
             .map(str::to_string),
         orientation: semantics.orientation,
         expanded: semantics.expanded,
@@ -1883,7 +1883,7 @@ pub(crate) fn describe_access_node(node: &AccessNode) -> Described {
             .value
             .as_ref()
             .and_then(Value::text)
-            .filter(|_| carries_range(&node.role))
+            .filter(|_| node.role.is_range())
             .map(str::to_string),
         orientation: node.orientation,
         expanded: node.expanded,
@@ -1925,7 +1925,7 @@ pub(crate) fn text_of_access_node(node: &AccessNode) -> Option<&str> {
             .value
             .as_ref()
             .and_then(Value::text)
-            .filter(|_| !carries_range(&node.role)),
+            .filter(|_| !node.role.is_range()),
     }
     .filter(|text| !text.is_empty())
 }
@@ -2134,14 +2134,6 @@ pub(crate) fn aria_role(role: &Role) -> Option<&'static str> {
         Role::ListItem => Some("listitem"),
         other => Some(other.as_str()),
     }
-}
-
-/// Whether ARIA reads `aria-valuetext` on a box of this role: only a range carries it. A field's or a select's text value has no attribute of its own, because a document reads the text the element holds as its value.
-fn carries_range(role: &Role) -> bool {
-    matches!(
-        role,
-        Role::Slider | Role::SpinButton | Role::ProgressBar | Role::Splitter
-    )
 }
 
 #[cfg(test)]

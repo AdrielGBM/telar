@@ -267,6 +267,14 @@ impl Role {
         matches!(self, Self::TextInput | Self::MultilineTextInput)
     }
 
+    /// Whether a box of this role stands somewhere between bounds, which a reader is told as a number or as the words given for it: a slider, a spin button, a splitter, a progress bar. A field's or a select's value is the text it shows instead.
+    pub fn is_range(&self) -> bool {
+        matches!(
+            self,
+            Self::Slider | Self::SpinButton | Self::ProgressBar | Self::Splitter
+        )
+    }
+
     /// The name this role goes by in markup and in a stylesheet — the ARIA role, which is also what an application writes in `.rsx`.
     ///
     /// One table rather than one per target: a name that parses and a name that is announced must be the same word, or an author has learned two vocabularies for one idea.

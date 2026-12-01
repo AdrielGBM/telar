@@ -174,32 +174,25 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
         .collect();
 
     let is_control = |node: NodeId| control_at.contains_key(&node);
-    let words_of_title = |named: &Named| {
-        named.titled.filter(|_| {
-            named.role == Role::Group && wrapped_control(named, &inside_named).is_none()
-        })
+    let read_as_its_title = |named: &Named| {
+        named.titled.is_some()
+            && named.role == Role::Group
+            && wrapped_control(named, &inside_named).is_none()
     };
-    let mut titles: Vec<Vec<(usize, &str)>> = reading
+    let in_titles: FxHashSet<usize> = reading
         .titled
         .iter()
-        .map(|titled| {
-            titled
-                .words
-                .iter()
-                .map(|(at, word)| (*at, word.as_str()))
-                .collect()
+        .flat_map(|titled| &titled.said)
+        .filter_map(|said| match said.what {
+            Saying::Paragraph(i) => Some(i),
+            _ => None,
         })
         .collect();
-    for named in reading.named.iter().filter(|named| !is_control(named.node)) {
-        if let Some(title) = words_of_title(named) {
-            titles[title].push((named.opened_at, &named.label));
-        }
-    }
     let pieces = reading
         .named
         .iter()
         .filter(|named| !is_control(named.node))
-        .filter(|named| words_of_title(named).is_none() || named.is_picture())
+        .filter(|named| !read_as_its_title(named) || named.is_picture())
         .filter_map(|named| {
             let rect = visible_rect(named.node).filter(|rect| area(*rect) > 0.0)?;
             let role = match &named.role {
@@ -224,7 +217,14 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 control: None,
             })
         })
-        .chain(reading.text.iter().cloned())
+        .chain(
+            reading
+                .text
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !in_titles.contains(i))
+                .map(|(_, piece)| piece.clone()),
+        )
         .filter(|piece| !piece.drawn_in.is_some_and(shut_out));
 
     let bands = Bands::new(controls.iter().map(|(_, bounds)| *bounds));
@@ -303,6 +303,38 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
     }
     name_what_is_controlled(&mut found);
 
+    let mut titles = vec![String::new(); reading.titled.len()];
+    // A heading inside another is part of its name, and is read later in the frame, so it is named first.
+    for (title, titled) in reading.titled.iter().enumerate().rev() {
+        let mut name = String::new();
+        for said in &titled.said {
+            match &said.what {
+                Saying::Words(words) => append(&mut name, words),
+                Saying::Paragraph(i) => append(&mut name, &reading.text[*i].text),
+                Saying::Control(node) => {
+                    if let Some(&i) = control_at.get(node) {
+                        append(&mut name, &said_inside_a_name(&found[i].node));
+                    }
+                }
+                Saying::Named(i) => {
+                    let named = &reading.named[*i];
+                    match wrapped_control(named, &inside_named) {
+                        Some(i) => append(&mut name, &said_inside_a_name(&found[i].node)),
+                        None => match &named.value {
+                            Some(value) if named.role.is_range() => {
+                                append(&mut name, &said_by_a_range(Some(value)))
+                            }
+                            _ => append(&mut name, &named.label),
+                        },
+                    }
+                }
+                Saying::Value(value) => append(&mut name, &said_by_a_range(Some(value))),
+                Saying::Heading(inner) => append(&mut name, &titles[*inner]),
+            }
+        }
+        titles[title] = name;
+    }
+
     found.extend(
         reading
             .stated
@@ -340,13 +372,8 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             .iter()
             .zip(titles)
             .filter(|(titled, _)| !shut_out(titled.node))
-            .filter_map(|(titled, mut words)| {
+            .filter_map(|(titled, name)| {
                 let rect = visible_rect(titled.node).filter(|rect| area(*rect) > 0.0)?;
-                words.sort_by_key(|(at, _)| *at);
-                let mut name = String::new();
-                for (_, word) in words {
-                    append(&mut name, word);
-                }
                 let node = AccessNode {
                     lang: titled.lang.clone(),
                     ..unaddressed(titled.role.clone(), name, rect)
@@ -463,7 +490,7 @@ fn holds_what_is_inside(role: &Role) -> bool {
     !matches!(role, Role::Label | Role::KeyboardInput | Role::Drawing)
 }
 
-/// Whether a box given no name is still a node for the nodes inside it, as the element a document makes of it is: a tab list around its tabs, a dialog around what it asks, a landmark around its region. A plain group is scaffolding, a heading is named by its text (see [`is_named_by_content`]), and a section or a form with no name is no landmark.
+/// Whether a box given no name is still a node for the nodes inside it, as the element a document makes of it is: a tab list around its tabs, a dialog around what it asks, a landmark around its region. A plain group is scaffolding, a heading is named by what it holds (see [`is_named_by_content`]), and a section or a form with no name is no landmark.
 fn holds_structure(role: &Role) -> bool {
     matches!(
         role,
@@ -506,9 +533,63 @@ fn described(own: Option<String>, by: Option<String>) -> Option<String> {
     }
 }
 
-/// Whether a box given no name is named by the words drawn inside it, as a document's `<h2>` is by its text: a heading, read as one node of its role and level rather than as the plain text it holds.
+/// Whether a box given no name is named by what it holds, as a document's `<h2>` is by its content: a heading, read as one node of its role and level rather than as the plain text it holds. Its name is what a browser reads in the element a document makes of it, each thing in draw order: the words drawn outside every control; a control's own name, or the value of a control a reader is told as one ([`said_inside_a_name`]); a heading inside it by that heading's name; and a named box by its name, or a progress bar by its value, in place of what it holds. A box with no role of its own read as its name in place of the words it draws ([`Role::name_replaces_content`]) still lets through the controls and the named boxes inside it, as a document says its name as text there and keeps its controls; a box that only wraps one control is that control's name; and a box given no name that a browser does not look into ([`closes_a_name`]) adds nothing of what it holds. A control stays a node of its own inside it, with its own role and name.
 fn is_named_by_content(role: &Role) -> bool {
     matches!(role, Role::Heading(_))
+}
+
+/// Whether a box of this role given no name keeps what it holds out of the name of a box [named by its content](is_named_by_content), as a browser does not look inside the element a document makes of it there: a landmark, a form, an article, a group of controls under one name, a structure a person steps into, a row, a live region, a progress bar or a rule. A browser does look inside the closing landmark, which a document writes as `<footer>`, a section with no name, a list and its items.
+fn closes_a_name(role: &Role) -> bool {
+    matches!(
+        role,
+        Role::Banner
+            | Role::Navigation
+            | Role::Main
+            | Role::Complementary
+            | Role::Search
+            | Role::Article
+            | Role::Form
+            | Role::FieldGroup
+            | Role::Dialog
+            | Role::AlertDialog
+            | Role::TabList
+            | Role::TabPanel
+            | Role::RadioGroup
+            | Role::Menu
+            | Role::ListBox
+            | Role::Tree
+            | Role::Grid
+            | Role::Row
+            | Role::Toolbar
+            | Role::Status
+            | Role::Log
+            | Role::Alert
+            | Role::ProgressBar
+            | Role::Separator
+    )
+}
+
+/// What a control says inside the name of a box [named by its content](is_named_by_content), as a document reads a control embedded in such a name: a field or a select by the text it shows, a range as [`said_by_a_range`], and any other control by its own name.
+fn said_inside_a_name(node: &AccessNode) -> String {
+    let value = node.value.as_ref();
+    if node.role.is_range() {
+        return said_by_a_range(value);
+    }
+    if node.role.draws_its_value() {
+        return value.and_then(Value::text).unwrap_or_default().to_string();
+    }
+    node.name.clone()
+}
+
+/// What a range says inside the name of a box [named by its content](is_named_by_content): the words for where it stands, or else the number.
+fn said_by_a_range(value: Option<&Value>) -> String {
+    match value {
+        Some(Value::Number {
+            text: None,
+            reading,
+        }) => reading.now().to_string(),
+        value => value.and_then(Value::text).unwrap_or_default().to_string(),
+    }
 }
 
 /// Whether a box given no name and no reading still tells a reader something by its role alone, as the element a document makes of it does: a progress bar with no reading says work is under way, and a rule that one part ends there.
@@ -817,11 +898,13 @@ struct Named {
     help: Help,
     /// The named box this one sits in, by its place in [`Reading::named`].
     enclosing: Option<usize>,
-    /// The box named by its content that this one sits directly in, by its place in [`Reading::titled`], whose name this one's is part of when it has no role of its own.
+    /// The box named by its content whose name this one's is part of, by its place in [`Reading::titled`]: see [`Open::titled`] and [`Reading::resolve_titles`].
     titled: Option<usize>,
     /// Where in the frame the box began.
     opened_at: usize,
     drew_text: bool,
+    /// Whether it drew words of its own, outside every control and every named box inside it, in a text holding no link: words a document reads its name in place of.
+    drew_words: bool,
     drew_art: bool,
     /// Whether it drew words or artwork outside every control inside it.
     drew_beside_controls: bool,
@@ -836,12 +919,33 @@ struct Stated {
     help: Help,
 }
 
-/// A box given no name that a reader names by the words drawn in it, in draw order: see [`is_named_by_content`].
+/// A box given no name that a reader names by what it holds, in draw order: see [`is_named_by_content`].
 struct Titled {
     node: NodeId,
     role: Role,
     lang: Option<LocaleTag>,
-    words: Vec<(usize, String)>,
+    /// What each thing in it says in its name, in draw order.
+    said: Vec<Said>,
+}
+
+/// One thing a box [named by its content](is_named_by_content) says in its name.
+struct Said {
+    /// The innermost named box around it, by its place in [`Reading::named`]: it reaches the name only through named boxes read in place of the words they draw.
+    within: Option<usize>,
+    what: Saying,
+}
+
+enum Saying {
+    Words(String),
+    /// A run of text holding a link, inside a named box in the box named by its content, by its place in [`Reading::text`]: words of the name once that box is read in place of its words, a node of its own otherwise.
+    Paragraph(usize),
+    Control(NodeId),
+    /// A named box that is no control, by its place in [`Reading::named`].
+    Named(usize),
+    /// What a range that is no control shows.
+    Value(Value),
+    /// A box named by its content inside this one, by its place in [`Reading::titled`].
+    Heading(usize),
 }
 
 /// A box given no name whose role is a structure a reader steps into: see [`holds_structure`].
@@ -1007,7 +1111,7 @@ struct Open {
     scope: Scope,
     /// The innermost named box, by its place in [`Reading::named`].
     named: Option<usize>,
-    /// The box named by its content that the element sits in with no named box between, by its place in [`Reading::titled`].
+    /// The box named by its content that the element sits in with nothing between that keeps what it holds out of that name, by its place in [`Reading::titled`]: a control, a named box whose name does not [replace what it draws](Role::name_replaces_content), or a box [a browser does not look into](closes_a_name).
     titled: Option<usize>,
     control: Option<NodeId>,
     /// How the innermost control around the element reads what it draws.
@@ -1130,10 +1234,16 @@ impl Reading {
                         true => Drawn::inside(&role, annotation.label.is_some()),
                         false => drawn,
                     };
-                    let mut inner_titled = match is_control && inner_drawn.holds() {
-                        true => None,
-                        false => titled,
-                    };
+                    let mut inner_titled = titled;
+                    if is_control {
+                        if let Some(title) = titled.filter(|_| !inner.hidden) {
+                            reading.titled[title].said.push(Said {
+                                within: named,
+                                what: Saying::Control(node),
+                            });
+                        }
+                        inner_titled = None;
+                    }
                     let position = element
                         .semantics
                         .position
@@ -1146,6 +1256,16 @@ impl Reading {
                         .filter(|_| element.semantics.focusable.is_none());
                     let help = Help::of(&element.semantics);
                     if annotation.label.is_none() && !inner.hidden && !controls.contains(&node) {
+                        if closes_a_name(&role) {
+                            let shown = value.clone().filter(|_| role.is_range());
+                            if let (Some(title), Some(value)) = (titled, shown) {
+                                reading.titled[title].said.push(Said {
+                                    within: named,
+                                    what: Saying::Value(value),
+                                });
+                            }
+                            inner_titled = None;
+                        }
                         match (position, value.clone()) {
                             (None, None) if holds_structure(&role) => {
                                 reading.structures.push(Structure {
@@ -1159,9 +1279,16 @@ impl Reading {
                                     node,
                                     role: role.clone(),
                                     lang: inner.lang.clone(),
-                                    words: Vec::new(),
+                                    said: Vec::new(),
                                 });
-                                inner_titled = Some(reading.titled.len() - 1);
+                                let heading = reading.titled.len() - 1;
+                                if let Some(title) = titled {
+                                    reading.titled[title].said.push(Said {
+                                        within: named,
+                                        what: Saying::Heading(heading),
+                                    });
+                                }
+                                inner_titled = Some(heading);
                             }
                             (None, None) if said_as_structure(&role, annotation.role.as_ref()) => {
                                 reading.structures.push(Structure {
@@ -1206,15 +1333,22 @@ impl Reading {
                                 titled,
                                 opened_at: at,
                                 drew_text: false,
+                                drew_words: false,
                                 drew_art: false,
                                 drew_beside_controls: false,
                             });
-                            reading
-                                .named_at
-                                .entry(node)
-                                .or_insert(reading.named.len() - 1);
-                            inner_titled = None;
-                            Some(reading.named.len() - 1)
+                            let at_named = reading.named.len() - 1;
+                            reading.named_at.entry(node).or_insert(at_named);
+                            if let Some(title) = titled.filter(|_| !is_control) {
+                                reading.titled[title].said.push(Said {
+                                    within: named,
+                                    what: Saying::Named(at_named),
+                                });
+                            }
+                            if !role.name_replaces_content() {
+                                inner_titled = None;
+                            }
+                            Some(at_named)
                         }
                         _ => named,
                     };
@@ -1263,17 +1397,18 @@ impl Reading {
                     text, rect, spans, ..
                 } if !text.trim().is_empty() => {
                     let placed = renderer_core::transform_clip_rect(matrix, *rect);
-                    if let Some(i) = named {
-                        reading.named[i].drew_text = true;
-                    }
-                    if !in_control {
-                        reading.drew_beside_controls(named);
-                    }
                     // A link inside the text is a stop a reader reaches like a control, so its paragraph is kept to be read around it.
                     let links = spans
                         .iter()
                         .flat_map(|spans| spans.iter())
                         .any(|span| span.link.is_some());
+                    if let Some(i) = named {
+                        reading.named[i].drew_text = true;
+                        reading.named[i].drew_words |= !in_control && !links;
+                    }
+                    if !in_control {
+                        reading.drew_beside_controls(named);
+                    }
                     if replaced && !links {
                         return;
                     }
@@ -1288,19 +1423,32 @@ impl Reading {
                     if let (Drawn::NamesAndHolds, Some(control)) = (drawn, control) {
                         append(reading.words_of.entry(control).or_default(), &read);
                     }
+                    let piece = Piece {
+                        text: read,
+                        rect: placed,
+                        role: Role::Label,
+                        lang: scope.lang.clone(),
+                        position: None,
+                        named_box: None,
+                        drawn_at: Some(at),
+                        drawn_in: innermost,
+                        control,
+                    };
                     match titled.filter(|_| drawn != Drawn::Names) {
-                        Some(title) => reading.titled[title].words.push((at, read)),
-                        None => reading.text.push(Piece {
-                            text: read,
-                            rect: placed,
-                            role: Role::Label,
-                            lang: scope.lang.clone(),
-                            position: None,
-                            named_box: None,
-                            drawn_at: Some(at),
-                            drawn_in: innermost,
-                            control,
+                        Some(title)
+                            if named.is_some_and(|i| reading.named[i].titled == Some(title)) =>
+                        {
+                            reading.titled[title].said.push(Said {
+                                within: named,
+                                what: Saying::Paragraph(reading.text.len()),
+                            });
+                            reading.text.push(piece);
+                        }
+                        Some(title) => reading.titled[title].said.push(Said {
+                            within: named,
+                            what: Saying::Words(piece.text),
                         }),
+                        None => reading.text.push(piece),
                     }
                     for span in spans.iter().flat_map(|spans| spans.iter()) {
                         let (Some(link), Some(words)) = (
@@ -1329,7 +1477,52 @@ impl Reading {
                 _ => {}
             }
         });
+        reading.resolve_titles();
         reading
+    }
+
+    /// Keeps in the name of each box named by its content only what a browser reaches of it in the document. What is inside a named box reaches it only while that box, and every named box between it and the box named by its content, is read in place of words it draws, as a document says such a box's name as text and keeps the controls inside it ([`Role::name_replaces_content`]); otherwise the box's name stands for all of it. Each named box keeps [`Named::titled`] only while its name reaches that name.
+    fn resolve_titles(&mut self) {
+        let mut drew_words: Vec<bool> = self.named.iter().map(|named| named.drew_words).collect();
+        // A document mutes the words of a box read in place before asking the box around it whether it draws any, so only the words of a box that holds what it draws count for the one around it.
+        for (i, named) in self.named.iter().enumerate().rev() {
+            if let Some(outer) = named
+                .enclosing
+                .filter(|_| drew_words[i] && !named.role.name_replaces_content())
+            {
+                drew_words[outer] = true;
+            }
+        }
+        let read_in_place: Vec<bool> = self
+            .named
+            .iter()
+            .zip(drew_words)
+            .map(|(named, drew)| drew && named.role.name_replaces_content())
+            .collect();
+        let named = &self.named;
+        let reaches = |title: usize, mut within: Option<usize>| {
+            while let Some(i) = within.filter(|&i| named[i].titled == Some(title)) {
+                if !read_in_place[i] {
+                    return false;
+                }
+                within = named[i].enclosing;
+            }
+            true
+        };
+        for (title, titled) in self.titled.iter_mut().enumerate() {
+            titled.said.retain(|said| reaches(title, said.within));
+        }
+        let reached: Vec<Option<usize>> = named
+            .iter()
+            .map(|named| {
+                named
+                    .titled
+                    .filter(|&title| reaches(title, named.enclosing))
+            })
+            .collect();
+        for (named, titled) in self.named.iter_mut().zip(reached) {
+            named.titled = titled;
+        }
     }
 
     /// Marks `innermost` and every named box around it as holding something besides its controls.
@@ -1398,10 +1591,14 @@ fn area(rect: Rect) -> f32 {
 }
 
 fn append(name: &mut String, piece: &str) {
+    let piece = piece.trim();
+    if piece.is_empty() {
+        return;
+    }
     if !name.is_empty() {
         name.push(' ');
     }
-    name.push_str(piece.trim());
+    name.push_str(piece);
 }
 
 /// Reading order rather than tab order, among the nodes one node holds: a label sits between the controls it explains. Tab order stays the focus registry's answer.

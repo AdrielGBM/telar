@@ -33,7 +33,7 @@ ask nothing of what it holds:
 | --- | --- |
 | `banner` (`header`), `navigation` (`nav`), `main` (`content`), `complementary` (`aside`, `sidebar`), `contentinfo` (`footer`), `search`, `form`, `section` | A landmark: where the item sits on the screen, which the call site knows and the component cannot. `form` and `section` are landmarks only once named (`a11y_label:`); said by a call, each is still a node of its own natively. |
 | `article` | A self-contained piece, whatever is inside it. |
-| `h1` … `h6` | A heading, at the depth of the outline the call sits in — which the component cannot know. Named by the words drawn in it unless `a11y_label:` names it. |
+| `h1` … `h6` | A heading, at the depth of the outline the call sits in — which the component cannot know. Named by what it holds unless `a11y_label:` names it, as a browser names the element: the words drawn in it and the names of the controls and named boxes in it, so a heading around a button is named by the button, but nothing inside a toolbar, a landmark or a group of controls given no name. See [The desktop tree](#the-desktop-tree). |
 | `status`, `log` | A live region: what changes in it is announced without taking focus. |
 | `alert` | A live region that interrupts: what changes in it is announced at once, over what a reader is saying, without taking focus. |
 | `listitem` (`item`) | One item of the list the call sits in. The list is the call site's own box, so the call is where the pair is kept true. |
@@ -702,7 +702,7 @@ a box under `a11y:hidden`.
 | --- | --- |
 | `plugins/telar-components/src/audit.test.rs` | The document those widgets render to, audited by [axe-core](https://github.com/dequelabs/axe-core) with its WCAG 2.2 A/AA and best-practice rules (`region` off: the fixture is a fragment of a page). Run with nothing focused, with the field focused and with the button focused, and any violation fails the test with the rule, the element and the reason. It also checks that the keyboard's box wears Telar's ring in the document, and that a dialog whose body scrolls makes the body a named Tab stop that Page Down scrolls. The page holds a list and a table with more rows than they show, which say where each built row sits, and an open menu leaves them and the rest of the page inert until it closes. |
 | `crates/platform/platform-accesskit/src/lib.test.rs` (`from_a_screen`) | The AccessKit tree a desktop or Android window publishes for the same screen, built from `ui-core` primitives in place of the catalog's button, field and checkbox: each control's role and name, that it takes `Focus` and `Click`, the URL of each link and link run, the state of the checkbox, the switch and the toggle button, that Space and Enter press the last two, that a link to the section under a bar is the current location as the page scrolls, the language and the hidden boxes, that the heading is a heading named by its text at its level, that a role said from outside a widget is published over a plain box and never over a control, and that the tree's focus follows the Tab order. |
-| `crates/renderer/renderer-dom/src/controls.test.rs` | A switch and a toggle button in the document: their role, `aria-checked` and `aria-pressed`, that each is a Tab stop, and that Space or Enter sent to the element is kept from the page, reaches the box through the platform and flips the state the next frame writes. `semantics.test.rs` checks that a box whose role changes drops the state attribute of the old one. |
+| `crates/renderer/renderer-dom/src/controls.test.rs` | A switch and a toggle button in the document: their role, `aria-checked` and `aria-pressed`, that each is a Tab stop, and that Space or Enter sent to the element is kept from the page, reaches the box through the platform and flips the state the next frame writes. `semantics.test.rs` checks that a box whose role changes drops the state attribute of the old one, and that a heading comes out named as the snapshot names it: no name of its own and nothing in it hidden, so a button's words or the name it was given name it, a named box read in place of its words lets the controls inside it through, and a toolbar, a landmark or a group of controls given no name adds nothing of what it holds. |
 | `crates/renderer/renderer-dom/src/mirror.test.rs` | The canvas tree: that a snapshot's roles, names, values and states are said on the elements standing for its nodes, nested as the snapshot nests them and none a Tab stop; that a click on a control's element activates the control through the platform; and that focus follows between the elements and the app both ways. |
 | `crates/tools/cargo-telar/src/workshop_audit.test.rs` | The exported `apps/catalogue` workshop in headless Chrome: axe-core over the canvas of every preview and matrix page, with the same rules (`crates/renderer/renderer-dom/axe.json`), and over the workshop's chrome once with `region` on. See [previews.md](previews.md#auditing-the-exported-workshop). |
 
@@ -729,10 +729,22 @@ named, a box that says where it sits, or a box given no name whose role is a str
 (`banner`, `navigation`, `main`, `complementary`, `contentinfo`, `search`) — as long as it holds a node; holding
 none, it is left out. A box whose role an application said with `role:` on a call (`a11y_role`) is such a node for any role a call may say but `group` — a `listitem`, an unnamed `section` or `form` included — since a role said on purpose is never scaffolding; one a widget gave its own wrapper is a node only as above. The boxes between them, plain groups and scroll areas, are not nodes. AccessKit gets each landmark as its own role (`search` as `Search`), `status` and `log` as polite live regions and `alert` as an assertive one. A box named as a group
 reads as a label beside what it groups rather than around it. A heading given no name is a node too, as the
-document's `<h2>` is: a heading of its level named by the words drawn in it, and by the names of the boxes with no
-role of their own inside it, holding the link runs and controls among them; its words name it and are not read
-again as text of their own. AccessKit gets its level (`level`, counted from zero) and the terminal says it
-(`Settings, heading, level 1`). A surface nested in the frame joins the tree inside the node it is drawn in.
+document's `<h2>` is: a heading of its level named by what it holds, in draw order, as a browser names the element
+a document makes of it. Its words count as they are; a control counts by its own name, its words or the name it was
+given, except a field, a select or a range, which counts by its value, as a document reads a control inside a name;
+and a heading inside it counts by that heading's name. A box named inside it counts by its name in place of
+everything inside that box, a progress bar by its reading instead, and a box that only wraps one control counts by
+that control's name. A box with no role of its own that draws words of its own is read as its name in place of those
+words, though, and the controls and named boxes inside it still count after its name, as a document says that name
+as text there and keeps the controls. A box given no name that a browser does not look into while naming a heading
+adds nothing of what it holds: a `banner`, `navigation`, `main`, `complementary`, `search`, `form`, `article`,
+`fieldgroup`, `dialog`, `alertdialog`, `tablist`, `tabpanel`, `radiogroup`, `menu`, `listbox`, `tree`, `grid`,
+`row`, `toolbar`, `status`, `log`, `alert`, `progressbar` or `separator` (a progress bar with a reading still
+says it), while a `contentinfo`, which a document writes as `<footer>`, an unnamed `section`, a `list` and its items
+are looked into. Such a box is still a node inside the heading, with what it holds. The heading holds the link runs,
+the controls and the named boxes with a role among them, each under its own name and role; its words, and the names
+of the boxes with no role of their own, name it and are not read again as text of their own. AccessKit gets its
+level (`level`, counted from zero) and the terminal says it (`Settings, heading, level 1`). A surface nested in the frame joins the tree inside the node it is drawn in.
 
 What a control draws names it, as a button is named by its label and its words are read as nothing else, except
 where the control holds them as content: a heading inside it stays a heading at its level, each run of text a

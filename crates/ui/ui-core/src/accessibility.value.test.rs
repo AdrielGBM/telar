@@ -346,3 +346,85 @@ fn a_box_that_is_no_control_carries_its_value() {
         );
     }
 }
+
+fn heading(held: Vec<Box<dyn LayoutItem>>) -> Container {
+    Container::new(LayoutStyle::new().flex_row(), held)
+        .unwrap()
+        .role(Role::Heading(renderer_core::HeadingLevel::Two))
+}
+
+fn caption(words: &'static str) -> Text {
+    Text::new(
+        move || words.to_string(),
+        LayoutStyle::new().width(60.0).height(20.0),
+        || TextStyle::new(12.0, Color::BLACK),
+    )
+    .unwrap()
+}
+
+fn slider(label: &'static str, said: Option<&'static str>) -> StyledContainer {
+    StyledContainer::new(
+        LayoutStyle::new().width(100.0).height(20.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .control(Role::Slider)
+    .a11y_label(move || label)
+    .valued(move || {
+        let reading = NumericValue::new(0.0..=100.0, 30.0).ok()?;
+        Some(Value::Number {
+            reading,
+            text: said.map(Into::into),
+        })
+    })
+}
+
+/// A field or a slider inside a heading lends the heading what it holds rather than its name, as a document reads a control embedded in a name: the text typed into the field, the words a slider says for where it stands or else its number. Each is still read inside the heading under its own name.
+#[test]
+fn a_heading_reads_a_control_that_holds_a_value_by_that_value() {
+    reset_layout_runtime();
+    focus::clear();
+    let tree = mounted(vec![
+        box_item(heading(vec![
+            box_item(caption("Find")),
+            box_item(field(signal("typed words".to_string())).a11y_label(|| "Query")),
+        ])),
+        box_item(heading(vec![
+            box_item(caption("Volume")),
+            box_item(slider("Level", None)),
+        ])),
+        box_item(heading(vec![
+            box_item(caption("Bass")),
+            box_item(slider("Low end", Some("Thirty"))),
+        ])),
+    ]);
+
+    let nodes = read(&tree);
+    let said: Vec<(&Role, &str)> = nodes
+        .iter()
+        .filter(|node| node.parent.is_none() || node.id.is_some())
+        .map(|node| (&node.role, node.name.as_str()))
+        .collect();
+    let heading = Role::Heading(renderer_core::HeadingLevel::Two);
+    assert_eq!(
+        said,
+        [
+            (&heading, "Find typed words"),
+            (&Role::TextInput, "Query"),
+            (&heading, "Volume 30"),
+            (&Role::Slider, "Level"),
+            (&heading, "Bass Thirty"),
+            (&Role::Slider, "Low end"),
+        ]
+    );
+    assert!(
+        nodes
+            .iter()
+            .filter(|node| node.id.is_some())
+            .all(|node| node
+                .parent
+                .is_some_and(|parent| nodes[parent].role == heading)),
+        "each control is read inside its heading: {nodes:#?}"
+    );
+}

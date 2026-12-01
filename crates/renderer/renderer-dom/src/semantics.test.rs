@@ -446,3 +446,335 @@ fn an_alert_is_an_assertive_live_region() {
     assert_eq!(attribute(&alert, "role").as_deref(), Some("alert"));
     assert_eq!(attribute(&alert, "aria-live").as_deref(), Some("assertive"));
 }
+
+/// The name a document gives `node` from what it holds, by the steps a browser was seen to take over the elements a frame writes: an element hidden from readers says nothing, a range with a reading says it, one given an `aria-label` says that in place of what it holds, one a browser does not look into while naming from content says nothing more, and a text says its words, each piece joined by a space.
+fn named_from_content(node: &web_sys::Node, name: &mut String) {
+    if let Some(element) = node.dyn_ref::<web_sys::Element>() {
+        if attribute(element, "aria-hidden").as_deref() == Some("true") {
+            return;
+        }
+        if let Some(reading) = range_reading(element) {
+            push_words(name, &reading);
+            return;
+        }
+        if let Some(label) = attribute(element, "aria-label") {
+            push_words(name, &label);
+            return;
+        }
+        if !looked_into(element) {
+            return;
+        }
+    }
+    if node.node_type() == web_sys::Node::TEXT_NODE {
+        push_words(name, &node.text_content().unwrap_or_default());
+        return;
+    }
+    let children = node.child_nodes();
+    for i in 0..children.length() {
+        if let Some(child) = children.item(i) {
+            named_from_content(&child, name);
+        }
+    }
+}
+
+fn range_reading(element: &web_sys::Element) -> Option<String> {
+    let role = attribute(element, "role")?;
+    if !matches!(
+        role.as_str(),
+        "progressbar" | "slider" | "spinbutton" | "separator"
+    ) {
+        return None;
+    }
+    attribute(element, "aria-valuetext").or_else(|| attribute(element, "aria-valuenow"))
+}
+
+/// Whether a browser looks inside `element` while naming a box from what it holds: not inside a landmark, a form, an article, a group, a structure a person steps into, a row, a live region or a progress bar, but inside a `<footer>`, a `<section>` with no name and a list.
+fn looked_into(element: &web_sys::Element) -> bool {
+    let tag = element.tag_name().to_ascii_lowercase();
+    if matches!(
+        tag.as_str(),
+        "header" | "nav" | "main" | "aside" | "search" | "article" | "form"
+    ) {
+        return false;
+    }
+    !attribute(element, "role").is_some_and(|role| {
+        matches!(
+            role.as_str(),
+            "group"
+                | "dialog"
+                | "alertdialog"
+                | "tablist"
+                | "tabpanel"
+                | "radiogroup"
+                | "menu"
+                | "listbox"
+                | "tree"
+                | "grid"
+                | "row"
+                | "toolbar"
+                | "status"
+                | "log"
+                | "alert"
+                | "progressbar"
+                | "separator"
+        )
+    })
+}
+
+fn push_words(name: &mut String, words: &str) {
+    let words = words.trim();
+    if words.is_empty() {
+        return;
+    }
+    if !name.is_empty() {
+        name.push(' ');
+    }
+    name.push_str(words);
+}
+
+fn content_name(node: &web_sys::Element) -> String {
+    let mut name = String::new();
+    let children = node.child_nodes();
+    for i in 0..children.length() {
+        if let Some(child) = children.item(i) {
+            named_from_content(&child, &mut name);
+        }
+    }
+    name
+}
+
+fn words(content: &'static str) -> ui_core::Text {
+    ui_core::Text::new(
+        move || content.to_string(),
+        layout_core::LayoutStyle::new(),
+        || TextStyle::new(14.0, Color::BLACK),
+    )
+    .expect("the text builds")
+}
+
+fn button(caption: &'static str) -> ui_core::StyledContainer {
+    ui_core::StyledContainer::new(
+        layout_core::LayoutStyle::new(),
+        |_| renderer_core::RectStyle::default(),
+        vec![ui_core::box_item(words(caption))],
+    )
+    .expect("the button builds")
+    .control(Role::Button)
+    .on_press(|| {})
+}
+
+fn boxed(role: Role, held: Vec<Box<dyn ui_core::LayoutItem>>) -> ui_core::Container {
+    ui_core::Container::new(layout_core::LayoutStyle::new().flex_row(), held)
+        .expect("the box builds")
+        .role(role)
+}
+
+/// A column of what `build` makes, rendered into a document and read as a snapshot from the same frame: the element the document holds it in, and the snapshot's nodes.
+fn rendered_and_read(
+    build: impl FnOnce() -> Vec<Box<dyn ui_core::LayoutItem>>,
+) -> (
+    web_sys::HtmlElement,
+    Vec<platform_core::accessibility::AccessNode>,
+) {
+    use ui_core::{ComponentList, Container, WindowRoot, box_item};
+
+    ui_core::open_surface_text_metrics(std::sync::Arc::new(telar_renderer_dom::CanvasTextMetrics));
+    let capturing = ui_tree::set_element_capture(true);
+    ui_core::reset_layout_runtime();
+    ui_core::focus::clear();
+    ui_core::set_surface_size(geometry_core::Size::new(400.0, 300.0));
+    let column = Container::new(layout_core::LayoutStyle::new().flex_column(), build())
+        .expect("the column builds");
+    let mut tree = ComponentList::new(WindowRoot::new(box_item(column)));
+    tree.on_event(&platform_core::Event::WindowResized {
+        width: 400,
+        height: 300,
+    });
+    ui_core::relayout_if_dirty();
+    let host: web_sys::HtmlElement = document()
+        .create_element("div")
+        .expect("a host element")
+        .dyn_into()
+        .expect("a div is an HTML element");
+    document()
+        .body()
+        .expect("a body")
+        .append_child(host.as_ref())
+        .expect("the host went into the page");
+    let mut renderer = DomRenderer::new(host.clone()).expect("a renderer on the host");
+    let commands = tree.commands();
+    renderer
+        .render_frame(&commands, None)
+        .expect("the frame reconciled");
+    let nodes = ui_core::accessibility::snapshot(&commands);
+    ui_tree::set_element_capture(capturing);
+    (host, nodes)
+}
+
+fn named(nodes: &[platform_core::accessibility::AccessNode], role: fn(&Role) -> bool) -> Vec<&str> {
+    nodes
+        .iter()
+        .filter(|node| role(&node.role))
+        .map(|node| node.name.as_str())
+        .collect()
+}
+
+fn in_document(host: &web_sys::HtmlElement, selector: &str) -> Vec<web_sys::Element> {
+    let found = host.query_selector_all(selector).expect("a valid selector");
+    (0..found.length())
+        .filter_map(|i| found.item(i))
+        .map(|node| node.dyn_into().expect("an element"))
+        .collect()
+}
+
+fn is_heading(role: &Role) -> bool {
+    matches!(role, Role::Heading(_))
+}
+
+/// A heading holding a control comes out of the document named as every other target names it: by the control's name, its words or the name it was given, among the heading's own words. The heading carries no name of its own for it, nothing in it is hidden, and the control is still an element of its own inside it, under its own name.
+#[wasm_bindgen_test]
+fn a_heading_holding_a_control_is_named_in_the_document_as_on_every_target() {
+    use ui_core::{Accessible, box_item};
+
+    let (host, nodes) = rendered_and_read(|| {
+        vec![
+            box_item(boxed(
+                Role::Heading(HeadingLevel::Three),
+                vec![box_item(button("Shipping"))],
+            )),
+            box_item(boxed(
+                Role::Heading(HeadingLevel::Three),
+                vec![box_item(button("Billing").a11y_label(|| "Billing address"))],
+            )),
+            box_item(boxed(
+                Role::Heading(HeadingLevel::Two),
+                vec![box_item(words("Orders")), box_item(button("Edit"))],
+            )),
+        ]
+    });
+
+    let headings = in_document(&host, "h2, h3");
+    let buttons = in_document(&host, "h2 button, h3 button");
+    let own_name = |node: &web_sys::Element| {
+        attribute(node, "aria-label").unwrap_or_else(|| content_name(node))
+    };
+
+    let heading_names = named(&nodes, is_heading);
+    assert_eq!(
+        heading_names,
+        ["Shipping", "Billing address", "Orders Edit"]
+    );
+    assert!(
+        headings
+            .iter()
+            .all(|heading| attribute(heading, "aria-label").is_none()),
+        "a heading is named by what it holds, not by a name of its own"
+    );
+    assert_eq!(
+        headings.iter().map(content_name).collect::<Vec<_>>(),
+        heading_names
+    );
+    let button_names = named(&nodes, |role| *role == Role::Button);
+    assert_eq!(button_names, ["Shipping", "Billing address", "Edit"]);
+    assert_eq!(
+        buttons.iter().map(own_name).collect::<Vec<_>>(),
+        button_names
+    );
+}
+
+/// A heading comes out of the document named as every other target names it past the boxes inside it: a named box read as its name in place of its words still lets its controls through, one that draws no words is its name alone, a toolbar, a landmark or a group of controls adds nothing of what it holds, a section and a list are looked into, a progress bar says its reading, and a heading inside another is part of its name.
+#[wasm_bindgen_test]
+fn a_heading_holding_named_boxes_and_toolbars_is_named_in_the_document_as_on_every_target() {
+    use ui_core::{Accessible, box_item};
+
+    let bar = |filled: f64| {
+        ui_core::StyledContainer::new(
+            layout_core::LayoutStyle::new().width(40.0).height(8.0),
+            |_| renderer_core::RectStyle::default(),
+            vec![],
+        )
+        .expect("the bar builds")
+        .role(Role::ProgressBar)
+        .valued(move || platform_core::NumericValue::new(0.0..=100.0, filled).ok())
+    };
+    let (host, nodes) = rendered_and_read(|| {
+        vec![
+            box_item(boxed(
+                Role::Heading(HeadingLevel::Two),
+                vec![
+                    box_item(words("Inbox")),
+                    box_item(
+                        boxed(
+                            Role::Group,
+                            vec![box_item(words("3")), box_item(button("Open"))],
+                        )
+                        .a11y_label(|| "3 unread"),
+                    ),
+                    box_item(words("today")),
+                ],
+            )),
+            box_item(boxed(
+                Role::Heading(HeadingLevel::Two),
+                vec![
+                    box_item(words("Orders")),
+                    box_item(
+                        boxed(
+                            Role::Group,
+                            vec![box_item(button("Edit")), box_item(button("Delete"))],
+                        )
+                        .a11y_label(|| "Actions"),
+                    ),
+                ],
+            )),
+            box_item(boxed(
+                Role::Heading(HeadingLevel::Two),
+                vec![
+                    box_item(words("Orders")),
+                    box_item(boxed(Role::Toolbar, vec![box_item(button("Edit"))])),
+                    box_item(boxed(Role::Navigation, vec![box_item(words("Places"))])),
+                    box_item(boxed(Role::FieldGroup, vec![box_item(button("Pick"))])),
+                    box_item(boxed(Role::Section, vec![box_item(words("this"))])),
+                    box_item(boxed(Role::List, vec![box_item(words("week"))])),
+                ],
+            )),
+            box_item(boxed(
+                Role::Heading(HeadingLevel::Two),
+                vec![
+                    box_item(words("Upload")),
+                    box_item(bar(40.0)),
+                    box_item(bar(70.0).a11y_label(|| "Sync")),
+                ],
+            )),
+            box_item(boxed(
+                Role::Heading(HeadingLevel::Two),
+                vec![
+                    box_item(words("Release")),
+                    box_item(boxed(
+                        Role::Heading(HeadingLevel::Three),
+                        vec![box_item(words("notes"))],
+                    )),
+                ],
+            )),
+        ]
+    });
+
+    let heading_names = named(&nodes, is_heading);
+    assert_eq!(
+        heading_names,
+        [
+            "Inbox 3 unread Open today",
+            "Orders Actions",
+            "Orders this week",
+            "Upload 40 70",
+            "Release notes",
+            "notes"
+        ]
+    );
+    assert_eq!(
+        in_document(&host, "h2, h3")
+            .iter()
+            .map(content_name)
+            .collect::<Vec<_>>(),
+        heading_names
+    );
+}
