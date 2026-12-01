@@ -680,11 +680,7 @@ impl<K: RowKey> Table<K> {
                 return true;
             }
             Key::Named(NamedKey::Space) if multiple => {
-                let gesture = match modifiers.is_shift {
-                    true => Gesture::Range { keep: false },
-                    false => Gesture::Toggle,
-                };
-                self.act(&rows, line - 1, gesture);
+                self.act(&rows, line - 1, Gesture::of_space(modifiers.is_shift));
                 return true;
             }
             Key::Named(NamedKey::Enter | NamedKey::Space) => {

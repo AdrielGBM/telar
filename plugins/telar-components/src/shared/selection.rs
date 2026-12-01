@@ -42,6 +42,14 @@ impl Gesture {
             (SelectionMode::Multiple, false, false) => Self::Only,
         }
     }
+
+    /// What Space asks for in [`SelectionMode::Multiple`]: the row in or out, or with `shift` every row from the anchor.
+    pub(crate) fn of_space(shift: bool) -> Self {
+        match shift {
+            true => Self::Range { keep: false },
+            false => Self::Toggle,
+        }
+    }
 }
 
 /// The rows chosen, by id, and in [`SelectionMode::Multiple`] the row a Shift range runs from.

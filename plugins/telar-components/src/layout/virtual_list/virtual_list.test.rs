@@ -1,8 +1,9 @@
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::num::NonZeroU32;
 use telar::testing::{key_with, lay_out, named, press, release, route};
 
-use telar::{AccessNode, ComponentList, DrawCommand, Event, relayout_if_dirty};
+use telar::{AccessNode, ComponentList, DrawCommand, Event, relayout_if_dirty, signal};
 
 use super::*;
 

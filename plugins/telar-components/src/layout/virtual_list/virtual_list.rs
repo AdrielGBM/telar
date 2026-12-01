@@ -1,26 +1,25 @@
 //! [`virtual_list`]: a long list of rows to choose from, one or several, walked from the keyboard, with only the rows on screen built.
 
-use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::num::NonZeroU32;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Children, Clip, ClippedItem, Color, FocusRing, Handler, Key, KeyNav,
-    KeyNavMove, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props,
-    Reactive, RwSignal, StyledContainer, Text, TextWrap, box_item,
-    focus::{self, FocusId, Role, SetPosition},
-    key_nav_apply, memo, signal,
+    Accessible, AlignItems, Children, Clip, ClippedItem, Color, Handler, Key, KeyNav, KeyNavMove,
+    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, NamedKey, Props, Reactive, RwSignal,
+    StyledContainer, Text, TextWrap, box_item,
+    focus::{Role, SetPosition},
+    memo,
 };
 
 use crate::layout::list::list::ListTokens;
 use crate::shared;
+use crate::shared::collection::{Collection, CollectionState, Ends, Entry};
 use crate::shared::rows::{
-    BuiltRows, RowKey, RowPlaces, RowState, counted, cursor_ring, row_wash, with_empty_state,
+    RowKey, RowPlaces, RowState, counted, cursor_ring, row_wash, with_empty_state,
 };
 use crate::shared::selection::{Gesture, RowSelection, SelectionMode};
-use crate::shared::type_ahead::TypeAhead;
 use telar::ControlSize;
 
 const OVERSCAN: usize = 4;
@@ -128,32 +127,31 @@ pub fn virtual_list<K: RowKey>(
         empty,
     } = props;
     let selection = RowSelection::new(selection_mode, selected, selected_rows, on_selection_change);
-    let rows = memo(move || Rows(Rc::new(items.get())));
+    let rows = memo(move || Collection::new(Rc::new(items.get())));
     let row_height = ListTokens::current().row_height(size);
     let ring_color = color.clone();
 
     let mut made: Option<Rc<List<K>>> = None;
     let scroll = LayoutScrollArea::new_with(LayoutStyle::new().flex_grow(1.0), |viewport| {
         let list = Rc::new(List {
-            rows,
-            cursor: signal(None),
-            selection,
-            search: RefCell::default(),
+            state: CollectionState::new(
+                move || rows.get(),
+                selection,
+                |_| true,
+                RowPlaces::new(viewport, size, row_height, wrap),
+            ),
             on_select,
-            places: RowPlaces::new(viewport, size, row_height, wrap),
-            focus: Cell::new(None),
-            built: BuiltRows::new(),
         });
         made = Some(list.clone());
         let source = {
             let list = list.clone();
-            move || counted(&list.rows())
+            move || counted(&list.state.entries())
         };
         let cursor = {
             let list = list.clone();
-            move || list.cursor_index()
+            move || list.state.cursor_index()
         };
-        let built = list.places.clone().list(
+        let built = list.state.places().clone().list(
             OVERSCAN,
             source,
             |item: &(ListRow<K>, usize)| item.clone(),
@@ -169,19 +167,19 @@ pub fn virtual_list<K: RowKey>(
     let (seeding, keys, cursor, ringed) = (list.clone(), list.clone(), list.clone(), list.clone());
     let scroll = scroll
         .control(Role::ListBox)
-        .focus_ring(move || ringed.own_ring(&ring_color))
+        .focus_ring(move || ringed.state.own_ring(&ring_color))
         .on_focus(move |now| {
             if now {
-                seeding.seed_cursor();
+                seeding.state.seed_cursor();
             }
         })
-        .active_descendant(move || cursor.cursor_row())
+        .active_descendant(move || cursor.state.cursor_row())
         .on_focused_key(move |key: &Key| keys.on_key(key));
-    let scroll = match list.selection.is_multiple() {
+    let scroll = match list.state.selection().is_multiple() {
         true => scroll.multiselectable(),
         false => scroll,
     };
-    list.focus.set(scroll.focus_id());
+    list.state.set_focus(scroll.focus_id());
     let scroll = match label {
         Some(label) => box_item(scroll.a11y_label(move || label.get())),
         None => box_item(scroll),
@@ -189,224 +187,103 @@ pub fn virtual_list<K: RowKey>(
     with_empty_state(
         size,
         scroll,
-        move || rows.with(|rows| rows.0.is_empty()),
+        move || rows.with(|rows| rows.is_empty()),
         row_height,
         empty_label,
         empty,
     )
 }
 
-/// The rows as given. Equal only to itself, so the memo notifies on every new list rather than comparing whole lists.
-#[derive(Clone)]
-struct Rows<K>(Rc<Vec<ListRow<K>>>);
+impl<K: RowKey> Entry for ListRow<K> {
+    type Key = K;
 
-impl<K> PartialEq for Rows<K> {
-    fn eq(&self, other: &Self) -> bool {
-        Rc::ptr_eq(&self.0, &other.0)
+    fn key(&self) -> &K {
+        &self.id
+    }
+
+    fn text(&self) -> &str {
+        &self.label
+    }
+
+    fn disabled(&self) -> bool {
+        self.disabled
     }
 }
 
 struct List<K: RowKey> {
-    rows: Memo<Rows<K>>,
-    /// The row the keyboard is on. Deliberately not the selection: walking the list chooses nothing.
-    cursor: RwSignal<Option<K>>,
-    selection: RowSelection<K>,
-    search: RefCell<TypeAhead>,
+    state: CollectionState<ListRow<K>>,
     on_select: Option<Handler<fn(ListRow<K>)>>,
-    places: RowPlaces,
-    focus: Cell<Option<FocusId>>,
-    built: BuiltRows<K>,
 }
 
 impl<K: RowKey> List<K> {
-    fn rows(&self) -> Rc<Vec<ListRow<K>>> {
-        self.rows.with(|rows| rows.0.clone())
-    }
-
-    fn index_of(rows: &[ListRow<K>], id: Option<K>) -> Option<usize> {
-        let id = id?;
-        rows.iter().position(|row| row.id == id)
-    }
-
-    fn first_selected(&self, rows: &[ListRow<K>]) -> Option<usize> {
-        Self::index_of(
-            rows,
-            self.selection.first_of(rows.iter().map(|row| &row.id)),
-        )
-    }
-
-    /// Where the keys act from: the cursor while its row is listed, else the first row chosen.
-    fn at(&self, rows: &[ListRow<K>]) -> Option<usize> {
-        Self::index_of(rows, self.cursor.peek()).or_else(|| self.first_selected(rows))
-    }
-
-    fn shows_cursor(&self, id: &K) -> bool {
-        self.focus.get().is_some_and(focus::is_focus_visible)
-            && self.cursor.with(|cursor| cursor.as_ref() == Some(id))
-    }
-
-    /// Where among the rows the cursor rests, while it rests on a row listed: the row kept built wherever the view is.
-    fn cursor_index(&self) -> Option<usize> {
-        Self::index_of(&self.rows(), self.cursor.get())
-    }
-
-    fn cursor_row(&self) -> Option<FocusId> {
-        self.built.get(&self.cursor.get()?)
-    }
-
-    /// The ring the list wears itself while it holds the keyboard: the cursor's, while the cursor rests on no row listed, so an empty list still shows where the keyboard is.
-    fn own_ring(&self, color: &Option<Reactive<Color>>) -> Option<FocusRing> {
-        self.cursor_index().is_none().then(|| cursor_ring(color))
-    }
-
-    /// Puts the cursor where Tab arriving at the list should find it: on the first row chosen, or on the first row it can stop on.
-    fn seed_cursor(&self) {
-        let rows = self.rows();
-        if Self::index_of(&rows, self.cursor.peek()).is_some() {
-            return;
-        }
-        let start = self
-            .first_selected(&rows)
-            .or_else(|| walk(&rows, None, KeyNavMove::First));
-        if let Some(i) = start {
-            self.cursor.set(Some(rows[i].id.clone()));
-            self.selection.anchor_at(&rows[i].id);
-        }
-    }
-
-    fn move_to(&self, rows: &[ListRow<K>], index: usize) {
-        self.cursor.set(Some(rows[index].id.clone()));
-        self.places.reveal(index);
-    }
-
-    /// Puts the cursor on the row `id` and the keyboard on the list, as a reader moving to that row asks.
-    fn reach(&self, id: &K) {
-        let rows = self.rows();
-        if let Some(index) = rows.iter().position(|row| row.id == *id) {
-            self.walk_to(&rows, index, None, false);
-        }
-        if let Some(list) = self.focus.get() {
-            focus::request(list);
-        }
-    }
-
-    /// Moves the cursor from `from` to `index`, choosing every row between the anchor and it when `ranging`, and making it the anchor otherwise.
-    fn walk_to(&self, rows: &[ListRow<K>], index: usize, from: Option<usize>, ranging: bool) {
-        self.move_to(rows, index);
-        let id = &rows[index].id;
-        if ranging {
-            let from = from.map(|i| rows[i].id.clone());
-            self.selection.apply(
-                Gesture::Range { keep: false },
-                id,
-                || choosable(rows),
-                from.as_ref(),
-            );
-        } else {
-            self.selection.anchor_at(id);
-        }
-    }
-
-    /// Does what `gesture` asks of `row`, and tells [`on_select`](VirtualListProps::on_select) of a row chosen on its own.
-    fn act(&self, rows: &[ListRow<K>], row: &ListRow<K>, gesture: Gesture) {
-        if row.disabled {
-            return;
-        }
-        let from = self.cursor.peek();
-        self.cursor.set(Some(row.id.clone()));
-        self.selection
-            .apply(gesture, &row.id, || choosable(rows), from.as_ref());
-        if gesture == Gesture::Only
+    /// Does what `gesture` asks of the row at `index`, and tells [`on_select`](VirtualListProps::on_select) of a row chosen on its own.
+    fn act(&self, rows: &Collection<ListRow<K>>, index: usize, gesture: Gesture) {
+        if self.state.choose(rows, index, gesture)
+            && gesture == Gesture::Only
             && let Some(on_select) = &self.on_select
         {
-            on_select.run(row.clone());
+            on_select.run(rows[index].clone());
         }
     }
 
     fn press(&self, id: &K) {
-        let rows = self.rows();
-        if let Some(row) = rows.iter().find(|row| row.id == *id) {
-            let gesture = Gesture::of_press(self.selection.mode(), telar::modifiers());
-            self.act(&rows, row, gesture);
-        }
-        if let Some(id) = self.focus.get() {
-            focus::request_from_pointer(id);
-        }
-    }
-
-    fn seek(&self, c: char, rows: &[ListRow<K>], at: Option<usize>) {
-        let needle = self.search.borrow_mut().extend(c);
-        let found = needle.find(at, rows.len(), |i| {
-            (!rows[i].disabled).then(|| rows[i].label.to_string())
-        });
-        if let Some(i) = found {
-            self.walk_to(rows, i, at, false);
-        }
+        self.state
+            .press(id, |rows, index, gesture| self.act(rows, index, gesture));
     }
 
     fn on_key(&self, key: &Key) -> bool {
-        let rows = self.rows();
+        let rows = self.state.entries();
         if rows.is_empty() {
             return false;
         }
-        let at = self.at(&rows);
+        let at = self.state.at(&rows);
         let modifiers = telar::modifiers();
-        let multiple = self.selection.is_multiple();
-        let paged = |forward: bool| {
-            let to = self.places.page(Some(at.unwrap_or(0)), rows.len(), forward);
-            nearest_reachable(&rows, to.unwrap_or(0), forward)
-        };
+        let multiple = self.state.selection().is_multiple();
         let target = match key {
             Key::Char('a' | 'A')
                 if multiple && modifiers.is_primary(telar::keyboard_convention()) =>
             {
-                self.selection.all(&choosable(&rows));
+                self.state.choose_all(&rows);
                 return true;
             }
-            Key::Named(NamedKey::Space) if self.search.borrow().is_searching() => {
-                self.seek(' ', &rows, at);
+            Key::Named(NamedKey::Space) if self.state.is_searching() => {
+                self.state.seek(' ', &rows, at);
                 return true;
             }
             Key::Named(NamedKey::Space) if multiple => {
-                let gesture = match modifiers.is_shift {
-                    true => Gesture::Range { keep: false },
-                    false => Gesture::Toggle,
-                };
                 if let Some(i) = at {
-                    self.act(&rows, &rows[i], gesture);
+                    self.act(&rows, i, Gesture::of_space(modifiers.is_shift));
                 }
                 return true;
             }
             Key::Named(NamedKey::Enter | NamedKey::Space) => {
                 if let Some(i) = at {
-                    self.act(&rows, &rows[i], Gesture::Only);
+                    self.act(&rows, i, Gesture::Only);
                 }
                 return true;
             }
-            Key::Named(NamedKey::PageDown) => paged(true),
-            Key::Named(NamedKey::PageUp) => paged(false),
+            Key::Named(NamedKey::PageDown) => self.state.page(&rows, at, true),
+            Key::Named(NamedKey::PageUp) => self.state.page(&rows, at, false),
             Key::Char(c) if !c.is_control() && !modifiers.is_ctrl && !modifiers.is_meta => {
-                self.seek(*c, &rows, at);
+                self.state.seek(*c, &rows, at);
                 return true;
             }
             key => match KeyNav::default().interpret(key) {
                 Some(KeyNavMove::Cancel | KeyNavMove::Activate) | None => return false,
-                Some(movement) => walk(&rows, at, movement),
+                Some(KeyNavMove::First) => rows.first(),
+                Some(KeyNavMove::Last) => rows.last(),
+                Some(KeyNavMove::Next | KeyNavMove::NextRow) => rows.step(at, true, Ends::Wrap),
+                Some(KeyNavMove::Previous | KeyNavMove::PreviousRow) => {
+                    rows.step(at, false, Ends::Wrap)
+                }
             },
         };
         if let Some(i) = target {
-            self.walk_to(&rows, i, at, multiple && modifiers.is_shift);
+            self.state
+                .walk_to(&rows, i, at, multiple && modifiers.is_shift);
         }
         true
     }
-}
-
-/// The ids of the rows that can be chosen, in the order shown: what a range and Ctrl+A choose among.
-fn choosable<K: RowKey>(rows: &[ListRow<K>]) -> Vec<K> {
-    rows.iter()
-        .filter(|row| !row.disabled)
-        .map(|row| row.id.clone())
-        .collect()
 }
 
 /// The place of the row at `index` among all `count` rows, which a reader cannot count from the rows that are built.
@@ -417,39 +294,6 @@ fn place(index: usize, count: usize) -> SetPosition {
         size: NonZeroU32::new(count as u32).expect("a row is one of the rows counted"),
     }
 }
-
-/// Where `movement` takes the cursor from `at`, passing over rows it may not stop on; `None` when there are none it may.
-fn walk<K>(rows: &[ListRow<K>], at: Option<usize>, movement: KeyNavMove) -> Option<usize> {
-    let count = rows.len();
-    let reachable = |i: usize| !rows[i].disabled;
-    match (movement, at) {
-        (KeyNavMove::Last, _) => nearest_reachable(rows, count.checked_sub(1)?, false),
-        (KeyNavMove::First, _) | (_, None) => nearest_reachable(rows, 0, true),
-        (movement, Some(from)) => {
-            let mut i = from;
-            for _ in 0..count {
-                i = key_nav_apply(i, count, movement);
-                if reachable(i) {
-                    return Some(i);
-                }
-            }
-            None
-        }
-    }
-}
-
-/// The first row from `from` the cursor may stop on, looking `forward` or back, and the other way when there is none that way.
-fn nearest_reachable<K>(rows: &[ListRow<K>], from: usize, forward: bool) -> Option<usize> {
-    let from = from.min(rows.len().checked_sub(1)?);
-    let ahead = |forward: bool| -> Option<usize> {
-        match forward {
-            true => (from..rows.len()).find(|&i| !rows[i].disabled),
-            false => (0..=from).rev().find(|&i| !rows[i].disabled),
-        }
-    };
-    ahead(forward).or_else(|| ahead(!forward))
-}
-
 fn build_row<K: RowKey>(
     list: &Rc<List<K>>,
     row: ListRow<K>,
@@ -459,7 +303,7 @@ fn build_row<K: RowKey>(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let content = match content {
         Some(build) => vec![build(&row)?],
-        None => default_content(&row, list.places.size(), list.places.text_wrap())?,
+        None => default_content(&row, list.state.places().size(), list.state.places().text_wrap())?,
     };
     let id = row.id.clone();
     let disabled = row.disabled;
@@ -470,7 +314,7 @@ fn build_row<K: RowKey>(
                 ListTokens::current().radius(),
                 &color,
                 RowState {
-                    selected: list.selection.is_selected(&id),
+                    selected: list.state.selection().is_selected(&id),
                     hovered: hovered && !disabled,
                 },
             )
@@ -478,7 +322,7 @@ fn build_row<K: RowKey>(
     };
     let selected = {
         let (list, id) = (list.clone(), id.clone());
-        move || list.selection.is_selected(&id)
+        move || list.state.selection().is_selected(&id)
     };
     let press = {
         let (list, id) = (list.clone(), id.clone());
@@ -486,13 +330,13 @@ fn build_row<K: RowKey>(
     };
     let reach = {
         let (list, id) = (list.clone(), id.clone());
-        move || list.reach(&id)
+        move || list.state.reach(&id)
     };
     let cursor = {
         let (list, id, color) = (list.clone(), id.clone(), color.clone());
-        move || list.shows_cursor(&id).then(|| cursor_ring(&color))
+        move || list.state.shows_cursor(&id).then(|| cursor_ring(&color))
     };
-    let places = list.places.clone();
+    let places = list.state.places().clone();
     let row_box = move || {
         let size = places.size();
         places.sized(
@@ -513,7 +357,7 @@ fn build_row<K: RowKey>(
         .toggled(selected)
         .on_press(press);
     if let Some(focus_id) = built.focus_id() {
-        list.built.track(id, focus_id);
+        list.state.built().track(id, focus_id);
     }
     Ok(box_item(built))
 }
