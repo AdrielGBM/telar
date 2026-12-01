@@ -1,6 +1,8 @@
-//! The scratch-texture pool layers and blur passes borrow from, bucketed by size and format.
+//! The scratch-texture pool layers and blur passes borrow from, bucketed by size and format, and the pools of per-use uniforms.
 
-use crate::primitives::Viewport;
+use std::marker::PhantomData;
+
+use wgpu::util::DeviceExt;
 
 // Prefer Rgba8Unorm: shaders output sRGB-encoded values, so the GPU must not encode again on write. Bgra8Unorm is the fallback for drivers that do not expose it.
 pub(super) fn preferred_format(capabilities: &wgpu::SurfaceCapabilities) -> wgpu::TextureFormat {
@@ -18,25 +20,58 @@ pub(super) fn preferred_format(capabilities: &wgpu::SurfaceCapabilities) -> wgpu
         .unwrap_or(capabilities.formats[0])
 }
 
-pub(super) fn create_viewport_pool_slot(
-    device: &wgpu::Device,
-    viewport_bind_group_layout: &wgpu::BindGroupLayout,
-) -> (wgpu::Buffer, wgpu::BindGroup) {
-    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("telar-layer-vp-pool"),
-        size: std::mem::size_of::<Viewport>() as u64,
-        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("telar-layer-vp-pool-bg"),
-        layout: viewport_bind_group_layout,
-        entries: &[wgpu::BindGroupEntry {
-            binding: 0,
-            resource: buffer.as_entire_binding(),
-        }],
-    });
-    (buffer, bind_group)
+/// Bind groups for a uniform written once per use, as a layer's viewport or a rounded clip is: reused round-robin within a frame and across frames, so a use costs a buffer write rather than an allocation.
+pub(super) struct UniformPool<T> {
+    layout: wgpu::BindGroupLayout,
+    label: &'static str,
+    slots: Vec<(wgpu::Buffer, wgpu::BindGroup)>,
+    next: usize,
+    _value: PhantomData<T>,
+}
+
+impl<T: bytemuck::Pod> UniformPool<T> {
+    pub(super) fn new(
+        device: &wgpu::Device,
+        layout: &wgpu::BindGroupLayout,
+        label: &'static str,
+        preallocated: usize,
+    ) -> Self {
+        let mut pool = Self {
+            layout: layout.clone(),
+            label,
+            slots: Vec::with_capacity(preallocated),
+            next: 0,
+            _value: PhantomData,
+        };
+        for _ in 0..preallocated {
+            let slot = uniform_bind_group(device, layout, label, &T::zeroed());
+            pool.slots.push(slot);
+        }
+        pool
+    }
+
+    /// A bind group holding `value` until the pool is rewound.
+    pub(super) fn take(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        value: &T,
+    ) -> wgpu::BindGroup {
+        let index = self.next;
+        self.next += 1;
+        if index == self.slots.len() {
+            let slot = uniform_bind_group(device, &self.layout, self.label, value);
+            self.slots.push(slot);
+        } else {
+            queue.write_buffer(&self.slots[index].0, 0, bytemuck::bytes_of(value));
+        }
+        self.slots[index].1.clone()
+    }
+
+    /// Makes every slot free again, once the frame that used them has been submitted.
+    pub(super) fn rewind(&mut self) {
+        self.next = 0;
+    }
 }
 
 // The returned tuple must be handed back via `return_pooled_texture` once the frame's GPU work is recorded.
@@ -159,4 +194,27 @@ pub(super) fn take_layer_textures(
         }
         None => pipeline.create_layer_textures(device, bucket_w, bucket_h),
     }
+}
+
+/// A uniform buffer holding `value` and the bind group that binds it through `layout`.
+pub(super) fn uniform_bind_group<T: bytemuck::Pod>(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    label: &'static str,
+    value: &T,
+) -> (wgpu::Buffer, wgpu::BindGroup) {
+    let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        label: Some(label),
+        contents: bytemuck::bytes_of(value),
+        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+    });
+    let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some(label),
+        layout,
+        entries: &[wgpu::BindGroupEntry {
+            binding: 0,
+            resource: buffer.as_entire_binding(),
+        }],
+    });
+    (buffer, bind_group)
 }

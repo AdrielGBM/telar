@@ -1,6 +1,6 @@
 //! Draw steps and the layer boundaries between them — what the command list becomes before it is executed.
 
-use geometry_core::Rect;
+use geometry_core::{Point, Rect};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use renderer_core::{BackdropBlur, BlendMode, Raster};
 
@@ -39,9 +39,9 @@ pub(super) enum DrawStep {
     SetScissor {
         rect: Option<Rect>,
     },
-    // Rebinds the viewport uniform to one carrying rounded-clip SDF params, so a non-nested rounded `PushClip` masks corners in-shader instead of allocating a mini-layer.
+    // Binds the rounded clip later draws in this attachment are masked by, so a non-nested rounded `PushClip` masks corners in-shader instead of allocating a mini-layer.
     SetShaderClip {
-        viewport_bind_group: wgpu::BindGroup,
+        clip: wgpu::BindGroup,
     },
     // One payload, so `build_segments` can move it into a `Segment` rather than repacking it into a second set of variants that has to be kept identical.
     Boundary(Boundary),
@@ -62,6 +62,8 @@ pub(super) enum Boundary {
         resolve_texture: wgpu::Texture,
         resolve_view: wgpu::TextureView,
         viewport_bind_group: wgpu::BindGroup,
+        /// Where the texture's top-left corner lies in the window, in logical pixels: the same offset its viewport draws at.
+        origin: Point,
         width: u32,
         height: u32,
         /// Its area already on the surface, in logical pixels.

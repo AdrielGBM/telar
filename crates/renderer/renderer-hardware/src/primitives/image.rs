@@ -28,23 +28,24 @@ impl ImagePipeline {
     pub(crate) fn new(
         device: &Device,
         surface_format: wgpu::TextureFormat,
-        viewport_bgl: &wgpu::BindGroupLayout,
+        layouts: &super::PassLayouts,
         cache: Option<&wgpu::PipelineCache>,
         msaa_samples: u32,
         texture_bgl: &wgpu::BindGroupLayout,
     ) -> Self {
         let instances = InstancePipeline::<ImageInstance>::new(device, "image", 16);
 
-        let shader_source = [include_str!("viewport.wgsl"), include_str!("image.wgsl")].concat();
+        let shader_source = [
+            include_str!("viewport.wgsl"),
+            include_str!("clip.wgsl"),
+            include_str!("image.wgsl"),
+        ]
+        .concat();
         let pipeline = super::create_render_pipeline(
             device,
             "image",
             &shader_source,
-            &[
-                viewport_bgl,
-                &instances.instances_bind_group_layout,
-                texture_bgl,
-            ],
+            &layouts.around(&[&instances.instances_bind_group_layout, texture_bgl]),
             &[],
             surface_format,
             msaa_samples,

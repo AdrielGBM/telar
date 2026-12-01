@@ -375,7 +375,7 @@ impl PathPipeline {
     pub(crate) fn new(
         device: &Device,
         surface_format: wgpu::TextureFormat,
-        viewport_bgl: &wgpu::BindGroupLayout,
+        layouts: &super::PassLayouts,
         cache: Option<&wgpu::PipelineCache>,
         msaa_samples: u32,
     ) -> Self {
@@ -393,7 +393,12 @@ impl PathPipeline {
             mapped_at_creation: false,
         });
 
-        let shader_source = [include_str!("viewport.wgsl"), include_str!("path.wgsl")].concat();
+        let shader_source = [
+            include_str!("viewport.wgsl"),
+            include_str!("clip.wgsl"),
+            include_str!("path.wgsl"),
+        ]
+        .concat();
         let fill_data = FillDataBuffer::new(device);
 
         let path_vertex_layout = wgpu::VertexBufferLayout {
@@ -417,7 +422,7 @@ impl PathPipeline {
             device,
             "path",
             &shader_source,
-            &[viewport_bgl, &fill_data.bind_group_layout],
+            &layouts.around(&[&fill_data.bind_group_layout]),
             &[Some(path_vertex_layout)],
             surface_format,
             msaa_samples,

@@ -2,9 +2,10 @@
 
 use std::collections::HashMap;
 
-use geometry_core::Rect;
 use renderer_core::BlendMode;
 use wgpu::util::DeviceExt;
+
+use crate::primitives::PassLayouts;
 
 /// Where one composite lands and what masks it on the way.
 #[derive(Clone, Copy)]
@@ -16,10 +17,6 @@ pub(crate) struct CompositeParams {
     pub(crate) clip_radius: f32,
     /// Scales the sampled UVs, for a bucketed texture wider than the content it holds.
     pub(crate) content_uv_scale: [f32; 2],
-    /// The rounded clip enclosing the composite, in the same logical space as [`Self::rect`].
-    ///
-    /// Travels with the composite rather than through the viewport uniform every other draw reads its clip from, because a layer blit runs in a pass of its own, where the viewport the clip was pushed onto is no longer bound.
-    pub(crate) outer_clip: Option<(Rect, f32)>,
 }
 
 impl CompositeParams {
@@ -30,7 +27,6 @@ impl CompositeParams {
             alpha: 1.0,
             clip_radius: 0.0,
             content_uv_scale: [1.0, 1.0],
-            outer_clip: None,
         }
     }
 }
@@ -42,31 +38,18 @@ struct CompositeParamsRaw {
     alpha: f32,
     clip_radius: f32,
     content_uv_scale: [f32; 2],
-    outer_clip_rect: [f32; 4],
-    outer_clip_radius: f32,
-    _pad: [f32; 3],
 }
 
-// Locks the GPU/CPU contract: the WGSL `CompositeParams` places `outer_clip_rect` at offset 32 and is 64 bytes.
-const _: () = {
-    assert!(std::mem::size_of::<CompositeParamsRaw>() == 64);
-    assert!(std::mem::offset_of!(CompositeParamsRaw, outer_clip_rect) == 32);
-};
+// Locks the GPU/CPU contract: the WGSL `CompositeParams` is 32 bytes.
+const _: () = assert!(std::mem::size_of::<CompositeParamsRaw>() == 32);
 
 impl From<CompositeParams> for CompositeParamsRaw {
     fn from(params: CompositeParams) -> Self {
-        let (outer_clip_rect, outer_clip_radius) = match params.outer_clip {
-            Some((rect, radius)) => ([rect.x, rect.y, rect.width, rect.height], radius),
-            None => ([0.0; 4], 0.0),
-        };
         Self {
             rect: params.rect,
             alpha: params.alpha,
             clip_radius: params.clip_radius,
             content_uv_scale: params.content_uv_scale,
-            outer_clip_rect,
-            outer_clip_radius,
-            _pad: [0.0; 3],
         }
     }
 }
@@ -94,7 +77,7 @@ pub(crate) struct CompositePipeline {
     pub(crate) bind_group_layout: wgpu::BindGroupLayout,
     backdrop_bind_group_layout: wgpu::BindGroupLayout,
     mask_bind_group_layout: wgpu::BindGroupLayout,
-    viewport_bind_group_layout: wgpu::BindGroupLayout,
+    layouts: PassLayouts,
     target: Target,
     // Built the first time a layer composites through its mode: most surfaces never blend, and each variant is a pipeline compile.
     blend_variants: HashMap<BlendMode, wgpu::RenderPipeline>,
@@ -159,12 +142,12 @@ impl CompositePipeline {
         device: &wgpu::Device,
         format: wgpu::TextureFormat,
         msaa_samples: u32,
-        viewport_bgl: &wgpu::BindGroupLayout,
+        layouts: &PassLayouts,
         cache: Option<&wgpu::PipelineCache>,
     ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("telar-composite-shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("composite.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(composite_source(&[]).into()),
         });
 
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
@@ -262,7 +245,7 @@ impl CompositePipeline {
         let pipeline = build_pipeline(
             device,
             &shader,
-            &[viewport_bgl, &bind_group_layout],
+            &layouts.around(&[&bind_group_layout]),
             &target,
             Fragment::fixed(BlendMode::Normal),
         );
@@ -274,7 +257,7 @@ impl CompositePipeline {
             bind_group_layout,
             backdrop_bind_group_layout,
             mask_bind_group_layout,
-            viewport_bind_group_layout: viewport_bgl.clone(),
+            layouts: layouts.clone(),
             target,
             blend_variants: HashMap::new(),
             mask_variants: HashMap::new(),
@@ -291,7 +274,7 @@ impl CompositePipeline {
             None => build_pipeline(
                 device,
                 &self.shader,
-                &[&self.viewport_bind_group_layout, &self.bind_group_layout],
+                &self.layouts.around(&[&self.bind_group_layout]),
                 &self.target,
                 Fragment::fixed(blend),
             ),
@@ -299,22 +282,15 @@ impl CompositePipeline {
                 let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
                     label: Some("telar-composite-blend-shader"),
                     source: wgpu::ShaderSource::Wgsl(
-                        [
-                            include_str!("composite.wgsl"),
-                            include_str!("composite_blend.wgsl"),
-                        ]
-                        .concat()
-                        .into(),
+                        composite_source(&[include_str!("composite_blend.wgsl")]).into(),
                     ),
                 });
                 build_pipeline(
                     device,
                     &shader,
-                    &[
-                        &self.viewport_bind_group_layout,
-                        &self.bind_group_layout,
-                        &self.backdrop_bind_group_layout,
-                    ],
+                    &self
+                        .layouts
+                        .around(&[&self.bind_group_layout, &self.backdrop_bind_group_layout]),
                     &self.target,
                     Fragment {
                         entry_point: "fs_blend",
@@ -346,22 +322,15 @@ impl CompositePipeline {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("telar-composite-mask-shader"),
             source: wgpu::ShaderSource::Wgsl(
-                [
-                    include_str!("composite.wgsl"),
-                    include_str!("composite_mask.wgsl"),
-                ]
-                .concat()
-                .into(),
+                composite_source(&[include_str!("composite_mask.wgsl")]).into(),
             ),
         });
         let pipeline = build_pipeline(
             device,
             &shader,
-            &[
-                &self.viewport_bind_group_layout,
-                &self.bind_group_layout,
-                &self.mask_bind_group_layout,
-            ],
+            &self
+                .layouts
+                .around(&[&self.bind_group_layout, &self.mask_bind_group_layout]),
             &self.target,
             Fragment {
                 entry_point: "fs_mask",
@@ -477,6 +446,17 @@ impl CompositePipeline {
     }
 }
 
+/// The composite shader, with the clip it masks by and `extra` entry points after it.
+fn composite_source(extra: &[&str]) -> String {
+    [
+        include_str!("primitives/clip.wgsl"),
+        include_str!("composite.wgsl"),
+    ]
+    .into_iter()
+    .chain(extra.iter().copied())
+    .collect()
+}
+
 /// The blend a masked composite uses: its own when fixed-function blending computes it, `Normal` when it would need the group the mask takes.
 fn masked_blend(blend: BlendMode) -> BlendMode {
     match blend_shader_mode(blend) {
@@ -504,17 +484,13 @@ impl Fragment {
 fn build_pipeline(
     device: &wgpu::Device,
     shader: &wgpu::ShaderModule,
-    bind_group_layouts: &[&wgpu::BindGroupLayout],
+    bind_group_layouts: &[Option<&wgpu::BindGroupLayout>],
     target: &Target,
     fragment: Fragment,
 ) -> wgpu::RenderPipeline {
-    let layouts: Vec<Option<&wgpu::BindGroupLayout>> = bind_group_layouts
-        .iter()
-        .map(|layout| Some(*layout))
-        .collect();
     let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some("telar-composite-pipeline-layout"),
-        bind_group_layouts: &layouts,
+        bind_group_layouts,
         immediate_size: 0,
     });
     let constants = fragment.mode.map(|mode| [("MODE", f64::from(mode))]);

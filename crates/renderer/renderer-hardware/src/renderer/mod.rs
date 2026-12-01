@@ -6,7 +6,7 @@ use std::hash::{Hash, Hasher};
 
 use rustc_hash::FxHasher;
 
-use geometry_core::Rect;
+use geometry_core::{Point, Rect};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use renderer_core::{
     BlendMode, Color, DrawCommand, ImageFill, Raster, RenderBackend, RendererError, Stroke,
@@ -25,14 +25,14 @@ use crate::primitives::line::{LineInstance, LinePipeline};
 use crate::primitives::path::{PathFillData, PathPipeline, PathVertex};
 use crate::primitives::rect::{RectInstance, RectPipeline};
 use crate::primitives::text::{TextInstance, TextPipeline};
-use crate::primitives::{Viewport, create_viewport_bind_group_layout, upload_instances};
+use crate::primitives::{CLIP_GROUP, Clip, PassLayouts, Viewport, upload_instances};
 
 mod frame;
 mod pool;
 pub(crate) mod shadow;
 mod steps;
 
-use pool::{PooledTexture, create_viewport_pool_slot, preferred_format};
+use pool::{PooledTexture, UniformPool, preferred_format, uniform_bind_group};
 use shadow::{ShadowCacheKey, ShadowOp};
 use steps::{DrawStep, ImageBatchKey, flush_batch, flush_image_batch};
 
@@ -62,9 +62,10 @@ pub struct HardwareRenderer<W: HasWindowHandle + HasDisplayHandle + Send + Sync 
     viewport_buffer: wgpu::Buffer,
     viewport_bind_group: wgpu::BindGroup,
     viewport_dirty: bool,
-    // Round-robin pool of (buffer, bind group) pairs for per-layer viewport uniforms, avoiding a driver round trip per layer each frame. Reset to index 0 at `begin_frame`.
-    viewport_buffer_pool: Vec<(wgpu::Buffer, wgpu::BindGroup)>,
-    viewport_buffer_pool_index: usize,
+    viewport_pool: UniformPool<Viewport>,
+    clip_pool: UniformPool<Clip>,
+    /// The clip every pass starts under: one that masks nothing.
+    unclipped: wgpu::BindGroup,
     // Keyed by (width, height, format) and reused across frames, so backdrop-blur scratch targets cost no per-frame multi-megabyte allocations.
     texture_pool: Vec<(
         u32,
@@ -96,7 +97,7 @@ pub struct HardwareRenderer<W: HasWindowHandle + HasDisplayHandle + Send + Sync 
     glyph_scratch: Vec<renderer_text::GlyphInfo>,
     path_pipeline: PathPipeline,
     layer_pipeline: LayerPipeline,
-    viewport_bind_group_layout: wgpu::BindGroupLayout,
+    pass_layouts: PassLayouts,
     blur_pipeline: BlurPipeline,
     composite_pipeline: CompositePipeline,
     pending_shadow_instances: Vec<TextInstance>,
@@ -348,18 +349,54 @@ fn cull_bounds(
     }
 }
 
-// Width and height are at least 1, since wgpu rejects empty scissors.
-fn physical_scissor(rect: Rect, width: u32, height: u32, scale: f32) -> (u32, u32, u32, u32) {
-    let x = ((rect.x * scale).max(0.0).floor() as u32).min(width.saturating_sub(1));
-    let y = ((rect.y * scale).max(0.0).floor() as u32).min(height.saturating_sub(1));
-    let right = (((rect.x + rect.width) * scale).ceil() as u32).min(width);
-    let bottom = (((rect.y + rect.height) * scale).ceil() as u32).min(height);
-    let w = right.saturating_sub(x).max(1).min(width.saturating_sub(x));
-    let h = bottom
-        .saturating_sub(y)
-        .max(1)
-        .min(height.saturating_sub(y));
-    (x, y, w, h)
+/// Binds where a pass draws, the viewport of its attachment, and the rounded clip its draws are masked by.
+fn bind_place(pass: &mut wgpu::RenderPass<'_>, viewport: &wgpu::BindGroup, clip: &wgpu::BindGroup) {
+    pass.set_bind_group(0, viewport, &[]);
+    pass.set_bind_group(CLIP_GROUP, clip, &[]);
+}
+
+/// A texture a pass draws into, as it lies in the window: the frame's target at the window's corner, a layer's at the offset its texture starts from.
+#[derive(Clone, Copy)]
+struct Attachment {
+    origin: Point,
+    width: u32,
+    height: u32,
+}
+
+impl Attachment {
+    fn frame(width: u32, height: u32) -> Self {
+        Self {
+            origin: Point::new(0.0, 0.0),
+            width,
+            height,
+        }
+    }
+
+    /// The physical scissor of this texture that covers `rect`, a clip planned in the window's logical pixels.
+    ///
+    /// Width and height are at least 1, since wgpu rejects empty scissors.
+    fn scissor(self, rect: Rect, scale: f32) -> (u32, u32, u32, u32) {
+        let Self {
+            origin,
+            width,
+            height,
+        } = self;
+        let (left, top) = (rect.x - origin.x, rect.y - origin.y);
+        let x = ((left * scale).max(0.0).floor() as u32).min(width.saturating_sub(1));
+        let y = ((top * scale).max(0.0).floor() as u32).min(height.saturating_sub(1));
+        let right = (((left + rect.width) * scale).ceil() as u32).min(width);
+        let bottom = (((top + rect.height) * scale).ceil() as u32).min(height);
+        let w = right.saturating_sub(x).max(1).min(width.saturating_sub(x));
+        let h = bottom
+            .saturating_sub(y)
+            .max(1)
+            .min(height.saturating_sub(y));
+        (x, y, w, h)
+    }
+
+    fn whole(self) -> (u32, u32, u32, u32) {
+        (0, 0, self.width, self.height)
+    }
 }
 
 impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRenderer<W> {
@@ -529,10 +566,10 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let viewport_bind_group_layout = create_viewport_bind_group_layout(&device);
+        let pass_layouts = PassLayouts::new(&device);
         let viewport_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("telar-viewport-bg"),
-            layout: &viewport_bind_group_layout,
+            layout: &pass_layouts.viewport,
             entries: &[wgpu::BindGroupEntry {
                 binding: 0,
                 resource: viewport_buffer.as_entire_binding(),
@@ -546,57 +583,29 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         // Defined out here so its lifetime covers the spawned threads. `ImagePipeline` is absent: its `Rc` cache must be built on this thread.
         let pc = pipeline_cache.as_ref();
         // Each pipeline's construction as a closure, so running them in parallel or one after another shares one set of definitions.
-        let make_rect = || {
-            RectPipeline::new(
-                &device,
-                surface_format,
-                &viewport_bind_group_layout,
-                pc,
-                msaa_samples,
-            )
-        };
+        let make_rect =
+            || RectPipeline::new(&device, surface_format, &pass_layouts, pc, msaa_samples);
         let make_text = || {
             TextPipeline::new(
                 &device,
                 surface_format,
-                &viewport_bind_group_layout,
+                &pass_layouts,
                 pc,
                 msaa_samples,
                 &atlas_bgl,
                 atlas_bind_group.clone(),
             )
         };
-        let make_line = || {
-            LinePipeline::new(
-                &device,
-                surface_format,
-                &viewport_bind_group_layout,
-                pc,
-                msaa_samples,
-            )
-        };
-        let make_path = || {
-            PathPipeline::new(
-                &device,
-                surface_format,
-                &viewport_bind_group_layout,
-                pc,
-                msaa_samples,
-            )
-        };
+        let make_line =
+            || LinePipeline::new(&device, surface_format, &pass_layouts, pc, msaa_samples);
+        let make_path =
+            || PathPipeline::new(&device, surface_format, &pass_layouts, pc, msaa_samples);
         let make_layer = || LayerPipeline::new(&device, surface_format, msaa_samples);
         let make_blur = || BlurPipeline::new(&device, surface_format, pc, supports_immediates);
-        let make_composite = || {
-            CompositePipeline::new(
-                &device,
-                surface_format,
-                msaa_samples,
-                &viewport_bind_group_layout,
-                pc,
-            )
-        };
+        let make_composite =
+            || CompositePipeline::new(&device, surface_format, msaa_samples, &pass_layouts, pc);
         let make_retained =
-            || CompositePipeline::new(&device, surface_format, 1, &viewport_bind_group_layout, pc);
+            || CompositePipeline::new(&device, surface_format, 1, &pass_layouts, pc);
 
         // On Vulkan and Metal this takes startup from about eight serial shader compilations to one critical path.
         #[cfg(not(target_arch = "wasm32"))]
@@ -657,7 +666,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         let image_pipeline = ImagePipeline::new(
             &device,
             surface_format,
-            &viewport_bind_group_layout,
+            &pass_layouts,
             pipeline_cache.as_ref(),
             msaa_samples,
             &image_bgl,
@@ -672,13 +681,15 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         }
 
         // So the common case of few layers per frame never allocates during rendering.
-        let mut viewport_buffer_pool = Vec::with_capacity(crate::limits::VIEWPORT_POOL_SIZE);
-        for _ in 0..crate::limits::VIEWPORT_POOL_SIZE {
-            viewport_buffer_pool.push(create_viewport_pool_slot(
-                &device,
-                &viewport_bind_group_layout,
-            ));
-        }
+        let viewport_pool = UniformPool::new(
+            &device,
+            &pass_layouts.viewport,
+            "telar-layer-vp-pool",
+            crate::limits::VIEWPORT_POOL_SIZE,
+        );
+        let clip_pool = UniformPool::new(&device, &pass_layouts.clip, "telar-clip-pool", 0);
+        let (_, unclipped) =
+            uniform_bind_group(&device, &pass_layouts.clip, "telar-unclipped", &Clip::NONE);
 
         // From the shared shaper, which `atlas_handles` already built with this font config.
         let font_metrics = crate::caches::with_shared(|caches| caches.text_shaper.font_metrics())
@@ -693,8 +704,9 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             viewport_buffer,
             viewport_bind_group,
             viewport_dirty: true,
-            viewport_buffer_pool,
-            viewport_buffer_pool_index: 0,
+            viewport_pool,
+            clip_pool,
+            unclipped,
             texture_pool: Vec::new(),
             max_texture_pool_per_size: crate::limits::MAX_TEXTURE_POOL_PER_SIZE,
             rect_pipeline,
@@ -703,7 +715,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             image_pipeline,
             path_pipeline,
             layer_pipeline,
-            viewport_bind_group_layout,
+            pass_layouts,
             blur_pipeline,
             composite_pipeline,
             pending_shadow_instances: Vec::new(),
@@ -850,38 +862,13 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             .map_err(|e| RendererError::Backend(format!("poll failed: {e:?}")))
     }
 
-    // Reuses a pooled slot round-robin, writing the new contents in place, and grows the pool otherwise. The returned bind group is an Arc-backed clone, so the pool keeps ownership.
     fn take_layer_viewport_bind_group(&mut self, viewport: Viewport) -> wgpu::BindGroup {
-        let idx = self.viewport_buffer_pool_index;
-        self.viewport_buffer_pool_index += 1;
-        if idx >= self.viewport_buffer_pool.len() {
-            let slot = create_viewport_pool_slot(&self.device, &self.viewport_bind_group_layout);
-            self.queue
-                .write_buffer(&slot.0, 0, bytemuck::bytes_of(&viewport));
-            let bg = slot.1.clone();
-            self.viewport_buffer_pool.push(slot);
-            return bg;
-        }
-        let (buffer, bind_group) = &self.viewport_buffer_pool[idx];
-        self.queue
-            .write_buffer(buffer, 0, bytemuck::bytes_of(&viewport));
-        bind_group.clone()
+        self.viewport_pool
+            .take(&self.device, &self.queue, &viewport)
     }
 
-    // A zero rect and radius restores the unclipped viewport.
-    fn take_shader_clip_viewport_bind_group(
-        &mut self,
-        clip_rect: Rect,
-        clip_radius: f32,
-    ) -> wgpu::BindGroup {
-        let mut viewport = Viewport::new(
-            [self.width as f32, self.height as f32],
-            [0.0; 2],
-            self.scale_factor,
-        );
-        viewport.clip_rect = [clip_rect.x, clip_rect.y, clip_rect.width, clip_rect.height];
-        viewport.clip_radius = clip_radius;
-        self.take_layer_viewport_bind_group(viewport)
+    fn take_clip_bind_group(&mut self, clip: Clip) -> wgpu::BindGroup {
+        self.clip_pool.take(&self.device, &self.queue, &clip)
     }
 
     fn reconfigure(&mut self, width: u32, height: u32) {

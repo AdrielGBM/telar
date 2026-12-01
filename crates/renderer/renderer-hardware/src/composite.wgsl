@@ -5,11 +5,6 @@ struct Viewport {
     _pad0: f32,
     _pad1: f32,
     _pad2: f32,
-    clip_rect: vec4<f32>,
-    clip_radius: f32,
-    _clip_pad0: f32,
-    _clip_pad1: f32,
-    _clip_pad2: f32,
 }
 @group(0) @binding(0) var<uniform> viewport: Viewport;
 
@@ -18,14 +13,6 @@ struct CompositeParams {
     alpha: f32,
     clip_radius: f32,
     content_uv_scale: vec2<f32>,
-    // The rounded clip enclosing this composite (x, y, w, h), in the same logical space as `rect`.
-    outer_clip_rect: vec4<f32>,
-    // Corner radius of that enclosing clip; 0 disables its mask.
-    outer_clip_radius: f32,
-    // Scalar pads (not a vec3, whose 16-byte alignment would inflate the struct size) keep the WGSL size at 64 bytes, matching the Rust #[repr(C)] struct.
-    _pad0: f32,
-    _pad1: f32,
-    _pad2: f32,
 }
 
 fn sdf_rrect(p: vec2<f32>, half_size: vec2<f32>, r: f32) -> f32 {
@@ -79,13 +66,8 @@ fn composite_coverage(uv: vec2<f32>) -> f32 {
     if params.clip_radius > 0.0 {
         coverage = coverage * rrect_coverage(pos, params.rect, params.clip_radius);
     }
-    // A composite drawn in a pass of its own carries the enclosing rounded clip here, having left the viewport it was pushed onto behind.
-    if params.outer_clip_radius > 0.0 {
-        coverage = coverage * rrect_coverage(pos, params.outer_clip_rect, params.outer_clip_radius);
-    }
-    // One drawn inside the main pass — a blurred shadow — still has that viewport bound, and masks against it like every other draw in the pass.
-    if viewport.clip_radius > 0.0 {
-        coverage = coverage * rrect_coverage(pos, viewport.clip_rect, viewport.clip_radius);
+    if clip.radius > 0.0 {
+        coverage = coverage * rrect_coverage(pos, clip.rect, clip.radius);
     }
     return coverage;
 }

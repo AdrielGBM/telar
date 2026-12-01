@@ -27,7 +27,7 @@ impl TextPipeline {
     pub(crate) fn new(
         device: &Device,
         surface_format: wgpu::TextureFormat,
-        viewport_bgl: &wgpu::BindGroupLayout,
+        layouts: &super::PassLayouts,
         cache: Option<&wgpu::PipelineCache>,
         msaa_samples: u32,
         atlas_bgl: &wgpu::BindGroupLayout,
@@ -35,16 +35,17 @@ impl TextPipeline {
     ) -> Self {
         let instances = InstancePipeline::<TextInstance>::new(device, "text", 256);
 
-        let shader_source = [include_str!("viewport.wgsl"), include_str!("text.wgsl")].concat();
+        let shader_source = [
+            include_str!("viewport.wgsl"),
+            include_str!("clip.wgsl"),
+            include_str!("text.wgsl"),
+        ]
+        .concat();
         let pipeline = super::create_render_pipeline(
             device,
             "text",
             &shader_source,
-            &[
-                viewport_bgl,
-                &instances.instances_bind_group_layout,
-                atlas_bgl,
-            ],
+            &layouts.around(&[&instances.instances_bind_group_layout, atlas_bgl]),
             &[],
             surface_format,
             msaa_samples,

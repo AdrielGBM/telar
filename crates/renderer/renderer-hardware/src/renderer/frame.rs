@@ -19,20 +19,22 @@ struct Composite<'a> {
     bind_group: &'a wgpu::BindGroup,
     /// The mask source this layer is shown through, bound at group 2.
     mask: Option<&'a wgpu::BindGroup>,
+    /// The rounded clip in force where the layer lands, in the attachment it composites into.
+    clip: &'a wgpu::BindGroup,
     scissor: Option<Rect>,
     blend: BlendMode,
     label: &'static str,
 }
 
-// A layer currently being rendered into: its two textures and views, the viewport bind group its draws bind, and the bucket size the textures were allocated at.
+// A layer currently being rendered into: its two textures and views, the viewport bind group its draws bind, where in the window its textures lie, at the bucket size they were allocated at, and the rounded clip in force in it.
 struct LayerTarget {
     msaa_texture: wgpu::Texture,
     msaa_view: wgpu::TextureView,
     resolve_texture: wgpu::Texture,
     resolve_view: wgpu::TextureView,
     viewport_bind_group: wgpu::BindGroup,
-    width: u32,
-    height: u32,
+    attachment: Attachment,
+    clip: wgpu::BindGroup,
 }
 
 enum Acquired {
@@ -45,10 +47,8 @@ enum Acquired {
 enum ClipEntry {
     // A plain scissor rect: only the draw-state clip stack unwinds.
     Scissor,
-    // A rounded clip masked in-shader by the viewport SDF, carrying the rect and radius it masks with and the scissor it displaced.
+    // A rounded clip masked in-shader by the clip uniform, carrying the scissor it displaced.
     Shader {
-        rect: Rect,
-        radius: f32,
         outer_scissor: Option<Rect>,
     },
     // A rounded clip nested inside another: drawn into a mini-layer, composited by this bind group.
@@ -56,20 +56,6 @@ enum ClipEntry {
         composite: wgpu::BindGroup,
         outer_scissor: Option<Rect>,
     },
-}
-
-/// The rounded clip a composite has to mask itself against, having left the viewport uniform that carries it to ordinary draws.
-///
-/// `None` past the innermost mini-layer clip: everything drawn into one is masked once, when that layer composites, so a composite inside it must not apply the same corner twice.
-fn enclosing_shader_clip(clip_stack: &[ClipEntry]) -> Option<(Rect, f32)> {
-    for entry in clip_stack.iter().rev() {
-        match entry {
-            ClipEntry::Shader { rect, radius, .. } => return Some((*rect, *radius)),
-            ClipEntry::Layer { .. } => return None,
-            ClipEntry::Scissor => {}
-        }
-    }
-    None
 }
 
 // Created together and read together. As three `Option` fields, every later phase re-stated the invariant with its own `.expect`.
@@ -344,7 +330,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBacken
         // The previous frame was already submitted and presented, so its uniform buffers are no longer referenced by in-flight GPU work.
         self.composite_pipeline.recycle_params_buffers();
         self.retained_blit_pipeline.recycle_params_buffers();
-        self.viewport_buffer_pool_index = 0;
+        self.viewport_pool.rewind();
+        self.clip_pool.rewind();
         Ok(())
     }
 
@@ -496,7 +483,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         crate::pass::clear_store(),
                     );
                     blit.set_pipeline(&self.retained_blit_pipeline.pipeline);
-                    blit.set_bind_group(0, &self.viewport_bind_group, &[]);
+                    bind_place(&mut blit, &self.viewport_bind_group, &self.unclipped);
                     blit.set_bind_group(1, &retained_bg, &[]);
                     blit.draw(0..6, 0..1);
                 }
@@ -603,7 +590,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         &mut self,
         scissor_layer_stack: &mut Vec<Option<Rect>>,
         layer_accum_stack: &mut Vec<LayerAccum>,
-        clip_stack: &[ClipEntry],
         commands: &[DrawCommand],
         cmd_idx: usize,
         dirty_scissor: Option<Rect>,
@@ -718,7 +704,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             alpha: accum.opacity,
                             clip_radius: 0.0,
                             content_uv_scale: uv_scale,
-                            outer_clip: enclosing_shader_clip(clip_stack),
                         },
                     )
                 };
@@ -787,7 +772,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         alpha: accum.opacity,
                         clip_radius: 0.0,
                         content_uv_scale: uv_scale,
-                        outer_clip: enclosing_shader_clip(clip_stack),
                     },
                 );
                 self.pending_steps.insert(
@@ -798,6 +782,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         resolve_texture,
                         resolve_view,
                         viewport_bind_group: layer_vp_bg,
+                        origin: Point::new(offset_x, offset_y),
                         width: bucket_w,
                         height: bucket_h,
                         backdrop_blur: accum.backdrop_blur,
@@ -858,7 +843,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
 
     /// Opens a clip and hands back the scissor now in force, pushing the entry [`close_clip`] will read.
     ///
-    /// Three shapes, decided here and nowhere else: a square clip is a scissor; a rounded one masks its corners in-shader; a rounded one *inside* another rounded one cannot — the SDF holds one viewport — so it falls back to a mini-layer composited at the pop.
+    /// Three shapes, decided here and nowhere else: a square clip is a scissor; a rounded one masks its corners in-shader; a rounded one *inside* another rounded one cannot — the clip uniform holds one rounded rect — so it falls back to a mini-layer composited at the pop.
     fn open_clip(
         &mut self,
         clip_stack: &mut Vec<ClipEntry>,
@@ -881,17 +866,13 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             return Some(effective);
         }
         if !shader_clip_active {
-            // Non-nested rounded clip: mask corners in-shader via the viewport SDF, with a scissor still bounding the cheap pixels. A `PushLayer` nested inside composites in a pass of its own, where that viewport is no longer bound, so it carries the clip in its composite params instead — see `enclosing_shader_clip`.
+            // Non-nested rounded clip: mask corners in-shader through the clip uniform, with a scissor still bounding the cheap pixels.
             let effective = self.draw_state.push_clip(*rect);
             clip_stack.push(ClipEntry::Shader {
-                rect: *rect,
-                radius: radius.top_left,
                 outer_scissor: current_scissor,
             });
-            let clip_vp_bg = self.take_shader_clip_viewport_bind_group(*rect, radius.top_left);
-            self.pending_steps.push(DrawStep::SetShaderClip {
-                viewport_bind_group: clip_vp_bg,
-            });
+            let clip = self.take_clip_bind_group(Clip::rounded(*rect, radius.top_left));
+            self.pending_steps.push(DrawStep::SetShaderClip { clip });
             self.pending_steps.push(DrawStep::SetScissor {
                 rect: Some(effective),
             });
@@ -943,7 +924,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 alpha: 1.0,
                 clip_radius: radius.top_left,
                 content_uv_scale: uv_scale,
-                outer_clip: enclosing_shader_clip(clip_stack),
             },
         );
         self.pending_steps
@@ -953,6 +933,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 resolve_texture,
                 resolve_view,
                 viewport_bind_group: layer_vp_bg,
+                origin: Point::new(ox, oy),
                 width: bucket_w,
                 height: bucket_h,
                 backdrop_blur: None,
@@ -994,13 +975,11 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 });
                 outer_scissor
             }
-            // The matching `PopClip` for the in-shader rounded clip: restore the unclipped viewport and outer scissor.
-            Some(ClipEntry::Shader { outer_scissor, .. }) => {
+            // The matching `PopClip` for the in-shader rounded clip: restore the unclipped draws and the outer scissor.
+            Some(ClipEntry::Shader { outer_scissor }) => {
                 self.draw_state.pop_clip();
-                let base_vp_bg =
-                    self.take_shader_clip_viewport_bind_group(Rect::new(0.0, 0.0, 0.0, 0.0), 0.0);
                 self.pending_steps.push(DrawStep::SetShaderClip {
-                    viewport_bind_group: base_vp_bg,
+                    clip: self.unclipped.clone(),
                 });
                 self.pending_steps.push(DrawStep::SetScissor {
                     rect: outer_scissor,
@@ -1482,7 +1461,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     current_scissor = self.close_layer(
                         &mut scissor_layer_stack,
                         &mut layer_accum_stack,
-                        &clip_stack,
                         commands,
                         cmd_idx,
                         dirty_scissor,
@@ -1803,7 +1781,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             );
             let shadow_vp_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("telar-shadow-vp-bg"),
-                layout: &self.viewport_bind_group_layout,
+                layout: &self.pass_layouts.viewport,
                 entries: &[wgpu::BindGroupEntry {
                     binding: 0,
                     resource: vp_buf.as_entire_binding(),
@@ -1842,7 +1820,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     } => {
                         let shadow_instances_bg = shadow_instances_bg.as_ref().unwrap();
                         pass.set_pipeline(&self.text_pipeline.pipeline);
-                        pass.set_bind_group(0, &shadow_vp_bg, &[]);
+                        bind_place(&mut pass, &shadow_vp_bg, &self.unclipped);
                         pass.set_bind_group(1, shadow_instances_bg, &[]);
                         pass.set_bind_group(2, &self.text_pipeline.atlas_bind_group, &[]);
                         pass.draw(0..6, *instance_start..*instance_end);
@@ -1855,7 +1833,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         let shadow_path_ib = shadow_path_ib.as_ref().unwrap();
                         let shadow_path_fd_bg = shadow_path_fd_bg.as_ref().unwrap();
                         pass.set_pipeline(&self.path_pipeline.pipeline);
-                        pass.set_bind_group(0, &shadow_vp_bg, &[]);
+                        bind_place(&mut pass, &shadow_vp_bg, &self.unclipped);
                         pass.set_bind_group(1, shadow_path_fd_bg, &[]);
                         pass.set_vertex_buffer(0, shadow_path_vb.slice(..));
                         pass.set_index_buffer(shadow_path_ib.slice(..), wgpu::IndexFormat::Uint32);
@@ -2031,15 +2009,15 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         Ok((steps, segments))
     }
 
-    /// Runs one segment's draw steps into `render_pass`, the same way for every kind of pass — the main one, a layer's, a capture's.
-    fn run_draw_steps<'a>(
+    /// Runs one segment's draw steps into `render_pass`, the same way for every kind of pass — the main one, a layer's, a capture's — and hands back the rounded clip it left in force, if it set one.
+    fn run_draw_steps<'a, 's>(
         &'a self,
         render_pass: &mut wgpu::RenderPass<'a>,
-        draw_steps: &[DrawStep],
+        draw_steps: &'s [DrawStep],
         dirty_scissor: Option<Rect>,
-        target_w: u32,
-        target_h: u32,
-    ) {
+        attachment: Attachment,
+    ) -> Option<&'s wgpu::BindGroup> {
+        let mut clip_set = None;
         for step in draw_steps {
             match step {
                 DrawStep::RectBatch { start, end } => {
@@ -2099,19 +2077,20 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     render_pass.draw_indexed(*index_start..*index_end, 0, 0..1);
                 }
                 DrawStep::SetScissor { rect } => match visible(*rect, dirty_scissor) {
-                    Visible::Whole => render_pass.set_scissor_rect(0, 0, target_w, target_h),
+                    Visible::Whole => {
+                        let (x, y, w, h) = attachment.whole();
+                        render_pass.set_scissor_rect(x, y, w, h);
+                    }
                     Visible::Within(r) => {
-                        let (x, y, w, h) =
-                            physical_scissor(r, target_w, target_h, self.scale_factor);
+                        let (x, y, w, h) = attachment.scissor(r, self.scale_factor);
                         render_pass.set_scissor_rect(x, y, w, h);
                     }
                     // Culling already dropped every draw under a clip beside the damage; an empty scissor holds the same for any step it could not.
                     Visible::Nowhere => render_pass.set_scissor_rect(0, 0, 0, 0),
                 },
-                DrawStep::SetShaderClip {
-                    viewport_bind_group,
-                } => {
-                    render_pass.set_bind_group(0, viewport_bind_group, &[]);
+                DrawStep::SetShaderClip { clip } => {
+                    render_pass.set_bind_group(CLIP_GROUP, clip, &[]);
+                    clip_set = Some(clip);
                 }
                 DrawStep::CompositeShadow { bind_group } => {
                     render_pass.set_pipeline(&self.composite_pipeline.pipeline);
@@ -2124,6 +2103,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 }
             }
         }
+        clip_set
     }
 
     /// Fills the part of a layer's texture under its backdrop blur's area with the framebuffer behind that area blurred, before the layer's own content draws over it.
@@ -2272,7 +2252,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 crate::pass::load_store(),
             );
             backdrop_pass.set_pipeline(&self.composite_pipeline.pipeline);
-            backdrop_pass.set_bind_group(0, viewport_bind_group, &[]);
+            bind_place(&mut backdrop_pass, viewport_bind_group, &self.unclipped);
             backdrop_pass.set_bind_group(1, &backdrop_bg, &[]);
             backdrop_pass.draw(0..6, 0..1);
         }
@@ -2290,11 +2270,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         root_view: &wgpu::TextureView,
         composite: Composite<'_>,
     ) {
-        // Confined to the damage only at the top level, since a nested composite writes into a parent layer in that layer's coordinate space, where the window-space dirty rect does not apply. A layer can be larger than the damage and composites at opacity over the preserved previous frame, so unconfined it would blend over it again every frame.
-        let scissor = match parent {
-            None => visible(composite.scissor, ctx.dirty_scissor),
-            Some(_) => visible(composite.scissor, None),
-        };
+        // A layer can be larger than the damage and composites at opacity over the preserved previous frame, so unconfined it would blend over it again every frame.
+        let scissor = visible(composite.scissor, ctx.dirty_scissor);
         if scissor == Visible::Nowhere {
             return;
         }
@@ -2303,21 +2280,21 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             .filter(|_| composite.mask.is_none())
             .map(|_| self.copy_of_target(ctx, encoder, parent, root_view));
         // At one sample, draws target the resolve view rather than the MSAA view; the wrong one lands composited content on a texture the outer layer never reads, making nested layers disappear.
-        let (target_view, viewport_bind_group, (target_w, target_h)) = match parent {
+        let (target_view, viewport_bind_group, attachment) = match parent {
             Some(layer) if self.msaa_samples > 1 => (
                 &layer.msaa_view,
                 &layer.viewport_bind_group,
-                (layer.width, layer.height),
+                layer.attachment,
             ),
             Some(layer) => (
                 &layer.resolve_view,
                 &layer.viewport_bind_group,
-                (layer.width, layer.height),
+                layer.attachment,
             ),
             None => (
                 root_view,
                 &self.viewport_bind_group,
-                (self.width, self.height),
+                Attachment::frame(self.width, self.height),
             ),
         };
         let mut blit = crate::pass::color_pass(
@@ -2331,13 +2308,13 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             Some(_) => blit.set_pipeline(self.composite_pipeline.mask_pipeline(composite.blend)),
             None => blit.set_pipeline(self.composite_pipeline.blend_pipeline(composite.blend)),
         }
-        blit.set_bind_group(0, viewport_bind_group, &[]);
+        bind_place(&mut blit, viewport_bind_group, composite.clip);
         blit.set_bind_group(1, composite.bind_group, &[]);
         if let Some(group) = composite.mask.or(backdrop.as_ref()) {
             blit.set_bind_group(2, group, &[]);
         }
         if let Visible::Within(s) = scissor {
-            let (x, y, w, h) = physical_scissor(s, target_w, target_h, self.scale_factor);
+            let (x, y, w, h) = attachment.scissor(s, self.scale_factor);
             blit.set_scissor_rect(x, y, w, h);
         }
         blit.draw(0..6, 0..1);
@@ -2352,7 +2329,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         root_view: &wgpu::TextureView,
     ) -> wgpu::BindGroup {
         let (width, height) = parent.map_or((self.width, self.height), |layer| {
-            (layer.width, layer.height)
+            (layer.attachment.width, layer.attachment.height)
         });
         // The same usages the backdrop-blur scratch asks for, so one pool serves both.
         let usage = wgpu::TextureUsages::RENDER_ATTACHMENT
@@ -2419,7 +2396,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         };
         // The same rect the multisample prime scissors its shifted quad to, so both paths agree on which pixels count as inside the clip.
         let (clip_x, clip_y, clip_w, clip_h) =
-            physical_scissor(clip, self.width, self.height, self.scale_factor);
+            Attachment::frame(self.width, self.height).scissor(clip, self.scale_factor);
         let dx = (delta.0 * self.scale_factor).round() as i32;
         let dy = (delta.1 * self.scale_factor).round() as i32;
         // Only what is still inside the clip once shifted. A scroll is reported only when its delta is smaller than the clip it moves within, so this is empty only if that ever stops holding.
@@ -2514,13 +2491,13 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             );
             if let Some((in_place, scrolled)) = &prime_bind_groups {
                 init.set_pipeline(&self.composite_pipeline.pipeline);
-                init.set_bind_group(0, &self.viewport_bind_group, &[]);
+                bind_place(&mut init, &self.viewport_bind_group, &self.unclipped);
                 init.set_bind_group(1, in_place, &[]);
                 match scrolled {
                     None => init.draw(0..6, 0..1),
                     Some((clip, shifted)) => {
-                        let (x, y, w, h) =
-                            physical_scissor(*clip, self.width, self.height, self.scale_factor);
+                        let (x, y, w, h) = Attachment::frame(self.width, self.height)
+                            .scissor(*clip, self.scale_factor);
                         // Around the clip rather than beneath it: the composite blends, and a shifted copy drawn over an unshifted one would mix the two frames.
                         let around = [
                             (0, 0, self.width, y),
@@ -2543,6 +2520,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         }
 
         let mut layer_stack: Vec<LayerTarget> = Vec::new();
+        let mut frame_clip = self.unclipped.clone();
         // Marks draw segments preceding `EndLayerComposite` to inline the MSAA resolve into the drawing pass.
         let mut inline_resolve_targets: Vec<bool> = vec![false; segments.len()];
         for i in 0..segments.len() {
@@ -2588,10 +2566,11 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             None
                         };
                     // Scissors must be clamped to the attachment actually bound below, which inside a layer is that layer's texture. Clamping to the surface lets a nested clip name pixels outside the attachment, which wgpu rejects as fatal.
-                    let (target_w, target_h) = layer_stack
+                    let attachment = layer_stack
                         .last()
-                        .map(|layer| (layer.width, layer.height))
-                        .unwrap_or((self.width, self.height));
+                        .map_or(Attachment::frame(self.width, self.height), |layer| {
+                            layer.attachment
+                        });
 
                     // When the init pass was folded away, apply the frame's clear here rather than Loading an uninitialized target.
                     let pass_load = if seg_idx == 0 && fold_init_clear {
@@ -2599,35 +2578,35 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     } else {
                         wgpu::LoadOp::Load
                     };
-                    let mut render_pass = crate::pass::color_pass(
-                        encoder,
-                        "telar-render-pass",
-                        attach_view,
-                        resolve_view_opt,
-                        wgpu::Operations {
-                            load: pass_load,
-                            store: if resolve_view_opt.is_some() {
-                                wgpu::StoreOp::Discard // MSAA samples not needed after inline resolve
-                            } else {
-                                wgpu::StoreOp::Store
+                    let left_in_force = {
+                        let mut render_pass = crate::pass::color_pass(
+                            encoder,
+                            "telar-render-pass",
+                            attach_view,
+                            resolve_view_opt,
+                            wgpu::Operations {
+                                load: pass_load,
+                                store: if resolve_view_opt.is_some() {
+                                    wgpu::StoreOp::Discard // MSAA samples not needed after inline resolve
+                                } else {
+                                    wgpu::StoreOp::Store
+                                },
                             },
-                        },
-                    );
-
-                    let active_vp_bg = if let Some(layer) = layer_stack.last() {
-                        &layer.viewport_bind_group
-                    } else {
-                        &self.viewport_bind_group
+                        );
+                        let (viewport, clip) = match layer_stack.last() {
+                            Some(layer) => (&layer.viewport_bind_group, &layer.clip),
+                            None => (&self.viewport_bind_group, &frame_clip),
+                        };
+                        bind_place(&mut render_pass, viewport, clip);
+                        self.run_draw_steps(&mut render_pass, draw_steps, dirty_scissor, attachment)
+                            .cloned()
                     };
-                    render_pass.set_bind_group(0, active_vp_bg, &[]);
-
-                    self.run_draw_steps(
-                        &mut render_pass,
-                        draw_steps,
-                        dirty_scissor,
-                        target_w,
-                        target_h,
-                    );
+                    if let Some(clip) = left_in_force {
+                        match layer_stack.last_mut() {
+                            Some(layer) => layer.clip = clip,
+                            None => frame_clip = clip,
+                        }
+                    }
                 }
 
                 Segment::Boundary(Boundary::BeginLayer {
@@ -2636,6 +2615,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     resolve_texture,
                     resolve_view,
                     viewport_bind_group,
+                    origin,
                     width,
                     height,
                     backdrop_blur,
@@ -2681,8 +2661,12 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         resolve_texture,
                         resolve_view,
                         viewport_bind_group,
-                        width,
-                        height,
+                        attachment: Attachment {
+                            origin,
+                            width,
+                            height,
+                        },
+                        clip: self.unclipped.clone(),
                     });
                 }
 
@@ -2721,6 +2705,9 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             Composite {
                                 bind_group,
                                 mask: mask.as_ref(),
+                                clip: layer_stack
+                                    .last()
+                                    .map_or(&frame_clip, |parent| &parent.clip),
                                 scissor,
                                 blend,
                                 label: "telar-layer-blit",
@@ -2730,7 +2717,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
 
                     if let Some(hash) = cache_hash {
                         // Retained so the next frame can composite it directly. The MSAA half is consumed by the resolve, so it drops rather than returning to the pool.
-                        let pixel_count = layer.width as u64 * layer.height as u64;
+                        let pixel_count =
+                            layer.attachment.width as u64 * layer.attachment.height as u64;
                         self.layer_resolved_cache.insert(
                             hash,
                             (layer.resolve_texture, layer.resolve_view, pixel_count),
@@ -2764,8 +2752,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             msaa_view: layer.msaa_view,
                             resolve_texture: layer.resolve_texture,
                             resolve_view: layer.resolve_view,
-                            bucket_width: layer.width,
-                            bucket_height: layer.height,
+                            bucket_width: layer.attachment.width,
+                            bucket_height: layer.attachment.height,
                         });
                     }
                 }
@@ -2783,6 +2771,9 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         Composite {
                             bind_group: &bind_group,
                             mask: None,
+                            clip: layer_stack
+                                .last()
+                                .map_or(&frame_clip, |parent| &parent.clip),
                             scissor,
                             blend,
                             label: "telar-prerendered-layer-blit",
@@ -2818,7 +2809,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             },
         );
         blit.set_pipeline(&self.retained_blit_pipeline.pipeline);
-        blit.set_bind_group(0, &self.viewport_bind_group, &[]);
+        bind_place(&mut blit, &self.viewport_bind_group, &self.unclipped);
         blit.set_bind_group(1, source, &[]);
         blit.draw(0..6, 0..1);
     }

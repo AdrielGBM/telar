@@ -7,9 +7,11 @@ use std::sync::Arc;
 use geometry_core::{Point, Rect, Transform};
 use platform_headless::HeadlessWindow;
 use renderer_core::{
-    BackdropBlur, BlendMode, Color, DrawCommand, Gradient, Paint, PathData, PathStyle, RectStyle,
-    RenderBackend, Shadow, ShapeStyle, Stroke, TextShadow, TextStyle,
+    BackdropBlur, BlendMode, BorderRadius, Color, DrawCommand, Gradient, ImageData, ImageFill,
+    Paint, PathData, PathStyle, Raster, RectStyle, RenderBackend, Shadow, ShapeStyle, Stroke,
+    TextShadow, TextStyle,
 };
+use renderer_software::{SoftwareRenderer, SoftwareRendererConfig};
 use renderer_text::TextShaperConfig;
 use telar_renderer_hardware::HardwareRenderer;
 
@@ -919,7 +921,7 @@ fn the_clip_stack_intersects_nests_and_unwinds() {
 
 /// A rounded clip has to cut a composite's corners, not merely scissor it to the clip's box.
 ///
-/// A layer composites in a pass of its own, where the viewport uniform carrying the clip's SDF to every ordinary draw is no longer bound — so until the clip traveled with the composite itself, the layer filled the square corners of the scissor that the rounded clip should have cut away.
+/// A layer composites in a pass of its own, which has to bind the rounded clip in force where the layer lands, or the layer fills the square corners of the scissor that the rounded clip should have cut away.
 #[test]
 fn a_rounded_clip_cuts_the_corners_of_a_layer_composited_inside_it() {
     const W: u32 = 64;
@@ -969,6 +971,245 @@ fn a_rounded_clip_cuts_the_corners_of_a_layer_composited_inside_it() {
         "the clip's rounded corner cut the composite, got {}",
         red_at(10, 10)
     );
+}
+
+/// A frame read back as RGBA bytes, `width` pixels to a row.
+struct Drawn {
+    pixels: Vec<u8>,
+    width: u32,
+}
+
+impl Drawn {
+    fn rgb(&self, x: u32, y: u32) -> [u8; 3] {
+        let i = ((y * self.width + x) * 4) as usize;
+        [self.pixels[i], self.pixels[i + 1], self.pixels[i + 2]]
+    }
+
+    fn assert_matches(&self, software: &Drawn, what: &str) {
+        let frac = diverging_fraction(&self.pixels, &software.pixels);
+        assert!(
+            frac < 0.003,
+            "{what}: the frame diverged from the software backend's over {:.3}% of the surface",
+            frac * 100.0
+        );
+    }
+}
+
+/// `commands` drawn on the GPU, or `None` when the machine has no adapter.
+fn drawn_on_the_gpu(w: u32, h: u32, commands: &[DrawCommand], clear: Color) -> Option<Drawn> {
+    let mut renderer = headless(w, h)?;
+    renderer.begin_frame(w, h, 1.0, 1).expect("begin_frame");
+    renderer
+        .render_frame(commands, Some(clear))
+        .expect("render_frame");
+    Some(Drawn {
+        pixels: renderer.read_rgba().expect("read_rgba"),
+        width: w,
+    })
+}
+
+/// `commands` drawn by the software backend, the frame the GPU's is held to.
+fn drawn_in_software(w: u32, h: u32, commands: &[DrawCommand], clear: Color) -> Drawn {
+    let mut renderer: SoftwareRenderer<HeadlessWindow, HeadlessWindow> =
+        SoftwareRenderer::new_headless(w, h, SoftwareRendererConfig::default());
+    renderer.begin_frame(w, h, 1.0, 0).expect("begin_frame");
+    renderer
+        .render_frame(commands, Some(clear))
+        .expect("render_frame");
+    Drawn {
+        pixels: renderer.read_rgba().expect("read_rgba").to_vec(),
+        width: w,
+    }
+}
+
+fn opaque_layer() -> DrawCommand {
+    DrawCommand::PushLayer {
+        opacity: 1.0,
+        backdrop_blur: None,
+        blend: BlendMode::Normal,
+        mask: renderer_core::LayerMask::None,
+    }
+}
+
+/// A card inside a frame with rounded corners, as a preview sits in the workshop: its own rounded clip holds a cover cropped by a clip of its own, then the body below it.
+fn card_with_a_cover_in_a_rounded_frame(cover: Color, body: Color) -> Vec<DrawCommand> {
+    let picture = ImageData::from_premultiplied(cover.to_rgba8().repeat(4), 2, 2)
+        .expect("the pixels fill the picture");
+    vec![
+        DrawCommand::PushClip {
+            rect: Rect::new(8.0, 8.0, 304.0, 284.0),
+            radius: BorderRadius::all(12.0),
+        },
+        DrawCommand::PushClip {
+            rect: Rect::new(41.0, 41.0, 238.0, 218.0),
+            radius: BorderRadius::all(11.0),
+        },
+        DrawCommand::PushMatrix {
+            transform: Transform::translate(40.0, 40.0),
+        },
+        DrawCommand::PushClip {
+            rect: Rect::new(0.0, 0.0, 240.0, 100.0),
+            radius: BorderRadius::default(),
+        },
+        DrawCommand::Image {
+            data: Arc::new(picture),
+            rect: Rect::new(0.0, -20.0, 240.0, 140.0),
+            raster: Raster::Pixel,
+            fill: ImageFill::Stretch,
+        },
+        DrawCommand::PopClip,
+        DrawCommand::PopMatrix,
+        filled(52.0, 160.0, 216.0, 20.0, body),
+        DrawCommand::PopClip,
+        DrawCommand::PopClip,
+    ]
+}
+
+/// A rounded clip inside another draws into a texture of its own, which starts at the clip's corner while every scissor is planned in the window: unless a scissor is placed relative to that corner, the cover's crop lands off by it, and the scissor its end restores hides the rest of the card.
+#[test]
+fn a_clip_inside_a_nested_rounded_clip_crops_where_it_is_in_the_window() {
+    const W: u32 = 320;
+    const H: u32 = 300;
+    let clear = Color::WHITE;
+    let cmds = card_with_a_cover_in_a_rounded_frame(
+        Color::from_rgb_u8(230, 120, 40),
+        Color::from_rgb_u8(40, 60, 220),
+    );
+    let Some(gpu) = drawn_on_the_gpu(W, H, &cmds, clear) else {
+        return;
+    };
+
+    assert_eq!(
+        gpu.rgb(160, 90),
+        [230, 120, 40],
+        "the cover shows in its box"
+    );
+    assert_eq!(
+        gpu.rgb(160, 150),
+        [255, 255, 255],
+        "the cover is cropped at the bottom of its box"
+    );
+    assert_eq!(
+        gpu.rgb(160, 170),
+        [40, 60, 220],
+        "the body shows below the cover"
+    );
+    gpu.assert_matches(&drawn_in_software(W, H, &cmds, clear), "the card");
+}
+
+/// A layer's texture starts where the layer draws rather than at the window's corner, so a clip inside it, and a layer composited under that clip, crop at their own place in the window.
+#[test]
+fn a_clip_inside_a_layer_crops_where_it_is_in_the_window() {
+    const W: u32 = 200;
+    const H: u32 = 200;
+    let clear = Color::BLACK;
+    let fill = filled(100.0, 100.0, 80.0, 80.0, Color::from_rgb_u8(40, 60, 220));
+    for (what, clipped) in [
+        ("a fill", vec![fill.clone()]),
+        ("a layer", vec![opaque_layer(), fill, DrawCommand::PopLayer]),
+    ] {
+        let cmds: Vec<DrawCommand> = [
+            opaque_layer(),
+            filled(100.0, 100.0, 80.0, 80.0, Color::from_rgb_u8(220, 40, 40)),
+            DrawCommand::PushClip {
+                rect: Rect::new(120.0, 120.0, 40.0, 40.0),
+                radius: BorderRadius::default(),
+            },
+        ]
+        .into_iter()
+        .chain(clipped)
+        .chain([DrawCommand::PopClip, DrawCommand::PopLayer])
+        .collect();
+        let Some(gpu) = drawn_on_the_gpu(W, H, &cmds, clear) else {
+            return;
+        };
+
+        assert_eq!(
+            gpu.rgb(140, 140),
+            [40, 60, 220],
+            "{what} shows inside the clip"
+        );
+        assert_eq!(
+            gpu.rgb(110, 110),
+            [220, 40, 40],
+            "{what} is cropped outside the clip"
+        );
+        gpu.assert_matches(&drawn_in_software(W, H, &cmds, clear), what);
+    }
+}
+
+/// A layer's texture is placed and sized by what the layer draws, so a rounded clip opened inside it has to mask in the window's coordinates while its draws land in the texture's, and what the layer draws after the clip closes lands there too.
+#[test]
+fn a_rounded_clip_inside_a_layer_rounds_its_corners_where_it_is_in_the_window() {
+    const W: u32 = 400;
+    const H: u32 = 300;
+    let clear = Color::WHITE;
+    let cmds = vec![
+        opaque_layer(),
+        filled(100.0, 100.0, 200.0, 150.0, Color::from_rgb_u8(220, 40, 40)),
+        DrawCommand::PushClip {
+            rect: Rect::new(120.0, 120.0, 160.0, 110.0),
+            radius: BorderRadius::all(20.0),
+        },
+        filled(100.0, 100.0, 200.0, 150.0, Color::from_rgb_u8(40, 60, 220)),
+        DrawCommand::PopClip,
+        filled(110.0, 235.0, 50.0, 10.0, Color::from_rgb_u8(40, 200, 60)),
+        DrawCommand::PopLayer,
+    ];
+    let Some(gpu) = drawn_on_the_gpu(W, H, &cmds, clear) else {
+        return;
+    };
+
+    assert_eq!(
+        gpu.rgb(200, 175),
+        [40, 60, 220],
+        "the clip shows what it holds"
+    );
+    assert_eq!(
+        gpu.rgb(122, 122),
+        [220, 40, 40],
+        "the clip's rounded corner cuts what it holds"
+    );
+    assert_eq!(
+        gpu.rgb(130, 240),
+        [40, 200, 60],
+        "the layer draws on after the clip closes"
+    );
+    gpu.assert_matches(&drawn_in_software(W, H, &cmds, clear), "the layer");
+}
+
+/// A layer draws in a pass of its own, and the pass its parent resumes in afterwards has to take the rounded clip back up, or what the clip holds after the layer fills the corners the clip cuts away.
+#[test]
+fn a_rounded_clip_keeps_its_corners_after_a_layer_inside_it() {
+    const W: u32 = 300;
+    const H: u32 = 300;
+    let clear = Color::WHITE;
+    let cmds = vec![
+        DrawCommand::PushClip {
+            rect: Rect::new(50.0, 50.0, 200.0, 200.0),
+            radius: BorderRadius::all(40.0),
+        },
+        opaque_layer(),
+        filled(100.0, 100.0, 20.0, 20.0, Color::from_rgb_u8(220, 40, 40)),
+        DrawCommand::PopLayer,
+        filled(0.0, 0.0, 300.0, 300.0, Color::from_rgb_u8(40, 60, 220)),
+        DrawCommand::PopClip,
+    ];
+    let Some(gpu) = drawn_on_the_gpu(W, H, &cmds, clear) else {
+        return;
+    };
+
+    assert_eq!(
+        gpu.rgb(150, 150),
+        [40, 60, 220],
+        "the clip shows what it holds"
+    );
+    assert_eq!(
+        gpu.rgb(55, 55),
+        [255, 255, 255],
+        "the clip's rounded corner still cuts what it holds after the layer"
+    );
+    gpu.assert_matches(&drawn_in_software(W, H, &cmds, clear), "the clip");
 }
 
 /// `PushLayer::backdrop_blur` is a CSS blur radius and the blur pass takes a sigma, so the backdrop path has to convert between them — as the shadow path already does inside `ShadowLayout::compute`, and as the damage padding around a backdrop layer does in `renderer-core`. Painting the raw radius as a sigma spread the blur twice as far as the region repainted for it.

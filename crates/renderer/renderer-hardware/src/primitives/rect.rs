@@ -50,18 +50,23 @@ impl RectPipeline {
     pub(crate) fn new(
         device: &Device,
         surface_format: wgpu::TextureFormat,
-        viewport_bgl: &wgpu::BindGroupLayout,
+        layouts: &super::PassLayouts,
         cache: Option<&wgpu::PipelineCache>,
         msaa_samples: u32,
     ) -> Self {
         let instances = InstancePipeline::<RectInstance>::new(device, "rect", 256);
 
-        let shader_source = [include_str!("viewport.wgsl"), include_str!("rect.wgsl")].concat();
+        let shader_source = [
+            include_str!("viewport.wgsl"),
+            include_str!("clip.wgsl"),
+            include_str!("rect.wgsl"),
+        ]
+        .concat();
         let pipeline = super::create_render_pipeline(
             device,
             "rect",
             &shader_source,
-            &[viewport_bgl, &instances.instances_bind_group_layout],
+            &layouts.around(&[&instances.instances_bind_group_layout]),
             &[],
             surface_format,
             msaa_samples,
