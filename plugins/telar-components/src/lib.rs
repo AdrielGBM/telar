@@ -24,6 +24,9 @@ telar::rsx_modules!();
 telar::library_previews!();
 
 #[cfg(test)]
+#[path = "layout/accordion/accordion.test.rs"]
+mod accordion_test;
+#[cfg(test)]
 #[path = "controls/button/button.test.rs"]
 mod button_test;
 #[cfg(test)]
@@ -164,7 +167,8 @@ pub use forms::field::context::FieldContext;
 pub use forms::field::field::{FieldProps, field};
 pub use forms::field_group::context::FieldGroupContext;
 pub use forms::field_group::field_group::{FieldGroupProps, field_group};
-pub use layout::accordion::accordion::{AccordionProps, AccordionTokens, accordion};
+pub use layout::accordion::accordion::{AccordionProps, accordion};
+pub use layout::accordion::accordion_item::{AccordionItemProps, AccordionTokens, accordion_item};
 pub use layout::card::card::{CardProps, CardTokens, card};
 pub use layout::control_part::control_part::ControlPartContext;
 pub use layout::framed::framed::FramedContext;

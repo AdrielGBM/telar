@@ -6,27 +6,71 @@ element group
       element group
         element group
           element group
-            element button
-              rect 16,16 354x36 fill=#0000000a radius=10
-              element group
-                matrix 1,0,0,1,28,16
-                  text 0,10 105.41x16.8 "Shipping details" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            element heading
+              element button
+                element group
+                  element group
+                    matrix 1,0,0,1,240,255
+                      text 0,0 300x16.8 "Fill" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                    end
+                  end
                 end
-              end
-              element group
-                matrix 1,0,0,1,346,31
-                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#4261edff
+                element group
+                  element group
+                    matrix 1,0,0,1,548,261
+                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                    end
+                  end
                 end
               end
             end
+            element group
+            end
           end
           element group
-            clip 16,52 354x17
-              element group
-                matrix 1,0,0,1,16,52
-                  text 0,0 354.14x16.8 "Orders leave the warehouse within two working days." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            rect 240,282 320x36 border=1,0,0,0 border-color=#dbdeedff
+            element heading
+              element button
+                element group
+                  element group
+                    matrix 1,0,0,1,240,290
+                      text 0,0 300x16.8 "Stroke" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,548,297
+                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                    end
+                  end
                 end
               end
+            end
+            element group
+            end
+          end
+          element group
+            rect 240,318 320x35 border=1,0,0,0 border-color=#dbdeedff
+            element heading
+              element button
+                element group
+                  element group
+                    matrix 1,0,0,1,240,326
+                      text 0,0 300x16.8 "Effects" size=14 family=sans-serif weight=600 color=#171a2eff underline=font underline-offset=font lang=en
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,548,333
+                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                    end
+                  end
+                end
+              end
+            end
+            element group
             end
           end
         end

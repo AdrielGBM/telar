@@ -327,14 +327,6 @@ pub(crate) fn quiet(size: ControlSize, inherited: TextStyle, ratio: f32) -> Text
     text.with_color(ink)
 }
 
-/// Keeps `node` in layout only while `visible` holds, toggling its display rather than replacing its style, so a text leaf keeps the stretch it is optically centered by.
-pub(crate) fn displayed_while(node: telar::NodeId, visible: impl Fn() -> bool + 'static) {
-    telar::effect(move || {
-        telar::set_display(node, visible());
-        let _ = telar::mark_dirty(node);
-    });
-}
-
 /// The ends of `range`, or the error `component` is built with when its start lies past its end or either end is not a number.
 pub(crate) fn ordered(
     component: &str,

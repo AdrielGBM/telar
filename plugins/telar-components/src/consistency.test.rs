@@ -952,8 +952,12 @@ fn pointed() -> Vec<Pointed> {
         build: |size| {
             crate::accordion(
                 crate::AccordionProps::props()
-                    .title("Details")
                     .size(size)
+                    .children(telar::Children::one(|| {
+                        crate::accordion_item(
+                            crate::AccordionItemProps::props().title("Details").build(),
+                        )
+                    }))
                     .build(),
             )
         },

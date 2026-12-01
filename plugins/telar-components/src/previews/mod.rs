@@ -1,7 +1,5 @@
 //! The catalog's previews written in Rust, compiled only under `telar/previews`.
 
-#[path = "../layout/accordion/accordion.preview.rs"]
-mod accordion;
 #[path = "../workbench/code_view/code_view.preview.rs"]
 mod code_view;
 #[path = "../display/data_table/data_table.preview.rs"]
@@ -55,7 +53,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(list::previews());
     entries.extend(virtual_list::previews());
     entries.extend(data_table::previews());
-    entries.extend(accordion::previews());
     entries.extend(reorderable::previews());
     entries.extend(reorder_zones::previews());
     entries.extend(tabs::previews());

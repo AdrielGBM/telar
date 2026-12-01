@@ -1,0 +1,80 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element heading
+              element button
+                element group
+                  element group
+                    matrix 1,0,0,1,240,262
+                      text 0,0 306x14.7 "Fill" size=12.25 family=sans-serif weight=600 color=#171a2eff lang=en
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,552,269
+                      path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#171a2eb3
+                    end
+                  end
+                end
+              end
+            end
+            element group
+            end
+          end
+          element group
+            rect 240,285 320x30 border=1,0,0,0 border-color=#dbdeedff
+            element heading
+              element button
+                element group
+                  element group
+                    matrix 1,0,0,1,240,291
+                      text 0,0 306x14.7 "Stroke" size=12.25 family=sans-serif weight=600 color=#171a2eff lang=en
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,552,298
+                      path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#171a2eb3
+                    end
+                  end
+                end
+              end
+            end
+            element group
+            end
+          end
+          element group
+            rect 240,315 320x29 border=1,0,0,0 border-color=#dbdeedff
+            element heading
+              element button
+                element group
+                  element group
+                    matrix 1,0,0,1,240,321
+                      text 0,0 306x14.7 "Effects" size=12.25 family=sans-serif weight=600 color=#171a2eff underline=font underline-offset=font lang=en
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,552,327
+                      path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#171a2eb3
+                    end
+                  end
+                end
+              end
+            end
+            element group
+            end
+          end
+        end
+      end
+    end
+  end
+end

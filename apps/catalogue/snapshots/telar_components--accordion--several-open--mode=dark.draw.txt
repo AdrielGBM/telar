@@ -1,0 +1,95 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element heading
+              element button
+                element group
+                  element group
+                    matrix 1,0,0,1,240,217
+                      text 0,0 300x16.8 "Fill" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,548,224
+                      path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,240,245
+                  text 0,0 320x16.8 "Solid, #2F6FEB at 100%." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+            end
+          end
+          element group
+            rect 240,270 320x60 border=1,0,0,0 border-color=#3d4252ff
+            element heading
+              element button
+                element group
+                  element group
+                    matrix 1,0,0,1,240,278
+                      text 0,0 300x16.8 "Stroke" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,548,285
+                      path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,240,305
+                  text 0,0 320x16.8 "Inside, 1 px, #1A1A1A." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+            end
+          end
+          element group
+            rect 240,330 320x61 border=1,0,0,0 border-color=#3d4252ff
+            element heading
+              element button
+                element group
+                  element group
+                    matrix 1,0,0,1,240,338
+                      text 0,0 300x16.8 "Effects" size=14 family=sans-serif weight=600 color=#ebedf5ff underline=font underline-offset=font lang=en
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,548,345
+                      path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,240,366
+                  text 0,0 320x16.8 "A drop shadow, 4 px down, blurred 12 px." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -8,8 +8,8 @@ use telar::{
 use super::sample;
 use crate::shared::{gap_lg, gap_md, radius_surface};
 use crate::{
-    AccordionProps, CheckboxProps, GlyphProps, LinkProps, Mark, MarkTokens, OptionProps,
-    SelectProps, TagProps, TextInputProps, accordion, checkbox, glyph, link, option, select, tag,
+    AccordionItemProps, AccordionProps, CheckboxProps, GlyphProps, LinkProps, Mark, MarkTokens, OptionProps,
+    SelectProps, TagProps, TextInputProps, accordion, accordion_item, checkbox, glyph, link, option, select, tag,
     text_input,
 };
 
@@ -107,18 +107,25 @@ fn editor_panel() -> Result<Box<dyn LayoutItem>, LayoutError> {
             .children(formats())
             .build(),
     )?;
-    let fill = accordion(
+    let layers = accordion(
         AccordionProps::props()
-            .title("Fill")
-            .open(signal(true))
-            .children(sample::paragraph("Solid, 100%"))
-            .build(),
-    )?;
-    let stroke = accordion(
-        AccordionProps::props()
-            .title("Stroke")
-            .open(signal(false))
-            .children(sample::paragraph("Inside, 1 px"))
+            .children(Children::new(|| {
+                Ok(vec![
+                    accordion_item(
+                        AccordionItemProps::props()
+                            .title("Fill")
+                            .open(signal(true))
+                            .children(sample::paragraph("Solid, 100%"))
+                            .build(),
+                    )?,
+                    accordion_item(
+                        AccordionItemProps::props()
+                            .title("Stroke")
+                            .children(sample::paragraph("Inside, 1 px"))
+                            .build(),
+                    )?,
+                ])
+            }))
             .build(),
     )?;
     let search = text_input(
@@ -148,7 +155,7 @@ fn editor_panel() -> Result<Box<dyn LayoutItem>, LayoutError> {
                 .with_fill(use_theme_tokens().surface())
                 .with_radius(BorderRadius::all(radius_surface()))
         },
-        vec![choices, filters, export, fill, stroke, search, docs],
+        vec![choices, filters, export, layers, search, docs],
     )?;
     Ok(box_item(panel))
 }

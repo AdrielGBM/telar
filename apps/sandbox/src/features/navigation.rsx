@@ -48,7 +48,7 @@ let depth = memo(move || panes.depth());
 
 [view]
 col gap:20
-    doc_header kicker:"NAVIGATION" title:"Tabs, accordion & address" desc:"tabs is a bound selected-index bar, one Tab stop walked with the arrows; a TabPanelLink joins it to the tab_panel whose content reactive ifs swap. accordion is an inline collapsible section that pushes its siblings as it opens. Both are components."
+    doc_header kicker:"NAVIGATION" title:"Tabs, accordion & address" desc:"tabs is a bound selected-index bar, one Tab stop walked with the arrows; a TabPanelLink joins it to the tab_panel whose content reactive ifs swap. accordion is a stack of collapsible items that push what follows as they open. Both are components."
     example title:"tabs — a bound index, and the panel it shows"
         card gap:10
             tabs selected:tab items:vec!["Overview","Pricing","Team"] panel:(pages.clone())
@@ -60,12 +60,15 @@ col gap:20
                 if $tab == 2
                     text "Team — who is behind it." font_size:14 color:$theme.ink
         code_line code:"tabs selected:tab items:vec!['Overview','Pricing','Team'] panel:(pages.clone())   >   tab_panel link:(pages.clone())"
-    example title:"accordion — a collapsible section, open bound to a signal"
+    example title:"accordion — items that open one at a time, one bound to a signal"
         card gap:10
-            accordion title:"Shipping details" open:open
-                text "Ships in 2–3 business days. Free over $50." font_size:14 color:$theme.muted
+            accordion
+                accordion_item title:"Shipping details" open:open
+                    text "Ships in 2–3 business days. Free over $50." font_size:14 color:$theme.muted
+                accordion_item title:"Returns"
+                    text "Free returns within 30 days." font_size:14 color:$theme.muted
             text "open · {$open}" font_size:13 color:$theme.muted
-        code_line code:"accordion title:'Shipping details' open:open  >  …body…"
+        code_line code:"accordion  >  accordion_item title:'Shipping details' open:open  >  …body…"
     example title:"follow_location — a page stack that is the app's address"
         card gap:10
             row gap:8 wrap

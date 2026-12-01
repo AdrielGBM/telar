@@ -1,0 +1,110 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element section
+          rect 220,195 360x210 border=1 border-color=#3d4252ff radius=12
+          element group
+            clip 221,196 358x208 radius=11
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,232,207
+                        text 0,0 336x21 "Preferences" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,232,232
+                        text 0,0 336x16.8 "How this file behaves for everyone on the team." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element heading
+                        element button
+                          element group
+                            element group
+                              matrix 1,0,0,1,232,269
+                                text 0,0 316x16.8 "Snapping" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              matrix 1,0,0,1,556,276
+                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                      end
+                    end
+                    element group
+                      rect 232,297 336x35 border=1,0,0,0 border-color=#3d4252ff
+                      element heading
+                        element button
+                          element group
+                            element group
+                              matrix 1,0,0,1,232,305
+                                text 0,0 316x16.8 "Nudge amount" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              matrix 1,0,0,1,556,311
+                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                      end
+                    end
+                    element group
+                      rect 232,332 336x61 border=1,0,0,0 border-color=#3d4252ff
+                      element heading
+                        element button
+                          element group
+                            element group
+                              matrix 1,0,0,1,232,340
+                                text 0,0 316x16.8 "Units" size=14 family=sans-serif weight=600 color=#ebedf5ff underline=font underline-offset=font lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              matrix 1,0,0,1,556,347
+                                path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          matrix 1,0,0,1,232,368
+                            text 0,0 336x16.8 "Pixels, shown with no decimals." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
