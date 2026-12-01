@@ -358,11 +358,11 @@ fn a_paint_property_in_a_class_is_not_mistaken_for_an_unknown_key() {
 fn a_length_in_the_box_s_text_reads_its_text_lengths() {
     assert_eq!(
         call("min_width", "1lh").as_deref(),
-        Some(".min_width((1.0 * __text.get().lh))")
+        Some(".min_width(1.0 * __text.get().lh)")
     );
     assert_eq!(
         call("pad_x", "(scale)em").as_deref(),
-        Some(".padding_horizontal(((scale) * __text.get().em))")
+        Some(".padding_horizontal((scale) * __text.get().em)")
     );
     assert_eq!(
         call("min_width", "(1lh + pad * 2.0)").as_deref(),
@@ -382,7 +382,7 @@ fn a_unit_is_only_a_unit_after_a_number_or_a_paren() {
 fn a_rewritten_length_is_never_read_again() {
     assert_eq!(
         text_lengths("1lh").as_deref(),
-        Some("(1.0 * __text.get().lh)")
+        Some("1.0 * __text.get().lh")
     );
     assert_eq!(text_lengths("f().lh"), None);
 }

@@ -439,9 +439,11 @@ pub fn text_lengths(value: &str) -> Option<String> {
             Ok(n) => format_f32(n),
             Err(_) => quantity.to_string(),
         };
+        let length = format!("{quantity} * {BOX_TEXT_BINDING}.get().{unit}");
+        let whole = start == 0 && end == out.len();
         out.replace_range(
             start..end,
-            &format!("({quantity} * {BOX_TEXT_BINDING}.get().{unit})"),
+            &if whole { length } else { format!("({length})") },
         );
         found = true;
     }
@@ -555,6 +557,7 @@ pub fn declared_when_handed(call: String) -> String {
     let Some((method, arg)) = single_argument_call(&call) else {
         return call;
     };
+    let arg = crate::view::redundant_parens(arg).unwrap_or(arg);
     if arg.parse::<f32>().is_ok()
         || matches!(arg, "true" | "false")
         || crate::rust::is_const_expr(arg)
