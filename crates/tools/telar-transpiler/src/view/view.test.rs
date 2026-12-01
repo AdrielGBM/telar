@@ -2835,3 +2835,24 @@ fn text_align_takes_an_expression_beside_its_keywords() {
     );
     assert!(code.contains(".with_text_align(TextAlign::End)"), "{code}");
 }
+
+/// A note between the arms of a `match` builds nothing, and the arms around it build as they would without it.
+#[test]
+fn a_note_between_match_arms_builds_nothing() {
+    let noted = crate::transpile_source(
+        "[logic]\nlet shape = signal(Some(0u8));\n[view]\nrow gap:8\n    match $shape as shown key shown.is_some()\n        Some(n)\n            text \"{n}\"\n        // Only while nothing is chosen.\n        None\n            text \"none\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap()
+    .rust_code;
+    assert!(
+        noted.contains("Some(n) => {") && noted.contains("None => {"),
+        "both arms build:\n{noted}"
+    );
+    assert!(
+        !noted.contains("Only while nothing is chosen"),
+        "the note builds nothing:\n{noted}"
+    );
+}

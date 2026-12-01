@@ -77,6 +77,11 @@ pub(super) fn emit_node(node: &ViewNode, depth: usize, out: &mut String) {
             }
             out.push('\n');
             for arm in &block.arms {
+                for note in &arm.notes {
+                    out.push_str(&INDENT.repeat(depth + 1));
+                    out.push_str(note);
+                    out.push('\n');
+                }
                 out.push_str(&INDENT.repeat(depth + 1));
                 out.push_str(&arm.pattern);
                 out.push('\n');

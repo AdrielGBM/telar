@@ -353,3 +353,15 @@ fn a_preview_s_controls_survive_formatting_after_its_args() {
     );
     assert_eq!(format_document(&once).unwrap(), once);
 }
+
+/// A note on its own line above an arm stays above that arm, rather than becoming an arm of its own.
+#[test]
+fn a_note_above_a_match_arm_stays_above_it() {
+    let src = "[view]\ncol\n    match $state\n        Ready(svg)\n            text \"ok\"\n        // Until the picture arrives.\n        _\n            text \"…\"\n";
+    let out = format_document(src).unwrap();
+    assert!(
+        out.contains("        // Until the picture arrives.\n        _\n"),
+        "the note stays where it was written:\n{out}"
+    );
+    assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
+}

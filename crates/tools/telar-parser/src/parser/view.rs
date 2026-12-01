@@ -210,7 +210,7 @@ impl Parser {
         }))
     }
 
-    /// Parses `match <scrutinee> [as <name>] [key <expr>]` and its arms. Every direct child of a `match` is an arm header — a raw Rust pattern — with the nodes it renders indented under it.
+    /// Parses `match <scrutinee> [as <name>] [key <expr>]` and its arms. Every direct child of a `match` is an arm header — a raw Rust pattern — with the nodes it renders indented under it, or a `//` note on the arm after it.
     fn parse_match_block(&mut self, indent: usize) -> Result<ViewNode, ParseError> {
         let line = &self.lines[self.pos];
         let number = line.number;
@@ -228,7 +228,8 @@ impl Parser {
                 line: number,
             })?;
 
-        let mut arms = Vec::new();
+        let mut arms: Vec<MatchArm> = Vec::new();
+        let mut notes = Vec::new();
         loop {
             self.skip_blank_view_lines();
             let Some(next) = self.lines.get(self.pos) else {
@@ -237,6 +238,11 @@ impl Parser {
             if next.section != Section::View || next.indent <= indent {
                 break;
             }
+            if NodeKind::of(&next.content) == NodeKind::Comment {
+                notes.push(next.content.clone());
+                self.pos += 1;
+                continue;
+            }
             let arm_indent = next.indent;
             let pattern = next.content.trim().to_string();
             let pattern_start = next.content_start;
@@ -244,11 +250,16 @@ impl Parser {
             self.pos += 1;
             let body = self.parse_children(arm_indent)?;
             arms.push(MatchArm {
+                notes: std::mem::take(&mut notes),
                 pattern,
                 body,
                 line: arm_line,
                 pattern_start,
             });
+        }
+
+        if let Some(last) = arms.last_mut() {
+            last.body.extend(notes.into_iter().map(ViewNode::Comment));
         }
 
         if arms.is_empty() {

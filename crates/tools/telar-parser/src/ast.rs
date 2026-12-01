@@ -175,6 +175,8 @@ pub struct MatchBlock {
 /// One arm: a Rust pattern and the nodes it renders. The pattern is kept raw, so a guard (`Ready(x) if x.ok()`) or an or-pattern reaches rustc unchanged.
 #[derive(Debug, Clone)]
 pub struct MatchArm {
+    /// The `//` notes written on their own lines above the pattern, kept so the formatter puts them back. They build nothing.
+    pub notes: Vec<String>,
     pub pattern: String,
     pub body: Vec<ViewNode>,
     pub line: usize,
