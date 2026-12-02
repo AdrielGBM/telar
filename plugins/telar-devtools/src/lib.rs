@@ -1,4 +1,4 @@
-//! The dev overlay `cargo telar dev` draws over a running application: an FPS badge and panel, the renderer in use, the inspection panels and the build-error banner.
+//! The dev overlay `cargo telar dev` draws over a running application: an FPS badge and panel, the renderer in use, the inspection panels, and the indicator and panel that say what a rebuild came to.
 //!
 //! The inspection panels are public: an [`Inspection`] reads an [`InspectSource`] — the whole window under the overlay, or a canvas a workshop shows — and [`inspector_panel`], [`accessibility_panel`], [`inspection_toggles`] and [`inspection_marks`] show it, in the overlay and in the workshop alike.
 //!
@@ -9,12 +9,16 @@
 //! Its text is in English under the `telar_devtools` namespace, which an application translates or overrides from its own catalog with `telar_devtools.<key>`.
 #![warn(rustdoc::broken_intra_doc_links)]
 
+telar::rsx_modules!();
+telar::library_previews!();
+
 mod inspect;
 mod meter;
 mod overlay;
 mod panels;
 mod strings;
 mod workbench;
+pub use failure_panel::{FailurePanelProps, failure_panel};
 pub use inspect::{InspectSource, InspectedNode, Inspection, WindowSource};
 pub use panels::{accessibility_panel, inspection_marks, inspection_toggles, inspector_panel};
 pub use workbench::{
@@ -38,7 +42,7 @@ pub(crate) const SWITCH_RENDERER_CHORD: &str = "Ctrl+Shift+B";
 pub(crate) const SHOW_PANEL_CHORD: &str = "Ctrl+Shift+D";
 pub(crate) const SHOW_INSPECTOR_CHORD: &str = "Ctrl+Shift+I";
 
-/// The dev overlay: an FPS badge and panel, the inspection panels and the build-error banner.
+/// The dev overlay: an FPS badge and panel, the inspection panels, and the indicator and panel that say what a rebuild came to.
 ///
 /// It takes the pointer only over its own panels and the keyboard only while one of them holds focus; everything else reaches the application. Ctrl+Shift+B switches the renderer, Ctrl+Shift+D opens the panel and Ctrl+Shift+I the inspector, and the application hears those chords too.
 #[derive(Default)]
@@ -159,6 +163,12 @@ impl DevOverlay for DevTools {
     fn set_build_outcome(&mut self, outcome: BuildOutcome) {
         if let Some(overlay) = self.overlay() {
             overlay.set_build_outcome(outcome);
+        }
+    }
+
+    fn set_building(&mut self) {
+        if let Some(overlay) = self.overlay() {
+            overlay.set_building();
         }
     }
 

@@ -88,7 +88,7 @@ fn assert_passes(dev: &mut DevTools, window: Size, shown: &str) {
     }
 }
 
-/// The overlay passes the checks it runs on an application, in every state it can be in: the badge alone, the panel, the inspector on either tab, and the build-error banner.
+/// The overlay passes the checks it runs on an application, in every state it can be in: the badge alone, the panel, the inspector on either tab, and the panel of a failed build.
 #[test]
 fn the_overlay_passes_its_own_accessibility_checks() {
     for window in WINDOWS {
@@ -121,6 +121,6 @@ fn the_overlay_passes_its_own_accessibility_checks() {
         assert_passes(&mut dev, window, "the accessibility tab");
 
         dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
-        assert_passes(&mut dev, window, "the build-error banner");
+        assert_passes(&mut dev, window, "the panel of a failed build");
     }
 }

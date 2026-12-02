@@ -5,10 +5,17 @@ use telar::{
     BuildFailure, LayoutError, LayoutItem, UnknownMode, Uri, UriError, UriSchemes, open_uri,
 };
 
-use super::failure_card::{FailureCardProps, failure_card};
 use super::no_previews::{NoPreviewsProps, no_previews};
 use crate::state::WorkshopState;
-use crate::strings::{BUILD_FAILED, PANICKED};
+use crate::strings::{self, BUILD_FAILED, PANICKED, REMOUNT};
+use telar::{BuildError, Children, Reactive, SourceExcerpt, SourceSpot, Tone, Variant};
+use telar_components::{ButtonProps, button};
+use telar_devtools::{FailurePanelProps, failure_panel};
+
+/// How wide a failed preview's panel may get.
+const PANEL_MAX_WIDTH: f32 = 560.0;
+/// How many lines either side of where the preview is written its panel shows.
+const EXCERPT_AROUND: usize = 2;
 
 pub(crate) fn empty() -> Result<Box<dyn LayoutItem>, LayoutError> {
     no_previews(NoPreviewsProps::props().build())
@@ -36,6 +43,7 @@ pub(crate) fn unready(
     card(state, entry, BUILD_FAILED, error.to_string(), false)
 }
 
+/// The panel a failed preview's canvas shows: what failed, as one error placed where the preview is written with the lines around it, and after a panic a way to mount it afresh.
 fn card(
     state: &WorkshopState,
     entry: &PreviewEntry,
@@ -43,24 +51,64 @@ fn card(
     detail: String,
     panicked: bool,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    failure_card(
-        FailureCardProps::props()
-            .state(state.clone())
-            .entry(*entry)
-            .heading(heading)
-            .detail(detail)
-            .panicked(panicked)
-            .build(),
-    )
+    let error = BuildError {
+        message: detail.clone(),
+        at: spot(entry),
+        excerpt: excerpt(entry),
+        notes: Vec::new(),
+    };
+    let state = state.clone();
+    let props = FailurePanelProps::props()
+        .title(Reactive::of(move || strings::text(heading)))
+        .errors(vec![error])
+        .text(detail)
+        .on_open(|spot: SourceSpot| {
+            open_in_editor(&spot.file, spot.line);
+        });
+    let props = match panicked {
+        true => props.actions(Children::one(move || {
+            let state = state.clone();
+            button(
+                ButtonProps::props()
+                    .label(strings::reactive(REMOUNT))
+                    .variant(Variant::Ghost)
+                    .tone(Tone::Ink)
+                    .on_press(move || state.remount())
+                    .build(),
+            )
+        })),
+        false => props,
+    };
+    let panel = failure_panel(props.build())?;
+    telar::place_item(panel.layout_node(), |style| {
+        style.max_width(PANEL_MAX_WIDTH)
+    });
+    Ok(panel)
 }
 
-/// `file:line`, or `None` when the preview's file is unknown.
-pub(super) fn location(entry: &PreviewEntry) -> Option<String> {
-    match (entry.file, entry.line) {
-        ("", _) => None,
-        (file, 0) => Some(file.to_owned()),
-        (file, line) => Some(format!("{file}:{line}")),
-    }
+/// Where the preview is written, when its file is known.
+fn spot(entry: &PreviewEntry) -> Option<SourceSpot> {
+    (!entry.file.is_empty()).then(|| SourceSpot {
+        file: entry.file.to_owned(),
+        line: entry.line,
+        columns: None,
+    })
+}
+
+/// The lines around where the preview is written, as its file reads now.
+fn excerpt(entry: &PreviewEntry) -> Option<SourceExcerpt> {
+    let line = usize::try_from(entry.line).ok().filter(|line| *line > 0)?;
+    let text = std::fs::read_to_string(entry.file).ok()?;
+    let lines: Vec<&str> = text.lines().collect();
+    let first = line.saturating_sub(EXCERPT_AROUND).max(1);
+    let last = (line + EXCERPT_AROUND).min(lines.len());
+    (first <= last).then(|| SourceExcerpt {
+        first_line: first as u32,
+        lines: lines[first - 1..last]
+            .iter()
+            .map(|line| line.to_string())
+            .collect(),
+    })
 }
 
 const EDITOR_SCHEME: &str = "vscode";

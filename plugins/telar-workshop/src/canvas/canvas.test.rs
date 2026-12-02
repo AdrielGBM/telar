@@ -207,11 +207,10 @@ fn a_build_error_shows_a_card_naming_where_the_preview_is_written() {
         "This preview failed to build",
         "no room for the label",
         "/work/src/broken.rs:42",
-        "Open in editor",
     ] {
         assert!(find_text(&tree, text), "{text} is not drawn");
     }
-    let target = find(&tree, "Open in editor").rect;
+    let target = find(&tree, "/work/src/broken.rs:42").rect;
     click(&mut tree, target);
     assert!(
         opened

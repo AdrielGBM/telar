@@ -10,7 +10,7 @@ use telar_components::{
     tab, tabs,
 };
 
-use super::{DrawerTab, Model, banner, mounted_while, stats};
+use super::{DrawerTab, Model, build, mounted_while, stats};
 use crate::panels::{accessibility_panel, inspection_toggles, inspector_panel};
 use crate::strings::{self, ACCESSIBILITY, CLOSE, COMPONENTS, INSPECTOR, NODES, RESIZE_INSPECTOR};
 use crate::workbench::{WORKBENCH_GRID, use_workbench_tokens, workbench_fill, workbench_muted};
@@ -38,14 +38,14 @@ pub(super) fn drawer(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )
 }
 
-/// Where the drawer leaves the app showing, with the build-error banner at its top and the stats at its bottom. It claims no pointer itself, so a press there is the app's.
+/// Where the drawer leaves the app showing, with a failure's panel centered in it and the stats at its bottom. It claims no pointer itself, so a press there is the app's.
 fn uncovered(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(
         LayoutStyle::column()
             .flex_grow(1.0)
             .padding_all(WORKBENCH_GRID),
         vec![
-            banner::beside_drawer(model)?,
+            build::beside_drawer(model)?,
             spacer()?,
             stats::beside_drawer(model)?,
         ],

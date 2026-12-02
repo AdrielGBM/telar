@@ -52,6 +52,48 @@ fn center_of(dev: &mut DevTools, needle: &str) -> (f32, f32) {
     (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
 }
 
+/// Where the overlay's control named `name` is, as a reader is told: a button drawn as an icon has no text of its own.
+fn control(dev: &mut DevTools, name: &str) -> Option<Rect> {
+    let frame = dev.on_frame(&[], WIDTH, HEIGHT, false);
+    telar::inspect::snapshot(&frame)
+        .into_iter()
+        .find(|node| node.name == name && node.role == telar::Role::Button)
+        .map(|node| node.rect)
+}
+
+fn press_control(dev: &mut DevTools, name: &str) {
+    let rect = control(dev, name).unwrap_or_else(|| panic!("a {name} button"));
+    let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    dev.on_event(&moved(x, y));
+    drawn(dev);
+    dev.on_event(&press(x, y));
+    dev.on_event(&release(x, y));
+}
+
+/// A failed build with two errors in `.rsx` files.
+fn two_errors() -> BuildOutcome {
+    let error = |message: &str, file: &str, line: u32| telar::BuildError {
+        message: message.into(),
+        at: Some(telar::SourceSpot {
+            file: file.into(),
+            line,
+            columns: Some(9..14),
+        }),
+        excerpt: Some(telar::SourceExcerpt {
+            first_line: line,
+            lines: vec!["    count + 1".into()],
+        }),
+        notes: vec![],
+    };
+    BuildOutcome::Failed(telar::BuildReport {
+        errors: vec![
+            error("cannot find value `count` in this scope", "src/app.rsx", 12),
+            error("mismatched types", "src/totals.rsx", 4),
+        ],
+        text: ERROR.into(),
+    })
+}
+
 fn node(id: u64, name: &'static str, depth: usize, rect: Rect) -> SegmentNodeInfo {
     SegmentNodeInfo {
         id,
@@ -138,84 +180,6 @@ fn the_panel_names_the_backend_that_is_drawing_and_follows_a_switch() {
     let text = texts(&mut dev);
     assert!(text.iter().any(|t| t == "hardware (wgpu)"), "{text:?}");
     assert!(!text.iter().any(|t| t == "software"), "{text:?}");
-}
-
-#[test]
-fn the_banner_shows_the_build_error_until_a_build_lands() {
-    let mut dev = devtools();
-    assert!(!shows(&mut dev, "Build failed"));
-    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
-    assert!(shows(&mut dev, "Build failed"));
-    assert!(
-        shows(&mut dev, "cannot find value `count` in this scope"),
-        "the compiler's report is shown"
-    );
-    assert!(shows(&mut dev, "src/app.rs:12:9"));
-
-    dev.set_build_outcome(BuildOutcome::Loaded);
-    assert!(!shows(&mut dev, "Build failed"), "a landed build clears it");
-}
-
-/// A build that panicked is not one that keeps running, so it is not said the way a failed build is; and a build that fails after it is said as well, since the panic still stands.
-#[test]
-fn the_banner_says_the_app_panicked_and_where_until_a_build_lands() {
-    let mut dev = devtools();
-    dev.set_app_stop(Some(GuestStop::Panicked(GuestPanic {
-        message: "RUNTIME is already borrowed".to_owned(),
-        location: Some("src/counter.rs:14:9".to_owned()),
-    })));
-    assert!(shows(&mut dev, "App panicked"));
-    assert!(shows(&mut dev, "src/counter.rs:14:9"), "where it panicked");
-    assert!(
-        shows(&mut dev, "RUNTIME is already borrowed"),
-        "what it said"
-    );
-    assert!(!shows(&mut dev, "Build failed"));
-
-    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
-    assert!(shows(&mut dev, "App panicked"));
-    assert!(shows(&mut dev, "Build failed"));
-
-    dev.set_build_outcome(BuildOutcome::Loaded);
-    dev.set_app_stop(None);
-    assert!(!shows(&mut dev, "App panicked"), "a landed build clears it");
-}
-
-/// A build the app would not load compiled, so it is not said the way a failed build is.
-#[test]
-fn the_banner_says_why_a_build_that_compiled_was_not_loaded_until_one_lands() {
-    let mut dev = devtools();
-    dev.set_build_outcome(BuildOutcome::Refused(
-        "/t/libapp.so: it was built against another telar than this host: restart the session"
-            .to_owned(),
-    ));
-    assert!(shows(&mut dev, "Reload refused"));
-    assert!(shows(&mut dev, "restart the session"), "why it was refused");
-    assert!(!shows(&mut dev, "Build failed"));
-
-    dev.set_build_outcome(BuildOutcome::Loaded);
-    assert!(
-        !shows(&mut dev, "Reload refused"),
-        "a landed build clears it"
-    );
-}
-
-/// Each hint says what the app runs now, so a refusal and a failure shown together would contradict each other.
-#[test]
-fn the_banner_shows_only_what_the_latest_build_came_to() {
-    let mut dev = devtools();
-    dev.set_build_outcome(BuildOutcome::Refused(
-        "/t/libapp.so: restart the session".to_owned(),
-    ));
-    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
-    assert!(shows(&mut dev, "Build failed"));
-    assert!(!shows(&mut dev, "Reload refused"), "the refusal is over");
-
-    dev.set_build_outcome(BuildOutcome::Refused(
-        "/t/libapp.so: restart the session".to_owned(),
-    ));
-    assert!(shows(&mut dev, "Reload refused"));
-    assert!(!shows(&mut dev, "Build failed"), "the failure is over");
 }
 
 #[test]
@@ -389,49 +353,6 @@ fn devtools() -> DevTools {
 }
 
 #[test]
-fn the_banner_and_the_inspector_drawer_share_the_window_without_covering_each_other() {
-    let mut dev = devtools();
-    dev.on_tree(&walk());
-    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
-    let (alone, _) = center_of(&mut dev, "Build failed");
-
-    dev.on_event(&chord('i'));
-    let found = drawn(&mut dev);
-    let banner = found
-        .iter()
-        .find(|(text, _)| text == "Build failed")
-        .map(|(_, rect)| *rect)
-        .expect("the banner stays while the inspector is open");
-    let drawer_edge = found
-        .iter()
-        .filter(|(text, _)| ["Inspector", "4 components", "Column"].contains(&text.as_str()))
-        .map(|(_, rect)| rect.x + rect.width)
-        .fold(0.0, f32::max);
-    assert!(drawer_edge > 0.0, "the drawer is drawn");
-    assert!(
-        banner.x >= drawer_edge,
-        "the banner starts right of the drawer's content: {} < {drawer_edge}",
-        banner.x
-    );
-    assert!(banner.x > alone, "and moved over to make the room");
-    assert_eq!(
-        found
-            .iter()
-            .filter(|(text, _)| text == "Build failed")
-            .count(),
-        1,
-        "one banner, not one per place"
-    );
-
-    dev.on_event(&chord('i'));
-    let (back, _) = center_of(&mut dev, "Build failed");
-    assert_eq!(
-        back, alone,
-        "closing the inspector gives the banner its width back"
-    );
-}
-
-#[test]
 fn the_stats_and_the_inspector_drawer_share_the_window_without_covering_each_other() {
     const NARROW: f32 = 560.0;
     let mut dev = devtools();
@@ -583,24 +504,6 @@ fn a_secondary_press_on_a_component_offers_to_open_or_shut_the_tree() {
     );
 }
 
-/// A build that answers in a way this host cannot read is not fixed by saving again, so it is not said the way a panic is: it asks for a restart.
-#[test]
-fn the_banner_asks_for_a_restart_when_the_app_cannot_be_read() {
-    let mut dev = devtools();
-    dev.set_app_stop(Some(GuestStop::Unreadable(
-        "unknown Role tag 48".to_owned(),
-    )));
-    assert!(shows(&mut dev, "Out of step with this host"));
-    assert!(
-        shows(&mut dev, "unknown Role tag 48"),
-        "what could not be read"
-    );
-    assert!(!shows(&mut dev, "App panicked"));
-
-    dev.set_app_stop(None);
-    assert!(!shows(&mut dev, "Out of step with this host"));
-}
-
 #[test]
 fn a_press_on_the_drawer_away_from_its_controls_hands_the_keyboard_back() {
     let mut dev = devtools();
@@ -622,4 +525,210 @@ fn a_press_on_the_drawer_away_from_its_controls_hands_the_keyboard_back() {
         !dev.on_event(&down).consumed,
         "a press on nothing focusable in the drawer lets its keyboard go"
     );
+}
+
+/// A failed build is shown one error at a time, with where it is, until a build lands.
+#[test]
+fn the_panel_shows_each_error_of_a_failed_build_until_a_build_lands() {
+    let mut dev = devtools();
+    assert!(!shows(&mut dev, "Build failed"));
+    dev.set_build_outcome(two_errors());
+    assert!(shows(&mut dev, "Build failed"));
+    assert!(shows(&mut dev, "cannot find value `count` in this scope"));
+    assert!(control(&mut dev, "src/app.rsx:12:9").is_some() || shows(&mut dev, "src/app.rsx:12:9"));
+    assert!(draws(&mut dev, "1 of 2"));
+    assert!(!shows(&mut dev, "mismatched types"));
+
+    press_control(&mut dev, "Next error");
+    assert!(shows(&mut dev, "mismatched types"));
+    assert!(draws(&mut dev, "2 of 2"));
+
+    dev.set_build_outcome(BuildOutcome::Loaded);
+    assert!(!shows(&mut dev, "Build failed"), "a landed build clears it");
+}
+
+/// A failure with nothing to point at is shown as the text it left.
+#[test]
+fn a_failure_with_nothing_to_point_at_is_shown_as_its_text() {
+    let mut dev = devtools();
+    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
+    assert!(shows(&mut dev, "Build failed"));
+    assert!(
+        shows(&mut dev, "src/app.rs:12:9"),
+        "the compiler's report is shown"
+    );
+}
+
+/// Folded away, a failure leaves its count in the corner, which opens it again; the same failure arriving again stays folded, and a different one opens.
+#[test]
+fn a_folded_failure_waits_in_the_corner_until_asked_for_or_replaced() {
+    let mut dev = devtools();
+    dev.set_build_outcome(two_errors());
+    press_control(&mut dev, "Fold away");
+    assert!(
+        !shows(&mut dev, "cannot find value `count`"),
+        "the panel is folded"
+    );
+    assert!(
+        control(&mut dev, "2 errors").is_some(),
+        "its count is in the corner"
+    );
+
+    dev.set_build_outcome(two_errors());
+    assert!(
+        !shows(&mut dev, "cannot find value `count`"),
+        "the same failure stays folded"
+    );
+
+    press_control(&mut dev, "2 errors");
+    assert!(
+        shows(&mut dev, "cannot find value `count`"),
+        "asked for, it opens"
+    );
+
+    press_control(&mut dev, "Fold away");
+    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
+    assert!(
+        shows(&mut dev, "Build failed"),
+        "a different failure opens it"
+    );
+}
+
+/// An app that stopped runs nothing behind the panel, so there is nothing to fold it away for; a build that fails after it is what is shown, since compiling is what gets the app running again.
+#[test]
+fn the_panel_says_the_app_panicked_and_where_until_a_build_lands() {
+    let mut dev = devtools();
+    dev.set_app_stop(Some(GuestStop::Panicked(GuestPanic {
+        message: "RUNTIME is already borrowed".to_owned(),
+        location: Some("src/counter.rs:14:9".to_owned()),
+    })));
+    assert!(shows(&mut dev, "App panicked"));
+    assert!(shows(&mut dev, "src/counter.rs:14:9"), "where it panicked");
+    assert!(
+        shows(&mut dev, "RUNTIME is already borrowed"),
+        "what it said"
+    );
+    assert!(control(&mut dev, "Fold away").is_none());
+
+    dev.set_build_outcome(two_errors());
+    assert!(shows(&mut dev, "Build failed"));
+    assert!(!shows(&mut dev, "App panicked"));
+
+    dev.set_build_outcome(BuildOutcome::Loaded);
+    dev.set_app_stop(None);
+    assert!(!shows(&mut dev, "App panicked"), "a landed build clears it");
+    assert!(!shows(&mut dev, "Build failed"));
+}
+
+/// A build the app would not load compiled, so it is not said the way a failed build is.
+#[test]
+fn the_panel_says_why_a_build_that_compiled_was_not_loaded_until_one_lands() {
+    let mut dev = devtools();
+    dev.set_build_outcome(BuildOutcome::Refused(
+        "/t/libapp.so: it was built against another telar than this host: restart the session"
+            .to_owned(),
+    ));
+    assert!(shows(&mut dev, "Reload refused"));
+    assert!(shows(&mut dev, "restart the session"), "why it was refused");
+    assert!(!shows(&mut dev, "Build failed"));
+
+    dev.set_build_outcome(BuildOutcome::Loaded);
+    assert!(
+        !shows(&mut dev, "Reload refused"),
+        "a landed build clears it"
+    );
+}
+
+/// Each hint says what the app runs now, so a refusal and a failure shown together would contradict each other.
+#[test]
+fn the_panel_shows_only_what_the_latest_build_came_to() {
+    let mut dev = devtools();
+    dev.set_build_outcome(BuildOutcome::Refused(
+        "/t/libapp.so: restart the session".to_owned(),
+    ));
+    dev.set_build_outcome(two_errors());
+    assert!(shows(&mut dev, "Build failed"));
+    assert!(!shows(&mut dev, "Reload refused"), "the refusal is over");
+
+    dev.set_build_outcome(BuildOutcome::Refused(
+        "/t/libapp.so: restart the session".to_owned(),
+    ));
+    assert!(shows(&mut dev, "Reload refused"));
+    assert!(!shows(&mut dev, "Build failed"), "the failure is over");
+}
+
+/// A build that answers in a way this host cannot read is not fixed by saving again, so it is not said the way a panic is: it asks for a restart.
+#[test]
+fn the_panel_asks_for_a_restart_when_the_app_cannot_be_read() {
+    let mut dev = devtools();
+    dev.set_app_stop(Some(GuestStop::Unreadable(
+        "unknown Role tag 48".to_owned(),
+    )));
+    assert!(shows(&mut dev, "Out of step with this host"));
+    assert!(
+        shows(&mut dev, "unknown Role tag 48"),
+        "what could not be read"
+    );
+    assert!(!shows(&mut dev, "App panicked"));
+
+    dev.set_app_stop(None);
+    assert!(!shows(&mut dev, "Out of step with this host"));
+}
+
+#[test]
+fn the_panel_and_the_inspector_drawer_share_the_window_without_covering_each_other() {
+    let mut dev = devtools();
+    dev.on_tree(&walk());
+    dev.set_build_outcome(two_errors());
+    let (alone, _) = center_of(&mut dev, "Build failed");
+
+    dev.on_event(&chord('i'));
+    let found = drawn(&mut dev);
+    let panel = found
+        .iter()
+        .find(|(text, _)| text == "Build failed")
+        .map(|(_, rect)| *rect)
+        .expect("the panel stays while the inspector is open");
+    let drawer_edge = found
+        .iter()
+        .filter(|(text, _)| ["Inspector", "4 components", "Column"].contains(&text.as_str()))
+        .map(|(_, rect)| rect.x + rect.width)
+        .fold(0.0, f32::max);
+    assert!(drawer_edge > 0.0, "the drawer is drawn");
+    assert!(
+        panel.x >= drawer_edge,
+        "the panel stands right of the drawer's content: {} < {drawer_edge}",
+        panel.x
+    );
+    assert_eq!(
+        found
+            .iter()
+            .filter(|(text, _)| text == "Build failed")
+            .count(),
+        1,
+        "one panel, not one per place"
+    );
+
+    dev.on_event(&chord('i'));
+    let (back, _) = center_of(&mut dev, "Build failed");
+    assert_eq!(
+        back, alone,
+        "closing the inspector gives the panel its place back"
+    );
+}
+
+/// The corner says a rebuild is under way, then for a moment that it loaded, and then nothing.
+#[test]
+fn the_corner_says_a_rebuild_is_under_way_and_then_that_it_loaded() {
+    let mut dev = devtools();
+    assert!(!shows(&mut dev, "Building"));
+    dev.set_building();
+    assert!(shows(&mut dev, "Building"));
+
+    dev.set_build_outcome(BuildOutcome::Loaded);
+    assert!(!shows(&mut dev, "Building"));
+    assert!(draws(&mut dev, "Reloaded"));
+
+    telar::testing::advance_time(std::time::Duration::from_secs(3));
+    assert!(!draws(&mut dev, "Reloaded"), "and then it is quiet");
 }

@@ -2,16 +2,17 @@
 //!
 //! The canvas is a surface of its own, so its focus, overlays and direction never mix with the app's, whether the app shares this runtime or lives in a hot-reloaded dylib with one of its own. Whoever holds the [`Overlay`] decides which events reach it: a pointer only over a panel, the keyboard only while a press on a panel left it focused there.
 
-mod banner;
+mod build;
 mod inspector;
 mod stats;
 
 use std::cell::Ref;
+use std::time::Duration;
 
 use telar::{
     BuildOutcome, Container, DevAction, Direction, DrawCommand, Event, EventResult, GuestStop,
     LayoutError, LayoutItem, LayoutStyle, OverlayResponse, RwSignal, Size, SizeDimension,
-    SurfaceCanvas, SurfaceEnv, box_item, focus, interactive_rects, signal,
+    SurfaceCanvas, SurfaceEnv, Timer, box_item, focus, interactive_rects, run_after, signal,
 };
 
 use crate::inspect::{InspectSource, Inspection};
@@ -20,6 +21,8 @@ use crate::panels::mounted_while;
 use crate::workbench::workbench_scope;
 
 const DRAWER_WIDTH: f32 = 320.0;
+/// How long the indicator says a rebuild loaded.
+const RELOADED_FOR: Duration = Duration::from_secs(2);
 
 /// Which panel the inspector drawer shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -36,6 +39,12 @@ pub(crate) struct Model {
     pub renderer: RwSignal<Option<String>>,
     pub build: RwSignal<BuildOutcome>,
     pub app_stop: RwSignal<Option<GuestStop>>,
+    /// Whether a rebuild is under way.
+    pub building: RwSignal<bool>,
+    /// The text of the failure whose panel was folded away, which opens again for a different one.
+    pub folded: RwSignal<Option<String>>,
+    /// Whether a rebuild loaded a moment ago.
+    pub reloaded: RwSignal<bool>,
     pub panel_open: RwSignal<bool>,
     pub inspector_open: RwSignal<bool>,
     pub drawer_tab: RwSignal<DrawerTab>,
@@ -50,6 +59,9 @@ impl Model {
             renderer: signal(None),
             build: signal(BuildOutcome::Loaded),
             app_stop: signal(None),
+            building: signal(false),
+            folded: signal(None),
+            reloaded: signal(false),
             panel_open: signal(false),
             inspector_open: signal(false),
             drawer_tab: signal(DrawerTab::default()),
@@ -62,6 +74,7 @@ impl Model {
 pub(crate) struct Overlay {
     canvas: SurfaceCanvas,
     model: Model,
+    reloaded_for: Option<Timer>,
     captured: bool,
     hovered: bool,
     keyboard: bool,
@@ -84,6 +97,7 @@ impl Overlay {
         Ok(Self {
             canvas,
             model,
+            reloaded_for: None,
             captured: false,
             hovered: false,
             keyboard: false,
@@ -116,10 +130,27 @@ impl Overlay {
         })
     }
 
-    pub fn set_build_outcome(&self, outcome: BuildOutcome) {
+    pub fn set_building(&self) {
         self.canvas.with_entered(|| {
-            self.model.build.set_if_changed(outcome);
+            self.model.building.set_if_changed(true);
         })
+    }
+
+    /// What a build came to; one that loads while a rebuild was under way is said in the corner for a moment.
+    pub fn set_build_outcome(&mut self, outcome: BuildOutcome) {
+        let model = self.model;
+        let reloaded = self.canvas.with_entered(|| {
+            let rebuilt = model.building.peek() && outcome == BuildOutcome::Loaded;
+            model.building.set_if_changed(false);
+            model.build.set_if_changed(outcome);
+            rebuilt.then(|| {
+                model.reloaded.set(true);
+                run_after(RELOADED_FOR, move || model.reloaded.set(false))
+            })
+        });
+        if let Some(timer) = reloaded {
+            self.reloaded_for = Some(timer);
+        }
     }
 
     pub fn set_app_stop(&self, stop: Option<GuestStop>) {
@@ -263,7 +294,7 @@ fn root(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
         )?,
         inspector::drawer(model)?,
         stats::corner(model)?,
-        banner::banner(model)?,
+        build::over_app(model)?,
     ];
     let root = Container::new(
         LayoutStyle::new()

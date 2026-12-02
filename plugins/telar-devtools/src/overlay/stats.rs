@@ -52,7 +52,7 @@ fn cluster(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .align_items(AlignItems::FLEX_END)
             .max_width(SizeDimension::Percent(1.0))
             .gap(WORKBENCH_GRID / 2.0),
-        vec![panel, fps_badge(model)?],
+        vec![super::build::indicator(model)?, panel, fps_badge(model)?],
     )?;
     Ok(box_item(cluster))
 }

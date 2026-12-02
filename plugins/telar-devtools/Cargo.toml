@@ -3,16 +3,30 @@ name = "telar-devtools"
 version = { workspace = true }
 edition = { workspace = true }
 rust-version = { workspace = true }
-description = "The in-app devtools overlay for Telar: an FPS badge and panel, a component inspector and the build-error banner, built from telar-components."
+description = "The in-app devtools overlay for Telar: an FPS badge and panel, a component inspector, and the build indicator and failure panel, built from telar-components."
 keywords = ["telar", "devtools", "inspector", "gui", "debugging"]
 categories = ["gui", "development-tools::debugging"]
 readme = "README.md"
 license = { workspace = true }
 repository = { workspace = true }
+# A `[telar] library`: its `.rsx` and the icons it names are transpiled and baked into `.telar/`, which cargo leaves out of a package unless it is listed.
+include = [
+    "/README.md",
+    "/telar.toml",
+    "/src/**",
+    "!/src/**/.telar/modules-hot.rs",
+    "/.telar/build/**",
+    "/.telar/build.json",
+    "/.telar/i18n.rs",
+    "/.telar/i18n.json",
+    "/.telar/assets.rs",
+    "/.telar/assets.json",
+    "/.telar/icons-library.json",
+]
 
 [dependencies]
 telar = { workspace = true, features = ["runtime"] }
-telar-components = { workspace = true }
+telar-components = { workspace = true, features = ["icons"] }
 
 tracing = { workspace = true }
 web-time = { workspace = true }
