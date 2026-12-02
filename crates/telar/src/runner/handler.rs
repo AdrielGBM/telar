@@ -523,6 +523,11 @@ where
                 self.open_link(&reference, window);
                 false
             }
+            crate::hot::HotEvent::Building => {
+                self.dev.set_building();
+                window.request_redraw();
+                false
+            }
             crate::hot::HotEvent::Focus => {
                 window.focus_window();
                 false

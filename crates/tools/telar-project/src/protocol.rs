@@ -312,13 +312,17 @@ const GOTO_PREFIX: &str = "goto:";
 
 const FOCUS_LINE: &str = "focus";
 
+const BUILDING_LINE: &str = "building";
+
 pub use platform_core::build_report::{
     BuildError, BuildNote, BuildReport, NoteKind, SourceExcerpt, SourceSpot,
 };
 
-/// What `cargo telar dev` sends the running app: a rebuild landed, a build failed, a location to open, or a request to come forward. One event is one channel line, and a workshop channel request is the same line.
+/// What `cargo telar dev` sends the running app: a rebuild started, landed or failed, a location to open, or a request to come forward. One event is one channel line, and a workshop channel request is the same line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HotEvent {
+    /// A change was saved and the app is being rebuilt; what that comes to follows.
+    Building,
     /// The app was rebuilt and its library at this path is ready to load.
     Reload(PathBuf),
     /// A rebuild did not compile, and what the compiler said.
@@ -355,6 +359,7 @@ impl HotEvent {
             ),
             Self::Goto(reference) => format!("{GOTO_PREFIX}{}", escape_lines(reference)),
             Self::Focus => FOCUS_LINE.to_owned(),
+            Self::Building => BUILDING_LINE.to_owned(),
         })
     }
 
@@ -369,7 +374,11 @@ impl HotEvent {
         } else if let Some(reference) = line.strip_prefix(GOTO_PREFIX) {
             Some(Self::Goto(unescape_lines(reference)))
         } else {
-            (line == FOCUS_LINE).then_some(Self::Focus)
+            match line {
+                FOCUS_LINE => Some(Self::Focus),
+                BUILDING_LINE => Some(Self::Building),
+                _ => None,
+            }
         }
     }
 }

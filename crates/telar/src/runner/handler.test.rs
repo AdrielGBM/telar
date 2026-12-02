@@ -1880,6 +1880,7 @@ fn hot_build(create: crate::hot::CreateApp) -> Box<dyn AppRuntime> {
 struct Reporting {
     build: ui_tree::BuildOutcome,
     app_stop: Option<platform_core::guest::GuestStop>,
+    building: bool,
 }
 
 #[cfg(all(feature = "dev", not(target_arch = "wasm32")))]
@@ -1896,6 +1897,11 @@ impl DevOverlay for Reporting {
 
     fn set_build_outcome(&mut self, outcome: ui_tree::BuildOutcome) {
         self.build = outcome;
+        self.building = false;
+    }
+
+    fn set_building(&mut self) {
+        self.building = true;
     }
 
     fn set_app_stop(&mut self, stop: Option<platform_core::guest::GuestStop>) {
@@ -1963,6 +1969,26 @@ fn a_refused_reload_is_shown_and_answered_and_the_running_build_kept() {
         BuildOutcome::Loaded,
         "a build that loads clears it"
     );
+}
+
+/// A rebuild starting reaches the overlay before what it comes to does.
+#[cfg(all(feature = "dev", not(target_arch = "wasm32")))]
+#[test]
+fn the_overlay_hears_a_rebuild_start_and_then_what_it_came_to() {
+    use crate::hot::HotEvent;
+    let window = HeadlessWindow::new(120, 80);
+    let (mut handler, events, _replies) = hot_session(&window);
+    events.send(HotEvent::Building).unwrap();
+    handler.poll_hot_reload(&window);
+    assert!(handler.dev.building);
+
+    events
+        .send(HotEvent::BuildFailed(crate::BuildReport::from_text(
+            "error",
+        )))
+        .unwrap();
+    handler.poll_hot_reload(&window);
+    assert!(!handler.dev.building);
 }
 
 #[cfg(all(feature = "dev", not(target_arch = "wasm32")))]

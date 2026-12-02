@@ -202,6 +202,10 @@ impl HotChannel {
         }
     }
 
+    fn notify_building(&mut self) {
+        self.send(&HotEvent::Building);
+    }
+
     fn notify_build_failed(&mut self, report: BuildReport) {
         self.send(&HotEvent::BuildFailed(report));
     }
@@ -687,6 +691,7 @@ fn watch_and_hot_reload(
         if pending_rebuild && last_event.elapsed() >= DEBOUNCE {
             pending_rebuild = false;
             eprintln!("[cargo-telar] Change detected, rebuilding...");
+            channel.notify_building();
             // `super::run` prepares once, before the loop starts. Every rebuild after that invokes cargo directly, so without this an edited asset compiles against the artifact from startup — and since the macro checks its hash, that is a build failure rather than a stale drawing.
             super::bake::bake_workspace();
             super::transpile::transpile_workspace();

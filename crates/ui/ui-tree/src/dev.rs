@@ -92,6 +92,9 @@ pub trait DevOverlay: Default + 'static {
         let _ = outcome;
     }
 
+    /// A rebuild started; the next [`set_build_outcome`](Self::set_build_outcome) says what it came to.
+    fn set_building(&mut self) {}
+
     /// Sets (or clears with `None`) why the app stopped, which then runs nothing: a panic, until a rebuild loads, or an answer the host cannot read, until the session restarts. An overlay with no way of its own to say so shows it as it shows a failed build.
     fn set_app_stop(&mut self, stop: Option<GuestStop>) {
         self.set_build_outcome(stop.map_or(BuildOutcome::Loaded, |stop| {

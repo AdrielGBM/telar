@@ -303,6 +303,7 @@ fn each_hot_event_survives_the_channel_as_one_line() {
         HotEvent::Goto("/preview/demo--card--a?args=label:%22Hi%22".into()),
         HotEvent::Goto("/preview/a\nfocus".into()),
         HotEvent::Focus,
+        HotEvent::Building,
     ];
     for event in events {
         let line = event.line().expect("a text path has a line");
