@@ -558,17 +558,164 @@ fn is_number(ty: &Type) -> bool {
     }
 }
 
+/// A type parameter with a default, `K = Unkeyed`: the builder starts at the default, and setting the one prop whose type it is, `key: K`, changes it to the type of the value set.
+struct Retyped {
+    param: Ident,
+    bounds: syn::punctuated::Punctuated<syn::TypeParamBound, syn::Token![+]>,
+    default: Type,
+    prop: Ident,
+}
+
+/// What the setters of a [`Retyped`] prop are written over.
+struct RetypedSetters<'a> {
+    props: &'a DeriveInput,
+    builder: &'a Ident,
+    named: &'a [TokenStream2],
+    /// The builder's parameters after the struct's own: its slots and exclusions, which setting the prop leaves as they are.
+    held: Vec<TokenStream2>,
+    declared: &'a [TokenStream2],
+    rebuilt: &'a dyn Fn(&TokenStream2) -> TokenStream2,
+}
+
+impl Retyped {
+    /// The prop's setter, which takes a value of any type its parameter's bounds admit and returns the builder holding that type, and its `__forward_` and `__follow_` setters, which a `.rsx` call hands a named or a worked-out value to.
+    fn setters(&self, at: &RetypedSetters<'_>) -> TokenStream2 {
+        let RetypedSetters {
+            props,
+            builder,
+            named,
+            held,
+            declared,
+            rebuilt,
+        } = at;
+        let name = &self.prop;
+        let given = format_ident!("__{}Given", self.param);
+        let lead = named
+            .iter()
+            .zip(props.generics.type_params())
+            .map(|(ident, param)| match param.ident == self.param {
+                true => quote! { #given },
+                false => ident.clone(),
+            });
+        let impl_params = angled(declared.iter().cloned().chain(held.iter().cloned()));
+        let before = angled(named.iter().cloned().chain(held.iter().cloned()));
+        let after = angled(lead.chain(held.iter().cloned()));
+        let where_clause = &props.generics.where_clause;
+        let bounds = &self.bounds;
+        let body = rebuilt(&quote! { value });
+        let forward = format_ident!("__forward_{}", name.unraw());
+        let follow = format_ident!("__follow_{}", name.unraw());
+        let message = format!(
+            "`{}` of `{}` takes a value worked out once, and the one it was handed read state, which it would never hear change: read it with `untrack(…)` to take it once",
+            name.unraw(),
+            props.ident
+        );
+        quote! {
+            impl #impl_params #builder #before #where_clause {
+                pub fn #name<#given: #bounds>(self, value: #given) -> #builder #after {
+                    #body
+                }
+
+                #[doc(hidden)]
+                pub fn #forward<#given: #bounds>(self, value: #given) -> #builder #after {
+                    self.#name(value)
+                }
+
+                #[doc(hidden)]
+                #[track_caller]
+                pub fn #follow<#given: #bounds>(self, read: impl FnOnce() -> #given) -> #builder #after {
+                    let (value, read_state) = ::telar::reads_state(read);
+                    if read_state {
+                        ::core::panic!(#message);
+                    }
+                    self.#name(value)
+                }
+            }
+        }
+    }
+}
+
+/// The struct's type parameters that have a default, each with the one prop it types. Refuses a default the builder could not start at and move from: a parameter typing no prop, or more than one, or any other prop's type besides; a prop it types that has no default of its own, or that is `some`, `into`, or part of an exclusion; and a where clause naming it, whose bounds the setter could not carry to the new type.
+fn retyped_params(input: &DeriveInput, props: &[Prop]) -> Result<Vec<Retyped>, syn::Error> {
+    let mut retyped = Vec::new();
+    for param in input.generics.type_params() {
+        let Some((_, default)) = &param.default else {
+            continue;
+        };
+        let ident = &param.ident;
+        let typed: Vec<&Prop> = props
+            .iter()
+            .filter(|p| matches!(&p.ty, Type::Path(path) if path.qself.is_none() && path.path.is_ident(ident)))
+            .collect();
+        let [prop] = typed[..] else {
+            return Err(syn::Error::new(
+                param.span(),
+                format!(
+                    "`{ident}` has a default, so the builder starts at it and the prop it types changes it: exactly one prop is declared `{ident}` itself"
+                ),
+            ));
+        };
+        let key = prop.name.unraw();
+        if let Some(other) = props.iter().find(|p| {
+            p.name != prop.name && props_schema::names_any(p.ty.to_token_stream(), &[ident])
+        }) {
+            return Err(syn::Error::new(
+                other.ty.span(),
+                format!(
+                    "`{}` names `{ident}`, which only `{key}` may: setting `{key}` changes `{ident}`, and this prop would still hold a value of the type before",
+                    other.name.unraw()
+                ),
+            ));
+        }
+        if prop.default.is_none() || prop.some || prop.into {
+            return Err(syn::Error::new(
+                prop.name.span(),
+                format!(
+                    "`{key}` is typed by `{ident}`, which has a default: it takes `#[props(default)]` or `#[props(default = …)]` and neither `some` nor `into`, so the builder starts at a value of `{ident}`'s default and the setter takes the value itself"
+                ),
+            ));
+        }
+        if !prop.excludes.is_empty() || props.iter().any(|p| p.excludes.contains(&prop.name)) {
+            return Err(syn::Error::new(
+                prop.name.span(),
+                format!(
+                    "`{key}` is typed by `{ident}`, which has a default, so it takes part in no exclusion: its setter changes the builder's type"
+                ),
+            ));
+        }
+        if let Some(clause) = &input.generics.where_clause
+            && props_schema::names_any(clause.to_token_stream(), &[ident])
+        {
+            return Err(syn::Error::new(
+                clause.span(),
+                format!(
+                    "`{ident}` has a default, so its bounds go where it is declared: a where clause naming it would not reach the type `{key}` changes it to"
+                ),
+            ));
+        }
+        retyped.push(Retyped {
+            param: ident.clone(),
+            bounds: param.bounds.clone(),
+            default: default.clone(),
+            prop: prop.name.clone(),
+        });
+    }
+    Ok(retyped)
+}
+
 pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
     let props = collect(&input)?;
+    let retyped = retyped_params(&input, &props)?;
     let in_flow = !draws_on_a_layer(&input.attrs)?;
     let (name, vis) = (&input.ident, &input.vis);
     let builder = format_ident!("{name}Builder");
     let start = format_ident!("{name}Start");
-    let declared: Vec<TokenStream2> = input
-        .generics
-        .type_params()
-        .map(|param| quote! { #param })
-        .collect();
+    let undefaulted = |param: &syn::TypeParam| {
+        let mut param = param.clone();
+        param.default = None;
+        quote! { #param }
+    };
+    let declared: Vec<TokenStream2> = input.generics.type_params().map(undefaulted).collect();
     let named: Vec<TokenStream2> = input
         .generics
         .type_params()
@@ -577,8 +724,46 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
             quote! { #ident }
         })
         .collect();
+    let retyped_of = |ident: &Ident| retyped.iter().find(|r| r.param == *ident);
+    let fixed_declared: Vec<TokenStream2> = input
+        .generics
+        .type_params()
+        .filter(|param| retyped_of(&param.ident).is_none())
+        .map(undefaulted)
+        .collect();
+    let started: Vec<TokenStream2> = input
+        .generics
+        .type_params()
+        .map(|param| match retyped_of(&param.ident) {
+            Some(retyped) => {
+                let default = &retyped.default;
+                quote! { #default }
+            }
+            None => {
+                let ident = &param.ident;
+                quote! { #ident }
+            }
+        })
+        .collect();
+    let aliased: Vec<TokenStream2> = input
+        .generics
+        .type_params()
+        .map(|param| {
+            let ident = &param.ident;
+            match retyped_of(ident) {
+                Some(retyped) => {
+                    let default = &retyped.default;
+                    quote! { #ident = #default }
+                }
+                None => quote! { #ident },
+            }
+        })
+        .collect();
     let where_clause = &input.generics.where_clause;
     let own = angled(named.iter().cloned());
+    let own_started = angled(started.iter().cloned());
+    let own_aliased = angled(aliased.iter().cloned());
+    let own_fixed = angled(fixed_declared.iter().cloned());
     let required: Vec<&Prop> = props.iter().filter(|p| p.is_required()).collect();
     // One marker per required prop, generated here rather than imported from a runtime crate, which every deriving crate would then have to name. Per prop rather than one shared marker because the name lands in the error, so `RowPropsBuilder<RowPropsMissingLabel>` says which prop was forgotten. Named after the struct too, because two props structs in one module are ordinary and a marker named only after the prop collided.
     let markers: Vec<Ident> = required
@@ -692,7 +877,10 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         let value = match &p.default {
             None => quote! { #marker },
             Some(None) => {
-                let ty = &p.ty;
+                let ty = match retyped.iter().find(|r| r.prop == p.name) {
+                    Some(retyped) => retyped.default.clone(),
+                    None => p.ty.clone(),
+                };
                 quote! { <#ty as ::core::default::Default>::default() }
             }
             Some(Some(expr)) => quote! { #expr },
@@ -703,6 +891,20 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
     // An optional setter that takes part in an exclusion must move that exclusion's parameter, or the other side would still find its setter.
     let optional_setters = props.iter().filter(|p| !p.is_required()).map(|p| {
         let name = &p.name;
+        if let Some(retyped) = retyped.iter().find(|r| r.prop == *name) {
+            return retyped.setters(&RetypedSetters {
+                props: &input,
+                builder: &builder,
+                named: &named,
+                held: slots
+                    .iter()
+                    .map(|s| quote! { #s })
+                    .chain(group_params.iter().cloned())
+                    .collect(),
+                declared: &declared,
+                rebuilt: &|value: &TokenStream2| rebuilt(name, value),
+            });
+        }
         let involved: Vec<(usize, Side)> = exclusions
             .iter()
             .enumerate()
@@ -857,7 +1059,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         #(#definitions)*
 
         /// The builder `props()` starts from: every required prop missing and every exclusion open.
-        #vis type #start #own = #builder #all_missing;
+        #vis type #start #own_aliased = #builder #all_missing;
 
         #vis struct #builder #declared_generics #where_clause {
             #(#fields,)*
@@ -866,9 +1068,9 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
 
         #in_flow_impl
 
-        impl #own_declared #name #own #where_clause {
-            /// Starts a props builder. Every optional prop already holds its default; a required one holds the `Missing` marker, and `build` does not exist until none are left.
-            pub fn props() -> #start #own {
+        impl #own_fixed #name #own_started #where_clause {
+            /// Starts a props builder. Every optional prop already holds its default; a required one holds the `Missing` marker, and `build` does not exist until none are left; a type parameter with a default starts at it.
+            pub fn props() -> #start #own_started {
                 #builder { #(#seeded,)* __excludes: ::core::marker::PhantomData }
             }
         }
@@ -984,12 +1186,6 @@ fn collect(input: &DeriveInput) -> Result<Vec<Prop>, syn::Error> {
 
     for param in &input.generics.params {
         match param {
-            syn::GenericParam::Type(param) if param.default.is_some() => {
-                return Err(syn::Error::new(
-                    param.span(),
-                    "a props struct's type parameter takes no default: a call infers it from the props it is handed",
-                ));
-            }
             syn::GenericParam::Type(_) => {}
             _ => {
                 return Err(syn::Error::new(

@@ -174,18 +174,36 @@ fn an_unknown_prop_attribute_lists_the_known_ones() {
 }
 
 #[test]
-fn a_props_struct_takes_type_parameters_without_defaults_only() {
+fn a_props_struct_takes_type_parameters_and_only_defaults_its_builder_can_start_at() {
     for (source, says) in [
         ("struct P<'a> { value: &'a str }", "type parameters only"),
         (
             "struct P<const N: usize> { value: [u8; N] }",
             "type parameters only",
         ),
-        ("struct P<T = u8> { value: T }", "takes no default"),
+        ("struct P<T = u8> { value: T }", "neither `some` nor `into`"),
+        (
+            "struct P<T = u8> { #[props(default)] count: u32 }",
+            "exactly one prop is declared `T` itself",
+        ),
+        (
+            "struct P<T: Clone = u8> { #[props(default)] value: T, #[props(default)] more: Vec<T> }",
+            "`more` names `T`, which only `value` may",
+        ),
+        (
+            "struct P<T = u8> where T: Clone { #[props(default)] value: T }",
+            "its bounds go where it is declared",
+        ),
     ] {
         let error = expand_str(source).expect_err("refused").to_string();
         assert!(error.contains(says), "{source}: {error}");
     }
+    let started = expand_str("struct P<T: Clone = u8> { #[props(default)] value: T }")
+        .expect("a default typing one prop derives");
+    assert!(
+        started.contains("pub fn props () -> PStart < u8 >"),
+        "the builder starts at the default: {started}"
+    );
 }
 
 #[test]

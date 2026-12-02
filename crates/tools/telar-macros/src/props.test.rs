@@ -400,3 +400,46 @@ fn a_template_setter_types_the_binding_of_the_closure_it_is_handed() {
     assert_eq!(*titles.borrow(), ["Poems"]);
     assert!(ShelvesProps::<u8>::props().build().row.0.is_none());
 }
+
+/// What a row is named by before anything names it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Unnamed;
+
+#[derive(Props)]
+pub struct EntryProps<K: Clone + 'static = Unnamed> {
+    #[props(into)]
+    pub label: String,
+    #[props(default)]
+    pub key: K,
+    #[props(default)]
+    pub muted: bool,
+}
+
+/// Where a call names no key, the default is what the props hold, with nothing to infer it from.
+fn unnamed(props: EntryProps) -> EntryProps {
+    props
+}
+
+/// A type parameter with a default starts the builder at that default, and setting the prop it types, before or after a required prop, changes it to the type of the value set, as a `.rsx` call's named and worked-out values do.
+#[test]
+fn a_defaulted_parameter_starts_at_its_default_and_takes_the_type_of_the_prop_set() {
+    let plain = unnamed(EntryProps::props().label("Rename").muted(true).build());
+    assert_eq!(plain.key, Unnamed);
+    assert!(plain.muted);
+
+    let keyed: EntryProps<u32> = EntryProps::props().key(7u32).label("Pear").build();
+    assert_eq!((keyed.key, keyed.label.as_str()), (7, "Pear"));
+
+    let named = EntryProps::props()
+        .label("Fig")
+        .__forward_key("fig")
+        .build();
+    assert_eq!(named.key, "fig");
+    let worked_out = EntryProps::props()
+        .muted(true)
+        .__follow_key(|| 'f')
+        .label("Fig")
+        .build();
+    assert_eq!((worked_out.key, worked_out.muted), ('f', true));
+    let _ = placeable(worked_out.clone());
+}

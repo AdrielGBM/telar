@@ -63,7 +63,7 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// - `#[props(doc = "…")]` — the prop's doc in the workshop, in place of its doc comment.
 /// - `#[props(control = …)]` — `range(min, max)` keeps a number within its ends, `step(step)` sets its increment, `slider` draws a ranged number as a slider, `multiline` grows a text field, and those four chain (`range(0, 1).step(0.01).slider`); they reach through an `Option` to the control it wraps and leave a control they do not fit as it was. `read_only` shows the value without a control.
 ///
-/// A props struct may take type parameters, such as the key a tree names its nodes by, which a call infers from the props it sets; they take no default. A prop whose type names one names no control, since one schema serves every instance: the preview arg feeding it takes the one its value has. No field is named after a key a component call keeps for itself (`a11y_label`, `lang`, `a11y`, `role`, `slot`, `hover_style` and the other state keys), since a call never hands one to a prop.
+/// A props struct may take type parameters, such as the key a tree names its nodes by, which a call infers from the props it sets. One with a default, `struct RowProps<K: Clone = Unkeyed>`, types exactly one prop, declared as the parameter itself with `#[props(default)]` (`key: K`): `props()` starts the builder at the default, so a call that never sets that prop needs nothing to infer it from, and the prop's setter takes a value of any type the bounds admit and returns the builder holding that type, so `RowProps::props().key(Fruit::Apple)` builds a `RowProps<Fruit>`. A prop whose type names one names no control, since one schema serves every instance: the preview arg feeding it takes the one its value has. No field is named after a key a component call keeps for itself (`a11y_label`, `lang`, `a11y`, `role`, `slot`, `hover_style` and the other state keys), since a call never hands one to a prop.
 ///
 /// A call that places the item a component returns hands its props through `telar::in_flow`, which takes only props implementing `telar::InFlow`: every props struct does but one marked `#[props(layer)]`, whose component draws on a layer of its own, so placing it is refused:
 ///
@@ -145,6 +145,26 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// // Even a `None` holds `selected`'s place, so `to` is refused after it.
 /// let _ = LinkProps::props().maybe_selected(None).to(true);
 /// # }
+/// ```
+///
+/// A type parameter with a default types one prop and no other, since setting that prop changes the parameter while the other would still hold a value of the type before:
+///
+/// ```compile_fail
+/// # extern crate self as telar;
+/// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
+/// # pub trait InFlow {}
+/// # pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
+/// use telar_macros::Props;
+/// #[derive(Clone, Default)]
+/// struct Unkeyed;
+/// #[derive(Props)]
+/// struct RowProps<K: Clone = Unkeyed> {
+///     #[props(default)]
+///     key: K,
+///     #[props(default)]
+///     after: Option<K>,
+/// }
+/// # fn main() {}
 /// ```
 #[proc_macro_derive(Props, attributes(props))]
 pub fn derive_props(input: TokenStream) -> TokenStream {

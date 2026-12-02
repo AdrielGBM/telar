@@ -233,7 +233,7 @@ pub fn expand(
 }
 
 /// Whether `tokens` name any of `params` anywhere inside them.
-fn names_any(tokens: TokenStream2, params: &[&Ident]) -> bool {
+pub(crate) fn names_any(tokens: TokenStream2, params: &[&Ident]) -> bool {
     tokens.into_iter().any(|token| match token {
         proc_macro2::TokenTree::Ident(ident) => params.iter().any(|param| **param == ident),
         proc_macro2::TokenTree::Group(group) => names_any(group.stream(), params),
