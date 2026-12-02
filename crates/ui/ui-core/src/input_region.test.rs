@@ -954,20 +954,23 @@ fn a_rotated_box_claims_the_shape_it_draws_and_not_the_corners_around_it() {
     );
 }
 
+/// `content` set below `trigger`, four pixels away.
+fn beside(trigger: layout_core::NodeId, content: StyledContainer) -> StyledContainer {
+    content.anchored(move || crate::Anchored::new(trigger, crate::overlay::Side::Below).gap(4.0))
+}
+
 #[test]
 fn an_anchored_panel_claims_and_takes_the_pointer_where_it_is_drawn() {
     reset_layout_runtime();
     let (taps, on_tap) = counter();
     let (trigger, laid) = crate::context::new_leaf(LayoutStyle::new()).unwrap();
     laid.set(Rect::new(100.0, 100.0, 50.0, 20.0));
-    let button = boxed(LayoutStyle::new().width(80.0).height(40.0), vec![]).on_press(on_tap);
-    let overlay = Overlay::anchored_click_through(
-        LayoutStyle::new(),
-        || Ok(vec![Box::new(button)]),
+    let button = beside(
         trigger,
-        crate::overlay::Side::Below,
-    )
-    .unwrap();
+        boxed(LayoutStyle::new().width(80.0).height(40.0), vec![]).on_press(on_tap),
+    );
+    let overlay =
+        Overlay::click_through(LayoutStyle::new(), || Ok(vec![Box::new(button)])).unwrap();
     lay_out(&overlay);
 
     assert!(claimed(140.0, 144.0), "{:?}", interactive_rects());
@@ -988,14 +991,12 @@ fn an_anchored_panel_opens_beside_a_trigger_where_a_transform_drew_it() {
     lay_out(&root);
 
     let (_, on_tap) = counter();
-    let bubble = boxed(LayoutStyle::new().width(40.0).height(20.0), vec![]).on_press(on_tap);
-    let _overlay = Overlay::anchored_click_through(
-        LayoutStyle::new(),
-        || Ok(vec![Box::new(bubble)]),
+    let bubble = beside(
         trigger_node,
-        crate::overlay::Side::Below,
-    )
-    .unwrap();
+        boxed(LayoutStyle::new().width(40.0).height(20.0), vec![]).on_press(on_tap),
+    );
+    let _overlay =
+        Overlay::click_through(LayoutStyle::new(), || Ok(vec![Box::new(bubble)])).unwrap();
     lay_out(&root);
 
     assert!(

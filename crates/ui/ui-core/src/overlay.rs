@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use geometry_core::{Rect, Size, Transform};
+use geometry_core::{Rect, Size};
 use i18n_core::Direction;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::Event;
@@ -12,14 +12,14 @@ use ui_tree::{
     Component, EventResult, OverlaySink, RenderNode, register_overlay, unregister_overlay,
 };
 
-use crate::context::{attach_overlay, current_direction, track_layout, use_direction};
+use crate::context::{attach_overlay, track_layout, use_direction};
 use crate::dismiss::DismissRegistration;
 use crate::handler::Handler;
 use crate::input_region::{
     Answering, InputHandle, receives_input, track_hidden, visible_rect, withhold,
 };
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
-use crate::pointer::{dispatch_container_event, offset_pointer};
+use crate::pointer::dispatch_container_event;
 use crate::surface_context::HomeSurface;
 
 /// Which side of the thing it belongs to a panel opens on, written the way the line reads: [`Start`](Self::Start) and [`End`](Self::End) are the left and the right in a left-to-right surface and the other way round in a right-to-left one.
@@ -58,58 +58,12 @@ pub fn anchor_rect(node: NodeId, fallback: &RwSignal<Rect>) -> Rect {
     visible_rect(node).unwrap_or_else(|| fallback.peek())
 }
 
-/// Anchors an overlay's content to a trigger widget, placed off the trigger's on-screen rect. `laid` is its laid-out rect (what `track_layout` returns); reading it in `view()` makes the content follow the trigger across relayouts.
-#[derive(Clone)]
-struct Anchor {
-    trigger: NodeId,
-    laid: RwSignal<Rect>,
-    side: Side,
-}
-
-impl Anchor {
-    fn on_screen(&self, read: impl Fn(&RwSignal<Rect>) -> Rect) -> Rect {
-        let laid = read(&self.laid);
-        visible_rect(self.trigger).unwrap_or(laid)
-    }
-}
-
-/// The panel box: the union of the children's laid-out rects (their intrinsic size before anchoring). `read` is `peek` during event routing (untracked) and `get` inside `view()` (so the render follows layout).
-fn panel_rect(children: &TrackedChildren, read: impl Fn(&RwSignal<Rect>) -> Rect) -> Rect {
-    let mut acc: Option<Rect> = None;
-    for child in children {
-        if let Some(sig) = &child.rect {
-            let r = read(sig);
-            acc = Some(acc.map_or(r, |u| u.union(r)));
-        }
-    }
-    acc.unwrap_or(Rect::new(0.0, 0.0, 0.0, 0.0))
-}
-
 /// Gap kept between an anchored panel and the edge it was pushed off, so a shifted bubble does not sit flush against the window.
 const EDGE_MARGIN: f32 = 4.0;
-
-/// Gap kept between an anchored panel and the thing it is anchored to.
-///
-/// A panel flush against its trigger reads as *part of* the trigger, which is exactly what it is not: it is a separate surface that appeared because of it. The gap is what makes a menu look attached to its button rather than grown out of it — 4px is enough to separate the two surfaces and small enough that they still read as one gesture, which is why it is the offset most anchored-panel libraries settle on.
-const ANCHOR_GAP: f32 = 4.0;
 
 /// The area an anchored panel has to stay inside. Falls back to an unbounded box before the host has been laid out (the very first frame), where clamping to nothing is the same as not clamping.
 fn anchor_viewport() -> Rect {
     crate::context::overlay_viewport().unwrap_or(Rect::new(0.0, 0.0, f32::MAX, f32::MAX))
-}
-
-/// The translate that moves `panel` from where it was laid out (near the host origin) to its anchored spot next to `trigger`, by the rule [`Anchoring::place`] states.
-fn anchor_translate(
-    trigger: Rect,
-    panel: Rect,
-    side: Side,
-    viewport: Rect,
-    direction: Direction,
-) -> (f32, f32) {
-    let spot = Anchoring::new(trigger, side, viewport, direction)
-        .gap(ANCHOR_GAP)
-        .place(Size::new(panel.width, panel.height));
-    ((spot.x - panel.x).round(), (spot.y - panel.y).round())
 }
 
 /// Which part of the anchor's edge a panel lines up with, across the side it opens on.
@@ -357,44 +311,12 @@ fn across(extent: f32) -> f32 {
     (extent - EDGE_MARGIN * 2.0).max(0.0)
 }
 
-/// The content rect an anchored overlay actually occupies on screen: its panel translated to the trigger. This is the hit-test barrier the registry sees, so only the visible panel blocks — clicks elsewhere fall through even though the underlying content node fills the viewport. Where the anchored panel ends up, and the translate that put it there.
-///
-/// Both answers come from one derivation — the panel union, then the flip/shift against the viewport — and both are wanted for the same pointer event: the registry hit-tests against the rect, and the dispatcher maps the event back into the children's space by the translate. Derived separately, the two could disagree about where the panel is while agreeing that the pointer was over it.
-fn anchored_placement(
-    children: &TrackedChildren,
-    anchor: &Anchor,
-    read: impl Fn(&RwSignal<Rect>) -> Rect,
-) -> (Rect, (f32, f32)) {
-    let panel = panel_rect(children, &read);
-    let (dx, dy) = anchor_translate(
-        anchor.on_screen(&read),
-        panel,
-        anchor.side,
-        anchor_viewport(),
-        current_direction(),
-    );
-    (
-        Rect::new(panel.x + dx, panel.y + dy, panel.width, panel.height),
-        (dx, dy),
-    )
-}
-
-fn anchored_content_rect(
-    children: &TrackedChildren,
-    anchor: &Anchor,
-    read: impl Fn(&RwSignal<Rect>) -> Rect,
-) -> Rect {
-    anchored_placement(children, anchor, read).0
-}
-
 /// The overlay's hook into priority pointer routing. Shares the same `Rc<RefCell>` child handles as the `Overlay` widget (`Child` is a cheap clonable handle), so a pointer event dispatched through the sink reaches the very same content the widget renders. `content_rect` is the content container's layout rect, used as the hit-test barrier (a full-viewport scrim blocks everything; an anchored panel only itself).
 struct OverlaySinkImpl {
     content_rect: RwSignal<Rect>,
     children: RefCell<TrackedChildren>,
     // Modal (swallow every event over the barrier) vs click-through (only where a child handled it).
     blocking: bool,
-    // When set, the barrier and dispatch coordinates track the trigger instead of the fill container.
-    anchor: Option<Anchor>,
     content: NodeId,
 }
 
@@ -404,10 +326,7 @@ impl OverlaySink for OverlaySinkImpl {
             return Rect::default();
         }
         // `peek`, not `get`: routing runs during batched event dispatch, not inside a tracking effect.
-        match &self.anchor {
-            None => self.content_rect.peek(),
-            Some(anchor) => anchored_content_rect(&self.children.borrow(), anchor, |s| s.peek()),
-        }
+        self.content_rect.peek()
     }
 
     fn dispatch(&self, event: &Event) -> EventResult {
@@ -416,20 +335,7 @@ impl OverlaySink for OverlaySinkImpl {
                 dispatch_container_event(&mut self.children.borrow_mut(), event)
             });
         }
-        // Anchored content is laid out at its intrinsic origin but hit at the anchored spot, so map the world event back into the children's local space first.
-        let offset = self
-            .anchor
-            .as_ref()
-            .map(|anchor| anchored_placement(&self.children.borrow(), anchor, |s| s.peek()).1);
-        match offset {
-            Some((dx, dy)) => {
-                // `offset_pointer` applies the inverse of the translate, so the sign is positive. Negating it double-adds the anchor offset and mishits rows.
-                let local = offset_pointer(event, dx as f64, dy as f64);
-                let event = local.as_ref().unwrap_or(event);
-                dispatch_container_event(&mut self.children.borrow_mut(), event)
-            }
-            None => dispatch_container_event(&mut self.children.borrow_mut(), event),
-        }
+        dispatch_container_event(&mut self.children.borrow_mut(), event)
     }
 
     fn blocking(&self) -> bool {
@@ -501,7 +407,6 @@ fn backdrop(
 ///
 /// Variants (all portal the same way, they differ in how they route clicks and where the content sits):
 /// - [`Overlay::new`] — modal: blocks every click inside its content rect (a full-viewport scrim), holds the keyboard inside itself, and marks its top boxes [`Modal`](renderer_core::Modal), so a document makes the rest of the surface inert while it shows.
-/// - [`Overlay::anchored_click_through`] — positions the content next to a trigger widget (dropdowns, menus, tooltips) and takes no pointer, so clicks anywhere fall through to the tree behind.
 /// - [`Overlay::click_through`] — fills the viewport like a modal and takes no pointer, so whatever its content places anywhere on the surface leaves the tree behind it usable.
 pub struct Overlay {
     // Handed to the DOM parent: an empty placeholder when portaled, the content itself otherwise.
@@ -513,8 +418,6 @@ pub struct Overlay {
     overlay_id: u64,
     // Focus-scope registration, withdrawn on drop alongside the pointer one.
     focus_scope: crate::focus::ScopeId,
-    // Set for `anchored`: translates the rendered content to the trigger's rect.
-    anchor: Option<Anchor>,
     home: HomeSurface,
     dismissal: Option<Rc<Dismissal>>,
     _input: InputHandle,
@@ -542,7 +445,7 @@ impl Overlay {
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, content, true, None, None)
+        Self::build(layout_style, content, true, None)
     }
 
     /// A modal portal that something asks to close: Escape and Back run `dismiss`, which closes it by taking it out, and so does a stroke on the overlay away from what it holds when `press_away` [dismisses](PressAway::Dismisses) it — the moment a button goes down there, since a hand that presses away and keeps moving never releases over it. It takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, so one opened with a press shows no ring; and as it goes it gives the keyboard back to where it was, unless the keyboard went somewhere else while it was open.
@@ -556,47 +459,22 @@ impl Overlay {
             layout_style,
             content,
             true,
-            None,
             Some((dismiss.into(), press_away)),
         )
     }
 
-    /// A portal whose content fills the viewport, as a modal's does, but takes no pointer of its own: an event reaches what is behind it unless a child of the content handles it. For something drawn over the whole surface that only follows what the user does, such as the label carried with a drag.
+    /// A portal whose content fills the viewport, as a modal's does, but takes no pointer of its own: an event reaches what is behind it unless a child of the content handles it. For something drawn over the whole surface that only follows what the user does, such as the label carried with a drag, or for a box set beside its trigger with [`anchored`](crate::StyledContainer::anchored) that shows because the pointer is near, such as a tooltip's bubble.
     pub fn click_through(
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, content, false, None, None)
-    }
-
-    /// A portal whose content is positioned next to `trigger` (a dropdown/menu/tooltip popping up by its button) and takes no pointer: a tooltip bubble, a hint, anything that appears because the pointer is *near* it and would be dismissed by touching it. The content sizes to its intrinsic panel and is translated to the trigger's rect per `placement` — the rect it is drawn at, so a trigger moved by a transform or a scroll still gets its panel beside it.
-    pub fn anchored_click_through(
-        layout_style: LayoutStyle,
-        content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
-        trigger: NodeId,
-        side: Side,
-    ) -> Result<Self, LayoutError> {
-        let laid = track_layout(trigger).ok_or_else(|| {
-            LayoutError::Engine("an anchored overlay's trigger has no layout node".to_string())
-        })?;
-        Self::build(
-            layout_style,
-            content,
-            false,
-            Some(Anchor {
-                trigger,
-                laid,
-                side,
-            }),
-            None,
-        )
+        Self::build(layout_style, content, false, None)
     }
 
     fn build(
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
         blocking: bool,
-        anchor: Option<Anchor>,
         dismiss: Option<(Handler, PressAway)>,
     ) -> Result<Self, LayoutError> {
         let back = dismiss.as_ref().and(crate::focus::remember());
@@ -643,7 +521,6 @@ impl Overlay {
             content_rect,
             children: RefCell::new(children.clone()),
             blocking,
-            anchor: anchor.clone(),
             content,
         });
         let overlay_id = register_overlay(sink);
@@ -652,15 +529,6 @@ impl Overlay {
         let mut input = InputHandle::new();
         if blocking {
             input.answer(content, content_rect.read_only(), Answering::Watches);
-        }
-        if let Some(anchor) = &anchor {
-            let (children, anchor) = (children.clone(), anchor.clone());
-            input.place(
-                content,
-                crate::input_region::Placement::Offset(Rc::new(move || {
-                    anchored_placement(&children, &anchor, |s| s.peek()).1
-                })),
-            );
         }
 
         let attached = attach_overlay(content);
@@ -695,7 +563,6 @@ impl Overlay {
                 children,
                 overlay_id,
                 focus_scope,
-                anchor,
                 home,
                 dismissal,
                 _input: input,
@@ -708,7 +575,6 @@ impl Overlay {
                 children,
                 overlay_id,
                 focus_scope,
-                anchor,
                 home: HomeSurface::here(),
                 dismissal,
                 _input: input,
@@ -757,25 +623,7 @@ impl Component for Overlay {
             return RenderNode::Empty;
         }
         let boundaries = self.children.iter().map(|c| c.segment.boundary());
-        match &self.anchor {
-            None => RenderNode::overlay(boundaries),
-            Some(anchor) => {
-                // `get`, not `peek`, so the transform re-runs when the trigger or the panel's size changes.
-                let panel = panel_rect(&self.children, |s| s.get());
-                let (dx, dy) = anchor_translate(
-                    anchor.on_screen(|s| s.get()),
-                    panel,
-                    anchor.side,
-                    anchor_viewport(),
-                    use_direction(),
-                );
-                // The content is laid out at the origin and drawn at the trigger.
-                RenderNode::overlay([RenderNode::transform_with(
-                    Transform::translate(dx, dy),
-                    boundaries,
-                )])
-            }
-        }
+        RenderNode::overlay(boundaries)
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {
@@ -807,15 +655,6 @@ impl Drop for Overlay {
             unregister_overlay(self.overlay_id);
             crate::focus::unregister_scope(self.focus_scope);
         });
-    }
-}
-
-#[cfg(test)]
-impl Overlay {
-    // The on-screen content rect an anchored overlay presents to the registry as its hit-test barrier.
-    fn anchored_barrier(&self) -> Rect {
-        let anchor = self.anchor.as_ref().expect("overlay is not anchored");
-        anchored_content_rect(&self.children, anchor, |s| s.peek())
     }
 }
 

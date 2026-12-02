@@ -35,29 +35,41 @@ fn a_modal_that_is_up_holds_tab_inside_itself() {
     );
 }
 
+const GAP: f32 = 4.0;
+
+/// Where a `size` panel is set beside `trigger` on `side` of a left-to-right `viewport`, a gap away.
+fn spot(trigger: Rect, size: Size, side: Side, viewport: Rect) -> (f32, f32) {
+    let spot = Anchoring::new(trigger, side, viewport, Direction::Ltr)
+        .gap(GAP)
+        .place(size);
+    (spot.x, spot.y)
+}
+
 /// A panel is placed from its trigger and then kept on screen. Without the second half, a tooltip on the rightmost button of a toolbar is laid out past the window edge and its text wraps into a column — the shape of the bug, not a cosmetic offset.
 #[test]
 fn an_anchored_panel_shifts_and_flips_to_stay_on_screen() {
     let viewport = Rect::new(0.0, 0.0, 400.0, 300.0);
-    let panel = Rect::new(0.0, 0.0, 120.0, 60.0);
+    let panel = Size::new(120.0, 60.0);
 
     let trigger = Rect::new(100.0, 100.0, 40.0, 20.0);
     assert_eq!(
-        anchor_translate(trigger, panel, Side::Below, viewport, Direction::Ltr),
-        (100.0, 120.0 + ANCHOR_GAP)
+        spot(trigger, panel, Side::Below, viewport),
+        (100.0, 120.0 + GAP)
     );
 
     let right = Rect::new(380.0, 100.0, 20.0, 20.0);
-    let (dx, dy) = anchor_translate(right, panel, Side::Below, viewport, Direction::Ltr);
-    assert_eq!((dx, dy), (400.0 - 120.0 - EDGE_MARGIN, 120.0 + ANCHOR_GAP));
+    assert_eq!(
+        spot(right, panel, Side::Below, viewport),
+        (400.0 - 120.0 - EDGE_MARGIN, 120.0 + GAP)
+    );
 
     let low = Rect::new(100.0, 270.0, 40.0, 20.0);
-    let (_, dy) = anchor_translate(low, panel, Side::Below, viewport, Direction::Ltr);
-    assert_eq!(dy, 270.0 - 60.0 - ANCHOR_GAP, "opens upward instead");
+    let (_, y) = spot(low, panel, Side::Below, viewport);
+    assert_eq!(y, 270.0 - 60.0 - GAP, "opens upward instead");
 
-    let tall = Rect::new(0.0, 0.0, 120.0, 400.0);
-    let (_, dy) = anchor_translate(low, tall, Side::Below, viewport, Direction::Ltr);
-    assert_eq!(dy, EDGE_MARGIN, "the roomier side, as far up as the margin");
+    let tall = Size::new(120.0, 400.0);
+    let (_, y) = spot(low, tall, Side::Below, viewport);
+    assert_eq!(y, EDGE_MARGIN, "the roomier side, as far up as the margin");
 }
 
 fn trigger_at(y: f32) -> Rect {
@@ -210,31 +222,23 @@ fn an_unbounded_viewport_never_constrains() {
 #[test]
 fn a_panel_placed_beside_its_trigger_centers_on_it_and_flips_when_it_has_to() {
     let viewport = Rect::new(0.0, 0.0, 400.0, 300.0);
-    let panel = Rect::new(0.0, 0.0, 120.0, 60.0);
+    let panel = Size::new(120.0, 60.0);
     let trigger = Rect::new(200.0, 100.0, 40.0, 20.0);
 
-    let (dx, dy) = anchor_translate(trigger, panel, Side::End, viewport, Direction::Ltr);
-    assert_eq!(
-        dx,
-        240.0 + ANCHOR_GAP,
-        "starts a gap past where the trigger ends"
-    );
+    let (dx, dy) = spot(trigger, panel, Side::End, viewport);
+    assert_eq!(dx, 240.0 + GAP, "starts a gap past where the trigger ends");
     assert_eq!(dy, 100.0 + (20.0 - 60.0) / 2.0, "centered on the trigger");
 
-    let (dx, _) = anchor_translate(trigger, panel, Side::Start, viewport, Direction::Ltr);
-    assert_eq!(
-        dx,
-        80.0 - ANCHOR_GAP,
-        "ends a gap before the trigger starts"
-    );
+    let (dx, _) = spot(trigger, panel, Side::Start, viewport);
+    assert_eq!(dx, 80.0 - GAP, "ends a gap before the trigger starts");
 
     let rail = Rect::new(4.0, 100.0, 40.0, 20.0);
-    let (dx, _) = anchor_translate(rail, panel, Side::Start, viewport, Direction::Ltr);
-    assert_eq!(dx, 44.0 + ANCHOR_GAP, "flipped to the trailing side");
+    let (dx, _) = spot(rail, panel, Side::Start, viewport);
+    assert_eq!(dx, 44.0 + GAP, "flipped to the trailing side");
 
     // A tooltip beside a 36px button was crisp and the same one under a 28px tab was blurred, from nothing but the half pixel each placement contributed.
     let odd = Rect::new(200.0, 100.0, 40.0, 21.0);
-    let (dx, dy) = anchor_translate(odd, panel, Side::End, viewport, Direction::Ltr);
+    let (dx, dy) = spot(odd, panel, Side::End, viewport);
     assert_eq!((dx, dy), (dx.round(), dy.round()), "on the pixel grid");
 }
 
@@ -427,14 +431,7 @@ fn click_through_overlay_lets_background_tap_through() {
             let s = panel_clicked;
             move || s.set(true)
         });
-    let overlay = Overlay::build(
-        LayoutStyle::new(),
-        || Ok(vec![Box::new(panel)]),
-        false,
-        None,
-        None,
-    )
-    .unwrap();
+    let overlay = Overlay::click_through(LayoutStyle::new(), || Ok(vec![Box::new(panel)])).unwrap();
     let root = Container::new(
         LayoutStyle::new().flex_column().width(400.0).height(400.0),
         vec![Box::new(bg), Box::new(overlay)],
@@ -471,52 +468,49 @@ fn click_through_overlay_lets_background_tap_through() {
     );
 }
 
+/// `content` set below `trigger`, a gap away.
+fn anchored_below(trigger: NodeId, content: crate::StyledContainer) -> crate::StyledContainer {
+    content.anchored(move || Anchored::new(trigger, Side::Below).gap(GAP))
+}
+
 #[test]
 fn anchored_content_tracks_trigger() {
-    use crate::context::relayout_if_dirty;
+    use crate::StyledContainer;
 
     reset_layout_runtime();
-
-    let root = Container::new(
-        LayoutStyle::new().flex_column().width(400.0).height(400.0),
+    let (node, trigger) = crate::context::new_leaf(LayoutStyle::new()).unwrap();
+    trigger.set(Rect::new(50.0, 20.0, 80.0, 30.0));
+    let panel = StyledContainer::new(
+        LayoutStyle::new().width(120.0).height(60.0),
+        |_r| renderer_core::RectStyle::default(),
         vec![],
     )
     .unwrap();
-    let root_node = root.layout_node();
+    let panel_node = panel.layout_node();
+    let overlay = Overlay::click_through(LayoutStyle::new(), || {
+        Ok(vec![Box::new(anchored_below(node, panel))])
+    })
+    .unwrap();
+    let root = Container::new(
+        LayoutStyle::new().flex_column().width(400.0).height(400.0),
+        vec![Box::new(overlay)],
+    )
+    .unwrap();
     compute_layout(
-        root_node,
+        root.layout_node(),
         AvailableSpace::Definite(400.0),
         AvailableSpace::Definite(400.0),
     )
     .unwrap();
     let tree = ComponentList::new(root);
-    let _ = tree.commands();
+    let drawn = || {
+        let _ = tree.commands();
+        crate::visible_rect(panel_node).expect("the panel is drawn")
+    };
 
-    let (node, trigger) = crate::context::new_leaf(LayoutStyle::new()).unwrap();
-    trigger.set(Rect::new(50.0, 20.0, 80.0, 30.0));
-    let panel = Container::new(LayoutStyle::new().width(120.0).height(60.0), vec![]).unwrap();
-    let overlay = Overlay::build(
-        LayoutStyle::new(),
-        || Ok(vec![Box::new(panel)]),
-        true,
-        Some(Anchor {
-            trigger: node,
-            laid: trigger,
-            side: Side::Below,
-        }),
-        None,
-    )
-    .unwrap();
-    relayout_if_dirty();
-
-    let rect = overlay.anchored_barrier();
-    assert_eq!((rect.x, rect.y), (50.0, 50.0 + ANCHOR_GAP));
-    assert_eq!((rect.width, rect.height), (120.0, 60.0));
-
+    assert_eq!(drawn(), Rect::new(50.0, 50.0 + GAP, 120.0, 60.0));
     trigger.set(Rect::new(200.0, 100.0, 80.0, 30.0));
-    let rect = overlay.anchored_barrier();
-    assert_eq!((rect.x, rect.y), (200.0, 130.0 + ANCHOR_GAP));
-    assert_eq!((rect.width, rect.height), (120.0, 60.0));
+    assert_eq!(drawn(), Rect::new(200.0, 130.0 + GAP, 120.0, 60.0));
 }
 
 fn fills_in_order(
@@ -736,12 +730,9 @@ fn a_modal_overlay_marks_its_boxes_and_names_what_opened_it() {
     })
     .unwrap()
     .owned_by(trigger_node);
-    let tooltip = Overlay::anchored_click_through(
-        LayoutStyle::new(),
-        || Ok(vec![Box::new(tip)]),
-        trigger_node,
-        Side::Below,
-    )
+    let tooltip = Overlay::click_through(LayoutStyle::new(), || {
+        Ok(vec![Box::new(anchored_below(trigger_node, tip))])
+    })
     .unwrap();
     let section = Container::new(
         LayoutStyle::new().flex_column(),
@@ -801,12 +792,13 @@ fn an_anchored_overlay_whose_content_answers_the_pointer_can_close() {
             if !showing {
                 return Ok(box_item(boxed()));
             }
-            let content = boxed().on_hover(move |over| hovered.set(over));
-            Ok(box_item(Overlay::anchored_click_through(
+            let content = anchored_below(
+                trigger_node,
+                boxed().on_hover(move |over| hovered.set(over)),
+            );
+            Ok(box_item(Overlay::click_through(
                 LayoutStyle::new(),
                 || Ok(vec![Box::new(content)]),
-                trigger_node,
-                Side::Below,
             )?))
         },
         0.0,
