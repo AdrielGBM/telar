@@ -225,6 +225,7 @@ pub fn map_window_event(
                     y,
                     button: btn,
                     source: PointerSource::Mouse,
+                    count: None,
                 },
                 ElementState::Released => Event::PointerReleased {
                     x,
@@ -251,6 +252,7 @@ pub fn map_window_event(
                         y,
                         button: PointerButton::Primary,
                         source,
+                        count: None,
                     })
                 }
                 TouchPhase::Moved => {

@@ -460,6 +460,7 @@ fn a_click_inside_scrolled_content_that_rerenders_it_does_not_panic() {
                 y: cy,
                 button: PointerButton::Primary,
                 source: PointerSource::Mouse,
+                count: None,
             }
         } else {
             Event::PointerReleased {
@@ -527,6 +528,7 @@ fn scroll_gesture_over_button_does_not_click() {
         y: cy,
         button: PointerButton::Primary,
         source: PointerSource::Touch { id: 1 },
+        count: None,
     });
     for _ in 0..5 {
         sa.on_event(&Event::Scrolled {
@@ -713,6 +715,7 @@ fn a_press_catches_a_notch_still_being_covered() {
         y: 10.0,
         button: platform_core::PointerButton::Primary,
         source: platform_core::PointerSource::Mouse,
+        count: None,
     });
     settle();
     assert_eq!(sa.core.scroll_y.get(), caught, "the press is in charge now");
@@ -747,6 +750,7 @@ fn a_press_outside_the_viewport_is_not_this_areas() {
         y: 100.0,
         button: platform_core::PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     });
     assert!(
         matches!(result, EventResult::Ignored),
@@ -808,6 +812,7 @@ fn moves_and_releases_outside_the_viewport_reach_the_content_as_covered() {
         y: 100.0,
         button: platform_core::PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     });
     sa.on_event(&Event::PointerMoved {
         x: 100.0,
@@ -1054,6 +1059,7 @@ fn a_release_over_content_scrolled_out_of_view_fires_no_tap() {
             y: 296.0,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         });
         sa.on_event(&Event::PointerReleased {
             x: 100.0,

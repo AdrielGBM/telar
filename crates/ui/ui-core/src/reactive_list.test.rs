@@ -310,6 +310,7 @@ fn a_child_may_remove_itself_from_inside_its_own_handler() {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     });
     list.on_event(&Event::PointerReleased {
         x,
@@ -1048,6 +1049,7 @@ mod layout_animation {
             y,
             button,
             source: source.clone(),
+            count: None,
         });
         target.on_event(&Event::PointerReleased {
             x,

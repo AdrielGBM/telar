@@ -1105,7 +1105,8 @@ where
         self.render_inline(msg)
     }
 
-    fn handle_event(&mut self, event: Event, window: &W) {
+    fn handle_event(&mut self, mut event: Event, window: &W) {
+        ui_core::count_press(&mut event);
         // Before dispatch, so a handler running on this very event sees the state it establishes: a Shift-click must read the modifiers the click arrived under.
         ui_core::observe_keyboard(&event);
         ui_core::observe_pointer(&event);

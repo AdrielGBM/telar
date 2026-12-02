@@ -1377,6 +1377,21 @@ impl StyledContainer {
         self
     }
 
+    /// Fire `on_double_press` on a primary tap that completes a double press of the box, after [`on_press`](Self::on_press): the second press of a run, the fourth and every other one after, where each press of the run landed on the box, as the window counted them ([`Event::PointerPressed`]'s `count`). The keyboard never fires it, since a key activates the box once a press.
+    pub fn on_double_press(self, on_double_press: impl Into<Handler>) -> Self {
+        self.maybe_on_double_press(Some(on_double_press.into()))
+    }
+
+    /// [`on_double_press`](Self::on_double_press) for a handler the caller may not have supplied.
+    pub fn maybe_on_double_press(mut self, on_double_press: Option<Handler>) -> Self {
+        let Some(on_double_press) = on_double_press else {
+            return self;
+        };
+        self.press.set_double_press(on_double_press);
+        self.mark_interactive(Answering::Operated);
+        self
+    }
+
     /// Fires once a press inside the box is held past ~500ms without moving past the tap slop, instead of `on_press`'s tap-on-release. There is no dedicated timer in the gesture pipeline, so the threshold is only checked on the next pointer event after the press (a move or the release) — it fires slightly late, never at exactly 500ms, and a release before that next check-in is a normal tap.
     pub fn on_long_press(self, on_long_press: impl Into<Handler>) -> Self {
         self.maybe_on_long_press(Some(on_long_press.into()))

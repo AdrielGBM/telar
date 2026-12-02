@@ -122,6 +122,7 @@ fn a_click_keeps_recomposing_frames_with_the_app_in_a_dylib() {
             y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         },
         Event::PointerReleased {
             x,

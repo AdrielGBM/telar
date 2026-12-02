@@ -190,6 +190,7 @@ fn pressing_a_fragment_chip_added_after_layout_fires_its_handler() {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     };
     let release = |x: f64, y: f64| Event::PointerReleased {
         x,

@@ -10,7 +10,6 @@ use super::*;
 use crate::Input;
 use crate::context::{compute_layout, new_container, relayout_if_dirty, reset_layout_runtime};
 use crate::layout_item::LayoutItem;
-use crate::text_edit::DOUBLE_CLICK;
 
 fn style() -> TextStyle {
     TextStyle::new(14.0, Color::BLACK)
@@ -163,12 +162,18 @@ fn area(initial: &str, width: f32) -> (Input, RwSignal<String>) {
 }
 
 fn press_at(editor: &mut Editor, x: f32, y: f32) {
+    press_counted(editor, x, y, PressCount::ONE);
+}
+
+/// A press the window counted as press `count` of a run.
+fn press_counted(editor: &mut Editor, x: f32, y: f32, count: PressCount) {
     let at = editor.leaf.rect.get();
     editor.on_event(&Event::PointerPressed {
         x: (at.x + x) as f64,
         y: (at.y + y) as f64,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: Some(count),
     });
 }
 
@@ -193,6 +198,14 @@ fn release(editor: &mut Editor) {
 fn click(editor: &mut Editor, x: f32, y: f32) {
     press_at(editor, x, y);
     release(editor);
+}
+
+/// `count` presses in a row at one place, each released, as the window counts them.
+fn clicks(editor: &mut Editor, x: f32, y: f32, count: u8) {
+    for n in 1..=count {
+        press_counted(editor, x, y, PressCount::new(n).unwrap());
+        release(editor);
+    }
 }
 
 /// The x a press lands in the middle of the character at byte `at`, on a field's one line.
@@ -336,10 +349,8 @@ fn a_press_puts_the_caret_beside_the_letter_under_it() {
     assert!(focus::is_focused(input.editor.id), "and takes the keyboard");
     assert_eq!(input.editor.caret.get(), n);
     let after = n + 'ñ'.len_utf8();
-    wait_past_a_double_click();
     click(&mut input.editor, advance(&text[..after]) - 1.0, y);
     assert_eq!(input.editor.caret.get(), after);
-    wait_past_a_double_click();
     click(&mut input.editor, 190.0, y);
     assert_eq!(
         input.editor.caret.get(),
@@ -392,10 +403,10 @@ fn a_double_click_takes_a_word_and_a_triple_click_the_whole_line() {
     let (mut input, _) = field(text, 300.0);
     let n = text.find('ñ').unwrap();
     let x = middle_of(text, n);
-    click(&mut input.editor, x, 12.0);
-    click(&mut input.editor, x, 12.0);
+    clicks(&mut input.editor, x, 12.0, 2);
     assert_eq!(selected(&input.editor).as_deref(), Some("mañana"));
-    click(&mut input.editor, x, 12.0);
+    press_counted(&mut input.editor, x, 12.0, PressCount::THREE);
+    release(&mut input.editor);
     assert_eq!(
         selected(&input.editor).as_deref(),
         Some(text),
@@ -404,7 +415,7 @@ fn a_double_click_takes_a_word_and_a_triple_click_the_whole_line() {
 
     let (mut input, _) = field(text, 300.0);
     click(&mut input.editor, x, 12.0);
-    press_at(&mut input.editor, x, 12.0);
+    press_counted(&mut input.editor, x, 12.0, PressCount::TWO);
     let fue = text.find("fue").unwrap();
     move_to(&mut input.editor, middle_of(text, fue + 1), 12.0);
     assert_eq!(
@@ -427,7 +438,6 @@ fn shift_with_a_press_extends_the_selection() {
     let text = "uno dos tres";
     let (mut input, _) = field(text, 200.0);
     click(&mut input.editor, advance("uno "), 12.0);
-    wait_past_a_double_click();
     shift(true);
     click(&mut input.editor, advance("uno dos t"), 12.0);
     assert_eq!(selected(&input.editor).as_deref(), Some("dos t"));
@@ -451,6 +461,7 @@ fn a_touch_puts_the_caret_down_without_dragging_a_selection() {
         y: (at.y + 12.0) as f64,
         button: PointerButton::Primary,
         source: PointerSource::Touch { id: 1 },
+        count: None,
     });
     move_to(&mut input.editor, advance("uno dos"), 12.0);
     assert_eq!(input.editor.caret.get(), 4);
@@ -465,7 +476,6 @@ fn presses_and_drags_select_across_the_rows_of_a_text_area() {
     let row = |n: usize| (n as f32 + 0.5) * line_h();
     click(&mut area.editor, advance("tr"), row(1));
     assert_eq!(area.editor.caret.get(), text.find("tres").unwrap() + 2);
-    wait_past_a_double_click();
     press_at(&mut area.editor, advance("uno "), row(0));
     move_to(&mut area.editor, advance("ci"), row(2));
     assert_eq!(
@@ -473,13 +483,11 @@ fn presses_and_drags_select_across_the_rows_of_a_text_area() {
         Some("dos\ntres cuatro\nci")
     );
     release(&mut area.editor);
-    wait_past_a_double_click();
     let x = middle_of("tres cuatro", 6);
-    for _ in 0..2 {
-        click(&mut area.editor, x, row(1));
-    }
+    clicks(&mut area.editor, x, row(1), 2);
     assert_eq!(selected(&area.editor).as_deref(), Some("cuatro"));
-    click(&mut area.editor, x, row(1));
+    press_counted(&mut area.editor, x, row(1), PressCount::THREE);
+    release(&mut area.editor);
     assert_eq!(
         selected(&area.editor).as_deref(),
         Some("tres cuatro"),
@@ -655,11 +663,6 @@ fn rows_typed_past_the_bottom_of_the_view_scroll_it_with_them() {
     focus::clear();
 }
 
-/// Long enough after the last press that the next is a click of its own.
-fn wait_past_a_double_click() {
-    std::thread::sleep(DOUBLE_CLICK + std::time::Duration::from_millis(20));
-}
-
 const CLUSTERS: [&str; 3] = [
     "\u{1f1ea}\u{1f1f8}",
     "\u{1f469}\u{200d}\u{1f4bb}",
@@ -777,8 +780,7 @@ fn a_spin_button_is_one_number_a_reader_steps() {
     assert_eq!(*steps.borrow(), [focus::Step::Increment]);
 
     let x = middle_of(&value.get(), 2);
-    click(&mut input.editor, x, 12.0);
-    click(&mut input.editor, x, 12.0);
+    clicks(&mut input.editor, x, 12.0, 2);
     assert_eq!(selected(&input.editor).as_deref(), Some("-12.5"));
 }
 

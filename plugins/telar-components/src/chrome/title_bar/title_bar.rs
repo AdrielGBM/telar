@@ -1,6 +1,5 @@
 //! [`window_controls`] and [`title_bar`]: the parts of a title bar an application draws itself, for a window it opens without the window system's decorations or a frame it draws around a surface.
 
-use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::{
@@ -8,9 +7,8 @@ use telar::{
     LayoutStyle, Paint, Props, Reactive, RectStyle, ShapeStyle, StyledContainer, SurfaceAmendment,
     amend_surface, box_item, focus::Role, on_cleanup, signal,
 };
-use web_time::Instant;
 
-use crate::shared::{self, DOUBLE_CLICK, Mark};
+use crate::shared::{self, Mark};
 use crate::strings;
 use telar::ControlSize;
 
@@ -292,15 +290,7 @@ pub fn title_bar(bar: StyledContainer, options: TitleBarOptions) -> StyledContai
     if !maximize {
         return bar;
     }
-    let last_press = Rc::new(Cell::new(None::<Instant>));
-    bar.on_press(move || {
-        let now = Instant::now();
-        let previous = last_press.replace(Some(now));
-        if previous.is_some_and(|then| now.duration_since(then) <= DOUBLE_CLICK) {
-            last_press.set(None);
-            telar::window::toggle_maximize();
-        }
-    })
+    bar.on_double_press(telar::window::toggle_maximize)
 }
 
 #[cfg(test)]

@@ -466,6 +466,7 @@ fn the_runner_feeds_the_pointer_button_registry() {
             y: 10.0,
             button: platform_core::PointerButton::Secondary,
             source: platform_core::PointerSource::Mouse,
+            count: None,
         },
         &window,
     );
@@ -851,6 +852,7 @@ fn the_window_shows_the_cursor_the_box_under_the_pointer_asks_for() {
             y: 20.0,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         },
         &window,
     );
@@ -930,6 +932,7 @@ fn a_box_hovered_under_an_overlay_hears_the_pointer_move_onto_it() {
             y: 20.0,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         },
         &window,
     );
@@ -1283,6 +1286,7 @@ fn press_at(x: f64, y: f64) -> Event {
         y,
         button: platform_core::PointerButton::Primary,
         source: platform_core::PointerSource::Mouse,
+        count: None,
     }
 }
 
@@ -1706,6 +1710,7 @@ fn a_stroke_the_window_system_takes_over_ends_where_it_was_handed_over() {
             y: 10.0,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         },
         &window,
     );

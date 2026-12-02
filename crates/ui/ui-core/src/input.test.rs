@@ -504,6 +504,7 @@ fn tap_focuses_and_ctrl_chord_is_ignored() {
         y: 5.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     });
     assert_eq!(r, EventResult::Handled);
     assert!(
@@ -879,6 +880,7 @@ fn a_press_lands_on_the_letter_drawn_under_it() {
             y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         });
         input.on_event(&Event::PointerReleased {
             x,

@@ -1,13 +1,9 @@
-//! The arithmetic an editor does on its text and nothing else: grapheme cluster boundaries, the word or line a press lands in, and how many presses in a row a press is.
+//! The arithmetic an editor does on its text and nothing else: grapheme cluster boundaries, the word or line a press lands in, and how much of it a run of presses takes.
 
 use std::ops::Range;
-use std::time::Duration;
 
+use platform_core::PressCount;
 use unicode_segmentation::{GraphemeCursor, UnicodeSegmentation};
-use web_time::Instant;
-
-/// The longest gap between two presses that still reads as one more click of the same gesture: a double-click, then a triple-click.
-pub const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 
 /// The grapheme cluster boundary at or before byte `at`, within `text`: where a caret may stand.
 pub(crate) fn floor_boundary(text: &str, at: usize) -> usize {
@@ -116,37 +112,13 @@ pub(crate) enum Granularity {
 }
 
 impl Granularity {
-    /// The press that is the `count`th in a row: one positions, two take a word, three a line.
-    pub(crate) fn of_clicks(count: u8) -> Self {
-        match count {
-            0 | 1 => Self::Cluster,
-            2 => Self::Word,
+    /// What the press that is the `count`th in a row on the box takes: one positions, two take a word, three a line, and a fourth starts over.
+    pub(crate) fn of_presses(count: PressCount) -> Self {
+        match (count.get() - 1) % 3 {
+            0 => Self::Cluster,
+            1 => Self::Word,
             _ => Self::Line,
         }
-    }
-}
-
-/// Counts presses that land close together in place and in time, so the second is a double-click and the third a triple-click.
-#[derive(Default)]
-pub(crate) struct Clicks {
-    last: Option<(Instant, f32, f32)>,
-    count: u8,
-}
-
-impl Clicks {
-    /// Records a press at `(x, y)` and answers which click in a row it is, from 1 to 3; a fourth starts over.
-    pub(crate) fn press(&mut self, x: f32, y: f32) -> u8 {
-        let now = Instant::now();
-        let slop = platform_core::TAP_SLOP;
-        let follows = self.last.is_some_and(|(then, px, py)| {
-            now.duration_since(then) <= DOUBLE_CLICK && (x - px).hypot(y - py) <= slop
-        });
-        self.count = match follows {
-            true if self.count < 3 => self.count + 1,
-            _ => 1,
-        };
-        self.last = Some((now, x, y));
-        self.count
     }
 }
 

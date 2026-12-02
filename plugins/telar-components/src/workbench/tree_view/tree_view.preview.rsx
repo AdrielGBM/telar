@@ -228,6 +228,8 @@ canvas.click(title.clone())?;
 canvas.expect_toggled(title.clone(), true)?;
 canvas.expect_toggled(logo, false)?;
 canvas.expect_action("on_activate", 0)?;
+canvas.double_click(title.clone())?;
+canvas.expect_action("on_activate", 1)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(frame_2.clone())?;
 canvas.press(Key::Named(NamedKey::ArrowRight))?;
@@ -243,7 +245,7 @@ canvas.expect_cursor(background.clone())?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_toggled(background, true)?;
 canvas.expect_toggled(title, false)?;
-canvas.expect_action("on_activate", 1)?;
+canvas.expect_action("on_activate", 2)?;
 canvas.expect_accessible()?;
 
 [preview "Multiple selection" matrix:themes]

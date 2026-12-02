@@ -259,6 +259,7 @@ fn press(x: f64, y: f64, source: PointerSource) -> Event {
         y,
         button: PointerButton::Primary,
         source,
+        count: None,
     }
 }
 fn release(x: f64, y: f64, source: PointerSource) -> Event {
@@ -640,6 +641,7 @@ fn a_drag_starts_only_from_the_buttons_the_box_asked_for() {
         y: 50.0,
         button,
         source: PointerSource::Mouse,
+        count: None,
     };
     plain.on_event(&press(PointerButton::Secondary));
     assert_eq!(seen.get(), 0, "a secondary press is not this box's drag");
@@ -692,6 +694,7 @@ fn the_button_registry_holds_what_is_down() {
         y: 0.0,
         button: PointerButton::Secondary,
         source: PointerSource::Mouse,
+        count: None,
     });
     assert!(
         crate::pointer_buttons().secondary,
@@ -903,12 +906,108 @@ fn on_long_press_fires_after_threshold_not_on_quick_release() {
     assert!(!tap_flag.get(), "a long press must not also fire on_press");
 }
 
+fn counted_press(x: f64, count: u8) -> Event {
+    Event::PointerPressed {
+        x,
+        y: 15.0,
+        button: PointerButton::Primary,
+        source: PointerSource::Mouse,
+        count: platform_core::PressCount::new(count),
+    }
+}
+
+/// Two boxes side by side, each counting the double presses it hears, with the strip that holds them.
+fn double_pressed_pair() -> (StyledContainer, Rc<Cell<u32>>, Rc<Cell<u32>>) {
+    reset_layout_runtime();
+    let heard = |count: &Rc<Cell<u32>>| {
+        let count = count.clone();
+        StyledContainer::new(
+            LayoutStyle::new().width(100.0).height(30.0),
+            |_r| RectStyle::default(),
+            vec![],
+        )
+        .unwrap()
+        .on_press(|| {})
+        .on_double_press(move || count.set(count.get() + 1))
+    };
+    let (first, second) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+    let strip = StyledContainer::new(
+        LayoutStyle::new().flex_row().width(200.0).height(30.0),
+        |_r| RectStyle::default(),
+        vec![Box::new(heard(&first)), Box::new(heard(&second))],
+    )
+    .unwrap();
+    compute_layout(
+        strip.layout_node(),
+        AvailableSpace::Definite(200.0),
+        AvailableSpace::Definite(30.0),
+    )
+    .unwrap();
+    (strip, first, second)
+}
+
+/// **A double press of a box fires its `on_double_press`**, on the second press of the run and the fourth, and never on the first or the third.
+#[test]
+fn a_double_press_fires_on_every_second_press_of_a_run() {
+    let (mut strip, first, _) = double_pressed_pair();
+    let mut after = Vec::new();
+    for count in 1..=4 {
+        strip.on_event(&counted_press(50.0, count));
+        strip.on_event(&release(50.0, 15.0, PointerSource::Mouse));
+        after.push(first.get());
+    }
+    assert_eq!(after, [0, 1, 1, 2]);
+}
+
+/// **A double press is the box's only where it took both presses**: a second press on one box, after a first on the box beside it, is that box's first.
+#[test]
+fn a_press_on_another_box_starts_the_run_again() {
+    let (mut strip, first, second) = double_pressed_pair();
+    strip.on_event(&counted_press(98.0, 1));
+    strip.on_event(&release(98.0, 15.0, PointerSource::Mouse));
+    strip.on_event(&counted_press(102.0, 2));
+    strip.on_event(&release(102.0, 15.0, PointerSource::Mouse));
+    assert_eq!((first.get(), second.get()), (0, 0), "one press each");
+    strip.on_event(&counted_press(102.0, 3));
+    strip.on_event(&release(102.0, 15.0, PointerSource::Mouse));
+    assert_eq!(
+        (first.get(), second.get()),
+        (0, 1),
+        "two in a row on the second"
+    );
+}
+
+/// **The keyboard activates a box once a press**, so Enter however fast never makes a double press of it.
+#[test]
+fn a_double_press_is_the_pointers_alone() {
+    reset_layout_runtime();
+    let doubled = Rc::new(Cell::new(0));
+    let count = doubled.clone();
+    let activated = Rc::new(Cell::new(0));
+    let activations = activated.clone();
+    let card = StyledContainer::new(
+        LayoutStyle::new().width(100.0).height(30.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_press(move || activations.set(activations.get() + 1))
+    .on_double_press(move || count.set(count.get() + 1));
+    let activate = card
+        .press
+        .activation(crate::press::ActivatedFrom::OwnElement);
+    activate();
+    activate();
+    assert_eq!((activated.get(), doubled.get()), (2, 0));
+}
+
 fn press_with(x: f64, y: f64, button: PointerButton) -> Event {
     Event::PointerPressed {
         x,
         y,
         button,
         source: PointerSource::Mouse,
+        count: None,
     }
 }
 fn release_with(x: f64, y: f64, button: PointerButton) -> Event {

@@ -108,7 +108,8 @@ impl Page {
             .expect("the frame reconciled");
     }
 
-    fn send(&mut self, event: Event) {
+    fn send(&mut self, mut event: Event) {
+        ui_core::count_press(&mut event);
         ui_core::observe_keyboard(&event);
         self.tree.on_event(&event);
         self.frame();
@@ -450,6 +451,21 @@ async fn next_frames() {
     }
 }
 
+/// Presses the mouse down at `(x, y)` in `element`'s own coordinates as a browser does, a `pointerdown` and then a `mousedown` that counts it as press `count` of a run.
+fn press(element: &web_sys::Element, at: (f32, f32), shift: bool, count: i32) {
+    pointer(element, "pointerdown", at, shift);
+    let base = element.get_bounding_client_rect();
+    let init = web_sys::MouseEventInit::new();
+    init.set_bubbles(true);
+    init.set_client_x((base.left() + at.0 as f64) as i32);
+    init.set_client_y((base.top() + at.1 as f64) as i32);
+    init.set_shift_key(shift);
+    init.set_detail(count);
+    let event = web_sys::MouseEvent::new_with_mouse_event_init_dict("mousedown", &init)
+        .expect("a mouse event");
+    element.dispatch_event(&event).expect("dispatched");
+}
+
 /// Dispatches a pointer event of `kind` at `(x, y)` in `element`'s own coordinates.
 fn pointer(element: &web_sys::Element, kind: &str, (x, y): (f32, f32), shift: bool) {
     let base = element.get_bounding_client_rect();
@@ -516,7 +532,7 @@ async fn presses_and_drags_in_the_document_select_the_letters_under_them() {
     next_frames().await;
     replay(&mut page);
 
-    pointer(&element, "pointerdown", before(4), false);
+    press(&element, before(4), false, 1);
     pointer(&element, "pointermove", before(7), false);
     pointer(&element, "pointermove", before(10), false);
     pointer(&element, "pointerup", before(10), false);
@@ -528,9 +544,8 @@ async fn presses_and_drags_in_the_document_select_the_letters_under_them() {
         "a drag selects what it ran across"
     );
 
-    wait_past_a_double_click().await;
-    for _ in 0..2 {
-        pointer(&element, "pointerdown", inside(5), false);
+    for count in 1..=2 {
+        press(&element, inside(5), false, count);
         pointer(&element, "pointerup", inside(5), false);
     }
     next_frames().await;
@@ -541,9 +556,8 @@ async fn presses_and_drags_in_the_document_select_the_letters_under_them() {
         "a double-click takes the word"
     );
 
-    wait_past_a_double_click().await;
-    for _ in 0..3 {
-        pointer(&element, "pointerdown", inside(1), false);
+    for count in 1..=3 {
+        press(&element, inside(1), false, count);
         pointer(&element, "pointerup", inside(1), false);
     }
     next_frames().await;
@@ -554,13 +568,11 @@ async fn presses_and_drags_in_the_document_select_the_letters_under_them() {
         "a triple-click takes the whole line"
     );
 
-    wait_past_a_double_click().await;
-    pointer(&element, "pointerdown", before(4), false);
+    press(&element, before(4), false, 1);
     pointer(&element, "pointerup", before(4), false);
     next_frames().await;
     replay(&mut page);
-    wait_past_a_double_click().await;
-    pointer(&element, "pointerdown", before(8), true);
+    press(&element, before(8), true, 1);
     pointer(&element, "pointerup", before(8), true);
     next_frames().await;
     replay(&mut page);
@@ -569,18 +581,6 @@ async fn presses_and_drags_in_the_document_select_the_letters_under_them() {
         "uno Ztres",
         "Shift with a press extends from the caret"
     );
-}
-
-async fn wait_past_a_double_click() {
-    let promise = js_sys::Promise::new(&mut |resolve, _| {
-        let _ = web_sys::window()
-            .expect("a window")
-            .set_timeout_with_callback_and_timeout_and_arguments_0(
-                &resolve,
-                ui_core::DOUBLE_CLICK.as_millis() as i32 + 50,
-            );
-    });
-    let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
 }
 
 fn shifted(key: Key) -> Event {

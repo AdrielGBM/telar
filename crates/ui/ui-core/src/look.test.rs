@@ -136,6 +136,7 @@ fn press(card: &mut StyledContainer) {
         y: 50.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     });
 }
 

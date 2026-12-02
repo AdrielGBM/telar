@@ -5,7 +5,8 @@ use std::mem::ManuallyDrop;
 use std::time::Duration;
 
 use platform_core::{
-    Event, EventHandler, Key, KeyPairing, NamedKey, Platform, PlatformError, Window, WindowConfig,
+    Event, EventHandler, Key, KeyPairing, NamedKey, Platform, PlatformError, PointerSource,
+    PressCount, Window, WindowConfig,
 };
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
@@ -371,6 +372,12 @@ fn install_listeners(
         }));
     }
 
+    listeners.push(listen(target, "mousedown", true, |event| {
+        if let Some(event) = event.dyn_ref::<web_sys::MouseEvent>() {
+            count_queued_press(event);
+        }
+    }));
+
     {
         let window = window.clone();
         let owns_scroll = config.owns_scroll;
@@ -468,6 +475,32 @@ enum PointerKind {
     Move,
     Up,
     Cancel,
+}
+
+/// Gives the mouse press its `pointerdown` queued the count the browser's `mousedown` for the same press reports, which follows the interval the person set for their system. A `pointerdown` carries no count of its own, and both are dispatched in one task, so the press is still queued when its `mousedown` arrives; a press no `mousedown` follows is left for the runner to count.
+fn count_queued_press(event: &web_sys::MouseEvent) {
+    let Some(reported) = u8::try_from(event.detail().clamp(0, u8::MAX.into()))
+        .ok()
+        .and_then(PressCount::new)
+    else {
+        return;
+    };
+    QUEUE.with(|queue| {
+        let mut queue = queue.borrow_mut();
+        let press = queue.iter_mut().rev().find_map(|event| match event {
+            Event::PointerPressed {
+                source: PointerSource::Mouse,
+                count,
+                ..
+            } => Some(count),
+            _ => None,
+        });
+        if let Some(count) = press
+            && count.is_none()
+        {
+            *count = Some(reported);
+        }
+    });
 }
 
 fn on_pointer(

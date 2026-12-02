@@ -213,6 +213,7 @@ fn a_click_that_rerenders_the_widget_it_landed_on_does_not_panic() {
                 y: cy,
                 button: PointerButton::Primary,
                 source: PointerSource::Mouse,
+                count: None,
             }
         } else {
             Event::PointerReleased {

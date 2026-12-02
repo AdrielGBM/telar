@@ -179,6 +179,7 @@ pub fn pointer_pressed(x: f64, y: f64, button: PointerButton, source: PointerSou
             y,
             button,
             source,
+            count: None,
         },
     ]
 }

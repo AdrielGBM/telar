@@ -10,7 +10,8 @@ use geometry_core::{BorderRadius, Rect};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, NodeId};
 use platform_core::{
     AccessAction, AccessId, ConsumedKeys, Event, Ime, Key, KeyboardConvention, ModifiersState,
-    NamedKey, PointerButton, PointerSource, TextInput, TextSelection, Value, keyboard_convention,
+    NamedKey, PointerButton, PointerSource, PressCount, TextInput, TextSelection, Value,
+    keyboard_convention,
 };
 use reactive_core::{RwSignal, effect, signal};
 use renderer_core::{Color, LineHeight, RectStyle, Semantics, ShapeStyle, TextStyle, TextWrap};
@@ -25,9 +26,10 @@ use crate::context::mark_dirty;
 use crate::focus::{self, FocusId};
 use crate::input_region::{self, Answering, InputHandle};
 use crate::layout_leaf::LayoutLeaf;
+use crate::press_count::PressRun;
 use crate::surface_context::HomeSurface;
 use crate::text_edit::{
-    Clicks, Granularity, floor_boundary, line_at, next_boundary, prev_boundary, word_at,
+    Granularity, floor_boundary, line_at, next_boundary, prev_boundary, word_at,
 };
 use crate::text_place::{CARET_WIDTH, Frame, Hit, Placed, RowCache, masked};
 use crate::visual_lines::{Affinity, VisualLines};
@@ -253,7 +255,7 @@ pub(crate) struct Editor {
     pub(crate) blink: Blink,
     pub(crate) composition: Composition,
     drawn_caret: Rc<Cell<Option<TextInput>>>,
-    clicks: Clicks,
+    presses: PressRun,
     drag: Option<Drag>,
     pub(crate) on_submit: Option<Handler>,
     pub(crate) on_cancel: Option<Handler>,
@@ -405,7 +407,7 @@ impl Editor {
             blink,
             composition,
             drawn_caret,
-            clicks: Clicks::default(),
+            presses: PressRun::default(),
             drag: None,
             on_submit: None,
             on_cancel: None,
@@ -813,13 +815,12 @@ impl Editor {
         (range.start, range.end)
     }
 
-    /// A primary press at `(x, y)` inside the box: positions the caret, takes a word on a double-click and a line on a triple-click, extends the selection with Shift held, and starts a drag that goes on extending it.
-    fn press(&mut self, x: f32, y: f32, source: &PointerSource) {
+    /// A primary press at `(x, y)` inside the box: positions the caret, takes a word on the second press of a run and a line on the third, as `count` the window counted it says, extends the selection with Shift held, and starts a drag that goes on extending it.
+    fn press(&mut self, x: f32, y: f32, source: &PointerSource, count: Option<PressCount>) {
         focus::request_from_pointer(self.id);
         self.goal_x = None;
         self.blink.wake();
-        let count = self.clicks.press(x, y);
-        let granularity = Granularity::of_clicks(count);
+        let granularity = Granularity::of_presses(self.presses.take(count));
         // Read the text out before setting the caret: a `set` inside a `with` closure would re-borrow the runtime.
         let text = self.value.get();
         let style = (self.style)();
@@ -949,6 +950,7 @@ impl Editor {
                 y,
                 button: PointerButton::Primary,
                 source,
+                count,
             } => {
                 let (x, y) = (*x as f32, *y as f32);
                 if !input_region::target_for(self.leaf.node, rect, event).contains(x, y) {
@@ -965,7 +967,7 @@ impl Editor {
                     });
                     return EventResult::Handled;
                 }
-                self.press(x, y, source);
+                self.press(x, y, source, *count);
                 EventResult::Handled
             }
             Event::PointerMoved { x, y, source } => match self.drag {

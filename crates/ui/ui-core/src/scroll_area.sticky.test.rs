@@ -124,6 +124,7 @@ fn tap(tree: &mut ui_tree::ComponentList, x: f64, y: f64) {
             y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         },
         Event::PointerReleased {
             x,

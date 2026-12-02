@@ -353,6 +353,7 @@ fn a_guest_that_panics_takes_its_caret_its_stop_and_its_controls_with_it() {
         y: 1.0,
         button: PointerButton::Secondary,
         source: PointerSource::Mouse,
+        count: None,
     });
     assert!(host.embed.stopped().is_some(), "precondition: it panicked");
     assert_eq!(ui_core::text_input(), None);
@@ -410,6 +411,7 @@ fn press_at(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     }
 }
 

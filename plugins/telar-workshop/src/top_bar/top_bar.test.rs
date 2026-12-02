@@ -1,12 +1,9 @@
-use std::time::Duration;
-
 use telar::focus;
-use telar::testing::{Scoped, center, mount, moved, press, release, route, texts};
+use telar::testing::{Scoped, center, counted_press, mount, moved, press, release, route, texts};
 use telar::{
-    AccessNode, App, AppRuntime, ComponentList, Event, LocalApp, Rect, ResizeEdge, Role, Size,
-    WindowCommand, reset_layout_runtime, take_window_commands,
+    AccessNode, App, AppRuntime, ComponentList, Event, LocalApp, PressCount, Rect, ResizeEdge,
+    Role, Size, WindowCommand, reset_layout_runtime, take_window_commands,
 };
-use telar_components::DOUBLE_CLICK;
 use telar_devtools::workbench_scope;
 
 use super::*;
@@ -83,6 +80,12 @@ impl Workshop {
 
     fn click_at(&mut self, (x, y): (f64, f64)) {
         self.send(press(x, y));
+        self.send(release(x, y));
+    }
+
+    /// A click at `(x, y)`, its press counted as press `count` of a run.
+    fn counted_click_at(&mut self, (x, y): (f64, f64), count: u8) {
+        self.send(counted_press(x, y, PressCount::new(count).unwrap()));
         self.send(release(x, y));
     }
 
@@ -275,15 +278,14 @@ fn a_double_click_on_the_bar_maximizes_the_window() {
     let mut workshop = Workshop::open(Frame::Own, WIDE);
     let at = workshop.empty_bar();
     workshop.asked();
-    workshop.click_at(at);
+    workshop.counted_click_at(at, 1);
     assert!(workshop.asked().is_empty(), "one click does nothing");
-    workshop.click_at(at);
+    workshop.counted_click_at(at, 2);
     assert_eq!(workshop.asked(), [WindowCommand::ToggleMaximize]);
-    std::thread::sleep(DOUBLE_CLICK + Duration::from_millis(50));
-    workshop.click_at(at);
+    workshop.counted_click_at(at, 3);
     assert!(
         workshop.asked().is_empty(),
-        "a click long after is a first click again"
+        "a third click starts the next pair"
     );
 }
 
@@ -292,8 +294,8 @@ fn a_framed_page_neither_moves_nor_maximizes_from_its_bar() {
     let mut workshop = Workshop::open(Frame::Host, WIDE);
     let (x, y) = workshop.empty_bar();
     workshop.asked();
-    workshop.click_at((x, y));
-    workshop.click_at((x, y));
+    workshop.counted_click_at((x, y), 1);
+    workshop.counted_click_at((x, y), 2);
     workshop.send(press(x, y));
     workshop.send(moved(x + 20.0, y));
     assert!(workshop.asked().is_empty());

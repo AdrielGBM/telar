@@ -26,7 +26,7 @@ use telar::{
 };
 
 pub use marks::{Mark, MarkTokens, mark};
-pub use telar::{DOUBLE_CLICK, MIN_TARGET};
+pub use telar::MIN_TARGET;
 
 use telar::ControlSize;
 

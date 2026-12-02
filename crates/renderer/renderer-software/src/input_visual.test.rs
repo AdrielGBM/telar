@@ -72,6 +72,7 @@ fn input_visual_png() {
                 y,
                 button: PointerButton::Primary,
                 source: PointerSource::Mouse,
+                count: None,
             }
         } else {
             Event::PointerReleased {

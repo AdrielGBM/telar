@@ -51,25 +51,22 @@ fn a_line_runs_between_the_breaks_around_it() {
 }
 
 #[test]
-fn presses_close_together_count_up_to_three_and_start_over() {
-    let mut clicks = Clicks::default();
-    assert_eq!(clicks.press(10.0, 10.0), 1);
-    assert_eq!(clicks.press(11.0, 10.0), 2);
-    assert_eq!(clicks.press(11.0, 11.0), 3);
-    assert_eq!(clicks.press(11.0, 11.0), 1);
+fn a_run_of_presses_takes_a_word_then_a_line_and_a_fourth_starts_over() {
+    let taken: Vec<Granularity> = (1..=7)
+        .map(|n| Granularity::of_presses(PressCount::new(n).unwrap()))
+        .collect();
     assert_eq!(
-        clicks.press(80.0, 11.0),
-        1,
-        "a press elsewhere is a new click"
+        taken,
+        [
+            Granularity::Cluster,
+            Granularity::Word,
+            Granularity::Line,
+            Granularity::Cluster,
+            Granularity::Word,
+            Granularity::Line,
+            Granularity::Cluster,
+        ]
     );
-}
-
-#[test]
-fn presses_far_apart_in_time_are_single_clicks() {
-    let mut clicks = Clicks::default();
-    assert_eq!(clicks.press(0.0, 0.0), 1);
-    std::thread::sleep(DOUBLE_CLICK + Duration::from_millis(30));
-    assert_eq!(clicks.press(0.0, 0.0), 1);
 }
 
 const FLAG: &str = "\u{1f1ea}\u{1f1f8}";

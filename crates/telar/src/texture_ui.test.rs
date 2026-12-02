@@ -176,6 +176,7 @@ fn telar_draws_into_the_application_picture_and_takes_the_pointer_with_it() {
         y: 50.0 + 80.0 * 2.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     });
     assert!(handled, "the press landed on the widget and it took it");
     assert_eq!(
@@ -351,6 +352,7 @@ fn press_at(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     }
 }
 

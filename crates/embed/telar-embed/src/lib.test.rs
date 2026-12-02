@@ -445,6 +445,7 @@ fn a_move_an_overlay_takes_still_reaches_the_content_under_it() {
         y: 10.0,
         button: platform_core::PointerButton::Primary,
         source: platform_core::PointerSource::Mouse,
+        count: None,
     };
     assert!(inst.dispatch_overlays(&pressed));
     assert_eq!(moves.get(), 1, "what else it takes stays its own");
@@ -543,6 +544,7 @@ fn press() -> Event {
         y: 10.0,
         button: platform_core::PointerButton::Primary,
         source: platform_core::PointerSource::Mouse,
+        count: None,
     }
 }
 
@@ -1107,6 +1109,7 @@ fn primary_press(x: f64, y: f64) -> Event {
         y,
         button: platform_core::PointerButton::Primary,
         source: platform_core::PointerSource::Mouse,
+        count: None,
     }
 }
 

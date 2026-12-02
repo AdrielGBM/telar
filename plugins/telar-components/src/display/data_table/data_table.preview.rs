@@ -124,6 +124,8 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.press(Key::Named(NamedKey::ArrowDown))?;
             canvas.press(Key::Named(NamedKey::Enter))?;
             canvas.expect_action("on_activate", 1)?;
+            canvas.double_click(by_role(Role::GridCell).named("file_000.rs"))?;
+            canvas.expect_action("on_activate", 2)?;
             canvas.expect_value(by_role(Role::Splitter).named("Resize Size column"), 88.0)?;
             canvas.drag(
                 by_role(Role::Splitter).named("Resize Size column"),

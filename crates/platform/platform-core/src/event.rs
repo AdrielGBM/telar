@@ -1,5 +1,7 @@
 //! The input and lifecycle events every backend translates its own into.
 
+use std::num::NonZeroU8;
+
 use semantics_core::{ElementId, SurfaceKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -151,11 +153,13 @@ pub enum Event {
         source: PointerSource,
     },
     // Pointer events carry no modifiers on purpose: a handler telling a click from a Shift-click reads the authoritative state instead. Widening these three signatures would make every widget pay for a question two of them ask.
+    /// A pointer button going down. `count` is how many presses in a row it is, as the platform counted them, or `None` where the platform does not count them: the runner counts those before any box hears the press, so a box is told the count on every target.
     PointerPressed {
         x: f64,
         y: f64,
         button: PointerButton,
         source: PointerSource,
+        count: Option<PressCount>,
     },
     PointerReleased {
         x: f64,
@@ -265,6 +269,42 @@ pub enum Event {
 
 /// How far a pointer may travel from where it went down, in logical pixels, and still be a tap rather than a drag or a scroll. One number for every layer that tells the two apart.
 pub const TAP_SLOP: f32 = 10.0;
+
+/// How many presses in a row a press is: 1 for a single press, 2 for the second of a double press, 3 for a triple, and on for as long as presses of one button keep landing close together, in place and in time. It never wraps, and stops counting at 255.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PressCount(NonZeroU8);
+
+impl PressCount {
+    /// A single press, the first of a run.
+    pub const ONE: Self = Self(NonZeroU8::MIN);
+    /// The second press of a run: a double press.
+    pub const TWO: Self = Self(NonZeroU8::MIN.saturating_add(1));
+    /// The third press of a run: a triple press.
+    pub const THREE: Self = Self(NonZeroU8::MIN.saturating_add(2));
+
+    /// The count `count` is, or `None` for 0, which counts no press.
+    pub const fn new(count: u8) -> Option<Self> {
+        match NonZeroU8::new(count) {
+            Some(count) => Some(Self(count)),
+            None => None,
+        }
+    }
+
+    /// The count as a number, from 1.
+    pub const fn get(self) -> u8 {
+        self.0.get()
+    }
+
+    /// The count of the press after this one in the same run.
+    pub const fn next(self) -> Self {
+        Self(self.0.saturating_add(1))
+    }
+
+    /// Whether this press completes a double press: the second of a run, the fourth, and every other one after, so a run acts once for each pair of presses it holds.
+    pub const fn completes_double(self) -> bool {
+        self.get().is_multiple_of(2)
+    }
+}
 
 #[derive(Debug, Clone, PartialEq)]
 /// What produced a pointer event: a mouse, a finger, or a pen.

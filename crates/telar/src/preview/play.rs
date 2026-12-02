@@ -10,8 +10,8 @@ use reactive_core::{OwnerId, dispose_owner, owner_scope};
 
 use crate::{
     AccessNode, BuildFailure, Color, Event, EventResult, IntoDestination, Key, LayoutError,
-    LayoutItem, LayoutStyle, ModifiersState, NamedKey, NestedCanvas, Size, Text, TextStyle, Toggle,
-    Value, focus, motion, testing,
+    LayoutItem, LayoutStyle, ModifiersState, NamedKey, NestedCanvas, PressCount, Size, Text,
+    TextStyle, Toggle, Value, focus, motion, testing,
 };
 
 use super::a11y::{self, Severity};
@@ -393,10 +393,21 @@ impl Play {
     /// Moves the pointer onto the node `query` matches, presses and releases it there.
     pub fn click(&mut self, query: Query) -> PlayResult {
         let outcome = self.enabled_target(&query).map(|node| {
-            self.press_at(node.rect);
+            self.press_at(node.rect, PressCount::ONE);
             self.settle_now();
         });
         self.step(format!("click {query}"), outcome)
+    }
+
+    /// Clicks the node `query` matches twice, the second press counted as the second of a run, as a double click is: what activates a row or maximizes a window. Every press a play makes carries its own count, so the second makes a double press however long the play takes between them, and a [`click`](Self::click) after a click is never one.
+    pub fn double_click(&mut self, query: Query) -> PlayResult {
+        let outcome = self.enabled_target(&query).map(|node| {
+            self.press_at(node.rect, PressCount::ONE);
+            self.settle_now();
+            self.press_at(node.rect, PressCount::TWO);
+            self.settle_now();
+        });
+        self.step(format!("double click {query}"), outcome)
     }
 
     /// Moves the pointer onto the node `query` matches, presses and releases the secondary button there: what asks for a context menu.
@@ -423,7 +434,7 @@ impl Play {
                 })
             })
             .map(|room| {
-                self.press_at(room);
+                self.press_at(room, PressCount::ONE);
                 self.settle_now();
             });
         self.step(format!("click outside {query}"), outcome)
@@ -451,7 +462,7 @@ impl Play {
             let (x, y) = testing::center(node.rect);
             let (dx, dy) = (f64::from(dx), f64::from(dy));
             self.dispatch(&testing::moved(x, y));
-            self.dispatch(&testing::press(x, y));
+            self.dispatch(&testing::counted_press(x, y, PressCount::ONE));
             for step in 1..=DRAG_STEPS {
                 let along = f64::from(step) / f64::from(DRAG_STEPS);
                 self.dispatch(&testing::moved(x + dx * along, y + dy * along));
@@ -465,7 +476,7 @@ impl Play {
     /// Clicks the node `query` matches, then types `text` into it a key at a time.
     pub fn type_text(&mut self, query: Query, text: &str) -> PlayResult {
         let outcome = self.enabled_target(&query).map(|node| {
-            self.press_at(node.rect);
+            self.press_at(node.rect, PressCount::ONE);
             for c in text.chars() {
                 self.key(Key::Char(c), ModifiersState::default());
             }
@@ -494,7 +505,7 @@ impl Play {
     pub fn click_with(&mut self, query: Query, held: &str) -> PlayResult {
         let outcome = self.modifiers(held).and_then(|modifiers| {
             let node = self.enabled_target(&query)?;
-            self.holding(modifiers, || self.press_at(node.rect));
+            self.holding(modifiers, || self.press_at(node.rect, PressCount::ONE));
             self.settle_now();
             Ok(())
         });
@@ -903,11 +914,11 @@ impl Play {
         self.canvas().dispatch_own(event)
     }
 
-    /// A primary press and release at the center of `rect`, with the pointer moved there first.
-    fn press_at(&self, rect: crate::Rect) {
+    /// A primary press and release at the center of `rect`, with the pointer moved there first, the press counted as press `count` of a run.
+    fn press_at(&self, rect: crate::Rect, count: PressCount) {
         let (x, y) = testing::center(rect);
         self.dispatch(&testing::moved(x, y));
-        self.dispatch(&testing::press(x, y));
+        self.dispatch(&testing::counted_press(x, y, count));
         self.dispatch(&testing::release(x, y));
     }
 

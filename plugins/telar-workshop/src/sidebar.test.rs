@@ -484,6 +484,7 @@ impl Mounted {
             y,
             button,
             source: PointerSource::Mouse,
+            count: None,
         });
         self.send(Event::PointerReleased {
             x,

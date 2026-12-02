@@ -194,6 +194,7 @@ fn click_focuses_and_positions_caret_without_reborrow() {
         y: (r.y + 2.0) as f64,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     });
     assert_eq!(handled, EventResult::Handled);
     assert!(
@@ -474,6 +475,7 @@ impl Wrapping {
             y: (r.y + y) as f64,
             button: PointerButton::Primary,
             source: platform_core::PointerSource::Mouse,
+            count: None,
         });
     }
 }

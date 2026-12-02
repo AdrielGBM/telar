@@ -129,6 +129,7 @@ mod transactions {
                 y,
                 button: PointerButton::Primary,
                 source: PointerSource::Mouse,
+                count: None,
             },
             Event::PointerReleased {
                 x,
@@ -340,6 +341,7 @@ mod transactions {
             y: 10.0,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         });
         handle.on_event(&Event::PointerMoved {
             x: 50.0,

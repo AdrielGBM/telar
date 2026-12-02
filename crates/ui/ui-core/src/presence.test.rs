@@ -51,6 +51,7 @@ fn press(target: &mut dyn LayoutItem) -> EventResult {
         y,
         button,
         source,
+        count: None,
     }));
     target.on_event(&at(|x, y, button, source| Event::PointerReleased {
         x,

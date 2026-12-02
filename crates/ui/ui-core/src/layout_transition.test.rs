@@ -42,6 +42,7 @@ fn press(target: &mut dyn LayoutItem, x: f64, y: f64) -> EventResult {
         y,
         button,
         source: source.clone(),
+        count: None,
     });
     target.on_event(&Event::PointerReleased {
         x,

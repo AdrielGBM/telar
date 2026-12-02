@@ -84,6 +84,7 @@ fn an_overlay_of_your_own_answers_events_through_the_facade_types() {
         y: 4.0,
         button: telar::PointerButton::Primary,
         source: telar::PointerSource::Mouse,
+        count: None,
     };
     assert!(ruler.on_event(&strip).consumed);
     assert!(ruler.needs_frame() && ruler.wants_access());

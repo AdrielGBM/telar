@@ -637,26 +637,33 @@ impl<K: RowKey> Table<K> {
         }
     }
 
-    /// What a press on the cell `at` does: sorts by its column on the header, and anywhere else chooses its row as the modifiers held say, activating it on a second press.
+    /// What a press on the cell `at` does: sorts by its column on the header, and anywhere else chooses its row as the modifiers held say, activating it on a double press.
     fn press(&self, at: &At<K>) {
         let rows = self.rows();
         if let Some((line, column)) = self.line_of(&rows, at) {
             match line.checked_sub(1) {
                 None => {
-                    self.activation.forget();
+                    self.activation.press(None);
                     self.sort_by(column);
                 }
                 Some(index) => {
                     let gesture = self.selection.gesture(telar::modifiers());
                     self.act(&rows, index, gesture);
-                    self.activation
-                        .press(&rows[index].id, gesture == Gesture::Only);
+                    let alone = gesture == Gesture::Only;
+                    self.activation.press(alone.then_some(&rows[index].id));
                 }
             }
             self.cursor.set(Some(at.clone()));
         }
         if let Some(id) = self.focus.get() {
             focus::request_from_pointer(id);
+        }
+    }
+
+    /// What a double press on the cell `at` does: activates its row, unless it is a header.
+    fn double_press(&self, at: &At<K>) {
+        if let Some(row) = &at.row {
+            self.activation.double_press(row);
         }
     }
 
@@ -974,6 +981,10 @@ fn presented_cell<K: RowKey>(
         let (table, at) = (table.clone(), at.clone());
         move || table.press(&at)
     };
+    let double_press = {
+        let (table, at) = (table.clone(), at.clone());
+        move || table.double_press(&at)
+    };
     let reach = {
         let (table, at) = (table.clone(), at.clone());
         move || table.reach(&at)
@@ -982,7 +993,8 @@ fn presented_cell<K: RowKey>(
         .styled_by(shape)
         .keyboard_cursor(cursor)
         .presented(role, reach)
-        .on_press(press);
+        .on_press(press)
+        .on_double_press(double_press);
     if let Some(focus_id) = cell.focus_id() {
         table.built.track(at, focus_id);
     }

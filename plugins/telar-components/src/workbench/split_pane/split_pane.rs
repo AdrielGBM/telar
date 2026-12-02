@@ -1,8 +1,5 @@
 //! [`split_pane`]: two panes divided by a gap that is the splitter: dragged, or driven by the arrow keys, Home, End and Enter.
 
-use std::cell::Cell;
-use std::rc::Rc;
-
 use telar::{
     Accessible, Axis, BorderRadius, Children, Clip, ClippedItem, Container, Cursor, Direction,
     DragAxis, Insets, IntoReading, JustifyContent, Key, LayoutError, LayoutItem, LayoutStyle,
@@ -10,11 +7,10 @@ use telar::{
     StyledContainer, SurfaceAmendment, Transaction, amend_surface, box_item, current_direction,
     drag_start, focus::Role, signal, step_factor, track_layout,
 };
-use web_time::Instant;
 
+use crate::shared;
 use crate::shared::edit::write_through;
 use crate::shared::resize::DRAG_THRESHOLD;
-use crate::shared::{self, DOUBLE_CLICK};
 use crate::strings;
 use telar::ControlSize;
 
@@ -335,8 +331,6 @@ pub fn split_pane(props: SplitPaneProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     };
 
     let dragging = signal(false);
-    let last_click: Rc<Cell<Option<Instant>>> = Rc::new(Cell::new(None));
-
     let toggle_collapse = move || {
         if collapsible {
             collapsed.set(!collapsed.peek());
@@ -411,17 +405,7 @@ pub fn split_pane(props: SplitPaneProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     })
     .on_drag_end(move |_, _| dragging.set(false))
     .on_drag_cancel(move || dragging.set(false))
-    .on_press({
-        let last_click = last_click.clone();
-        move || {
-            let now = Instant::now();
-            let previous = last_click.replace(Some(now));
-            if previous.is_some_and(|then| now.duration_since(then) <= DOUBLE_CLICK) {
-                last_click.set(None);
-                toggle_collapse();
-            }
-        }
-    })
+    .on_double_press(toggle_collapse)
     .stepped(move |direction| match (direction, collapsed.peek()) {
         (telar::focus::Step::Increment, true) => {
             collapsed.set(false);

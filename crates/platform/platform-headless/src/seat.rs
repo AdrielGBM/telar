@@ -151,6 +151,7 @@ impl Seat {
                         y,
                         button: PointerButton::Primary,
                         source,
+                        count: None,
                     },
                 );
             }

@@ -419,6 +419,7 @@ fn modal_takes_a_press() -> bool {
         y: 10.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     };
     ui_tree::dispatch_overlays(&press) == ui_tree::EventResult::Handled
 }

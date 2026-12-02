@@ -2,10 +2,10 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::num::NonZeroU32;
 
-use telar::testing::{center, lay_out, named, press, release, route};
+use telar::testing::{center, counted_press, lay_out, named, press, release, route};
 
 use crate::shared::selection::Selection;
-use telar::{AccessNode, ComponentList, Event, Rect, relayout_if_dirty};
+use telar::{AccessNode, ComponentList, Event, PressCount, Rect, relayout_if_dirty};
 
 use super::*;
 
@@ -458,9 +458,20 @@ impl Grid {
     }
 
     fn click(&mut self, role: Role, name: &str) {
+        self.click_counted(role, name, PressCount::ONE);
+    }
+
+    /// A click on the node of `role` named `name`, its press counted as press `count` of a run.
+    fn click_counted(&mut self, role: Role, name: &str, count: PressCount) {
         let (x, y) = center(self.find(role, name).rect);
-        self.send(press(x, y));
+        self.send(counted_press(x, y, count));
         self.send(release(x, y));
+    }
+
+    /// Two clicks on the node of `role` named `name`, the second press counted as the second of the run.
+    fn double_click(&mut self, role: Role, name: &str) {
+        self.click(role.clone(), name);
+        self.click_counted(role, name, PressCount::TWO);
     }
 
     fn drag(&mut self, splitter: &str, by: f64) {
@@ -734,14 +745,16 @@ fn a_table_of_several_choices_is_multiselectable_and_each_row_says_if_it_is_chos
 fn enter_and_a_double_press_on_a_row_activate_it_and_the_header_never_is() {
     let mut table = several();
     table.grid.click(Role::GridCell, "Rust");
-    table.grid.click(Role::GridCell, "Alpha.rs");
-    assert_eq!(
-        *table.activated.borrow(),
-        ["a"],
-        "two presses on one row, on any of its cells"
+    table
+        .grid
+        .click_counted(Role::GridCell, "Alpha.rs", PressCount::TWO);
+    assert!(
+        table.activated.borrow().is_empty(),
+        "a press on each of two cells of a row is no double press"
     );
-    table.grid.click(Role::ColumnHeader, "Kind");
-    table.grid.click(Role::ColumnHeader, "Kind");
+    table.grid.double_click(Role::GridCell, "Alpha.rs");
+    assert_eq!(*table.activated.borrow(), ["a"], "two presses on one cell");
+    table.grid.double_click(Role::ColumnHeader, "Kind");
     assert_eq!(*table.activated.borrow(), ["a"]);
     table.grid.focus(Role::Grid);
     table.grid.key(Key::Named(NamedKey::Enter), plain());

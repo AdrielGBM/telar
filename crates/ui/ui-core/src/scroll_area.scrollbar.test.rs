@@ -11,6 +11,7 @@ pub(super) fn press(x: f32, y: f32) -> Event {
         y: y as f64,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     }
 }
 

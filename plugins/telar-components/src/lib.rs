@@ -211,7 +211,6 @@ pub use overlays::toast::toast::{
 };
 pub use overlays::toast::toaster::{ToastPlacement, ToastTokens, ToasterProps, toaster};
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
-pub use shared::DOUBLE_CLICK;
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use shared::rows::RowKey;
 pub use shared::selection::Selection;

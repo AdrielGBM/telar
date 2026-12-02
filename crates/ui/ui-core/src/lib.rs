@@ -60,6 +60,7 @@ mod path;
 mod pointer;
 mod presence;
 mod press;
+mod press_count;
 mod reactive_list;
 mod rect;
 mod reorder;
@@ -189,6 +190,7 @@ pub use pointer::{
     transform_pointer,
 };
 pub use presence::{Presence, Transition, exits_in_flight};
+pub use press_count::count_press;
 pub use reactive_list::ReactiveList;
 pub use rect::Rectangle;
 pub use reorder::{apply_move, insertion_index};
@@ -223,7 +225,6 @@ pub use surface_uri_schemes::{set_surface_uri_schemes, surface_uri_schemes};
 #[cfg(feature = "svg")]
 pub use svg::Svg;
 pub use text::{IntoRubyReading, Text, TextRun};
-pub use text_edit::DOUBLE_CLICK;
 pub use text_editor::{Caret, Lines, PasteAnswer, PasteRequest, Scrub, TabKey, Underline};
 pub use text_input::text_input;
 pub use theme_core::follow_theme;

@@ -196,6 +196,7 @@ fn a_field_shown_and_focused_in_one_event_gets_the_focus() {
                 y,
                 button,
                 source,
+                count: None,
             },
             false => Event::PointerReleased {
                 x,

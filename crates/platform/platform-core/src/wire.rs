@@ -21,9 +21,9 @@ use crate::{
     ActionSupport, ColorScheme, Cursor, DragActions, DragData, DragIcon, DragOffer, DragOutcome,
     DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId, FollowedBy, FullscreenMode,
     HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, LocationFormat, MimeType,
-    ModifiersState, NamedKey, Opening, OutgoingDrag, PointerButton, PointerSource, Representation,
-    ResizeEdge, ScrollDelta, SurfaceConventions, SystemPreferences, TextInput, TextScale,
-    TextSelection, WindowCommand, WindowConfig, WindowPosition,
+    ModifiersState, NamedKey, Opening, OutgoingDrag, PointerButton, PointerSource, PressCount,
+    Representation, ResizeEdge, ScrollDelta, SurfaceConventions, SystemPreferences, TextInput,
+    TextScale, TextSelection, WindowCommand, WindowConfig, WindowPosition,
 };
 
 wire_enum!(NamedKey {
@@ -126,6 +126,19 @@ wire_enum!(ColorScheme {
     Light = 0,
     Dark = 1
 });
+impl Shaped for PressCount {
+    const SHAPE: u64 = fold_shape(shape_named("PressCount"), u8::SHAPE);
+}
+
+impl Wire for PressCount {
+    fn put(&self, w: &mut Writer) {
+        self.get().put(w);
+    }
+    fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
+        PressCount::new(u8::take(r)?).ok_or(WireError::Invalid("a press count of zero"))
+    }
+}
+
 impl Shaped for TextScale {
     const SHAPE: u64 = fold_shape(shape_named("TextScale"), f32::SHAPE);
 }
@@ -166,7 +179,8 @@ wire_enum!(Event {
         x,
         y,
         button,
-        source
+        source,
+        count
     } = 11,
     PointerReleased {
         x,

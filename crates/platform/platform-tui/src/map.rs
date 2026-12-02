@@ -193,6 +193,7 @@ impl Mapper {
                     y,
                     button: map_button(button),
                     source: PointerSource::Mouse,
+                    count: None,
                 });
             }
             MouseEventKind::Up(button) => out.push(Event::PointerReleased {

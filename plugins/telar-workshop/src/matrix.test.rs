@@ -307,6 +307,7 @@ impl Workshop {
             y,
             button,
             source: telar::PointerSource::Mouse,
+            count: None,
         });
         self.send(Event::PointerReleased {
             x,

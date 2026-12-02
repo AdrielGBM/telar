@@ -456,6 +456,7 @@ fn press() -> Event {
         y: 10.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     }
 }
 
@@ -465,6 +466,7 @@ fn secondary_press() -> Event {
         y: 10.0,
         button: PointerButton::Secondary,
         source: PointerSource::Mouse,
+        count: None,
     }
 }
 
@@ -475,6 +477,7 @@ fn auxiliary_press() -> Event {
         y: 10.0,
         button: PointerButton::Auxiliary,
         source: PointerSource::Mouse,
+        count: None,
     }
 }
 

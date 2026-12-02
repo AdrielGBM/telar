@@ -492,6 +492,7 @@ fn pressed(button: PointerButton) -> Event {
         y: 10.0,
         button,
         source: PointerSource::Mouse,
+        count: None,
     }
 }
 

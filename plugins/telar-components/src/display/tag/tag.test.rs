@@ -406,6 +406,7 @@ fn tapping_the_action_runs_it() {
             y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         },
         Event::PointerReleased {
             x,
@@ -889,6 +890,7 @@ fn a_press_at_the_toggle_s_label_edge_toggles_and_does_not_reach_the_action() {
                     y,
                     button: PointerButton::Primary,
                     source: PointerSource::Mouse,
+                    count: None,
                 },
                 Event::PointerReleased {
                     x: x as f64,

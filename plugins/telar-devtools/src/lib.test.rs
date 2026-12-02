@@ -561,6 +561,7 @@ fn a_secondary_press_on_a_component_offers_to_open_or_shut_the_tree() {
         y,
         button,
         source: source.clone(),
+        count: None,
     });
     dev.on_event(&telar::Event::PointerReleased {
         x,

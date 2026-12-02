@@ -49,6 +49,7 @@ fn the_hot_tree_feeds_the_registries_its_own_widgets_read() {
         y: 5.0,
         button: platform_core::PointerButton::Secondary,
         source: platform_core::PointerSource::Mouse,
+        count: None,
     });
     assert!(
         ui_core::pointer_buttons().secondary,

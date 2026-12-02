@@ -1,26 +1,24 @@
 //! [`Activation`]: what a long list, a tree or a table tells its caller of a row acted on, rather than chosen.
 //!
-//! The rule every one of them keeps: a row is activated by Enter while the keyboard's cursor is on it, or by a second press on it within [`DOUBLE_CLICK`] of the first, when each press chooses it alone. Enter chooses the row alone first, as a press does. A row that cannot be chosen, being disabled or a branch of a tree that does not choose branches, is never activated: Enter or a press on such a branch opens or shuts it instead, which the tree's open set reports. Space and every press with Ctrl, Command or Shift held in a selection of many only choose.
+//! The rule every one of them keeps: a row is activated by Enter while the keyboard's cursor is on it, or by a double press on it, when each of its two presses chooses it alone. Enter chooses the row alone first, as a press does. A row that cannot be chosen, being disabled or a branch of a tree that does not choose branches, is never activated: Enter or a press on such a branch opens or shuts it instead, which the tree's open set reports. Space and every press with Ctrl, Command or Shift held in a selection of many only choose.
 
 use std::cell::RefCell;
 
 use telar::Handler;
-use web_time::Instant;
 
-use crate::shared::DOUBLE_CLICK;
 use crate::shared::rows::RowKey;
 
-/// The caller's `on_activate`, and the last press that could be the first of a double press.
+/// The caller's `on_activate`, and the rows the last two presses chose alone, which a double press activates when they are the row it lands on.
 pub(crate) struct Activation<K> {
     on_activate: Option<Handler<fn(K)>>,
-    last_press: RefCell<Option<(K, Instant)>>,
+    chosen_alone: RefCell<[Option<K>; 2]>,
 }
 
 impl<K: RowKey> Activation<K> {
     pub(crate) fn new(on_activate: Option<Handler<fn(K)>>) -> Self {
         Self {
             on_activate,
-            last_press: RefCell::default(),
+            chosen_alone: RefCell::default(),
         }
     }
 
@@ -31,25 +29,22 @@ impl<K: RowKey> Activation<K> {
         }
     }
 
-    /// Hears a press on the row `key`, which `alone` says chose it alone, and activates the row when it is the second such press on it in a row within [`DOUBLE_CLICK`]. Any other press starts the count again.
-    pub(crate) fn press(&self, key: &K, alone: bool) {
-        let now = Instant::now();
-        let first = self.last_press.borrow_mut().take();
-        if !alone {
-            return;
-        }
-        match first {
-            Some((pressed, then))
-                if pressed == *key && now.duration_since(then) <= DOUBLE_CLICK =>
-            {
-                self.activate(key)
-            }
-            _ => *self.last_press.borrow_mut() = Some((key.clone(), now)),
-        }
+    /// Hears a press on a row, which chose the row `alone` names alone, or none.
+    pub(crate) fn press(&self, alone: Option<&K>) {
+        let mut chosen = self.chosen_alone.borrow_mut();
+        chosen[0] = chosen[1].take();
+        chosen[1] = alone.cloned();
     }
 
-    /// Forgets the last press, as a press on something other than a row does.
-    pub(crate) fn forget(&self) {
-        self.last_press.borrow_mut().take();
+    /// Hears that the press last heard completed a double press of the row `key`, and activates the row when both presses of the pair chose it alone.
+    pub(crate) fn double_press(&self, key: &K) {
+        let both = self
+            .chosen_alone
+            .borrow()
+            .iter()
+            .all(|chosen| chosen.as_ref() == Some(key));
+        if both {
+            self.activate(key);
+        }
     }
 }

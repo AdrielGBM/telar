@@ -142,6 +142,7 @@ fn tap(tree: &mut telar::ComponentList, node: &telar::AccessNode) {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Touch { id: 0 },
+        count: None,
     });
     tree.on_event(&Event::PointerReleased {
         x,

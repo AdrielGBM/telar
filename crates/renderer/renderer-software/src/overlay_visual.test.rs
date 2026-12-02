@@ -29,6 +29,7 @@ fn press(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     }
 }
 fn release(x: f64, y: f64) -> Event {

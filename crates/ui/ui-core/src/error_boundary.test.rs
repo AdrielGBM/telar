@@ -368,6 +368,7 @@ fn a_failure_raised_from_a_handler_inside_waits_for_the_dispatch() {
         y,
         button,
         source,
+        count: None,
     }));
     boundary.on_event(&at(|x, y, button, source| Event::PointerReleased {
         x,

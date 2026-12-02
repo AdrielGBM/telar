@@ -6,10 +6,11 @@ use std::time::Duration;
 use web_time::Instant;
 
 use geometry_core::Rect;
-use platform_core::{Event, FollowedBy, Opening, PointerButton, TAP_SLOP};
+use platform_core::{Event, FollowedBy, Opening, PointerButton, PressCount, TAP_SLOP};
 use ui_tree::EventResult;
 
 use crate::Handler;
+use crate::press_count::PressRun;
 
 /// How long a press must be held (without moving past `TAP_SLOP`) to count as a long press rather than a tap.
 const LONG_PRESS_THRESHOLD: Duration = Duration::from_millis(500);
@@ -21,6 +22,9 @@ pub(crate) struct PressGesture {
     primary: Rc<Primary>,
     on_long_press: Option<Handler>,
     on_alt_press: Option<Handler<fn(PointerButton)>>,
+    on_double_press: Option<Handler>,
+    run: PressRun,
+    armed_count: Option<PressCount>,
     // The press point while a tap is pending; cleared once the pointer travels past `TAP_SLOP`.
     press_origin: Option<(f32, f32)>,
     // Cleared alongside `press_origin`, so a press that turned into a drag never fires as a long press.
@@ -130,14 +134,25 @@ impl PressGesture {
         self.on_alt_press = Some(on_alt_press);
     }
 
+    pub(crate) fn set_double_press(&mut self, on_double_press: Handler) {
+        self.on_double_press = Some(on_double_press);
+    }
+
     pub(crate) fn is_set(&self) -> bool {
-        self.primary.is_set() || self.on_long_press.is_some() || self.on_alt_press.is_some()
+        self.primary.is_set()
+            || self.on_long_press.is_some()
+            || self.on_alt_press.is_some()
+            || self.on_double_press.is_some()
     }
 
     /// Whether `button` has a callback to complete. A container asks before consuming a non-primary press, so one keeps falling through to the widgets behind unless something asked for it; and without this a box that set only `on_alt_press` would arm on a primary press — and swallow it — having asked for nothing of the sort. A link takes the middle button, which follows it beside.
     pub(crate) fn accepts(&self, button: &PointerButton) -> bool {
         match button {
-            PointerButton::Primary => self.primary.is_set() || self.on_long_press.is_some(),
+            PointerButton::Primary => {
+                self.primary.is_set()
+                    || self.on_long_press.is_some()
+                    || self.on_double_press.is_some()
+            }
             PointerButton::Auxiliary => self.on_alt_press.is_some() || self.primary.is_link(),
             PointerButton::Secondary => self.on_alt_press.is_some(),
         }
@@ -157,10 +172,17 @@ impl PressGesture {
 
     /// Arm a candidate tap if a press this gesture accepts lands inside `hit`, the area the pointer finds the box in, which holds `rect`, its laid-out one. Returns `Handled` when armed so the press is consumed (it does not fall through to widgets behind).
     pub(crate) fn arm(&mut self, event: &Event, rect: Rect, hit: Rect) -> EventResult {
-        if let Event::PointerPressed { x, y, button, .. } = event
+        if let Event::PointerPressed {
+            x,
+            y,
+            button,
+            count,
+            ..
+        } = event
             && self.accepts(button)
             && hit.contains(*x as f32, *y as f32)
         {
+            self.armed_count = (*button == PointerButton::Primary).then(|| self.run.take(*count));
             self.press_origin = Some((*x as f32, *y as f32));
             self.press_started_at = Some(Instant::now());
             self.armed_button = Some(*button);
@@ -184,6 +206,7 @@ impl PressGesture {
             let armed = self.press_origin.take().is_some();
             self.press_started_at = None;
             let armed_button = self.armed_button.take();
+            let armed_count = self.armed_count.take();
             let (x, y) = (*x as f32, *y as f32);
             if armed && hit.contains(x, y) && !crate::pointer::pointer_occluded() {
                 let on_element = self.pressed_on_box && rect.contains(x, y);
@@ -204,6 +227,11 @@ impl PressGesture {
                         button,
                     )));
                 }
+                if let (Some(on_double_press), Some(count)) = (&self.on_double_press, armed_count)
+                    && count.completes_double()
+                {
+                    on_double_press.run();
+                }
                 return EventResult::Handled;
             }
         }
@@ -215,6 +243,7 @@ impl PressGesture {
         self.press_origin = None;
         self.press_started_at = None;
         self.armed_button = None;
+        self.armed_count = None;
     }
 
     // No timer is threaded into gestures, so this is polled on the next pointer event after arming and fires a little late. Disarms the pending tap on fire, so the release that follows produces no `on_press`.

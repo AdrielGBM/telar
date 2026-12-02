@@ -654,9 +654,8 @@ impl<K: RowKey> Tree<K> {
 
     fn press(&self, id: &K) {
         self.state.press(id, |rows, index, gesture| {
-            let chosen = self.act(rows, index, gesture);
-            self.activation
-                .press(&rows[index].node.id, chosen && gesture == Gesture::Only);
+            let alone = self.act(rows, index, gesture) && gesture == Gesture::Only;
+            self.activation.press(alone.then_some(&rows[index].node.id));
         });
     }
 
@@ -986,6 +985,10 @@ fn build_row<K: RowKey>(
         let (tree, id) = (tree.clone(), id.clone());
         move || tree.press(&id)
     };
+    let double_press = {
+        let (tree, id) = (tree.clone(), id.clone());
+        move || tree.activation.double_press(&id)
+    };
     let reach = {
         let (tree, id) = (tree.clone(), id.clone());
         move || tree.state.reach(&id)
@@ -1003,6 +1006,7 @@ fn build_row<K: RowKey>(
         .toggled(selected)
         .positioned(row.position)
         .on_press(press)
+        .on_double_press(double_press)
         .maybe_on_alt_press(tree.menu.is_some().then(|| {
             let (tree, row) = (tree.clone(), row.clone());
             Handler::from(move |button: PointerButton| {

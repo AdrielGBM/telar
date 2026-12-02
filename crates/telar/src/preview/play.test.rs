@@ -112,6 +112,38 @@ fn a_click_presses_the_control_a_reader_would_name() {
     );
 }
 
+fn doubled(p: &PreviewCtx) -> Built {
+    let actions = p.actions();
+    Ok(box_item(
+        StyledContainer::new(
+            LayoutStyle::new().padding_all(8.0),
+            |_| RectStyle::default(),
+            vec![label(|| String::from("Open"))],
+        )
+        .unwrap()
+        .control(Role::Button)
+        .on_press(|| {})
+        .on_double_press(move || actions.log("on_double_press", Vec::new())),
+    ))
+}
+
+/// **A double click is a double press however the play is paced**, and two clicks are never one.
+#[test]
+fn a_double_click_is_a_double_press_and_two_clicks_are_not() {
+    let mut play = Play::mount(&entry(doubled)).unwrap();
+    let open = || by_role(Role::Button).named("Open");
+    play.click(open()).unwrap();
+    play.click(open()).unwrap();
+    play.expect_action("on_double_press", 0).unwrap();
+    play.double_click(open()).unwrap();
+    play.expect_action("on_double_press", 1).unwrap();
+    assert_eq!(
+        play.steps()[3].action,
+        "double click button \"Open\"",
+        "the step says what it did"
+    );
+}
+
 #[test]
 fn a_failed_expectation_fails_its_step_and_says_what_was_there() {
     let mut play = Play::mount(&entry(counter)).unwrap();

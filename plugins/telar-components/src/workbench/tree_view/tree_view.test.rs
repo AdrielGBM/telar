@@ -1,10 +1,12 @@
 use std::cell::RefCell;
 use std::time::Duration;
 
-use telar::testing::{advance_time, key_with, lay_out, moved, named, press, release, route};
+use telar::testing::{
+    advance_time, counted_press, key_with, lay_out, moved, named, press, release, route,
+};
 use telar::{
-    AccessNode, ComponentList, DragItem, DragSession, Event, ModifiersState, drain_tasks,
-    relayout_if_dirty,
+    AccessNode, ComponentList, DragItem, DragSession, Event, ModifiersState, PressCount,
+    drain_tasks, relayout_if_dirty,
 };
 
 use super::super::tree_drag::{TreeDrag, TreeTarget};
@@ -183,9 +185,14 @@ impl Mounted {
 
     /// Clicks the row a reader calls `name`, holding `modifiers`.
     fn click_holding(&mut self, name: &str, modifiers: ModifiersState) {
+        self.click_counted(name, PressCount::ONE, modifiers);
+    }
+
+    /// A click on the row `name` with `modifiers` held, its press counted as press `count` of a run.
+    fn click_counted(&mut self, name: &str, count: PressCount, modifiers: ModifiersState) {
         let (x, y) = telar::testing::center(self.row(name).rect);
         self.send(Event::ModifiersChanged { modifiers });
-        self.send(press(x, y));
+        self.send(counted_press(x, y, count));
         self.send(release(x, y));
         self.send(Event::ModifiersChanged {
             modifiers: ModifiersState::default(),
@@ -421,7 +428,7 @@ fn enter_and_a_double_press_activate_a_node_and_one_press_only_chooses_it() {
     tree.click("About");
     assert_eq!(tree.selected().as_deref(), Some("about"));
     assert!(tree.picked.borrow().is_empty());
-    tree.click("About");
+    tree.click_counted("About", PressCount::TWO, ModifiersState::default());
     assert_eq!(*tree.picked.borrow(), ["about"]);
     tree.key(NamedKey::Home);
     tree.key(NamedKey::Enter);
@@ -845,6 +852,7 @@ fn secondary(pressed: bool, x: f64, y: f64) -> Event {
             y,
             button,
             source,
+            count: None,
         },
         false => Event::PointerReleased {
             x,

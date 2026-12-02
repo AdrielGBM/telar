@@ -799,6 +799,7 @@ fn a_secondary_press_on_the_stage_offers_every_tool() {
             y,
             button: telar::PointerButton::Secondary,
             source: telar::PointerSource::Mouse,
+            count: None,
         },
         Event::PointerReleased {
             x,

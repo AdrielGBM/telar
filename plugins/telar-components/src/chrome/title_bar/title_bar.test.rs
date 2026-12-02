@@ -1,10 +1,8 @@
 use std::cell::Cell;
-use std::time::Duration;
-
-use telar::testing::{center, moved, press, release, route};
+use telar::testing::{center, counted_press, moved, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, DrawCommand, PathData, WindowCommand, compute_layout,
-    relayout_if_dirty, set_surface_maximized, take_window_commands,
+    AvailableSpace, ComponentList, DrawCommand, PathData, PressCount, WindowCommand,
+    compute_layout, relayout_if_dirty, set_surface_maximized, take_window_commands,
 };
 
 use super::*;
@@ -201,8 +199,10 @@ fn bar(options: TitleBarOptions) -> ComponentList {
     )
 }
 
-fn click_at(tree: &mut ComponentList, (x, y): (f64, f64)) {
-    route(tree, &press(x, y));
+/// A click at `(x, y)`, its press counted as press `count` of a run.
+fn click_at(tree: &mut ComponentList, (x, y): (f64, f64), count: u8) {
+    let count = PressCount::new(count).unwrap();
+    route(tree, &counted_press(x, y, count));
     route(tree, &release(x, y));
 }
 
@@ -221,15 +221,17 @@ fn a_drag_on_the_bar_moves_the_window_once_it_has_traveled() {
 #[test]
 fn a_double_click_on_the_bar_maximizes_the_window() {
     let mut tree = bar(TitleBarOptions::default());
-    click_at(&mut tree, MIDDLE);
+    click_at(&mut tree, MIDDLE, 1);
     assert!(asked().is_empty(), "one click does nothing");
-    click_at(&mut tree, MIDDLE);
+    click_at(&mut tree, MIDDLE, 2);
     assert_eq!(asked(), [WindowCommand::ToggleMaximize]);
-    std::thread::sleep(DOUBLE_CLICK + Duration::from_millis(50));
-    click_at(&mut tree, MIDDLE);
-    assert!(
-        asked().is_empty(),
-        "a click long after is a first click again"
+    click_at(&mut tree, MIDDLE, 3);
+    assert!(asked().is_empty(), "a third click starts the next pair");
+    click_at(&mut tree, MIDDLE, 4);
+    assert_eq!(
+        asked(),
+        [WindowCommand::ToggleMaximize],
+        "which a fourth ends"
     );
 }
 
@@ -239,8 +241,8 @@ fn a_bar_of_a_window_that_offers_no_maximize_does_not_maximize_it() {
         maximize: false,
         ..TitleBarOptions::default()
     });
-    click_at(&mut tree, MIDDLE);
-    click_at(&mut tree, MIDDLE);
+    click_at(&mut tree, MIDDLE, 1);
+    click_at(&mut tree, MIDDLE, 2);
     assert!(asked().is_empty());
 }
 

@@ -533,6 +533,7 @@ fn a_tap_on_a_link_run_follows_it() {
             y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         });
         text.on_event(&Event::PointerReleased {
             x,
@@ -657,6 +658,7 @@ fn a_covered_link_run_takes_no_shape_and_follows_nothing() {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     });
     let released = {
         let _covered = crate::pointer::occlude();

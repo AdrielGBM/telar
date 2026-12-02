@@ -175,6 +175,7 @@ pub fn transform_pointer(event: &Event, matrix: Transform) -> Option<Event> {
             y,
             button,
             source,
+            count,
         } => {
             let (local_x, local_y) = apply(*x, *y);
             Some(Event::PointerPressed {
@@ -182,6 +183,7 @@ pub fn transform_pointer(event: &Event, matrix: Transform) -> Option<Event> {
                 y: local_y,
                 button: *button,
                 source: source.clone(),
+                count: *count,
             })
         }
         Event::PointerReleased {

@@ -98,6 +98,7 @@ fn nav_click_switches_section() {
                 y,
                 button: PointerButton::Primary,
                 source: PointerSource::Mouse,
+                count: None,
             }
         } else {
             Event::PointerReleased {
@@ -184,6 +185,7 @@ fn nav_tracks_theme_after_navigation() {
             y: y as f64,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         };
         let rl = |x: f32, y: f32| Event::PointerReleased {
             x: x as f64,
@@ -320,6 +322,7 @@ fn nav_highlight_follows_selection() {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     };
     let rl = |x: f64, y: f64| Event::PointerReleased {
         x,

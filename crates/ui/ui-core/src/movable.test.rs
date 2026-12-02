@@ -135,6 +135,7 @@ fn click(tree: &ComponentList, at: Rect) {
         y,
         button,
         source: PointerSource::Mouse,
+        count: None,
     });
     tree.dispatch(&Event::PointerReleased {
         x,

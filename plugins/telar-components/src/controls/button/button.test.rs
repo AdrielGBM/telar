@@ -80,6 +80,7 @@ fn tap_fires_on_press() {
         y: cy,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     });
     assert!(!flag.get(), "press alone must not fire on_press");
     btn.on_event(&Event::PointerReleased {
@@ -499,6 +500,7 @@ fn press_and_release(tree: &mut ComponentList, rect: telar::Rect) {
             y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         },
         Event::PointerReleased {
             x,

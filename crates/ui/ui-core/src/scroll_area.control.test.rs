@@ -268,6 +268,7 @@ fn a_press_in_a_control_focuses_it_and_a_press_in_a_presented_one_does_not() {
         y: 20.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     };
     let area = scroll(1000.0).control(Role::Tree);
     let id = area.focus_id();
@@ -319,6 +320,7 @@ fn a_presented_list_is_announced_but_neither_tab_nor_a_press_focuses_it() {
         y: 20.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     });
     assert_eq!(focus::current(), None, "a press does not focus it");
 }

@@ -205,9 +205,8 @@ struct List<K: RowKey> {
 impl<K: RowKey> List<K> {
     fn press(&self, id: &K) {
         self.state.press(id, |rows, index, gesture| {
-            let chosen = self.state.choose(rows, index, gesture);
-            self.activation
-                .press(&rows[index].id, chosen && gesture == Gesture::Only);
+            let alone = self.state.choose(rows, index, gesture) && gesture == Gesture::Only;
+            self.activation.press(alone.then_some(&rows[index].id));
         });
     }
 
@@ -315,6 +314,10 @@ fn build_row<K: RowKey>(
         let (list, id) = (list.clone(), id.clone());
         move || list.press(&id)
     };
+    let double_press = {
+        let (list, id) = (list.clone(), id.clone());
+        move || list.activation.double_press(&id)
+    };
     let reach = {
         let (list, id) = (list.clone(), id.clone());
         move || list.state.reach(&id)
@@ -344,7 +347,8 @@ fn build_row<K: RowKey>(
         .described(move || detail.as_deref().map(str::to_string))
         .positioned(place)
         .toggled(selected)
-        .on_press(press);
+        .on_press(press)
+        .on_double_press(double_press);
     if let Some(focus_id) = built.focus_id() {
         list.state.built().track(id, focus_id);
     }

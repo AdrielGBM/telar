@@ -74,6 +74,7 @@ fn tap(link: &mut StyledContainer) {
             y: 10.0,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         },
         Event::PointerReleased {
             x: 10.0,
@@ -521,6 +522,7 @@ fn tap_canvas(canvas: &crate::SurfaceCanvas) {
             y: 10.0,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            count: None,
         },
         Event::PointerReleased {
             x: 10.0,
@@ -820,6 +822,7 @@ impl PressedLink {
                 y,
                 button,
                 source: PointerSource::Mouse,
+                count: None,
             },
             Event::PointerReleased {
                 x,

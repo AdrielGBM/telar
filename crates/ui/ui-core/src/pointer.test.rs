@@ -103,6 +103,7 @@ fn a_box_of_no_size_does_not_swallow_what_it_holds() {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     };
     root.on_event(&press(220.0, 220.0));
     root.on_event(&Event::PointerReleased {
@@ -295,6 +296,7 @@ fn cursor_leaving_the_window_does_not_forget_a_held_button() {
         y: 10.0,
         button: PointerButton::Secondary,
         source: PointerSource::Mouse,
+        count: None,
     });
     observe_pointer(&Event::CursorLeft);
     assert!(
@@ -342,6 +344,7 @@ fn pressed_through(
             y: 200.0,
             button: platform_core::PointerButton::Primary,
             source: platform_core::PointerSource::Mouse,
+            count: None,
         },
         Event::PointerReleased {
             x: 350.0,
@@ -439,6 +442,7 @@ fn the_pointer_is_where_the_last_move_press_or_release_put_it() {
         y: 78.0,
         button: PointerButton::Secondary,
         source: PointerSource::Mouse,
+        count: None,
     });
     observe_pointer(&Event::CursorLeft);
     assert_eq!(pointer_position(), Some((56.0, 78.0)));

@@ -17,6 +17,7 @@ use ui_core::{ComponentList, LayoutItem, OwnedBuild, WindowRoot};
 
 use crate::{
     Event, Key, LayoutStyle, ModifiersState, NamedKey, NodeId, PointerButton, PointerSource,
+    PressCount,
 };
 
 #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
@@ -126,6 +127,18 @@ pub fn press(x: impl Into<f64>, y: impl Into<f64>) -> Event {
         y: y.into(),
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
+    }
+}
+
+/// A primary mouse button going down at `(x, y)` that the platform counted as press `count` of a run, as a scripted drive reports it: the runner keeps a count it is told, so the press is that many in a row however long ago the last one was.
+pub fn counted_press(x: impl Into<f64>, y: impl Into<f64>, count: PressCount) -> Event {
+    Event::PointerPressed {
+        x: x.into(),
+        y: y.into(),
+        button: PointerButton::Primary,
+        source: PointerSource::Mouse,
+        count: Some(count),
     }
 }
 
@@ -148,6 +161,7 @@ pub fn secondary_click(x: impl Into<f64>, y: impl Into<f64>) -> [Event; 2] {
             y,
             button: PointerButton::Secondary,
             source: PointerSource::Mouse,
+            count: None,
         },
         Event::PointerReleased {
             x,
@@ -192,10 +206,13 @@ pub fn hold(is_shift: bool, is_alt: bool) -> ModifiersState {
     modifiers
 }
 
-/// Dispatches like the runner does: the keyboard and pointer registries hear the event first, then the overlays, and only what they ignore reaches the tree — but for a move, which reaches it [`covered`](ui_core::covered) so a box hovered under an overlay hears the pointer go. A widget with an open panel is not reachable any other way — the panel is in the overlay layer, not under the root.
+/// Dispatches like the runner does: a press is counted ([`count_press`](ui_core::count_press)), the keyboard and pointer registries hear the event first, then the overlays, and only what they ignore reaches the tree — but for a move, which reaches it [`covered`](ui_core::covered) so a box hovered under an overlay hears the pointer go. A widget with an open panel is not reachable any other way — the panel is in the overlay layer, not under the root.
 ///
 /// The whole dispatch runs inside one batch, as the runner's does, so what the handlers write flushes once they have all let go of their widgets. Without it a list rebuilt from a handler re-renders while its widget is still borrowed, misses that render and loses its subscriptions with it.
 pub fn route(tree: &mut ComponentList, event: &Event) {
+    let mut event = event.clone();
+    ui_core::count_press(&mut event);
+    let event = &event;
     crate::observe_keyboard(event);
     crate::observe_pointer(event);
     crate::batch(|| {

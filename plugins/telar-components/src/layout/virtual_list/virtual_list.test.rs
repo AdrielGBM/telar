@@ -1,9 +1,11 @@
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::num::NonZeroU32;
-use telar::testing::{key_with, lay_out, named, press, release, route};
+use telar::testing::{counted_press, key_with, lay_out, named, press, release, route};
 
-use telar::{AccessNode, ComponentList, DrawCommand, Event, RwSignal, relayout_if_dirty, signal};
+use telar::{
+    AccessNode, ComponentList, DrawCommand, Event, PressCount, RwSignal, relayout_if_dirty, signal,
+};
 
 use super::*;
 
@@ -428,13 +430,18 @@ impl Several {
     }
 
     fn click(&mut self, name: &str) {
+        self.click_counted(name, PressCount::ONE);
+    }
+
+    /// A click on the row `name`, its press counted as press `count` of a run.
+    fn click_counted(&mut self, name: &str, count: PressCount) {
         let rect = telar::inspect::snapshot(&self.tree.commands())
             .into_iter()
             .find(|node| node.role == Role::Option && node.name == name)
             .unwrap_or_else(|| panic!("{name}"))
             .rect;
         let (x, y) = telar::testing::center(rect);
-        self.send(press(x, y));
+        self.send(counted_press(x, y, count));
         self.send(release(x, y));
     }
 
@@ -541,17 +548,17 @@ fn enter_and_a_double_press_activate_a_row_and_a_disabled_row_is_never_activated
     let mut list = Several::new(fruit());
     list.click("Blueberry");
     assert!(list.activated.borrow().is_empty(), "one press only chooses");
-    list.click("Blueberry");
+    list.click_counted("Blueberry", PressCount::TWO);
     assert_eq!(*list.activated.borrow(), ["blueberry"], "a second press");
     list.click("Cherry");
-    list.holding(ctrl(), |list| list.click("Cherry"));
+    list.holding(ctrl(), |list| list.click_counted("Cherry", PressCount::TWO));
     assert_eq!(
         *list.activated.borrow(),
         ["blueberry"],
         "a second press that only toggles is no double press"
     );
     list.click("Banana");
-    list.click("Banana");
+    list.click_counted("Banana", PressCount::TWO);
     assert_eq!(
         *list.activated.borrow(),
         ["blueberry"],
@@ -624,11 +631,11 @@ fn a_list_of_one_choice_is_not_multiselectable_and_ignores_the_modifiers() {
     mounted.send(release(x, y));
     mounted.send(Event::ModifiersChanged { modifiers: ctrl() });
     let (x, y) = telar::testing::center(rect("Cherry", &mounted));
-    mounted.send(press(x, y));
+    mounted.send(counted_press(x, y, PressCount::ONE));
     mounted.send(release(x, y));
     assert_eq!(mounted.selected().as_deref(), Some("cherry"));
     assert!(mounted.picked.borrow().is_empty());
-    mounted.send(press(x, y));
+    mounted.send(counted_press(x, y, PressCount::TWO));
     mounted.send(release(x, y));
     mounted.send(Event::ModifiersChanged { modifiers: plain() });
     assert_eq!(

@@ -24,6 +24,7 @@ fn press_at(x: f32, y: f32) -> Event {
         y: f64::from(y),
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     }
 }
 

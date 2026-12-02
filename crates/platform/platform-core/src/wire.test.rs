@@ -12,9 +12,9 @@ use crate::{
     DragOutcome, DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId, FollowedBy,
     FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, Link,
     Location, MimeType, ModifiersState, NamedKey, NumericValue, Opening, OutgoingDrag,
-    PointerButton, PointerSource, ResizeEdge, Role, ScrollDelta, SetPosition, SortDirection,
-    SurfaceKey, SystemPreferences, TextInput, TextScale, TextSelection, Toggle, Value,
-    WindowCommand, WindowConfig, WindowPosition,
+    PointerButton, PointerSource, PressCount, ResizeEdge, Role, ScrollDelta, SetPosition,
+    SortDirection, SurfaceKey, SystemPreferences, TextInput, TextScale, TextSelection, Toggle,
+    Value, WindowCommand, WindowConfig, WindowPosition,
 };
 
 fn round_trip<T: Wire + PartialEq + Debug>(value: T) {
@@ -115,6 +115,14 @@ fn every_event() -> Vec<Event> {
             y: 4.0,
             button: PointerButton::Primary,
             source: PointerSource::Touch { id: 7 },
+            count: None,
+        },
+        Event::PointerPressed {
+            x: 3.0,
+            y: 4.0,
+            button: PointerButton::Primary,
+            source: PointerSource::Mouse,
+            count: Some(PressCount::TWO),
         },
         Event::PointerReleased {
             x: 3.0,
@@ -759,6 +767,14 @@ fn a_mime_type_that_is_not_type_slash_subtype_does_not_decode() {
     assert_eq!(
         decode::<MimeType>(&w.into_vec()),
         Err(WireError::Invalid("MIME type"))
+    );
+}
+
+#[test]
+fn a_press_count_of_zero_does_not_decode() {
+    assert_eq!(
+        decode::<PressCount>(&encode(&0u8)),
+        Err(WireError::Invalid("a press count of zero"))
     );
 }
 

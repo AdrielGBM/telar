@@ -1,5 +1,8 @@
-use telar::testing::{hold, moved, named, press, release};
-use telar::{Axis, Component, LayoutItem, NamedKey, Text, focus};
+use std::cell::Cell;
+use std::rc::Rc;
+
+use telar::testing::{counted_press, hold, moved, named, press, release};
+use telar::{Axis, Component, LayoutItem, NamedKey, PressCount, Text, focus};
 
 use super::*;
 
@@ -24,6 +27,14 @@ struct Split {
 impl Split {
     fn build(props: SplitPaneProps) -> Self {
         Self::holding(props, [labeled("first"), labeled("second")])
+    }
+
+    /// Two clicks at `(x, y)`, the second press counted as the second of the run.
+    fn double_click(&mut self, x: f64, y: f64) {
+        for count in [PressCount::ONE, PressCount::TWO] {
+            self.item.on_event(&counted_press(x, y, count));
+            self.item.on_event(&release(x, y));
+        }
     }
 
     fn holding(props: SplitPaneProps, [first, second]: [Children; 2]) -> Self {
@@ -193,17 +204,11 @@ fn a_double_click_collapses_and_restores_the_first_pane() {
             .build(),
     );
     let (x, y) = split.bar_center();
-    for _ in 0..2 {
-        split.item.on_event(&press(x, y));
-        split.item.on_event(&release(x, y));
-    }
+    split.double_click(x, y);
     assert!(collapsed.get());
     assert_eq!(size.get(), 200.0, "the size to restore is kept");
 
-    for _ in 0..2 {
-        split.item.on_event(&press(x, y));
-        split.item.on_event(&release(x, y));
-    }
+    split.double_click(x, y);
     assert!(!collapsed.get());
 }
 
@@ -219,10 +224,7 @@ fn a_collapsible_off_pane_ignores_double_clicks() {
             .build(),
     );
     let (x, y) = split.bar_center();
-    for _ in 0..2 {
-        split.item.on_event(&press(x, y));
-        split.item.on_event(&release(x, y));
-    }
+    split.double_click(x, y);
     assert!(!collapsed.get());
 }
 

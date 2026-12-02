@@ -77,9 +77,11 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.click(by_role(Role::Option).named("Edsger Lovelace"))?;
             canvas.expect_toggled(by_role(Role::Option).named("Edsger Lovelace"), true)?;
             canvas.expect_action("on_activate", 0)?;
+            canvas.double_click(by_role(Role::Option).named("Edsger Lovelace"))?;
+            canvas.expect_action("on_activate", 1)?;
             canvas.press(Key::Named(NamedKey::End))?;
             canvas.press(Key::Named(NamedKey::Enter))?;
-            canvas.expect_action("on_activate", 1)?;
+            canvas.expect_action("on_activate", 2)?;
             canvas.expect_toggled(by_role(Role::Option).named("Ken Dijkstra"), true)
         }),
         preview!(virtual_list: VirtualListProps<String>, "Several at once", |p| {

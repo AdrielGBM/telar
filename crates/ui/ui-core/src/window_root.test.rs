@@ -15,6 +15,7 @@ fn press(at: (f64, f64)) -> Event {
         y: at.1,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        count: None,
     }
 }
 

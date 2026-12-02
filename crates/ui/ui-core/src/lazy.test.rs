@@ -226,6 +226,7 @@ fn a_child_handler_that_re_runs_the_effect_does_not_collide_with_the_dispatch() 
         y,
         button,
         source: PointerSource::Mouse,
+        count: None,
     });
     lazy.on_event(&Event::PointerReleased {
         x,
