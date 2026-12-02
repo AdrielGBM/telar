@@ -30,17 +30,15 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("MEDIA").title("Images").desc("img draws an RGBA bitmap. Feed it an Arc<ImageData> built in Rust, or a quoted path that is decoded and baked into the binary at build time.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let gradient = gradient.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let gradient = gradient.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __img_0 = {
                                     let __src = Reactive::follow({ let gradient = gradient.clone(); move || gradient.clone() });
                                     Image::new(
@@ -50,36 +48,32 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         move || ObjectFit::Contain,
                                     )?
                                 };
-                                __children.push(box_item(__img_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __img_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("let gradient = Arc::new(make_gradient(128, 128));   img src:gradient").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("let gradient = Arc::new(make_gradient(128, 128));   img src:gradient").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A procedural bitmap built from raw pixels").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let checker = checker.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_5 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let checker = checker.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __col_1 = {
                                         let __img_1 = {
@@ -121,36 +115,32 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(20.0).align_items(AlignItems::END).flex_wrap(), children![__col_1, __col_2])?
                                 };
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_5));
-                    let __node_6 = code_line(CodeLineProps::props().code("img src:checker raster:nearest   (a 64px bitmap upscaled to 120)").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("img src:checker raster:nearest   (a 64px bitmap upscaled to 120)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Scaling filter — Linear smooths, Nearest keeps hard pixels").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let gradient = gradient.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let gradient = gradient.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __col_3 = {
                                         let __img_3 = {
@@ -211,30 +201,26 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(20.0).flex_wrap().align_items(AlignItems::START), children![__col_3, __col_4, __col_5])?
                                 };
-                                __children.push(box_item(__row_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_9 = code_line(CodeLineProps::props().code("img src:gradient fit:cover width:150 height:80").build())?;
-                    __children.push(box_item(__node_9));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("img src:gradient fit:cover width:150 height:80").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("object-fit — how the bitmap fills a non-square box").children(__recipe_children).build())?
         };
         let __node_10 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_11 = {
-                        let __recipe_children = Children::new(
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
+                            move |__m| {
                                 let __row_2 = {
                                     let __img_6 = {
                                         Image::new(
@@ -255,26 +241,22 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(20.0).align_items(AlignItems::CENTER), children![__img_6, __img_7])?
                                 };
-                                __children.push(box_item(__row_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_2);
+                                Ok(())
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_11));
-                    let __node_12 = code_line(CodeLineProps::props().code("img src:'assets/dot.png'   (decoded + baked, no runtime loader)").build())?;
-                    __children.push(box_item(__node_12));
-                    let __node_13 = code_line(CodeLineProps::props().code("on the web: a file beside the page, fetched first with priority").build())?;
-                    __children.push(box_item(__node_13));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("img src:'assets/dot.png'   (decoded + baked, no runtime loader)").build(), code_line)?;
+                    MarkupCall::call(__m, CodeLineProps::props().code("on the web: a file beside the page, fetched first with priority").build(), code_line)?;
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("A PNG baked from disk at build time").children(__recipe_children).build())?
         };
         let __node_14 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_6 = {
                         let __node_15 = prop_row(PropRowProps::props().name("src").values("Arc<ImageData> · 'path'").about("Runtime bitmap, or a baked file path.").build())?;
                         let __node_16 = prop_row(PropRowProps::props().name("filter").values("Linear · Nearest").about("Sampling when scaled (default Linear).").build())?;
@@ -282,8 +264,8 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         let __node_18 = prop_row(PropRowProps::props().name("priority").values("flag").about("On the web, fetched at once rather than lazily.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_15, __node_16, __node_17, __node_18])?
                     };
-                    __children.push(box_item(__col_6));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_6);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

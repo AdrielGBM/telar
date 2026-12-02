@@ -30,20 +30,18 @@ pub fn transitions(props: TransitionsProps) -> Result<Box<dyn LayoutItem>, Layou
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Transitions").desc("Add transition(…) to any animatable property and a value change eases over time instead of snapping. Choose a duration + easing, or a spring.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let accent = accent.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let accent = accent.clone();
                                 let theme = theme.clone();
                                 let alt = alt.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __col_1 = {
                                         let __sbox_0 = {
@@ -76,36 +74,32 @@ pub fn transitions(props: TransitionsProps) -> Result<Box<dyn LayoutItem>, Layou
                                     let __node_3 = button(ButtonProps::props().label("Toggle").on_press({ let theme = theme.clone(); let accent = accent.clone(); let alt = alt.clone(); move || { alt.toggle(); accent.set(if alt.get() { theme.get().purple } else { theme.get().primary }) } }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(14.0).align_items(AlignItems::CENTER).flex_wrap(), children![__col_1, __col_2, __node_3])?
                                 };
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_4 = code_line(CodeLineProps::props().code("box fill:$accent transition(fill 250ms ease-out)").build())?;
-                    __children.push(box_item(__node_4));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:$accent transition(fill 250ms ease-out)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Color — the fill eases to its new value").children(__recipe_children).build())?
         };
         let __node_5 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let fade = fade.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_6 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let fade = fade.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __sbox_2 = {
                                         let __text_2 = {
@@ -121,37 +115,33 @@ pub fn transitions(props: TransitionsProps) -> Result<Box<dyn LayoutItem>, Layou
                                     let __node_7 = button(ButtonProps::props().label("Toggle").on_press({ let fade = fade.clone(); move || { let v = fade.peek(); fade.set(if v > 0.5 { 0.15 } else { 1.0 }) } }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(14.0).align_items(AlignItems::CENTER).flex_wrap(), children![__sbox_2, __node_7])?
                                 };
-                                __children.push(box_item(__row_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_6));
-                    let __node_8 = code_line(CodeLineProps::props().code("box opacity:$fade transition(opacity 300ms ease-in-out)").build())?;
-                    __children.push(box_item(__node_8));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box opacity:$fade transition(opacity 300ms ease-in-out)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Opacity — the same signal, animated").children(__recipe_children).build())?
         };
         let __node_9 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let stepped_x = stepped_x.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_10 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let stepped_x = stepped_x.clone();
                                 let stepped = stepped.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_2 = {
                                     let __sbox_3 = {
                                         let __transition_3 = motion::Animated::new((stepped_x.get()) as f32, motion::tween(std::time::Duration::from_millis(600), motion::Easing::Steps(6, motion::StepPosition::JumpEnd)));
@@ -160,26 +150,23 @@ pub fn transitions(props: TransitionsProps) -> Result<Box<dyn LayoutItem>, Layou
                                     let __node_11 = button(ButtonProps::props().label("Move").on_press({ let stepped = stepped.clone(); move || { stepped.toggle() } }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(14.0).align_items(AlignItems::CENTER).flex_wrap(), children![__sbox_3, __node_11])?
                                 };
-                                __children.push(box_item(__row_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_10));
-                    let __node_12 = code_line(CodeLineProps::props().code("box translate_x:$x transition(translate_x 600ms steps(6, jump-end))").build())?;
-                    __children.push(box_item(__node_12));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box translate_x:$x transition(translate_x 600ms steps(6, jump-end))").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Steps — a mechanical jump instead of a continuous ease").children(__recipe_children).build())?
         };
         let __node_13 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_3 = {
                         let __node_14 = prop_row(PropRowProps::props().name("transition(…)").values("prop dur easing").about("e.g. fill 250ms ease-out — runs when the value changes.").build())?;
                         let __node_15 = prop_row(PropRowProps::props().name("properties").values("fill·stroke·color·opacity").about("Only these animate today.").build())?;
@@ -187,8 +174,8 @@ pub fn transitions(props: TransitionsProps) -> Result<Box<dyn LayoutItem>, Layou
                         let __node_17 = prop_row(PropRowProps::props().name("spring(k, c)").values("stiffness, damping").about("Physics curve instead of a fixed duration.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_14, __node_15, __node_16, __node_17])?
                     };
-                    __children.push(box_item(__col_3));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_3);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Notes").children(__recipe_children).build())?

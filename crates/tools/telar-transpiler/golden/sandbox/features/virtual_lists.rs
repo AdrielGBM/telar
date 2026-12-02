@@ -41,19 +41,17 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Virtual lists").desc("A for loop marked virtual builds only the rows its scroll shows. row_height: says every row is the same height and finds the window by division. estimated_height: lets rows differ: unbuilt rows stand at the estimate, built ones are measured, and the first row on screen holds still while estimates are corrected.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let notes = notes.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let notes = notes.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __node_3 = {
                                     LayoutScrollArea::new_with(LayoutStyle::new().height(260.0).width(SizeDimension::Percent(1.0)), |__viewport| {
                                     let mut __slots: Vec<ChildSlot> = Vec::new();
@@ -93,45 +91,41 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                         Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)
                                     })?
                                 };
-                                __children.push(box_item(__node_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_6 = code_line(CodeLineProps::props().code("for note in $notes key note.id virtual estimated_height:64").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("for note in $notes key note.id virtual estimated_height:64").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Rows of different heights — 400 notes, a handful built").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let notes = notes.clone();
                     let theme = theme.clone();
                     let rows = rows.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let notes = notes.clone();
                                 let theme = theme.clone();
                                 let rows = rows.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __node_9 = button(ButtonProps::props().label("Note 40").on_press({ let rows = rows.clone(); move || if let Some(rows) = rows.get() { rows.reveal(40, 8.0) } }).build())?;
                                     let __node_10 = button(ButtonProps::props().label("Note 250").on_press({ let rows = rows.clone(); move || if let Some(rows) = rows.get() { rows.reveal(250, 8.0) } }).build())?;
                                     let __node_11 = button(ButtonProps::props().label("Note 399").variant(::telar::kw::outline).on_press({ let rows = rows.clone(); move || if let Some(rows) = rows.get() { rows.reveal(399, 8.0) } }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(8.0), children![__node_9, __node_10, __node_11])?
                                 };
-                                __children.push(box_item(__row_0));
+                                MarkupNode::node(__m, __row_0);
                                 let __node_12 = {
                                     LayoutScrollArea::new_with(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), |__viewport| {
                                     let mut __slots: Vec<ChildSlot> = Vec::new();
@@ -172,38 +166,33 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                         Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)
                                     })?
                                 };
-                                __children.push(box_item(__node_12));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_12);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_15 = code_line(CodeLineProps::props().code("let rows = signal(None::<VirtualRows>);   for … virtual estimated_height:64 overscan:96 rows:rows   ·   rows.reveal(index, margin)").build())?;
-                    __children.push(box_item(__node_15));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("let rows = signal(None::<VirtualRows>);   for … virtual estimated_height:64 overscan:96 rows:rows   ·   rows.reveal(index, margin)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("rows: — a handle the view can bring any row into view with").children(__recipe_children).build())?
         };
         let __node_16 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let notes = notes.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_17 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let notes = notes.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_18 = button(ButtonProps::props().label("Reverse").variant(::telar::kw::outline).on_press({ let notes = notes.clone(); move || notes.update(|v| v.reverse()) }).build())?;
-                                __children.push(box_item(__node_18));
+                            move |__m| {
+                                MarkupCall::call(__m, ButtonProps::props().label("Reverse").variant(::telar::kw::outline).on_press({ let notes = notes.clone(); move || notes.update(|v| v.reverse()) }).build(), button)?;
                                 let __node_19 = {
                                     LayoutScrollArea::new_with(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), |__viewport| {
                                     let mut __slots: Vec<ChildSlot> = Vec::new();
@@ -235,17 +224,15 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                         Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)
                                     })?
                                 };
-                                __children.push(box_item(__node_19));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_19);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_17));
-                    let __node_21 = code_line(CodeLineProps::props().code("for note in $notes virtual row_height:32   ·   note is the row's item signal: text …$note.title…").build())?;
-                    __children.push(box_item(__node_21));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("for note in $notes virtual row_height:32   ·   note is the row's item signal: text …$note.title…").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

@@ -37,25 +37,23 @@ pub fn frame_clock(props: FrameClockProps) -> Result<Box<dyn LayoutItem>, Layout
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Frame clock").desc("A reactive elapsed time for motion that is a function of time rather than a transition toward a target. It advances only while a reactive reader is subscribed, so a screen that stops reading it asks for no frames, and it freezes under reduced motion.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let seconds = seconds.clone();
                     let theme = theme.clone();
                     let swing = swing.clone();
                     let state = state.clone();
                     let running = running.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let seconds = seconds.clone();
                                 let theme = theme.clone();
                                 let swing = swing.clone();
                                 let state = state.clone();
                                 let running = running.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __node_3 = button(ButtonProps::props().label("Start").on_press({ let running = running.clone(); move || running.set(true) }).build())?;
                                     let __node_4 = button(ButtonProps::props().label("Stop").variant(::telar::kw::ghost).on_press({ let running = running.clone(); move || running.set(false) }).build())?;
@@ -68,14 +66,14 @@ pub fn frame_clock(props: FrameClockProps) -> Result<Box<dyn LayoutItem>, Layout
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__node_3, __node_4, __text_0])?
                                 };
-                                __children.push(box_item(__row_0));
+                                MarkupNode::node(__m, __row_0);
                                 let __sbox_0 = {
                                     let __sbox_1 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().width(24.0).height(24.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(12.0)) }, children![])?.with_transform({ let swing = swing.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (1) as f32, (1) as f32, (swing.get()) as f32, (0) as f32) })
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column().height(24.0).width(260.0).align_items(AlignItems::CENTER), move |_| RectStyle::default(), children![__sbox_1])?
                                 };
-                                __children.push(box_item(__sbox_0));
+                                MarkupNode::node(__m, __sbox_0);
                                 let __text_1 = {
                                     Text::declaring(
                                         { let state = state.clone(); move || format!("{}", state.get()) },
@@ -83,7 +81,7 @@ pub fn frame_clock(props: FrameClockProps) -> Result<Box<dyn LayoutItem>, Layout
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
+                                MarkupNode::node(__m, __text_1);
                                 let __text_2 = {
                                     Text::declaring(
                                         || "Stop holds the reading, and Start continues from it. With less motion in effect the sway rests wherever the clock stood, because the clock freezes.".to_string(),
@@ -91,26 +89,23 @@ pub fn frame_clock(props: FrameClockProps) -> Result<Box<dyn LayoutItem>, Layout
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_5 = code_line(CodeLineProps::props().code("let time = motion::use_frame_time_while(move || running.get());").build())?;
-                    __children.push(box_item(__node_5));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("let time = motion::use_frame_time_while(move || running.get());").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("An idle sway that exists only while it is read").children(__recipe_children).build())?
         };
         let __node_6 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_1 = {
                         let __node_7 = prop_row(PropRowProps::props().name("use_frame_time()").values("ReadSignal<Duration>").about("A clock tied to the calling scope, at zero when made. It runs while an effect, memo or view segment reads it.").build())?;
                         let __node_8 = prop_row(PropRowProps::props().name("use_frame_time_while(f)").values("Memo<Duration>").about("The same, read only while f() is true; otherwise it holds its last reading and asks for nothing.").build())?;
@@ -118,8 +113,8 @@ pub fn frame_clock(props: FrameClockProps) -> Result<Box<dyn LayoutItem>, Layout
                         let __node_10 = prop_row(PropRowProps::props().name("MAX_FRAME_STEP").values("100 ms").about("The most one frame adds, so a hidden tab or a stall does not jump the clock.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_7, __node_8, __node_9, __node_10])?
                     };
-                    __children.push(box_item(__col_1));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("API").children(__recipe_children).build())?

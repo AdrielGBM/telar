@@ -40,23 +40,21 @@ pub fn reduced_motion(props: ReducedMotionProps) -> Result<Box<dyn LayoutItem>, 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Reduced motion").desc("Less motion is the system's to say until the person says otherwise in the app. An override wins over the system while it is set, holds through every change the system reports, and is kept between runs; clearing it hands the choice back.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let system = system.clone();
                     let theme = theme.clone();
                     let chosen = chosen.clone();
                     let effective = effective.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let system = system.clone();
                                 let theme = theme.clone();
                                 let chosen = chosen.clone();
                                 let effective = effective.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_0 = {
                                     Text::declaring(
                                         { let system = system.clone(); move || format!("system · {}", system.get()) },
@@ -64,7 +62,7 @@ pub fn reduced_motion(props: ReducedMotionProps) -> Result<Box<dyn LayoutItem>, 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
+                                MarkupNode::node(__m, __text_0);
                                 let __text_1 = {
                                     Text::declaring(
                                         { let chosen = chosen.clone(); move || format!("the app's choice · {}", chosen.get()) },
@@ -72,7 +70,7 @@ pub fn reduced_motion(props: ReducedMotionProps) -> Result<Box<dyn LayoutItem>, 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
+                                MarkupNode::node(__m, __text_1);
                                 let __text_2 = {
                                     Text::declaring(
                                         { let effective = effective.clone(); move || format!("in effect · {}", effective.get()) },
@@ -80,14 +78,14 @@ pub fn reduced_motion(props: ReducedMotionProps) -> Result<Box<dyn LayoutItem>, 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().primary) },
                                     )?
                                 };
-                                __children.push(box_item(__text_2));
+                                MarkupNode::node(__m, __text_2);
                                 let __row_0 = {
                                     let __node_3 = button(ButtonProps::props().label("Follow the system").variant(::telar::kw::ghost).on_press(move || telar::set_reduced_motion_override(None)).build())?;
                                     let __node_4 = button(ButtonProps::props().label("Less motion").variant(::telar::kw::ghost).on_press(move || telar::set_reduced_motion_override(Some(true))).build())?;
                                     let __node_5 = button(ButtonProps::props().label("Full motion").variant(::telar::kw::ghost).on_press(move || telar::set_reduced_motion_override(Some(false))).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_3, __node_4, __node_5])?
                                 };
-                                __children.push(box_item(__row_0));
+                                MarkupNode::node(__m, __row_0);
                                 let __text_3 = {
                                     Text::declaring(
                                         || "The choice is kept in the target's preference store: a file in the app's config directory, or localStorage on the web.".to_string(),
@@ -95,43 +93,39 @@ pub fn reduced_motion(props: ReducedMotionProps) -> Result<Box<dyn LayoutItem>, 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_6 = code_line(CodeLineProps::props().code("set_reduced_motion_override(Some(true))   ·   use_reduced_motion()   ·   use_system_reduced_motion()").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("set_reduced_motion_override(Some(true))   ·   use_reduced_motion()   ·   use_system_reduced_motion()").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("What the app runs with").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let pulse = pulse.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let pulse = pulse.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __node_9 = button(ButtonProps::props().label("Slide").on_press({ let pulse = pulse.clone(); move || pulse.set(if pulse.get() < 0.5 { 1.0 } else { 0.0 }) }).build())?;
                                     let __node_10 = spinner(SpinnerProps::props().build())?;
                                     let __node_10 = __node_10.a11y_label(|| "Working");
                                     Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__node_9, __node_10])?
                                 };
-                                __children.push(box_item(__row_1));
+                                MarkupNode::node(__m, __row_1);
                                 let __sbox_0 = {
                                     let __sbox_1 = {
                                         let __transition_0 = motion::Animated::new(((pulse.get() * 220.0)) as f32, motion::tween(std::time::Duration::from_millis(1200), motion::Easing::EaseInOut));
@@ -139,7 +133,7 @@ pub fn reduced_motion(props: ReducedMotionProps) -> Result<Box<dyn LayoutItem>, 
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column().height(12.0).width(260.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(6.0)) }, children![__sbox_1])?
                                 };
-                                __children.push(box_item(__sbox_0));
+                                MarkupNode::node(__m, __sbox_0);
                                 let __text_4 = {
                                     Text::declaring(
                                         || "With less motion in effect the bar jumps straight to its end and the spinner rests; scroll momentum keeps moving.".to_string(),
@@ -147,26 +141,23 @@ pub fn reduced_motion(props: ReducedMotionProps) -> Result<Box<dyn LayoutItem>, 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_4));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_4);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_11 = code_line(CodeLineProps::props().code("motion::follow_reduced_motion(false)   // only for an app that tones its motion down itself").build())?;
-                    __children.push(box_item(__node_11));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("motion::follow_reduced_motion(false)   // only for an app that tones its motion down itself").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Every animation follows the value in effect").children(__recipe_children).build())?
         };
         let __node_12 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_1 = {
                         let __node_13 = prop_row(PropRowProps::props().name("set_reduced_motion_override").values("Option<bool>").about("Some(true) less motion, Some(false) full motion, None follows the system.").build())?;
                         let __node_14 = prop_row(PropRowProps::props().name("use_reduced_motion").values("Option<bool>").about("the value in effect, read reactively; None only while both are unknown.").build())?;
@@ -174,8 +165,8 @@ pub fn reduced_motion(props: ReducedMotionProps) -> Result<Box<dyn LayoutItem>, 
                         let __node_16 = prop_row(PropRowProps::props().name("use_reduced_motion_override").values("Option<bool>").about("the app's choice itself.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_13, __node_14, __node_15, __node_16])?
                     };
-                    __children.push(box_item(__col_1));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("API").children(__recipe_children).build())?

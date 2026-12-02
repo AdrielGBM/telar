@@ -167,10 +167,28 @@ pub(crate) enum ChildMode {
     Slots,
 }
 
-/// The child accumulator currently in scope: the `Vec` variable that `if`/`for` bodies push into, and whether it holds `ChildSlot`s (slot mode) vs `Box<dyn LayoutItem>` (vec mode).
-pub(crate) struct ChildSink {
-    var: &'static str,
-    slots: bool,
+/// The child accumulator currently in scope: what a child emitted here, or the body of an `if`/`for`, writes into.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ChildSink {
+    /// A `children![...]` literal, which nothing pushes into.
+    Literal,
+    /// `__children`, a `Vec<Box<dyn LayoutItem>>`.
+    Items,
+    /// `__slots`, a `Vec<ChildSlot>`, which a reactive region joins as a transparent fragment.
+    Slots,
+    /// `__m`, the sink of a prop's content written as markup, which a child joins through the call that names it, so the prop's type decides what it builds.
+    Markup,
+}
+
+impl ChildSink {
+    /// The variable a `Vec` sink is bound to, and whether it holds `ChildSlot`s; `None` for a sink that is no `Vec`.
+    fn vec(self) -> Option<(&'static str, bool)> {
+        match self {
+            Self::Items => Some(("__children", false)),
+            Self::Slots => Some(("__slots", true)),
+            Self::Literal | Self::Markup => None,
+        }
+    }
 }
 
 /// Whether a node forces its parent into slot mode: an `if`, `for` or `match` may turn out, when it is built, to read state, and then it is a transparent fragment, which only the `ChildSlot`/`from_slots` path can host.
@@ -376,53 +394,58 @@ impl<'a> ViewGen<'a> {
         result
     }
 
-    /// Runs `emit` with a child-accumulator context in scope, so `if`/`for` bodies emitted inside push into the right `Vec` in the right shape. No sink is pushed for [`ChildMode::Literal`] (nothing pushes).
+    /// Runs `emit` with a child-accumulator context in scope, so `if`/`for` bodies emitted inside push into the right `Vec` in the right shape.
     fn with_child_sink<R>(&mut self, mode: ChildMode, emit: impl FnOnce(&mut Self) -> R) -> R {
-        let pushed = mode != ChildMode::Literal;
-        if pushed {
-            self.child_sinks.push(ChildSink {
-                var: if mode == ChildMode::Slots {
-                    "__slots"
-                } else {
-                    "__children"
-                },
-                slots: mode == ChildMode::Slots,
-            });
-        }
+        let sink = match mode {
+            ChildMode::Literal => ChildSink::Literal,
+            ChildMode::Vec => ChildSink::Items,
+            ChildMode::Slots => ChildSink::Slots,
+        };
+        self.within_sink(sink, emit)
+    }
+
+    /// Runs `emit` with `sink` the accumulator in scope. A `children![...]` literal is pushed too, so a component call inside a `row` that a recipe holds is not taken for one of the recipe's own.
+    fn within_sink<R>(&mut self, sink: ChildSink, emit: impl FnOnce(&mut Self) -> R) -> R {
+        self.child_sinks.push(sink);
         let result = emit(self);
-        if pushed {
-            self.child_sinks.pop();
-        }
+        self.child_sinks.pop();
         result
     }
 
-    /// Emits a push of static widget `name` into the current child accumulator, in its shape (a bare `box_item` for a vec sink, wrapped in `ChildSlot::stat` for a slot sink).
+    /// Whether what is emitted now writes into a prop's content written as markup.
+    pub(super) fn in_markup(&self) -> bool {
+        self.child_sinks.last() == Some(&ChildSink::Markup)
+    }
+
+    /// Emits a push of static widget `name` into the current child accumulator, in its shape: a bare `box_item` for a vec sink, wrapped in `ChildSlot::stat` for a slot sink, handed as a node to a markup sink.
     fn push_static_child(&self, code: &mut String, pad: &str, name: &str) {
         match self.child_sinks.last() {
-            Some(sink) if sink.slots => {
+            Some(ChildSink::Slots) => {
                 let _ = writeln!(
                     code,
-                    "{pad}{}.push(ChildSlot::stat(box_item({name})));",
-                    sink.var
+                    "{pad}__slots.push(ChildSlot::stat(box_item({name})));"
                 );
             }
-            Some(sink) => {
-                let _ = writeln!(code, "{pad}{}.push(box_item({name}));", sink.var);
+            Some(ChildSink::Items) => {
+                let _ = writeln!(code, "{pad}__children.push(box_item({name}));");
             }
-            None => {}
+            Some(ChildSink::Markup) => {
+                let _ = writeln!(code, "{pad}MarkupNode::node(__m, {name});");
+            }
+            Some(ChildSink::Literal) | None => {}
         }
     }
 
     /// Emits a push of a reactive fragment `name` (a `ChildSlot::Dynamic`) into the current slot sink.
     fn push_fragment_child(&self, code: &mut String, pad: &str, name: &str) {
-        if let Some(sink) = self.child_sinks.last() {
-            let _ = writeln!(code, "{pad}{}.push({name});", sink.var);
+        if let Some((var, _)) = self.child_sinks.last().and_then(|sink| sink.vec()) {
+            let _ = writeln!(code, "{pad}{var}.push({name});");
         }
     }
 
-    /// Whether the child accumulator in scope hosts `ChildSlot`s — i.e. a reactive `for`/`if` here can be a transparent fragment. Outside a slot host (a component's children recipe, a bare root, overlay/scroll) it must fall back to a boxed `ReactiveList`.
+    /// Whether the child accumulator in scope hosts `ChildSlot`s — i.e. a reactive `for`/`if` here can be a transparent fragment. Outside a slot host (a bare root, overlay/scroll) it must fall back to a boxed `ReactiveList`.
     fn in_slot_host(&self) -> bool {
-        self.child_sinks.last().is_some_and(|sink| sink.slots)
+        self.child_sinks.last() == Some(&ChildSink::Slots)
     }
 
     /// The child-collection mode a container/branch with these AST children needs.
@@ -586,7 +609,15 @@ impl<'a> ViewGen<'a> {
 
     fn emit_node(&mut self, node: &ViewNode) -> ChildEmit {
         let emit = match node {
-            ViewNode::Element(el) => self.emit_element(el),
+            ViewNode::Element(el) if self.in_markup() && is_component_tag(&el.tag) => {
+                self.emit_markup_call(el)
+            }
+            ViewNode::Element(el) => {
+                let emit = self.emit_element(el);
+                let emit = self.accessible_tail(el, emit);
+                let emit = self.clip_tail(el, emit);
+                self.theme_scope(el, emit)
+            }
             ViewNode::LetStmt(stmt) => ChildEmit::Dynamic {
                 code: format!(
                     "{}{}{};",
@@ -602,14 +633,6 @@ impl<'a> ViewGen<'a> {
             ViewNode::Comment(text) => ChildEmit::Dynamic {
                 code: format!("{}{text}", self.indent_str()),
             },
-        };
-        let emit = match node {
-            ViewNode::Element(el) => {
-                let emit = self.accessible_tail(el, emit);
-                let emit = self.clip_tail(el, emit);
-                self.theme_scope(el, emit)
-            }
-            _ => emit,
         };
         // Nested nodes nest their own markers; a `let` has no line of its own and inherits the enclosing node's.
         match node {
@@ -840,18 +863,7 @@ impl ViewGen<'_> {
     }
 
     fn emit_element(&mut self, el: &Element) -> ChildEmit {
-        let pad = self.indent_str();
-        let class_errors: String = self
-            .class_messages(el)
-            .into_iter()
-            .map(|message| format!("{pad}compile_error!({message:?});\n"))
-            .collect();
-        let errors = format!(
-            "{class_errors}{}{}{}",
-            self.class_value_errors(el),
-            self.unknown_attr_errors(el),
-            self.value_errors(el)
-        );
+        let errors = self.element_errors(el);
         let el = self.with_classes_written(el);
         let emit = match component::without_class_values(&el) {
             Some(stripped) => self.emit_element_inner(&stripped),
@@ -861,6 +873,22 @@ impl ViewGen<'_> {
             return emit;
         }
         emit.map_code(|code| format!("{errors}{code}"))
+    }
+
+    /// The `compile_error!`s refusing what `el` writes: classes it names that do not exist or say nothing it takes, attributes its tag does not have, values its keys cannot mean.
+    fn element_errors(&self, el: &Element) -> String {
+        let pad = self.indent_str();
+        let class_errors: String = self
+            .class_messages(el)
+            .into_iter()
+            .map(|message| format!("{pad}compile_error!({message:?});\n"))
+            .collect();
+        format!(
+            "{class_errors}{}{}{}",
+            self.class_value_errors(el),
+            self.unknown_attr_errors(el),
+            self.value_errors(el)
+        )
     }
 
     fn emit_element_inner(&mut self, el: &Element) -> ChildEmit {

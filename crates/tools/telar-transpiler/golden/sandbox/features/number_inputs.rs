@@ -27,19 +27,17 @@ pub fn number_inputs(props: NumberInputsProps) -> Result<Box<dyn LayoutItem>, La
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Number input").desc("number_input is one numeric control: typed in place, stepped by its − / + buttons, the arrow keys, a drag across it and a reader, within its range. Name it with label.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let qty = qty.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let qty = qty.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __node_3 = number_input(NumberInputProps::props().__forward_value(::core::clone::Clone::clone(&qty)).__follow_range(move || 0.0..=10.0).step(::telar::Float(1.0)).label("Quantity").build())?;
                                     let __text_0 = {
@@ -51,37 +49,33 @@ pub fn number_inputs(props: NumberInputsProps) -> Result<Box<dyn LayoutItem>, La
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(16.0).align_items(AlignItems::CENTER), children![__node_3, __text_0])?
                                 };
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_4 = code_line(CodeLineProps::props().code("number_input value:qty range:(0.0..=10.0) step:1.0 label:\"Quantity\"").build())?;
-                    __children.push(box_item(__node_4));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("number_input value:qty range:(0.0..=10.0) step:1.0 label:\"Quantity\"").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("number_input — bound value, kept to its range, stepped by step").children(__recipe_children).build())?
         };
         let __node_5 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let last_change = last_change.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_6 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let last_change = last_change.clone();
                                 let theme = theme.clone();
                                 let seats = seats.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __node_7 = number_input(NumberInputProps::props().__forward_value(::core::clone::Clone::clone(&seats)).__follow_range(move || 1.0..=8.0).step(::telar::Float(1.0)).label("Seats").on_change({ let last_change = last_change.clone(); move |v| last_change.set(format!("changed to {v:.0}")) }).build())?;
                                     let __text_1 = {
@@ -93,17 +87,15 @@ pub fn number_inputs(props: NumberInputsProps) -> Result<Box<dyn LayoutItem>, La
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(16.0).align_items(AlignItems::CENTER), children![__node_7, __text_1])?
                                 };
-                                __children.push(box_item(__row_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_6));
-                    let __node_8 = code_line(CodeLineProps::props().code("number_input value:seats on_change:|v| last_change.set(…)   (the binding still updates on its own)").build())?;
-                    __children.push(box_item(__node_8));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("number_input value:seats on_change:|v| last_change.set(…)   (the binding still updates on its own)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

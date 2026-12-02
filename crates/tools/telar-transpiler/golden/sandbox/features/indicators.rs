@@ -26,24 +26,23 @@ pub fn indicators(props: IndicatorsProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FEEDBACK").title("Progress & spinner").desc("progress is a determinate bar you drive with a 0..1 signal; spinner is an indeterminate icon that animates itself. Both are components (from the components feature, not base tags).").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let pct = pct.clone();
                     let theme = theme.clone();
                     let p = p.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let pct = pct.clone();
                                 let theme = theme.clone();
                                 let p = p.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_3 = progress(ProgressProps::props().__forward_value(::core::clone::Clone::clone(&p)).build())?;
+                            move |__m| {
+                                MarkupCall::call(__m, ProgressProps::props().__forward_value(::core::clone::Clone::clone(&p)).build(), move |__props| { let __node_3 = progress(__props)?;
                                 let __node_3 = __node_3.a11y_label(|| "Loading");
-                                __children.push(box_item(__node_3));
+                                    Ok(__node_3)
+                                })?;
                                 let __row_0 = {
                                     let __text_0 = {
                                         Text::declaring(
@@ -56,34 +55,30 @@ pub fn indicators(props: IndicatorsProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                     let __node_5 = button(ButtonProps::props().label("Reset").variant(::telar::kw::ghost).on_press({ let p = p.clone(); move || { p.set(0.0) } }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__text_0, __node_4, __node_5])?
                                 };
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_6 = code_line(CodeLineProps::props().code("progress value:p a11y_label:\"Loading\"").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("progress value:p a11y_label:\"Loading\"").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("progress — a determinate bar bound to a 0..1 signal").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __node_9 = spinner(SpinnerProps::props().size(::telar::kw::large).build())?;
                                     let __node_9 = __node_9.a11y_label(|| "Working");
@@ -98,17 +93,15 @@ pub fn indicators(props: IndicatorsProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(16.0).align_items(AlignItems::CENTER), children![__node_9, __node_10, __text_1])?
                                 };
-                                __children.push(box_item(__row_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_11 = code_line(CodeLineProps::props().code("spinner size:large a11y_label:\"Working\"").build())?;
-                    __children.push(box_item(__node_11));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("spinner size:large a11y_label:\"Working\"").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

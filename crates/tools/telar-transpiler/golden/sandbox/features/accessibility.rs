@@ -28,18 +28,16 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("ACCESSIBILITY").title("Names, languages and hiding").desc("a11y_label, lang and a11y:hidden say what a box is called, what language it is in, and whether a screen reader skips it. Every target reads the same words: a document writes aria-label, lang and aria-hidden, the desktop hands them to AccessKit, and a terminal writes them into its plain-text reading.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let letters = letters.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let mut __slots: Vec<ChildSlot> = Vec::new();
                                     let __node_3_build =
@@ -82,36 +80,32 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
                                     Container::from_slots(LayoutStyle::new().flex_row().gap(4.0), __slots)?.role(::telar::Role::Heading(::telar::HeadingLevel::Two))
                                 };
                                 let __row_0 = __row_0.a11y_label(|| "Telar");
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_4 = code_line(CodeLineProps::props().code("row a11y_label:'Telar'  ·  text '{letter}' a11y:hidden").build())?;
-                    __children.push(box_item(__node_4));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("row a11y_label:'Telar'  ·  text '{letter}' a11y:hidden").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Split letters — read as one word, not five").children(__recipe_children).build())?
         };
         let __node_5 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let demo_icon = demo_icon.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_6 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let demo_icon = demo_icon.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __svg_0 = {
                                         let __src = Reactive::follow({ let demo_icon = demo_icon.clone(); move || demo_icon.clone() });
@@ -142,34 +136,30 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(20.0).align_items(AlignItems::CENTER), children![__svg_0, __svg_1, __text_1])?
                                 };
-                                __children.push(box_item(__row_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_6));
-                    let __node_7 = code_line(CodeLineProps::props().code("svg src:demo_icon a11y:hidden  ·  svg src:demo_icon a11y_label:'Telar logo'").build())?;
-                    __children.push(box_item(__node_7));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("svg src:demo_icon a11y:hidden  ·  svg src:demo_icon a11y_label:'Telar logo'").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A picture is named, or hidden as decoration").children(__recipe_children).build())?
         };
         let __node_8 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_9 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __col_1 = {
                                     let __text_2 = {
                                         Text::declaring(
@@ -196,36 +186,32 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
                                     let __text_4 = __text_4.lang(|| ::telar::i18n::locale_tag!("ja"));
                                     Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__text_2, __text_3, __text_4])?
                                 };
-                                __children.push(box_item(__col_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __col_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_9));
-                    let __node_10 = code_line(CodeLineProps::props().code("text '…' lang:'es'").build())?;
-                    __children.push(box_item(__node_10));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("text '…' lang:'es'").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Language of a subtree").children(__recipe_children).build())?
         };
         let __node_11 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let mood = mood.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_12 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let mood = mood.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_2 = {
                                     let __sbox_0 = {
                                         let __node_13 = icon(IconProps::props().name(("lucide:smile", crate::__rsx_assets::ASSET_4AF7F703.get(), true)).size(::telar::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().ink }).build())?;
@@ -241,30 +227,26 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__sbox_0, __text_5])?
                                 };
-                                __children.push(box_item(__row_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_12));
-                    let __node_14 = code_line(CodeLineProps::props().code("box a11y_label:(format!('Mood: {}', $mood))").build())?;
-                    __children.push(box_item(__node_14));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box a11y_label:(format!('Mood: {}', $mood))").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A name that follows state").children(__recipe_children).build())?
         };
         let __node_15 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_16 = {
-                        let __recipe_children = Children::new(
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
+                            move |__m| {
                                 let __text_6 = {
                                     Text::declaring(
                                         || "The card is a plain box, so the call can say it is an article. A role a person operates stays the component's: role:button here is a build error.".to_string(),
@@ -272,25 +254,24 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
                                         move |__inherited: TextStyle| __inherited.with_font_size(13.0),
                                     )?
                                 };
-                                __children.push(box_item(__text_6));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_6);
+                                Ok(())
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), move |__props| { let __node_16 = card(__props)?;
                     let __node_16 = __node_16.a11y_label(|| "Release notes").a11y_role(::telar::Role::Article);
-                    __children.push(box_item(__node_16));
-                    let __node_17 = code_line(CodeLineProps::props().code("card role:article a11y_label:'Release notes'").build())?;
-                    __children.push(box_item(__node_17));
-                    Ok(__children)
+                        Ok(__node_16)
+                    })?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("card role:article a11y_label:'Release notes'").build(), code_line)?;
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("What a component's item is, said where it is used").children(__recipe_children).build())?
         };
         let __node_18 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_2 = {
                         let __node_19 = prop_row(PropRowProps::props().name("a11y_label").values("text · t!(…) · $state expr").about("The name assistive technology reads. An img or svg takes one, or a11y:hidden where it only decorates.").build())?;
                         let __node_20 = prop_row(PropRowProps::props().name("lang").values("BCP 47 tag").about("The language of the box and everything under it; the nearest one wins.").build())?;
@@ -298,8 +279,8 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
                         let __node_22 = prop_row(PropRowProps::props().name("role").values("landmark · article · h1–h6 · status · log · listitem · group").about("On a component call: what the item it returns is, where the component left it a plain box or a region. A control keeps its own role.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_19, __node_20, __node_21, __node_22])?
                     };
-                    __children.push(box_item(__col_2));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_2);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

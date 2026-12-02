@@ -46,17 +46,15 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Positioning").desc("absolute takes a child out of the flex flow and pins it by the insets it names; sticky keeps it in the flow and holds it at those insets while its scroll viewport scrolls. Insets and margins are logical — start and end follow the reading direction, so a layout mirrors under RTL without a second rule.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_0 = {
                                     let __text_0 = {
                                         Text::declaring(
@@ -73,34 +71,30 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).padding_all(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_0, __sbox_1, __sbox_2])?
                                 };
-                                __children.push(box_item(__sbox_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __sbox_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("box absolute inset_top:12 inset_end:12     ·   inset_bottom · inset_start").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box absolute inset_top:12 inset_end:12     ·   inset_bottom · inset_start").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("absolute — a child out of flow, pinned by the edges it names").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_5 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_3 = {
                                     let __text_1 = {
                                         Text::declaring(
@@ -114,34 +108,30 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column().height(96.0).width(SizeDimension::Percent(1.0)).padding_all(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_1, __sbox_4])?
                                 };
-                                __children.push(box_item(__sbox_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __sbox_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_5));
-                    let __node_6 = code_line(CodeLineProps::props().code("box absolute:fill      (what overlay uses; name three edges instead for a floating panel)").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box absolute:fill      (what overlay uses; name three edges instead for a floating panel)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("absolute:fill — the all-four-edges-at-zero shorthand").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __node_9 = {
                                     let __col_1 = {
                                         let mut __slots: Vec<ChildSlot> = Vec::new();
@@ -236,34 +226,30 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                     };
                                     LayoutScrollArea::new(LayoutStyle::new().height(220.0).width(SizeDimension::Percent(1.0)), Box::new(__col_1))?
                                 };
-                                __children.push(box_item(__node_9));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_9);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_12 = code_line(CodeLineProps::props().code("box sticky inset_top:0     ·   a header stops at the end of its section; inset_bottom holds the lower edge").build())?;
-                    __children.push(box_item(__node_12));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box sticky inset_top:0     ·   a header stops at the end of its section; inset_bottom holds the lower edge").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("sticky — in the flow until the scroll reaches it, then held inside its parent").children(__recipe_children).build())?
         };
         let __node_13 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_14 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __node_15 = {
                                     let __col_3 = {
                                         let __text_5 = {
@@ -300,44 +286,40 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                     };
                                     LayoutScrollArea::new(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), Box::new(__col_3))?
                                 };
-                                __children.push(box_item(__node_15));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_15);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_14));
-                    let __node_16 = code_line(CodeLineProps::props().code("col height:600 > box sticky inset_top:40     (the track is the containing block the stage stays inside)").build())?;
-                    __children.push(box_item(__node_16));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("col height:600 > box sticky inset_top:40     (the track is the containing block the stage stays inside)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A scene — a tall track with a sticky stage").children(__recipe_children).build())?
         };
         let __node_17 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let pinned = pinned.clone();
                     let cut = cut.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_18 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let pinned = pinned.clone();
                                 let cut = cut.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __node_19 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&pinned)).label("stage sticks").build())?;
                                     let __node_20 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&cut)).label("strip clips").build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(16.0), children![__node_19, __node_20])?
                                 };
-                                __children.push(box_item(__row_0));
+                                MarkupNode::node(__m, __row_0);
                                 let __node_21 = {
                                     let __col_5 = {
                                         let __text_8 = {
@@ -367,7 +349,7 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                     };
                                     LayoutScrollArea::new(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), Box::new(__col_5))?
                                 };
-                                __children.push(box_item(__node_21));
+                                MarkupNode::node(__m, __node_21);
                                 let __sbox_12 = {
                                     let __row_1 = {
                                         let mut __slots: Vec<ChildSlot> = Vec::new();
@@ -411,78 +393,70 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                     StyledContainer::new(LayoutStyle::new().flex_column().width(220.0).height(40.0).padding_all(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__row_1])?
                                 };
                                 let __node_23 = ClippedItem::following(box_item(__sbox_12), { let cut = cut.clone(); move || cut.get() });
-                                __children.push(box_item(__node_23));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_23);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_18));
-                    let __node_24 = code_line(CodeLineProps::props().code("box sticky:$pinned inset_top:40     ·   box clip:$cut     (a bool, a Clip or an Option<Clip>)").build())?;
-                    __children.push(box_item(__node_24));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box sticky:$pinned inset_top:40     ·   box clip:$cut     (a bool, a Clip or an Option<Clip>)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("sticky:$on and clip:$on — the same box, switched by state").children(__recipe_children).build())?
         };
         let __node_25 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let badge_top = badge_top.clone();
                     let badge_start = badge_start.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_26 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let badge_top = badge_top.clone();
                                 let badge_start = badge_start.clone();
                                 let corner = corner.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_14 = {
                                     let __sbox_15 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().width(60.0).height(24.0).absolute().declaring_if((&::telar::Handed(badge_top.get())).declared(), |__s, __v| __s.inset_top(__v)).declaring_if((&::telar::Handed(badge_start.get())).declared(), |__s, __v| __s.inset_start(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?.styled_by({ let badge_top = badge_top.clone(); let badge_start = badge_start.clone(); move || LayoutStyle::new().flex_column().width(60.0).height(24.0).absolute().declaring_if((&::telar::Handed(badge_top.get())).declared(), |__s, __v| __s.inset_top(__v)).declaring_if((&::telar::Handed(badge_start.get())).declared(), |__s, __v| __s.inset_start(__v)) })
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(220.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__sbox_15])?
                                 };
-                                __children.push(box_item(__sbox_14));
+                                MarkupNode::node(__m, __sbox_14);
                                 let __row_2 = {
                                     let __node_27 = button(ButtonProps::props().label("Move the badge").variant(::telar::kw::ghost).on_press({ let corner = corner.clone(); move || corner.set((corner.get() + 1) % 4) }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_27])?
                                 };
-                                __children.push(box_item(__row_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_26));
-                    let __node_28 = code_line(CodeLineProps::props().code("box absolute inset_top:$top inset_start:$start     (the node keeps an effect and re-styles)").build())?;
-                    __children.push(box_item(__node_28));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box absolute inset_top:$top inset_start:$start     (the node keeps an effect and re-styles)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("An inset is an ordinary layout value, so it can be reactive").children(__recipe_children).build())?
         };
         let __node_29 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_30 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __col_7 = {
                                     let __sbox_16 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().height(22.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(6.0)) }, children![])?
@@ -495,7 +469,7 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                     };
                                     Container::new(LayoutStyle::new().flex_column().gap(8.0).width(SizeDimension::Percent(1.0)), children![__sbox_16, __sbox_17, __sbox_18])?
                                 };
-                                __children.push(box_item(__col_7));
+                                MarkupNode::node(__m, __col_7);
                                 let __text_11 = {
                                     Text::declaring(
                                         || "The first bar is the full width; the two below give up 40 at the start and at the end.".to_string(),
@@ -503,34 +477,30 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_11));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_11);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_30));
-                    let __node_31 = code_line(CodeLineProps::props().code("box margin_start:40      (left under LTR, right under RTL — switch the locale to see it)").build())?;
-                    __children.push(box_item(__node_31));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box margin_start:40      (left under LTR, right under RTL — switch the locale to see it)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("margin_start / margin_end — logical margins that mirror with the reading direction").children(__recipe_children).build())?
         };
         let __node_32 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_33 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_3 = {
                                     let __sbox_19 = {
                                         let __text_12 = {
@@ -554,34 +524,30 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::START), children![__sbox_19, __sbox_20])?
                                 };
-                                __children.push(box_item(__row_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_33));
-                    let __node_34 = code_line(CodeLineProps::props().code("box min_height:72        ·   min_width · max_width · max_height").build())?;
-                    __children.push(box_item(__node_34));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box min_height:72        ·   min_width · max_width · max_height").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("min_height — a floor a box never collapses below").children(__recipe_children).build())?
         };
         let __node_35 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_36 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __col_8 = {
                                     let __text_14 = {
                                         Text::declaring(
@@ -603,43 +569,43 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                     let __node_37 = ClippedItem::new(box_item(__sbox_21), Clip::both());
                                     Container::new(LayoutStyle::new().flex_column().gap(8.0).width(270.0), children![__text_14, __node_37])?
                                 };
-                                __children.push(box_item(__col_8));
-                                Ok(__children)
+                                MarkupNode::node(__m, __col_8);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_36));
-                    let __node_38 = code_line(CodeLineProps::props().code("text text_wrap:nowrap    ·   wrap (the default)").build())?;
-                    __children.push(box_item(__node_38));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("text text_wrap:nowrap    ·   wrap (the default)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("text_wrap — refuse the line break and let the box clip instead").children(__recipe_children).build())?
         };
         let __node_39 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let slot = slot.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_40 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let slot = slot.clone();
                                 let caption = caption.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_41_build =
+                            move |__m| {
+                                MarkupFlow::follow(
+                                    __m,
+                                    {
+                                        let caption = caption.clone();
+{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(caption); __runs.set(__runs.get() + 1); __runs.get() } }
+                                    },
                                     {
                                         let theme = theme.clone();
                                         let caption = caption.clone();
-                                    move || -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); let caption = ::core::clone::Clone::clone(&caption); 
-                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                    move |__m| { let theme = ::core::clone::Clone::clone(&theme); let caption = ::core::clone::Clone::clone(&caption); 
                                         match caption {
                                             Some(note) => {
                                                 let __text_16 = {
@@ -649,7 +615,7 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                                     )?
                                                 };
-                                                __children.push(box_item(__text_16));
+                                                MarkupNode::node(__m, __text_16);
                                             }
                                             None => {
                                                 let __text_17 = {
@@ -659,34 +625,20 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                                     )?
                                                 };
-                                                __children.push(box_item(__text_17));
+                                                MarkupNode::node(__m, __text_17);
                                             }
                                         }
-                                        Ok(__children)
+                                        Ok(())
                                     }
-                                    };
-                                let __node_41_source =
-                                    {
-                                        let caption = caption.clone();
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(caption); __runs.set(__runs.get() + 1); vec![__runs.get()] } }
-                                    };
-                                if reads_state(&__node_41_source).1 {
-                                    let __node_41 = ReactiveList::new(
-                                        __node_41_source,
-                                        |__run: &u64| *__run,
-                                        move |_| branch_cell(LayoutStyle::new().flex_column(), __node_41_build()?),
-                                        0.0,
-                                    )?;
-                                    __children.push(box_item(__node_41));
-                                } else {
-                                    __children.extend(__node_41_build()?);
-                                }
-                                let __node_42 = ReactiveList::new(
-                                    { let slot = slot.clone(); move || vec![slot.get()] },
+                                    },
+                                )?;
+                                MarkupFlow::choose(
+                                    __m,
+                                    { let slot = slot.clone(); move || slot.get() },
                                     |s: &_| *s,
                                     {
                                         let theme = theme.clone();
-                                    move |__value| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                                    move |__m, __value| {
                                         match __value {
                                             Slot::Empty => {
                                                 let __sbox_22 = {
@@ -699,7 +651,7 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                                     };
                                                     StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(44.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_18])?
                                                 };
-                                                Ok(box_item(__sbox_22))
+                                                MarkupNode::node(__m, __sbox_22);
                                             }
                                             Slot::Filled(n) => {
                                                 let __sbox_23 = {
@@ -712,59 +664,54 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                                     };
                                                     StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(44.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(8.0)) }, children![__text_19])?
                                                 };
-                                                Ok(box_item(__sbox_23))
+                                                MarkupNode::node(__m, __sbox_23);
                                             }
                                         }
+                                        Ok(())
                                     }
                                     },
-                                    0.0,
                                 )?;
-                                __children.push(box_item(__node_42));
                                 let __row_4 = {
-                                    let __node_43 = button(ButtonProps::props().label("Fill").on_press({ let slot = slot.clone(); move || slot.set(Slot::Filled(7)) }).build())?;
-                                    let __node_44 = button(ButtonProps::props().label("Clear").variant(::telar::kw::ghost).on_press({ let slot = slot.clone(); move || slot.set(Slot::Empty) }).build())?;
-                                    Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_43, __node_44])?
+                                    let __node_41 = button(ButtonProps::props().label("Fill").on_press({ let slot = slot.clone(); move || slot.set(Slot::Filled(7)) }).build())?;
+                                    let __node_42 = button(ButtonProps::props().label("Clear").variant(::telar::kw::ghost).on_press({ let slot = slot.clone(); move || slot.set(Slot::Empty) }).build())?;
+                                    Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_41, __node_42])?
                                 };
-                                __children.push(box_item(__row_4));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_4);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_40));
-                    let __node_45 = code_line(CodeLineProps::props().code("match caption > Some(note) > text …            (no $ — the arm is chosen once)").build())?;
-                    __children.push(box_item(__node_45));
-                    let __node_46 = code_line(CodeLineProps::props().code("match $slot as s key *s > Slot::Empty > box …  (reactive; the key decides when an arm rebuilds)").build())?;
-                    __children.push(box_item(__node_46));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("match caption > Some(note) > text …            (no $ — the arm is chosen once)").build(), code_line)?;
+                    MarkupCall::call(__m, CodeLineProps::props().code("match $slot as s key *s > Slot::Empty > box …  (reactive; the key decides when an arm rebuilds)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("match — choose a subtree by variant, once or on every change").children(__recipe_children).build())?
         };
-        let __node_47 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+        let __node_45 = {
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_9 = {
-                        let __node_48 = prop_row(PropRowProps::props().name("absolute").values("flag · fill").about("Out of flow. Bare pins only the edges you name; fill pins all four at zero.").build())?;
-                        let __node_49 = prop_row(PropRowProps::props().name("sticky").values("flag · bool").about("In the flow, but held at the insets you name while the nearest scroll viewport scrolls; never leaves its parent. A value reading state switches it without a rebuild.").build())?;
-                        let __node_50 = prop_row(PropRowProps::props().name("clip").values("flag · Clip · bool").about("Cuts what the box draws, and the pointer, at its rect. A value reading state reshapes the cut or switches it off without a rebuild.").build())?;
-                        let __node_51 = prop_row(PropRowProps::props().name("inset_start / _end").values("number · %").about("Distance from the leading and trailing edge — mirrors under RTL.").build())?;
-                        let __node_52 = prop_row(PropRowProps::props().name("inset_top / _bottom").values("number · %").about("Distance from the top and bottom edge. On a sticky box a % is of the viewport.").build())?;
-                        let __node_53 = prop_row(PropRowProps::props().name("margin_start / _end").values("number · %").about("Logical outer spacing, in the flow rather than out of it.").build())?;
-                        let __node_54 = prop_row(PropRowProps::props().name("min_height").values("number · %").about("A floor the box keeps even when its content is smaller.").build())?;
-                        let __node_55 = prop_row(PropRowProps::props().name("text_wrap").values("wrap · nowrap").about("Whether a line may break at the box edge.").build())?;
-                        Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_48, __node_49, __node_50, __node_51, __node_52, __node_53, __node_54, __node_55])?
+                        let __node_46 = prop_row(PropRowProps::props().name("absolute").values("flag · fill").about("Out of flow. Bare pins only the edges you name; fill pins all four at zero.").build())?;
+                        let __node_47 = prop_row(PropRowProps::props().name("sticky").values("flag · bool").about("In the flow, but held at the insets you name while the nearest scroll viewport scrolls; never leaves its parent. A value reading state switches it without a rebuild.").build())?;
+                        let __node_48 = prop_row(PropRowProps::props().name("clip").values("flag · Clip · bool").about("Cuts what the box draws, and the pointer, at its rect. A value reading state reshapes the cut or switches it off without a rebuild.").build())?;
+                        let __node_49 = prop_row(PropRowProps::props().name("inset_start / _end").values("number · %").about("Distance from the leading and trailing edge — mirrors under RTL.").build())?;
+                        let __node_50 = prop_row(PropRowProps::props().name("inset_top / _bottom").values("number · %").about("Distance from the top and bottom edge. On a sticky box a % is of the viewport.").build())?;
+                        let __node_51 = prop_row(PropRowProps::props().name("margin_start / _end").values("number · %").about("Logical outer spacing, in the flow rather than out of it.").build())?;
+                        let __node_52 = prop_row(PropRowProps::props().name("min_height").values("number · %").about("A floor the box keeps even when its content is smaller.").build())?;
+                        let __node_53 = prop_row(PropRowProps::props().name("text_wrap").values("wrap · nowrap").about("Whether a line may break at the box edge.").build())?;
+                        Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_46, __node_47, __node_48, __node_49, __node_50, __node_51, __node_52, __node_53])?
                     };
-                    __children.push(box_item(__col_9));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_9);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?
         };
-        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_4, __node_7, __node_13, __node_17, __node_25, __node_29, __node_32, __node_35, __node_39, __node_47])?
+        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_4, __node_7, __node_13, __node_17, __node_25, __node_29, __node_32, __node_35, __node_39, __node_45])?
     };
     Ok(Box::new(__col_0))
 }

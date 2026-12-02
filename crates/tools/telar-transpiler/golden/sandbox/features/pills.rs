@@ -25,17 +25,15 @@ pub fn pills(props: PillsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("PRESENTATION").title("Tags").desc("tag is a short label: a status, a category, a value the user removes or a filter they select. What it does follows from the props it is handed, and how it looks is a variant and a tone. A component.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __text_0 = {
                                         Text::declaring(
@@ -49,49 +47,43 @@ pub fn pills(props: PillsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     let __node_5 = tag(TagProps::props().label("BETA").__follow_tone({ let theme = theme.clone(); move || theme.get().purple }).variant(::telar::kw::outline).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__text_0, __node_3, __node_4, __node_5])?
                                 };
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_6 = code_line(CodeLineProps::props().code("tag label:'NEW' tone:success").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("tag label:'NEW' tone:success").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("tag — a status or a category, in a tone and a variant").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let tags = tags.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let tags = tags.clone();
                                 let theme = theme.clone();
                                 let rust = rust.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __node_9 = tag(TagProps::props().label("design").build())?;
                                     let __node_10 = tag(TagProps::props().label("rust").__forward_selected(::core::clone::Clone::clone(&rust)).build())?;
                                     let __node_11 = {
-                                        let __recipe_action = Children::new(
+                                        let __recipe_action = markup(
                                             {
                                                 let tags = tags.clone();
-                                            move || {
-                                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                                let __node_12 = button(ButtonProps::props().icon(("lucide:x", crate::__rsx_assets::ASSET_188735C3.get(), true)).label("Remove removable").size(::telar::kw::small).variant(::telar::kw::ghost).tone(::telar::kw::ink).on_press({ let tags = tags.clone(); move || { tags.update(|n| if *n > 0 { *n -= 1 }) } }).build())?;
-                                                __children.push(box_item(__node_12));
-                                                Ok(__children)
+                                            move |__m| {
+                                                MarkupCall::call(__m, ButtonProps::props().icon(("lucide:x", crate::__rsx_assets::ASSET_188735C3.get(), true)).label("Remove removable").size(::telar::kw::small).variant(::telar::kw::ghost).tone(::telar::kw::ink).on_press({ let tags = tags.clone(); move || { tags.update(|n| if *n > 0 { *n -= 1 }) } }).build(), button)?;
+                                                Ok(())
                                             }
                                             }
                                         );
@@ -99,7 +91,7 @@ pub fn pills(props: PillsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__node_9, __node_10, __node_11])?
                                 };
-                                __children.push(box_item(__row_1));
+                                MarkupNode::node(__m, __row_1);
                                 let __text_1 = {
                                     Text::declaring(
                                         { let tags = tags.clone(); move || format!("tags · {}", tags.get()) },
@@ -107,17 +99,15 @@ pub fn pills(props: PillsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_13 = code_line(CodeLineProps::props().code("tag label:'removable' / button icon:'lucide:x' label:'Remove' size:small variant:ghost tone:ink slot:'action'").build())?;
-                    __children.push(box_item(__node_13));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("tag label:'removable' / button icon:'lucide:x' label:'Remove' size:small variant:ghost tone:ink slot:'action'").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

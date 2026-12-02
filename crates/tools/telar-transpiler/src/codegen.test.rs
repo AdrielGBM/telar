@@ -127,7 +127,7 @@ fn a_component_taking_children_reads_scheme_in_its_own_view_and_in_the_children_
         .find("children.build()?")
         .unwrap_or_else(|| panic!("the placeholder builds its children:\n{code}"));
     let nested = code
-        .find("Children::new(")
+        .find("markup(")
         .unwrap_or_else(|| panic!("the nested children are a recipe:\n{code}"));
     assert!(bound < placed && bound < nested, "{code}");
     let recipe = &code[nested..];

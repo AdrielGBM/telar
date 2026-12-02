@@ -95,23 +95,21 @@ pub fn background(props: BackgroundProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("CONCURRENCY").title("Background work").desc("Signals are !Send, so a worker thread can never write one. spawn_task and spawn_stream are the bridge: the work and its values cross the thread boundary, the callback stays here and runs on the UI thread.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let total = total.clone();
                     let theme = theme.clone();
                     let busy = busy.clone();
                     let beat = beat.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let total = total.clone();
                                 let theme = theme.clone();
                                 let busy = busy.clone();
                                 let beat = beat.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let mut __slots: Vec<ChildSlot> = Vec::new();
                                     let __text_0 = {
@@ -153,13 +151,13 @@ move || vec![busy.get()]
                                     }
                                     Container::from_slots(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), __slots)?
                                 };
-                                __children.push(box_item(__row_0));
+                                MarkupNode::node(__m, __row_0);
                                 let __row_1 = {
                                     let __node_5 = button(ButtonProps::props().label("Compute").on_press({ let busy = busy.clone(); let total = total.clone(); move || { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total.clone(), busy.clone())); } }).build())?;
                                     let __node_6 = button(ButtonProps::props().label("Bounce").variant(::telar::kw::outline).on_press({ let beat = beat.clone(); move || { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) } }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_5, __node_6])?
                                 };
-                                __children.push(box_item(__row_1));
+                                MarkupNode::node(__m, __row_1);
                                 let __row_2 = {
                                     let __sbox_0 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().width(48.0).height(48.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(12.0)) }, children![])?.with_transform({ let beat = beat.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (beat.get()) as f32, (beat.get()) as f32, (0) as f32, (0) as f32) })
@@ -173,40 +171,36 @@ move || vec![busy.get()]
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(16.0).align_items(AlignItems::CENTER), children![__sbox_0, __text_1])?
                                 };
-                                __children.push(box_item(__row_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_7 = code_line(CodeLineProps::props().code("spawn_task(|| slow_sum(n), move |sum| total.set(sum.to_string()))").build())?;
-                    __children.push(box_item(__node_7));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("spawn_task(|| slow_sum(n), move |sum| total.set(sum.to_string()))").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("spawn_task — one result, delivered on the UI thread").children(__recipe_children).build())?
         };
         let __node_8 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let scanning = scanning.clone();
                     let found = found.clone();
                     let scan = scan.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_9 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let scanning = scanning.clone();
                                 let found = found.clone();
                                 let scan = scan.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_3 = {
                                     let mut __slots: Vec<ChildSlot> = Vec::new();
                                     let __node_10 = button(ButtonProps::props().label("Scan").on_press({ let scanning = scanning.clone(); let found = found.clone(); let scan = scan.clone(); move || { found.set(Vec::new()); scanning.set(true); *scan.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); } }).build())?;
@@ -244,7 +238,7 @@ move || vec![scanning.get()]
                                     }
                                     Container::from_slots(LayoutStyle::new().flex_row().gap(10.0), __slots)?
                                 };
-                                __children.push(box_item(__row_3));
+                                MarkupNode::node(__m, __row_3);
                                 let __text_2 = {
                                     Text::declaring(
                                         { let found = found.clone(); move || format!("{} crates", found.get().len()) },
@@ -252,13 +246,14 @@ move || vec![scanning.get()]
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_2));
-                                let __node_14 = ReactiveList::new(
+                                MarkupNode::node(__m, __text_2);
+                                MarkupEach::each(
+                                    __m,
                                     { let found = found.clone(); move || found.get() },
                                     |name| name.clone(),
                                     {
                                         let theme = theme.clone();
-                                    move |name| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                                    move |__m, name| {
                                         let __row_4 = {
                                             let __sbox_1 = {
                                                 StyledContainer::new(LayoutStyle::new().flex_column().width(6.0).height(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(4.0)) }, children![])?
@@ -272,45 +267,42 @@ move || vec![scanning.get()]
                                             };
                                             Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER).padding_vertical(2.0), children![__sbox_1, __text_3])?
                                         };
-                                        Ok(box_item(__row_4))
+                                        MarkupNode::node(__m, __row_4);
+                                        Ok(())
                                     }
                                     },
                                     0.0,
                                 )?;
-                                __children.push(box_item(__node_14));
-                                Ok(__children)
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_9));
-                    let __node_15 = code_line(CodeLineProps::props().code("spawn_stream(walk_project, move |name| found.update(|v| v.push(name)))").build())?;
-                    __children.push(box_item(__node_15));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("spawn_stream(walk_project, move |name| found.update(|v| v.push(name)))").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("spawn_stream — many values, in order, one frame after the other").children(__recipe_children).build())?
         };
-        let __node_16 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+        let __node_15 = {
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_1 = {
-                        let __node_17 = prop_row(PropRowProps::props().name("work").values("Send + 'static").about("Runs on a pooled thread. It may block freely — the pool grows rather than starve.").build())?;
-                        let __node_18 = prop_row(PropRowProps::props().name("callback").values("stays here").about("Runs on the UI thread during a later frame, so it may write signals and hold Rc.").build())?;
-                        let __node_19 = prop_row(PropRowProps::props().name("Emitter").values("Send, cloneable").about("A stream's worker handle. Poll is_canceled() in any loop that runs for a while.").build())?;
-                        let __node_20 = prop_row(PropRowProps::props().name("Task").values("!Send").about("Keep it to cancel(); dropping it detaches and the callback still fires.").build())?;
-                        Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_17, __node_18, __node_19, __node_20])?
+                        let __node_16 = prop_row(PropRowProps::props().name("work").values("Send + 'static").about("Runs on a pooled thread. It may block freely — the pool grows rather than starve.").build())?;
+                        let __node_17 = prop_row(PropRowProps::props().name("callback").values("stays here").about("Runs on the UI thread during a later frame, so it may write signals and hold Rc.").build())?;
+                        let __node_18 = prop_row(PropRowProps::props().name("Emitter").values("Send, cloneable").about("A stream's worker handle. Poll is_canceled() in any loop that runs for a while.").build())?;
+                        let __node_19 = prop_row(PropRowProps::props().name("Task").values("!Send").about("Keep it to cancel(); dropping it detaches and the callback still fires.").build())?;
+                        Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_16, __node_17, __node_18, __node_19])?
                     };
-                    __children.push(box_item(__col_1));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("The rules").children(__recipe_children).build())?
         };
-        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_8, __node_16])?
+        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_8, __node_15])?
     };
     Ok(Box::new(__col_0))
 }

@@ -24,17 +24,15 @@ pub fn blend(props: BlendProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("SURFACES").title("Blend modes").desc("blend composites a box and everything inside it onto what is beneath it through a mode, the same way CSS mix-blend-mode does: a texture multiplies or screens over a wallpaper instead of covering it plainly.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __sbox_0 = {
                                         let __sbox_1 = {
@@ -103,28 +101,25 @@ pub fn blend(props: BlendProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(16.0).flex_wrap(), children![__sbox_0, __sbox_2, __sbox_4, __sbox_6, __sbox_8])?
                                 };
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().pad(::telar::Int(24)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("box fill:$theme.warning blend:multiply").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().pad(::telar::Int(24)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:$theme.warning blend:multiply").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A tinted disc over a striped backdrop, at each mode").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                move |__m| {
                     let __col_1 = {
                         let __text_5 = {
                             Text::declaring(
@@ -135,23 +130,22 @@ pub fn blend(props: BlendProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         };
                         Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__text_5])?
                     };
-                    __children.push(box_item(__col_1));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Isolated from what is behind the card").children(__recipe_children).build())?
         };
         let __node_5 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_2 = {
                         let __node_6 = prop_row(PropRowProps::props().name("blend").values("normal · multiply · screen · overlay · darken · lighten · color-dodge · color-burn · hard-light · soft-light · difference · exclusion · hue · saturation · color · luminosity · plus").about("Composites the box through a CSS mix-blend-mode-style mode; normal is the default and costs nothing extra.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_6])?
                     };
-                    __children.push(box_item(__col_2));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_2);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

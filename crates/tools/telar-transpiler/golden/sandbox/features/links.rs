@@ -24,19 +24,17 @@ pub fn links(props: LinksProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("NAVIGATION").title("Links").desc("to: makes a box a link: somewhere in the app, somewhere on the page, or somewhere outside it. It joins the tab order, follows on a tap or Enter, and is announced with where it goes. Each target goes there its own way: a real <a href> in a document, a new tab from a canvas, the system browser on the desktop, an ACTION_VIEW intent on Android, OSC 8 in a terminal.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let page = page.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let page = page.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __sbox_0 = {
                                         let __text_0 = {
@@ -60,7 +58,7 @@ pub fn links(props: LinksProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER), children![__sbox_0, __sbox_1])?
                                 };
-                                __children.push(box_item(__row_0));
+                                MarkupNode::node(__m, __row_0);
                                 let __text_2 = {
                                     Text::declaring(
                                         || "A plain press pushes the route onto the app's history. Ctrl, Cmd or Shift open it beside this one where there is a beside: a browser tab.".to_string(),
@@ -68,34 +66,30 @@ pub fn links(props: LinksProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("box to:Page::Project(slug)   ·   any typed Route, or a Location").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box to:Page::Project(slug)   ·   any typed Route, or a Location").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A route in the app").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_5 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_2 = {
                                     let __text_3 = {
                                         Text::declaring(
@@ -107,7 +101,7 @@ pub fn links(props: LinksProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_3])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to(move || external("https://github.com/AdrielGBM/telar"))
                                 };
                                 let __sbox_2 = __sbox_2.page_anchor(|| "outside");
-                                __children.push(box_item(__sbox_2));
+                                MarkupNode::node(__m, __sbox_2);
                                 let __sbox_3 = {
                                     let __text_4 = {
                                         Text::declaring(
@@ -118,34 +112,30 @@ pub fn links(props: LinksProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_4])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to(move || external("mailto:someone@example.com"))
                                 };
-                                __children.push(box_item(__sbox_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __sbox_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_5));
-                    let __node_6 = code_line(CodeLineProps::props().code("box to:external(\"https://…\")   ·   open_uri: the portal or xdg-open, ShellExecute, NSWorkspace, window.open").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box to:external(\"https://…\")   ·   open_uri: the portal or xdg-open, ShellExecute, NSWorkspace, window.open").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Outside the app").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_5 = {
                                     Text::runs(
                                         vec![
@@ -159,7 +149,7 @@ pub fn links(props: LinksProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_5));
+                                MarkupNode::node(__m, __text_5);
                                 let __text_6 = {
                                     Text::declaring(
                                         || "One text, shaped and wrapped as one. A document writes each link run as an <a href> inside the paragraph; elsewhere a tap on its glyphs follows it, and a reader hears it as a link.".to_string(),
@@ -167,34 +157,30 @@ pub fn links(props: LinksProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_6));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_6);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_9 = code_line(CodeLineProps::props().code("text  >  span \"words\" to:external(\"https://…\") color:$theme.primary").build())?;
-                    __children.push(box_item(__node_9));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("text  >  span \"words\" to:external(\"https://…\") color:$theme.primary").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Inside a paragraph").children(__recipe_children).build())?
         };
         let __node_10 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_11 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __sbox_4 = {
                                         let __text_7 = {
@@ -218,7 +204,7 @@ pub fn links(props: LinksProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER), children![__sbox_4, __sbox_5])?
                                 };
-                                __children.push(box_item(__row_1));
+                                MarkupNode::node(__m, __row_1);
                                 let __text_9 = {
                                     Text::declaring(
                                         || "A box named with anchor: is a place on the page. Following a link to it brings it to the top of every scroll it sits in and adds a history entry, so back returns to where you were. A document gives it that id, so #outside in the address opens there.".to_string(),
@@ -226,17 +212,15 @@ pub fn links(props: LinksProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_9));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_9);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_11));
-                    let __node_12 = code_line(CodeLineProps::props().code("box anchor:\"outside\"   ·   box to:anchor(\"outside\")").build())?;
-                    __children.push(box_item(__node_12));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box anchor:\"outside\"   ·   box to:anchor(\"outside\")").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

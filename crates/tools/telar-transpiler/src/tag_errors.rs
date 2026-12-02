@@ -39,6 +39,9 @@ pub fn generated_site(generated: &str, start: usize, end: usize) -> Option<Gener
 
     let body = line.trim_start();
     let body_at = line_start + (line.len() - body.len());
+    if let Some(call) = body.strip_prefix(MARKUP_CALL) {
+        return markup_call_site(generated, start, end, call, body_at + MARKUP_CALL.len());
+    }
     let (call, call_at) = match body.strip_prefix("let ") {
         Some(binding) => {
             let (_, call) = binding.split_once(" = ")?;
@@ -65,9 +68,44 @@ pub fn generated_site(generated: &str, start: usize, end: usize) -> Option<Gener
     })
 }
 
+/// How a component call inside a prop's content written as markup opens its line.
+const MARKUP_CALL: &str = "MarkupCall::call(__m, ";
+
+/// [`generated_site`] on the line of a call inside a prop's content written as markup, whose text after [`MARKUP_CALL`] is `call`, starting at `call_at`: `TagProps::props()…, tag)?;`, or a closure opening with `tag(__props)` where the call's own keys follow.
+fn markup_call_site<'a>(
+    generated: &'a str,
+    start: usize,
+    end: usize,
+    call: &str,
+    call_at: usize,
+) -> Option<GeneratedSite<'a>> {
+    let (props, _) = call.split_once("::props()")?;
+    let (tag, tag_at) = match call.find("(__props)?;") {
+        Some(opened) => {
+            let tag = call[..opened].rsplit_once(" = ")?.1;
+            (tag, opened - tag.len())
+        }
+        None => {
+            let tag = call.strip_suffix(")?;")?.rsplit_once(", ")?.1;
+            (tag, call.len() - ")?;".len() - tag.len())
+        }
+    };
+    if !is_path(tag) || props_type(tag) != props {
+        return None;
+    }
+    let within = |at: usize, len: usize| start >= at && end <= at + len;
+    if !within(call_at, props.len()) && !within(call_at + tag_at, tag.len()) {
+        return None;
+    }
+    Some(GeneratedSite::Tag {
+        tag: &generated[call_at + tag_at..call_at + tag_at + tag.len()],
+        name: identifier_at(generated, start)?,
+    })
+}
+
 /// A compiler error `code` at `site`, said about the markup, or `None` when it is not one a tag explains.
 ///
-/// E0425 (the call) and E0433 (its `Props` path, or a path tag's module) are how an unresolved tag arrives. E0412 never does: the call names `Props` in expression position only. E0659 is a tag two glob imports provide, and `candidates` are the paths of those imports in rustc's order; with fewer than two there is nothing to name and rustc's own wording stands.
+/// E0425 (the call, or the component a call inside markup hands its sink) and E0433 (its `Props` path, or a path tag's module) are how an unresolved tag arrives. E0412 never does: the call names `Props` in expression position only. E0659 is a tag two glob imports provide, and `candidates` are the paths of those imports in rustc's order; with fewer than two there is nothing to name and rustc's own wording stands.
 pub fn tag_error_message(
     code: &str,
     site: &GeneratedSite<'_>,

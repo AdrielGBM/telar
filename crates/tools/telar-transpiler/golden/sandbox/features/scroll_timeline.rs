@@ -42,23 +42,21 @@ pub fn scroll_timeline(props: ScrollTimelineProps) -> Result<Box<dyn LayoutItem>
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Scroll timelines").desc("How far a box has traveled through the view of the scroll it sits in, as a progress from 0 to 1 that a Timeline samples. Computed from Telar's own layout and the scroll's offset, so every target plays it the same: the document's scroll on the web, a scroll area anywhere else.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let stage_color = stage_color.clone();
                     let stage_scale = stage_scale.clone();
                     let scene = scene.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let stage_color = stage_color.clone();
                                 let stage_scale = stage_scale.clone();
                                 let scene = scene.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __node_3 = {
                                     let __col_1 = {
                                         let __text_0 = {
@@ -99,36 +97,32 @@ pub fn scroll_timeline(props: ScrollTimelineProps) -> Result<Box<dyn LayoutItem>
                                     };
                                     LayoutScrollArea::new(LayoutStyle::new().height(240.0).width(SizeDimension::Percent(1.0)), Box::new(__col_1))?
                                 };
-                                __children.push(box_item(__node_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_4 = code_line(CodeLineProps::props().code("col height:800 view_progress:p view_range:contain  >  box sticky inset_top:40 fill:$tl.sample(p)").build())?;
-                    __children.push(box_item(__node_4));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("col height:800 view_progress:p view_range:contain  >  box sticky inset_top:40 fill:$tl.sample(p)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A scene — the stage plays while its track fills the view").children(__recipe_children).build())?
         };
         let __node_5 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let arrival = arrival.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_6 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let arrival = arrival.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __node_7 = {
                                     let __col_3 = {
                                         let __sbox_3 = {
@@ -159,17 +153,15 @@ pub fn scroll_timeline(props: ScrollTimelineProps) -> Result<Box<dyn LayoutItem>
                                     };
                                     LayoutScrollArea::new(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), Box::new(__col_3))?
                                 };
-                                __children.push(box_item(__node_7));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_7);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_6));
-                    let __node_8 = code_line(CodeLineProps::props().code("box view_progress:p view_range:entry opacity:$p     ·   cover · contain · entry · exit").build())?;
-                    __children.push(box_item(__node_8));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box view_progress:p view_range:entry opacity:$p     ·   cover · contain · entry · exit").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

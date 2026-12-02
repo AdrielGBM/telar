@@ -63,7 +63,7 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("System preferences").desc("What the platform says the user prefers — color scheme, reduced motion, more contrast and languages — read live. Change them in the system settings and this page follows without a restart; the theme follows the scheme and every animation stops under reduced motion.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let system_scheme = system_scheme.clone();
                     let theme = theme.clone();
@@ -71,10 +71,9 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     let contrast = contrast.clone();
                     let locales = locales.clone();
                     let negotiated = negotiated.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let system_scheme = system_scheme.clone();
                                 let theme = theme.clone();
@@ -82,8 +81,7 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 let contrast = contrast.clone();
                                 let locales = locales.clone();
                                 let negotiated = negotiated.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_0 = {
                                     Text::declaring(
                                         { let system_scheme = system_scheme.clone(); move || format!("color scheme · {}", system_scheme.get()) },
@@ -91,7 +89,7 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
+                                MarkupNode::node(__m, __text_0);
                                 let __text_1 = {
                                     Text::declaring(
                                         { let reduced = reduced.clone(); move || format!("reduced motion · {}", reduced.get()) },
@@ -99,7 +97,7 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
+                                MarkupNode::node(__m, __text_1);
                                 let __text_2 = {
                                     Text::declaring(
                                         { let contrast = contrast.clone(); move || format!("high contrast · {}", contrast.get()) },
@@ -107,7 +105,7 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_2));
+                                MarkupNode::node(__m, __text_2);
                                 let __text_3 = {
                                     Text::declaring(
                                         { let locales = locales.clone(); move || format!("languages · {}", locales.get()) },
@@ -115,7 +113,7 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_3));
+                                MarkupNode::node(__m, __text_3);
                                 let __text_4 = {
                                     Text::declaring(
                                         { let negotiated = negotiated.clone(); move || format!("negotiated against es, en · {}", negotiated.get()) },
@@ -123,36 +121,32 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().primary) },
                                     )?
                                 };
-                                __children.push(box_item(__text_4));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_4);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(6)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("use_color_scheme()   ·   use_system_reduced_motion()   ·   use_system_high_contrast()   ·   use_preferred_locales()").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(6)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("use_color_scheme()   ·   use_system_reduced_motion()   ·   use_system_high_contrast()   ·   use_preferred_locales()").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("As the platform reports them right now").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let safe_area = safe_area.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_5 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let safe_area = safe_area.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_5 = {
                                     Text::declaring(
                                         { let safe_area = safe_area.clone(); move || format!("{}", safe_area.get()) },
@@ -160,7 +154,7 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_5));
+                                MarkupNode::node(__m, __text_5);
                                 let __text_6 = {
                                     Text::declaring(
                                         || "Status and navigation bars, a notch, rounded corners: Android's window insets, a page's env(safe-area-inset-*) when drawn to the edges, zero on a desktop window and a terminal.".to_string(),
@@ -168,38 +162,34 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_6));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_6);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(6)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_5));
-                    let __node_6 = code_line(CodeLineProps::props().code("use_safe_area_insets()   ·   ScrollPage::new(content).keep_to_safe_area()").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(6)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("use_safe_area_insets()   ·   ScrollPage::new(content).keep_to_safe_area()").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("The safe area — what the system keeps of the surface").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let chosen = chosen.clone();
                     let scheme = scheme.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let chosen = chosen.clone();
                                 let scheme = scheme.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_7 = {
                                     Text::declaring(
                                         { let chosen = chosen.clone(); let scheme = scheme.clone(); move || format!("Chosen: {} · in use: {}", chosen.get(), scheme_name(scheme.get())) },
@@ -207,14 +197,14 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_7));
+                                MarkupNode::node(__m, __text_7);
                                 let __row_0 = {
                                     let __node_9 = button(ButtonProps::props().label("System").variant(::telar::kw::ghost).on_press(move || telar::set_scheme_preference(telar::SchemePreference::System)).build())?;
                                     let __node_10 = button(ButtonProps::props().label("Light").variant(::telar::kw::ghost).on_press(move || telar::set_scheme_preference(telar::SchemePreference::Light)).build())?;
                                     let __node_11 = button(ButtonProps::props().label("Dark").variant(::telar::kw::ghost).on_press(move || telar::set_scheme_preference(telar::SchemePreference::Dark)).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(8.0), children![__node_9, __node_10, __node_11])?
                                 };
-                                __children.push(box_item(__row_0));
+                                MarkupNode::node(__m, __row_0);
                                 let __text_8 = {
                                     Text::declaring(
                                         || "A fixed choice holds whatever the system does until it is changed here, and is kept in the target's preference store: a file in the app's config directory, or localStorage on the web.".to_string(),
@@ -222,17 +212,15 @@ pub fn system(props: SystemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_8));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_8);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_12 = code_line(CodeLineProps::props().code("set_scheme_preference(SchemePreference::Dark)   ·   $scheme   ·   store_preference(key, value)").build())?;
-                    __children.push(box_item(__node_12));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("set_scheme_preference(SchemePreference::Dark)   ·   $scheme   ·   store_preference(key, value)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

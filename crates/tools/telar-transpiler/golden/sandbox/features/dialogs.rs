@@ -29,17 +29,15 @@ pub fn dialogs(props: DialogsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("OVERLAYS").title("Dialogs").desc("Dialog, drawer and tooltip — high-level widgets built on the overlay primitive (a top-layer portal that escapes clipping and blocks the page). Each renders its content only while open, so a closed overlay costs nothing and never eats a background click.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_0 = {
                                     Text::declaring(
                                         || "Naming the dialog is what removes the signal(bool) per overlay: anything can open it by name — a menu item, a shortcut, a deep link — without the state being threaded down to it.".to_string(),
@@ -47,15 +45,13 @@ pub fn dialogs(props: DialogsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
-                                let __node_3 = button(ButtonProps::props().label("Open dialog").on_press(move || open_overlay(CONFIRM)).build())?;
-                                __children.push(box_item(__node_3));
-                                let __node_4 = {
-                                    let __recipe_children = Children::new(
+                                MarkupNode::node(__m, __text_0);
+                                MarkupCall::call(__m, ButtonProps::props().label("Open dialog").on_press(move || open_overlay(CONFIRM)).build(), button)?;
+                                {
+                                    let __recipe_children = markup(
                                         {
                                             let theme = theme.clone();
-                                        move || {
-                                            let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                        move |__m| {
                                             let __text_1 = {
                                                 Text::declaring(
                                                     || "Body content here".to_string(),
@@ -63,49 +59,42 @@ pub fn dialogs(props: DialogsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                                 )?
                                             };
-                                            __children.push(box_item(__text_1));
-                                            Ok(__children)
+                                            MarkupNode::node(__m, __text_1);
+                                            Ok(())
                                         }
                                         }
                                     );
-                                    dialog(DialogProps::props().__forward_control(CONFIRM).title("Confirm").children(__recipe_children).build())?
-                                };
-                                __children.push(box_item(__node_4));
-                                Ok(__children)
+                                    MarkupCall::call(__m, DialogProps::props().__forward_control(CONFIRM).title("Confirm").children(__recipe_children).build(), dialog)?;
+                                }
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_5 = code_line(CodeLineProps::props().code("dialog control:CONFIRM  >  …      open_overlay(CONFIRM)  from anywhere on this surface").build())?;
-                    __children.push(box_item(__node_5));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("dialog control:CONFIRM  >  …      open_overlay(CONFIRM)  from anywhere on this surface").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Dialog — an opaque card centered over a dimming scrim; the scrim or Close dismisses").children(__recipe_children).build())?
         };
         let __node_6 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_7 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_8 = button(ButtonProps::props().label("Open drawer").on_press(move || open_overlay(NAV)).build())?;
-                                __children.push(box_item(__node_8));
-                                let __node_9 = {
-                                    let __recipe_children = Children::new(
+                            move |__m| {
+                                MarkupCall::call(__m, ButtonProps::props().label("Open drawer").on_press(move || open_overlay(NAV)).build(), button)?;
+                                {
+                                    let __recipe_children = markup(
                                         {
                                             let theme = theme.clone();
-                                        move || {
-                                            let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                        move |__m| {
                                             let __text_2 = {
                                                 Text::declaring(
                                                     || "Drawer content".to_string(),
@@ -113,58 +102,48 @@ pub fn dialogs(props: DialogsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().ink) },
                                                 )?
                                             };
-                                            __children.push(box_item(__text_2));
-                                            Ok(__children)
+                                            MarkupNode::node(__m, __text_2);
+                                            Ok(())
                                         }
                                         }
                                     );
-                                    drawer(DrawerProps::props().__forward_control(NAV).side(::telar::kw::end).title("Navigation").children(__recipe_children).build())?
-                                };
-                                __children.push(box_item(__node_9));
-                                Ok(__children)
+                                    MarkupCall::call(__m, DrawerProps::props().__forward_control(NAV).side(::telar::kw::end).title("Navigation").children(__recipe_children).build(), drawer)?;
+                                }
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_7));
-                    let __node_10 = code_line(CodeLineProps::props().code("drawer control:NAV side:end title:\"Navigation\"  >  text \"Drawer content\"").build())?;
-                    __children.push(box_item(__node_10));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("drawer control:NAV side:end title:\"Navigation\"  >  text \"Drawer content\"").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Drawer — a full-height side panel pinned to an edge, over the same scrim").children(__recipe_children).build())?
         };
         let __node_11 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_12 = {
-                        let __recipe_children = Children::new(
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_13 = {
-                                    let __recipe_children = Children::new(
-                                        move || {
-                                            let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                            let __node_14 = button(ButtonProps::props().label("Hover me").build())?;
-                                            __children.push(box_item(__node_14));
-                                            Ok(__children)
+            let __recipe_children = markup(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
+                            move |__m| {
+                                {
+                                    let __recipe_children = markup(
+                                        move |__m| {
+                                            MarkupCall::call(__m, ButtonProps::props().label("Hover me").build(), button)?;
+                                            Ok(())
                                         }
                                     );
-                                    tooltip(TooltipProps::props().text("Helpful hint").children(__recipe_children).build())?
-                                };
-                                __children.push(box_item(__node_13));
-                                Ok(__children)
+                                    MarkupCall::call(__m, TooltipProps::props().text("Helpful hint").children(__recipe_children).build(), tooltip)?;
+                                }
+                                Ok(())
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_12));
-                    let __node_15 = code_line(CodeLineProps::props().code("tooltip text:\"Helpful hint\"  >  button label:\"Hover me\"").build())?;
-                    __children.push(box_item(__node_15));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("tooltip text:\"Helpful hint\"  >  button label:\"Hover me\"").build(), code_line)?;
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Tooltip — a hover popup anchored just below its trigger").children(__recipe_children).build())?

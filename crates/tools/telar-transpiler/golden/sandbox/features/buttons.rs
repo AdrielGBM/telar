@@ -26,17 +26,15 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Buttons").desc("button is a component (from the components feature, not a base tag): it takes a label, a variant, a color and an on_press closure. The variant says how the color is carried (Solid, Outline, Soft or Ghost); the color defaults to the theme's primary.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __node_3 = button(ButtonProps::props().label("Solid").build())?;
                                     let __node_4 = button(ButtonProps::props().label("Outline").variant(::telar::kw::outline).build())?;
@@ -46,36 +44,32 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                     let __node_8 = button(ButtonProps::props().label("Success").__follow_tone({ let theme = theme.clone(); move || theme.get().success }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(12.0).flex_wrap().align_items(AlignItems::CENTER), children![__node_3, __node_4, __node_5, __node_6, __node_7, __node_8])?
                                 };
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_9 = code_line(CodeLineProps::props().code("button label:'Save' variant:outline tone:danger").build())?;
-                    __children.push(box_item(__node_9));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("button label:'Save' variant:outline tone:danger").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Variants").children(__recipe_children).build())?
         };
         let __node_10 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let clicks = clicks.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_11 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let clicks = clicks.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_0 = {
                                     Text::declaring(
                                         { let clicks = clicks.clone(); move || format!("Clicks · {}", clicks.get()) },
@@ -83,43 +77,39 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(18.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
+                                MarkupNode::node(__m, __text_0);
                                 let __row_1 = {
                                     let __node_12 = button(ButtonProps::props().label("+1").on_press({ let clicks = clicks.clone(); move || clicks.update(|__v| *__v += 1) }).build())?;
                                     let __node_13 = button(ButtonProps::props().label("+10").on_press({ let clicks = clicks.clone(); move || clicks.update(|__v| *__v += 10) }).build())?;
                                     let __node_14 = button(ButtonProps::props().label("Reset").variant(::telar::kw::ghost).on_press({ let clicks = clicks.clone(); move || clicks.set(0) }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_12, __node_13, __node_14])?
                                 };
-                                __children.push(box_item(__row_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_11));
-                    let __node_15 = code_line(CodeLineProps::props().code("button label:'+1' on_press:|| $clicks += 1      ($x += n desugars to .update)").build())?;
-                    __children.push(box_item(__node_15));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("button label:'+1' on_press:|| $clicks += 1      ($x += n desugars to .update)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("on_press — every click runs a closure that mutates a signal").children(__recipe_children).build())?
         };
         let __node_16 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let clicks = clicks.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_17 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let clicks = clicks.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_0 = {
                                     let __text_1 = {
                                         Text::declaring(
@@ -130,7 +120,7 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).padding_all(20.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_1])?.on_press({ let clicks = clicks.clone(); move || clicks.update(|__v| *__v += 1) })
                                 };
-                                __children.push(box_item(__sbox_0));
+                                MarkupNode::node(__m, __sbox_0);
                                 let __text_2 = {
                                     Text::declaring(
                                         || "The card itself takes on_press; a child button would still win its own taps.".to_string(),
@@ -138,34 +128,30 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_17));
-                    let __node_18 = code_line(CodeLineProps::props().code("box on_press(|| $clicks += 1)      (paren form: delimited, order-independent)").build())?;
-                    __children.push(box_item(__node_18));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box on_press(|| $clicks += 1)      (paren form: delimited, order-independent)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A whole box is clickable — on_press works on any container, not just buttons").children(__recipe_children).build())?
         };
         let __node_19 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_20 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_2 = {
                                     let __sbox_1 = {
                                         let __text_3 = {
@@ -189,7 +175,7 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(10.0).flex_wrap(), children![__sbox_1, __sbox_2])?
                                 };
-                                __children.push(box_item(__row_2));
+                                MarkupNode::node(__m, __row_2);
                                 let __text_5 = {
                                     Text::declaring(
                                         || "Each box carries its own hover_style(...) — different hovers in one file, no signals.".to_string(),
@@ -197,38 +183,34 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_5));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_5);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_20));
-                    let __node_21 = code_line(CodeLineProps::props().code("box fill:$theme.surface_alt hover_style(fill:$theme.primary)      (swap style while hovered)").build())?;
-                    __children.push(box_item(__node_21));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:$theme.surface_alt hover_style(fill:$theme.primary)      (swap style while hovered)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("hover — a container restyles while the pointer is over it (mouse only)").children(__recipe_children).build())?
         };
         let __node_22 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let hovering = hovering.clone();
                     let keys = keys.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_23 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let hovering = hovering.clone();
                                 let keys = keys.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_3 = {
                                     let __text_6 = {
                                         Text::declaring(
@@ -239,7 +221,7 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column().padding_all(16.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_6])?.on_hover({ let hovering = hovering.clone(); move |h| hovering.set(h) })
                                 };
-                                __children.push(box_item(__sbox_3));
+                                MarkupNode::node(__m, __sbox_3);
                                 let __col_1 = {
                                     let __text_7 = {
                                         Text::declaring(
@@ -250,7 +232,7 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_7])?.on_key({ let keys = keys.clone(); move |_k| keys.update(|__v| *__v += 1) })
                                 };
-                                __children.push(box_item(__col_1));
+                                MarkupNode::node(__m, __col_1);
                                 let __text_8 = {
                                     Text::declaring(
                                         || "on_hover fires with true/false; on_key has no per-widget focus, so it fires for every key.".to_string(),
@@ -258,17 +240,15 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_8));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_8);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_23));
-                    let __node_24 = code_line(CodeLineProps::props().code("box on_hover(|h| hovering.set(h))   ·   col on_key(|k| …)").build())?;
-                    __children.push(box_item(__node_24));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box on_hover(|h| hovering.set(h))   ·   col on_key(|k| …)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

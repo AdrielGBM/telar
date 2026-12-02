@@ -227,56 +227,48 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 };
                 let __row_6 = {
                     let __node_4 = {
-                        let __recipe_icon = Children::new(
+                        let __recipe_icon = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_5 = icon(IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build())?;
-                                __children.push(box_item(__node_5));
-                                Ok(__children)
+                            move |__m| {
+                                MarkupCall::call(__m, IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                Ok(())
                             }
                             }
                         );
                         feature_card(FeatureCardProps::props().title("Fast").body("Software and wgpu renderers with dirty-tracking and scroll-blit detection.").icon(__recipe_icon).build())?
                     };
                     let __node_6 = {
-                        let __recipe_icon = Children::new(
+                        let __recipe_icon = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_7 = icon(IconProps::props().name(("lucide:puzzle", crate::__rsx_assets::ASSET_85A554E9.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build())?;
-                                __children.push(box_item(__node_7));
-                                Ok(__children)
+                            move |__m| {
+                                MarkupCall::call(__m, IconProps::props().name(("lucide:puzzle", crate::__rsx_assets::ASSET_85A554E9.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                Ok(())
                             }
                             }
                         );
                         feature_card(FeatureCardProps::props().title("Composable").body("Signals, memos and reusable .rsx components compose right inside the markup.").icon(__recipe_icon).build())?
                     };
                     let __node_8 = {
-                        let __recipe_icon = Children::new(
+                        let __recipe_icon = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_9 = icon(IconProps::props().name(("lucide:palette", crate::__rsx_assets::ASSET_E0D46014.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build())?;
-                                __children.push(box_item(__node_9));
-                                Ok(__children)
+                            move |__m| {
+                                MarkupCall::call(__m, IconProps::props().name(("lucide:palette", crate::__rsx_assets::ASSET_E0D46014.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                Ok(())
                             }
                             }
                         );
                         feature_card(FeatureCardProps::props().title("Themeable").body("Semantic color tokens resolve reactively, so dark mode is a single swap.").icon(__recipe_icon).build())?
                     };
                     let __node_10 = {
-                        let __recipe_icon = Children::new(
+                        let __recipe_icon = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_11 = icon(IconProps::props().name(("lucide:smartphone", crate::__rsx_assets::ASSET_15E9407E.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build())?;
-                                __children.push(box_item(__node_11));
-                                Ok(__children)
+                            move |__m| {
+                                MarkupCall::call(__m, IconProps::props().name(("lucide:smartphone", crate::__rsx_assets::ASSET_15E9407E.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                Ok(())
                             }
                             }
                         );

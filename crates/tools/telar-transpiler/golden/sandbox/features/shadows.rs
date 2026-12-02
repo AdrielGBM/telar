@@ -24,11 +24,10 @@ pub fn shadows(props: ShadowsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("SURFACES").title("Shadows").desc("Drop shadows take an offset, a blur radius, and a color. Use a soft neutral shadow for elevation or a matching color for a glow.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                move |__m| {
                     let __sbox_0 = {
                         let __row_0 = {
                             let __col_1 = {
@@ -74,27 +73,24 @@ pub fn shadows(props: ShadowsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                         };
                         StyledContainer::new(LayoutStyle::new().flex_column().padding_all(24.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__row_0])?
                     };
-                    __children.push(box_item(__sbox_0));
-                    let __node_2 = code_line(CodeLineProps::props().code("box shadow_y:6 shadow_blur:16 shadow_color:#00000033").build())?;
-                    __children.push(box_item(__node_2));
-                    Ok(__children)
+                    MarkupNode::node(__m, __sbox_0);
+                    MarkupCall::call(__m, CodeLineProps::props().code("box shadow_y:6 shadow_blur:16 shadow_color:#00000033").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Elevation — offset and blur lift a card off the page").children(__recipe_children).build())?
         };
         let __node_3 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_4 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __sbox_4 = {
                                         let __text_3 = {
@@ -128,65 +124,58 @@ pub fn shadows(props: ShadowsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(20.0).flex_wrap(), children![__sbox_4, __sbox_5, __sbox_6])?
                                 };
-                                __children.push(box_item(__row_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().pad(::telar::Int(24)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_4));
-                    let __node_5 = code_line(CodeLineProps::props().code("box fill:$theme.primary shadow_y:8 shadow_blur:22 shadow_color:$theme.primary").build())?;
-                    __children.push(box_item(__node_5));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().pad(::telar::Int(24)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:$theme.primary shadow_y:8 shadow_blur:22 shadow_color:$theme.primary").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Colored glows — a shadow the same hue as the fill").children(__recipe_children).build())?
         };
         let __node_6 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_7 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_7 = {
                                     StyledContainer::new(LayoutStyle::new().flex_column().width(170.0).height(80.0), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: None, shadow: Some(Shadow::new(8.0, 8.0, 4.0, theme.get().warning)), radius: BorderRadius::all(10.0) } }, children![])?
                                 };
-                                __children.push(box_item(__sbox_7));
-                                Ok(__children)
+                                MarkupNode::node(__m, __sbox_7);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().pad(::telar::Int(24)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_7));
-                    let __node_8 = code_line(CodeLineProps::props().code("box shadow_x:8 shadow_y:8 shadow_blur:4 shadow_color:$theme.warning").build())?;
-                    __children.push(box_item(__node_8));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().pad(::telar::Int(24)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box shadow_x:8 shadow_y:8 shadow_blur:4 shadow_color:$theme.warning").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Offset — push the shadow on the x and y axes").children(__recipe_children).build())?
         };
         let __node_9 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_4 = {
                         let __node_10 = prop_row(PropRowProps::props().name("shadow_x / shadow_y").values("number").about("Shadow offset (default 0 / 4).").build())?;
                         let __node_11 = prop_row(PropRowProps::props().name("shadow_blur").values("number").about("Blur radius (default 8).").build())?;
                         let __node_12 = prop_row(PropRowProps::props().name("shadow_color").values("token · #rrggbbaa").about("Shadow color; use alpha for softness.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_10, __node_11, __node_12])?
                     };
-                    __children.push(box_item(__col_4));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_4);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

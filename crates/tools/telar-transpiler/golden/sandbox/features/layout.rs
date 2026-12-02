@@ -24,17 +24,15 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Layout").desc("Everything is a flex row or column. Nest them freely, space children with gap, pad the edges, and align on either axis.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __sbox_0 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().width(44.0).height(44.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?
@@ -47,7 +45,7 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__sbox_0, __sbox_1, __sbox_2])?
                                 };
-                                __children.push(box_item(__row_0));
+                                MarkupNode::node(__m, __row_0);
                                 let __col_1 = {
                                     let __sbox_3 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().width(88.0).height(22.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().purple).with_radius(BorderRadius::all(6.0)) }, children![])?
@@ -57,36 +55,31 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__sbox_3, __sbox_4])?
                                 };
-                                __children.push(box_item(__col_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __col_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(16)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("row gap:10").build())?;
-                    __children.push(box_item(__node_3));
-                    let __node_4 = code_line(CodeLineProps::props().code("col gap:8").build())?;
-                    __children.push(box_item(__node_4));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(16)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("row gap:10").build(), code_line)?;
+                    MarkupCall::call(__m, CodeLineProps::props().code("col gap:8").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Row and column").children(__recipe_children).build())?
         };
         let __node_5 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_6 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __sbox_5 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().width(40.0).height(28.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(6.0)) }, children![])?
@@ -99,7 +92,7 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().justify_content(JustifyContent::SPACE_BETWEEN).gap(8.0), children![__sbox_5, __sbox_6, __sbox_7])?
                                 };
-                                __children.push(box_item(__row_1));
+                                MarkupNode::node(__m, __row_1);
                                 let __row_2 = {
                                     let __sbox_8 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().width(40.0).height(28.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(6.0)) }, children![])?
@@ -109,34 +102,30 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().justify_content(JustifyContent::CENTER).gap(8.0), children![__sbox_8, __sbox_9])?
                                 };
-                                __children.push(box_item(__row_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_6));
-                    let __node_7 = code_line(CodeLineProps::props().code("row justify:between   ·   center · end · around · evenly").build())?;
-                    __children.push(box_item(__node_7));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("row justify:between   ·   center · end · around · evenly").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("justify — distribute along the main axis").children(__recipe_children).build())?
         };
         let __node_8 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_9 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_3 = {
                                     let __sbox_10 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().width(40.0).height(28.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().cyan).with_radius(BorderRadius::all(6.0)) }, children![])?
@@ -149,34 +138,30 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().align_items(AlignItems::CENTER).gap(10.0).height(80.0), children![__sbox_10, __sbox_11, __sbox_12])?
                                 };
-                                __children.push(box_item(__row_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_9));
-                    let __node_10 = code_line(CodeLineProps::props().code("row align:center   ·   start · end · stretch").build())?;
-                    __children.push(box_item(__node_10));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("row align:center   ·   start · end · stretch").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("align — cross-axis alignment of mixed-height children").children(__recipe_children).build())?
         };
         let __node_11 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_12 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_4 = {
                                     let __sbox_13 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0).height(36.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?
@@ -189,34 +174,30 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__sbox_13, __sbox_14, __sbox_15])?
                                 };
-                                __children.push(box_item(__row_4));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_4);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_12));
-                    let __node_13 = code_line(CodeLineProps::props().code("box grow:2   (takes twice the free space of grow:1)").build())?;
-                    __children.push(box_item(__node_13));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box grow:2   (takes twice the free space of grow:1)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("grow — children share leftover space by weight").children(__recipe_children).build())?
         };
         let __node_14 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_15 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_5 = {
                                     let mut __slots: Vec<ChildSlot> = Vec::new();
                                     let __node_16_build =
@@ -248,34 +229,30 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     }
                                     Container::from_slots(LayoutStyle::new().flex_row().gap(10.0).flex_wrap(), __slots)?
                                 };
-                                __children.push(box_item(__row_5));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_5);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_15));
-                    let __node_17 = code_line(CodeLineProps::props().code("row gap:10 wrap   >   for _ in 0..5   >   box …").build())?;
-                    __children.push(box_item(__node_17));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("row gap:10 wrap   >   for _ in 0..5   >   box …").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("wrap — children flow onto new lines when they run out of room").children(__recipe_children).build())?
         };
         let __node_18 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_19 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_17 = {
                                     let __row_6 = {
                                         let __text_0 = {
@@ -306,34 +283,30 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column().padding_all(14.0).gap(8.0).max_width(260.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__row_6, __sbox_18, __text_2])?
                                 };
-                                __children.push(box_item(__sbox_17));
-                                Ok(__children)
+                                MarkupNode::node(__m, __sbox_17);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_19));
-                    let __node_20 = code_line(CodeLineProps::props().code("box pad:14 gap:8   >   row justify:between   >   text …").build())?;
-                    __children.push(box_item(__node_20));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box pad:14 gap:8   >   row justify:between   >   text …").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Nesting — a small card is just rows inside a column").children(__recipe_children).build())?
         };
         let __node_21 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_22 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __node_23 = {
                                     let __col_2 = {
                                         let mut __slots: Vec<ChildSlot> = Vec::new();
@@ -376,26 +349,23 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     LayoutScrollArea::new(LayoutStyle::new().height(160.0), Box::new(__col_2))?
                                 };
-                                __children.push(box_item(__node_23));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_23);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_22));
-                    let __node_25 = code_line(CodeLineProps::props().code("scroll height:160   >   col …   >   for i in 0..12   >   box …").build())?;
-                    __children.push(box_item(__node_25));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("scroll height:160   >   col …   >   for i in 0..12   >   box …").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("scroll — a bounded viewport that scrolls its overflowing content").children(__recipe_children).build())?
         };
         let __node_26 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_3 = {
                         let __node_27 = prop_row(PropRowProps::props().name("direction").values("row · col").about("Main axis. row/col/box set a sensible default.").build())?;
                         let __node_28 = prop_row(PropRowProps::props().name("gap").values("number").about("Space between children (also gap_x / gap_y).").build())?;
@@ -406,8 +376,8 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         let __node_33 = prop_row(PropRowProps::props().name("wrap").values("flag").about("Let children flow onto multiple lines.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_27, __node_28, __node_29, __node_30, __node_31, __node_32, __node_33])?
                     };
-                    __children.push(box_item(__col_3));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_3);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

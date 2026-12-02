@@ -412,15 +412,13 @@ fn bare_children_at_a_call_become_the_children_prop() {
     let code = crate::transpile_source("[view]\ncard\n    text \"hi\"\n", "demo", None, None)
         .unwrap()
         .rust_code;
-    assert!(
-        code.contains("let __recipe_children = Children::new("),
-        "{code}"
-    );
+    assert!(code.contains("let __recipe_children = markup("), "{code}");
     assert!(
         code.contains("card(CardProps::props().children(__recipe_children).build())?"),
         "{code}"
     );
-    assert!(code.contains("Ok(__children)"), "{code}");
+    assert!(code.contains("MarkupNode::node(__m, __text_0);"), "{code}");
+    assert!(code.contains("Ok(())"), "{code}");
 }
 
 #[test]
@@ -2875,7 +2873,7 @@ fn a_child_that_names_its_value_is_built_by_a_template() {
         "{code}"
     );
     assert!(
-        code.contains("let __recipe_footer = Children::new("),
+        code.contains("let __recipe_footer = markup("),
         "a sibling slot naming no value stays children:\n{code}"
     );
     assert!(

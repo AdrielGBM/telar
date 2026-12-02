@@ -24,17 +24,15 @@ pub fn gradients(props: GradientsProps) -> Result<Box<dyn LayoutItem>, LayoutErr
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("SURFACES").title("Gradients").desc("Fill a box with a linear or radial gradient: name the stops in order, and where any of them sits.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __node_3 = {
                                     let __col_1 = {
                                         let __sbox_0 = {
@@ -77,65 +75,57 @@ pub fn gradients(props: GradientsProps) -> Result<Box<dyn LayoutItem>, LayoutErr
                                     };
                                     Container::new(LayoutStyle::new().display_grid().grid_template_columns(vec![TemplateTrack::fit(TemplateTrack::minmax(TemplateTrack::px(160.0), TemplateTrack::fr(1.0)))]).gap(12.0), children![__col_1, __col_2, __col_3])?
                                 };
-                                __children.push(box_item(__node_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_4 = code_line(CodeLineProps::props().code("box fill:linear(horizontal, $theme.danger, $theme.primary)").build())?;
-                    __children.push(box_item(__node_4));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:linear(horizontal, $theme.danger, $theme.primary)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Linear — the direction leads, or the run goes top to bottom").children(__recipe_children).build())?
         };
         let __node_5 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_6 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_3 = {
                                     StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(80.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![])?
                                 };
-                                __children.push(box_item(__sbox_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __sbox_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_6));
-                    let __node_7 = code_line(CodeLineProps::props().code("box fill:linear(horizontal, $theme.primary, $theme.purple, $theme.danger)").build())?;
-                    __children.push(box_item(__node_7));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:linear(horizontal, $theme.primary, $theme.purple, $theme.danger)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Three stops — a stop with no position of its own takes an even share").children(__recipe_children).build())?
         };
         let __node_8 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_9 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __node_10 = {
                                     let __col_4 = {
                                         let __sbox_4 = {
@@ -178,34 +168,31 @@ pub fn gradients(props: GradientsProps) -> Result<Box<dyn LayoutItem>, LayoutErr
                                     };
                                     Container::new(LayoutStyle::new().display_grid().grid_template_columns(vec![TemplateTrack::fit(TemplateTrack::minmax(TemplateTrack::px(160.0), TemplateTrack::fr(1.0)))]).gap(12.0), children![__col_4, __col_5, __col_6])?
                                 };
-                                __children.push(box_item(__node_10));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_10);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_9));
-                    let __node_11 = code_line(CodeLineProps::props().code("box fill:radial(70, $theme.cyan, $theme.primary)").build())?;
-                    __children.push(box_item(__node_11));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:radial(70, $theme.cyan, $theme.primary)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Radial — a burst from the center; a leading number sets the radius").children(__recipe_children).build())?
         };
         let __node_12 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_7 = {
                         let __node_13 = prop_row(PropRowProps::props().name("linear(…)").values("[horizontal·vertical·diagonal,] stop, stop…").about("A run between two or more stops. Vertical unless the axis leads.").build())?;
                         let __node_14 = prop_row(PropRowProps::props().name("radial(…)").values("[radius,] stop, stop…").about("A burst from the center. Half the shorter side unless a radius leads.").build())?;
                         let __node_15 = prop_row(PropRowProps::props().name("stop").values("color [position]").about("A color, and where it sits from 0 to 1. Unpositioned stops spread evenly.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_13, __node_14, __node_15])?
                     };
-                    __children.push(box_item(__col_7));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_7);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

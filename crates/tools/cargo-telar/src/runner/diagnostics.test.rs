@@ -279,7 +279,7 @@ fn transpiled_package(tag: &str, cargo: &str, telar: &str, rsx: &str) -> (PathBu
     (root, out.rust_code)
 }
 
-/// One rustc `compiler-message`, shaped as rustc 1.99 writes it, whose primary span covers the first `needle` in the generated file — without a trailing `(`, which only picks the call out of the names around it.
+/// One rustc `compiler-message`, shaped as rustc 1.99 writes it, whose primary span covers the first `needle` in the generated file — without a trailing `(` or `)`, which only picks the call, or the component a call inside children hands its sink, out of the names around it.
 fn rustc_error(
     root: &Path,
     generated: &str,
@@ -302,7 +302,7 @@ fn rustc_error(
             "spans": [{
                 "file_name": root.join(".telar/build-hot/home.rs").to_str().unwrap(),
                 "byte_start": start,
-                "byte_end": start + needle.trim_end_matches('(').len(),
+                "byte_end": start + needle.trim_end_matches(['(', ')']).len(),
                 "line_start": line,
                 "is_primary": true,
             }],
@@ -369,8 +369,8 @@ fn an_unknown_tag_is_one_error_on_the_tag() {
             &root,
             &generated,
             "E0425",
-            "cannot find function `buton` in this scope",
-            "buton(",
+            "cannot find value `buton` in this scope",
+            "buton)",
             serde_json::json!([suggestion(
                 "a function with a similar name exists",
                 "button"

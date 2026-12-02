@@ -25,17 +25,15 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Case & underline").desc("text_case shows a text in capitals, small letters or capitalized words without rewriting it: every target measures the string it shows, and a reader still reads what was written. underline draws a line under the glyphs, placed from the font unless its offset, thickness and color say otherwise.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_0 = {
                                     Text::declaring(
                                         || "work · about · contact".to_string(),
@@ -43,7 +41,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink).with_letter_spacing_in(TextLength::Em(0.08), Size::ZERO).with_text_case(TextCase::Upper) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
+                                MarkupNode::node(__m, __text_0);
                                 let __text_1 = {
                                     Text::declaring(
                                         || "WHEN IT SHOUTS, LOWER IT".to_string(),
@@ -51,7 +49,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink).with_text_case(TextCase::Lower) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
+                                MarkupNode::node(__m, __text_1);
                                 let __text_2 = {
                                     Text::declaring(
                                         || "every word starts big".to_string(),
@@ -59,7 +57,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink).with_text_case(TextCase::Capitalize) },
                                     )?
                                 };
-                                __children.push(box_item(__text_2));
+                                MarkupNode::node(__m, __text_2);
                                 let __text_3 = {
                                     Text::declaring(
                                         || "istanbul, izmir".to_string(),
@@ -68,36 +66,32 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                     )?
                                 };
                                 let __text_3 = __text_3.lang(|| ::telar::i18n::locale_tag!("tr"));
-                                __children.push(box_item(__text_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(6)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("text t!(\"nav.work\") text_case:upper   ·   lang:\"tr\" dots the capital İ").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(6)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("text t!(\"nav.work\") text_case:upper   ·   lang:\"tr\" dots the capital İ").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Case — written once in the catalog, shown as the design asks").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let hovered = hovered.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_5 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let hovered = hovered.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_4 = {
                                     Text::declaring(
                                         || "From the font's own metrics".to_string(),
@@ -105,7 +99,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(16.0).with_color(theme.get().ink).with_underline(true) },
                                     )?
                                 };
-                                __children.push(box_item(__text_4));
+                                MarkupNode::node(__m, __text_4);
                                 let __text_5 = {
                                     Text::declaring(
                                         || "Offset 4 · 2 thick · accent".to_string(),
@@ -113,7 +107,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(16.0).with_color(theme.get().ink).with_underline(true).with_underline_offset(4.0).with_underline_thickness(2.0).with_underline_color(theme.get().primary) },
                                     )?
                                 };
-                                __children.push(box_item(__text_5));
+                                MarkupNode::node(__m, __text_5);
                                 let __text_6 = {
                                     Text::declaring(
                                         || "Offset in em: 0.18em".to_string(),
@@ -121,7 +115,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(24.0).with_color(theme.get().ink).with_underline(true).with_underline_offset_in(TextLength::Em(0.18), Size::ZERO).with_underline_thickness(2.0) },
                                     )?
                                 };
-                                __children.push(box_item(__text_6));
+                                MarkupNode::node(__m, __text_6);
                                 let __sbox_0 = {
                                     let __text_7 = {
                                         let hovered = hovered.clone();
@@ -133,7 +127,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_7])?.on_hover({ let hovered = hovered.clone(); move |h| hovered.set(h) }).cursor(Cursor::Pointer)
                                 };
-                                __children.push(box_item(__sbox_0));
+                                MarkupNode::node(__m, __sbox_0);
                                 let __text_8 = {
                                     Text::runs(
                                         vec![
@@ -145,28 +139,25 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_8));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_8);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_5));
-                    let __node_6 = code_line(CodeLineProps::props().code("text 'Contact' underline underline_offset:0.18em underline_thickness:2 underline_color:$theme.primary").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("text 'Contact' underline underline_offset:0.18em underline_thickness:2 underline_color:$theme.primary").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Underline — from the font, offset, and on hover").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                move |__m| {
                     let __col_1 = {
                         let __text_9 = {
                             Text::declaring(
@@ -177,17 +168,16 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                         };
                         Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__text_9])?
                     };
-                    __children.push(box_item(__col_1));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("On each target").children(__recipe_children).build())?
         };
         let __node_8 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_2 = {
                         let __node_9 = prop_row(PropRowProps::props().name("text_case").values("upper · lower · capitalize · none").about("The case the glyphs show; inherited, so a container can set it for its whole subtree.").build())?;
                         let __node_10 = prop_row(PropRowProps::props().name("underline").values("flag · true · false · $state").about("Draws the line; reading state, it follows a hover or a selection.").build())?;
@@ -196,8 +186,8 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                         let __node_13 = prop_row(PropRowProps::props().name("underline_color").values("color").about("The line's color; the text's own when unset.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_9, __node_10, __node_11, __node_12, __node_13])?
                     };
-                    __children.push(box_item(__col_2));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_2);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

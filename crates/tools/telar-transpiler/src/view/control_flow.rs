@@ -47,12 +47,16 @@ impl ViewGen<'_> {
         source: RegionSource<'_>,
         body: impl FnOnce(&mut Self, &mut String),
     ) -> ChildEmit {
+        if self.in_markup() {
+            return self.emit_markup_follow(node, source, body);
+        }
         self.in_reactive(|g| {
             let pad = g.indent_str();
-            let (sink, slots) = match g.child_sinks.last() {
-                Some(sink) => (sink.var, sink.slots),
-                None => ("__slots", true),
-            };
+            let (sink, slots) = g
+                .child_sinks
+                .last()
+                .and_then(|sink| sink.vec())
+                .unwrap_or(("__slots", true));
             let mut code = String::new();
             let parts = g.region_parts(&node, source, sink, slots, body, &mut code);
             let RegionParts { build, source, key } = parts;
@@ -161,12 +165,29 @@ impl ViewGen<'_> {
         let _ = write!(built, "{pad}    }}");
         let snippets = scoped_snippets(std::slice::from_ref(node), &[]);
         let build = self.owning_rerun(&snippets, built, &format!("{pad}    "));
+        let (source, key) = self.region_source(source, |value| format!("vec![{value}]"), &pad);
+        let _ = writeln!(code, "{pad}let {id}_build =\n{build};");
+        let _ = writeln!(code, "{pad}let {id}_source =\n{source};");
+        RegionParts {
+            build: format!("{id}_build"),
+            source: format!("{id}_source"),
+            key,
+        }
+    }
+
+    /// The closure working out what a region reads, cloned in afresh for each run, with what it answers written by `answer` from the value its rebuilds go by; and the key reading that value.
+    fn region_source(
+        &self,
+        source: RegionSource<'_>,
+        answer: impl Fn(&str) -> String,
+        pad: &str,
+    ) -> (String, &'static str) {
         let (raw, closure, key) = match source {
             RegionSource::Truth(condition) => (
                 condition,
                 format!(
-                    "move || vec![{}]",
-                    substitute_reads(condition, self.theme_access)
+                    "move || {}",
+                    answer(&substitute_reads(condition, self.theme_access))
                 ),
                 "|__truth: &bool| *__truth",
             ),
@@ -177,7 +198,8 @@ impl ViewGen<'_> {
                 (
                     raw,
                     format!(
-                        "{{ let __runs = ::std::cell::Cell::new(0u64); move || {{ {reclone}let _ = {read}; __runs.set(__runs.get() + 1); vec![__runs.get()] }} }}"
+                        "{{ let __runs = ::std::cell::Cell::new(0u64); move || {{ {reclone}let _ = {read}; __runs.set(__runs.get() + 1); {} }} }}",
+                        answer("__runs.get()")
                     ),
                     "|__run: &u64| *__run",
                 )
@@ -188,13 +210,34 @@ impl ViewGen<'_> {
             closure,
             &format!("{pad}    "),
         );
-        let _ = writeln!(code, "{pad}let {id}_build =\n{build};");
-        let _ = writeln!(code, "{pad}let {id}_source =\n{source};");
-        RegionParts {
-            build: format!("{id}_build"),
-            source: format!("{id}_source"),
-            key,
-        }
+        (source, key)
+    }
+
+    /// A region written with no `$` inside a prop's content written as markup: `MarkupFlow::follow(__m, source, body)`, `body` writing what the region holds into the sink it is handed as it reads at each run, so the prop's type decides what it builds and when it builds it again.
+    fn emit_markup_follow(
+        &mut self,
+        node: ViewNode,
+        source: RegionSource<'_>,
+        body: impl FnOnce(&mut Self, &mut String),
+    ) -> ChildEmit {
+        self.in_reactive(|g| {
+            let pad = g.indent_str();
+            let mut built = String::new();
+            let _ = writeln!(built, "{pad}    move |__m| {{ {RECLONE}");
+            g.indent += 2;
+            let ipad = g.indent_str();
+            body(g, &mut built);
+            let _ = writeln!(built);
+            let _ = writeln!(built, "{ipad}Ok(())");
+            g.indent -= 2;
+            let _ = write!(built, "{pad}    }}");
+            let snippets = scoped_snippets(std::slice::from_ref(&node), &[]);
+            let body = g.owning_rerun(&snippets, built, &format!("{pad}    "));
+            let (source, _) = g.region_source(source, str::to_string, &pad);
+            let code =
+                format!("{pad}MarkupFlow::follow(\n{pad}    __m,\n{source},\n{body},\n{pad})?;");
+            ChildEmit::Dynamic { code }
+        })
     }
 
     /// `if`/`else` as a plain branch, built once where it stands into the sink in scope.
@@ -261,16 +304,17 @@ impl ViewGen<'_> {
 
     /// A reactive `match $expr`: a one-item reconciled list whose key decides when an arm rebuilds. Unlike a reactive `if`, the key is not the selector — a variant carries a payload, and keying on that payload's own identity is what lets an arm keep its widget while its contents change. Without a `key` clause it reconciles on the variant alone, which rebuilds when the shape changes and not when the payload does.
     fn emit_reactive_match(&mut self, block: &MatchBlock) -> ChildEmit {
+        let markup = self.in_markup();
         let boxed = !self.in_slot_host();
-        let var = self.next_variable_name("node");
         let pad = self.indent_str();
         let scrutinee = block.scrutinee.trim();
+        let read = substitute_reads(scrutinee, self.theme_access);
         let source = self.owning(
             &[scrutinee],
-            &format!(
-                "move || vec![{}]",
-                substitute_reads(scrutinee, self.theme_access)
-            ),
+            &match markup {
+                true => format!("move || {read}"),
+                false => format!("move || vec![{read}]"),
+            },
         );
 
         let binding = block.binding.as_deref().unwrap_or("__value");
@@ -284,6 +328,11 @@ impl ViewGen<'_> {
             // The variant alone: `discriminant` is `Hash` whether or not the item's own type is.
             _ => "|__value: &_| ::std::mem::discriminant(__value)".to_string(),
         };
+
+        if markup {
+            return self.emit_markup_choose(block, &source, &key_fn, &pad);
+        }
+        let var = self.next_variable_name("node");
 
         // In a slot host an arm's children are the host's own, as a plain `match` splices them; elsewhere the arm is one cell a list holds.
         let returns = match boxed {
@@ -353,6 +402,46 @@ impl ViewGen<'_> {
             true => ChildEmit::Simple { name: var, code },
             false => ChildEmit::Fragment { name: var, code },
         }
+    }
+
+    /// A reactive `match` inside a prop's content written as markup: `MarkupFlow::choose(__m, source, key, arms)`, each arm writing what it holds into the sink it is handed, so the prop's type decides what it builds.
+    fn emit_markup_choose(
+        &mut self,
+        block: &MatchBlock,
+        source: &str,
+        key_fn: &str,
+        pad: &str,
+    ) -> ChildEmit {
+        let mut body = String::new();
+        let _ = writeln!(body, "{pad}    move |__m, __value| {{");
+        self.indent += 2;
+        let bpad = self.indent_str();
+        let _ = writeln!(body, "{bpad}match __value {{");
+        for arm in &block.arms {
+            self.indent += 1;
+            let apad = self.indent_str();
+            let amarker = expr_marker(arm.pattern_start, arm.pattern.len());
+            let _ = writeln!(body, "{apad}{amarker}{} => {{", arm.pattern);
+            self.indent += 1;
+            self.in_reactive(|g| g.emit_branch_into_children(&arm.body, &mut body));
+            self.indent -= 1;
+            let _ = writeln!(body, "{apad}}}");
+            self.indent -= 1;
+        }
+        let _ = writeln!(body, "{bpad}}}");
+        let _ = writeln!(body, "{bpad}Ok(())");
+        self.indent -= 2;
+        let _ = write!(body, "{pad}    }}");
+        let arm_snippets: Vec<ScopedSnippet> = block
+            .arms
+            .iter()
+            .flat_map(|arm| scoped_snippets(&arm.body, &pattern_idents(&arm.pattern)))
+            .collect();
+        let arms = self.owning_subtree(&arm_snippets, body, &format!("{pad}    "));
+        let code = format!(
+            "{pad}MarkupFlow::choose(\n{pad}    __m,\n{pad}    {source},\n{pad}    {key_fn},\n{arms},\n{pad})?;"
+        );
+        ChildEmit::Dynamic { code }
     }
 
     pub(super) fn emit_if(&mut self, block: &IfBlock) -> ChildEmit {
@@ -442,7 +531,6 @@ impl ViewGen<'_> {
             Err(refused) => return refused,
         };
         let boxed = !self.in_slot_host();
-        let var = self.next_variable_name("node");
         let gap_expr = block
             .gap_expr
             .as_deref()
@@ -452,6 +540,11 @@ impl ViewGen<'_> {
             &[iterable],
             &format!("move || {}", substitute_reads(iterable, self.theme_access)),
         );
+        let gap = gap_expr.map_or_else(|| "0.0".to_string(), |gap| format!("({gap}) as f32"));
+        if self.in_markup() {
+            return self.emit_markup_each(block, &source, key_expr, &gap, &pad);
+        }
+        let var = self.next_variable_name("node");
         let ctor = match (boxed, key_expr.is_some()) {
             (false, true) => "fragment",
             (false, false) => "fragment_positional",
@@ -468,19 +561,52 @@ impl ViewGen<'_> {
             let _ = writeln!(code, "{pad}    |{pattern}| {key_expr},");
         }
         let _ = writeln!(code, "{item_builder},");
-        match gap_expr {
-            Some(gap_expr) => {
-                let _ = writeln!(code, "{pad}    ({gap_expr}) as f32,");
-            }
-            None => {
-                let _ = writeln!(code, "{pad}    0.0,");
-            }
-        }
+        let _ = writeln!(code, "{pad}    {gap},");
         let _ = write!(code, "{pad}{closer}");
         match boxed {
             true => ChildEmit::Simple { name: var, code },
             false => ChildEmit::Fragment { name: var, code },
         }
+    }
+
+    /// A reactive `for` inside a prop's content written as markup: `MarkupEach::each(__m, source, key, row, gap)`, or `MarkupPositional::each_positional(__m, source, row, gap)` without a `key`, each row writing what it holds into the sink it is handed, so the prop's type decides what a row builds.
+    fn emit_markup_each(
+        &mut self,
+        block: &ForBlock,
+        source: &str,
+        key_expr: Option<&str>,
+        gap: &str,
+        pad: &str,
+    ) -> ChildEmit {
+        let pattern = block.pattern.trim();
+        let mut row = String::new();
+        let _ = writeln!(row, "{pad}    move |__m, {pattern}| {{");
+        self.indent += 2;
+        let ipad = self.indent_str();
+        let idents = pattern_idents(pattern);
+        let snippets = scoped_snippets(&block.body, &idents);
+        let row_signals = match key_expr {
+            Some(_) => Vec::new(),
+            None => idents.clone(),
+        };
+        self.with_row_signals(row_signals, |g| {
+            g.with_loop_bindings(idents, |g| {
+                g.in_reactive(|g| g.emit_branch_into_children(&block.body, &mut row))
+            })
+        });
+        let _ = writeln!(row, "{ipad}Ok(())");
+        self.indent -= 2;
+        let _ = write!(row, "{pad}    }}");
+        let row = self.owning_subtree(&snippets, row, &format!("{pad}    "));
+        let code = match key_expr {
+            Some(key_expr) => format!(
+                "{pad}MarkupEach::each(\n{pad}    __m,\n{pad}    {source},\n{pad}    |{pattern}| {key_expr},\n{row},\n{pad}    {gap},\n{pad})?;"
+            ),
+            None => format!(
+                "{pad}MarkupPositional::each_positional(\n{pad}    __m,\n{pad}    {source},\n{row},\n{pad}    {gap},\n{pad})?;"
+            ),
+        };
+        ChildEmit::Dynamic { code }
     }
 
     /// The `move |params| -> Result<…>` row closure a reactive `for` hands its list constructor, with the clone prelude its body reads.

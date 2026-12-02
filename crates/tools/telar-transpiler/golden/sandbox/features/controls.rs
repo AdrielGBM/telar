@@ -41,19 +41,17 @@ pub fn controls(props: ControlsProps) -> Result<Box<dyn LayoutItem>, LayoutError
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Controls with state").desc("A role a person operates makes a pressable box a control: Tab stops on it, Enter and Space press it the way a tap does, and the theme's ring shows where the keyboard is. toggled: gives it an on/off state, which its role says how to announce: a switch is checked, a toggle button pressed.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let presses = presses.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let presses = presses.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __sbox_0 = {
                                         let __text_0 = {
@@ -75,38 +73,34 @@ pub fn controls(props: ControlsProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__sbox_0, __text_1])?
                                 };
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("box role:button a11y_label:'Add one' on_press:(|| $presses += 1)").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box role:button a11y_label:'Add one' on_press:(|| $presses += 1)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("role:button — a box the keyboard reaches and presses").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let calm = calm.clone();
                     let theme = theme.clone();
                     let calm_reading = calm_reading.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_5 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let calm = calm.clone();
                                 let theme = theme.clone();
                                 let calm_reading = calm_reading.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __sbox_1 = {
                                         let __text_2 = {
@@ -129,40 +123,36 @@ pub fn controls(props: ControlsProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__sbox_1, __text_3])?
                                 };
-                                __children.push(box_item(__row_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_5));
-                    let __node_6 = code_line(CodeLineProps::props().code("box role:switch toggled:$calm a11y_label:'Reduce motion' on_press:(|| calm.set(!calm.get()))").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box role:switch toggled:$calm a11y_label:'Reduce motion' on_press:(|| calm.set(!calm.get()))").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("role:switch toggled: — on or off, read as checked").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let bold = bold.clone();
                     let theme = theme.clone();
                     let italic = italic.clone();
                     let styles = styles.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let bold = bold.clone();
                                 let theme = theme.clone();
                                 let italic = italic.clone();
                                 let styles = styles.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_2 = {
                                     let __sbox_2 = {
                                         let __text_4 = {
@@ -197,33 +187,30 @@ pub fn controls(props: ControlsProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__sbox_2, __sbox_3, __text_6])?
                                 };
-                                __children.push(box_item(__row_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_9 = code_line(CodeLineProps::props().code("box role:button toggled:$bold a11y_label:'Bold' on_press:(|| bold.set(!bold.get()))").build())?;
-                    __children.push(box_item(__node_9));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box role:button toggled:$bold a11y_label:'Bold' on_press:(|| bold.set(!bold.get()))").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("role:button toggled: — a toggle button, read as pressed").children(__recipe_children).build())?
         };
         let __node_10 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_1 = {
                         let __node_11 = prop_row(PropRowProps::props().name("role").values("button · switch · checkbox · radio · tab · slider · link · …").about("A role a person operates makes the box a control: a Tab stop with the theme's focus ring, pressed by Enter and Space (Enter alone for a link). Regions and other roles only describe the box.").build())?;
                         let __node_12 = prop_row(PropRowProps::props().name("toggled").values("$bool · expression reading $state").about("The on/off state: checked on switch, checkbox and radio, pressed on button, selected on tab. Re-read when what it reads changes; a role with no such state is a build error.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_11, __node_12])?
                     };
-                    __children.push(box_item(__col_1));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

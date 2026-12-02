@@ -27,23 +27,21 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Keyboard").desc("Each focusable control says which keys it keeps while it holds focus. On a web page the rest go back to the browser: Tab moves through the page's own focus order, and the arrows and Space scroll it. A custom control declares its keys with consumes_keys.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let pressed = pressed.clone();
                     let theme = theme.clone();
                     let level = level.clone();
                     let focused = focused.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let pressed = pressed.clone();
                                 let theme = theme.clone();
                                 let level = level.clone();
                                 let focused = focused.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __node_3 = button(ButtonProps::props().label("Before").on_press({ let pressed = pressed.clone(); move || pressed.update(|__v| *__v += 1) }).build())?;
                                     let __sbox_0 = {
@@ -59,7 +57,7 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                     let __node_4 = button(ButtonProps::props().label("After").variant(::telar::kw::outline).on_press({ let pressed = pressed.clone(); move || pressed.update(|__v| *__v += 1) }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(12.0).flex_wrap().align_items(AlignItems::CENTER), children![__node_3, __sbox_0, __node_4])?
                                 };
-                                __children.push(box_item(__row_0));
+                                MarkupNode::node(__m, __row_0);
                                 let __text_1 = {
                                     Text::declaring(
                                         { let pressed = pressed.clone(); move || format!("Tab moves between all three. With the level focused, the arrows change it and the page does not scroll; on a button, the arrows scroll the page. Buttons pressed · {}", pressed.get()) },
@@ -67,32 +65,29 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_5 = code_line(CodeLineProps::props().code("box role:slider focus_style(…) consumes_keys:arrows on_key:(|key| …)").build())?;
-                    __children.push(box_item(__node_5));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box role:slider focus_style(…) consumes_keys:arrows on_key:(|key| …)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("consumes_keys — a custom control that keeps the arrows, beside plain buttons").children(__recipe_children).build())?
         };
         let __node_6 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_1 = {
                         let __node_7 = prop_row(PropRowProps::props().name("consumes_keys").values("arrows · up · down · left · right · space · enter · tab · pageup · pagedown · home · end · activation · paging · edges · scrolling · none").about("The keys this box keeps while focused, in place of what its role keeps. Names are comma- or space-separated; a $-reading expression that yields a ConsumedKeys is re-read every render.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_7])?
                     };
-                    __children.push(box_item(__col_1));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

@@ -58,14 +58,12 @@ pub fn feature_card_preview_0(__preview: &::telar::preview::PreviewCtx) -> Resul
     #[allow(unused_variables)] let theme = telar::Theme::<theme::LandingTheme>::default();
     let actions = __preview.actions();
     let __node_0 = {
-        let __recipe_icon = Children::new(
+        let __recipe_icon = markup(
             {
                 let theme = theme.clone();
-            move || {
-                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                let __node_1 = icon(IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build())?;
-                __children.push(box_item(__node_1));
-                Ok(__children)
+            move |__m| {
+                MarkupCall::call(__m, IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                Ok(())
             }
             }
         );
@@ -80,14 +78,12 @@ pub fn feature_card_preview_1(__preview: &::telar::preview::PreviewCtx) -> Resul
     #[allow(unused_variables)] let theme = telar::Theme::<theme::LandingTheme>::default();
     let actions = __preview.actions();
     let __node_0 = {
-        let __recipe_icon = Children::new(
+        let __recipe_icon = markup(
             {
                 let theme = theme.clone();
-            move || {
-                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                let __node_1 = icon(IconProps::props().name(("lucide:smartphone", crate::__rsx_assets::ASSET_15E9407E.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build())?;
-                __children.push(box_item(__node_1));
-                Ok(__children)
+            move |__m| {
+                MarkupCall::call(__m, IconProps::props().name(("lucide:smartphone", crate::__rsx_assets::ASSET_15E9407E.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                Ok(())
             }
             }
         );

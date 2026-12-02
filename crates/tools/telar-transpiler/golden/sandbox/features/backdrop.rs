@@ -27,19 +27,17 @@ pub fn backdrop(props: BackdropProps) -> Result<Box<dyn LayoutItem>, LayoutError
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("SURFACES").title("Backdrop blur").desc("backdrop_blur blurs what the surface drew beneath a box before the box paints, so a translucent fill reads as frosted glass over whatever scrolls behind it — a header over a page, a panel over a picture.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let frosted = frosted.clone();
                                 let blur = blur.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_0 = {
                                     let __row_0 = {
                                         let __sbox_1 = {
@@ -87,28 +85,25 @@ pub fn backdrop(props: BackdropProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column().height(160.0), move |_| RectStyle::default(), children![__row_0, __sbox_11])?
                                 };
-                                __children.push(box_item(__sbox_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __sbox_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().pad(::telar::Int(24)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("box fill:#ffffff59 backdrop_blur:20   (CSS backdrop-filter: blur(10px))").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().pad(::telar::Int(24)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:#ffffff59 backdrop_blur:20   (CSS backdrop-filter: blur(10px))").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A frosted panel over stripes").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                move |__m| {
                     let __col_1 = {
                         let __text_1 = {
                             Text::declaring(
@@ -119,23 +114,22 @@ pub fn backdrop(props: BackdropProps) -> Result<Box<dyn LayoutItem>, LayoutError
                         };
                         Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__text_1])?
                     };
-                    __children.push(box_item(__col_1));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("On each target").children(__recipe_children).build())?
         };
         let __node_5 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_2 = {
                         let __node_6 = prop_row(PropRowProps::props().name("backdrop_blur").values("px · $state").about("Blurs what lies beneath the box; animates with transition(backdrop_blur …).").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_6])?
                     };
-                    __children.push(box_item(__col_2));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_2);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

@@ -42,11 +42,10 @@ pub fn card_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dy
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();
     let __node_0 = {
-        let __recipe_header = Children::new(
+        let __recipe_header = markup(
             {
                 let theme = theme.clone();
-            move || {
-                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            move |__m| {
                 let __text_0 = {
                     Text::declaring(
                         || "Header".to_string(),
@@ -54,16 +53,15 @@ pub fn card_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dy
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(16.0).with_color(theme.get().ink) },
                     )?
                 };
-                __children.push(box_item(__text_0));
-                Ok(__children)
+                MarkupNode::node(__m, __text_0);
+                Ok(())
             }
             }
         );
-        let __recipe_children = Children::new(
+        let __recipe_children = markup(
             {
                 let theme = theme.clone();
-            move || {
-                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            move |__m| {
                 let __text_1 = {
                     Text::declaring(
                         || "A card is the standard surface panel.".to_string(),
@@ -71,7 +69,7 @@ pub fn card_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dy
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                     )?
                 };
-                __children.push(box_item(__text_1));
+                MarkupNode::node(__m, __text_1);
                 let __text_2 = {
                     Text::declaring(
                         || "Bare children stack with the gap you pass; slot:\"header\" pins a header on top.".to_string(),
@@ -79,8 +77,8 @@ pub fn card_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dy
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                     )?
                 };
-                __children.push(box_item(__text_2));
-                Ok(__children)
+                MarkupNode::node(__m, __text_2);
+                Ok(())
             }
             }
         );

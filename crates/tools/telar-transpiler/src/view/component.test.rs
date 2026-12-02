@@ -160,3 +160,81 @@ fn member_of_builds_the_children_as_members_of_a_group() {
     ));
     assert!(both.rust_code.contains("not both"), "{}", both.rust_code);
 }
+
+/// A call's children are a description its prop's type turns into a value, so a `.rsx` writes them knowing nothing of that type: each call is handed to the sink with its props, never called in place.
+#[test]
+fn the_calls_a_prop_holds_are_handed_to_its_sink() {
+    let code =
+        transpiled("[view]\ncard\n    button label:\"A\"\n    button label:\"B\"\n").rust_code;
+    assert!(code.contains("let __recipe_children = markup("), "{code}");
+    for label in ["A", "B"] {
+        assert!(
+            code.contains(&format!(
+                "MarkupCall::call(__m, ButtonProps::props().label(\"{label}\").build(), button)?;"
+            )),
+            "{code}"
+        );
+    }
+    assert!(
+        !code.contains("Children::new") && !code.contains("__children"),
+        "{code}"
+    );
+}
+
+/// A built-in tag is built where it stands, as anywhere else, and handed to the sink already built; what it holds is its own, so a call inside it is called in place.
+#[test]
+fn a_built_in_tag_among_the_calls_is_handed_over_built() {
+    let code = transpiled(
+        "[view]\ncard\n    button label:\"A\"\n    text \"note\"\n    row\n        button label:\"C\"\n",
+    )
+    .rust_code;
+    assert!(
+        code.contains("MarkupCall::call(__m, ButtonProps::props().label(\"A\").build(), button)?;"),
+        "{code}"
+    );
+    assert!(code.contains("MarkupNode::node(__m, __text_0);"), "{code}");
+    assert!(code.contains("MarkupNode::node(__m, __row_0);"), "{code}");
+    assert!(
+        code.contains("= button(ButtonProps::props().label(\"C\").build())?;"),
+        "the row's own call is called where it stands:\n{code}"
+    );
+    assert_eq!(code.matches("MarkupCall::call(").count(), 1, "{code}");
+}
+
+/// The keys a call writes for itself apply to what the component makes, so they travel with the call into the closure that builds it.
+#[test]
+fn a_calls_own_keys_go_with_it_into_its_build() {
+    let code = transpiled("[view]\ncard\n    button label:\"A\" a11y_label:\"Start\"\n").rust_code;
+    let call = code
+        .find("MarkupCall::call(__m, ButtonProps::props().label(\"A\").build(), move |__props| { let __node_1 = button(__props)?;")
+        .unwrap_or_else(|| panic!("the build opens with the component's call:\n{code}"));
+    let labelled = code
+        .find(".a11y_label(")
+        .unwrap_or_else(|| panic!("{code}"));
+    assert!(call < labelled, "{code}");
+    assert!(code[labelled..].contains("Ok(__node_1)"), "{code}");
+}
+
+/// A branch, a loop and a match among a prop's children are each one call to the sink, which decides what a region rebuilds into, with the children each writes handed to the sink it is given.
+#[test]
+fn control_flow_among_the_calls_is_handed_to_the_sink() {
+    let code = transpiled(
+        "[logic]\nlet open = signal(true);\nlet rows = signal(vec![Row { id: 1 }]);\nlet mode = signal(Mode::A);\n\n[view]\ncard\n    if $open\n        button label:\"open\"\n    for row in $rows key row.id\n        button label:\"keyed\"\n    for row in $rows\n        button label:\"positional\"\n    match $mode\n        Mode::A\n            button label:\"a\"\n        _\n            text \"other\"\n",
+    )
+    .rust_code;
+    for call in [
+        "MarkupFlow::follow(",
+        "MarkupEach::each(",
+        "|row| row.id,",
+        "move |__m, row| {",
+        "MarkupPositional::each_positional(",
+        "MarkupFlow::choose(",
+        "move |__m, __value| {",
+    ] {
+        assert!(code.contains(call), "`{call}`:\n{code}");
+    }
+    assert!(
+        !code.contains("ReactiveList::") && !code.contains("reads_state"),
+        "the sink decides what a region is:\n{code}"
+    );
+}

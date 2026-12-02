@@ -56,11 +56,10 @@ pub fn themed_panel_preview_0(__preview: &::telar::preview::PreviewCtx) -> Resul
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();
     let __node_0 = {
-        let __recipe_children = Children::new(
+        let __recipe_children = markup(
             {
                 let theme = theme.clone();
-            move || {
-                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            move |__m| {
                 let __text_0 = {
                     Text::declaring(
                         { let theme = theme.clone(); move || format!("Nested at the call site, drawn in {}", theme.get().name) },
@@ -68,8 +67,8 @@ pub fn themed_panel_preview_0(__preview: &::telar::preview::PreviewCtx) -> Resul
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                     )?
                 };
-                __children.push(box_item(__text_0));
-                Ok(__children)
+                MarkupNode::node(__m, __text_0);
+                Ok(())
             }
             }
         );

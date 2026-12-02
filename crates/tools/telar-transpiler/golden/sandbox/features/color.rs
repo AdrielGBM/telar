@@ -27,17 +27,15 @@ pub fn color(props: ColorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Color & theme").desc("Colors are semantic tokens, not fixed values. Every token resolves through the active theme — switch it in the sidebar and the whole app recolors reactively.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __node_3 = {
                                     let __col_1 = {
                                         let __sbox_0 = {
@@ -119,34 +117,30 @@ pub fn color(props: ColorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().display_grid().grid_template_columns(vec![TemplateTrack::fit(TemplateTrack::minmax(TemplateTrack::px(120.0), TemplateTrack::fr(1.0)))]).gap(12.0), children![__col_1, __col_2, __col_3, __col_4, __col_5, __col_6])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
                                 };
-                                __children.push(box_item(__node_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_4 = code_line(CodeLineProps::props().code("box fill:$theme.primary   ·   fill:$theme.success   ·   fill:$theme.danger …").build())?;
-                    __children.push(box_item(__node_4));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:$theme.primary   ·   fill:$theme.success   ·   fill:$theme.danger …").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Accent tokens").children(__recipe_children).build())?
         };
         let __node_5 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_6 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __node_7 = {
                                     let __col_7 = {
                                         let __sbox_6 = {
@@ -228,30 +222,26 @@ pub fn color(props: ColorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().display_grid().grid_template_columns(vec![TemplateTrack::fit(TemplateTrack::minmax(TemplateTrack::px(120.0), TemplateTrack::fr(1.0)))]).gap(12.0), children![__col_7, __col_8, __col_9, __col_10, __col_11, __col_12])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
                                 };
-                                __children.push(box_item(__node_7));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_7);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_6));
-                    let __node_8 = code_line(CodeLineProps::props().code("box fill:$theme.surface stroke:$theme.border   (card recipe)").build())?;
-                    __children.push(box_item(__node_8));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:$theme.surface stroke:$theme.border   (card recipe)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Neutrals & surfaces (outlined so light tones stay visible)").children(__recipe_children).build())?
         };
         let __node_9 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_10 = {
-                        let __recipe_children = Children::new(
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
+                            move |__m| {
                                 let __row_0 = {
                                     let __sbox_12 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().width(64.0).height(40.0), move |_| RectStyle::default().with_fill(Color::rgba(255.0 / 255.0, 107.0 / 255.0, 107.0 / 255.0, 255.0 / 255.0)).with_radius(BorderRadius::all(8.0)), children![])?
@@ -264,32 +254,28 @@ pub fn color(props: ColorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(12.0), children![__sbox_12, __sbox_13, __sbox_14])?
                                 };
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_10));
-                    let __node_11 = code_line(CodeLineProps::props().code("box fill:#4ecdc4      (also #rgb and #rrggbbaa)").build())?;
-                    __children.push(box_item(__node_11));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:#4ecdc4      (also #rgb and #rrggbbaa)").build(), code_line)?;
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("One-off colors — inline hex when a token does not fit").children(__recipe_children).build())?
         };
         let __node_12 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_13 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_12 = {
                                     Text::declaring(
                                         || "Because color:$theme.primary compiles to a theme lookup, swapping the theme struct at runtime updates every widget that reads it — no manual repaint.".to_string(),
@@ -297,7 +283,7 @@ pub fn color(props: ColorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_12));
+                                MarkupNode::node(__m, __text_12);
                                 let __text_13 = {
                                     Text::declaring(
                                         || "Try the Modern / Pastel / Midnight buttons in the sidebar.".to_string(),
@@ -305,36 +291,32 @@ pub fn color(props: ColorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().primary) },
                                     )?
                                 };
-                                __children.push(box_item(__text_13));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_13);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_13));
-                    let __node_14 = code_line(CodeLineProps::props().code("on_press:move || set_mode(&modes.midnight)").build())?;
-                    __children.push(box_item(__node_14));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("on_press:move || set_mode(&modes.midnight)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Reactive theming").children(__recipe_children).build())?
         };
         let __node_15 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let night = night.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_16 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let night = night.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __col_13 = provide_theme(follow_theme({ let night = night.clone(); move || if night.get() { crate::core::theme::SandboxTheme::midnight() } else { crate::core::theme::SandboxTheme::pastel() } }), || {
                                 let __col_13 = {
                                     let __text_14 = {
@@ -365,42 +347,36 @@ pub fn color(props: ColorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 };
                                     Ok(Box::new(__col_13) as Box<dyn LayoutItem>)
                                 })?;
-                                __children.push(box_item(__col_13));
-                                let __node_17 = button(ButtonProps::props().label("Switch this one").variant(::telar::kw::ghost).on_press({ let night = night.clone(); move || night.toggle() }).build())?;
-                                __children.push(box_item(__node_17));
-                                Ok(__children)
+                                MarkupNode::node(__m, __col_13);
+                                MarkupCall::call(__m, ButtonProps::props().label("Switch this one").variant(::telar::kw::ghost).on_press({ let night = night.clone(); move || night.toggle() }).build(), button)?;
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_16));
-                    let __node_18 = code_line(CodeLineProps::props().code("col theme:(if $night { Theme::midnight() } else { Theme::pastel() })").build())?;
-                    __children.push(box_item(__node_18));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("col theme:(if $night { Theme::midnight() } else { Theme::pastel() })").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A theme for one subtree").children(__recipe_children).build())?
         };
         let __node_19 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_20 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_21 = {
-                                    let __recipe_children = Children::new(
+                            move |__m| {
+                                {
+                                    let __recipe_children = markup(
                                         {
                                             let theme = theme.clone();
-                                        move || {
-                                            let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                        move |__m| {
                                             let __text_17 = {
                                                 Text::declaring(
                                                     { let theme = theme.clone(); move || format!("Nested at the call site, drawn in {}", theme.get().name) },
@@ -408,7 +384,7 @@ pub fn color(props: ColorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                                 )?
                                             };
-                                            __children.push(box_item(__text_17));
+                                            MarkupNode::node(__m, __text_17);
                                             let __text_18 = {
                                                 Text::declaring(
                                                     move || format!("and inside the panel's context: {}", use_context::<ThemedPanelContext>().map(|panel| panel.mode).unwrap_or_default()),
@@ -416,24 +392,21 @@ pub fn color(props: ColorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                                 )?
                                             };
-                                            __children.push(box_item(__text_18));
-                                            Ok(__children)
+                                            MarkupNode::node(__m, __text_18);
+                                            Ok(())
                                         }
                                         }
                                     );
-                                    themed_panel(ThemedPanelProps::props().mode("midnight").children(__recipe_children).build())?
-                                };
-                                __children.push(box_item(__node_21));
-                                Ok(__children)
+                                    MarkupCall::call(__m, ThemedPanelProps::props().mode("midnight").children(__recipe_children).build(), themed_panel)?;
+                                }
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_20));
-                    let __node_22 = code_line(CodeLineProps::props().code("col theme:(…)  ›  children props.children in:ctx   — children are built where they are placed").build())?;
-                    __children.push(box_item(__node_22));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("col theme:(…)  ›  children props.children in:ctx   — children are built where they are placed").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

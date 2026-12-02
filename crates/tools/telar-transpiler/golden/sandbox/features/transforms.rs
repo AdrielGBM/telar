@@ -142,40 +142,34 @@ pub fn transforms(props: TransformsProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("MEDIA").title("Transforms").desc("Wrap any render node in an affine matrix to scale, rotate, or translate it. Transforms compose with .then(), so you can rotate and then scale around the same point.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
+                            move |__m| {
                                 let __canvas_0 = Canvas::new(LayoutStyle::new().height(360.0), draw_transforms)?;
-                                __children.push(box_item(__canvas_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __canvas_0);
+                                Ok(())
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("Transform::rotate_around(a, cx, cy).then(Transform::scale_around(s, s, cx, cy))").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("Transform::rotate_around(a, cx, cy).then(Transform::scale_around(s, s, cx, cy))").build(), code_line)?;
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Scale, rotate, and a composed rotate-then-scale").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_5 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __sbox_0 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(8.0)) }, children![])?
@@ -194,34 +188,30 @@ pub fn transforms(props: TransformsProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(24.0).justify_content(JustifyContent::CENTER).padding_vertical(16.0), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3, __sbox_4])?
                                 };
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_5));
-                    let __node_6 = code_line(CodeLineProps::props().code("box fill:$theme.success rotate:20      box fill:$theme.danger rotate:15 scale:0.85").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box fill:$theme.success rotate:20      box fill:$theme.danger rotate:15 scale:0.85").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Declarative — rotate / scale / translate as box attributes (no Canvas, no Rust)").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_1 = {
                                     let __col_1 = {
                                         let __sbox_5 = {
@@ -277,26 +267,23 @@ pub fn transforms(props: TransformsProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(56.0).justify_content(JustifyContent::CENTER).padding_vertical(24.0).padding_horizontal(48.0), children![__col_1, __col_2, __col_3, __col_4])?
                                 };
-                                __children.push(box_item(__row_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_9 = code_line(CodeLineProps::props().code("box scale:1.5 transform_origin:start      box rotate:30 transform_origin:(start end)").build())?;
-                    __children.push(box_item(__node_9));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box scale:1.5 transform_origin:start      box rotate:30 transform_origin:(start end)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Pivot — transform_origin picks the point rotate and scale hold still").children(__recipe_children).build())?
         };
         let __node_10 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_5 = {
                         let __node_11 = prop_row(PropRowProps::props().name("scale_around").values("sx, sy, cx, cy").about("Scale about a pivot point.").build())?;
                         let __node_12 = prop_row(PropRowProps::props().name("rotate_around").values("deg, cx, cy").about("Rotate about a pivot point.").build())?;
@@ -304,8 +291,8 @@ pub fn transforms(props: TransformsProps) -> Result<Box<dyn LayoutItem>, LayoutE
                         let __node_14 = prop_row(PropRowProps::props().name("transform_with").values("matrix, [nodes]").about("Apply a matrix to child render nodes.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_11, __node_12, __node_13, __node_14])?
                     };
-                    __children.push(box_item(__col_5));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_5);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("The Transform API").children(__recipe_children).build())?

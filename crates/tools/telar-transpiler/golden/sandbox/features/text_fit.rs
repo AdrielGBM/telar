@@ -26,17 +26,15 @@ pub fn text_fit(props: TextFitProps) -> Result<Box<dyn LayoutItem>, LayoutError>
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Fitted text").desc("font_size:fit(…) asks for a width instead of a size. Layout measures the line at two sizes through whatever measures text on this target and solves for the size that sets it to that width, again whenever the width, the text, its style or its face changes. The line scales whole, tracking in em included, and never wraps.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_0 = {
                                     Text::fitting(
                                         || "TELAR".to_string(),
@@ -45,7 +43,7 @@ pub fn text_fit(props: TextFitProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().ink).with_font_weight(800).with_letter_spacing_in(TextLength::Em(-0.04), Size::ZERO) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
+                                MarkupNode::node(__m, __text_0);
                                 let __text_1 = {
                                     Text::fitting(
                                         || "WOVEN ON EVERY TARGET".to_string(),
@@ -54,34 +52,30 @@ pub fn text_fit(props: TextFitProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().muted).with_font_weight(800).with_letter_spacing_in(TextLength::Em(0.04), Size::ZERO) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("text 'TELAR' font_size:fit(60%) letter_spacing:-0.04em").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("text 'TELAR' font_size:fit(60%) letter_spacing:-0.04em").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A share of the box holding the text").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_5 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_2 = {
                                     Text::fitting(
                                         || "Wide".to_string(),
@@ -90,37 +84,33 @@ pub fn text_fit(props: TextFitProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().ink).with_font_weight(800) },
                                     )?
                                 };
-                                __children.push(box_item(__text_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_5));
-                    let __node_6 = code_line(CodeLineProps::props().code("text 'Wide' font_size:fit(100%, max_height:18sh)").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("text 'Wide' font_size:fit(100%, max_height:18sh)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Capped by a height").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let share = share.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let share = share.clone();
                                 let theme = theme.clone();
                                 let narrow = narrow.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_3 = {
                                     Text::fitting(
                                         || "Reflow".to_string(),
@@ -129,36 +119,31 @@ pub fn text_fit(props: TextFitProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().primary).with_font_weight(600) },
                                     )?
                                 };
-                                __children.push(box_item(__text_3));
-                                let __node_9 = button(ButtonProps::props().label("Switch between 90% and 40%").variant(::telar::kw::ghost).on_press({ let narrow = narrow.clone(); move || narrow.toggle() }).build())?;
-                                __children.push(box_item(__node_9));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_3);
+                                MarkupCall::call(__m, ButtonProps::props().label("Switch between 90% and 40%").variant(::telar::kw::ghost).on_press({ let narrow = narrow.clone(); move || narrow.toggle() }).build(), button)?;
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_10 = code_line(CodeLineProps::props().code("let share = memo(move || FitWidth::Containing(…));   text font_size:fit($share)").build())?;
-                    __children.push(box_item(__node_10));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("let share = memo(move || FitWidth::Containing(…));   text font_size:fit($share)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A width that follows state").children(__recipe_children).build())?
         };
         let __node_11 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_12 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_4 = {
                                     Text::fitting(
                                         || "320 pixels wide".to_string(),
@@ -167,7 +152,7 @@ pub fn text_fit(props: TextFitProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_4));
+                                MarkupNode::node(__m, __text_4);
                                 let __text_5 = {
                                     Text::fitting(
                                         || "Telar Test".to_string(),
@@ -176,7 +161,7 @@ pub fn text_fit(props: TextFitProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().ink).with_font_family(FontFamily::stack([FontFamily::named("Telar Test"), FontFamily::SansSerif])) },
                                     )?
                                 };
-                                __children.push(box_item(__text_5));
+                                MarkupNode::node(__m, __text_5);
                                 let __text_6 = {
                                     Text::declaring(
                                         || "Fitted in the fallback first, then again on the frame the face lands.".to_string(),
@@ -184,17 +169,15 @@ pub fn text_fit(props: TextFitProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_6));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_6);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_12));
-                    let __node_13 = code_line(CodeLineProps::props().code("text font_size:fit(320)   ·   fit(40sw)   ·   fit(12em)").build())?;
-                    __children.push(box_item(__node_13));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("text font_size:fit(320)   ·   fit(40sw)   ·   fit(12em)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

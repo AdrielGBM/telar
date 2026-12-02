@@ -11,13 +11,76 @@ use telar_project::naming::to_pascal_case;
 use telar_project::{AssetContext, IdBaking};
 
 use super::signals::substitute_reads;
-use super::{ChildEmit, ChildMode, ViewGen, expr_marker};
+use super::{ChildEmit, ChildSink, ViewGen, expr_marker};
 
 impl ViewGen<'_> {
-    /// Emits a non-primitive tag as a component call, `tag(TagProps::props()….build())`: one setter per attribute, and one `Children` recipe per prop its markup children are routed to — `.children(…)` for the bare ones, `.header(…)` for those written with `slot:"header"`.
+    /// Emits a non-primitive tag as a component call, `tag(TagProps::props()….build())`: one setter per attribute, and one recipe per prop its markup children are routed to — `.children(…)` for the bare ones, `.header(…)` for those written with `slot:"header"`.
     ///
     /// A prop no child is routed to gets no setter, so children handed to a leaf, or to a slot the callee lacks, are rustc's error on the caller's line: a `.rsx` transpiles knowing nothing but itself, so that is the only place the name can be checked.
     pub(super) fn emit_component_call(&mut self, el: &Element, tag: &str) -> ChildEmit {
+        let pad = self.indent_str();
+        let ComponentCall {
+            before,
+            props,
+            var,
+            placed,
+        } = self.component_call(el, tag);
+        let code = match before.is_empty() {
+            true => format!("{pad}let {var} = {tag}({props})?;{placed}"),
+            // Built inside a block so its recipe bindings never collide with a sibling call's.
+            false => {
+                format!("{pad}let {var} = {{\n{before}{pad}    {tag}({props})?\n{pad}}};{placed}")
+            }
+        };
+        ChildEmit::Simple { name: var, code }
+    }
+
+    /// A component call inside a prop's content written as markup: `MarkupCall::call(__m, props, build)`, the props built where the call stands and `build` the component itself, or a closure applying the call's own keys to what the component made, so whatever the prop's type keeps of the call keeps those keys with it.
+    ///
+    /// The closure opens with the component's own call, so the line the call starts on names both the tag and its `Props`, as `tag(TagProps::props()…)` does elsewhere, for an error on either to be said about the tag.
+    pub(super) fn emit_markup_call(&mut self, el: &Element) -> ChildEmit {
+        let pad = self.indent_str();
+        let errors = self.element_errors(el);
+        let ComponentCall {
+            before,
+            props,
+            var,
+            placed,
+        } = self.component_call(el, &el.tag);
+        let built = ChildEmit::Simple {
+            name: var.clone(),
+            code: placed,
+        };
+        let built = self.accessible_tail(el, built);
+        let built = self.clip_tail(el, built);
+        let (name, then) = match built {
+            ChildEmit::Simple { name, code } => (name, code),
+            other => return other,
+        };
+        let build = match then.is_empty() {
+            true => el.tag.clone(),
+            false => {
+                let closure = format!(
+                    "move |__props| {{ let {var} = {}(__props)?;{then}\n{pad}    Ok({name})\n{pad}}}",
+                    el.tag
+                );
+                self.owning(
+                    &call_key_values(el, &self.class_attrs(&el.classes)),
+                    &closure,
+                )
+            }
+        };
+        let code = match before.is_empty() {
+            true => format!("{errors}{pad}MarkupCall::call(__m, {props}, {build})?;"),
+            false => format!(
+                "{errors}{pad}{{\n{before}{pad}    MarkupCall::call(__m, {props}, {build})?;\n{pad}}}"
+            ),
+        };
+        ChildEmit::Dynamic { code }
+    }
+
+    /// The parts of a call to `tag` written by `el`: the statements that precede it inside a block of its own, its props argument, the binding its item takes, and the statements placing that item.
+    fn component_call(&mut self, el: &Element, tag: &str) -> ComponentCall {
         let var = self.next_variable_name("node");
         let pad = self.indent_str();
 
@@ -34,20 +97,12 @@ impl ViewGen<'_> {
             false => format!("::telar::in_flow({props_arg})"),
         };
 
-        if routed.recipes.is_empty() && routed.errors.is_empty() {
-            let props_arg = handed(self.component_props_arg(el, tag, &props_attrs, ""));
-            let code = format!("{pad}let {var} = {tag}({props_arg})?;{placed}");
-            return ChildEmit::Simple { name: var, code };
-        }
-
-        // Built inside a block so its recipe bindings never collide with a sibling call's.
-        let mut code = String::new();
-        let _ = writeln!(code, "{pad}let {var} = {{");
         self.indent += 1;
         let inner_pad = self.indent_str();
+        let mut before = String::new();
         for (line, message) in &routed.errors {
             let error = format!("{inner_pad}compile_error!({message:?});");
-            let _ = writeln!(code, "{}", super::on_source_line(*line, &error));
+            let _ = writeln!(before, "{}", super::on_source_line(*line, &error));
         }
         let mut setters = String::new();
         for recipe in &routed.recipes {
@@ -63,16 +118,19 @@ impl ViewGen<'_> {
             }
             let binding = format!("__recipe_{}", recipe.prop);
             let _ = writeln!(
-                code,
-                "{inner_pad}let {binding} = Children::new(\n{built}\n{inner_pad});"
+                before,
+                "{inner_pad}let {binding} = markup(\n{built}\n{inner_pad});"
             );
             let _ = write!(setters, ".{}({binding})", recipe.prop);
         }
-        let props_arg = handed(self.component_props_arg(el, tag, &props_attrs, &setters));
-        let _ = writeln!(code, "{inner_pad}{tag}({props_arg})?");
         self.indent -= 1;
-        let _ = write!(code, "{pad}}};{placed}");
-        ChildEmit::Simple { name: var, code }
+        let props = handed(self.component_props_arg(el, tag, &props_attrs, &setters));
+        ComponentCall {
+            before,
+            props,
+            var,
+            placed,
+        }
     }
 
     /// The statements placing the item a call returns, bound to `var`, after it: the placement keys its classes say, then its own, laid over the style the item declares and followed as they read. Empty for a call that places nothing.
@@ -100,56 +158,48 @@ impl ViewGen<'_> {
 
     /// The closure is `Fn` rather than `FnOnce` — a dropdown remakes its rows on every open — so its body is a rebuilding region, which copies what it reads rather than moving it, exactly as a reactive `if`/`for` branch does.
     ///
-    /// For a `Template` prop the closure takes the value the component builds the children from, bound by the pattern their `with:` names, which the markup reads as a loop's item is read, cloned into every closure that takes it.
+    /// A prop whose children name no value takes them written as markup: the closure writes each child into the sink `markup` hands it, and the prop's type decides what that builds. For a `Template` prop the closure takes the value the component builds the children from, bound by the pattern their `with:` names, which the markup reads as a loop's item is read, cloned into every closure that takes it.
     fn emit_recipe(&mut self, nodes: &[ViewNode], binding: Option<&Binding>) -> String {
         let pad = self.indent_str();
         let mut body = String::new();
         self.indent += 2;
         let inner_pad = self.indent_str();
-        let _ = writeln!(
-            body,
-            "{inner_pad}let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();"
-        );
         let bound = binding.map_or_else(Vec::new, |binding| {
             super::signals::pattern_idents(&binding.pattern)
         });
-        // The callee decides where its children sit, so there is no container here to host a transparent fragment, and the caller's axis must not leak into them.
+        let sink = match binding {
+            Some(_) => {
+                let _ = writeln!(
+                    body,
+                    "{inner_pad}let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();"
+                );
+                ChildSink::Items
+            }
+            None => ChildSink::Markup,
+        };
+        // The callee decides where its children sit, so the caller's axis must not leak into them.
         self.with_loop_bindings(bound.clone(), |g| {
             g.in_reactive(|g| {
                 g.within_host(super::style_helpers::HostAxis::Column, |g| {
-                    g.with_child_sink(ChildMode::Vec, |g| {
-                        for node in nodes {
-                            match g.emit_node(node) {
-                                ChildEmit::Simple { name, code } => {
-                                    let _ = writeln!(body, "{code}");
-                                    let _ = writeln!(
-                                        body,
-                                        "{inner_pad}__children.push(box_item({name}));"
-                                    );
-                                }
-                                ChildEmit::Dynamic { code } => {
-                                    let _ = writeln!(body, "{code}");
-                                }
-                                ChildEmit::Fragment { .. } => {
-                                    unreachable!("a recipe's children never enter a slot host")
-                                }
-                            }
-                        }
-                    })
+                    g.within_sink(sink, |g| g.emit_branch_into_children(nodes, &mut body))
                 })
             })
         });
         self.indent -= 2;
 
-        let parameter = binding.map_or_else(String::new, |binding| {
-            format!(
-                "{}{}",
-                expr_marker(binding.start, binding.pattern.len()),
-                binding.pattern
-            )
-        });
+        let (parameter, returned) = match binding {
+            Some(binding) => (
+                format!(
+                    "{}{}",
+                    expr_marker(binding.start, binding.pattern.len()),
+                    binding.pattern
+                ),
+                "Ok(__children)",
+            ),
+            None => ("__m".to_string(), "Ok(())"),
+        };
         let closure =
-            format!("{pad}    move |{parameter}| {{\n{body}{inner_pad}Ok(__children)\n{pad}    }}");
+            format!("{pad}    move |{parameter}| {{\n{body}{inner_pad}{returned}\n{pad}    }}");
         let snippets = super::signals::scoped_snippets(nodes, &bound);
         self.owning_subtree(&snippets, closure, &format!("{pad}    "))
     }
@@ -367,12 +417,11 @@ impl ViewGen<'_> {
             (None, None) => format!("{recipe}.build({})?", arguments(None)),
         };
         let placed = match self.child_sinks.last() {
-            Some(sink) if sink.slots => format!(
-                "{}.extend({built}.into_iter().map(ChildSlot::stat));",
-                sink.var
-            ),
-            Some(sink) => format!("{}.extend({built});", sink.var),
-            None => format!("__children.extend({built});"),
+            Some(ChildSink::Markup) => format!("MarkupNode::nodes(__m, {built});"),
+            Some(ChildSink::Slots) => {
+                format!("__slots.extend({built}.into_iter().map(ChildSlot::stat));")
+            }
+            _ => format!("__children.extend({built});"),
         };
         if el.children.is_empty() {
             return ChildEmit::Dynamic {
@@ -563,6 +612,18 @@ pub(crate) fn props_type(tag: &str) -> String {
         Some((module, name)) => format!("{module}::{}Props", to_pascal_case(name)),
         None => to_pascal_case(tag) + "Props",
     }
+}
+
+/// A component call taken apart, so a markup sink can hold its props and build its item where the prop's type says.
+struct ComponentCall {
+    /// What precedes the call, inside a block of its own: the errors routing its children found, and the recipe each prop its children are routed to is bound to. Empty for a call with no children.
+    before: String,
+    /// The props argument, `TagProps::props()….build()`.
+    props: String,
+    /// The binding the item the call builds takes.
+    var: String,
+    /// The statements placing that item, each on a line of its own; empty for a call that places nothing.
+    placed: String,
 }
 
 struct Routed {
@@ -952,3 +1013,13 @@ pub(super) fn is_placeholder_operand(attr: &Attr) -> bool {
 #[cfg(test)]
 #[path = "component.test.rs"]
 mod tests;
+
+/// The values `el`'s own keys and its classes' are written with, as opposed to its props: what the statements applying those keys to the item it built read.
+fn call_key_values<'e>(el: &'e Element, class_attrs: &'e [Attr]) -> Vec<&'e str> {
+    el.attributes
+        .iter()
+        .chain(class_attrs)
+        .filter(|attr| !is_prop_attr(&attr.key) && !attr.value.is_quoted())
+        .map(|attr| attr.value.text())
+        .collect()
+}

@@ -36,23 +36,21 @@ pub fn responsive(props: ResponsiveProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Responsive").desc("Every surface — a window, a page, a terminal — has a size you can read, lengths that are a fraction of it, and breakpoints that choose a value by its width. Resize the window to watch them follow.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let width = width.clone();
                     let height = height.clone();
                     let theme = theme.clone();
                     let range = range.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let width = width.clone();
                                 let height = height.clone();
                                 let theme = theme.clone();
                                 let range = range.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_0 = {
                                     Text::declaring(
                                         { let width = width.clone(); let height = height.clone(); move || format!("{} × {}", width.get(), height.get()) },
@@ -60,7 +58,7 @@ pub fn responsive(props: ResponsiveProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(22.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
+                                MarkupNode::node(__m, __text_0);
                                 let __text_1 = {
                                     Text::declaring(
                                         { let range = range.clone(); move || format!("range · {}", range.get()) },
@@ -68,38 +66,34 @@ pub fn responsive(props: ResponsiveProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().primary) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(6)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("use_surface_width()   ·   use_surface_height()   ·   use_surface_size()").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(6)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("use_surface_width()   ·   use_surface_height()   ·   use_surface_size()").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("The surface's size, read reactively").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let gutter = gutter.clone();
                     let tile = tile.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_5 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let gutter = gutter.clone();
                                 let tile = tile.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_0 = {
                                     let __row_0 = {
                                         let __sbox_1 = {
@@ -115,46 +109,42 @@ pub fn responsive(props: ResponsiveProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column().declaring_if((&::telar::Handed(gutter.get())).declared(), |__s, __v| __s.padding_all(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__row_0])?.styled_by({ let gutter = gutter.clone(); move || LayoutStyle::new().flex_column().declaring_if((&::telar::Handed(gutter.get())).declared(), |__s, __v| __s.padding_all(__v)) })
                                 };
-                                __children.push(box_item(__sbox_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __sbox_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_5));
-                    let __node_6 = code_line(CodeLineProps::props().code("let gutter = breakpoint(8.0).at(640.0, 16.0).at(1024.0, 28.0).follow();   >   pad:$gutter").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("let gutter = breakpoint(8.0).at(640.0, 16.0).at(1024.0, 28.0).follow();   >   pad:$gutter").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Breakpoints — chosen again only when the width crosses 640 or 1024").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __sbox_4 = {
                                     StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::SurfaceWidth(0.5)).max_width(SizeDimension::Percent(1.0)).height(26.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?
                                 };
-                                __children.push(box_item(__sbox_4));
+                                MarkupNode::node(__m, __sbox_4);
                                 let __sbox_5 = {
                                     StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::SurfaceWidth(0.25)).height(26.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().purple).with_radius(BorderRadius::all(6.0)) }, children![])?
                                 };
-                                __children.push(box_item(__sbox_5));
+                                MarkupNode::node(__m, __sbox_5);
                                 let __sbox_6 = {
                                     StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::SurfaceMin(0.4)).max_width(SizeDimension::Percent(1.0)).height(SizeDimension::SurfaceHeight(0.1)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(6.0)) }, children![])?
                                 };
-                                __children.push(box_item(__sbox_6));
+                                MarkupNode::node(__m, __sbox_6);
                                 let __node_9 = {
                                     let __sbox_7 = {
                                         StyledContainer::new(LayoutStyle::new().flex_column().height(30.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(6.0)) }, children![])?
@@ -164,26 +154,23 @@ pub fn responsive(props: ResponsiveProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                     };
                                     Container::new(LayoutStyle::new().display_grid().grid_template_columns(vec![TemplateTrack::length(SizeDimension::SurfaceWidth(0.15)), TemplateTrack::fr(1.0)]).gap(10.0), children![__sbox_7, __sbox_8])?
                                 };
-                                __children.push(box_item(__node_9));
-                                Ok(__children)
+                                MarkupNode::node(__m, __node_9);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_10 = code_line(CodeLineProps::props().code("box width:50sw   ·   width:25sw   ·   width:40smin height:10sh").build())?;
-                    __children.push(box_item(__node_10));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("box width:50sw   ·   width:25sw   ·   width:40smin height:10sh").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Surface units — a fraction of the surface, not of the parent").children(__recipe_children).build())?
         };
         let __node_11 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_1 = {
                         let __node_12 = prop_row(PropRowProps::props().name("N sw / N sh").values("number + unit").about("A share of the surface's width or height, in hundredths.").build())?;
                         let __node_13 = prop_row(PropRowProps::props().name("N smin / N smax").values("number + unit").about("A share of the surface's shorter or longer side.").build())?;
@@ -191,8 +178,8 @@ pub fn responsive(props: ResponsiveProps) -> Result<Box<dyn LayoutItem>, LayoutE
                         let __node_15 = prop_row(PropRowProps::props().name("breakpoint(v).at(w, v)").values("any value").about("A value per width range; .follow() re-resolves it only across a threshold.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_12, __node_13, __node_14, __node_15])?
                     };
-                    __children.push(box_item(__col_1));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

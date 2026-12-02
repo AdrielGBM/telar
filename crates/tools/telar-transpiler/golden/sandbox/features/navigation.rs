@@ -67,31 +67,27 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("NAVIGATION").title("Tabs, accordion & address").desc("tabs is a bar bound to the value of the tab chosen, one Tab stop walked with the arrows; each tab holds its own panel, built the first time it is chosen and kept. accordion is a stack of collapsible items that push what follows as they open. Both are components.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let page = page.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let page = page.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_3 = {
-                                    let __recipe_children = Children::new(
+                            move |__m| {
+                                {
+                                    let __recipe_children = markup(
                                         {
                                             let theme = theme.clone();
-                                        move || {
-                                            let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                            let __node_4 = {
-                                                let __recipe_children = Children::new(
+                                        move |__m| {
+                                            {
+                                                let __recipe_children = markup(
                                                     {
                                                         let theme = theme.clone();
-                                                    move || {
-                                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                                    move |__m| {
                                                         let __text_0 = {
                                                             Text::declaring(
                                                                 || "Overview — what the product does.".to_string(),
@@ -99,20 +95,18 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                                             )?
                                                         };
-                                                        __children.push(box_item(__text_0));
-                                                        Ok(__children)
+                                                        MarkupNode::node(__m, __text_0);
+                                                        Ok(())
                                                     }
                                                     }
                                                 );
-                                                tab(TabProps::props().value("overview").label("Overview").children(__recipe_children).build())?
-                                            };
-                                            __children.push(box_item(__node_4));
-                                            let __node_5 = {
-                                                let __recipe_children = Children::new(
+                                                MarkupCall::call(__m, TabProps::props().value("overview").label("Overview").children(__recipe_children).build(), tab)?;
+                                            }
+                                            {
+                                                let __recipe_children = markup(
                                                     {
                                                         let theme = theme.clone();
-                                                    move || {
-                                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                                    move |__m| {
                                                         let __text_1 = {
                                                             Text::declaring(
                                                                 || "Pricing — plans and limits.".to_string(),
@@ -120,20 +114,18 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                                             )?
                                                         };
-                                                        __children.push(box_item(__text_1));
-                                                        Ok(__children)
+                                                        MarkupNode::node(__m, __text_1);
+                                                        Ok(())
                                                     }
                                                     }
                                                 );
-                                                tab(TabProps::props().value("pricing").label("Pricing").children(__recipe_children).build())?
-                                            };
-                                            __children.push(box_item(__node_5));
-                                            let __node_6 = {
-                                                let __recipe_children = Children::new(
+                                                MarkupCall::call(__m, TabProps::props().value("pricing").label("Pricing").children(__recipe_children).build(), tab)?;
+                                            }
+                                            {
+                                                let __recipe_children = markup(
                                                     {
                                                         let theme = theme.clone();
-                                                    move || {
-                                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                                    move |__m| {
                                                         let __text_2 = {
                                                             Text::declaring(
                                                                 || "Team — who is behind it.".to_string(),
@@ -141,21 +133,19 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                                             )?
                                                         };
-                                                        __children.push(box_item(__text_2));
-                                                        Ok(__children)
+                                                        MarkupNode::node(__m, __text_2);
+                                                        Ok(())
                                                     }
                                                     }
                                                 );
-                                                tab(TabProps::props().value("team").label("Team").children(__recipe_children).build())?
-                                            };
-                                            __children.push(box_item(__node_6));
-                                            Ok(__children)
+                                                MarkupCall::call(__m, TabProps::props().value("team").label("Team").children(__recipe_children).build(), tab)?;
+                                            }
+                                            Ok(())
                                         }
                                         }
                                     );
-                                    tabs(TabsProps::props().__forward_value(::core::clone::Clone::clone(&page)).label("Product").children(__recipe_children).build())?
-                                };
-                                __children.push(box_item(__node_3));
+                                    MarkupCall::call(__m, TabsProps::props().__forward_value(::core::clone::Clone::clone(&page)).label("Product").children(__recipe_children).build(), tabs)?;
+                                }
                                 let __text_3 = {
                                     Text::declaring(
                                         { let page = page.clone(); move || format!("value · {}", page.get()) },
@@ -163,49 +153,43 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_7 = code_line(CodeLineProps::props().code("tabs value:page  >  tab value:'overview' label:'Overview'  >  …panel…").build())?;
-                    __children.push(box_item(__node_7));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("tabs value:page  >  tab value:'overview' label:'Overview'  >  …panel…").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("tabs — a bound value, each tab holding its panel").children(__recipe_children).build())?
         };
         let __node_8 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let open = open.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_9 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let open = open.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_10 = {
-                                    let __recipe_children = Children::new(
+                            move |__m| {
+                                {
+                                    let __recipe_children = markup(
                                         {
                                             let theme = theme.clone();
                                             let open = open.clone();
-                                        move || {
-                                            let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                            let __node_11 = {
-                                                let __recipe_children = Children::new(
+                                        move |__m| {
+                                            {
+                                                let __recipe_children = markup(
                                                     {
                                                         let theme = theme.clone();
-                                                    move || {
-                                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                                    move |__m| {
                                                         let __text_4 = {
                                                             Text::declaring(
                                                                 || "Ships in 2–3 business days. Free over $50.".to_string(),
@@ -213,20 +197,18 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                                             )?
                                                         };
-                                                        __children.push(box_item(__text_4));
-                                                        Ok(__children)
+                                                        MarkupNode::node(__m, __text_4);
+                                                        Ok(())
                                                     }
                                                     }
                                                 );
-                                                accordion_item(AccordionItemProps::props().title("Shipping details").__forward_open(::core::clone::Clone::clone(&open)).children(__recipe_children).build())?
-                                            };
-                                            __children.push(box_item(__node_11));
-                                            let __node_12 = {
-                                                let __recipe_children = Children::new(
+                                                MarkupCall::call(__m, AccordionItemProps::props().title("Shipping details").__forward_open(::core::clone::Clone::clone(&open)).children(__recipe_children).build(), accordion_item)?;
+                                            }
+                                            {
+                                                let __recipe_children = markup(
                                                     {
                                                         let theme = theme.clone();
-                                                    move || {
-                                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                                    move |__m| {
                                                         let __text_5 = {
                                                             Text::declaring(
                                                                 || "Free returns within 30 days.".to_string(),
@@ -234,21 +216,19 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                                             )?
                                                         };
-                                                        __children.push(box_item(__text_5));
-                                                        Ok(__children)
+                                                        MarkupNode::node(__m, __text_5);
+                                                        Ok(())
                                                     }
                                                     }
                                                 );
-                                                accordion_item(AccordionItemProps::props().title("Returns").children(__recipe_children).build())?
-                                            };
-                                            __children.push(box_item(__node_12));
-                                            Ok(__children)
+                                                MarkupCall::call(__m, AccordionItemProps::props().title("Returns").children(__recipe_children).build(), accordion_item)?;
+                                            }
+                                            Ok(())
                                         }
                                         }
                                     );
-                                    accordion(AccordionProps::props().children(__recipe_children).build())?
-                                };
-                                __children.push(box_item(__node_10));
+                                    MarkupCall::call(__m, AccordionProps::props().children(__recipe_children).build(), accordion)?;
+                                }
                                 let __text_6 = {
                                     Text::declaring(
                                         { let open = open.clone(); move || format!("open · {}", open.get()) },
@@ -256,40 +236,36 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_6));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_6);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_9));
-                    let __node_13 = code_line(CodeLineProps::props().code("accordion  >  accordion_item title:'Shipping details' open:open  >  …body…").build())?;
-                    __children.push(box_item(__node_13));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("accordion  >  accordion_item title:'Shipping details' open:open  >  …body…").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("accordion — items that open one at a time, one bound to a signal").children(__recipe_children).build())?
         };
         let __node_14 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let address = address.clone();
                     let depth = depth.clone();
                     let theme = theme.clone();
                     let panes = panes.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_15 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let address = address.clone();
                                 let depth = depth.clone();
                                 let theme = theme.clone();
                                 let panes = panes.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __node_16 = button(ButtonProps::props().label("Overview").on_press({ let panes = panes.clone(); move || { panes.push(Pane::Overview) } }).build())?;
                                     let __node_17 = button(ButtonProps::props().label("Pricing").on_press({ let panes = panes.clone(); move || { panes.push(Pane::Pricing) } }).build())?;
@@ -297,7 +273,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                     let __node_19 = button(ButtonProps::props().label("Back").variant(::telar::kw::ghost).on_press(move || { navigate_back(); }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_16, __node_17, __node_18, __node_19])?
                                 };
-                                __children.push(box_item(__row_0));
+                                MarkupNode::node(__m, __row_0);
                                 let __text_7 = {
                                     Text::declaring(
                                         { let address = address.clone(); let depth = depth.clone(); move || format!("{} · {} deep", address.get(), depth.get()) },
@@ -305,7 +281,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_7));
+                                MarkupNode::node(__m, __text_7);
                                 let __text_8 = {
                                     Text::declaring(
                                         { let address = address.clone(); move || format!("Open it again with --location {} on desktop or in a terminal, or reload the page on the web.", address.get()) },
@@ -313,17 +289,15 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_8));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_8);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_15));
-                    let __node_20 = code_line(CodeLineProps::props().code("let panes = Navigator::new(Pane::Overview).follow_location();").build())?;
-                    __children.push(box_item(__node_20));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("let panes = Navigator::new(Pane::Overview).follow_location();").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

@@ -659,8 +659,10 @@ fn section_and_heading_resolve_as_widget_components() {
         "expected section component call in:\n{code}"
     );
     assert!(
-        code.contains("heading(HeadingProps::props().text(\"Subtitle\").build())?"),
-        "expected heading component call in:\n{code}"
+        code.contains(
+            "MarkupCall::call(__m, HeadingProps::props().text(\"Subtitle\").build(), heading)?;"
+        ),
+        "expected heading component call in the section's children:\n{code}"
     );
 }
 
@@ -2168,8 +2170,12 @@ fn transition_color_on_text_wraps_text_style() {
 fn a_compound_component_receives_its_children_as_a_recipe() {
     let code = paint_code("menu label:\"Edit\"\n    item label:\"Undo\"\n    separator");
     assert!(
-        code.contains("let __recipe_children = Children::new(") && code.contains("Ok(__children)"),
-        "the children are a closure returning them:\n{code}"
+        code.contains("let __recipe_children = markup(")
+            && code.contains(
+                "MarkupCall::call(__m, ItemProps::props().label(\"Undo\").build(), item)?;"
+            )
+            && code.contains("Ok(())"),
+        "the children are a closure describing them:\n{code}"
     );
     assert!(
         code.contains(
@@ -2700,8 +2706,8 @@ fn a_for_that_reads_a_signal_without_the_sigil_follows_it() {
         "nothing to refuse:\n{code}"
     );
     assert!(
-        code.contains("if reads_state(&") && code.contains("let _ = &(rows.get().to_vec())"),
-        "the run tells whether the loop read state, and rebuilds it from what it read:\n{code}"
+        code.contains("MarkupFlow::follow(") && code.contains("let _ = &(rows.get().to_vec())"),
+        "the loop is handed to the children's sink, which rebuilds it whenever what it read changes:\n{code}"
     );
 }
 
@@ -2983,7 +2989,10 @@ fn a_reactive_for_is_not_flagged() {
     let src = "[logic]\nlet rows = memo(move || vec![1, 2]);\n\n[view]\ncolumn\n    for r in $rows\n        text \"{r}\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(!code.contains("compile_error!"), "{code}");
-    assert!(code.contains("ReactiveList::"), "{code}");
+    assert!(
+        code.contains("MarkupPositional::each_positional("),
+        "{code}"
+    );
 }
 
 /// The expression map is what makes a *column* mean something in `[view]`: go-to-definition and rename resolve a cursor through it, and a value with no span — or one shifted by the delimiting paren — answers nothing at all rather than answering wrongly.
@@ -3165,7 +3174,7 @@ fn placed_children_inside_a_reactive_branch_are_rebuilt_with_it() {
 #[test]
 fn each_routed_prop_gets_a_recipe_of_its_own() {
     let code = paint_code("card\n    text \"Title\" slot:\"header\"\n    text \"Body\"");
-    assert_eq!(code.matches("Children::new(").count(), 2, "{code}");
+    assert_eq!(code.matches(" = markup(").count(), 2, "{code}");
     assert!(
         code.contains(".header(__recipe_header).children(__recipe_children)"),
         "{code}"
@@ -3181,10 +3190,10 @@ fn forwarded_children_reach_the_prop_they_are_routed_to() {
         .unwrap()
         .rust_code;
     let recipe = code
-        .find("let __recipe_header = Children::new(")
+        .find("let __recipe_header = markup(")
         .unwrap_or_else(|| panic!("the forwarded children are the header's recipe:\n{code}"));
     let forwarded = code
-        .find("__children.extend(props.children.build()?);")
+        .find("MarkupNode::nodes(__m, props.children.build()?);")
         .unwrap_or_else(|| panic!("which builds the forwarded children:\n{code}"));
     let body = code
         .find("let __recipe_children")

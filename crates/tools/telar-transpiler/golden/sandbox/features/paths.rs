@@ -284,40 +284,34 @@ pub fn paths(props: PathsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("MEDIA").title("Paths").desc("Build vector geometry with PathData — lines, quadratic and cubic Béziers, winding vs even-odd fills, stroke caps and dashes, and per-path shadows — then draw it in a Canvas.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
+                            move |__m| {
                                 let __canvas_0 = Canvas::new(LayoutStyle::new().height(430.0), draw_paths)?;
-                                __children.push(box_item(__canvas_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __canvas_0);
+                                Ok(())
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("PathData::new().move_to(p).cubic_to(a, b, c)   >   RenderNode::path(d, style)").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("PathData::new().move_to(p).cubic_to(a, b, c)   >   RenderNode::path(d, style)").build(), code_line)?;
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Polygons, curves, fills and a path shadow").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_5 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __row_0 = {
                                     let __path_0 = {
                                         let __path_data = std::sync::Arc::new(PathData::new().move_to(Point::new(0.0, 0.0)).line_to(Point::new(100.0, 0.0)).line_to(Point::new(50.0, 80.0)).close());
@@ -333,34 +327,30 @@ pub fn paths(props: PathsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(28.0).align_items(AlignItems::CENTER), children![__path_0, __path_1, __path_2])?
                                 };
-                                __children.push(box_item(__row_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __row_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_5));
-                    let __node_6 = code_line(CodeLineProps::props().code("path d:\"M0,0 L100,0 L50,80 Z\" fill:$theme.primary stroke:$theme.ink stroke_width:2 width:100 height:80").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("path d:\"M0,0 L100,0 L50,80 Z\" fill:$theme.primary stroke:$theme.ink stroke_width:2 width:100 height:80").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Declarative paths in [view]").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __col_1 = {
                                     let __canvas_1 = Canvas::new(LayoutStyle::new().height(180.0), draw_dashes)?;
                                     let __row_1 = {
@@ -380,26 +370,23 @@ pub fn paths(props: PathsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     Container::new(LayoutStyle::new().flex_column().gap(16.0), children![__canvas_1, __row_1])?
                                 };
-                                __children.push(box_item(__col_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __col_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_9 = code_line(CodeLineProps::props().code("path d:\"M0,0 L100,0 L50,80 Z\" stroke:$theme.primary stroke_width:2 stroke_dash:\"6 3\"   /   Stroke::new(c, 1.0).with_dash(&[1.0, 4.0], 0.0)").build())?;
-                    __children.push(box_item(__node_9));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("path d:\"M0,0 L100,0 L50,80 Z\" stroke:$theme.primary stroke_width:2 stroke_dash:\"6 3\"   /   Stroke::new(c, 1.0).with_dash(&[1.0, 4.0], 0.0)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Dashed strokes").children(__recipe_children).build())?
         };
         let __node_10 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_2 = {
                         let __node_11 = prop_row(PropRowProps::props().name("move_to / line_to").values("Point").about("Start a subpath, add a straight segment.").build())?;
                         let __node_12 = prop_row(PropRowProps::props().name("quad_to / cubic_to").values("Points").about("Quadratic and cubic Bézier curves.").build())?;
@@ -408,8 +395,8 @@ pub fn paths(props: PathsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         let __node_15 = prop_row(PropRowProps::props().name("Stroke::with_dash").values("pattern, offset").about("Drawn and skipped lengths, and where the stroke starts in them.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_11, __node_12, __node_13, __node_14, __node_15])?
                     };
-                    __children.push(box_item(__col_2));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_2);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("The PathData API").children(__recipe_children).build())?

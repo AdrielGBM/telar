@@ -32,23 +32,20 @@ pub fn fixed_layer(props: FixedLayerProps) -> Result<Box<dyn LayoutItem>, Layout
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Fixed layer").desc("A layer stands against the surface over the page, out of its flow and its scroll: the page scrolls under it and its sticky boxes never cover it. It is not a modal. It takes the pointer only over its own boxes, so the rest of the surface still reaches the page, and its controls keep their place in the Tab order, where the layer is declared.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let taps = taps.clone();
                     let theme = theme.clone();
                     let shown = shown.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let taps = taps.clone();
                                 let theme = theme.clone();
                                 let shown = shown.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_3 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&shown)).label("show the bar").build())?;
-                                __children.push(box_item(__node_3));
+                            move |__m| {
+                                MarkupCall::call(__m, SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&shown)).label("show the bar").build(), switch)?;
                                 let __text_0 = {
                                     Text::declaring(
                                         { let taps = taps.clone(); move || format!("Taps on the bar: {}", taps.get()) },
@@ -56,7 +53,7 @@ pub fn fixed_layer(props: FixedLayerProps) -> Result<Box<dyn LayoutItem>, Layout
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
+                                MarkupNode::node(__m, __text_0);
                                 let __text_1 = {
                                     Text::declaring(
                                         || "Scroll this section, or click beside the bar: the page under it still answers. Tab from the toggle reaches the bar's button next.".to_string(),
@@ -64,14 +61,18 @@ pub fn fixed_layer(props: FixedLayerProps) -> Result<Box<dyn LayoutItem>, Layout
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
-                                let __node_4_build =
+                                MarkupNode::node(__m, __text_1);
+                                MarkupFlow::follow(
+                                    __m,
+                                    {
+                                        let shown = shown.clone();
+move || shown.get()
+                                    },
                                     {
                                         let shown = shown.clone();
                                         let theme = theme.clone();
                                         let taps = taps.clone();
-                                    move || -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> { let shown = ::core::clone::Clone::clone(&shown); let theme = ::core::clone::Clone::clone(&theme); let taps = ::core::clone::Clone::clone(&taps); 
-                                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                    move |__m| { let shown = ::core::clone::Clone::clone(&shown); let theme = ::core::clone::Clone::clone(&theme); let taps = ::core::clone::Clone::clone(&taps); 
                                         if shown.get() {
                                             let __layer_0 = {
                                                 FixedLayer::new(LayoutStyle::new().flex_column().justify_content(JustifyContent::END).align_items(AlignItems::CENTER).padding_all(24.0), || {
@@ -83,63 +84,44 @@ pub fn fixed_layer(props: FixedLayerProps) -> Result<Box<dyn LayoutItem>, Layout
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                                             )?
                                                         };
-                                                        let __node_5 = button(ButtonProps::props().label("Tap").on_press({ let taps = taps.clone(); move || taps.update(|n| *n += 1) }).build())?;
-                                                        StyledContainer::new(LayoutStyle::new().flex_row().gap(12.0).padding_horizontal(16.0).padding_vertical(10.0).align_items(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_2, __node_5])?.role(::telar::Role::Section)
+                                                        let __node_4 = button(ButtonProps::props().label("Tap").on_press({ let taps = taps.clone(); move || taps.update(|n| *n += 1) }).build())?;
+                                                        StyledContainer::new(LayoutStyle::new().flex_row().gap(12.0).padding_horizontal(16.0).padding_vertical(10.0).align_items(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_2, __node_4])?.role(::telar::Role::Section)
                                                     };
                                                     let __row_0 = __row_0.a11y_label(|| "Fixed bar");
                                                     Ok(children![__row_0])
                                                 })?
                                             };
-                                            __children.push(box_item(__layer_0));
+                                            MarkupNode::node(__m, __layer_0);
                                         }
-                                        Ok(__children)
+                                        Ok(())
                                     }
-                                    };
-                                let __node_4_source =
-                                    {
-                                        let shown = shown.clone();
-move || vec![shown.get()]
-                                    };
-                                if reads_state(&__node_4_source).1 {
-                                    let __node_4 = ReactiveList::new(
-                                        __node_4_source,
-                                        |__truth: &bool| *__truth,
-                                        move |_| branch_cell(LayoutStyle::new().flex_column(), __node_4_build()?),
-                                        0.0,
-                                    )?;
-                                    __children.push(box_item(__node_4));
-                                } else {
-                                    __children.extend(__node_4_build()?);
-                                }
-                                Ok(__children)
+                                    },
+                                )?;
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_6 = code_line(CodeLineProps::props().code("layer justify:end align:center pad:24  >  row …     (laid out against the whole surface)").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("layer justify:end align:center pad:24  >  row …     (laid out against the whole surface)").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("layer — a bar fixed over the surface").children(__recipe_children).build())?
         };
-        let __node_7 = {
-            let __recipe_children = Children::new(
+        let __node_6 = {
+            let __recipe_children = markup(
                 {
                     let primary = primary.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_8 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let primary = primary.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_3 = {
                                     Text::declaring(
                                         { let primary = primary.clone(); move || format!("Primary scroll: {}", primary.get()) },
@@ -147,35 +129,31 @@ move || vec![shown.get()]
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_3));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_3);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_8));
-                    let __node_9 = code_line(CodeLineProps::props().code("memo(|| use_primary_scroll().map_or(0.0, |page| page.progress(Axis::Vertical)))").build())?;
-                    __children.push(box_item(__node_9));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("memo(|| use_primary_scroll().map_or(0.0, |page| page.progress(Axis::Vertical)))").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("use_primary_scroll() — the page's scroll, read from outside its content").children(__recipe_children).build())?
         };
-        let __node_10 = {
-            let __recipe_children = Children::new(
+        let __node_9 = {
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_11 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_12 = {
+                            move |__m| {
+                                let __node_11 = {
                                     let __col_1 = {
                                         let __row_1 = {
                                             let __sbox_0 = {
@@ -221,7 +199,7 @@ move || vec![shown.get()]
                                                 )?
                                             };
                                             __slots.push(ChildSlot::stat(box_item(__text_7)));
-                                            let __node_13_build =
+                                            let __node_12_build =
                                                 {
                                                     let theme = theme.clone();
                                                 move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
@@ -236,6 +214,51 @@ move || vec![shown.get()]
                                                             )?
                                                         };
                                                         __slots.push(ChildSlot::stat(box_item(__text_8)));
+                                                    }
+                                                    Ok(__slots)
+                                                }
+                                                };
+                                            let __node_12_source =
+{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
+                                            if reads_state(&__node_12_source).1 {
+                                                let __node_12 = fragment_branches(
+                                                    __node_12_source,
+                                                    |__run: &u64| *__run,
+                                                    move |_| __node_12_build(),
+                                                    0.0,
+                                                );
+                                                __slots.push(__node_12);
+                                            } else {
+                                                __slots.extend(__node_12_build()?);
+                                            }
+                                            Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).gap(6.0).padding_all(12.0), __slots)?
+                                        };
+                                        let __col_2 = __col_2.page_anchor(|| "arrival-one");
+                                        let __col_3 = {
+                                            let mut __slots: Vec<ChildSlot> = Vec::new();
+                                            let __text_9 = {
+                                                Text::declaring(
+                                                    || "Section two".to_string(),
+                                                    LayoutStyle::new(),
+                                                    { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink).with_font_weight(600) },
+                                                )?
+                                            };
+                                            __slots.push(ChildSlot::stat(box_item(__text_9)));
+                                            let __node_13_build =
+                                                {
+                                                    let theme = theme.clone();
+                                                move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
+                                                    let mut __slots: Vec<ChildSlot> = Vec::new();
+                                                    for i in 0..6 {
+                                                        let i = i.to_owned();
+                                                        let __text_10 = {
+                                                            Text::declaring(
+                                                                { let i = i.clone(); move || format!("Row {} of section two", i) },
+                                                                LayoutStyle::new(),
+                                                                { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
+                                                            )?
+                                                        };
+                                                        __slots.push(ChildSlot::stat(box_item(__text_10)));
                                                     }
                                                     Ok(__slots)
                                                 }
@@ -255,17 +278,17 @@ move || vec![shown.get()]
                                             }
                                             Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).gap(6.0).padding_all(12.0), __slots)?
                                         };
-                                        let __col_2 = __col_2.page_anchor(|| "arrival-one");
-                                        let __col_3 = {
+                                        let __col_3 = __col_3.page_anchor(|| "arrival-two");
+                                        let __col_4 = {
                                             let mut __slots: Vec<ChildSlot> = Vec::new();
-                                            let __text_9 = {
+                                            let __text_11 = {
                                                 Text::declaring(
-                                                    || "Section two".to_string(),
+                                                    || "Section three".to_string(),
                                                     LayoutStyle::new(),
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink).with_font_weight(600) },
                                                 )?
                                             };
-                                            __slots.push(ChildSlot::stat(box_item(__text_9)));
+                                            __slots.push(ChildSlot::stat(box_item(__text_11)));
                                             let __node_14_build =
                                                 {
                                                     let theme = theme.clone();
@@ -273,14 +296,14 @@ move || vec![shown.get()]
                                                     let mut __slots: Vec<ChildSlot> = Vec::new();
                                                     for i in 0..6 {
                                                         let i = i.to_owned();
-                                                        let __text_10 = {
+                                                        let __text_12 = {
                                                             Text::declaring(
-                                                                { let i = i.clone(); move || format!("Row {} of section two", i) },
+                                                                { let i = i.clone(); move || format!("Row {} of section three", i) },
                                                                 LayoutStyle::new(),
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                                             )?
                                                         };
-                                                        __slots.push(ChildSlot::stat(box_item(__text_10)));
+                                                        __slots.push(ChildSlot::stat(box_item(__text_12)));
                                                     }
                                                     Ok(__slots)
                                                 }
@@ -300,57 +323,12 @@ move || vec![shown.get()]
                                             }
                                             Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).gap(6.0).padding_all(12.0), __slots)?
                                         };
-                                        let __col_3 = __col_3.page_anchor(|| "arrival-two");
-                                        let __col_4 = {
-                                            let mut __slots: Vec<ChildSlot> = Vec::new();
-                                            let __text_11 = {
-                                                Text::declaring(
-                                                    || "Section three".to_string(),
-                                                    LayoutStyle::new(),
-                                                    { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink).with_font_weight(600) },
-                                                )?
-                                            };
-                                            __slots.push(ChildSlot::stat(box_item(__text_11)));
-                                            let __node_15_build =
-                                                {
-                                                    let theme = theme.clone();
-                                                move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
-                                                    let mut __slots: Vec<ChildSlot> = Vec::new();
-                                                    for i in 0..6 {
-                                                        let i = i.to_owned();
-                                                        let __text_12 = {
-                                                            Text::declaring(
-                                                                { let i = i.clone(); move || format!("Row {} of section three", i) },
-                                                                LayoutStyle::new(),
-                                                                { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
-                                                            )?
-                                                        };
-                                                        __slots.push(ChildSlot::stat(box_item(__text_12)));
-                                                    }
-                                                    Ok(__slots)
-                                                }
-                                                };
-                                            let __node_15_source =
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-                                            if reads_state(&__node_15_source).1 {
-                                                let __node_15 = fragment_branches(
-                                                    __node_15_source,
-                                                    |__run: &u64| *__run,
-                                                    move |_| __node_15_build(),
-                                                    0.0,
-                                                );
-                                                __slots.push(__node_15);
-                                            } else {
-                                                __slots.extend(__node_15_build()?);
-                                            }
-                                            Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).gap(6.0).padding_all(12.0), __slots)?
-                                        };
                                         let __col_4 = __col_4.page_anchor(|| "arrival-three");
                                         Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)), children![__row_1, __col_2, __col_3, __col_4])?
                                     };
                                     LayoutScrollArea::new(LayoutStyle::new().height(260.0).width(SizeDimension::Percent(1.0)), Box::new(__col_1))?.arrival_margin(move || Insets::new(40.0, 0.0, 0.0, 0.0))
                                 };
-                                __children.push(box_item(__node_12));
+                                MarkupNode::node(__m, __node_11);
                                 let __text_13 = {
                                     Text::declaring(
                                         || "This scroll declares arrival_margin_top:40, the height of the bar stuck over it: a link in the bar brings its section to just below the bar instead of under it, and so does a control Tab brings into view. A page needs no declaration: its margin is the reach of the bars of the layers fixed over it, the boxes of a layer that stand against the top or the bottom of the surface.".to_string(),
@@ -358,23 +336,21 @@ move || vec![shown.get()]
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_13));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_13);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_11));
-                    let __node_16 = code_line(CodeLineProps::props().code("scroll arrival_margin_top:40   ·   ScrollPage::arrival_margin(|| Insets::new(56.0, 0.0, 0.0, 0.0))").build())?;
-                    __children.push(box_item(__node_16));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("scroll arrival_margin_top:40   ·   ScrollPage::arrival_margin(|| Insets::new(56.0, 0.0, 0.0, 0.0))").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("arrival_margin — a place arrived at lands below the bar, not under it").children(__recipe_children).build())?
         };
-        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_7, __node_10])?
+        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_6, __node_9])?
     };
     Ok(Box::new(__col_0))
 }

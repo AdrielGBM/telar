@@ -49,56 +49,48 @@ pub fn overview(props: OverviewProps) -> Result<Box<dyn LayoutItem>, LayoutError
         };
         let __node_6 = {
             let __node_7 = {
-                let __recipe_icon = Children::new(
+                let __recipe_icon = markup(
                     {
                         let theme = theme.clone();
-                    move || {
-                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                        let __node_8 = icon(IconProps::props().name(("lucide:puzzle", crate::__rsx_assets::ASSET_85A554E9.get(), true)).size(::telar::Int(28)).__follow_color({ let theme = theme.clone(); move || theme.get().primary }).build())?;
-                        __children.push(box_item(__node_8));
-                        Ok(__children)
+                    move |__m| {
+                        MarkupCall::call(__m, IconProps::props().name(("lucide:puzzle", crate::__rsx_assets::ASSET_85A554E9.get(), true)).size(::telar::Int(28)).__follow_color({ let theme = theme.clone(); move || theme.get().primary }).build(), icon)?;
+                        Ok(())
                     }
                     }
                 );
                 feature_card(FeatureCardProps::props().title("Declarative").body("Rows, columns, boxes and text compose by indentation — no builder soup.").icon(__recipe_icon).build())?
             };
             let __node_9 = {
-                let __recipe_icon = Children::new(
+                let __recipe_icon = markup(
                     {
                         let theme = theme.clone();
-                    move || {
-                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                        let __node_10 = icon(IconProps::props().name(("lucide:palette", crate::__rsx_assets::ASSET_E0D46014.get(), true)).size(::telar::Int(28)).__follow_color({ let theme = theme.clone(); move || theme.get().primary }).build())?;
-                        __children.push(box_item(__node_10));
-                        Ok(__children)
+                    move |__m| {
+                        MarkupCall::call(__m, IconProps::props().name(("lucide:palette", crate::__rsx_assets::ASSET_E0D46014.get(), true)).size(::telar::Int(28)).__follow_color({ let theme = theme.clone(); move || theme.get().primary }).build(), icon)?;
+                        Ok(())
                     }
                     }
                 );
                 feature_card(FeatureCardProps::props().title("Themeable").body("Semantic color tokens resolve reactively. Switch the theme in the sidebar.").icon(__recipe_icon).build())?
             };
             let __node_11 = {
-                let __recipe_icon = Children::new(
+                let __recipe_icon = markup(
                     {
                         let theme = theme.clone();
-                    move || {
-                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                        let __node_12 = icon(IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).size(::telar::Int(28)).__follow_color({ let theme = theme.clone(); move || theme.get().primary }).build())?;
-                        __children.push(box_item(__node_12));
-                        Ok(__children)
+                    move |__m| {
+                        MarkupCall::call(__m, IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).size(::telar::Int(28)).__follow_color({ let theme = theme.clone(); move || theme.get().primary }).build(), icon)?;
+                        Ok(())
                     }
                     }
                 );
                 feature_card(FeatureCardProps::props().title("Reactive").body("Fine-grained signals update only the widgets that depend on them.").icon(__recipe_icon).build())?
             };
             let __node_13 = {
-                let __recipe_icon = Children::new(
+                let __recipe_icon = markup(
                     {
                         let theme = theme.clone();
-                    move || {
-                        let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                        let __node_14 = icon(IconProps::props().name(("lucide:layout-grid", crate::__rsx_assets::ASSET_624744E2.get(), true)).size(::telar::Int(28)).__follow_color({ let theme = theme.clone(); move || theme.get().primary }).build())?;
-                        __children.push(box_item(__node_14));
-                        Ok(__children)
+                    move |__m| {
+                        MarkupCall::call(__m, IconProps::props().name(("lucide:layout-grid", crate::__rsx_assets::ASSET_624744E2.get(), true)).size(::telar::Int(28)).__follow_color({ let theme = theme.clone(); move || theme.get().primary }).build(), icon)?;
+                        Ok(())
                     }
                     }
                 );

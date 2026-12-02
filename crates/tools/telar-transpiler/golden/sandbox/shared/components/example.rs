@@ -47,17 +47,15 @@ pub fn example_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();
     let __node_0 = {
-        let __recipe_children = Children::new(
+        let __recipe_children = markup(
             {
                 let theme = theme.clone();
-            move || {
-                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                let __node_1 = {
-                    let __recipe_children = Children::new(
+            move |__m| {
+                {
+                    let __recipe_children = markup(
                         {
                             let theme = theme.clone();
-                        move || {
-                            let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                        move |__m| {
                             let __text_0 = {
                                 Text::declaring(
                                     || "The demo and its code snippet stack here.".to_string(),
@@ -65,17 +63,15 @@ pub fn example_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box
                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                 )?
                             };
-                            __children.push(box_item(__text_0));
-                            Ok(__children)
+                            MarkupNode::node(__m, __text_0);
+                            Ok(())
                         }
                         }
                     );
-                    card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                };
-                __children.push(box_item(__node_1));
-                let __node_2 = code_line(CodeLineProps::props().code("row justify:between").build())?;
-                __children.push(box_item(__node_2));
-                Ok(__children)
+                    MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                }
+                MarkupCall::call(__m, CodeLineProps::props().code("row justify:between").build(), code_line)?;
+                Ok(())
             }
             }
         );

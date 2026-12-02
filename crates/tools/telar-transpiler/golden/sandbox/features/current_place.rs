@@ -45,15 +45,14 @@ pub fn current_place(props: CurrentPlaceProps) -> Result<Box<dyn LayoutItem>, La
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("NAVIGATION").title("Current place").desc("Which place is under a line across the view of a scroll: the anchor whose box spans that distance from the view's top edge, worked out from Telar's layout and the scroll's offset on every target. A bar over the page reads it with its own height to mark the link to the section under it with current:, and to dress itself like that section.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let on_intro = on_intro.clone();
                     let on_usage = on_usage.clone();
                     let on_limits = on_limits.clone();
                     let shown = shown.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                move |__m| {
                     let __col_1 = {
                         let __row_0 = {
                             let __sbox_0 = {
@@ -156,29 +155,26 @@ pub fn current_place(props: CurrentPlaceProps) -> Result<Box<dyn LayoutItem>, La
                         let __col_4 = __col_4.page_anchor(|| "place-limits");
                         Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)), children![__row_0, __col_2, __col_3, __col_4])?
                     };
-                    __children.push(box_item(__col_1));
-                    let __node_2 = code_line(CodeLineProps::props().code("memo(move || view.anchor_at(44.0))   ·   box to:anchor(\"place-usage\") current:$on_usage").build())?;
-                    __children.push(box_item(__node_2));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    MarkupCall::call(__m, CodeLineProps::props().code("memo(move || view.anchor_at(44.0))   ·   box to:anchor(\"place-usage\") current:$on_usage").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("anchor_at — the place under a bar, and current: on its link").children(__recipe_children).build())?
         };
         let __node_3 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let on_page = on_page.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_4 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let on_page = on_page.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_10 = {
                                     Text::declaring(
                                         { let on_page = on_page.clone(); move || format!("Under a 48px line of the primary scroll: {}", on_page.get()) },
@@ -186,7 +182,7 @@ pub fn current_place(props: CurrentPlaceProps) -> Result<Box<dyn LayoutItem>, La
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_10));
+                                MarkupNode::node(__m, __text_10);
                                 let __text_11 = {
                                     Text::declaring(
                                         || "A bar fixed over the page reads use_anchor_at(48.0) from anywhere on the surface, as it reads use_primary_scroll(). The sandbox scrolls each section itself, so here there is no primary scroll.".to_string(),
@@ -194,17 +190,15 @@ pub fn current_place(props: CurrentPlaceProps) -> Result<Box<dyn LayoutItem>, La
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_11));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_11);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_4));
-                    let __node_5 = code_line(CodeLineProps::props().code("memo(|| use_anchor_at(48.0))   ·   the anchor under a bar fixed over the page, or None").build())?;
-                    __children.push(box_item(__node_5));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("memo(|| use_anchor_at(48.0))   ·   the anchor under a bar fixed over the page, or None").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

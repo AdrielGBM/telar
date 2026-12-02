@@ -25,22 +25,21 @@ pub fn sliders(props: SlidersProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Slider").desc("A drag-driven control built on the on_drag primitive — track, fill, and thumb are wired up for you. Set its range to read the value back in your own range (no memo needed), step to quantize it, and label to caption it.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let volume = volume.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let volume = volume.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_3 = slider(::telar::in_flow(SliderProps::props().__forward_value(::core::clone::Clone::clone(&volume)).__follow_range(move || 0.0..=100.0).step(::telar::Int(1)).label("Volume").label_hidden(true).build()))?;
+                            move |__m| {
+                                MarkupCall::call(__m, ::telar::in_flow(SliderProps::props().__forward_value(::core::clone::Clone::clone(&volume)).__follow_range(move || 0.0..=100.0).step(::telar::Int(1)).label("Volume").label_hidden(true).build()), move |__props| { let __node_3 = slider(__props)?;
                                 place_item(__node_3.layout_node(), move |__style: LayoutStyle| __style.width(260.0));
-                                __children.push(box_item(__node_3));
+                                    Ok(__node_3)
+                                })?;
                                 let __text_0 = {
                                     Text::declaring(
                                         { let volume = volume.clone(); move || format!("Volume · {}%", volume.get()) },
@@ -48,39 +47,36 @@ pub fn sliders(props: SlidersProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_4 = code_line(CodeLineProps::props().code("slider value:volume range:(0.0..=100.0) step:1 width:260 label:'Volume' label_hidden:true").build())?;
-                    __children.push(box_item(__node_4));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("slider value:volume range:(0.0..=100.0) step:1 width:260 label:'Volume' label_hidden:true").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("range — the value reads back in your range, not 0..1").children(__recipe_children).build())?
         };
         let __node_5 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let temp = temp.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_6 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let temp = temp.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_7 = slider(::telar::in_flow(SliderProps::props().__forward_value(::core::clone::Clone::clone(&temp)).__follow_range(move || 60.0..=80.0).step(::telar::Int(5)).label("Temperature").build()))?;
+                            move |__m| {
+                                MarkupCall::call(__m, ::telar::in_flow(SliderProps::props().__forward_value(::core::clone::Clone::clone(&temp)).__follow_range(move || 60.0..=80.0).step(::telar::Int(5)).label("Temperature").build()), move |__props| { let __node_7 = slider(__props)?;
                                 place_item(__node_7.layout_node(), move |__style: LayoutStyle| __style.width(260.0));
-                                __children.push(box_item(__node_7));
+                                    Ok(__node_7)
+                                })?;
                                 let __text_1 = {
                                     Text::declaring(
                                         { let temp = temp.clone(); move || format!("{}°F", temp.get()) },
@@ -88,17 +84,15 @@ pub fn sliders(props: SlidersProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_6));
-                    let __node_8 = code_line(CodeLineProps::props().code("slider value:temp range:(60.0..=80.0) step:5 label:'Temperature'").build())?;
-                    __children.push(box_item(__node_8));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(8)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("slider value:temp range:(60.0..=80.0) step:5 label:'Temperature'").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

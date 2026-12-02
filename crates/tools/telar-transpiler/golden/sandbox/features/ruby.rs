@@ -27,17 +27,15 @@ pub fn ruby(props: RubyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Ruby").desc("ruby sets a reading above a run of a paragraph, as furigana sits over kanji: half the size of its base and centered over it, the line growing to hold it. The base never breaks across lines, a reading longer than its base shrinks and closes up before it widens it, and a reader hears the base and then its reading.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_0 = {
                                     Text::runs(
                                         vec![
@@ -50,7 +48,7 @@ pub fn ruby(props: RubyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(24.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
+                                MarkupNode::node(__m, __text_0);
                                 let __text_1 = {
                                     Text::runs(
                                         vec![
@@ -63,36 +61,32 @@ pub fn ruby(props: RubyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(24.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_3 = code_line(CodeLineProps::props().code("text   span \"漢字\" ruby:\"かんじ\"   span \"を\"").build())?;
-                    __children.push(box_item(__node_3));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("text   span \"漢字\" ruby:\"かんじ\"   span \"を\"").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Furigana over kanji").children(__recipe_children).build())?
         };
         let __node_4 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_5 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let shown = shown.clone();
                                 let reading = reading.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_2 = {
                                     Text::runs(
                                         vec![
@@ -105,7 +99,7 @@ pub fn ruby(props: RubyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(20.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_2));
+                                MarkupNode::node(__m, __text_2);
                                 let __sbox_0 = {
                                     let __text_3 = {
                                         Text::declaring(
@@ -116,7 +110,7 @@ pub fn ruby(props: RubyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     };
                                     StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_3])?.on_press({ let shown = shown.clone(); move || shown.set(!shown.get()) }).cursor(Cursor::Pointer)
                                 };
-                                __children.push(box_item(__sbox_0));
+                                MarkupNode::node(__m, __sbox_0);
                                 let __text_4 = {
                                     Text::runs(
                                         vec![
@@ -127,28 +121,25 @@ pub fn ruby(props: RubyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(16.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_4));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_4);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_5));
-                    let __node_6 = code_line(CodeLineProps::props().code("span \"読む\" ruby:(shown.get().then(|| String::from(\"よ\")))").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("span \"読む\" ruby:(shown.get().then(|| String::from(\"よ\")))").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("A reading that comes and goes, with a run that is styled and links").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                move |__m| {
                     let __col_1 = {
                         let __text_5 = {
                             Text::declaring(
@@ -159,23 +150,22 @@ pub fn ruby(props: RubyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         };
                         Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__text_5])?
                     };
-                    __children.push(box_item(__col_1));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("On each target").children(__recipe_children).build())?
         };
         let __node_8 = {
-            let __recipe_children = Children::new(
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+            let __recipe_children = markup(
+                move |__m| {
                     let __col_2 = {
                         let __node_9 = prop_row(PropRowProps::props().name("ruby").values("\"text\" · String · Option<String>").about("On a span: the reading set above it. None sets none, for a reading shown only sometimes.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_9])?
                     };
-                    __children.push(box_item(__col_2));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_2);
+                    Ok(())
                 }
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?

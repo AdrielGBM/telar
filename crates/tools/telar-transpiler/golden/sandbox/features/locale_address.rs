@@ -32,21 +32,19 @@ pub fn locale_address(props: LocaleAddressProps) -> Result<Box<dyn LayoutItem>, 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("NAVIGATION").title("Locale in the address").desc("follow_location_locale makes the language part of where the reader is: /es/ and /en/ on the web, the --location argument and the saved history on a desktop or a terminal, the ACTION_VIEW link on Android, the fixed location of a headless run. The address opened at decides the language; one that names none opens in the last one chosen, or the one the system prefers.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
                     let active = active.clone();
                     let address = address.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let theme = theme.clone();
                                 let active = active.clone();
                                 let address = address.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                            move |__m| {
                                 let __text_0 = {
                                     Text::declaring(
                                         move || format!("{}", t!("greeting", name = "Ada")),
@@ -54,7 +52,7 @@ pub fn locale_address(props: LocaleAddressProps) -> Result<Box<dyn LayoutItem>, 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
+                                MarkupNode::node(__m, __text_0);
                                 let __text_1 = {
                                     Text::declaring(
                                         { let active = active.clone(); let address = address.clone(); move || format!("locale · {}   ·   address · {}", active.get(), address.get()) },
@@ -62,14 +60,14 @@ pub fn locale_address(props: LocaleAddressProps) -> Result<Box<dyn LayoutItem>, 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().primary) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
+                                MarkupNode::node(__m, __text_1);
                                 let __row_0 = {
                                     let __node_3 = button(ButtonProps::props().label("English").variant(::telar::kw::ghost).on_press(move || telar::set_locale(telar::locale_tag!("en"))).build())?;
                                     let __node_4 = button(ButtonProps::props().label("Español").variant(::telar::kw::ghost).on_press(move || telar::set_locale(telar::locale_tag!("es"))).build())?;
                                     let __node_5 = button(ButtonProps::props().label("العربية").variant(::telar::kw::ghost).on_press(move || telar::set_locale(telar::locale_tag!("ar"))).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(8.0), children![__node_3, __node_4, __node_5])?
                                 };
-                                __children.push(box_item(__row_0));
+                                MarkupNode::node(__m, __row_0);
                                 let __text_2 = {
                                     Text::declaring(
                                         || "set_locale rewrites the entry shown in the new locale: the page and the anchor stay, and no entry is added, so back still leaves the page. The choice is kept for the next run.".to_string(),
@@ -77,35 +75,31 @@ pub fn locale_address(props: LocaleAddressProps) -> Result<Box<dyn LayoutItem>, 
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_6 = code_line(CodeLineProps::props().code("follow_location_locale([locale_tag!(\"en\"), locale_tag!(\"es\"), locale_tag!(\"ar\")], locale_tag!(\"en\"))   ·   set_locale(locale_tag!(\"es\"))").build())?;
-                    __children.push(box_item(__node_6));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("follow_location_locale([locale_tag!(\"en\"), locale_tag!(\"es\"), locale_tag!(\"ar\")], locale_tag!(\"en\"))   ·   set_locale(locale_tag!(\"es\"))").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("Switch the language, keep the place").children(__recipe_children).build())?
         };
         let __node_7 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                move |__m| {
                     let __col_1 = {
                         let __node_8 = {
-                            let __recipe_children = Children::new(
+                            let __recipe_children = markup(
                                 {
                                     let theme = theme.clone();
-                                move || {
-                                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                move |__m| {
                                     let __row_1 = {
                                         let __sbox_0 = {
                                             let __text_3 = {
@@ -129,7 +123,7 @@ pub fn locale_address(props: LocaleAddressProps) -> Result<Box<dyn LayoutItem>, 
                                         };
                                         Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER), children![__sbox_0, __sbox_1])?
                                     };
-                                    __children.push(box_item(__row_1));
+                                    MarkupNode::node(__m, __row_1);
                                     let __text_5 = {
                                         Text::declaring(
                                             || "in_locale names the place being shown in another language. A document writes it as an <a href> with the locale's prefix, so it switches before any code runs; elsewhere a tap switches in place. This example is an anchor named by t!, so its name in the address follows the language too.".to_string(),
@@ -137,8 +131,8 @@ pub fn locale_address(props: LocaleAddressProps) -> Result<Box<dyn LayoutItem>, 
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                         )?
                                     };
-                                    __children.push(box_item(__text_5));
-                                    Ok(__children)
+                                    MarkupNode::node(__m, __text_5);
+                                    Ok(())
                                 }
                                 }
                             );
@@ -147,10 +141,9 @@ pub fn locale_address(props: LocaleAddressProps) -> Result<Box<dyn LayoutItem>, 
                         Container::new(LayoutStyle::new().flex_column(), children![__node_8])?
                     };
                     let __col_1 = __col_1.page_anchor(move || ::std::string::ToString::to_string(&(t!("locale_address.anchor"))));
-                    __children.push(box_item(__col_1));
-                    let __node_9 = code_line(CodeLineProps::props().code("box to:in_locale(locale_tag!(\"es\"))   ·   col anchor:t!(\"locale_address.anchor\")").build())?;
-                    __children.push(box_item(__node_9));
-                    Ok(__children)
+                    MarkupNode::node(__m, __col_1);
+                    MarkupCall::call(__m, CodeLineProps::props().code("box to:in_locale(locale_tag!(\"es\"))   ·   col anchor:t!(\"locale_address.anchor\")").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

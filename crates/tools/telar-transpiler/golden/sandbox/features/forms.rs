@@ -26,21 +26,18 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Form controls").desc("checkbox, switch, and radio_group are components (from the components feature, not base tags). Each binds a signal two-way: the widget renders from it and a tap or a key writes it back. A radio group is one Tab stop; the arrows move between its options and choose them.").build())?;
         let __node_1 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let agree = agree.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_2 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let agree = agree.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_3 = checkbox(CheckboxProps::props().__forward_selected(::core::clone::Clone::clone(&agree)).label("I agree to the terms").build())?;
-                                __children.push(box_item(__node_3));
+                            move |__m| {
+                                MarkupCall::call(__m, CheckboxProps::props().__forward_selected(::core::clone::Clone::clone(&agree)).label("I agree to the terms").build(), checkbox)?;
                                 let __text_0 = {
                                     Text::declaring(
                                         { let agree = agree.clone(); move || format!("agree · {}", agree.get()) },
@@ -48,38 +45,33 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_0));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_0);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_2));
-                    let __node_4 = code_line(CodeLineProps::props().code("checkbox selected:agree label:'I agree to the terms'").build())?;
-                    __children.push(box_item(__node_4));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("checkbox selected:agree label:'I agree to the terms'").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("checkbox — a bound bool; tap the box or its label to toggle").children(__recipe_children).build())?
         };
         let __node_5 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let notify = notify.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_6 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let notify = notify.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_7 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&notify)).label("Email notifications").build())?;
-                                __children.push(box_item(__node_7));
+                            move |__m| {
+                                MarkupCall::call(__m, SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&notify)).label("Email notifications").build(), switch)?;
                                 let __text_1 = {
                                     Text::declaring(
                                         { let notify = notify.clone(); move || format!("notify · {}", notify.get()) },
@@ -87,52 +79,43 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_1));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_1);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_6));
-                    let __node_8 = code_line(CodeLineProps::props().code("switch selected:notify label:'Email notifications'").build())?;
-                    __children.push(box_item(__node_8));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("switch selected:notify label:'Email notifications'").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );
             example(ExampleProps::props().title("switch — over the same kind of bool signal").children(__recipe_children).build())?
         };
         let __node_9 = {
-            let __recipe_children = Children::new(
+            let __recipe_children = markup(
                 {
                     let choice = choice.clone();
                     let theme = theme.clone();
-                move || {
-                    let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                    let __node_10 = {
-                        let __recipe_children = Children::new(
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
                             {
                                 let choice = choice.clone();
                                 let theme = theme.clone();
-                            move || {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                let __node_11 = {
-                                    let __recipe_children = Children::new(
-                                        move || {
-                                            let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                                            let __node_12 = radio(RadioProps::props().value("small").label("Small").build())?;
-                                            __children.push(box_item(__node_12));
-                                            let __node_13 = radio(RadioProps::props().value("medium").label("Medium").build())?;
-                                            __children.push(box_item(__node_13));
-                                            let __node_14 = radio(RadioProps::props().value("large").label("Large").build())?;
-                                            __children.push(box_item(__node_14));
-                                            Ok(__children)
+                            move |__m| {
+                                {
+                                    let __recipe_children = markup(
+                                        move |__m| {
+                                            MarkupCall::call(__m, RadioProps::props().value("small").label("Small").build(), radio)?;
+                                            MarkupCall::call(__m, RadioProps::props().value("medium").label("Medium").build(), radio)?;
+                                            MarkupCall::call(__m, RadioProps::props().value("large").label("Large").build(), radio)?;
+                                            Ok(())
                                         }
                                     );
-                                    radio_group(RadioGroupProps::props().__forward_value(::core::clone::Clone::clone(&choice)).label("Size").children(__recipe_children).build())?
-                                };
-                                __children.push(box_item(__node_11));
+                                    MarkupCall::call(__m, RadioGroupProps::props().__forward_value(::core::clone::Clone::clone(&choice)).label("Size").children(__recipe_children).build(), radio_group)?;
+                                }
                                 let __text_2 = {
                                     Text::declaring(
                                         { let choice = choice.clone(); move || format!("choice · {}", choice.get().unwrap_or_default()) },
@@ -140,17 +123,15 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
                                 };
-                                __children.push(box_item(__text_2));
-                                Ok(__children)
+                                MarkupNode::node(__m, __text_2);
+                                Ok(())
                             }
                             }
                         );
-                        card(CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build())?
-                    };
-                    __children.push(box_item(__node_10));
-                    let __node_15 = code_line(CodeLineProps::props().code("radio_group value:choice label:'Size' with a radio value:'small' label:'Small' for each choice").build())?;
-                    __children.push(box_item(__node_15));
-                    Ok(__children)
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("radio_group value:choice label:'Size' with a radio value:'small' label:'Small' for each choice").build(), code_line)?;
+                    Ok(())
                 }
                 }
             );

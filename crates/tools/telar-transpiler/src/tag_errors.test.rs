@@ -48,21 +48,42 @@ fn span_of(code: &str, needle: &str) -> (usize, usize) {
     (at, at + needle.len())
 }
 
-#[test]
-fn a_span_on_a_calls_tag_or_props_type_is_that_tag() {
-    let code = generated("column\n    buton label:\"Go\"", &[]);
-    for needle in ["buton(", "ButonProps"] {
-        let (start, _) = span_of(&code, needle);
-        let end = start + needle.trim_end_matches('(').len();
+fn assert_spans_name_the_tag(code: &str, needles: [&str; 2], tag: &str) {
+    for needle in needles {
+        let identifier = |c: char| c.is_alphanumeric() || c == '_';
+        let name = needle
+            .trim_start_matches(|c: char| !identifier(c))
+            .split(|c: char| !identifier(c))
+            .next()
+            .unwrap();
+        let (at, _) = span_of(code, needle);
+        let start = at + needle.find(name).unwrap();
         assert_eq!(
-            generated_site(&code, start, end),
-            Some(GeneratedSite::Tag {
-                tag: "buton",
-                name: needle.trim_end_matches('(')
-            }),
+            generated_site(code, start, start + name.len()),
+            Some(GeneratedSite::Tag { tag, name }),
             "{code}"
         );
     }
+}
+
+#[test]
+fn a_span_on_a_calls_tag_or_props_type_is_that_tag() {
+    let code = generated("buton label:\"Go\"", &[]);
+    assert_spans_name_the_tag(&code, ["buton(", "ButonProps"], "buton");
+}
+
+/// Inside another call's children a call is handed to the sink, and its line still names the tag beside its `Props`.
+#[test]
+fn a_call_inside_children_is_recognized_by_its_tag_and_props() {
+    let code = generated("column\n    buton label:\"Go\"", &[]);
+    assert_spans_name_the_tag(&code, [", buton)", "ButonProps"], "buton");
+}
+
+/// A call whose own keys apply to what it builds opens the closure applying them with the component's call, on the line that names its `Props`.
+#[test]
+fn a_call_inside_children_with_keys_of_its_own_is_recognized_too() {
+    let code = generated("column\n    buton label:\"Go\" a11y_label:\"Start\"", &[]);
+    assert_spans_name_the_tag(&code, ["buton(__props)", "ButonProps"], "buton");
 }
 
 /// A call with children is emitted without a `let`, inside the block that builds them.
