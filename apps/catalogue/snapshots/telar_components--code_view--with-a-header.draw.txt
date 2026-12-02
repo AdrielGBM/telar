@@ -1,0 +1,91 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          clip 16,16 768x103 radius=12
+            rect 16,16 768x103 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=12
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,24,28
+                    text 0,0 57x16.8 "Terminal" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true lang=en
+                  end
+                end
+              end
+              element group
+                element button
+                  rect 663,24 79x24 fill=#0000001e border=1.5 border-color=#00000000 radius=10
+                  element group
+                    matrix 1,0,0,1,672,24
+                      text 0,5 61x14.7 "Wrap lines" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element button
+                      element group
+                        element group
+                          matrix 1,0,0,1,752,28
+                            path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              rect 16,56 768x1 fill=#dbdeedff
+            end
+            element scrollarea
+              clip 16,57 768x62
+                matrix 1,0,0,1,16,57
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,8
+                            text 0,0 8x15.46 "1" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,28,8
+                          text 0,0 732.14x15.46 "$ atlas export poster.atlas --format png" size=12.88 family=monospace weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,23
+                            text 0,0 8x15.46 "2" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,28,23
+                          text 0,0 732.14x30.91 "Error: the layer \"Background\" uses the font \"Ledger Mono\", which is not installed, so the PNG could not be written to \"Exports\". Install the font or replace it, then export again." size=12.88 family=monospace weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element status
+              layer opacity=0
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

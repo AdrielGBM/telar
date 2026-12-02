@@ -1,0 +1,629 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          clip 16,16 216x360 radius=12
+            rect 16,16 216x360 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=12
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,24,28
+                    text 0,0 67.02x16.8 "render.log" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true lang=en
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element button
+                      element group
+                        element group
+                          matrix 1,0,0,1,200,28
+                            path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              rect 16,56 216x0 fill=#dbdeedff
+            end
+            element scrollarea
+              clip 16,56 216x288
+                matrix 1,0,0,1,16,56
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,8
+                            text 0,0 16.45x15.46 "1" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,8
+                          text 0,0 172x15.46 "frame 01  rendered in 13 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,24
+                            text 0,0 16.45x15.46 "2" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,24
+                          text 0,0 172x15.46 "frame 02  rendered in 14 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,39
+                            text 0,0 16.45x15.46 "3" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,39
+                          text 0,0 172x15.46 "frame 03  rendered in 15 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,55
+                            text 0,0 16.45x15.46 "4" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,55
+                          text 0,0 172x15.46 "frame 04  rendered in 16 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,70
+                            text 0,0 16.45x15.46 "5" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,70
+                          text 0,0 172x15.46 "frame 05  rendered in 17 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,86
+                            text 0,0 16.45x15.46 "6" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,86
+                          text 0,0 172x15.46 "frame 06  rendered in 18 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,101
+                            text 0,0 16.45x15.46 "7" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,101
+                          text 0,0 172x15.46 "frame 07  rendered in 12 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,117
+                            text 0,0 16.45x15.46 "8" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,117
+                          text 0,0 172x15.46 "frame 08  rendered in 13 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,132
+                            text 0,0 16.45x15.46 "9" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,132
+                          text 0,0 172x15.46 "frame 09  rendered in 14 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,148
+                            text 0,0 16.45x15.46 "10" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,148
+                          text 0,0 172x15.46 "frame 10  rendered in 15 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,163
+                            text 0,0 16.45x15.46 "11" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,163
+                          text 0,0 172x15.46 "frame 11  rendered in 16 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,178
+                            text 0,0 16.45x15.46 "12" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,178
+                          text 0,0 172x15.46 "frame 12  rendered in 17 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,194
+                            text 0,0 16.45x15.46 "13" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,194
+                          text 0,0 172x15.46 "frame 13  rendered in 18 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,209
+                            text 0,0 16.45x15.46 "14" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,209
+                          text 0,0 172x15.46 "frame 14  rendered in 12 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,225
+                            text 0,0 16.45x15.46 "15" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,225
+                          text 0,0 172x15.46 "frame 15  rendered in 13 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,240
+                            text 0,0 16.45x15.46 "16" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,240
+                          text 0,0 172x15.46 "frame 16  rendered in 14 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,256
+                            text 0,0 16.45x15.46 "17" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,256
+                          text 0,0 172x15.46 "frame 17  rendered in 15 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,271
+                            text 0,0 16.45x15.46 "18" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,271
+                          text 0,0 172x15.46 "frame 18  rendered in 16 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,287
+                            text 0,0 16.45x15.46 "19" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,287
+                          text 0,0 172x15.46 "frame 19  rendered in 17 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,302
+                            text 0,0 16.45x15.46 "20" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,302
+                          text 0,0 172x15.46 "frame 20  rendered in 18 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,318
+                            text 0,0 16.45x15.46 "21" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,318
+                          text 0,0 172x15.46 "frame 21  rendered in 12 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,333
+                            text 0,0 16.45x15.46 "22" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,333
+                          text 0,0 172x15.46 "frame 22  rendered in 13 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,348
+                            text 0,0 16.45x15.46 "23" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,348
+                          text 0,0 172x15.46 "frame 23  rendered in 14 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,364
+                            text 0,0 16.45x15.46 "24" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,364
+                          text 0,0 172x15.46 "frame 24  rendered in 15 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,379
+                            text 0,0 16.45x15.46 "25" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,379
+                          text 0,0 172x15.46 "frame 25  rendered in 16 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,395
+                            text 0,0 16.45x15.46 "26" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,395
+                          text 0,0 172x15.46 "frame 26  rendered in 17 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,410
+                            text 0,0 16.45x15.46 "27" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,410
+                          text 0,0 172x15.46 "frame 27  rendered in 18 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,426
+                            text 0,0 16.45x15.46 "28" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,426
+                          text 0,0 172x15.46 "frame 28  rendered in 12 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,441
+                            text 0,0 16.45x15.46 "29" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,441
+                          text 0,0 172x15.46 "frame 29  rendered in 13 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,457
+                            text 0,0 16.45x15.46 "30" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,457
+                          text 0,0 172x15.46 "frame 30  rendered in 14 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,472
+                            text 0,0 16.45x15.46 "31" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,472
+                          text 0,0 172x15.46 "frame 31  rendered in 15 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,488
+                            text 0,0 16.45x15.46 "32" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,488
+                          text 0,0 172x15.46 "frame 32  rendered in 16 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,503
+                            text 0,0 16.45x15.46 "33" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,503
+                          text 0,0 172x15.46 "frame 33  rendered in 17 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,519
+                            text 0,0 16.45x15.46 "34" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,519
+                          text 0,0 172x15.46 "frame 34  rendered in 18 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,534
+                            text 0,0 16.45x15.46 "35" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,534
+                          text 0,0 172x15.46 "frame 35  rendered in 12 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,549
+                            text 0,0 16.45x15.46 "36" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,549
+                          text 0,0 172x15.46 "frame 36  rendered in 13 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,565
+                            text 0,0 16.45x15.46 "37" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,565
+                          text 0,0 172x15.46 "frame 37  rendered in 14 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,580
+                            text 0,0 16.45x15.46 "38" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,580
+                          text 0,0 172x15.46 "frame 38  rendered in 15 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,596
+                            text 0,0 16.45x15.46 "39" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,596
+                          text 0,0 172x15.46 "frame 39  rendered in 16 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,611
+                            text 0,0 16.45x15.46 "40" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,36,611
+                          text 0,0 172x15.46 "frame 40  rendered in 17 ms" size=12.88 family=monospace weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              rect 224,56 6x130.62 fill=#a8adc2ff radius=3
+            end
+            element group
+              rect 16,344 216x0 fill=#dbdeedff
+            end
+            element group
+              element button
+                rect 24,348 77x24 fill=#0000000a border=1.5 border-color=#00000000 radius=10
+                element group
+                  matrix 1,0,0,1,33,348
+                    text 0,5 59x14.7 "Show less" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                  end
+                end
+              end
+            end
+            element status
+              layer opacity=0
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

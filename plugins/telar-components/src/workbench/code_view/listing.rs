@@ -1,0 +1,341 @@
+//! What a [`code_view`](crate::code_view) draws, row by row: each line of the code as it is drawn, the runs its caller marked, and the messages its marks carry on rows of their own.
+
+use std::ops::Range;
+use std::rc::Rc;
+
+use telar::{Color, Declared, DecorationStyle, FontStyle, Span, Tone, use_theme_tokens};
+
+use crate::shared;
+
+const TAB_WIDTH: usize = 4;
+
+/// What a run of source is, as far as its color goes. The caller decides which runs are which; nothing here parses a language.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum TokenKind {
+    #[default]
+    Plain,
+    Keyword,
+    Type,
+    Function,
+    String,
+    Number,
+    Comment,
+    Punctuation,
+    Attribute,
+}
+
+/// A run of the code, by byte range, and what kind of token it is.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct CodeSpan {
+    pub range: Range<usize>,
+    pub kind: TokenKind,
+}
+
+impl CodeSpan {
+    pub fn new(range: Range<usize>, kind: TokenKind) -> Self {
+        Self { range, kind }
+    }
+}
+
+/// What a caller's palette restyles a kind of token with.
+pub type TokenStyler = Rc<dyn Fn(TokenKind) -> Declared>;
+
+/// How a whole line is set apart: washed in a tone to call it out, or as a line a change added or removed, which also carries a `+` or `−` beside its number and is heard as added or removed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum LineMark {
+    Highlight(Tone),
+    Added,
+    Removed,
+}
+
+impl LineMark {
+    pub(crate) fn tone(self) -> Tone {
+        match self {
+            LineMark::Highlight(tone) => tone,
+            LineMark::Added => Tone::Success,
+            LineMark::Removed => Tone::Danger,
+        }
+    }
+
+    /// The sign drawn beside the line's number, for a mark that is a change.
+    pub(crate) fn sign(self) -> Option<&'static str> {
+        match self {
+            LineMark::Highlight(_) => None,
+            LineMark::Added => Some("+"),
+            LineMark::Removed => Some("\u{2212}"),
+        }
+    }
+}
+
+/// What is said about a stretch of one line, as a compiler points at it: the line, numbered as the block numbers it, and the columns, counted from 1 in characters of the line as written (a tab is one), the end not included. Drawn with a wavy underline in its `tone`, and its message, if any, on a row of its own under the line.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CodeMark {
+    pub line: u32,
+    pub columns: Range<u32>,
+    pub tone: Tone,
+    pub message: Option<String>,
+}
+
+impl CodeMark {
+    /// A mark in the danger tone with no message.
+    pub fn new(line: u32, columns: Range<u32>) -> Self {
+        Self {
+            line,
+            columns,
+            tone: Tone::Danger,
+            message: None,
+        }
+    }
+
+    pub fn tone(mut self, tone: impl Into<Tone>) -> Self {
+        self.tone = tone.into();
+        self
+    }
+
+    pub fn message(mut self, message: impl Into<String>) -> Self {
+        self.message = Some(message.into());
+        self
+    }
+}
+
+/// The theme's color for each kind of token, read from the tokens every theme answers.
+pub(crate) fn theme_token_style(kind: TokenKind) -> Declared {
+    let tokens = use_theme_tokens();
+    match kind {
+        TokenKind::Plain => Declared::default(),
+        TokenKind::Keyword => Declared::default()
+            .with_color(tokens.primary())
+            .with_font_weight(shared::strong_weight()),
+        TokenKind::Type => Declared::default().with_color(tokens.info()),
+        TokenKind::Function => Declared::default().with_font_weight(shared::strong_weight()),
+        TokenKind::String => Declared::default().with_color(tokens.success()),
+        TokenKind::Number => Declared::default().with_color(tokens.warning()),
+        TokenKind::Comment => Declared::default()
+            .with_color(tokens.muted())
+            .with_font_style(FontStyle::Italic),
+        TokenKind::Punctuation => Declared::default().with_color(tokens.muted()),
+        TokenKind::Attribute => Declared::default()
+            .with_color(tokens.info())
+            .with_font_style(FontStyle::Italic),
+    }
+}
+
+/// One row of the block: a line of the code, or the message a mark on the line above carries.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Row {
+    /// The line's number, `None` on a message's row.
+    pub number: Option<u32>,
+    /// How the line is set apart; a message's row continues its line's.
+    pub line: Option<LineMark>,
+    /// The text as drawn: tabs set out as spaces, and a message indented to the column its mark starts at.
+    pub text: String,
+    /// Runs of `text` by kind of token.
+    pub tokens: Vec<(Range<usize>, TokenKind)>,
+    /// Runs of `text` a mark underlines, in its tone.
+    pub marked: Vec<(Range<usize>, Tone)>,
+    /// The tone a message's row is written in.
+    pub message: Option<Tone>,
+}
+
+/// The rows `code` is drawn as, numbered from `first_line`: one per line, a closing newline dropped and a carriage return before a newline left out, followed by a row for each message a mark on it carries, in the order of their columns.
+pub(crate) fn rows(
+    code: &str,
+    spans: &[CodeSpan],
+    marks: &[CodeMark],
+    line_marks: &[(u32, LineMark)],
+    first_line: u32,
+) -> Vec<Row> {
+    let kept = code.strip_suffix('\n').unwrap_or(code);
+    let kept = kept.strip_suffix('\r').unwrap_or(kept);
+    let spans: Vec<&CodeSpan> = spans
+        .iter()
+        .filter(|span| {
+            span.range.start < span.range.end
+                && span.range.end <= code.len()
+                && code.is_char_boundary(span.range.start)
+                && code.is_char_boundary(span.range.end)
+        })
+        .collect();
+    let mut rows = Vec::new();
+    let mut start = 0;
+    for (index, written) in kept.split('\n').enumerate() {
+        let number = first_line + index as u32;
+        let line = line_marks
+            .iter()
+            .rev()
+            .find(|(at, _)| *at == number)
+            .map(|(_, mark)| *mark);
+        let written = written.strip_suffix('\r').unwrap_or(written);
+        let drawn = Drawn::of(written);
+        let tokens = spans
+            .iter()
+            .filter_map(|span| {
+                let from = span.range.start.max(start);
+                let to = span.range.end.min(start + written.len());
+                (from < to).then(|| (drawn.at(from - start)..drawn.at(to - start), span.kind))
+            })
+            .collect();
+        let mut text = drawn.text.clone();
+        let mut on_line: Vec<(Range<usize>, &CodeMark)> = marks
+            .iter()
+            .filter(|mark| mark.line == number)
+            .map(|mark| (drawn.columns(written, &mark.columns), mark))
+            .collect();
+        on_line.sort_by_key(|(range, _)| range.start);
+        let marked = on_line
+            .iter()
+            .map(|(range, mark)| {
+                let range = match range.is_empty() {
+                    true => range.start..next_char(&text, range.start),
+                    false => range.clone(),
+                };
+                if range.end > text.len() {
+                    text.push(' ');
+                }
+                (range, mark.tone)
+            })
+            .collect();
+        rows.push(Row {
+            number: Some(number),
+            line,
+            text: text.clone(),
+            tokens,
+            marked,
+            message: None,
+        });
+        for (range, mark) in &on_line {
+            let Some(message) = &mark.message else {
+                continue;
+            };
+            let indent = text[..range.start.min(text.len())].chars().count();
+            rows.push(Row {
+                number: None,
+                line,
+                text: format!("{}{message}", " ".repeat(indent)),
+                tokens: Vec::new(),
+                marked: Vec::new(),
+                message: Some(mark.tone),
+            });
+        }
+        start += written.len() + 1;
+        if code[start - 1..].starts_with("\r\n") {
+            start += 1;
+        }
+    }
+    rows
+}
+
+/// The byte after the character at `at` in `text`, or one past its end, where a mark at the end of a line underlines a space set there for it.
+fn next_char(text: &str, at: usize) -> usize {
+    text[at.min(text.len())..]
+        .chars()
+        .next()
+        .map_or(at + 1, |c| at + c.len_utf8())
+}
+
+/// A line as it is drawn, tabs set out to the next stop, and where each of its bytes as written went.
+struct Drawn {
+    text: String,
+    moved: Vec<usize>,
+}
+
+impl Drawn {
+    fn of(written: &str) -> Self {
+        let mut text = String::with_capacity(written.len());
+        let mut moved = vec![0usize; written.len() + 1];
+        let mut column = 0;
+        for (at, c) in written.char_indices() {
+            moved[at..at + c.len_utf8()].fill(text.len());
+            match c {
+                '\t' => {
+                    let width = TAB_WIDTH - column % TAB_WIDTH;
+                    text.push_str(&" ".repeat(width));
+                    column += width;
+                }
+                c => {
+                    text.push(c);
+                    column += 1;
+                }
+            }
+        }
+        moved[written.len()] = text.len();
+        Self { text, moved }
+    }
+
+    fn at(&self, written: usize) -> usize {
+        self.moved[written.min(self.moved.len() - 1)]
+    }
+
+    /// The bytes of the drawn line that 1-based character `columns` of `written` cover, both ends held to the line.
+    fn columns(&self, written: &str, columns: &Range<u32>) -> Range<usize> {
+        let byte_of = |column: u32| {
+            written
+                .char_indices()
+                .nth(column.saturating_sub(1) as usize)
+                .map_or(written.len(), |(at, _)| at)
+        };
+        let start = byte_of(columns.start);
+        let end = byte_of(columns.end).max(start);
+        self.at(start)..self.at(end)
+    }
+}
+
+/// What a code row's runs declare: each token in its style, and each stretch a mark covers underlined wavy in its tone over that, cut where either changes so no two runs overlap.
+pub(crate) fn row_spans(row: &Row, styler: &TokenStyler) -> Vec<Span> {
+    let mut cuts: Vec<usize> = row
+        .tokens
+        .iter()
+        .map(|(range, _)| range.clone())
+        .chain(row.marked.iter().map(|(range, _)| range.clone()))
+        .flat_map(|range| [range.start, range.end])
+        .collect();
+    cuts.sort_unstable();
+    cuts.dedup();
+    let ink = use_theme_tokens().ink();
+    cuts.windows(2)
+        .filter_map(|cut| {
+            let (from, to) = (cut[0], cut[1]);
+            let token = row
+                .tokens
+                .iter()
+                .find(|(range, _)| range.start <= from && to <= range.end)
+                .map(|(_, kind)| *kind)
+                .filter(|kind| *kind != TokenKind::Plain);
+            let mark = row
+                .marked
+                .iter()
+                .find(|(range, _)| range.start <= from && to <= range.end)
+                .map(|(_, tone)| *tone);
+            if token.is_none() && mark.is_none() {
+                return None;
+            }
+            let declared = token.map_or_else(Declared::default, |kind| styler(kind));
+            let declared = match mark {
+                Some(tone) => declared
+                    .with_underline(true)
+                    .with_underline_style(DecorationStyle::Wavy)
+                    .with_underline_color(tone.color(ink)),
+                None => declared,
+            };
+            Some(Span::new(from as u32..to as u32, declared))
+        })
+        .collect()
+}
+
+/// The wash a marked line is drawn on.
+pub(crate) fn line_wash(mark: LineMark) -> Color {
+    mark.tone()
+        .color(use_theme_tokens().ink())
+        .with_alpha(shared::held_wash().a)
+}
+
+/// What a row is seen on: the block's `ground` over the theme's surface, under its line's wash if it is set apart. A theme's quiet surface may be a translucent wash, and an ink worked out against that alone reads against nothing.
+pub(crate) fn row_ground(line: Option<LineMark>, ground: Color) -> Color {
+    let ground = ground.over(shared::surface());
+    line.map_or(ground, |mark| line_wash(mark).over(ground))
+}
+
+/// `tone` as an ink that reads on `background` at 4.5:1.
+pub(crate) fn tone_ink(tone: Tone, background: Color) -> Color {
+    shared::readable_on(tone.color(use_theme_tokens().ink()), background)
+}

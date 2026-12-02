@@ -1,7 +1,5 @@
 //! The catalog's previews written in Rust, compiled only under `telar/previews`.
 
-#[path = "../workbench/code_view/code_view.preview.rs"]
-mod code_view;
 #[path = "../display/data_table/data_table.preview.rs"]
 mod data_table;
 #[path = "../display/image/image.preview.rs"]
@@ -47,7 +45,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(toolbar::previews());
     entries.extend(split_pane::previews());
     entries.extend(resizable::previews());
-    entries.extend(code_view::previews());
     entries.extend(line_gutter::previews());
     entries.extend(window_controls::previews());
     entries.extend(window_frame::previews());

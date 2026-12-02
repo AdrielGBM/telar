@@ -1,0 +1,233 @@
+[logic]
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use crate::shared;
+use crate::strings;
+use crate::workbench::code_view::listing::{self, CodeMark, CodeSpan, LineMark, TokenStyler};
+use telar::{
+    Color, ControlSize, FontFamily, Handler, Role, SizeDimension, TextStyle, Timer, Tone,
+    inherited_text_style, measure_text, run_after, use_theme_tokens,
+};
+
+/// Monospace's share of the text around it: a face whose every glyph is as wide as its widest reads larger than proportional type of the same size.
+const MONO_RATIO: f32 = 0.92;
+pub(crate) const COPIED_FOR: Duration = Duration::from_millis(1500);
+/// Wide enough that nothing measured here wraps.
+const UNWRAPPED: f32 = 1.0e6;
+
+/// A code block's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
+///
+/// Every field left `None` follows the theme role named beside it, read when the block paints and lays out.
+#[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
+pub struct CodeViewTokens {
+    /// Corner radius. `None` is the theme's `radius_surface`.
+    #[token(or = shared::radius_surface)]
+    pub radius: Option<f32>,
+    /// Space between the block's edge and its lines, at the regular size, scaled with the block's own. `None` is [`metrics::gap_md`](crate::metrics::gap_md).
+    #[token(or = shared::gap_md, scaled)]
+    pub pad: Option<f32>,
+}
+
+/// Source shown as it is written, in a monospace face, with the runs its caller marked in their token colors: the source of a preview, a docs snippet, a tool's output, the excerpt a build error points into.
+///
+/// It reads nothing itself: [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text, [`marks`](Self::marks) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls.
+///
+/// Its actions, the copy button and whatever [`actions`](Self::actions) holds, stand at the end of a header with its [`title`](Self::title); with neither given they stand in the block's top corner, beside the lines rather than over them.
+pub struct Props {
+    /// The code, as written.
+    #[props(into, default)]
+    pub code: Reactive<String>,
+    /// How large the block is drawn: its padding, its lines and their numbers, and its buttons, as [`ControlSize`] works them out.
+    #[props(default)]
+    pub size: ControlSize,
+    /// Runs of `code` by byte range. A run that does not start and end on a character boundary of `code` is left plain.
+    #[props(into, default)]
+    pub spans: Reactive<Vec<CodeSpan>>,
+    /// What is said about stretches of lines: each drawn with a wavy underline in its tone and its message on a row under its line.
+    #[props(into, default)]
+    pub marks: Reactive<Vec<CodeMark>>,
+    /// Lines set apart, by their number as the block numbers them: called out in a tone, or added or removed by a change.
+    #[props(into, default)]
+    pub line_marks: Reactive<Vec<(u32, LineMark)>>,
+    /// The number of the first line, for an excerpt numbered as its file is.
+    pub first_line: u32 = 1,
+    /// Shows the line numbers. A reader does not hear them.
+    pub line_numbers: bool = true,
+    /// Wraps a long line at the block's width instead of scrolling it sideways, keeping one number for it: for a tool's output and error messages.
+    #[props(into, default)]
+    pub wrap: Reactive<bool>,
+    /// Shows the button that copies the code.
+    pub copyable: bool = true,
+    /// Fired with the code the copy button put on the clipboard.
+    #[props(some, default)]
+    pub on_copy: Option<Handler<fn(String)>>,
+    /// What a reader calls the block, beyond its text.
+    #[props(some, into, default)]
+    pub label: Option<Reactive<String>>,
+    /// Restyles each kind of token over the theme's own choice, for a palette of the caller's.
+    #[props(some, default)]
+    pub token_style: Option<TokenStyler>,
+    /// What the block as a whole says: `neutral`, the default, in the theme's quiet surface; `danger` for a failed command's output, its frame and its ground in that tone.
+    #[props(into)]
+    pub tone: Reactive<Tone> = Reactive::Const(Tone::Neutral),
+    /// Amends the paint of the block's frame, its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`CodeViewTokens`] is the right instrument instead.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
+    /// What the block is, at the start of its header: a file's name, "Terminal".
+    #[props(default)]
+    pub title: Children,
+    /// Buttons that act on the block, before the copy button.
+    #[props(default)]
+    pub actions: Children,
+    /// What stands under the code: a button that shows the rest of it.
+    #[props(default)]
+    pub footer: Children,
+}
+
+/// The block's code style: the text around it, set in the monospace face at its size.
+fn code_style(size: ControlSize, inherited: TextStyle) -> TextStyle {
+    shared::control_text(size, inherited, MONO_RATIO).with_font_family(FontFamily::Monospace)
+}
+
+/// How wide `text` is drawn in the block's code style, where `node` sits.
+fn drawn_width(text: &str, size: ControlSize, node: Option<telar::NodeId>) -> f32 {
+    let Some(node) = node else {
+        return 0.0;
+    };
+    measure_text(text, None, UNWRAPPED, &code_style(size, inherited_text_style(node))).0
+}
+
+/// The block's ground: the theme's quiet surface, washed in its tone unless that is `neutral`.
+fn ground(tone: Tone) -> Color {
+    let surface = shared::surface_alt();
+    match tone {
+        Tone::Neutral => surface,
+        tone => tone
+            .color(use_theme_tokens().ink())
+            .with_alpha(shared::held_wash().a)
+            .over(surface),
+    }
+}
+
+/// The block's frame: the theme's border, or its tone.
+fn frame(tone: Tone) -> Color {
+    match tone {
+        Tone::Neutral => shared::border(),
+        tone => tone.color(use_theme_tokens().ink()),
+    }
+}
+
+let size = props.size;
+let first_line = props.first_line.max(1);
+let rows = {
+    let (code, spans, marks, line_marks) = (
+        props.code.clone(),
+        props.spans.clone(),
+        props.marks.clone(),
+        props.line_marks.clone(),
+    );
+    memo(move || {
+        listing::rows(&code.get(), &spans.get(), &marks.get(), &line_marks.get(), first_line)
+    })
+};
+let styler: TokenStyler = props
+    .token_style
+    .clone()
+    .unwrap_or_else(|| Rc::new(listing::theme_token_style));
+let signed = memo(move || rows.get().iter().any(|row| row.line.and_then(LineMark::sign).is_some()));
+let block: RwSignal<Option<telar::NodeId>> = signal(None);
+let gutter = memo(move || {
+    let last = first_line + rows.get().iter().filter(|row| row.number.is_some()).count().max(1) as u32 - 1;
+    drawn_width(&last.to_string(), size, block.get())
+});
+let sign_width = memo(move || drawn_width("\u{2212}", size, block.get()));
+let headed = props.title.is_handed() || props.actions.is_handed();
+
+let copied = signal(false);
+let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
+let copy = {
+    let (code, on_copy) = (props.code.clone(), props.on_copy.clone());
+    move || {
+        let text = code.get();
+        telar::set_clipboard_text(&text);
+        if let Some(on_copy) = &on_copy {
+            on_copy.run(text);
+        }
+        copied.set(true);
+        *reset.borrow_mut() = Some(run_after(COPIED_FOR, move || copied.set(false)));
+    }
+};
+let copy_label = move || strings::text(if copied.get() { strings::COPIED } else { strings::COPY });
+let name = {
+    let label = props.label.clone();
+    move || label.as_ref().map_or_else(|| strings::text(strings::CODE), Reactive::get)
+};
+// A named block is a section, whose name labels the code it holds; a plain group's name would be read in place of the code.
+let (role, block_name) = match props.label.clone() {
+    Some(label) => (Role::Section, Some(label)),
+    None => (Role::Group, None),
+};
+let tokens = memo(CodeViewTokens::current);
+let floating_room = signal(telar::Rect::default());
+
+[view]
+col role:(role) a11y_label:(block_name.as_ref().map(Reactive::get).unwrap_or_default()) node_id:block
+        fill:(ground($props.tone)) stroke:(frame($props.tone)) stroke_width:(shared::border_width())
+        radius:($tokens.radius()) surface:(props.style.clone()) clip:true
+    if headed
+        row align:center gap:(shared::gap_md(size)) pad_x:($tokens.pad(size)) pad_y:(shared::gap_sm(size))
+            row grow:1 min_width:0 align:center gap:(shared::gap_sm(size)) color:(shared::muted())
+                children props.title
+            row align:center gap:(shared::gap_xs(size))
+                children props.actions
+                if props.copyable
+                    button variant:ghost tone:ink icon:"lucide:copy" label:(copy_label()) size:size on_press:(copy.clone())
+        box height:(shared::border_width()) fill:(frame($props.tone)) a11y:hidden
+    scroll shrink:1 min_height:0 a11y_label:(name())
+        col min_width:100% max_width:(if $props.wrap { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
+                pad_y:($tokens.pad(size))
+            for row in $rows
+                row gap:(shared::gap_lg(size)) pad_start:($tokens.pad(size)) align:start
+                        pad_end:($tokens.pad(size) + if headed { 0.0 } else { $floating_room.width + shared::gap_sm(size) })
+                        fill:(row.get().line.map_or(Color::TRANSPARENT, listing::line_wash))
+                    // The width is the widest number's, measured once the block knows its text, so every row's numbers line up.
+                    if props.line_numbers
+                        col width:$gutter shrink:0
+                            text "{row.get().number.map(|number| number.to_string()).unwrap_or_default()}"
+                                    text_align:end text_wrap:nowrap a11y:hidden
+                                    font_family:monospace font_size:(size.text_scale() * MONO_RATIO)em
+                                    color:(shared::readable_on(shared::muted(), listing::row_ground(row.get().line, ground($props.tone))))
+                    if $signed
+                        col width:$sign_width shrink:0
+                            text "{row.get().line.and_then(LineMark::sign).filter(|_| row.get().number.is_some()).unwrap_or_default()}"
+                                    text_wrap:nowrap font_family:monospace font_size:(size.text_scale() * MONO_RATIO)em
+                                    color:(listing::tone_ink(row.get().line.map_or(Tone::Neutral, LineMark::tone), listing::row_ground(row.get().line, ground($props.tone))))
+                                    a11y_label:(match row.get().line.filter(|_| row.get().number.is_some()) {
+                                        Some(LineMark::Added) => strings::text(strings::ADDED),
+                                        Some(LineMark::Removed) => strings::text(strings::REMOVED),
+                                        _ => String::new(),
+                                    })
+                    if $props.wrap
+                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler)) grow:1 shrink:1 min_width:0
+                                text_wrap:wrap font_family:monospace font_size:(size.text_scale() * MONO_RATIO)em
+                                color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
+                    else
+                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler)) grow:1 shrink:0
+                                text_wrap:nowrap font_family:monospace font_size:(size.text_scale() * MONO_RATIO)em
+                                color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
+    if !headed && (props.copyable || props.actions.is_handed())
+        row absolute inset_top:(shared::gap_sm(size)) inset_end:(shared::gap_sm(size)) align:center gap:(shared::gap_xs(size))
+                track_rect:floating_room
+            children props.actions
+            if props.copyable
+                button variant:ghost tone:ink icon:"lucide:copy" label:(copy_label()) size:size on_press:(copy.clone())
+    if props.footer.is_handed()
+        box height:(shared::border_width()) fill:(frame($props.tone)) a11y:hidden
+        row align:center gap:(shared::gap_md(size)) pad_x:($tokens.pad(size)) pad_y:(shared::gap_sm(size))
+            children props.footer
+    // Always present and never seen, so a reader already follows it when the copy lands, which the copy button shows by its own label.
+    col role:status absolute opacity:0.0
+        if $copied
+            text "{strings::text(strings::COPIED)}"

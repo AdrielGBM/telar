@@ -5,7 +5,7 @@ use telar::{
     LayoutStyle, Reactive, Role, ShapeStyle, StyledContainer, Text, box_item, children, memo,
     place_item, use_theme_tokens,
 };
-use telar_components::{CodeSpan, CodeViewProps, TokenKind, code_view};
+use telar_components::{CodeSpan, CodeViewProps, LineMark, TokenKind, code_view};
 
 use super::{Model, mounted_while};
 use crate::strings::{
@@ -155,7 +155,7 @@ fn card(kind: Report) -> Result<Box<dyn LayoutItem>, LayoutError> {
         CodeViewProps::props()
             .code(Reactive::of(code))
             .spans(Reactive::of(move || marked.get().0))
-            .highlighted(Reactive::of(move || marked.get().1))
+            .line_marks(Reactive::of(move || marked.get().1))
             .label(Reactive::of(move || strings::text(kind.label)))
             .build(),
     )?;
@@ -179,17 +179,14 @@ fn card(kind: Report) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(banner))
 }
 
-/// What the compiler's report points at: each `error` heading marked as one, its line highlighted, and each `-->` location set apart. Lines are numbered from 1, as the code view numbers them.
-fn diagnostics(report: &str) -> (Vec<CodeSpan>, Vec<u32>) {
+/// What the compiler's report points at: each `error` heading's line called out in the danger tone, and each `-->` location set apart. Lines are numbered from 1, as the code view numbers them.
+fn diagnostics(report: &str) -> (Vec<CodeSpan>, Vec<(u32, LineMark)>) {
     let mut spans = Vec::new();
     let mut lines = Vec::new();
     let mut start = 0;
     for (index, line) in report.split('\n').enumerate() {
-        if line.starts_with("error")
-            && let Some(colon) = line.find(':')
-        {
-            spans.push(CodeSpan::new(start..start + colon, TokenKind::Error));
-            lines.push(index as u32 + 1);
+        if line.starts_with("error") && line.contains(':') {
+            lines.push((index as u32 + 1, LineMark::Highlight(telar::Tone::Danger)));
         } else if let Some(arrow) = line.find(LOCATION_ARROW) {
             let path = start + arrow + LOCATION_ARROW.len();
             spans.push(CodeSpan::new(

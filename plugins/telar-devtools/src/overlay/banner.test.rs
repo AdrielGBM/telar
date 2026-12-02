@@ -5,10 +5,15 @@ const REPORT: &str = "error[E0425]: cannot find value `count` in this scope\n --
 #[test]
 fn the_report_marks_what_the_compiler_points_at() {
     let (spans, lines) = diagnostics(REPORT);
-    assert_eq!(lines, vec![1, 6], "each error heading is highlighted");
+    let danger = LineMark::Highlight(telar::Tone::Danger);
+    assert_eq!(
+        lines,
+        vec![(1, danger), (6, danger)],
+        "each error heading is called out"
+    );
     let marked: Vec<&str> = spans
         .iter()
         .map(|span| &REPORT[span.range.clone()])
         .collect();
-    assert_eq!(marked, vec!["error[E0425]", "src/app.rs:12:9", "error"]);
+    assert_eq!(marked, vec!["src/app.rs:12:9"]);
 }

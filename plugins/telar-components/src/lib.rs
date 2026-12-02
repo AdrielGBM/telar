@@ -36,6 +36,9 @@ mod card_test;
 #[path = "controls/checkbox/checkbox.test.rs"]
 mod checkbox_test;
 #[cfg(test)]
+#[path = "workbench/code_view/code_view.test.rs"]
+mod code_view_test;
+#[cfg(test)]
 #[path = "layout/collapsible/collapsible.test.rs"]
 mod collapsible_test;
 #[cfg(test)]
@@ -227,9 +230,8 @@ pub use shared::rows::RowKey;
 pub use shared::selection::Selection;
 pub use shared::trigger::TriggerContext;
 pub use shared::{GlyphProps, Mark, MarkTokens, Picture, glyph};
-pub use workbench::code_view::code_view::{
-    CodeSpan, CodeViewProps, CodeViewTokens, TokenKind, TokenStyler, code_view,
-};
+pub use workbench::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
+pub use workbench::code_view::listing::{CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler};
 pub use workbench::line_gutter::line_gutter::LineGutter;
 pub use workbench::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
 pub use workbench::resizable::resizable::{

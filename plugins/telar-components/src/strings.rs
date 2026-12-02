@@ -10,12 +10,14 @@ pub(crate) const CHARACTERS: &str = "characters";
 pub(crate) const CHARACTERS_OF: &str = "characters_of";
 pub(crate) const CLEAR: &str = "clear";
 pub(crate) const CLOSE: &str = "close";
+pub(crate) const ADDED: &str = "added";
 pub(crate) const CODE: &str = "code";
 pub(crate) const COLOR_FORMAT: &str = "color_format";
 pub(crate) const COMMAND_MENU: &str = "command_menu";
 pub(crate) const COPIED: &str = "copied";
 pub(crate) const COPY: &str = "copy";
 pub(crate) const CREATE: &str = "create";
+pub(crate) const REMOVED: &str = "removed";
 pub(crate) const DECIMAL_SEPARATOR: &str = "decimal_separator";
 pub(crate) const DECREASE: &str = "decrease";
 pub(crate) const DISMISS: &str = "dismiss";
@@ -63,6 +65,14 @@ static CATALOG: Catalog = Catalog {
     default_locale: locale_tag!("en"),
     // Sorted by key: a lookup is a binary search, and an entry out of order is never found.
     entries: &[
+        Entry {
+            key: ADDED,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("مضاف")),
+                (locale_tag!("en"), Message::Plain("Added")),
+                (locale_tag!("es"), Message::Plain("Añadido")),
+            ],
+        },
         Entry {
             key: BLUE,
             messages: &[
@@ -394,6 +404,14 @@ static CATALOG: Catalog = Catalog {
                     locale_tag!("es"),
                     Message::Format(&[Part::Lit("Quitar "), Part::Arg("label")]),
                 ),
+            ],
+        },
+        Entry {
+            key: REMOVED,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("محذوف")),
+                (locale_tag!("en"), Message::Plain("Removed")),
+                (locale_tag!("es"), Message::Plain("Eliminado")),
             ],
         },
         Entry {

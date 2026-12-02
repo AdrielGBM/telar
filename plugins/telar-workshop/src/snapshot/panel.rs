@@ -7,8 +7,8 @@ use telar::{
     LayoutStyle, Reactive, ReactiveList, Role, Text, box_item, children, use_theme_tokens,
 };
 use telar_components::{
-    ButtonProps, CodeSpan, CodeViewProps, TabProps, TabsProps, TagProps, TokenKind, button,
-    code_view, tab, tabs, tag,
+    ButtonProps, CodeSpan, CodeViewProps, LineMark, TabProps, TabsProps, TagProps, TokenKind,
+    button, code_view, tab, tabs, tag,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_mono, workbench_muted};
 
@@ -334,11 +334,12 @@ fn draw_diff(result: &SnapshotResult) -> Result<Option<Box<dyn LayoutItem>>, Lay
     else {
         return Ok(None);
     };
-    let spans = diff_spans(&diff);
+    let shown = shown_diff(&diff);
     let view = code_view(
         CodeViewProps::props()
-            .code(diff)
-            .spans(spans)
+            .code(shown.code)
+            .spans(shown.spans)
+            .line_marks(shown.line_marks)
             .line_numbers(false)
             .label(strings::reactive(SNAPSHOT_DRAW_DIFF))
             .build(),
@@ -354,25 +355,43 @@ fn draw_diff(result: &SnapshotResult) -> Result<Option<Box<dyn LayoutItem>>, Lay
     Ok(Some(box_item(column)))
 }
 
-/// Each removed line of a unified diff as an error, each added one as a string and each hunk header as a comment.
-pub(super) fn diff_spans(diff: &str) -> Vec<CodeSpan> {
-    let mut spans = Vec::new();
-    let mut start = 0;
-    for line in diff.split_inclusive('\n') {
-        let kind = match line.as_bytes() {
-            [b'-', b'-', b'-', ..] | [b'+', b'+', b'+', ..] => None,
-            [b'@', b'@', ..] => Some(TokenKind::Comment),
-            [b'-', ..] => Some(TokenKind::Error),
-            [b'+', ..] => Some(TokenKind::String),
-            _ => None,
+/// A unified diff as the code view shows it.
+pub(super) struct ShownDiff {
+    pub code: String,
+    pub spans: Vec<CodeSpan>,
+    pub line_marks: Vec<(u32, LineMark)>,
+}
+
+/// A unified diff with each body line's leading sign taken off and said by the line's mark instead, removed or added, and each hunk header as a comment.
+pub(super) fn shown_diff(diff: &str) -> ShownDiff {
+    let mut shown = ShownDiff {
+        code: String::with_capacity(diff.len()),
+        spans: Vec::new(),
+        line_marks: Vec::new(),
+    };
+    for (index, line) in diff.split_inclusive('\n').enumerate() {
+        let number = index as u32 + 1;
+        let (body, mark) = match line.as_bytes() {
+            [b'-', b'-', b'-', ..] | [b'+', b'+', b'+', ..] => (line, None),
+            [b'@', b'@', ..] => {
+                let start = shown.code.len();
+                let end = start + line.trim_end_matches('\n').len();
+                shown
+                    .spans
+                    .push(CodeSpan::new(start..end, TokenKind::Comment));
+                (line, None)
+            }
+            [b'-', ..] => (&line[1..], Some(LineMark::Removed)),
+            [b'+', ..] => (&line[1..], Some(LineMark::Added)),
+            [b' ', ..] => (&line[1..], None),
+            _ => (line, None),
         };
-        let end = start + line.trim_end_matches('\n').len();
-        if let Some(kind) = kind {
-            spans.push(CodeSpan::new(start..end, kind));
+        if let Some(mark) = mark {
+            shown.line_marks.push((number, mark));
         }
-        start += line.len();
+        shown.code.push_str(body);
     }
-    spans
+    shown
 }
 
 fn message(

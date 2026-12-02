@@ -10,10 +10,10 @@ use telar::{
     LayoutStyle, LocalApp, Rect, Role, Text, TextStyle, box_item, for_each_with_matrix,
     transform_clip_rect,
 };
-use telar_components::TokenKind;
+use telar_components::{LineMark, TokenKind};
 use tiny_skia::Pixmap;
 
-use super::panel::diff_spans;
+use super::panel::shown_diff;
 use super::review::{Loaded, parse};
 use super::*;
 use crate::WorkshopApp;
@@ -457,19 +457,18 @@ fn the_matrix_view_reviews_the_focused_cell() {
 #[test]
 fn a_draw_diff_marks_what_was_removed_and_added() {
     let diff = "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new\n same\n";
-    let spans = diff_spans(diff);
-    let marked: Vec<(&str, TokenKind)> = spans
-        .iter()
-        .map(|span| (&diff[span.range.clone()], span.kind))
-        .collect();
+    let shown = shown_diff(diff);
+    assert_eq!(shown.code, "--- a\n+++ b\n@@ -1 +1 @@\nold\nnew\nsame\n");
     assert_eq!(
-        marked,
-        [
-            ("@@ -1 +1 @@", TokenKind::Comment),
-            ("-old", TokenKind::Error),
-            ("+new", TokenKind::String),
-        ]
+        shown.line_marks,
+        [(4, LineMark::Removed), (5, LineMark::Added)]
     );
+    let marked: Vec<(&str, TokenKind)> = shown
+        .spans
+        .iter()
+        .map(|span| (&shown.code[span.range.clone()], span.kind))
+        .collect();
+    assert_eq!(marked, [("@@ -1 +1 @@", TokenKind::Comment)]);
 }
 
 #[test]

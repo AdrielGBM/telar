@@ -319,9 +319,7 @@ fn a_preview_without_a_play_says_how_to_give_it_one() {
     workshop.next_turn();
     assert!(workshop.draws("This preview has no play"));
     assert!(
-        texts(&workshop.tree)
-            .iter()
-            .any(|drawn| drawn.starts_with("[play]\n")),
+        texts(&workshop.tree).iter().any(|drawn| drawn == "[play]"),
         "with how to give it one in .rsx"
     );
 }

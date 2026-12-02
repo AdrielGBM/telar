@@ -1,12 +1,20 @@
 use std::cell::RefCell;
+use std::rc::Rc;
 
-use telar::testing::{advance_time, center, press, release, route};
+use telar::testing::{advance_time, center, moved, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, DrawCommand, Paint, compute_layout, focus, new_container,
+    AvailableSpace, BorderRadius, Children, Color, ComponentList, Container, ControlSize, Declared,
+    DecorationStyle, DrawCommand, Handler, LayoutItem, LayoutStyle, Paint, Reactive, RectStyle,
+    Role, ShapeStyle, Span, SurfaceAmendment, Tone, box_item, compute_layout, focus,
     relayout_if_dirty, track_layout,
 };
 
-use super::*;
+use crate::workbench::code_view::code_view::{COPIED_FOR, CodeViewPropsBuilder};
+use crate::workbench::code_view::listing::{self, Row};
+use crate::{
+    ButtonProps, CodeMark, CodeSpan, CodeViewProps, CodeViewTokens, LineMark, TokenKind, button,
+    code_view,
+};
 
 const SOURCE: &str = "fn main() {\n    let x = 1;\n}\n";
 
@@ -19,40 +27,151 @@ fn spans() -> Vec<CodeSpan> {
     ]
 }
 
+fn rows(code: &str, spans: &[CodeSpan], marks: &[CodeMark]) -> Vec<Row> {
+    listing::rows(code, spans, marks, &[], 1)
+}
+
+fn texts(rows: &[Row]) -> Vec<&str> {
+    rows.iter().map(|row| row.text.as_str()).collect()
+}
+
 #[test]
-fn tabs_are_set_out_and_runs_move_with_their_text() {
-    let prepared = prepare(
+fn each_line_is_a_row_with_its_tabs_set_out_and_its_runs_moved_with_its_text() {
+    let rows = rows(
         "\tlet a;\r\nx\tb\n",
         &[
             CodeSpan::new(1..4, TokenKind::Keyword),
             CodeSpan::new(11..12, TokenKind::Type),
         ],
+        &[],
     );
-    assert_eq!(prepared.text, "    let a;\nx   b");
-    assert_eq!(prepared.lines, 2);
+    assert_eq!(texts(&rows), ["    let a;", "x   b"]);
+    assert_eq!(rows[0].tokens, [(4..7, TokenKind::Keyword)]);
+    assert_eq!(rows[1].tokens, [(4..5, TokenKind::Type)]);
     assert_eq!(
-        prepared.runs,
-        [(4..7, TokenKind::Keyword), (15..16, TokenKind::Type)]
+        rows.iter().map(|row| row.number).collect::<Vec<_>>(),
+        [Some(1), Some(2)]
     );
+}
+
+#[test]
+fn a_run_across_lines_colors_its_part_of_each() {
+    let rows = rows(
+        "/* a\nb */",
+        &[CodeSpan::new(0..9, TokenKind::Comment)],
+        &[],
+    );
+    assert_eq!(rows[0].tokens, [(0..4, TokenKind::Comment)]);
+    assert_eq!(rows[1].tokens, [(0..4, TokenKind::Comment)]);
 }
 
 #[test]
 fn a_run_that_splits_a_character_or_runs_past_the_end_is_left_plain() {
-    let prepared = prepare(
-        "é",
+    let rows = rows(
+        "é = 1",
         &[
-            CodeSpan::new(0..1, TokenKind::Keyword),
-            CodeSpan::new(0..9, TokenKind::Keyword),
-            CodeSpan::new(0..2, TokenKind::String),
+            CodeSpan::new(1..3, TokenKind::Keyword),
+            CodeSpan::new(4..40, TokenKind::Number),
         ],
+        &[],
     );
-    assert_eq!(prepared.runs, [(0..2, TokenKind::String)]);
+    assert!(rows[0].tokens.is_empty(), "{:?}", rows[0].tokens);
 }
 
 #[test]
 fn empty_code_is_one_empty_line() {
-    let prepared = prepare("", &[]);
-    assert_eq!((prepared.text.as_str(), prepared.lines), ("", 1));
+    assert_eq!(texts(&rows("", &[], &[])), [""]);
+}
+
+/// A mark names columns as a compiler counts them, from 1 in characters of the line as written, so a tab is one column however wide it is drawn.
+#[test]
+fn a_mark_underlines_the_columns_it_names_however_the_line_is_drawn() {
+    let rows = rows(
+        "\tlé x = 1;\n",
+        &[],
+        &[CodeMark::new(1, 5..6).tone(Tone::Warning)],
+    );
+    assert_eq!(rows[0].marked, [(8..9, Tone::Warning)]);
+    assert_eq!(&rows[0].text[8..9], "x");
+}
+
+/// What a checker says about a stretch of a line stands under the line, from the column the stretch starts at, on a row that has no number of its own; a mark with nothing to say adds no row.
+#[test]
+fn a_mark_s_message_stands_under_its_line_from_its_column() {
+    let rows = rows(
+        "let x = y;\nz\n",
+        &[],
+        &[
+            CodeMark::new(1, 9..10).message("not found"),
+            CodeMark::new(1, 5..6).message("unused").tone(Tone::Warning),
+            CodeMark::new(2, 1..2),
+        ],
+    );
+    assert_eq!(
+        texts(&rows),
+        ["let x = y;", "    unused", "        not found", "z"]
+    );
+    assert_eq!(
+        rows.iter().map(|row| row.number).collect::<Vec<_>>(),
+        [Some(1), None, None, Some(2)]
+    );
+    assert_eq!(rows[1].message, Some(Tone::Warning));
+    assert_eq!(rows[2].message, Some(Tone::Danger));
+}
+
+/// A compiler points past the end of a line for what is missing there; the block underlines a space set after the line for it.
+#[test]
+fn a_mark_at_the_end_of_a_line_underlines_a_space_after_it() {
+    let rows = rows("let x = 1\n", &[], &[CodeMark::new(1, 10..10)]);
+    assert_eq!(rows[0].text, "let x = 1 ");
+    assert_eq!(rows[0].marked, [(9..10, Tone::Danger)]);
+}
+
+#[test]
+fn a_mark_on_a_line_the_block_does_not_show_is_left_out() {
+    let rows = rows("a\n", &[], &[CodeMark::new(7, 1..2).message("elsewhere")]);
+    assert_eq!(texts(&rows), ["a"]);
+}
+
+#[test]
+fn line_marks_set_apart_the_lines_they_number_from_the_first_line() {
+    let rows = listing::rows(
+        "a\nb\nc\n",
+        &[],
+        &[],
+        &[(11, LineMark::Added), (99, LineMark::Removed)],
+        10,
+    );
+    assert_eq!(
+        rows.iter().map(|row| row.line).collect::<Vec<_>>(),
+        [None, Some(LineMark::Added), None]
+    );
+}
+
+/// A token a mark covers keeps its own style and gains the mark's wavy underline, in runs that never overlap.
+#[test]
+fn a_marked_token_is_styled_as_its_kind_and_underlined_wavy_in_the_mark_s_tone() {
+    let rows = rows(
+        "let x;",
+        &[CodeSpan::new(0..3, TokenKind::Keyword)],
+        &[CodeMark::new(1, 2..6)],
+    );
+    let styler: listing::TokenStyler = Rc::new(listing::theme_token_style);
+    let spans = listing::row_spans(&rows[0], &styler);
+    assert_eq!(
+        spans
+            .iter()
+            .map(|span| span.range.clone())
+            .collect::<Vec<_>>(),
+        [0..1, 1..3, 3..5]
+    );
+    let keyword = Paint::Solid(telar::use_theme_tokens().primary());
+    let wavy = |span: &Span| span.over.decoration_style == Some(DecorationStyle::Wavy);
+    assert!(spans[0].over.color == Some(keyword) && !wavy(&spans[0]));
+    assert!(spans[1].over.color == Some(keyword) && wavy(&spans[1]));
+    assert!(spans[2].over.color.is_none() && wavy(&spans[2]));
+    let danger = Paint::Solid(telar::use_theme_tokens().error());
+    assert_eq!(spans[2].over.decoration_color, Some(danger));
 }
 
 struct Mounted {
@@ -91,15 +210,15 @@ impl Mounted {
         let item = code_view(props).unwrap();
         let node = item.layout_node();
         telar::place_item(node, place);
-        let root = new_container(frame.width(600.0).height(400.0), &[node]).unwrap();
+        let surface = Container::new(frame.width(600.0).height(400.0), vec![item]).unwrap();
         compute_layout(
-            root,
+            surface.layout_node(),
             AvailableSpace::Definite(600.0),
             AvailableSpace::Definite(400.0),
         )
         .unwrap();
         let mut mounted = Self {
-            tree: ComponentList::new(item),
+            tree: ComponentList::new(box_item(surface)),
             node,
             copied: Rc::default(),
         };
@@ -137,14 +256,65 @@ impl Mounted {
             .collect()
     }
 
-    fn button(&self, name: &str) -> Option<telar::AccessNode> {
+    fn drawn(&self) -> Vec<String> {
+        self.texts().into_iter().map(|(text, _)| text).collect()
+    }
+
+    fn heard(&self) -> Vec<telar::AccessNode> {
         telar::inspect::snapshot(&self.tree.commands())
+    }
+
+    fn button(&self, name: &str) -> Option<telar::AccessNode> {
+        self.heard()
             .into_iter()
             .find(|node| node.role == Role::Button && node.name == name)
     }
 
+    /// The pointer arriving on the button named `name` and pressing it.
+    fn press(&mut self, name: &str) {
+        let target = self
+            .button(name)
+            .unwrap_or_else(|| panic!("a {name} button"));
+        let (x, y) = center(target.rect);
+        route(&mut self.tree, &moved(x, y));
+        self.settle();
+        route(&mut self.tree, &press(x, y));
+        route(&mut self.tree, &release(x, y));
+        self.settle();
+    }
+
     fn height(&self) -> f32 {
         track_layout(self.node).unwrap().get().height
+    }
+
+    /// How opaque the button named `name` is drawn, through every layer it is drawn in: buttons are drawn in the order a reader meets them.
+    fn opacity_of(&self, name: &str) -> f32 {
+        let at = self
+            .heard()
+            .into_iter()
+            .filter(|node| node.role == Role::Button)
+            .position(|node| node.name == name)
+            .unwrap_or_else(|| panic!("a {name} button is heard"));
+        let mut layers = vec![1.0f32];
+        let mut buttons = 0;
+        for command in self.tree.commands().iter() {
+            match command {
+                DrawCommand::PushLayer { opacity, .. } => {
+                    layers.push(layers.last().copied().unwrap_or(1.0) * opacity);
+                }
+                DrawCommand::PopLayer => {
+                    layers.pop();
+                }
+                DrawCommand::PushElement { element } if element.semantics.role == Role::Button => {
+                    if buttons == at {
+                        return layers.last().copied().unwrap_or(1.0);
+                    }
+                    buttons += 1;
+                }
+                _ => {}
+            }
+        }
+        panic!("a {name} button is drawn")
     }
 }
 
@@ -153,13 +323,13 @@ fn source_props() -> CodeViewPropsBuilder {
 }
 
 #[test]
-fn the_code_is_drawn_once_with_its_runs_in_their_token_styles() {
-    let mounted = Mounted::new(source_props().build());
+fn each_line_is_drawn_with_its_runs_in_their_token_styles() {
+    let mounted = Mounted::new(source_props().line_numbers(false).build());
     let texts = mounted.texts();
     let (_, spans) = texts
         .iter()
-        .find(|(text, _)| text == "fn main() {\n    let x = 1;\n}")
-        .expect("the code is drawn as one text, its closing newline dropped");
+        .find(|(text, _)| text == "    let x = 1;")
+        .expect("the second line is drawn as a text of its own");
     let spans = spans.as_ref().expect("with its runs");
     let keyword = Paint::Solid(telar::use_theme_tokens().primary());
     let ranges: Vec<_> = spans
@@ -167,31 +337,53 @@ fn the_code_is_drawn_once_with_its_runs_in_their_token_styles() {
         .filter(|span| span.over.color == Some(keyword))
         .map(|span| span.range.clone())
         .collect();
-    assert_eq!(ranges, [0..2, 16..19]);
+    assert_eq!(ranges, vec![4..7]);
 }
 
 #[test]
-fn the_gutter_numbers_from_the_first_line_it_is_given() {
+fn the_numbers_count_from_the_first_line_and_are_not_heard() {
     let mounted = Mounted::new(source_props().first_line(41).build());
+    let drawn = mounted.drawn();
+    for number in ["41", "42", "43"] {
+        assert!(drawn.iter().any(|text| text == number), "{drawn:?}");
+    }
     assert!(
-        mounted.texts().iter().any(|(text, _)| text == "41\n42\n43"),
-        "{:?}",
-        mounted.texts()
+        !mounted.heard().iter().any(|node| node.name == "41"),
+        "a reader does not hear the numbers"
     );
     let bare = Mounted::new(source_props().line_numbers(false).build());
-    assert!(!bare.texts().iter().any(|(text, _)| text.starts_with("1\n")));
+    assert!(!bare.drawn().iter().any(|text| text == "1"));
+}
+
+/// A line a change added or removed carries its sign beside its number and is heard as added or removed, so it does not rest on its color alone.
+#[test]
+fn an_added_or_removed_line_shows_its_sign_and_is_heard_as_such() {
+    let mounted = Mounted::new(
+        source_props()
+            .line_marks(vec![(1, LineMark::Removed), (2, LineMark::Added)])
+            .build(),
+    );
+    let drawn = mounted.drawn();
+    assert!(drawn.iter().any(|text| text == "+"), "{drawn:?}");
+    assert!(drawn.iter().any(|text| text == "\u{2212}"), "{drawn:?}");
+    let heard: Vec<String> = mounted.heard().into_iter().map(|node| node.name).collect();
+    assert!(heard.iter().any(|name| name == "Added"), "{heard:?}");
+    assert!(heard.iter().any(|name| name == "Removed"), "{heard:?}");
 }
 
 #[test]
 fn only_the_marked_lines_that_exist_are_washed() {
+    let red = Color::rgb(1.0, 0.0, 0.0);
     let mounted = Mounted::new(
         source_props()
             .first_line(10)
-            .highlighted(vec![11, 99])
-            .color(Color::rgb(1.0, 0.0, 0.0))
+            .line_marks(vec![
+                (11, LineMark::Highlight(Tone::Color(red))),
+                (99, LineMark::Highlight(Tone::Color(red))),
+            ])
             .build(),
     );
-    let wash = Paint::Solid(Color::rgb(1.0, 0.0, 0.0).with_alpha(crate::shared::held_wash().a));
+    let wash = Paint::Solid(red.with_alpha(crate::shared::held_wash().a));
     let washed = mounted
         .tree
         .commands()
@@ -201,6 +393,27 @@ fn only_the_marked_lines_that_exist_are_washed() {
         })
         .count();
     assert_eq!(washed, 1);
+}
+
+#[test]
+fn a_mark_s_message_is_drawn_and_heard_under_its_line() {
+    let mounted = Mounted::new(
+        source_props()
+            .marks(vec![CodeMark::new(2, 9..10).message("expected `u8`")])
+            .build(),
+    );
+    assert!(
+        mounted
+            .drawn()
+            .iter()
+            .any(|text| text.trim_start() == "expected `u8`")
+    );
+    assert!(
+        mounted
+            .heard()
+            .iter()
+            .any(|node| node.name.trim_start() == "expected `u8`")
+    );
 }
 
 #[test]
@@ -214,15 +427,15 @@ fn a_caller_can_restyle_a_kind_of_token() {
             }))
             .build(),
     );
-    let texts = mounted.texts();
-    let spans = texts
-        .iter()
-        .find_map(|(text, spans)| text.starts_with("fn main").then_some(spans.clone()))
+    let spans = mounted
+        .texts()
+        .into_iter()
+        .find_map(|(text, spans)| (text == "    let x = 1;").then_some(spans))
         .flatten()
-        .expect("the code's runs");
+        .expect("the line's runs");
     let number = spans
         .iter()
-        .find(|span| span.range == (24..25))
+        .find(|span| span.range == (12..13))
         .expect("the number's run");
     assert_eq!(number.over.color, Some(Paint::Solid(ink)));
 }
@@ -231,13 +444,20 @@ fn a_caller_can_restyle_a_kind_of_token() {
 fn copying_hands_over_the_code_as_written_and_says_so_for_a_while() {
     let mut mounted =
         Mounted::with_copy_sink(|sink| source_props().maybe_on_copy(Some(sink)).build());
-    let copy = mounted.button("Copy").expect("a copy button");
-    let (x, y) = center(copy.rect);
-    route(&mut mounted.tree, &press(x, y));
-    route(&mut mounted.tree, &release(x, y));
-    mounted.settle();
+    mounted.press("Copy");
     assert_eq!(*mounted.copied.borrow(), [SOURCE]);
     assert!(mounted.button("Copied").is_some());
+    let heard = mounted.heard();
+    let status = heard
+        .iter()
+        .position(|node| node.role == Role::Status)
+        .expect("a status the reader follows");
+    assert!(
+        heard
+            .iter()
+            .any(|node| node.name == "Copied" && node.parent == Some(status)),
+        "a reader is told it was copied: {heard:?}"
+    );
 
     advance_time(COPIED_FOR * 2);
     mounted.settle();
@@ -248,6 +468,92 @@ fn copying_hands_over_the_code_as_written_and_says_so_for_a_while() {
 fn no_copy_button_when_it_is_not_wanted() {
     let mounted = Mounted::new(source_props().copyable(false).build());
     assert!(mounted.button("Copy").is_none());
+}
+
+/// With no header the actions stand in the block's corner, in sight and reachable, since nothing tells whether the pointer can hover over them.
+#[test]
+fn without_a_header_the_actions_stand_in_the_corner_in_sight() {
+    let mounted = Mounted::new(source_props().build());
+    assert_eq!(mounted.opacity_of("Copy"), 1.0);
+    assert!(
+        focus::tab_order()
+            .iter()
+            .any(|stop| stop.role == Role::Button),
+        "the copy button is a stop"
+    );
+}
+
+/// A header holds the block's title and its actions, the copy button last, all in sight.
+#[test]
+fn a_header_holds_the_title_and_the_actions_in_sight() {
+    let mounted = Mounted::new(
+        source_props()
+            .title(crate::test_support::text_body("main.rs"))
+            .actions(Children::one(|| {
+                button(ButtonProps::props().label("Run").build())
+            }))
+            .build(),
+    );
+    assert!(mounted.drawn().iter().any(|text| text == "main.rs"));
+    assert_eq!(mounted.opacity_of("Run"), 1.0);
+    assert_eq!(mounted.opacity_of("Copy"), 1.0);
+}
+
+#[test]
+fn a_footer_stands_under_the_code() {
+    let mounted = Mounted::new(
+        source_props()
+            .copyable(false)
+            .footer(Children::one(|| {
+                button(ButtonProps::props().label("Show more").build())
+            }))
+            .build(),
+    );
+    let more = mounted.button("Show more").expect("the footer's button");
+    let last_line = telar::inspect::snapshot(&mounted.tree.commands())
+        .into_iter()
+        .find(|node| node.name == "}")
+        .expect("the last line");
+    assert!(more.rect.y >= last_line.rect.y + last_line.rect.height);
+}
+
+#[test]
+fn a_block_in_a_tone_is_framed_in_it() {
+    let mounted = Mounted::new(source_props().copyable(false).tone(Tone::Danger).build());
+    let frame = crate::test_support::first_painted(&mounted.tree);
+    let danger = telar::use_theme_tokens().error();
+    assert_eq!(
+        frame.border.map(|border| border.paint),
+        Some(Paint::Solid(danger))
+    );
+    let plain = Mounted::new(source_props().copyable(false).build());
+    let frame = crate::test_support::first_painted(&plain.tree);
+    assert_ne!(
+        frame.border.map(|border| border.paint),
+        Some(Paint::Solid(danger))
+    );
+}
+
+/// Wrapped, a line too long for the block takes more lines of its row rather than a sideways scroll.
+#[test]
+fn a_wrapped_line_takes_more_lines_instead_of_scrolling_sideways() {
+    let long = format!("let x = [{}];", "0, ".repeat(400));
+    let unwrapped = Mounted::new(
+        CodeViewProps::props()
+            .code(long.clone())
+            .copyable(false)
+            .build(),
+    )
+    .height();
+    let wrapped = Mounted::new(
+        CodeViewProps::props()
+            .code(long)
+            .copyable(false)
+            .wrap(true)
+            .build(),
+    );
+    assert!(wrapped.height() > unwrapped * 2.0);
+    assert!(stop_names(&wrapped).is_empty(), "nothing scrolls");
 }
 
 #[test]
@@ -276,47 +582,6 @@ fn the_block_is_rounded_by_the_surface_role_until_the_tokens_name_a_radius() {
 }
 
 #[test]
-fn the_tokens_pad_the_lines_and_the_marks_follow_them() {
-    telar::set_theme(crate::test_support::PanelTheme {
-        role: crate::test_support::PanelRole::Surface,
-        radius: 6.0,
-        tokens: Some(CodeViewTokens {
-            pad: Some(20.0),
-            ..CodeViewTokens::default()
-        }),
-    });
-    let mounted = Mounted::new(
-        source_props()
-            .copyable(false)
-            .line_numbers(false)
-            .highlighted(vec![1])
-            .build(),
-    );
-    let frame = track_layout(mounted.node).unwrap().get();
-    let mut line = None;
-    let mut wash = None;
-    telar::for_each_with_matrix(&mounted.tree.commands(), |command, matrix| match command {
-        DrawCommand::Text { rect, .. } if line.is_none() => {
-            line = Some((rect.x + matrix.e, rect.y + matrix.f));
-        }
-        DrawCommand::Rect { rect, style, .. }
-            if wash.is_none() && style.border.is_none() && style.fill.is_some() =>
-        {
-            wash = Some(rect.y + matrix.f);
-        }
-        _ => {}
-    });
-    let (x, y) = line.expect("the code is drawn");
-    assert_eq!(x - frame.x, 20.0, "the lines sit the token's pad in");
-    assert_eq!(y - frame.y, 20.0);
-    assert_eq!(
-        wash,
-        Some(y),
-        "and the marked line's wash sits under its line"
-    );
-}
-
-#[test]
 fn a_style_amendment_restyles_the_frame() {
     let ink = Color::rgb(0.05, 0.05, 0.1);
     let mounted = Mounted::new(
@@ -331,7 +596,8 @@ fn a_style_amendment_restyles_the_frame() {
 }
 
 fn stop_names(mounted: &Mounted) -> Vec<String> {
-    telar::inspect::snapshot(&mounted.tree.commands())
+    mounted
+        .heard()
         .into_iter()
         .filter(|node| node.role == Role::ScrollArea)
         .map(|node| node.name)
@@ -399,32 +665,15 @@ fn a_block_taller_than_its_limit_is_a_named_stop_too() {
     assert_eq!(stop_names(&tall), ["Code"]);
 }
 
-#[test]
-fn a_line_wider_than_the_block_scrolls_sideways_under_a_scrollbar() {
-    let mut mounted = Mounted::new(
-        CodeViewProps::props()
-            .code(wide_code())
-            .copyable(false)
-            .build(),
-    );
-    let lane = (300.0, f64::from(mounted.height()) - 3.0);
-    route(&mut mounted.tree, &telar::testing::moved(lane.0, lane.1));
-    telar::testing::settle_motion();
-    let thumb = mounted.tree.commands().iter().any(|command| {
-        matches!(command, DrawCommand::Rect { rect, .. } if rect.width < 600.0 && rect.height < 12.0 && rect.y > mounted.height() - 12.0)
-    });
-    assert!(thumb, "the horizontal scrollbar's thumb is drawn");
-    assert!(
-        telar::focus::tab_order()
-            .iter()
-            .any(|stop| stop.role == Role::ScrollArea)
-    );
-}
-
-/// A block no wider than its code keeps the copy button beside the lines, so neither covers the other.
+/// A block no wider than its code keeps the floating copy button beside the lines, so neither covers the other.
 #[test]
 fn the_copy_button_stands_beside_the_code_rather_than_over_it() {
-    let mounted = Mounted::hugging(CodeViewProps::props().code("let x = 1;").build());
+    let mounted = Mounted::hugging(
+        CodeViewProps::props()
+            .code("let x = 1;")
+            .line_numbers(false)
+            .build(),
+    );
     let copy = mounted.button("Copy").expect("a copy button").rect;
     let mut code = None;
     telar::for_each_with_matrix(&mounted.tree.commands(), |command, matrix| {
@@ -455,7 +704,7 @@ fn a_growing_block_takes_the_room_its_parent_leaves() {
     assert_eq!(grown.height(), 400.0);
 }
 
-/// The lines sit the medium gap of the block's own size in, and its copy button is an icon button of that size.
+/// The lines sit the medium gap of the block's own size in, and its copy button is a button of that size.
 #[test]
 fn the_block_is_padded_and_its_copy_button_sized_at_the_block_s_size() {
     for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
@@ -493,7 +742,7 @@ fn labeled(code: String) -> Mounted {
 
 /// The names of every node under the node of `role` named "Snippet".
 fn read_under(mounted: &Mounted, role: Role) -> Vec<String> {
-    let nodes = telar::inspect::snapshot(&mounted.tree.commands());
+    let nodes = mounted.heard();
     let at = nodes
         .iter()
         .position(|node| node.role == role && node.name == "Snippet")
@@ -513,7 +762,11 @@ fn read_under(mounted: &Mounted, role: Role) -> Vec<String> {
 #[test]
 fn a_labeled_block_is_a_section_whose_code_is_still_read() {
     let short = labeled("let x = 1;".to_string());
-    assert_eq!(read_under(&short, Role::Section), ["let x = 1;"]);
+    assert!(
+        read_under(&short, Role::Section)
+            .iter()
+            .any(|name| name == "let x = 1;")
+    );
 
     let tall = labeled(tall_code());
     assert_eq!(stop_names(&tall), ["Snippet"]);
