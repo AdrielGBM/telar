@@ -881,9 +881,18 @@ pub fn is_generated_output(path: &Path) -> bool {
 
 /// Splits `<crate>/.telar/<flavor>/<rel>.rs` into its package root and the path under the flavor directory.
 ///
-/// Every flavor, from [`BuildFlavor::DIR_NAMES`](crate::BuildFlavor::DIR_NAMES) — one added there is recognized here without being told.
+/// Every flavor, from [`BuildFlavor::DIR_NAMES`](crate::BuildFlavor::DIR_NAMES) — one added there is recognized here without being told. Read with each `..` taken back off the name before it: rustc names a module the way the `#[path]` that reached it was written, `src/.telar/../../.telar/build/__modules/../ui/home.rs`.
 fn split_at_generated_dir(path: &Path) -> Option<(PathBuf, PathBuf)> {
-    let parts: Vec<Component> = path.components().collect();
+    let mut parts: Vec<Component> = Vec::new();
+    for part in path.components() {
+        match (part, parts.last()) {
+            (Component::ParentDir, Some(Component::Normal(_))) => {
+                parts.pop();
+            }
+            (Component::CurDir, _) => {}
+            (part, _) => parts.push(part),
+        }
+    }
     let at = parts.windows(2).position(|pair| {
         pair[0].as_os_str() == ".telar"
             && crate::BuildFlavor::DIR_NAMES

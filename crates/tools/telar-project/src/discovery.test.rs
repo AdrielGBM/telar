@@ -361,6 +361,18 @@ fn a_source_survives_the_round_trip_through_every_flavor() {
     }
 }
 
+/// rustc names a generated module by the `#[path]` that reached it, climbing out of and back into the generated directory; it is the same file, and it maps back to the same `.rsx`.
+#[test]
+fn a_generated_path_written_through_parent_directories_maps_back_to_its_source() {
+    let generated =
+        Path::new("/proj/src/.telar/../../.telar/build/__modules/../ui/home.preview.rs");
+    assert!(is_generated_output(generated));
+    assert_eq!(
+        source_for_generated(generated).as_deref(),
+        Some(Path::new("/proj/src/ui/home.preview.rsx"))
+    );
+}
+
 /// Anything else is somebody's own file, and mistaking one for generated output would reverse-map it onto a `.rsx` that does not exist.
 #[test]
 fn a_hand_written_file_is_not_generated_output() {
