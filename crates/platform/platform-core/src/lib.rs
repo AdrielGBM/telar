@@ -11,6 +11,7 @@ pub mod access_audit;
 pub mod accessibility;
 pub mod app_ctx;
 pub mod asset_base;
+pub mod build_report;
 pub mod chord;
 pub mod consumed_keys;
 pub mod destination;

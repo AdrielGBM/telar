@@ -513,9 +513,9 @@ where
             return false;
         };
         match event {
-            crate::hot::HotEvent::BuildError(msg) => {
+            crate::hot::HotEvent::BuildFailed(report) => {
                 self.dev
-                    .set_build_outcome(ui_tree::BuildOutcome::Failed(msg));
+                    .set_build_outcome(ui_tree::BuildOutcome::Failed(report));
                 window.request_redraw();
                 false
             }

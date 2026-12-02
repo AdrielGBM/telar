@@ -5,6 +5,7 @@
 use std::borrow::Cow;
 
 use crate::SegmentNodeInfo;
+use platform_core::build_report::BuildReport;
 use platform_core::guest::GuestStop;
 use platform_core::{AccessNode, AccessViolation, Event};
 use renderer_core::DrawCommand;
@@ -38,8 +39,8 @@ pub enum BuildOutcome {
     /// The app runs it, or nothing was built since the app started.
     #[default]
     Loaded,
-    /// The compiler's report, while the app keeps running the last build that compiled.
-    Failed(String),
+    /// What the compiler said, while the app keeps running the last build that compiled.
+    Failed(BuildReport),
     /// Why the app would not load a build that compiled, while it keeps running the one before.
     Refused(String),
 }
@@ -94,7 +95,7 @@ pub trait DevOverlay: Default + 'static {
     /// Sets (or clears with `None`) why the app stopped, which then runs nothing: a panic, until a rebuild loads, or an answer the host cannot read, until the session restarts. An overlay with no way of its own to say so shows it as it shows a failed build.
     fn set_app_stop(&mut self, stop: Option<GuestStop>) {
         self.set_build_outcome(stop.map_or(BuildOutcome::Loaded, |stop| {
-            BuildOutcome::Failed(stop.to_string())
+            BuildOutcome::Failed(BuildReport::from_text(stop.to_string()))
         }));
     }
 

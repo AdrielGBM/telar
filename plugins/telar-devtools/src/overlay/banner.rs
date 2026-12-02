@@ -77,7 +77,7 @@ fn reports(model: Model) -> [Report; 4] {
             model,
             read: |model| {
                 model.build.with(|build| match build {
-                    BuildOutcome::Failed(report) => Some(report.clone()),
+                    BuildOutcome::Failed(report) => Some(report.text.clone()),
                     _ => None,
                 })
             },

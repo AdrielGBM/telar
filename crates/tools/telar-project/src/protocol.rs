@@ -312,13 +312,17 @@ const GOTO_PREFIX: &str = "goto:";
 
 const FOCUS_LINE: &str = "focus";
 
+pub use platform_core::build_report::{
+    BuildError, BuildNote, BuildReport, NoteKind, SourceExcerpt, SourceSpot,
+};
+
 /// What `cargo telar dev` sends the running app: a rebuild landed, a build failed, a location to open, or a request to come forward. One event is one channel line, and a workshop channel request is the same line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HotEvent {
     /// The app was rebuilt and its library at this path is ready to load.
     Reload(PathBuf),
-    /// A rebuild failed; the text says why.
-    BuildError(String),
+    /// A rebuild did not compile, and what the compiler said.
+    BuildFailed(BuildReport),
     /// A location reference, as `LocationFormat::parse` reads one, to open as a link into the running app would: `cargo telar preview <ID>` moving the workshop already open.
     Goto(String),
     /// `cargo telar preview` finding the workshop already open: its window comes forward, showing what it was.
@@ -345,7 +349,10 @@ impl HotEvent {
                 let text = path.to_str().ok_or_else(|| NonUtf8Path(path.clone()))?;
                 format!("{HOT_RELOAD_PREFIX}{}", escape_lines(text))
             }
-            Self::BuildError(message) => format!("{BUILD_ERROR_PREFIX}{}", escape_lines(message)),
+            Self::BuildFailed(report) => format!(
+                "{BUILD_ERROR_PREFIX}{}",
+                escape_lines(&serde_json::to_string(report).expect("a build report is plain data"))
+            ),
             Self::Goto(reference) => format!("{GOTO_PREFIX}{}", escape_lines(reference)),
             Self::Focus => FOCUS_LINE.to_owned(),
         })
@@ -355,8 +362,10 @@ impl HotEvent {
     pub fn parse(line: &str) -> Option<Self> {
         if let Some(path) = line.strip_prefix(HOT_RELOAD_PREFIX) {
             Some(Self::Reload(PathBuf::from(unescape_lines(path))))
-        } else if let Some(message) = line.strip_prefix(BUILD_ERROR_PREFIX) {
-            Some(Self::BuildError(unescape_lines(message)))
+        } else if let Some(report) = line.strip_prefix(BUILD_ERROR_PREFIX) {
+            serde_json::from_str(&unescape_lines(report))
+                .ok()
+                .map(Self::BuildFailed)
         } else if let Some(reference) = line.strip_prefix(GOTO_PREFIX) {
             Some(Self::Goto(unescape_lines(reference)))
         } else {

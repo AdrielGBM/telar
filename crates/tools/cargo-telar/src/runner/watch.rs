@@ -11,9 +11,9 @@ use std::time::{Duration, Instant};
 
 use notify::{Config as NotifyConfig, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use telar_project::protocol::{
-    DEVTOOLS_VAR, Frontend, HOT_LIB_VAR, HOT_PORT_VAR, HOT_REPLIES_LINE, HOT_TOKEN_VAR, HotEvent,
-    HotOutcome, HotReply, PREVIEW_VAR, RENDERER_BACKEND_VAR, TARGET_VAR, TEST_TARGET_DIR_VAR,
-    WORKSPACE_DIR_VAR, dev_window_env, encode_flag,
+    BuildReport, DEVTOOLS_VAR, Frontend, HOT_LIB_VAR, HOT_PORT_VAR, HOT_REPLIES_LINE,
+    HOT_TOKEN_VAR, HotEvent, HotOutcome, HotReply, PREVIEW_VAR, RENDERER_BACKEND_VAR, TARGET_VAR,
+    TEST_TARGET_DIR_VAR, WORKSPACE_DIR_VAR, dev_window_env, encode_flag,
 };
 use telar_project::{AssetKind, DEVTOOLS_PACKAGE, ManifestError, TelarManifest, WORKSHOP_PACKAGE};
 
@@ -202,8 +202,8 @@ impl HotChannel {
         }
     }
 
-    fn notify_build_error(&mut self, message: &str) {
-        self.send(&HotEvent::BuildError(message.to_owned()));
+    fn notify_build_failed(&mut self, report: BuildReport) {
+        self.send(&HotEvent::BuildFailed(report));
     }
 
     /// Answers whether the event reached the app. An event with no line, a library path that is not text, is reported and not sent.
@@ -707,7 +707,7 @@ fn watch_and_hot_reload(
                 ),
                 (false, _) => {
                     eprintln!("[cargo-telar] Build failed, waiting for changes...");
-                    channel.notify_build_error(&report.render(false));
+                    channel.notify_build_failed(report.build_report());
                 }
             }
         }

@@ -153,6 +153,7 @@ fn a_missing_source_file_still_reports_the_diagnostic() {
             notes: vec![],
         }],
         passthrough: vec![],
+        hand_written: vec![],
         artifacts: vec![],
     };
     let text = report.render(false);
@@ -182,6 +183,81 @@ fn a_logic_error_underlines_the_columns_rustc_gave_it() {
         "the carets sit under `count`, four columns in:\n{text}"
     );
     std::fs::remove_dir_all(&root).ok();
+}
+
+/// The app is told an error in a `.rsx` where it is in the `.rsx`: its line, the columns of what it is about counted from 1, the lines around it as the file reads, and what rustc added under it.
+#[test]
+fn the_app_s_report_places_an_rsx_error_in_the_rsx() {
+    let generated = "fn home() {\n    let count = signal(0);\n}\n";
+    let at = generated.find("count").unwrap() as u32;
+    let root = fake_package(
+        "report",
+        "[logic]\nlet count = signal(0);\n\n[view]\ncolumn\n",
+        generated,
+        SourceMap::new(vec![None, Some(1), None], vec![]),
+    );
+    let mut message: serde_json::Value = serde_json::from_str(&message_span(
+        &root,
+        "error",
+        "mismatched types",
+        2,
+        Some((at, at + 5)),
+    ))
+    .unwrap();
+    message["message"]["children"] =
+        serde_json::json!([{ "level": "help", "message": "consider borrowing here" }]);
+
+    let report = collect(message.to_string().as_bytes()).build_report();
+
+    let [error] = report.errors.as_slice() else {
+        panic!("one error: {report:?}");
+    };
+    let at = error.at.as_ref().expect("a place");
+    assert!(points_at(&at.file, "src/home.rsx"), "{at:?}");
+    assert_eq!((at.line, at.columns.clone()), (2, Some(5..10)));
+    let excerpt = error.excerpt.as_ref().expect("the lines around it");
+    assert_eq!(excerpt.first_line, 1);
+    assert_eq!(excerpt.lines[1], "let count = signal(0);");
+    assert_eq!(error.notes[0].kind, NoteKind::Help);
+    assert!(report.text.contains("mismatched types"), "{}", report.text);
+    std::fs::remove_dir_all(&root).ok();
+}
+
+/// An error in hand-written Rust is placed where rustc placed it, in its columns, and a warning is not one of the app's errors.
+#[test]
+fn the_app_s_report_places_a_hand_written_error_where_rustc_did() {
+    let message = |level: &str| {
+        serde_json::json!({
+            "reason": "compiler-message",
+            "message": {
+                "level": level,
+                "message": "cannot find value `x`",
+                "rendered": "error: cannot find value `x`\n --> src/state.rs:9\n",
+                "spans": [{
+                    "file_name": "src/state.rs",
+                    "line_start": 9,
+                    "line_end": 9,
+                    "column_start": 5,
+                    "column_end": 6,
+                    "is_primary": true,
+                }],
+            },
+        })
+        .to_string()
+    };
+    let stream = format!("{}\n{}", message("error"), message("warning"));
+
+    let report = collect(stream.as_bytes()).build_report();
+
+    let [error] = report.errors.as_slice() else {
+        panic!("one error: {report:?}");
+    };
+    let at = error.at.as_ref().expect("a place");
+    assert_eq!(
+        (at.file.as_str(), at.line, at.columns.clone()),
+        ("src/state.rs", 9, Some(5..6))
+    );
+    assert_eq!(error.excerpt, None, "a file that is not there has no lines");
 }
 
 /// The case that was unreachable until the expression spans reached the sidecar: a verbatim `[view]` fragment is the same bytes in both files, so an error inside it underlines exactly it. With only the line map on disk, the CLI could say nothing narrower than the whole `text "{…}"` line.

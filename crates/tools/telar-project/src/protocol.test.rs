@@ -281,7 +281,25 @@ fn each_hot_event_survives_the_channel_as_one_line() {
         HotEvent::Reload(PathBuf::from("/t/debug/libapp.so")),
         HotEvent::Reload(PathBuf::from("/t/odd\nerr:forged\\dir/libapp.so")),
         HotEvent::Reload(PathBuf::from("/t/odd\rdir/libapp.so ")),
-        HotEvent::BuildError("error: expected `;`\n --> src/app.rs:4".into()),
+        HotEvent::BuildFailed(platform_core::build_report::BuildReport {
+            errors: vec![platform_core::build_report::BuildError {
+                message: "expected `;`".into(),
+                at: Some(platform_core::build_report::SourceSpot {
+                    file: "src/app.rsx".into(),
+                    line: 4,
+                    columns: Some(9..10),
+                }),
+                excerpt: Some(platform_core::build_report::SourceExcerpt {
+                    first_line: 3,
+                    lines: vec!["let x = 1".into(), "\terr:forged".into()],
+                }),
+                notes: vec![platform_core::build_report::BuildNote {
+                    kind: platform_core::build_report::NoteKind::Help,
+                    message: "add `;`\nhere".into(),
+                }],
+            }],
+            text: "error: expected `;`\n --> src/app.rsx:4".into(),
+        }),
         HotEvent::Goto("/preview/demo--card--a?args=label:%22Hi%22".into()),
         HotEvent::Goto("/preview/a\nfocus".into()),
         HotEvent::Focus,

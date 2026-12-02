@@ -120,7 +120,7 @@ fn the_overlay_passes_its_own_accessibility_checks() {
         )]);
         assert_passes(&mut dev, window, "the accessibility tab");
 
-        dev.set_build_outcome(BuildOutcome::Failed(ERROR.to_owned()));
+        dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
         assert_passes(&mut dev, window, "the build-error banner");
     }
 }

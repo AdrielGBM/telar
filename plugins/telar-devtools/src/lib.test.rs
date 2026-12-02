@@ -144,7 +144,7 @@ fn the_panel_names_the_backend_that_is_drawing_and_follows_a_switch() {
 fn the_banner_shows_the_build_error_until_a_build_lands() {
     let mut dev = devtools();
     assert!(!shows(&mut dev, "Build failed"));
-    dev.set_build_outcome(BuildOutcome::Failed(ERROR.to_owned()));
+    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
     assert!(shows(&mut dev, "Build failed"));
     assert!(
         shows(&mut dev, "cannot find value `count` in this scope"),
@@ -172,7 +172,7 @@ fn the_banner_says_the_app_panicked_and_where_until_a_build_lands() {
     );
     assert!(!shows(&mut dev, "Build failed"));
 
-    dev.set_build_outcome(BuildOutcome::Failed(ERROR.to_owned()));
+    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
     assert!(shows(&mut dev, "App panicked"));
     assert!(shows(&mut dev, "Build failed"));
 
@@ -207,7 +207,7 @@ fn the_banner_shows_only_what_the_latest_build_came_to() {
     dev.set_build_outcome(BuildOutcome::Refused(
         "/t/libapp.so: restart the session".to_owned(),
     ));
-    dev.set_build_outcome(BuildOutcome::Failed(ERROR.to_owned()));
+    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
     assert!(shows(&mut dev, "Build failed"));
     assert!(!shows(&mut dev, "Reload refused"), "the refusal is over");
 
@@ -392,7 +392,7 @@ fn devtools() -> DevTools {
 fn the_banner_and_the_inspector_drawer_share_the_window_without_covering_each_other() {
     let mut dev = devtools();
     dev.on_tree(&walk());
-    dev.set_build_outcome(BuildOutcome::Failed(ERROR.to_owned()));
+    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
     let (alone, _) = center_of(&mut dev, "Build failed");
 
     dev.on_event(&chord('i'));

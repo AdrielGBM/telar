@@ -1933,7 +1933,7 @@ fn a_refused_reload_is_shown_and_answered_and_the_running_build_kept() {
     use ui_tree::BuildOutcome;
     let window = HeadlessWindow::new(120, 80);
     let (mut handler, events, replies) = hot_session(&window);
-    handler.dev.build = BuildOutcome::Failed("error: expected `;`".to_owned());
+    handler.dev.build = BuildOutcome::Failed(crate::BuildReport::from_text("error: expected `;`"));
 
     let library = "/nonexistent/libapp.so";
     events.send(HotEvent::Reload(library.into())).unwrap();
@@ -1979,12 +1979,14 @@ fn a_build_that_fails_after_a_refused_reload_is_the_only_outcome_shown() {
     assert!(matches!(handler.dev.build, BuildOutcome::Refused(_)));
 
     events
-        .send(HotEvent::BuildError("error: expected `;`".to_owned()))
+        .send(HotEvent::BuildFailed(crate::BuildReport::from_text(
+            "error: expected `;`",
+        )))
         .unwrap();
     handler.poll_hot_reload(&window);
     assert_eq!(
         handler.dev.build,
-        BuildOutcome::Failed("error: expected `;`".to_owned())
+        BuildOutcome::Failed(crate::BuildReport::from_text("error: expected `;`"))
     );
 }
 
@@ -2068,7 +2070,8 @@ fn a_panic_in_the_app_is_shown_and_the_next_build_takes_over() {
         "nothing more of the build that panicked runs"
     );
 
-    handler.dev.build = ui_tree::BuildOutcome::Failed("error: expected `;`".to_owned());
+    handler.dev.build =
+        ui_tree::BuildOutcome::Failed(crate::BuildReport::from_text("error: expected `;`"));
     handler.new_events();
     handler.take_build(hot_build(create_fixed), &window);
     handler.about_to_wait();

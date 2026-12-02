@@ -12,10 +12,16 @@ use std::collections::HashMap;
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
 
+use telar_project::protocol::{
+    BuildError, BuildNote, BuildReport, NoteKind, SourceExcerpt, SourceSpot,
+};
 use telar_project::{
     EntryProblem, PreludeDeclaration, PreludeEntry, PreludeProblem, PreviewsIncludeProblem,
 };
 use telar_transpiler::{GeneratedSite, RsxSpan, SourceMap};
+
+/// How many lines either side of an error the app is shown.
+const EXCERPT_AROUND: usize = 2;
 
 use super::artifacts::Artifact;
 
@@ -43,6 +49,8 @@ pub(crate) struct Report {
     projected: Vec<Projected>,
     /// Diagnostics about hand-written Rust, kept in rustc's own rendering — it is already pointing at a file the author can open, and re-drawing it would only make it look less like the compiler they know.
     passthrough: Vec<String>,
+    /// The same diagnostics as places in their files, for the app's report: the terminal draws them as rustc did.
+    hand_written: Vec<Projected>,
     artifacts: Vec<Artifact>,
 }
 
@@ -119,6 +127,27 @@ impl Report {
         &self.artifacts
     }
 
+    /// What the running app is told about a build that did not compile: each error, those in a `.rsx` first, with the lines around it as the file reads now, and the whole report as text.
+    pub(crate) fn build_report(&self) -> BuildReport {
+        let mut sources: HashMap<PathBuf, Option<Vec<String>>> = HashMap::new();
+        let errors = self
+            .projected
+            .iter()
+            .chain(&self.hand_written)
+            .filter(|item| item.level == "error")
+            .map(|item| {
+                let lines = sources
+                    .entry(item.source.clone())
+                    .or_insert_with(|| read_lines(&item.source));
+                item.build_error(lines.as_deref())
+            })
+            .collect();
+        BuildReport {
+            errors,
+            text: self.render(false),
+        }
+    }
+
     pub(crate) fn has_errors(&self) -> bool {
         self.projected.iter().any(|p| p.level == "error")
     }
@@ -144,6 +173,42 @@ impl Report {
 }
 
 impl Projected {
+    fn build_error(&self, source_lines: Option<&[String]>) -> BuildError {
+        let line = self.line as u32;
+        let excerpt = source_lines
+            .filter(|lines| self.line <= lines.len())
+            .map(|lines| {
+                let first = self.line.saturating_sub(EXCERPT_AROUND).max(1);
+                let last = (self.line + EXCERPT_AROUND).min(lines.len());
+                SourceExcerpt {
+                    first_line: first as u32,
+                    lines: lines[first - 1..last].to_vec(),
+                }
+            });
+        BuildError {
+            message: self.message.clone(),
+            at: Some(SourceSpot {
+                file: display(&self.source),
+                line,
+                columns: self
+                    .underline
+                    .map(|(start, end)| start as u32 + 1..end.max(start + 1) as u32 + 1),
+            }),
+            excerpt,
+            notes: self
+                .notes
+                .iter()
+                .map(|note| BuildNote {
+                    kind: match note.level.as_str() {
+                        "help" => NoteKind::Help,
+                        _ => NoteKind::Note,
+                    },
+                    message: note.message.clone(),
+                })
+                .collect(),
+        }
+    }
+
     fn render_into(&self, out: &mut String, source_lines: Option<&[String]>, color: bool) {
         let paint = |code: &str, text: &str| match color {
             true => format!("\x1b[{code}m{text}\x1b[0m"),
@@ -303,9 +368,38 @@ pub(crate) fn collect(reader: impl BufRead) -> Report {
         }
         if !mapped_any && !rendered.is_empty() {
             report.passthrough.push(rendered);
+            if let Some(item) = hand_written(message, level, &text) {
+                report.hand_written.push(item);
+            }
         }
     }
     report
+}
+
+/// A diagnostic about a file someone wrote, at its first primary span: its columns only when the span stays on one line, as rustc counts them from 1 in characters.
+fn hand_written(message: &serde_json::Value, level: &str, text: &str) -> Option<Projected> {
+    let span = primary_spans(message).into_iter().next()?;
+    let source = PathBuf::from(span.get("file_name")?.as_str()?);
+    let number = |key: &str| span.get(key).and_then(serde_json::Value::as_u64);
+    let line = number("line_start")? as usize;
+    let underline = match (
+        number("line_end"),
+        number("column_start"),
+        number("column_end"),
+    ) {
+        (Some(end), Some(from), Some(to)) if end as usize == line && from >= 1 => {
+            Some((from as usize - 1, to.max(from) as usize - 1))
+        }
+        _ => None,
+    };
+    Some(Projected {
+        source,
+        line,
+        underline,
+        level: level.to_string(),
+        message: text.to_string(),
+        notes: notes_of(message),
+    })
 }
 
 fn error_code(message: &serde_json::Value) -> &str {
