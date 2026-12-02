@@ -177,9 +177,10 @@ impl Pointer {
         trigger.union(bubble).contains(x, y) && !trigger.contains(x, y) && !bubble.contains(x, y)
     }
 
-    /// Puts the hint away for another one shown on the same surface, until the pointer has left it: the pointer may still be over both triggers, one inside the other.
+    /// Puts the hint away for another one shown on the same surface, and while the pointer is still over it, as over two triggers one inside the other, keeps it away until the pointer has left.
     fn put_away(&self) {
-        self.aside.set(true);
+        self.aside
+            .set(self.over_trigger.get() || self.over_bubble.get());
         self.linger.take();
         if !self.gone.get() && self.near.peek() {
             self.near.set(false);

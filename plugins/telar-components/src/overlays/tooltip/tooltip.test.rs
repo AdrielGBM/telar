@@ -143,6 +143,26 @@ fn two_hints() -> telar::testing::Scoped<ComponentList> {
     tree
 }
 
+/// Moving back along the row reads the hint left behind again: being put away for the next one does not keep it away once the pointer returns.
+#[test]
+fn a_hint_put_away_for_the_next_one_shows_again_when_the_pointer_comes_back() {
+    let mut tree = two_hints();
+    pointed_at(&mut tree, "Moves the layers");
+    telar::testing::advance_time(OPEN_DELAY);
+    pointed_at(&mut tree, "Scales the layers");
+    assert!(shows(&tree, "Scales the layers"));
+
+    pointed_at(&mut tree, "Moves the layers");
+    assert!(shows(&tree, "Moves the layers"), "it comes back at once");
+    assert!(!shows(&tree, "Scales the layers"));
+
+    telar::testing::route(&mut tree, &moved(9999.0, 9999.0));
+    telar::testing::advance_time(PASS_ON * 2);
+    pointed_at(&mut tree, "Scales the layers");
+    telar::testing::advance_time(OPEN_DELAY);
+    assert!(shows(&tree, "Scales the layers"), "and later after a rest");
+}
+
 /// A hint inside another stands under the pointer with it, and the two may not take turns putting each other away: one shows, and it stays.
 #[test]
 fn of_two_hints_under_the_pointer_at_once_one_shows_and_stays() {
