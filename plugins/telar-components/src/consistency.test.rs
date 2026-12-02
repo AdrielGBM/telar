@@ -113,6 +113,18 @@ fn probes() -> Vec<Probe> {
             surface: Surface::Root,
         },
         Probe {
+            name: "combobox",
+            build: |size| {
+                crate::combobox(
+                    crate::ComboboxProps::<&'static str>::props()
+                        .size(size)
+                        .children(two_choices())
+                        .build(),
+                )
+            },
+            surface: Surface::Root,
+        },
+        Probe {
             name: "select",
             build: |size| {
                 crate::select(
@@ -410,6 +422,12 @@ fn open_from_keyboard(tree: &mut ComponentList) {
     telar::testing::route(tree, &telar::testing::named(telar::NamedKey::Enter));
 }
 
+/// Opens the list of the field typed into that holds the keyboard, from the keyboard.
+fn open_typed_into(tree: &mut ComponentList) {
+    telar::focus::focus_next();
+    telar::testing::route(tree, &telar::testing::named(telar::NamedKey::ArrowDown));
+}
+
 fn nothing_to_open(_: &mut ComponentList) {}
 
 /// Two choices, for a select.
@@ -451,6 +469,19 @@ fn row_probes() -> Vec<Rows> {
         row: Surface::First(Role::Option),
     }];
     probes.extend([
+        Rows {
+            name: "combobox",
+            build: |size| {
+                crate::combobox(
+                    crate::ComboboxProps::<&'static str>::props()
+                        .size(size)
+                        .children(two_choices())
+                        .build(),
+                )
+            },
+            open: open_typed_into,
+            row: Surface::First(Role::Option),
+        },
         Rows {
             name: "menu",
             build: |size| {

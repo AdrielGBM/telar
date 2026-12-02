@@ -70,6 +70,7 @@ wire_enum!(Role {
     FieldGroup = 51,
     Separator = 52,
     AlertDialog = 53,
+    EditableComboBox = 54,
 });
 wire_enum!(HeadingLevel {
     One = 1,

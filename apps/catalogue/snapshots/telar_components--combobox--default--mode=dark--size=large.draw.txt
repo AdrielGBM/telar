@@ -1,0 +1,150 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,298,267
+              text 0,2 205x16.07 "Typeface" size=13.39 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            end
+          end
+          element group
+            rect 298,293 205x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+            element group
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,313,293
+                      clip 0,0 155x40
+                        text 0,11 155x18.9 "Tally Mono" size=15.75 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                        rect 81.26,11 1.5x18.9 fill=#ebedf5ff
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,476,310
+                  path M0,0 L7,7 L14,0 stroke=1.5 stroke-color=#ebedf5b3
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,298,4
+    rect 0,0 205x279 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+    element group
+      element listbox
+        clip 5,5 195x269
+          matrix 1,0,0,1,5,4
+            element group
+              element option
+                element group
+                  element group
+                  end
+                  element group
+                    clip 10,13 175x19
+                      matrix 1,0,0,1,10,13
+                        text 0,0 175x18.9 "Atlas Sans" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+              element option
+                element group
+                  element group
+                  end
+                  element group
+                    clip 10,58 175x19
+                      matrix 1,0,0,1,10,58
+                        text 0,0 175x18.9 "Harbor Grotesk" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+              element option
+                element group
+                  element group
+                  end
+                  element group
+                    clip 10,103 175x19
+                      matrix 1,0,0,1,10,103
+                        text 0,0 175x18.9 "Calder Display" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+              element option
+                element group
+                  element group
+                  end
+                  element group
+                    clip 10,148 175x19
+                      matrix 1,0,0,1,10,148
+                        text 0,0 175x18.9 "Marlow" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+              element option
+                element group
+                  element group
+                  end
+                  element group
+                    clip 10,193 175x19
+                      matrix 1,0,0,1,10,193
+                        text 0,0 175x18.9 "Ledger Mono" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+              element option
+                rect 0,225 195x45 fill=#ffffff1a border=2 border-color=#ebedf5ff radius=6
+                rect 2,227 191x41 border=1 border-color=#1c1f29ff radius=4
+                element group
+                  element group
+                  end
+                  element group
+                    clip 10,238 175x19
+                      matrix 1,0,0,1,10,238
+                        text 0,0 175x18.9 "Tally Mono" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+      element group
+        rect 5,5 195x25 fill=#1c1f29ff
+        element group
+          matrix 1,0,0,1,96,14
+            path M0,7 L7,0 L14,7 stroke=1.5 stroke-color=#ebedf5b3
+          end
+        end
+      end
+      element group
+      end
+    end
+    element group
+    end
+  end
+end

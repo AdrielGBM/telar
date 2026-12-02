@@ -70,6 +70,17 @@ fn probes() -> Vec<Probe> {
             },
         },
         Probe {
+            name: "combobox",
+            build: || {
+                crate::combobox(
+                    crate::ComboboxProps::<i32>::props()
+                        .label("Zero")
+                        .children(crate::test_support::options([(0, "Zero")]))
+                        .build(),
+                )
+            },
+        },
+        Probe {
             name: "number input",
             build: || crate::number_input(crate::NumberInputProps::props().label("X").build()),
         },

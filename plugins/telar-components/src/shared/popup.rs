@@ -44,11 +44,14 @@ pub(crate) enum Place {
     Inline { max_height: f32 },
 }
 
-/// The search field a list searched by typing stands under, and the status said in place of the list while the search finds none of its rows.
+/// What a list searched by typing stands beside: the field it is searched with, where it has one of its own, and the status said under it or in its place.
 pub(crate) struct Search {
-    pub field: Box<dyn LayoutItem>,
-    /// Built while the search finds nothing.
-    pub empty: Box<dyn LayoutItem>,
+    /// The field over the rows, for a list searched in its panel. `None` for one searched by what is typed into the control it drops from.
+    pub field: Option<Box<dyn LayoutItem>>,
+    /// Said under the rows while [`says`](Self::says) holds: that the search finds none of them, or that more are on their way.
+    pub status: Box<dyn LayoutItem>,
+    /// Whether the status is said now, read as it changes.
+    pub says: Rc<dyn Fn() -> bool>,
     /// Whether the search finds any row, read as it changes: while it finds none, the list is taken out of the panel, and with it out of a reader's way and the order Tab walks.
     pub matches: Rc<dyn Fn() -> bool>,
     /// The space between the field and what stands under it.
@@ -70,8 +73,8 @@ pub(crate) enum Keyboard {
     Held {
         pointed: Rc<dyn Fn() -> Option<FocusId>>,
     },
-    /// A select's: focus stays on the combobox that opened the list, which names the list as what it controls and points into it itself. The list is a list box of options, announced and no Tab stop.
-    Stays,
+    /// A select's or a combobox's: focus stays on the control that opened the list, which names the list as what it controls and points into it itself. The list is a list box of options, announced and no Tab stop, which says it takes several of them where `multiselectable`.
+    Stays { multiselectable: bool },
 }
 
 /// An open panel, and what the widget it belongs to needs of it.
@@ -118,7 +121,12 @@ pub(crate) fn popup(
                 .focus_ring(move || resting().is_none().then(crate::shared::focus_ring))
                 .active_descendant(move || pointed())
         }
-        Keyboard::Stays => scroll.presented(Role::ListBox),
+        Keyboard::Stays {
+            multiselectable: false,
+        } => scroll.presented(Role::ListBox),
+        Keyboard::Stays {
+            multiselectable: true,
+        } => scroll.presented(Role::ListBox).multiselectable(),
     };
     let scroll = scroll.reserve_bar();
     let list = scroll
@@ -194,13 +202,16 @@ pub(crate) fn popup(
     let parts = match search {
         Some(Search {
             field,
-            empty,
-            matches,
+            status,
+            says,
             ..
         }) => {
-            let empty_box = move || LayoutStyle::column().shown(!matches());
-            let empty = Container::new(empty_box(), vec![empty])?.styled_by(empty_box);
-            vec![field, box_item(list_box), box_item(empty)]
+            let status_box = move || LayoutStyle::column().shown(says());
+            let status = Container::new(status_box(), vec![status])?.styled_by(status_box);
+            field
+                .into_iter()
+                .chain([box_item(list_box), box_item(status)])
+                .collect()
         }
         None => vec![box_item(list_box)],
     };

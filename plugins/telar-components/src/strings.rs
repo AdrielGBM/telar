@@ -15,6 +15,7 @@ pub(crate) const COLOR_FORMAT: &str = "color_format";
 pub(crate) const COMMAND_MENU: &str = "command_menu";
 pub(crate) const COPIED: &str = "copied";
 pub(crate) const COPY: &str = "copy";
+pub(crate) const CREATE: &str = "create";
 pub(crate) const DECIMAL_SEPARATOR: &str = "decimal_separator";
 pub(crate) const DECREASE: &str = "decrease";
 pub(crate) const DISMISS: &str = "dismiss";
@@ -26,6 +27,7 @@ pub(crate) const HUE: &str = "hue";
 pub(crate) const INCREASE: &str = "increase";
 pub(crate) const INFORMATION: &str = "information";
 pub(crate) const LIGHTNESS: &str = "lightness";
+pub(crate) const LOADING: &str = "loading";
 pub(crate) const MAXIMIZE: &str = "maximize";
 pub(crate) const MINIMIZE: &str = "minimize";
 pub(crate) const NO_RESULTS: &str = "no_results";
@@ -34,6 +36,7 @@ pub(crate) const NOTICE: &str = "notice";
 pub(crate) const NOTIFICATIONS: &str = "notifications";
 pub(crate) const OPACITY: &str = "opacity";
 pub(crate) const RED: &str = "red";
+pub(crate) const REMOVE: &str = "remove";
 pub(crate) const REQUIRED: &str = "required";
 pub(crate) const RESIZE: &str = "resize";
 pub(crate) const RESIZE_COLUMN: &str = "resize_column";
@@ -182,6 +185,23 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: CREATE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("إنشاء «"), Part::Arg("query"), Part::Lit("»")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Lit("Create “"), Part::Arg("query"), Part::Lit("”")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Lit("Crear «"), Part::Arg("query"), Part::Lit("»")]),
+                ),
+            ],
+        },
+        Entry {
             key: DECIMAL_SEPARATOR,
             messages: &[
                 (locale_tag!("ar"), Message::Plain(".")),
@@ -279,6 +299,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: LOADING,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("جارٍ التحميل…")),
+                (locale_tag!("en"), Message::Plain("Loading…")),
+                (locale_tag!("es"), Message::Plain("Cargando…")),
+            ],
+        },
+        Entry {
             key: MAXIMIZE,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("تكبير")),
@@ -349,6 +377,23 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("أحمر")),
                 (locale_tag!("en"), Message::Plain("Red")),
                 (locale_tag!("es"), Message::Plain("Rojo")),
+            ],
+        },
+        Entry {
+            key: REMOVE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("إزالة "), Part::Arg("label")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Lit("Remove "), Part::Arg("label")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Lit("Quitar "), Part::Arg("label")]),
+                ),
             ],
         },
         Entry {

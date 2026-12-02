@@ -385,6 +385,12 @@ cursor is on it. It is named by its label, or by its placeholder when it has non
 open with the keyboard in a search field (`textbox`) over their rows, which controls the `menu` or `listbox` of rows
 and points at the row the cursor is on as the keyboard stays in it; while nothing matches there is no list, so the
 field controls nothing and points at nothing, and the `status` saying so is all there is under it.
+A `combobox` is the field typed into itself: an editable `combobox` (`Role::EditableComboBox`, from Rust
+`Input::combo_box`) that holds what was typed as its value, opens a `listbox` of its `option`s narrowed to it,
+and points at the row the cursor is on while the keyboard stays in it. The list is `multiselectable` when it
+keeps several choices, each drawn as a tag with a button named for the choice it removes. While the options
+are being fetched, a `status` under the rows says so. It is `role="combobox"` in a document, typed into as a
+`textbox` is, and AccessKit's editable combo box on the desktop.
 
 Two relations carry the rest, from Rust `StyledContainer::controls(|| …)` and `active_descendant(|| …)`
 (a scroll area takes the second, a `text_input` both as props, and a box in `.rsx` the first as `controls:`): the list a control opened, or the panel a

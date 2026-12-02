@@ -39,6 +39,9 @@ mod checkbox_test;
 #[path = "layout/collapsible/collapsible.test.rs"]
 mod collapsible_test;
 #[cfg(test)]
+#[path = "controls/combobox/combobox.test.rs"]
+mod combobox_test;
+#[cfg(test)]
 #[path = "overlays/command_menu/command_menu.test.rs"]
 mod command_menu_test;
 #[cfg(test)]
@@ -145,6 +148,7 @@ pub use controls::button::button::{ButtonProps, ButtonTokens, button};
 pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
 pub use controls::color_input::color_input::{ColorInputProps, color_input};
 pub use controls::color_picker::color_picker::{ColorPickerProps, ColorPickerTokens, color_picker};
+pub use controls::combobox::combobox::{ComboboxProps, ComboboxTokens, combobox};
 pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};
 pub use controls::number_input::number_input::{
     Format, NumberButtons, NumberInputProps, NumberInputTokens, Parse, number_input,

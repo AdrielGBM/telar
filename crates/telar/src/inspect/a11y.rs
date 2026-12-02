@@ -517,6 +517,7 @@ fn found_by_edges(role: &Role) -> bool {
         Role::TextInput
             | Role::MultilineTextInput
             | Role::ComboBox
+            | Role::EditableComboBox
             | Role::SpinButton
             | Role::CheckBox
             | Role::Radio

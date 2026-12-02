@@ -1,0 +1,502 @@
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use telar::focus::Role;
+use telar::testing::{Scoped, center, key_with, named, press, release, route};
+use telar::{
+    AccessNode, AvailableSpace, ComponentList, Container, Key, LayoutItem, LayoutStyle,
+    ModifiersState, NamedKey, RwSignal, Toggle, compute_layout, inspect, signal,
+};
+
+use crate::test_support::{drawn, fresh_layout_runtime, options};
+use crate::{ComboboxProps, Selection, combobox};
+
+fn typefaces() -> crate::Rows<&'static str> {
+    options([
+        ("atlas", "Atlas Sans"),
+        ("harbor", "Harbor Grotesk"),
+        ("ledger", "Ledger Mono"),
+        ("tally", "Tally Mono"),
+    ])
+}
+
+fn settle(tree: &ComponentList) {
+    for _ in 0..3 {
+        telar::relayout_if_dirty();
+        let _ = tree.commands();
+    }
+}
+
+/// `combobox` built from `props` with a button after it to Tab to, laid out at the top of a 400 by 300 window.
+fn mounted(props: ComboboxProps<&'static str>) -> Scoped<ComponentList> {
+    fresh_layout_runtime();
+    let tree = telar::testing::scoped(|| {
+        let field = combobox(props).unwrap();
+        let after = crate::button(crate::ButtonProps::props().label("After").build()).unwrap();
+        let root = Container::new(LayoutStyle::new().flex_column(), vec![field, after]).unwrap();
+        telar::set_surface_size(telar::Size::new(400.0, 300.0));
+        compute_layout(
+            root.layout_node(),
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(300.0),
+        )
+        .unwrap();
+        ComponentList::new(root)
+    });
+    settle(&tree);
+    tree
+}
+
+fn read(tree: &ComponentList) -> Vec<AccessNode> {
+    inspect::snapshot(&tree.commands())
+}
+
+fn field(tree: &ComponentList) -> AccessNode {
+    read(tree)
+        .into_iter()
+        .find(|node| node.role == Role::EditableComboBox)
+        .expect("a combobox typed into is exposed")
+}
+
+fn typed(tree: &ComponentList) -> String {
+    field(tree)
+        .value
+        .and_then(|value| value.text().map(str::to_string))
+        .unwrap_or_default()
+}
+
+fn is_open(tree: &ComponentList) -> bool {
+    field(tree).expanded == Some(true)
+}
+
+fn shown(tree: &ComponentList) -> Vec<String> {
+    read(tree)
+        .into_iter()
+        .filter(|node| node.role == Role::Option)
+        .map(|node| node.name)
+        .collect()
+}
+
+/// The option the field points a reader at, by name.
+fn pointed(tree: &ComponentList) -> Option<String> {
+    let nodes = read(tree);
+    let at = nodes
+        .iter()
+        .find(|node| node.role == Role::EditableComboBox)?
+        .active_descendant?;
+    nodes
+        .into_iter()
+        .find(|node| node.id == Some(at))
+        .map(|node| node.name)
+}
+
+fn button(tree: &ComponentList, name: &str) -> Option<AccessNode> {
+    read(tree)
+        .into_iter()
+        .find(|node| node.role == Role::Button && node.name == name)
+}
+
+fn focus_field() {
+    let id = telar::focus::exposed()
+        .into_iter()
+        .find(|exposed| exposed.role == Role::EditableComboBox)
+        .expect("the field is a control")
+        .id;
+    telar::focus::request(id);
+}
+
+fn type_in(tree: &mut ComponentList, text: &str) {
+    for c in text.chars() {
+        route(tree, &key_with(Key::Char(c), ModifiersState::default()));
+        settle(tree);
+    }
+}
+
+fn key(tree: &mut ComponentList, key: NamedKey) {
+    route(tree, &named(key));
+    settle(tree);
+}
+
+fn tap(tree: &mut ComponentList, rect: telar::Rect) {
+    let (x, y) = center(rect);
+    route(tree, &press(x, y));
+    route(tree, &release(x, y));
+    settle(tree);
+}
+
+fn tap_button(tree: &mut ComponentList, name: &str) {
+    let node = button(tree, name).unwrap_or_else(|| panic!("a button named {name}"));
+    tap(tree, node.rect);
+}
+
+fn one(value: Option<&'static str>) -> (RwSignal<Option<&'static str>>, Selection<&'static str>) {
+    let held = signal(value);
+    (held, Selection::One(held))
+}
+
+fn several() -> (RwSignal<HashSet<&'static str>>, Selection<&'static str>) {
+    let rows = signal(HashSet::new());
+    (rows, Selection::Many { rows, active: None })
+}
+
+#[test]
+fn the_field_is_a_combobox_typed_into_that_opens_a_list_box() {
+    let tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .children(typefaces())
+            .build(),
+    );
+    let field = field(&tree);
+    assert_eq!(field.name, "Typeface");
+    assert_eq!(field.expanded, Some(false));
+    assert_eq!(field.has_popup, Some(telar::HasPopup::ListBox));
+}
+
+#[test]
+fn typing_narrows_the_list_and_enter_takes_the_first_match() {
+    let (held, selection) = one(None);
+    let picked = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&picked);
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .selection(selection)
+            .on_select(move |value| sink.borrow_mut().push(value))
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    type_in(&mut tree, "mono");
+    assert!(is_open(&tree));
+    assert_eq!(shown(&tree), ["Ledger Mono", "Tally Mono"]);
+    assert_eq!(pointed(&tree).as_deref(), Some("Ledger Mono"));
+    let listbox = read(&tree)
+        .into_iter()
+        .find(|node| node.role == Role::ListBox)
+        .expect("the list is a list box");
+    assert_eq!(field(&tree).controls, listbox.id);
+    key(&mut tree, NamedKey::ArrowDown);
+    assert_eq!(pointed(&tree).as_deref(), Some("Tally Mono"));
+    key(&mut tree, NamedKey::ArrowUp);
+    key(&mut tree, NamedKey::Enter);
+    assert_eq!(held.get(), Some("ledger"));
+    assert_eq!(*picked.borrow(), ["ledger"]);
+    assert_eq!(typed(&tree), "Ledger Mono");
+    assert!(!is_open(&tree));
+}
+
+#[test]
+fn the_list_opens_whole_on_a_press_with_the_choice_held_under_the_cursor() {
+    let (_, selection) = one(Some("harbor"));
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .selection(selection)
+            .children(typefaces())
+            .build(),
+    );
+    assert_eq!(typed(&tree), "Harbor Grotesk");
+    tap(&mut tree, drawn(Role::EditableComboBox)[0]);
+    assert!(is_open(&tree));
+    assert_eq!(
+        shown(&tree).len(),
+        4,
+        "what the choice fills the field with narrows nothing"
+    );
+    assert_eq!(pointed(&tree).as_deref(), Some("Harbor Grotesk"));
+    let chosen: Vec<String> = read(&tree)
+        .into_iter()
+        .filter(|node| node.role == Role::Option && node.toggled == Some(Toggle::On))
+        .map(|node| node.name)
+        .collect();
+    assert_eq!(chosen, ["Harbor Grotesk"]);
+}
+
+#[test]
+fn leaving_with_text_that_picked_nothing_puts_back_the_choice_held() {
+    let (held, selection) = one(Some("atlas"));
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .selection(selection)
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    key(&mut tree, NamedKey::End);
+    type_in(&mut tree, " Bold");
+    assert_eq!(typed(&tree), "Atlas Sans Bold");
+    key(&mut tree, NamedKey::Tab);
+    assert_eq!(typed(&tree), "Atlas Sans");
+    assert_eq!(held.get(), Some("atlas"));
+    assert!(!is_open(&tree));
+}
+
+#[test]
+fn leaving_an_emptied_field_lets_the_choice_go() {
+    let (held, selection) = one(Some("atlas"));
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .selection(selection)
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    key(&mut tree, NamedKey::End);
+    for _ in "Atlas Sans".chars() {
+        key(&mut tree, NamedKey::Backspace);
+    }
+    key(&mut tree, NamedKey::Tab);
+    assert_eq!(held.get(), None);
+    assert_eq!(typed(&tree), "");
+}
+
+#[test]
+fn escape_shuts_the_list_and_then_puts_back_what_the_field_showed() {
+    let (held, selection) = one(Some("tally"));
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .selection(selection)
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    key(&mut tree, NamedKey::End);
+    type_in(&mut tree, "x");
+    assert!(is_open(&tree));
+    key(&mut tree, NamedKey::Escape);
+    assert!(!is_open(&tree));
+    assert_eq!(
+        typed(&tree),
+        "Tally Monox",
+        "the first Escape only shuts the list"
+    );
+    key(&mut tree, NamedKey::Escape);
+    assert_eq!(typed(&tree), "Tally Mono");
+    assert_eq!(held.get(), Some("tally"));
+}
+
+#[test]
+fn the_keys_open_the_shut_list_where_they_say() {
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    key(&mut tree, NamedKey::ArrowDown);
+    assert!(is_open(&tree));
+    assert_eq!(pointed(&tree).as_deref(), Some("Atlas Sans"));
+    key(&mut tree, NamedKey::Escape);
+    key(&mut tree, NamedKey::ArrowUp);
+    assert!(is_open(&tree));
+    assert_eq!(pointed(&tree).as_deref(), Some("Tally Mono"));
+}
+
+#[test]
+fn nothing_found_says_so_in_place_of_the_rows() {
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .empty_label("No typeface by that name")
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    type_in(&mut tree, "zzz");
+    assert!(is_open(&tree));
+    assert!(shown(&tree).is_empty());
+    assert!(telar::testing::find_text(&tree, "No typeface by that name"));
+    assert_eq!(field(&tree).controls, None, "there is no list to point at");
+}
+
+#[test]
+fn the_text_typed_is_reported_and_loading_is_said_as_a_status() {
+    let queries = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&queries);
+    let loading = signal(true);
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .loading(loading)
+            .on_query(move |query| sink.borrow_mut().push(query))
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    type_in(&mut tree, "atl");
+    assert_eq!(*queries.borrow(), ["a", "at", "atl"]);
+    assert!(telar::testing::find_text(&tree, "Loading…"));
+    assert!(
+        read(&tree).iter().any(|node| node.role == Role::Status),
+        "a reader hears the options are on their way"
+    );
+    assert_eq!(
+        shown(&tree),
+        ["Atlas Sans"],
+        "the rows found so far still show"
+    );
+    loading.set(false);
+    settle(&tree);
+    assert!(!telar::testing::find_text(&tree, "Loading…"));
+}
+
+#[test]
+fn a_creating_combobox_offers_a_row_for_what_names_no_option() {
+    let created = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&created);
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .on_create(move |typed| sink.borrow_mut().push(typed))
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    type_in(&mut tree, "Ledger Mono");
+    assert_eq!(
+        shown(&tree),
+        ["Ledger Mono"],
+        "an exact label offers nothing"
+    );
+    for _ in " Mono".chars() {
+        key(&mut tree, NamedKey::Backspace);
+    }
+    assert_eq!(shown(&tree), ["Ledger Mono", "Create “Ledger”"]);
+    type_in(&mut tree, "wood");
+    assert_eq!(shown(&tree), ["Create “Ledgerwood”"]);
+    assert_eq!(pointed(&tree).as_deref(), Some("Create “Ledgerwood”"));
+    key(&mut tree, NamedKey::Enter);
+    assert_eq!(*created.borrow(), ["Ledgerwood"]);
+    assert!(!is_open(&tree));
+}
+
+#[test]
+fn a_combobox_of_several_keeps_its_choices_as_tags_each_removed_by_its_button() {
+    let (rows, selection) = several();
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typefaces")
+            .selection(selection)
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    type_in(&mut tree, "mono");
+    key(&mut tree, NamedKey::Enter);
+    assert!(is_open(&tree), "the list stays open");
+    assert_eq!(typed(&tree), "", "the text goes once it picked");
+    let listbox = read(&tree)
+        .into_iter()
+        .find(|node| node.role == Role::ListBox)
+        .expect("the list is a list box");
+    assert!(listbox.multiselectable);
+    type_in(&mut tree, "atl");
+    key(&mut tree, NamedKey::Enter);
+    assert_eq!(rows.get(), HashSet::from(["ledger", "atlas"]));
+    assert!(button(&tree, "Remove Atlas Sans").is_some());
+    assert!(button(&tree, "Remove Ledger Mono").is_some());
+
+    key(&mut tree, NamedKey::Backspace);
+    assert_eq!(
+        rows.get(),
+        HashSet::from(["atlas"]),
+        "Backspace in an empty field takes the last tag, in the order the options are declared"
+    );
+    tap_button(&mut tree, "Remove Atlas Sans");
+    assert!(rows.get().is_empty());
+    assert!(button(&tree, "Remove Atlas Sans").is_none());
+}
+
+#[test]
+fn picking_a_chosen_row_again_takes_it_away() {
+    let (rows, selection) = several();
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typefaces")
+            .selection(selection)
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    key(&mut tree, NamedKey::ArrowDown);
+    key(&mut tree, NamedKey::Enter);
+    assert_eq!(rows.get(), HashSet::from(["atlas"]));
+    key(&mut tree, NamedKey::Enter);
+    assert!(rows.get().is_empty());
+}
+
+#[test]
+fn the_clear_button_empties_the_choice_and_the_text() {
+    let (held, selection) = one(Some("atlas"));
+    let cleared = Rc::new(RefCell::new(0));
+    let sink = Rc::clone(&cleared);
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .selection(selection)
+            .on_clear(move || *sink.borrow_mut() += 1)
+            .children(typefaces())
+            .build(),
+    );
+    tap_button(&mut tree, "Clear");
+    assert_eq!(held.get(), None);
+    assert_eq!(typed(&tree), "");
+    assert_eq!(*cleared.borrow(), 1);
+    assert!(button(&tree, "Clear").is_none(), "nothing is left to clear");
+}
+
+#[test]
+fn without_on_clear_there_is_no_clear_button() {
+    let (_, selection) = one(Some("atlas"));
+    let tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .selection(selection)
+            .children(typefaces())
+            .build(),
+    );
+    assert!(button(&tree, "Clear").is_none());
+}
+
+#[test]
+fn a_disabled_combobox_says_so_and_does_not_open() {
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .disabled(true)
+            .children(typefaces())
+            .build(),
+    );
+    assert!(!field(&tree).enabled);
+    tap(&mut tree, drawn(Role::EditableComboBox)[0]);
+    assert!(!is_open(&tree));
+}
+
+#[test]
+fn a_press_on_an_option_picks_it_and_a_press_on_the_field_keeps_the_list_open() {
+    let (held, selection) = one(None);
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .selection(selection)
+            .children(typefaces())
+            .build(),
+    );
+    tap(&mut tree, drawn(Role::EditableComboBox)[0]);
+    assert!(is_open(&tree));
+    tap(&mut tree, drawn(Role::EditableComboBox)[0]);
+    assert!(
+        is_open(&tree),
+        "pressing the field again moves the caret, not the list"
+    );
+    tap(&mut tree, drawn(Role::Option)[2]);
+    assert_eq!(held.get(), Some("ledger"));
+    assert_eq!(typed(&tree), "Ledger Mono");
+    assert!(!is_open(&tree));
+}

@@ -129,6 +129,8 @@ pub enum Role {
     MultilineTextInput,
     /// Opens a list of choices and names the current one.
     ComboBox,
+    /// A field of one line whose text filters a list of choices it opens, the keyboard staying in the field while a cursor walks the list.
+    EditableComboBox,
     /// A region that reads as one thing and can be collapsed.
     Disclosure,
     /// How far along something is.
@@ -201,6 +203,7 @@ impl Role {
                 | Self::TextInput
                 | Self::MultilineTextInput
                 | Self::ComboBox
+                | Self::EditableComboBox
                 | Self::Disclosure
                 | Self::TreeItem
                 | Self::Splitter
@@ -259,12 +262,15 @@ impl Role {
 
     /// Whether a control of this role names the box it [controls](Semantics::controls) when that box has no name of its own: the list a select opens is that select's choices, and a reader entering it hears whose. Every target applies this one rule, so the list is called the same wherever it is read.
     pub fn names_what_it_controls(&self) -> bool {
-        *self == Self::ComboBox
+        matches!(self, Self::ComboBox | Self::EditableComboBox)
     }
 
     /// Whether what a control of this role draws is the text typed into it, which is its value and never its name: a field nobody named stays unnamed on every target, as a document leaves an `<input>` with no label unnamed.
     pub fn draws_what_was_typed(&self) -> bool {
-        matches!(self, Self::TextInput | Self::MultilineTextInput)
+        matches!(
+            self,
+            Self::TextInput | Self::MultilineTextInput | Self::EditableComboBox
+        )
     }
 
     /// Whether a box of this role stands somewhere between bounds, which a reader is told as a number or as the words given for it: a slider, a spin button, a splitter, a progress bar. A field's or a select's value is the text it shows instead.
@@ -317,7 +323,7 @@ impl Role {
             Self::SpinButton => "spinbutton",
             Self::TextInput => "textbox",
             Self::MultilineTextInput => "textbox",
-            Self::ComboBox => "combobox",
+            Self::ComboBox | Self::EditableComboBox => "combobox",
             Self::Disclosure => "button",
             Self::ProgressBar => "progressbar",
             Self::Tree => "tree",

@@ -438,6 +438,7 @@ fn role_of(role: &Role) -> AkRole {
         Role::TextInput => AkRole::TextInput,
         Role::MultilineTextInput => AkRole::MultilineTextInput,
         Role::ComboBox => AkRole::ComboBox,
+        Role::EditableComboBox => AkRole::EditableComboBox,
         Role::ProgressBar => AkRole::ProgressIndicator,
         Role::Tree => AkRole::Tree,
         Role::TreeItem => AkRole::TreeItem,
@@ -508,7 +509,7 @@ struct TextRun {
 fn text_runs(nodes: &[AccessNode]) -> Vec<TextRun> {
     let mut runs = Vec::new();
     for (field, node) in nodes.iter().enumerate() {
-        if !matches!(node.role, Role::TextInput | Role::MultilineTextInput) {
+        if !node.role.draws_what_was_typed() {
             continue;
         }
         let Some(Value::Text(text)) = &node.value else {

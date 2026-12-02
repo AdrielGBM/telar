@@ -154,7 +154,7 @@ impl Role {
                 K::ARROWS | K::EDGES | K::PAGING | K::ENTER | K::SPACE
             }
             Self::SpinButton => K::ARROWS | K::ENTER,
-            Self::TextInput | Self::MultilineTextInput => {
+            Self::TextInput | Self::MultilineTextInput | Self::EditableComboBox => {
                 K::ARROWS | K::EDGES | K::SPACE | K::ENTER | K::BACKSPACE
             }
             Self::ScrollArea => K::SCROLLING,

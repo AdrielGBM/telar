@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use telar::{
     AlignItems, Binding, Children, Color, Container, ControlSize, Handler, KeySequence,
-    LayoutError, LayoutStyle, Props, Reactive, RectStyle, StyledContainer, Text,
-    TextWrap, Tone, box_item, focus::Role,
+    LayoutError, LayoutStyle, Props, Reactive, RectStyle, StyledContainer, Text, TextWrap, Tone,
+    box_item, focus::Role,
 };
 
 use crate::shared;
@@ -198,10 +198,11 @@ fn lined_up(size: ControlSize, lead: f32, row: LayoutStyle) -> LayoutStyle {
         .padding_end(pad)
 }
 
-/// What a list searched by typing says in place of its rows while its query finds none of them: `label`, quiet, `height` px tall and lined up with the labels the rows would show, `lead` px past a row's padding, and announced as a status as it appears.
-pub(crate) fn nothing_found(
+/// What a list searched by typing says among its rows, as a row of its own: that its query finds none of them, or that more are on their way. `label`, quiet, after what `marker` builds, `height` px tall and lined up with the labels the rows would show, `lead` px past a row's padding, and announced as a status as it appears.
+pub(crate) fn status_row(
     size: ControlSize,
     label: Reactive<String>,
+    marker: Children,
     lead: Rc<dyn Fn() -> f32>,
     height: f32,
 ) -> Result<StyledContainer, LayoutError> {
@@ -210,9 +211,15 @@ pub(crate) fn nothing_found(
         LayoutStyle::new(),
         move |t| shared::quiet(size, t, 1.0).with_text_wrap(TextWrap::NoWrap),
     )?;
-    let status = move || lined_up(size, lead(), LayoutStyle::row()).height(height);
+    let mut said = marker.build()?;
+    said.push(box_item(text));
+    let status = move || {
+        lined_up(size, lead(), LayoutStyle::row())
+            .height(height)
+            .gap(shared::gap_md(size))
+    };
     Ok(
-        StyledContainer::new(status(), |_| RectStyle::default(), vec![box_item(text)])?
+        StyledContainer::new(status(), |_| RectStyle::default(), said)?
             .styled_by(status)
             .role(Role::Status),
     )

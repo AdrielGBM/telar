@@ -1,4 +1,4 @@
-//! What a control that drops a panel is made of — the overlay shown while it is open, the dismissal, the panel's place under it — shared by `menu`, `popover` and `select`, and the list box a `select` opens.
+//! What a control that drops a panel is made of — the overlay shown while it is open, the dismissal, the panel's place under it — shared by `menu`, `popover`, `select` and `combobox`, and the list box a `select` or a `combobox` opens.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -12,14 +12,14 @@ use telar::{
 };
 
 use crate::layout::list::list::ListTokens;
-use crate::layout::list::list_box::{Host, Options};
+use crate::layout::list::list_box::{Host, Options, Picking};
 use crate::shared;
 use crate::shared::collection::{CollectionState, Ends};
-use crate::shared::declared_rows::{RowCollection, RowId};
+use crate::shared::declared_rows::RowCollection;
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces};
 use crate::shared::search::{self, Searched, Searching};
-use crate::shared::selection::{RowSelection, Selection};
+use crate::shared::selection::{Gesture, RowSelection, Selection};
 use crate::shared::type_ahead::is_typed;
 use telar::ControlSize;
 
@@ -63,18 +63,88 @@ pub(crate) fn panel_width(own: f32, trigger: NodeId, laid: &RwSignal<Rect>) -> f
     telar::anchor_rect(trigger, laid).width.max(own)
 }
 
-/// The list box a `select` opens under its frame: the choices, the value they bind, and what picking one runs. It opens at least `width` wide and as wide as the frame it drops from, which a form row may widen (`width:100%`, `grow:1`).
-pub(crate) struct ListBox<T: RowKey> {
+/// The list box a control drops under its frame: the choices, the selection they bind, and what picking one does. It opens at least `width` wide and as wide as the frame it drops from, which a form row may widen (`width:100%`, `grow:1`).
+pub(crate) struct Dropping<T: RowKey> {
     /// The size of the control: the panel's padding and offset, and the rows'.
     pub size: ControlSize,
-    /// The choices, as the select's markup declares them now.
+    /// The choices, as the control's markup declares them now.
+    pub rows: Rc<dyn Fn() -> RowCollection<T>>,
+    pub color: Option<Reactive<Color>>,
+    /// The choices held, which picking a row writes.
+    pub selection: Selection<T>,
+    pub picking: Picking<T>,
+    /// The least width the panel opens at, at the control's size.
+    pub width: fn(ControlSize) -> f32,
+    pub offset: fn(ControlSize) -> f32,
+}
+
+/// What a list stands beside each time it opens: what it is searched with, and the control that holds the keyboard while it is open.
+pub(crate) struct Beside {
+    pub search: Option<popup::Search>,
+    pub keyboard: FocusId,
+}
+
+/// How a dropped list stands over the page.
+#[derive(Clone, Copy)]
+pub(crate) enum Layer {
+    /// Over everything, which answers nothing else while it is open, shut by a press away from it, and opened from `owner`: a select's, whose trigger holds the keyboard.
+    Modal { owner: NodeId },
+    /// Beside the page, which keeps answering the pointer while it is open: a combobox's, whose field and tags stay in use, and which its control shuts as the field lets the keyboard go.
+    Beside,
+}
+
+/// The state of a list dropped under a control, which the control's handlers read: whether it is open, the list open now, rebuilt on every open, and the list's own control while it is open, which the control names as the one it controls.
+pub(crate) struct Dropped<T: RowKey> {
+    pub open: RwSignal<bool>,
+    pub shown: RwSignal<Option<Rc<Options<T>>>>,
+    pub list: RwSignal<Option<FocusId>>,
+    tabbed: RwSignal<Option<Tabbed>>,
+}
+
+/// Which way Tab took the keyboard from a control whose list it shut.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tabbed {
+    Forward,
+    Backward,
+}
+
+impl<T: RowKey> Dropped<T> {
+    /// A list shut.
+    pub(crate) fn shut() -> Self {
+        Self {
+            open: signal(false),
+            shown: signal(None),
+            list: signal(None),
+            tabbed: signal(None),
+        }
+    }
+
+    /// Has Tab, Shift+Tab when `backward`, move the keyboard on that way once the open list is shut, since while it is up it holds Tab on the control. The caller shuts it.
+    pub(crate) fn tab_on(&self, backward: bool) {
+        self.tabbed.set(Some(match backward {
+            true => Tabbed::Backward,
+            false => Tabbed::Forward,
+        }));
+    }
+}
+
+impl<T: RowKey> Clone for Dropped<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T: RowKey> Copy for Dropped<T> {}
+
+/// The list box a `select` opens under its frame: the choices, the value they bind, and what picking one runs, as a [`Dropping`] says them.
+pub(crate) struct ListBox<T: RowKey> {
+    pub size: ControlSize,
     pub rows: Rc<dyn Fn() -> RowCollection<T>>,
     pub color: Option<Reactive<Color>>,
     /// The choice held, which picking a row writes.
     pub value: RwSignal<Option<T>>,
     /// Runs with the value picked, before the list closes.
     pub on_select: Option<Handler<fn(T)>>,
-    /// The least width the panel opens at, at the control's size.
     pub width: fn(ControlSize) -> f32,
     pub offset: fn(ControlSize) -> f32,
     /// The field the rows are searched with, for a list searched by typing, which takes the keyboard while the list is open. `None` for a list walked from the trigger alone.
@@ -83,10 +153,12 @@ pub(crate) struct ListBox<T: RowKey> {
 
 /// Where the cursor lands as a shut list opens.
 #[derive(Clone, Copy)]
-enum Landing {
+pub(crate) enum Landing {
+    /// On the first row chosen, or nowhere while none is.
     Chosen,
     First,
     Last,
+    /// For a character typed on a shut select: in its search field's query, or on the first row from the one chosen whose label starts with it.
     Typed(char),
 }
 
@@ -114,7 +186,7 @@ impl Anchor {
 }
 
 /// Moves the cursor of the open list `options` as `key` asks, and answers whether it did: the vertical arrows step, going round at either end, Home and End go to the ends, and, in a list with no search field, a character typed finds a row by how its label starts, a space only inside a query under way.
-fn steer<T: RowKey>(options: &Options<T>, key: &Key) -> bool {
+pub(crate) fn steer<T: RowKey>(options: &Options<T>, key: &Key) -> bool {
     let rows = options.shown();
     let at = options
         .state
@@ -139,10 +211,14 @@ fn steer<T: RowKey>(options: &Options<T>, key: &Key) -> bool {
     true
 }
 
-/// Puts the cursor of the list `options` just opened where `landing` says: on the choice held, on the first or last row, or, for a character typed on the shut select, in the search field's query or on the first row from the choice held whose label starts with it.
-fn land<T: RowKey>(options: &Options<T>, landing: Landing, value: RwSignal<Option<T>>) {
+/// Puts the cursor of the list `options` just opened where `landing` says.
+pub(crate) fn land<T: RowKey>(options: &Options<T>, landing: Landing) {
     let rows = options.shown();
-    let chosen = untrack(|| value.get()).and_then(|value| rows.position(&RowId::Keyed(value)));
+    let chosen = options
+        .state
+        .selection()
+        .first_of(rows.iter().map(|row| &row.id))
+        .and_then(|id| rows.position(&id));
     let go = |rows: &RowCollection<T>, to: Option<usize>| {
         if let Some(i) = to {
             options.state.move_to(rows, i);
@@ -165,7 +241,7 @@ fn land<T: RowKey>(options: &Options<T>, landing: Landing, value: RwSignal<Optio
 }
 
 /// Puts the cursor on the first row the query finds each time it changes after the list opens, so a list narrowed by typing always leads with its first match.
-fn follow_query<T: RowKey>(options: &Rc<Options<T>>) {
+pub(crate) fn follow_query<T: RowKey>(options: &Rc<Options<T>>) {
     let Some(query) = options.state.query() else {
         return;
     };
@@ -185,6 +261,145 @@ fn follow_query<T: RowKey>(options: &Rc<Options<T>>) {
     });
 }
 
+/// Drops the list `dropping` describes under the box `anchor` names while `dropped` is open, keeping the rest of `dropped` up to date, standing over the page as `layer` says: each time it opens, the rows are searched by what `query` hands out, if anything, stand beside what `beside` builds for them, at their row height and with the list's own control, and are handed to `opened` once they are shown.
+pub(crate) fn drop_list<T: RowKey>(
+    dropping: Dropping<T>,
+    dropped: Dropped<T>,
+    layer: Layer,
+    anchor: Anchor,
+    query: impl Fn() -> Option<RwSignal<String>> + 'static,
+    beside: impl Fn(&Rc<Options<T>>, f32, RwSignal<Option<FocusId>>) -> Result<Beside, LayoutError>
+    + 'static,
+    opened: impl Fn(&Rc<Options<T>>) + 'static,
+) -> Result<ReactiveList, LayoutError> {
+    let Dropping {
+        size,
+        rows,
+        color,
+        selection,
+        picking,
+        width,
+        offset,
+    } = dropping;
+    let Picking {
+        picked,
+        gesture,
+        create,
+    } = picking;
+    let Dropped {
+        open,
+        shown,
+        list,
+        tabbed,
+    } = dropped;
+    let multiselectable = matches!(selection, Selection::Many { .. });
+    let (query, beside, opened) = (Rc::new(query), Rc::new(beside), Rc::new(opened));
+    let holder = while_open(open, move || {
+        let (frame, frame_rect) = anchor.get();
+        let (rows, color, picked, create) = (
+            Rc::clone(&rows),
+            color.clone(),
+            picked.clone(),
+            create.clone(),
+        );
+        let (query, beside, opened) = (Rc::clone(&query), Rc::clone(&beside), Rc::clone(&opened));
+        let content = move || {
+            let row_height = ListTokens::current().row_height(size);
+            let mut made = None;
+            let placed = popup::Popup {
+                place: popup::Place::Anchored {
+                    anchored: {
+                        let gap = memo(move || offset(size));
+                        Rc::new(move || Anchored::below(frame).gap(gap.get()))
+                    },
+                    width: popup::Width::Exactly(panel_width(width(size), frame, &frame_rect)),
+                },
+                padding: shared::panel_pad(size),
+                size,
+                fill: Rc::new(shared::surface),
+            };
+            let built = popup::popup(
+                placed,
+                |viewport| {
+                    let state = CollectionState::new(
+                        {
+                            let rows = Rc::clone(&rows);
+                            move || rows()
+                        },
+                        RowSelection::new(Some(selection)),
+                        |_| true,
+                        RowPlaces::measured(viewport, size, row_height, false),
+                        None,
+                    );
+                    let state = match query() {
+                        Some(query) => state.searched(query, |rows, query| rows.search(query)),
+                        None => state,
+                    };
+                    let options = Options::new(
+                        state,
+                        Host::Dropped(Picking {
+                            picked: picked.clone(),
+                            gesture,
+                            create: create.clone(),
+                        }),
+                        color.clone(),
+                    );
+                    let rows = options.rows()?;
+                    let Beside { search, keyboard } = beside(&options, row_height, list)?;
+                    options.state.set_focus(Some(keyboard));
+                    let pointed = {
+                        let options = options.clone();
+                        move || options.state.cursor_control()
+                    };
+                    made = Some(options);
+                    Ok(popup::Content {
+                        rows: box_item(rows),
+                        cursor: Rc::new(move || focus::node_of(pointed()?)),
+                        keyboard: popup::Keyboard::Stays { multiselectable },
+                        search,
+                    })
+                },
+                |_r| panel_rect_style(),
+            )?;
+            let options = made.expect("a panel builds its content before it returns");
+            list.set(Some(built.list));
+            opened(&options);
+            shown.set(Some(options));
+            Ok(children![built.panel])
+        };
+        let overlay = match layer {
+            Layer::Modal { owner } => Overlay::dismissable(
+                LayoutStyle::column(),
+                move || open.set(false),
+                PressAway::Dismisses,
+                content,
+            )?
+            .owned_by(owner),
+            Layer::Beside => Overlay::click_through(LayoutStyle::column(), content)?,
+        };
+        Ok(box_item(overlay))
+    })?;
+    // Every way of closing comes through `open`, and each leaves the keyboard on the control, where it was before the list opened, unless Tab takes it on.
+    effect(move || {
+        if !open.get() {
+            if let Some(way) = tabbed.peek() {
+                tabbed.set(None);
+                telar::after_settle(move || match way {
+                    Tabbed::Backward => telar::focus::focus_prev(),
+                    Tabbed::Forward => telar::focus::focus_next(),
+                });
+            }
+            if list.peek().is_some() {
+                list.set(None);
+            }
+            if shown.peek_with(Option::is_some) {
+                shown.set(None);
+            }
+        }
+    });
+    Ok(holder)
+}
+
 /// Makes `trigger` the combobox that opens `props`' list: a press opens and shuts it, and the keys the select-only combobox pattern gives it. Shut, Down, Up, Enter and Space open it on the choice held, Home and End on the first and last row, and a character on the first row it starts. Open, the arrows and the edges move the cursor without choosing, a character finds a row, Enter, Space, Alt+Up and Tab choose the row under the cursor (Tab moving on, as a field keeps what was typed when it is left), and Escape shuts it with nothing chosen.
 ///
 /// A list searched by typing opens with the keyboard in its field, which a character typed on the shut trigger starts the search in: the same keys walk and choose from there, but for a space, which is typed.
@@ -202,18 +417,20 @@ pub(crate) fn list_box<T: RowKey>(
         offset,
         search,
     } = props;
-    let open = signal(false);
+    let dropped = Dropped::shut();
+    let Dropped {
+        open,
+        shown,
+        list: open_list,
+        ..
+    } = dropped;
     let landing = Rc::new(Cell::new(Landing::Chosen));
-    let tabbing: Rc<Cell<Option<bool>>> = Rc::default();
-    // The list open now, rebuilt on every open: the trigger's handlers, which live as long as it does, reach it here.
-    let shown: RwSignal<Option<Rc<Options<T>>>> = signal(None);
     let picked = Handler::from(move |key: T| {
         if let Some(on_select) = &on_select {
             on_select.run(key);
         }
         open.set(false);
     });
-    let open_list: RwSignal<Option<FocusId>> = signal(None);
     let anchor = Anchor::default();
 
     // Key events are broadcast, so without this a bare Enter would open every select on the page.
@@ -244,7 +461,6 @@ pub(crate) fn list_box<T: RowKey>(
     };
     // One handler on the trigger, which lives for the widget's whole life. The panel is rebuilt on every open and would lose a handler hung on it; a search field over it answers the same keys through it.
     let on_key: Rc<dyn Fn(&Key) -> bool> = {
-        let tabbing = Rc::clone(&tabbing);
         Rc::new(move |key: &Key| -> bool {
             let mods = telar::modifiers();
             let options = shown.peek().filter(|_| open.peek());
@@ -268,7 +484,7 @@ pub(crate) fn list_box<T: RowKey>(
                 Key::Named(NamedKey::ArrowUp) if mods.is_alt => choose_cursor(),
                 key if steer(&options, key) => {}
                 Key::Named(NamedKey::Tab) => {
-                    tabbing.set(Some(mods.is_shift));
+                    dropped.tab_on(mods.is_shift);
                     choose_cursor();
                 }
                 Key::Named(NamedKey::Enter) => choose_cursor(),
@@ -303,133 +519,70 @@ pub(crate) fn list_box<T: RowKey>(
     let trigger_node = trigger.layout_node();
     let trigger_id = trigger.focus_id().expect("a combobox is a control");
 
-    let dropped_from = anchor.clone();
-    let holder = while_open(open, move || {
-        let (frame, frame_rect) = dropped_from.get();
-        let (rows, color, search, picked, on_key, landing) = (
-            Rc::clone(&rows),
-            color.clone(),
-            search.clone(),
-            picked.clone(),
-            Rc::clone(&on_key),
-            landing.clone(),
-        );
-        let overlay = Overlay::dismissable(
-            LayoutStyle::column(),
-            move || open.set(false),
-            PressAway::Dismisses,
-            move || {
-                let row_height = ListTokens::current().row_height(size);
-                let field = signal(None);
-                let mut made = None;
-                let placed = popup::Popup {
-                    place: popup::Place::Anchored {
-                        anchored: {
-                            let gap = memo(move || offset(size));
-                            Rc::new(move || Anchored::below(frame).gap(gap.get()))
+    let holder = drop_list(
+        Dropping {
+            size,
+            rows,
+            color,
+            selection: Selection::One(value),
+            picking: Picking {
+                picked,
+                gesture: Gesture::Only,
+                create: None,
+            },
+            width,
+            offset,
+        },
+        dropped,
+        Layer::Modal {
+            owner: trigger_node,
+        },
+        anchor.clone(),
+        {
+            let searched = search.is_some();
+            move || searched.then(|| signal(String::new()))
+        },
+        move |options, row_height, list| {
+            let field = signal(None);
+            let head = match (&search, options.state.query()) {
+                (Some(searching), Some(query)) => Some(search::head(
+                    Searched {
+                        query,
+                        matches: {
+                            let options = options.clone();
+                            Rc::new(move || options.shows_any())
                         },
-                        width: popup::Width::Exactly(panel_width(width(size), frame, &frame_rect)),
-                    },
-                    padding: shared::panel_pad(size),
-                    size,
-                    fill: Rc::new(shared::surface),
-                };
-                let opened = popup::popup(
-                    placed,
-                    |viewport| {
-                        let state = CollectionState::new(
-                            {
-                                let rows = Rc::clone(&rows);
-                                move || rows()
-                            },
-                            RowSelection::new(Some(Selection::One(value))),
-                            |_| true,
-                            RowPlaces::measured(viewport, size, row_height, false),
-                            None,
-                        );
-                        let state = match &search {
-                            Some(_) => state
-                                .searched(signal(String::new()), |rows, query| rows.search(query)),
-                            None => state,
-                        };
-                        let options = Options::new(
-                            state,
-                            Host::Select {
-                                picked: picked.clone(),
-                            },
-                            color.clone(),
-                        );
-                        let list = options.rows()?;
-                        let pointed: Rc<dyn Fn() -> Option<FocusId>> = {
+                        pointed: {
                             let options = options.clone();
                             Rc::new(move || options.state.cursor_control())
-                        };
-                        let head = match (&search, options.state.query()) {
-                            (Some(searching), Some(query)) => Some(search::head(
-                                Searched {
-                                    query,
-                                    matches: {
-                                        let options = options.clone();
-                                        Rc::new(move || options.shows_any())
-                                    },
-                                    pointed: Rc::clone(&pointed),
-                                    lead: {
-                                        let options = options.clone();
-                                        Rc::new(move || options.lead(size))
-                                    },
-                                    row_height,
-                                },
-                                searching,
-                                size,
-                                Rc::clone(&on_key),
-                                open_list,
-                                field,
-                            )?),
-                            _ => None,
-                        };
-                        made = Some(options);
-                        Ok(popup::Content {
-                            rows: box_item(list),
-                            cursor: Rc::new(move || focus::node_of(pointed()?)),
-                            keyboard: popup::Keyboard::Stays,
-                            search: head,
-                        })
+                        },
+                        lead: {
+                            let options = options.clone();
+                            Rc::new(move || options.lead(size))
+                        },
+                        row_height,
                     },
-                    |_r| panel_rect_style(),
-                )?;
-                let options = made.expect("a panel builds its content before it returns");
-                options
-                    .state
-                    .set_focus(Some(field.peek().unwrap_or(trigger_id)));
-                land(&options, landing.get(), value);
-                follow_query(&options);
-                open_list.set(Some(opened.list));
-                shown.set(Some(options));
-                Ok(children![opened.panel])
-            },
-        )?
-        .owned_by(trigger_node);
-        Ok(box_item(overlay))
-    })?;
-
-    // Every way of closing comes through `open`, and each has to leave the keyboard on the field, where it was before the list opened, unless Tab takes it on.
-    effect(move || {
-        if !open.get() {
-            // Once the list is gone, since while it is up it holds Tab on the trigger.
-            if let Some(backwards) = tabbing.take() {
-                telar::after_settle(move || match backwards {
-                    true => telar::focus::focus_prev(),
-                    false => telar::focus::focus_next(),
-                });
+                    searching,
+                    size,
+                    Rc::clone(&on_key),
+                    list,
+                    field,
+                )?),
+                _ => None,
+            };
+            Ok(Beside {
+                search: head,
+                keyboard: field.peek().unwrap_or(trigger_id),
+            })
+        },
+        {
+            let landing = landing.clone();
+            move |options| {
+                land(options, landing.get());
+                follow_query(options);
             }
-            if open_list.peek().is_some() {
-                open_list.set(None);
-            }
-            if shown.peek_with(Option::is_some) {
-                shown.set(None);
-            }
-        }
-    });
+        },
+    )?;
     Ok(Opening {
         trigger,
         holder,

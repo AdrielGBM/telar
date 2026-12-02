@@ -784,6 +784,43 @@ fn a_spin_button_is_one_number_a_reader_steps() {
     assert_eq!(selected(&input.editor).as_deref(), Some("-12.5"));
 }
 
+/// A combobox typed into: what a reader hears it as and what it opens, and the press and the activation that open its list once the field holds the keyboard.
+#[test]
+fn a_combobox_typed_into_opens_its_list_on_a_press_and_an_activation() {
+    let (input, _) = field("Atlas", 300.0);
+    let open = signal(false);
+    let opened = Rc::new(RefCell::new(0));
+    let count = Rc::clone(&opened);
+    let mut input = input.combo_box(move || open.get(), move || *count.borrow_mut() += 1);
+    let id = input.editor.id;
+    assert_eq!(
+        focus::tab_order()
+            .into_iter()
+            .map(|stop| stop.role)
+            .collect::<Vec<_>>(),
+        [focus::Role::EditableComboBox]
+    );
+    assert_eq!(
+        input.editor.semantics().role,
+        renderer_core::Role::EditableComboBox
+    );
+    assert_eq!(focus::has_popup_state(id), Some(focus::HasPopup::ListBox));
+    assert_eq!(focus::expanded_state(id), Some(false));
+    open.set(true);
+    assert_eq!(focus::expanded_state(id), Some(true));
+
+    clicks(&mut input.editor, 4.0, 12.0, 1);
+    assert_eq!(*opened.borrow(), 1);
+    assert!(focus::is_focused(id));
+    focus::clear();
+    assert!(focus::perform(id, focus::AccessAction::Activate));
+    assert_eq!(*opened.borrow(), 2);
+    assert!(
+        focus::is_focused(id),
+        "an activation takes the keyboard first"
+    );
+}
+
 /// What a scrubbed field reports: where the pointer is since the press, across and up, and the release.
 fn scrubbing(initial: &str) -> (Input, Rc<RefCell<Vec<crate::Scrub>>>) {
     let (input, _) = field(initial, 300.0);

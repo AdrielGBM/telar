@@ -229,17 +229,48 @@ impl Input {
         assign: impl Fn(&platform_core::Value) -> bool + 'static,
     ) -> Self {
         let id = self.editor.id;
-        self.editor.spin = true;
-        focus::register_with_role(
-            id,
-            focus::FocusKind::TextEntry,
-            self.editor.leaf.node,
-            focus::Role::SpinButton,
-        );
+        self.hear_as(focus::Role::SpinButton);
         focus::set_value(id, value);
         focus::set_stepping(id, step);
         focus::set_assignment(id, assign);
         self
+    }
+
+    /// Makes the field of [`Lines::One`] a combobox typed into: its text filters a list of choices it opens, which a reader hears it name as a list box while the keyboard stays in the field, and the list shows while `expanded` reads true. `open` runs on a primary press on the field, once the press has put the caret, and when the field is [activated](focus::AccessAction::Activate) without a pointer, by a reader or a tap a box around it passes on, once the field has taken the keyboard: what opens the list.
+    ///
+    /// Point a reader at the list with [`controls`](Self::controls) and at the row its cursor rests on with [`active_descendant`](Self::active_descendant); the keys that walk it are the caller's, heard through [`on_key`](Self::on_key) before the field acts on them.
+    pub fn combo_box(
+        mut self,
+        expanded: impl Fn() -> bool + 'static,
+        open: impl Into<Handler>,
+    ) -> Self {
+        debug_assert!(
+            self.editor.role == focus::Role::TextInput,
+            "a combobox is a field of one line typed into"
+        );
+        let (id, open) = (self.editor.id, open.into());
+        self.hear_as(focus::Role::EditableComboBox);
+        focus::set_has_popup(id, focus::HasPopup::ListBox);
+        focus::set_expanded(id, expanded);
+        let activated = open.clone();
+        focus::set_activation(id, move || {
+            focus::request(id);
+            activated.run();
+            true
+        });
+        self.editor.on_press = Some(open);
+        self
+    }
+
+    /// Registers the field again as `role`, the kind that takes keys as text still, so a reader hears it as that.
+    fn hear_as(&mut self, role: focus::Role) {
+        focus::register_with_role(
+            self.editor.id,
+            focus::FocusKind::TextEntry,
+            self.editor.leaf.node,
+            role.clone(),
+        );
+        self.editor.role = role;
     }
 
     /// Hands a drag on the field to `scrub` while the field does not hold the keyboard, once the pointer has gone past the slop of a click either way: each move as the travel across and up since the press and the modifiers held, and then the release ([`Scrub`]). A press that never moved is a click, which focuses the field with its whole text selected; once the field holds the keyboard the pointer puts the caret and selects as in any field, and a finger still drags the page. The pointer shows it can drag the field while it can. What a number scrubbed by dragging it needs.

@@ -24,20 +24,22 @@ use crate::shared::selection::Binds;
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Unkeyed;
 
-/// What a host names one of its rows by: the key the row's declaration gives it, or, for a row given none whose place cannot change, that place.
+/// What a host names one of its rows by: the key the row's declaration gives it, for a row given none whose place cannot change that place, or, for the row a host offers of its own, what it offers it for.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum RowId<K> {
     /// The key from the row's `key:`, an option's `value:`, or the `key` of the loop it is written in.
     Keyed(K),
     /// The place of a row given no key, as the positions of the declarations holding it, outermost first.
     At(Vec<usize>),
+    /// The row a host adds after the ones its markup declares for what was typed into it: a combobox's offer to create an option of it.
+    Query,
 }
 
 impl<K: RowKey> Binds<K> for RowId<K> {
     fn bound(&self) -> Option<&K> {
         match self {
             Self::Keyed(key) => Some(key),
-            Self::At(_) => None,
+            Self::At(_) | Self::Query => None,
         }
     }
 }
@@ -306,6 +308,19 @@ impl<K, P: RowDecl<K>, M: RowMade, F: Fn(P) -> Result<M, LayoutError>> HeldRow<K
 
     fn item(&self) -> Option<ItemProps> {
         self.props.item()
+    }
+}
+
+/// The row a host offers for what was typed into it, which no markup declares: drawn by the host as its item says.
+struct Offered(ItemProps);
+
+impl<K> HeldRow<K> for Offered {
+    fn build(&self) -> Result<Option<Box<dyn LayoutItem>>, LayoutError> {
+        Ok(None)
+    }
+
+    fn item(&self) -> Option<ItemProps> {
+        Some(self.0.clone())
     }
 }
 
@@ -797,6 +812,36 @@ impl<K: RowKey> RowCollection<K> {
             RowKind::Heading => headed.contains(&row.id),
             RowKind::Rule => row.parent.is_none(),
         })
+    }
+
+    /// `shown`, the rows a host shows of these, followed by the row it offers for `typed`, the text typed into it with the spaces at its ends left out: named [`RowId::Query`] and drawn as `item` makes it of that text. Offered only while `typed` holds more than spaces and none of these rows the cursor stops on is called exactly that.
+    pub(crate) fn offering(
+        &self,
+        shown: Self,
+        typed: &str,
+        item: impl FnOnce(&str) -> ItemProps,
+    ) -> Self {
+        let typed = typed.trim();
+        let named = self
+            .iter()
+            .any(|row| row.kind.is_stop() && row.text == typed);
+        if typed.is_empty() || named {
+            return shown;
+        }
+        let item = item(typed);
+        let offered = Row {
+            id: RowId::Query,
+            kind: RowKind::Item,
+            depth: 0,
+            parent: None,
+            group: None,
+            text: item.label.get(),
+            keywords: Vec::new(),
+            disabled: false,
+            held: Rc::new(Offered(item)),
+        };
+        let rows = shown.iter().cloned().chain([Rc::new(offered)]).collect();
+        Collection::new(Rc::new(rows))
     }
 }
 

@@ -118,7 +118,7 @@ fn every_control_but_a_link_keeps_something() {
     }
 }
 
-const ALL_ROLES: [Role; 48] = [
+const ALL_ROLES: [Role; 49] = [
     Role::Group,
     Role::Banner,
     Role::Navigation,
@@ -160,6 +160,7 @@ const ALL_ROLES: [Role; 48] = [
     Role::TextInput,
     Role::MultilineTextInput,
     Role::ComboBox,
+    Role::EditableComboBox,
     Role::Disclosure,
     Role::ProgressBar,
     Role::Tree,

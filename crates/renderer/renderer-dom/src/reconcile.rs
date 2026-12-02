@@ -701,17 +701,16 @@ impl Reconciler {
         // Every frame, whatever else is skipped: a frame that did not answer where the keyboard is read as one where no box held it, and took the entry out from under the field being typed into.
         if node.described.focused {
             self.claimed_focus = true;
-            match node.role {
-                // A browser accepts characters for an editable element, and the box a person sees is not one.
-                Role::TextInput | Role::MultilineTextInput => {
-                    self.entry_target = Some(EntryTarget {
-                        element: element.clone(),
-                        multiline: node.role == Role::MultilineTextInput,
-                        editing: node.editing.clone(),
-                    });
-                }
+            // A browser accepts characters for an editable element, and the box a person sees is not one.
+            if node.role.draws_what_was_typed() {
+                self.entry_target = Some(EntryTarget {
+                    element: element.clone(),
+                    multiline: node.role == Role::MultilineTextInput,
+                    editing: node.editing.clone(),
+                });
+            } else {
                 // The document has a focus of its own, and two that disagree is one interface the keyboard and the screen reader read differently.
-                _ => self.focus_target = element.clone().dyn_into::<web_sys::HtmlElement>().ok(),
+                self.focus_target = element.clone().dyn_into::<web_sys::HtmlElement>().ok();
             }
         }
         let Some(live) = self.live.get_mut(&node.key) else {

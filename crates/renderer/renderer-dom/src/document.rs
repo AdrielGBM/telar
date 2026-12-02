@@ -1717,6 +1717,7 @@ fn named_by_its_content(role: &Role) -> bool {
             | Role::TextInput
             | Role::MultilineTextInput
             | Role::ComboBox
+            | Role::EditableComboBox
             | Role::Splitter
     )
 }

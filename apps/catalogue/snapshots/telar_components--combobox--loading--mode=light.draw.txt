@@ -1,0 +1,114 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,309,273
+              text 0,1 182x14.28 "Font family" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+            end
+          end
+          element group
+            rect 309,295 182x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+            element group
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,321,295
+                      clip 0,0 142x32
+                        text 0,8 142x16.8 "atlas" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                        rect 31.08,8 1.5x16.8 fill=#171a2eff
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,469,308
+                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,309,335
+    rect 0,0 182x118 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+    element group
+      element listbox
+        clip 4,4 174x72
+          matrix 1,0,0,1,4,4
+            element group
+              element option
+                rect 0,0 174x36 fill=#0000000a border=2 border-color=#171a2eff radius=6
+                rect 2,2 170x32 border=1 border-color=#ffffffff radius=4
+                element group
+                  element group
+                  end
+                  element group
+                    clip 8,10 158x16
+                      matrix 1,0,0,1,8,10
+                        text 0,0 158x16.8 "Atlas Sans" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
+                      end
+                    end
+                  end
+                end
+              end
+              element option
+                element group
+                  element group
+                  end
+                  element group
+                    clip 8,46 158x16
+                      matrix 1,0,0,1,8,46
+                        text 0,0 158x16.8 "Atlas Sans Condensed" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+      element group
+      end
+      element group
+      end
+    end
+    element group
+      element group
+        element status
+          element group
+            element progressbar
+              element group
+                matrix 1,0,0,1,0,0
+                  element group
+                    matrix 1,0,0,1,13,89
+                      path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#171a2eff
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,36,78
+              text 0,10 65.23x16.8 "Loading…" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

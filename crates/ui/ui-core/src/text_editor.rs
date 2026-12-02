@@ -269,8 +269,10 @@ pub(crate) struct Editor {
     /// The cursor the field asks for while the pointer is over it: the text cursor, or the one that says it scrubs.
     pub(crate) cursor: crate::cursor::CursorClaim,
     hovered: bool,
-    /// Whether a reader hears a spin button: a number edited as text, whose double-click takes the whole value.
-    pub(crate) spin: bool,
+    /// What a reader hears the field as: a field of its lines, a spin button, whose double-click takes the whole number, or a combobox typed into.
+    pub(crate) role: focus::Role,
+    /// Runs after a primary press has put the caret: what opens the list a combobox typed into drops.
+    pub(crate) on_press: Option<Handler>,
     _input: InputHandle,
 }
 
@@ -343,7 +345,7 @@ impl Editor {
             Lines::Several { .. } => focus::Role::MultilineTextInput,
         };
         // As the kind that takes keys as text, so an app-level shortcut table stands aside while the caret is here.
-        focus::register_with_role(id, focus::FocusKind::TextEntry, node, role);
+        focus::register_with_role(id, focus::FocusKind::TextEntry, node, role.clone());
         let anchor = signal(None);
         answer_readers(
             id,
@@ -422,7 +424,8 @@ impl Editor {
             on_scrub: None,
             cursor: crate::cursor::CursorClaim::new(platform_core::Cursor::Text),
             hovered: false,
-            spin: false,
+            role,
+            on_press: None,
             _input: input,
         })
     }
@@ -805,7 +808,7 @@ impl Editor {
     fn run_at(&self, text: &str, hit: Hit, granularity: Granularity) -> (usize, usize) {
         let range = match granularity {
             Granularity::Cluster => hit.at..hit.at,
-            Granularity::Word if self.spin => 0..text.len(),
+            Granularity::Word if self.role == focus::Role::SpinButton => 0..text.len(),
             Granularity::Word => word_at(text, hit.under),
             Granularity::Line => match self.shape.lines {
                 Lines::One => 0..text.len(),
@@ -851,6 +854,9 @@ impl Editor {
             origin,
             scrub: None,
         });
+        if let Some(on_press) = &self.on_press {
+            on_press.run();
+        }
     }
 
     /// The pointer moved across to `x` with a press held on a field a drag scrubs: once it has gone past the slop of a click, every move is handed to the scrub as the travel since the last.
@@ -1025,11 +1031,7 @@ impl Editor {
 
     /// Whether the keyboard is in the editor, and what a reader is told it is.
     pub(crate) fn semantics(&self) -> Semantics {
-        let role = match (self.spin, self.shape.lines) {
-            (true, _) => renderer_core::Role::SpinButton,
-            (false, Lines::One) => renderer_core::Role::TextInput,
-            (false, Lines::Several { .. }) => renderer_core::Role::MultilineTextInput,
-        };
+        let role = self.role.clone();
         let consumes = match self.tab_key {
             TabKey::MovesFocus => role.consumed_keys(),
             TabKey::Indents => role.consumed_keys() | ConsumedKeys::TAB,

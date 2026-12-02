@@ -19,6 +19,7 @@ use crate::shared::collection::{CollectionState, Ends, Mode};
 use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
 use crate::shared::rows::{RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
+use crate::strings;
 
 const OVERSCAN: usize = 4;
 
@@ -133,8 +134,18 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
 pub(crate) enum Host<K: 'static> {
     /// A list, which holds the keyboard itself: a press chooses the option as the modifiers held ask and a second press activates it, and the cursor's row wears the keyboard's ring.
     List,
-    /// A select's list, whose keyboard stays on the select: a press chooses the option alone and runs `picked` with its key, and the cursor's row wears the pointer's wash as well as the ring.
-    Select { picked: Handler<fn(K)> },
+    /// A list dropped from a control that keeps the keyboard, a select's or a combobox's: a press picks the option as [`Picking`] says, and the cursor's row wears the pointer's wash as well as the ring.
+    Dropped(Picking<K>),
+}
+
+/// What picking an option of a list dropped from a control does.
+pub(crate) struct Picking<K: 'static> {
+    /// Runs with the key of the option picked, once it is chosen.
+    pub(crate) picked: Handler<fn(K)>,
+    /// What picking does to the option among those chosen: chooses it alone, in a select or a combobox of one, or puts it in or takes it out, in a combobox of several.
+    pub(crate) gesture: Gesture,
+    /// For a host searched by what is typed into its control that creates options of it: runs with that text when the row offered for it is picked, a row shown after the options while the text names none of them. `None` offers no such row.
+    pub(crate) create: Option<Handler<fn(String)>>,
 }
 
 /// The rows of a list box shown as options, over the state that walks them: a [`list`]'s, and the list a select opens.
@@ -156,7 +167,21 @@ impl<K: RowKey> Options<K> {
         host: Host<K>,
         color: Option<Reactive<Color>>,
     ) -> Rc<Self> {
-        let shown = state.shown(Clone::clone, |rows, found| rows.found_view(found));
+        let creates = matches!(
+            &host,
+            Host::Dropped(Picking {
+                create: Some(_),
+                ..
+            })
+        );
+        let query = state.query();
+        let shown = state.shown(Clone::clone, move |rows, found| {
+            let view = rows.found_view(found);
+            match (creates, query) {
+                (true, Some(query)) => query.with(|typed| rows.offering(view, typed, creating)),
+                _ => view,
+            }
+        });
         let led = memo(move || {
             shown.with(|rows| {
                 rows.iter()
@@ -268,19 +293,24 @@ impl<K: RowKey> Options<K> {
         true
     }
 
-    /// Chooses the option `id` alone and runs what the select's list does with it: what Enter, Tab and a press on it do there.
+    /// Picks the option `id` of a list dropped from a control, as its [`Picking`] says: what Enter and a press on it do there, and Tab in a select.
     pub(crate) fn pick(&self, id: &RowId<K>) {
-        let Host::Select { picked } = &self.host else {
+        let Host::Dropped(picking) = &self.host else {
             return;
         };
         let rows = self.shown();
         let Some(index) = rows.position(id) else {
             return;
         };
-        if self.state.choose(&rows, index, Gesture::Only)
-            && let RowId::Keyed(key) = id
-        {
-            picked.run(key.clone());
+        if !self.state.choose(&rows, index, picking.gesture) {
+            return;
+        }
+        match (id, &picking.create, self.state.query()) {
+            (RowId::Keyed(key), _, _) => picking.picked.run(key.clone()),
+            (RowId::Query, Some(create), Some(query)) => {
+                create.run(query.peek().trim().to_string());
+            }
+            _ => {}
         }
     }
 
@@ -349,7 +379,7 @@ impl<K: RowKey> Options<K> {
                 .filter(|text| !text.is_empty())
         });
         let content = self.content(&id, item, tone)?;
-        let washed = matches!(self.host, Host::Select { .. });
+        let washed = matches!(self.host, Host::Dropped(_));
         let paint = |hovered: bool| {
             let (options, id, tint, disabled) =
                 (self.clone(), id.clone(), tint.clone(), disabled.clone());
@@ -375,7 +405,7 @@ impl<K: RowKey> Options<K> {
                 Host::List => options.state.press(&id, |rows, index, gesture| {
                     options.state.choose(rows, index, gesture)
                 }),
-                Host::Select { .. } => options.pick(&id),
+                Host::Dropped(_) => options.pick(&id),
             }
         };
         let double_press = {
@@ -506,6 +536,16 @@ impl<K: RowKey> Options<K> {
         .a11y_hidden();
         Ok(box_item(content))
     }
+}
+
+/// The row offered to create an option of `typed`, called by the localized `telar_components.create` message.
+fn creating(typed: &str) -> ItemProps {
+    let typed = typed.to_string();
+    ItemProps::props()
+        .label(Reactive::of(move || {
+            strings::text_with(strings::CREATE, &[("query", &typed)])
+        }))
+        .build()
 }
 
 /// The spans that draw the ranges of a label a search matched, in `color` and the strong weight.
