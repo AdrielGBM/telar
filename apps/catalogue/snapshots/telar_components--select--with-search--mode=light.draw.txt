@@ -15,9 +15,9 @@ element group
             element group
               element combobox
                 element group
-                  clip 321,-1000000 29x2000000
+                  clip 321,-1000000 49x2000000
                     matrix 1,0,0,1,321,295
-                      text 0,8 29.45x16.8 "Lora" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                      text 0,8 49x16.8 "Marlow" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                     end
                   end
                 end
@@ -47,8 +47,8 @@ element group
         element group
           matrix 1,0,0,1,16,4
             clip 0,0 150x32
-              text 0,8 150x16.8 "plex" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
-              rect 27.45,8 1.5x16.8 fill=#4261edff
+              text 0,8 150x16.8 "quill" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+              rect 27.02,8 1.5x16.8 fill=#4261edff
             end
           end
         end
@@ -80,7 +80,7 @@ element group
                     element group
                       clip 8,28 158x17
                         matrix 1,0,0,1,8,28
-                          text 0,0 158x16.8 "IBM Plex Mono" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=4..8[weight=600 color=#4261edff]
+                          text 0,0 158x16.8 "Quill Mono" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
                         end
                       end
                     end

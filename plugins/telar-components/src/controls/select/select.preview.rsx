@@ -128,28 +128,28 @@ canvas.expect_invalid(chosen.clone(), true)?;
 canvas.expect_text(FORMAT_ERROR)?;
 canvas.click_outside(chosen)?;
 
-[preview "With search" values(font:signal(Some("inter"))) tags:[stateful] matrix:themes]
+[preview "With search" values(font:signal(Some("atlas"))) tags:[stateful] matrix:themes]
 select label:"Font" value:font search on_select:(|_| {})
     group label:"Sans serif"
-        option value:"inter" label:"Inter"
-        option value:"roboto" label:"Roboto"
-        option value:"open-sans" label:"Open Sans"
-        option value:"lato" label:"Lato"
-        option value:"montserrat" label:"Montserrat"
-        option value:"source-sans" label:"Source Sans"
-        option value:"noto-sans" label:"Noto Sans"
+        option value:"atlas" label:"Atlas Sans"
+        option value:"harbor" label:"Harbor Grotesk"
+        option value:"linden" label:"Linden Sans"
+        option value:"orbit" label:"Orbit"
+        option value:"quarry" label:"Quarry Sans"
+        option value:"tessel" label:"Tessel Sans"
+        option value:"wren" label:"Wren Sans"
     separator
     group label:"Serif"
-        option value:"merriweather" label:"Merriweather"
-        option value:"playfair" label:"Playfair Display"
-        option value:"lora" label:"Lora"
-        option value:"source-serif" label:"Source Serif"
+        option value:"ashby" label:"Ashby Serif"
+        option value:"calder" label:"Calder Display"
+        option value:"marlow" label:"Marlow"
+        option value:"rowan" label:"Rowan Serif"
     separator
     group label:"Monospace"
-        option value:"jetbrains-mono" label:"JetBrains Mono"
-        option value:"fira-code" label:"Fira Code"
-        option value:"source-code" label:"Source Code Pro"
-        option value:"plex-mono" label:"IBM Plex Mono"
+        option value:"ledger" label:"Ledger Mono"
+        option value:"tally" label:"Tally Mono"
+        option value:"signal" label:"Signal Code"
+        option value:"quill" label:"Quill Mono"
 
 [play]
 let font = by_role(Role::ComboBox).named("Font");
@@ -157,36 +157,36 @@ let field = by_role(Role::TextInput);
 canvas.click(font.clone())?;
 canvas.expect_expanded(font.clone(), true)?;
 canvas.expect_focused(field.clone())?;
-canvas.expect_cursor(by_role(Role::Option).named("Inter"))?;
+canvas.expect_cursor(by_role(Role::Option).named("Atlas Sans"))?;
 canvas.expect_accessible()?;
 canvas.type_text(field.clone(), "mono")?;
-canvas.expect_cursor(by_role(Role::Option).named("JetBrains Mono"))?;
-canvas.expect_absent(by_role(Role::Option).named("Inter"))?;
+canvas.expect_cursor(by_role(Role::Option).named("Ledger Mono"))?;
+canvas.expect_absent(by_role(Role::Option).named("Atlas Sans"))?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
-canvas.expect_cursor(by_role(Role::Option).named("Fira Code"))?;
+canvas.expect_cursor(by_role(Role::Option).named("Tally Mono"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_expanded(font.clone(), false)?;
-canvas.expect_value(font.clone(), "Fira Code")?;
+canvas.expect_value(font.clone(), "Tally Mono")?;
 canvas.expect_action("on_select", 1)?;
 canvas.expect_focused(font.clone())?;
 canvas.click(font.clone())?;
 canvas.expect_value(field.clone(), "")?;
-canvas.expect_cursor(by_role(Role::Option).named("Fira Code"))?;
+canvas.expect_cursor(by_role(Role::Option).named("Tally Mono"))?;
 canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_expanded(font.clone(), false)?;
-canvas.expect_value(font.clone(), "Fira Code")?;
+canvas.expect_value(font.clone(), "Tally Mono")?;
 canvas.click(font.clone())?;
-canvas.type_text(field.clone(), "lora")?;
+canvas.type_text(field.clone(), "marlow")?;
 canvas.press(Key::Named(NamedKey::Tab))?;
 canvas.expect_expanded(font.clone(), false)?;
-canvas.expect_value(font.clone(), "Lora")?;
+canvas.expect_value(font.clone(), "Marlow")?;
 canvas.expect_action("on_select", 2)?;
 canvas.click(font.clone())?;
 canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_focused(font.clone())?;
-canvas.press(Key::Char('p'))?;
+canvas.press(Key::Char('q'))?;
 canvas.expect_expanded(font.clone(), true)?;
-canvas.expect_value(field.clone(), "p")?;
-canvas.type_text(field.clone(), "lex")?;
-canvas.expect_cursor(by_role(Role::Option).named("IBM Plex Mono"))?;
+canvas.expect_value(field.clone(), "q")?;
+canvas.type_text(field.clone(), "uill")?;
+canvas.expect_cursor(by_role(Role::Option).named("Quill Mono"))?;
 canvas.expect_accessible()?;
