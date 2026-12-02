@@ -1152,14 +1152,15 @@ fn dragged(
     let node = column.layout_node();
     let tree = ComponentList::new(box_item(column));
     lay_out(node, 240.0, height + 40.0);
-    let _ = tree.commands();
-    Dragged {
+    let mut dragged = Dragged {
         tree,
         expanded,
         drops,
         session,
         height,
-    }
+    };
+    dragged.settle();
+    dragged
 }
 
 fn anything(_: &Carried, _: &TreeTarget<Arc<str>>) -> bool {

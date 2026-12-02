@@ -76,8 +76,8 @@ fn the_window_agrees_with_the_fixed_height_window_on_uniform_rows() {
 }
 
 #[test]
-fn an_unmeasured_viewport_or_an_empty_list_yields_every_row() {
-    assert_eq!(mixed().window(0.0, 0.0, 0.0), (0, 4));
+fn a_viewport_with_no_height_or_an_empty_list_yields_no_row() {
+    assert_eq!(mixed().window(0.0, 0.0, 50.0), (0, 0));
     assert_eq!(HeightIndex::default().window(0.0, 100.0, 50.0), (0, 0));
 }
 

@@ -21,8 +21,8 @@ fn the_window_is_clamped_at_both_ends() {
 }
 
 #[test]
-fn an_unmeasured_viewport_renders_everything_rather_than_nothing() {
-    assert_eq!(visible_window(0.0, 0.0, 20.0, 40, 0), (0, 40));
+fn a_viewport_with_no_height_shows_no_row_and_unknown_row_heights_show_every_row() {
+    assert_eq!(visible_window(0.0, 0.0, 20.0, 40, 2), (0, 0));
     assert_eq!(visible_window(0.0, 100.0, 0.0, 40, 0), (0, 40));
     assert_eq!(
         visible_window(0.0, 100.0, 20.0, 0, 0),
@@ -994,7 +994,8 @@ mod first_frame {
     }
 
     #[test]
-    fn a_fixed_list_not_yet_laid_out_builds_a_surface_s_height_of_rows() {
+    fn a_fixed_list_not_yet_laid_out_builds_a_surface_s_height_of_rows_and_none_without_a_surface()
+    {
         assert_eq!(
             built_before_layout(geometry_core::Size::new(200.0, 100.0)),
             8,
@@ -1002,8 +1003,8 @@ mod first_frame {
         );
         assert_eq!(
             built_before_layout(geometry_core::Size::new(0.0, 0.0)),
-            100_000,
-            "with no surface to go by, every row"
+            0,
+            "nothing can be on screen"
         );
     }
 }

@@ -28,7 +28,7 @@ use crate::styled_container::StyledContainer;
 ///
 /// Returned as a half-open `[first, last)` over item indices. `overscan` rows are added on each side so a scroll reveals a row that already exists rather than one built during the frame it appears — the difference between a list that scrolls and one that hitches at every boundary.
 ///
-/// A row height of zero (or a viewport not yet laid out) yields the whole range: a virtual list that guessed "nothing is visible" from a missing measurement would render an empty list on its first frame, which reads as a bug rather than as a not-yet-measured layout.
+/// A viewport with no height shows no row, so none is worth building; a row height of zero yields the whole range, as there is no telling which rows fit.
 ///
 /// [`HeightIndex::window`] is the same question for rows of differing heights.
 pub fn visible_window(
@@ -38,7 +38,10 @@ pub fn visible_window(
     count: usize,
     overscan: usize,
 ) -> (usize, usize) {
-    if row_height <= 0.0 || viewport_height <= 0.0 || count == 0 {
+    if viewport_height <= 0.0 || count == 0 {
+        return (0, 0);
+    }
+    if row_height <= 0.0 {
         return (0, count);
     }
     let first_visible = (offset / row_height).floor().max(0.0) as usize;
@@ -486,7 +489,7 @@ fn stored_items<Item: 'static>(
     items
 }
 
-/// The height of a viewport laid out at `height`, or the surface's until it is: nothing taller than the surface can be on screen at once, and building a hundred thousand rows on the first frame to learn which of them are would cost what virtualizing saves.
+/// The height of a viewport laid out at `height`, or the surface's until it is: nothing taller than the surface can be on screen at once, so the first frame shows the rows that fit rather than none or all of them.
 fn laid_out_or_surface(height: f32) -> f32 {
     match height {
         laid_out if laid_out > 0.0 => laid_out,

@@ -140,11 +140,11 @@ impl HeightIndex {
 
     /// The rows worth building for a viewport `viewport_height` tall scrolled to `offset`, with `overscan` px built beyond each edge: a half-open `[first, last)`.
     ///
-    /// [`visible_window`](crate::visible_window) for rows of differing heights. Like it, a viewport not yet laid out answers every row, so a first frame shows the list rather than nothing.
+    /// [`visible_window`](crate::visible_window) for rows of differing heights. Like it, a viewport with no height answers no row.
     pub fn window(&self, offset: f32, viewport_height: f32, overscan: f32) -> (usize, usize) {
         let count = self.len();
         if viewport_height <= 0.0 || count == 0 {
-            return (0, count);
+            return (0, 0);
         }
         let overscan = overscan.max(0.0);
         let first = self.row_at(offset - overscan);
