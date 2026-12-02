@@ -51,6 +51,7 @@ mod layout_transition;
 mod lazy;
 mod link;
 mod look;
+mod markup;
 mod mask;
 mod movable;
 mod named_overlay;
@@ -173,6 +174,9 @@ pub use link::{
     has_anchor, reader_moved, register_anchor, reveal_anchor,
 };
 pub use look::Look;
+pub use markup::{
+    ChildrenSink, Markup, MarkupCall, MarkupEach, MarkupFlow, MarkupNode, MarkupPositional, markup,
+};
 pub use mask::Mask;
 pub use movable::{Movable, MovableOutlet};
 pub use named_overlay::{

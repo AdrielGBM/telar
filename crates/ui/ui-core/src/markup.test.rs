@@ -1,0 +1,372 @@
+use std::cell::RefCell;
+
+use layout_core::{LayoutError, LayoutStyle};
+use reactive_core::{ReadSignal, reads_state, signal};
+
+use super::*;
+use crate::context::{NodeId, reset_layout_runtime};
+
+thread_local! {
+    static NAMES: RefCell<Vec<(NodeId, &'static str)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// A box that the outline names `name`.
+fn named(name: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let item = Container::new(LayoutStyle::new(), Vec::new())?;
+    NAMES.with(|names| names.borrow_mut().push((item.layout_node(), name)));
+    Ok(Box::new(item))
+}
+
+fn reset() {
+    reset_layout_runtime();
+    NAMES.with(|names| names.borrow_mut().clear());
+}
+
+/// How `node` nests what it holds: a named box by its name, any other box as the outlines of what it holds in brackets.
+fn outline(node: NodeId) -> String {
+    let name = NAMES.with(|names| {
+        names
+            .borrow()
+            .iter()
+            .find(|(named, _)| *named == node)
+            .map(|(_, name)| *name)
+    });
+    match name {
+        Some(name) => name.to_string(),
+        None => {
+            let held: Vec<String> = layout_reactive::children(node)
+                .into_iter()
+                .map(outline)
+                .collect();
+            format!("[{}]", held.join(" "))
+        }
+    }
+}
+
+/// The outline of what `children` builds, placed in a box of its own.
+fn placed(children: &Children) -> (Container, String) {
+    let host = Container::new(LayoutStyle::new(), children.build().unwrap()).unwrap();
+    let shape = outline(host.layout_node());
+    (host, shape)
+}
+
+fn called(sink: &mut ChildrenSink, name: &'static str) -> Result<(), LayoutError> {
+    MarkupCall::call(sink, name, named)
+}
+
+#[test]
+fn calls_build_the_items_a_recipe_would_build() {
+    reset();
+    let described: Children = markup(|sink| {
+        called(sink, "a")?;
+        MarkupNode::node(sink, named("b")?);
+        MarkupNode::nodes(sink, vec![named("c")?, named("d")?]);
+        Ok(())
+    });
+    let today = Children::new(|| {
+        let mut children = vec![box_item(named("a")?), box_item(named("b")?)];
+        children.extend(vec![named("c")?, named("d")?]);
+        Ok(children)
+    });
+
+    let (_described, shape) = placed(&described);
+    let (_today, expected) = placed(&today);
+    assert_eq!(shape, "[a b c d]");
+    assert_eq!(shape, expected);
+}
+
+/// A recipe runs again at every build, as a dropdown remaking its rows on each open needs.
+#[test]
+fn a_described_recipe_builds_afresh_each_time() {
+    reset();
+    let described: Children = markup(|sink| called(sink, "a"));
+    assert_eq!(described.build().unwrap().len(), 1);
+    assert_eq!(described.build().unwrap().len(), 1);
+}
+
+fn letter(at: u8) -> &'static str {
+    ["a", "b", "c", "d"][at as usize]
+}
+
+#[test]
+fn a_keyed_loop_builds_and_follows_the_rows_a_reactive_list_would() {
+    reset();
+    let items = signal(vec![0u8, 1]);
+    let described: Children = markup(move |sink| {
+        MarkupEach::each(
+            sink,
+            move || items.get(),
+            |at: &u8| *at,
+            |sink, at| {
+                called(sink, letter(at))?;
+                if at == 1 {
+                    called(sink, "d")?;
+                }
+                Ok(())
+            },
+            0.0,
+        )
+    });
+    let today = Children::new(move || {
+        let list = ReactiveList::new(
+            move || items.get(),
+            |at: &u8| *at,
+            |at| match at {
+                1 => Ok(box_item(Container::new(
+                    LayoutStyle::new().flex_column(),
+                    vec![box_item(named(letter(at))?), box_item(named("d")?)],
+                )?)),
+                _ => Ok(box_item(named(letter(at))?)),
+            },
+            0.0,
+        )?;
+        Ok(vec![box_item(list)])
+    });
+
+    let (described_host, shape) = placed(&described);
+    let (today_host, expected) = placed(&today);
+    assert_eq!(shape, "[[a [b d]]]");
+    assert_eq!(shape, expected);
+
+    items.set(vec![2, 1]);
+    assert_eq!(outline(described_host.layout_node()), "[[c [b d]]]");
+    assert_eq!(
+        outline(described_host.layout_node()),
+        outline(today_host.layout_node())
+    );
+}
+
+#[test]
+fn a_keyless_loop_follows_its_items_as_a_positional_list_would() {
+    reset();
+    let items = signal(vec![0u8, 1]);
+    let row = |at: ReadSignal<u8>| named(letter(at.get()));
+    let described: Children = markup(move |sink| {
+        MarkupPositional::each_positional(
+            sink,
+            move || items.get(),
+            move |sink, at| {
+                MarkupNode::node(sink, row(at)?);
+                Ok(())
+            },
+            0.0,
+        )
+    });
+    let today = Children::new(move || {
+        let list = ReactiveList::positional(move || items.get(), row, 0.0)?;
+        Ok(vec![box_item(list)])
+    });
+
+    let (described_host, shape) = placed(&described);
+    let (today_host, expected) = placed(&today);
+    assert_eq!(shape, "[[a b]]");
+    assert_eq!(shape, expected);
+
+    items.set(vec![0, 1, 2]);
+    assert_eq!(
+        outline(described_host.layout_node()),
+        outline(today_host.layout_node())
+    );
+}
+
+/// The `if` a view writes without `$`, in the shape the markup wrote it before it was a description: built in place, and a rebuilding box of its own once its condition reads state.
+fn branch_as_today(
+    source: impl Fn() -> Vec<bool> + 'static,
+    build: impl Fn() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> + 'static,
+) -> Children {
+    let source = std::rc::Rc::new(source);
+    let build = std::rc::Rc::new(build);
+    Children::new(move || {
+        let (source, build) = (source.clone(), build.clone());
+        let mut children = Vec::new();
+        if reads_state(&*source).1 {
+            let list = ReactiveList::new(
+                move || source(),
+                |truth: &bool| *truth,
+                move |_| branch_cell(LayoutStyle::new().flex_column(), build()?),
+                0.0,
+            )?;
+            children.push(box_item(list));
+        } else {
+            children.extend(build()?);
+        }
+        Ok(children)
+    })
+}
+
+#[test]
+fn a_branch_reading_state_rebuilds_as_the_branch_it_replaces_did() {
+    reset();
+    let shown = signal(true);
+    let described: Children = markup(move |sink| {
+        called(sink, "a")?;
+        MarkupFlow::follow(
+            sink,
+            move || shown.get(),
+            move |sink| match shown.get() {
+                true => {
+                    called(sink, "b")?;
+                    called(sink, "c")
+                }
+                false => called(sink, "d"),
+            },
+        )
+    });
+    let branch = branch_as_today(
+        move || vec![shown.get()],
+        move || match shown.get() {
+            true => Ok(vec![box_item(named("b")?), box_item(named("c")?)]),
+            false => Ok(vec![box_item(named("d")?)]),
+        },
+    );
+    let today = Children::new(move || {
+        let mut children = vec![box_item(named("a")?)];
+        children.extend(branch.build()?);
+        Ok(children)
+    });
+
+    let (described_host, shape) = placed(&described);
+    let (today_host, expected) = placed(&today);
+    assert_eq!(shape, "[a [[b c]]]");
+    assert_eq!(shape, expected);
+
+    shown.set(false);
+    assert_eq!(outline(described_host.layout_node()), "[a [d]]");
+    assert_eq!(
+        outline(described_host.layout_node()),
+        outline(today_host.layout_node())
+    );
+}
+
+#[test]
+fn a_branch_reading_no_state_is_built_in_place() {
+    reset();
+    let described: Children = markup(|sink| {
+        MarkupFlow::follow(
+            sink,
+            || true,
+            |sink| {
+                called(sink, "a")?;
+                called(sink, "b")
+            },
+        )
+    });
+    let today = branch_as_today(
+        || vec![true],
+        || Ok(vec![box_item(named("a")?), box_item(named("b")?)]),
+    );
+
+    let (_described, shape) = placed(&described);
+    let (_today, expected) = placed(&today);
+    assert_eq!(shape, "[a b]");
+    assert_eq!(shape, expected);
+}
+
+/// Inside a loop's row a branch reconciles into the row's own box, as it does inside a `col`, rather than boxing itself.
+#[test]
+fn a_branch_inside_a_row_is_spliced_into_the_row() {
+    reset();
+    let shown = signal(true);
+    let described: Children = markup(move |sink| {
+        MarkupEach::each(
+            sink,
+            || vec![0u8],
+            |at: &u8| *at,
+            move |sink, at| {
+                called(sink, letter(at))?;
+                MarkupFlow::follow(
+                    sink,
+                    move || shown.get(),
+                    move |sink| match shown.get() {
+                        true => called(sink, "b"),
+                        false => Ok(()),
+                    },
+                )
+            },
+            0.0,
+        )
+    });
+    let today = Children::new(move || {
+        let list = ReactiveList::new(
+            || vec![0u8],
+            |at: &u8| *at,
+            move |at| {
+                let region = fragment_branches(
+                    move || vec![shown.get()],
+                    |truth: &bool| *truth,
+                    move |_| match shown.get() {
+                        true => Ok(vec![ChildSlot::stat(box_item(named("b")?))]),
+                        false => Ok(Vec::new()),
+                    },
+                    0.0,
+                );
+                let slots = vec![ChildSlot::stat(box_item(named(letter(at))?)), region];
+                Ok(box_item(Container::from_slots(
+                    LayoutStyle::new().flex_column(),
+                    slots,
+                )?))
+            },
+            0.0,
+        )?;
+        Ok(vec![box_item(list)])
+    });
+
+    let (described_host, shape) = placed(&described);
+    let (today_host, expected) = placed(&today);
+    assert_eq!(shape, "[[[a b]]]");
+    assert_eq!(shape, expected);
+
+    shown.set(false);
+    assert_eq!(outline(described_host.layout_node()), "[[[a]]]");
+    assert_eq!(
+        outline(described_host.layout_node()),
+        outline(today_host.layout_node())
+    );
+}
+
+#[test]
+fn a_match_over_a_reading_rebuilds_its_arm_as_a_reactive_list_would() {
+    reset();
+    let mode = signal(0u8);
+    let described: Children = markup(move |sink| {
+        MarkupFlow::choose(
+            sink,
+            move || mode.get(),
+            |at: &u8| *at,
+            |sink, at| match at {
+                0 => called(sink, "a"),
+                _ => {
+                    called(sink, "b")?;
+                    called(sink, "c")
+                }
+            },
+        )
+    });
+    let today = Children::new(move || {
+        let list = ReactiveList::new(
+            move || vec![mode.get()],
+            |at: &u8| *at,
+            |at| match at {
+                0 => Ok(box_item(named("a")?)),
+                _ => Ok(box_item(Container::new(
+                    LayoutStyle::new().flex_column(),
+                    vec![box_item(named("b")?), box_item(named("c")?)],
+                )?)),
+            },
+            0.0,
+        )?;
+        Ok(vec![box_item(list)])
+    });
+
+    let (described_host, shape) = placed(&described);
+    let (today_host, expected) = placed(&today);
+    assert_eq!(shape, "[[a]]");
+    assert_eq!(shape, expected);
+
+    mode.set(1);
+    assert_eq!(outline(described_host.layout_node()), "[[[b c]]]");
+    assert_eq!(
+        outline(described_host.layout_node()),
+        outline(today_host.layout_node())
+    );
+}
