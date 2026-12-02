@@ -4,10 +4,10 @@ use std::fmt::Write as _;
 
 use geometry_core::{Point, Rect, Size};
 use renderer_core::{
-    Border, BorderRadius, Clamp, Color, DecorationLine, DecorationMetric, DrawCommand, FillRule,
-    FontFamily, FontStyle, Gradient, GradientKind, ImageFill, LayerMask, LineCap, LineHeight,
-    LineJoin, Paint, PathVerb, Raster, Shadow, Stroke, TextAlign, TextCase, TextShadow, TextStyle,
-    TextWrap,
+    Border, BorderRadius, Clamp, Color, DecorationLine, DecorationMetric, DecorationStyle,
+    DrawCommand, FillRule, FontFamily, FontStyle, Gradient, GradientKind, ImageFill, LayerMask,
+    LineCap, LineHeight, LineJoin, Paint, PathVerb, Raster, Shadow, Stroke, TextAlign, TextCase,
+    TextShadow, TextStyle, TextWrap,
 };
 
 /// `commands` as text, one line per command, each a keyword and then `key=value` fields.
@@ -296,6 +296,10 @@ fn text_fields(style: &TextStyle) -> Vec<(&'static str, String)> {
     let decoration = &style.decoration;
     if decoration.line == DecorationLine::Underline {
         add("underline", Some(decoration_metric(decoration.thickness)));
+        add(
+            "underline-style",
+            (decoration.style == DecorationStyle::Wavy).then(|| "wavy".into()),
+        );
         add(
             "underline-offset",
             Some(decoration_metric(decoration.offset)),

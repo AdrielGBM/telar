@@ -240,8 +240,8 @@ pub use renderer_assets::{SvgData, SvgError, VectorCommand};
 #[cfg(feature = "runtime")]
 pub use renderer_core::{
     BlendMode, Border, BorderKind, BorderRadius, Clamp, Color, Dash, Declared, DecorationLength,
-    DecorationLine, DecorationMetric, DrawCommand, DrawState, FillRule, FitWidth, FontFamily,
-    FontFeatures, FontFit, FontStyle, FontTag, FontVariations, ForcedColors, Gradient,
+    DecorationLine, DecorationMetric, DecorationStyle, DrawCommand, DrawState, FillRule, FitWidth,
+    FontFamily, FontFeatures, FontFit, FontStyle, FontTag, FontVariations, ForcedColors, Gradient,
     GradientKind, GradientStop, GradientStops, HeadingLevel, ImageData, ImageDataError, ImageFill,
     ImageSlice, LayerMask, LineCap, LineHeight, LineJoin, Link, Paint, PathData, PathStyle,
     PathVerb, Raster, RectStyle, RendererError, Role, RubyStyle, Scale, Semantics, Shadow,

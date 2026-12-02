@@ -455,6 +455,15 @@ impl ViewGen<'_> {
                 ".with_underline({drawn})"
             )));
         }
+        if let Some(style) = attrs
+            .iter()
+            .find(|a| a.key == "underline_style")
+            .and_then(|a| {
+                registry::keyword(registry::UNDERLINE_STYLE_VALUES, a.value.text().trim())
+            })
+        {
+            modifiers.push_str(&format!(".with_underline_style({style})"));
+        }
         for (key, method) in [
             ("underline_offset", "with_underline_offset"),
             ("underline_thickness", "with_underline_thickness"),
@@ -650,6 +659,7 @@ fn text_layout_style(attrs: &[Attr], theme: ThemeAccess) -> String {
                 | "font_features"
                 | "text_case"
                 | "underline"
+                | "underline_style"
                 | "underline_offset"
                 | "underline_thickness"
                 | "underline_color"

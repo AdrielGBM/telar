@@ -3,7 +3,7 @@
 use geometry_core::{Rect, Transform};
 
 use crate::transform_clip_rect;
-use crate::{DrawCommand, Span, TextStyle};
+use crate::{DecorationStyle, DrawCommand, Span, TextStyle, WAVY_UNDERLINE_DEPTH};
 
 /// Font ascender/line-height metrics expressed as ratios relative to `font_size`. Default values are conservative approximations that hold for most common fonts.
 #[derive(Clone, Copy)]
@@ -197,7 +197,12 @@ fn underline_overshoot(style: &TextStyle, spans: Option<&[Span]>) -> f32 {
             return 0.0;
         }
         let from_font = style.font_size * UNDERLINE_FROM_FONT_RATIO;
-        (decoration.offset.or_font(from_font) + decoration.thickness.or_font(from_font)).max(0.0)
+        let thickness = decoration.thickness.or_font(from_font);
+        let swing = match decoration.style {
+            DecorationStyle::Solid => 0.0,
+            DecorationStyle::Wavy => thickness * WAVY_UNDERLINE_DEPTH,
+        };
+        (decoration.offset.or_font(from_font) + thickness + swing).max(0.0)
     };
     spans
         .unwrap_or_default()

@@ -3,8 +3,9 @@
 use geometry_core::Size;
 
 use super::{
-    DecorationLength, DecorationLine, FontFamily, FontFeatures, FontStyle, FontVariations,
-    LineHeight, Paint, Raster, TextAlign, TextCase, TextLength, TextShadow, TextStyle, TextWrap,
+    DecorationLength, DecorationLine, DecorationStyle, FontFamily, FontFeatures, FontStyle,
+    FontVariations, LineHeight, Paint, Raster, TextAlign, TextCase, TextLength, TextShadow,
+    TextStyle, TextWrap,
 };
 
 /// What one place says about the text style around it, each field `None` where it says nothing.
@@ -29,6 +30,7 @@ pub struct Declared {
     pub font_features: Option<FontFeatures>,
     pub text_case: Option<TextCase>,
     pub decoration_line: Option<DecorationLine>,
+    pub decoration_style: Option<DecorationStyle>,
     pub decoration_offset: Option<DecorationLength>,
     pub decoration_thickness: Option<DecorationLength>,
     pub decoration_color: Option<Paint>,
@@ -94,6 +96,9 @@ impl Declared {
         }
         if let Some(line) = self.decoration_line {
             out.decoration.line = line;
+        }
+        if let Some(style) = self.decoration_style {
+            out.decoration.style = style;
         }
         if let Some(offset) = self.decoration_offset {
             out.decoration.offset = offset.resolve(out.font_size, surface);
@@ -229,6 +234,11 @@ impl Declared {
         } else {
             DecorationLine::None
         });
+        self
+    }
+
+    pub fn with_underline_style(mut self, style: DecorationStyle) -> Self {
+        self.decoration_style = Some(style);
         self
     }
 

@@ -101,3 +101,22 @@ fn a_stroked_path_reaches_half_its_width_past_its_geometry() {
     assert_eq!(wide.width, bare.width + 6.0);
     assert_eq!(wide.height, bare.height + 6.0);
 }
+
+/// A wavy underline swings below where a straight one lies, so what a text paints reaches further down with one.
+#[test]
+fn a_wavy_underline_paints_further_below_its_text_than_a_straight_one() {
+    let bottom = |style: TextStyle| {
+        let text = DrawCommand::Text {
+            text: std::sync::Arc::from("typo"),
+            spans: None,
+            rect: Rect::new(0.0, 0.0, 40.0, 20.0),
+            style: std::sync::Arc::new(style),
+        };
+        let painted = command_visual_rect(&text, Transform::IDENTITY, &FontMetrics::default())
+            .expect("a text paints");
+        painted.y + painted.height
+    };
+    let straight = crate::TextStyle::new(14.0, crate::Color::BLACK).with_underline(true);
+    let wavy = straight.clone().with_underline_style(DecorationStyle::Wavy);
+    assert!(bottom(wavy) > bottom(straight));
+}

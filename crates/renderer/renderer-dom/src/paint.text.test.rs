@@ -222,6 +222,27 @@ fn a_span_says_its_own_case_and_underline_in_em_as_written() {
 }
 
 #[test]
+fn a_wavy_underline_is_the_documents_own_wavy_line() {
+    let wavy = css_of(
+        &TextStyle::new(12.0, Color::BLACK)
+            .with_underline(true)
+            .with_underline_style(renderer_core::DecorationStyle::Wavy),
+    );
+    assert!(wavy.contains("text-decoration-style:wavy;"), "{wavy}");
+    let straight = css_of(&TextStyle::new(12.0, Color::BLACK).with_underline(true));
+    assert!(!straight.contains("text-decoration-style"), "{straight}");
+    let mut css = String::new();
+    span_style(
+        &renderer_core::Declared::default()
+            .with_underline(true)
+            .with_underline_style(renderer_core::DecorationStyle::Wavy),
+        crate::document::DEFAULT_ROOT_FONT_SIZE,
+        &mut css,
+    );
+    assert!(css.contains("text-decoration-style:wavy;"), "{css}");
+}
+
+#[test]
 fn a_backdrop_blur_radius_is_half_as_a_css_deviation() {
     assert_eq!(backdrop_filter(20.0), "blur(10px)");
 }

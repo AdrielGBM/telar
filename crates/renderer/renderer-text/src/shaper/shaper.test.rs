@@ -995,6 +995,38 @@ fn an_underline_from_the_font_is_at_least_a_device_pixel_and_below_the_baseline(
     assert!(strokes[0].rect.y >= baseline);
 }
 
+/// A wavy underline spans the glyphs a straight one spans, swinging below where the straight one lies and no further than its depth, in the same paint.
+#[test]
+fn a_wavy_underline_swings_below_the_straight_one_along_the_same_glyphs() {
+    let mut sh = TextShaper::new();
+    let rect = Rect::new(0.0, 0.0, 400.0, 40.0);
+    let straight = plain(16.0).with_underline(true);
+    let wavy = straight
+        .clone()
+        .with_underline_style(renderer_core::DecorationStyle::Wavy);
+    let straight_strokes = sh.decorations("mistake", None, rect, &straight, 2.0);
+    let [line] = straight_strokes.as_slice() else {
+        panic!("a straight underline is one stroke");
+    };
+    let wave = sh.decorations("mistake", None, rect, &wavy, 2.0);
+    assert!(wave.len() > 2, "{wave:?}");
+    let left = wave.iter().map(|s| s.rect.x).fold(f32::INFINITY, f32::min);
+    let right = wave
+        .iter()
+        .map(|s| s.rect.x + s.rect.width)
+        .fold(f32::NEG_INFINITY, f32::max);
+    assert!(
+        (left - line.rect.x).abs() < 0.01 && (right - (line.rect.x + line.rect.width)).abs() < 0.01
+    );
+    let depth = line.rect.height * renderer_core::WAVY_UNDERLINE_DEPTH;
+    assert!(
+        wave.iter()
+            .all(|s| s.rect.y >= line.rect.y && s.rect.y <= line.rect.y + depth + 0.01)
+    );
+    assert!(wave.iter().any(|s| s.rect.y > line.rect.y), "it swings");
+    assert!(wave.iter().all(|s| s.paint == line.paint));
+}
+
 #[test]
 fn a_wrapped_underline_draws_one_line_per_line() {
     let mut sh = TextShaper::new();

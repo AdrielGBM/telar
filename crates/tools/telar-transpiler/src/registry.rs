@@ -709,6 +709,12 @@ pub const FONT_STYLE_VALUES: &[(&str, &str)] = &[
 ];
 
 /// `text_case:` — the case text is shown in, paired with the `TextCase` variant each spelling is; `uppercase` and `lowercase` are CSS's words for the same two.
+/// `underline_style:` — how the underline is drawn.
+pub const UNDERLINE_STYLE_VALUES: &[(&str, &str)] = &[
+    ("solid", "::telar::DecorationStyle::Solid"),
+    ("wavy", "::telar::DecorationStyle::Wavy"),
+];
+
 pub const TEXT_CASE_VALUES: &[(&str, &str)] = &[
     ("upper", "TextCase::Upper"),
     ("uppercase", "TextCase::Upper"),
@@ -923,6 +929,9 @@ const INHERITABLE_TEXT_ATTRS: &[AttrSpec] = &[
     ),
     AttrSpec::boolean("underline").doc(
         "Draws a line under the glyphs: bare, `true`/`false`, or a `$`-reading expression, so `underline:$hovered` follows the pointer. Its offset, thickness and color are the font's own and the text's unless `underline_offset`, `underline_thickness` and `underline_color` say otherwise.",
+    ),
+    AttrSpec::keywords("underline_style", UNDERLINE_STYLE_VALUES).doc(
+        "How the underline is drawn: `solid`, the default, or `wavy`, the mark a checker leaves under what it says is wrong. A terminal draws its one underline for either.",
     ),
     AttrSpec::num("underline_offset").doc(
         "How far below the baseline the underline's top edge sits, as CSS `text-underline-offset`: pixels, `em` of the text's size (`0.18em`) or a fraction of the surface.",

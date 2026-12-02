@@ -1953,6 +1953,36 @@ fn a_case_and_an_underline_cascade_and_follow_state() {
     );
 }
 
+/// A wavy underline is a style of the underline, declared and cascaded like its other longhands, and a word it does not know is refused.
+#[test]
+fn an_underline_can_be_drawn_wavy() {
+    let src =
+        "[view]\ncol underline_style:wavy\n    text \"Typo\" underline underline_style:solid\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(
+        code.contains("Declared::default().with_underline_style(::telar::DecorationStyle::Wavy)"),
+        "{code}"
+    );
+    assert!(
+        code.contains(
+            ".with_underline(true).with_underline_style(::telar::DecorationStyle::Solid)"
+        ),
+        "{code}"
+    );
+    let refused = crate::transpile_source(
+        "[view]\ntext \"Typo\" underline underline_style:dotted\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap()
+    .rust_code;
+    assert!(refused.contains("compile_error!"), "{refused}");
+}
+
 /// A backdrop blur is a number the box re-reads, from state or animated, and it makes a plain `col` a styled box.
 #[test]
 fn a_backdrop_blur_is_read_and_animated_like_opacity() {

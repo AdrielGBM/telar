@@ -12,6 +12,17 @@ pub enum DecorationLine {
     Underline,
 }
 
+/// How a decoration's line is drawn: straight, or as a wave, the mark a checker leaves under what it says is wrong.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum DecorationStyle {
+    #[default]
+    Solid,
+    Wavy,
+}
+
+/// How far a wavy underline swings below where a straight one lies, in thicknesses of its line: what every backend draws and what bounds its ink.
+pub const WAVY_UNDERLINE_DEPTH: f32 = 2.0;
+
 /// How far below the baseline an underline starts, or how thick it is: the face's own metric, or a length the style names.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum DecorationMetric {
@@ -68,10 +79,11 @@ impl<T: Into<TextLength>> From<T> for DecorationLength {
     }
 }
 
-/// The line drawn along a run of text, as CSS's `text-decoration` longhands describe one: which line, how far below the baseline its top edge sits (`text-underline-offset`), how thick it is and in what paint, the text's own when `color` is `None`.
+/// The line drawn along a run of text, as CSS's `text-decoration` longhands describe one: which line, straight or wavy, how far below the baseline its top edge sits (`text-underline-offset`), how thick it is and in what paint, the text's own when `color` is `None`.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct TextDecoration {
     pub line: DecorationLine,
+    pub style: DecorationStyle,
     pub offset: DecorationMetric,
     pub thickness: DecorationMetric,
     pub color: Option<Paint>,
@@ -87,6 +99,11 @@ impl TextDecoration {
 
     pub fn is_drawn(&self) -> bool {
         self.line != DecorationLine::None
+    }
+
+    pub fn with_style(mut self, style: DecorationStyle) -> Self {
+        self.style = style;
+        self
     }
 
     pub fn with_offset(mut self, px: f32) -> Self {

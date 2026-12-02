@@ -474,6 +474,9 @@ pub fn span_style(over: &renderer_core::Declared, root_font_size: f32, out: &mut
         Some(renderer_core::DecorationLine::None) => declare(out, "text-decoration-line", "none"),
         None => {}
     }
+    if let Some(style) = over.decoration_style {
+        declare(out, "text-decoration-style", decoration_style_css(style));
+    }
     if let Some(renderer_core::DecorationLength::Length(offset)) = over.decoration_offset {
         declare(out, "text-underline-offset", &length(offset));
     }
@@ -482,6 +485,13 @@ pub fn span_style(over: &renderer_core::Declared, root_font_size: f32, out: &mut
     }
     if let Some(paint) = over.decoration_color {
         declare(out, "text-decoration-color", &color(paint.solid_color()));
+    }
+}
+
+fn decoration_style_css(style: renderer_core::DecorationStyle) -> &'static str {
+    match style {
+        renderer_core::DecorationStyle::Solid => "solid",
+        renderer_core::DecorationStyle::Wavy => "wavy",
     }
 }
 
@@ -497,6 +507,13 @@ fn decoration_style(decoration: &renderer_core::TextDecoration, ink: &Paint, out
     }
     declare(out, "text-decoration-line", "underline");
     declare(out, "text-decoration-skip-ink", "none");
+    if decoration.style != renderer_core::DecorationStyle::Solid {
+        declare(
+            out,
+            "text-decoration-style",
+            decoration_style_css(decoration.style),
+        );
+    }
     if let renderer_core::DecorationMetric::Px(offset) = decoration.offset {
         declare(out, "text-underline-offset", &px(offset));
     }

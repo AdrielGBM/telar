@@ -23,7 +23,10 @@ mod text_length;
 pub use css_string::css_string;
 pub use dash::Dash;
 pub use declared::{Declared, Span, link_at};
-pub use decoration::{DecorationLength, DecorationLine, DecorationMetric, TextDecoration};
+pub use decoration::{
+    DecorationLength, DecorationLine, DecorationMetric, DecorationStyle, TextDecoration,
+    WAVY_UNDERLINE_DEPTH,
+};
 pub use font_fit::{FitWidth, FontFit};
 pub use font_settings::{FontFeatures, FontTag, FontVariations};
 pub use gradient::{Gradient, GradientKind, GradientStop, GradientStops, ResolvedGradient};
@@ -352,6 +355,12 @@ impl TextStyle {
         } else {
             DecorationLine::None
         };
+        self
+    }
+
+    /// Draws the underline straight or as a wave. See [`DecorationStyle`].
+    pub fn with_underline_style(mut self, style: DecorationStyle) -> Self {
+        self.decoration.style = style;
         self
     }
 

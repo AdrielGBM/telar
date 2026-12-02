@@ -8,10 +8,10 @@ use wire_core::{
 
 use crate::{
     BackdropBlur, BlendMode, Border, BorderKind, Clamp, Color, Dash, Declared, DecorationLength,
-    DecorationLine, DecorationMetric, Editing, Element, FillRule, FontFamily, FontFeatures,
-    FontStyle, FontTag, FontVariations, Gradient, GradientKind, GradientStops, ImageFill,
-    ImageSlice, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint, PathData, PathStyle,
-    PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, Shadow, Span, Stroke,
+    DecorationLine, DecorationMetric, DecorationStyle, Editing, Element, FillRule, FontFamily,
+    FontFeatures, FontStyle, FontTag, FontVariations, Gradient, GradientKind, GradientStops,
+    ImageFill, ImageSlice, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint, PathData,
+    PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, Shadow, Span, Stroke,
     SurfaceLinks, TextAlign, TextCase, TextDecoration, TextLength, TextShadow, TextStyle, TextWrap,
     UnpaintedFrame,
 };
@@ -60,6 +60,10 @@ wire_enum!(TextLength {
 wire_enum!(DecorationLine {
     None = 0,
     Underline = 1
+});
+wire_enum!(DecorationStyle {
+    Solid = 0,
+    Wavy = 1
 });
 wire_enum!(DecorationMetric {
     FromFont = 0,
@@ -167,6 +171,7 @@ wire_struct!(PathStyle {
 });
 wire_struct!(TextDecoration {
     line,
+    style,
     offset,
     thickness,
     color
@@ -208,6 +213,7 @@ wire_struct!(Declared {
     font_features,
     text_case,
     decoration_line,
+    decoration_style,
     decoration_offset,
     decoration_thickness,
     decoration_color,

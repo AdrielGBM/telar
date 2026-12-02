@@ -2,7 +2,9 @@
 
 use cosmic_text::{LayoutGlyph, fontdb};
 use geometry_core::Rect;
-use renderer_core::{DecorationLine, Paint, Span, TextStyle};
+use renderer_core::{
+    DecorationLine, DecorationStyle, Paint, Span, TextStyle, WAVY_UNDERLINE_DEPTH,
+};
 
 use super::{TextShaper, make_cased_buffer, shown, styled_runs};
 
@@ -105,10 +107,16 @@ impl TextShaper {
             let device = |logical: f32| (logical * scale_factor).round() / scale_factor;
             let top = device(rect.y + baseline + offset);
             let thickness = device(thickness).max(1.0 / scale_factor);
-            strokes.push(DecorationStroke {
-                rect: Rect::new(rect.x + left, top, right - left, thickness),
-                paint: decoration.color.unwrap_or(run_style.color),
-            });
+            let paint = decoration.color.unwrap_or(run_style.color);
+            let along = Rect::new(rect.x + left, top, right - left, thickness);
+            match decoration.style {
+                DecorationStyle::Solid => strokes.push(DecorationStroke { rect: along, paint }),
+                DecorationStyle::Wavy => strokes.extend(
+                    wave(along, scale_factor)
+                        .into_iter()
+                        .map(|rect| DecorationStroke { rect, paint }),
+                ),
+            }
         }
         strokes
     }
@@ -132,4 +140,32 @@ impl TextShaper {
         self.underline_metrics.insert(id, measured);
         measured
     }
+}
+/// The length of one wave, in thicknesses of the line.
+const WAVE_LENGTH: f32 = 6.0;
+
+/// A wavy line along `along` (a straight underline's rect), as the device-pixel steps of a triangle wave swinging [`WAVY_UNDERLINE_DEPTH`] thicknesses below it: drawn as rects, it is drawn by every backend that draws a straight one, at the pixel grid `scale_factor` makes.
+fn wave(along: Rect, scale_factor: f32) -> Vec<Rect> {
+    let pixel = 1.0 / scale_factor;
+    let depth = along.height * WAVY_UNDERLINE_DEPTH;
+    let length = (along.height * WAVE_LENGTH).max(pixel * 4.0);
+    let drop_at = |x: f32| {
+        let phase = (x / length).fract();
+        let swing = 1.0 - (phase * 2.0 - 1.0).abs();
+        ((swing * depth) * scale_factor).round() / scale_factor
+    };
+    let columns = (along.width * scale_factor).ceil().max(1.0) as usize;
+    let mut steps: Vec<Rect> = Vec::new();
+    for column in 0..columns {
+        let x = column as f32 * pixel;
+        let width = pixel.min(along.width - x);
+        let y = along.y + drop_at(x);
+        match steps.last_mut() {
+            Some(last) if last.y == y && (last.x + last.width - (along.x + x)).abs() < 1e-3 => {
+                last.width += width;
+            }
+            _ => steps.push(Rect::new(along.x + x, y, width, along.height)),
+        }
+    }
+    steps
 }

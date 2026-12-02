@@ -187,6 +187,7 @@ pub fn hash_declared(d: &Declared) -> u64 {
     h.write_u64(d.font_features.as_ref().map_or(0, |f| f.key() ^ 1));
     h.write_u8(d.text_case.map_or(0, |case| 1 + case as u8));
     h.write_u8(d.decoration_line.map_or(0, |line| 1 + line as u8));
+    h.write_u8(d.decoration_style.map_or(0, |style| 1 + style as u8));
     hash_opt_decoration_length(d.decoration_offset, &mut h);
     hash_opt_decoration_length(d.decoration_thickness, &mut h);
     hash_opt_paint(d.decoration_color.as_ref(), &mut h);
