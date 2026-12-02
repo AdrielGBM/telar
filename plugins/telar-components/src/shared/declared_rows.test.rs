@@ -1,0 +1,561 @@
+use std::cell::Cell;
+
+use telar::{Container, ControlSize, LayoutScrollArea, LayoutStyle, RwSignal, markup, signal};
+
+use super::*;
+use crate::shared::collection::CollectionState;
+use crate::shared::rows::RowPlaces;
+use crate::shared::selection::RowSelection;
+use crate::{SeparatorProps, item, separator};
+
+type Key = &'static str;
+
+/// Stands for a row holding rows of its own, a group's heading or a submenu's branch, as `kind` says.
+#[derive(Clone)]
+struct HoldingProps {
+    label: &'static str,
+    kind: RowKind,
+    rows: Rows<Key>,
+}
+
+impl RowDecl<Key> for HoldingProps {
+    fn entry(&self) -> RowEntry<Key> {
+        RowEntry {
+            key: None,
+            kind: self.kind,
+            text: self.label.to_string(),
+            keywords: Vec::new(),
+            disabled: false,
+        }
+    }
+
+    fn rows(&self) -> Option<&Rows<Key>> {
+        Some(&self.rows)
+    }
+}
+
+fn empty_row<P>(_: P) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    Ok(box_item(Container::new(LayoutStyle::new(), Vec::new())?))
+}
+
+fn plain(sink: &mut RowsSink<Key>, label: &'static str) -> Result<(), LayoutError> {
+    MarkupCall::call(sink, ItemProps::props().label(label).build(), item)
+}
+
+fn keyed(sink: &mut RowsSink<Key>, key: Key, label: &'static str) -> Result<(), LayoutError> {
+    MarkupCall::call(sink, ItemProps::props().key(key).label(label).build(), item)
+}
+
+fn rule(sink: &mut RowsSink<Key>) -> Result<(), LayoutError> {
+    MarkupCall::call(sink, SeparatorProps::props().build(), separator)
+}
+
+fn holding(
+    sink: &mut RowsSink<Key>,
+    kind: RowKind,
+    label: &'static str,
+    rows: Rows<Key>,
+) -> Result<(), LayoutError> {
+    MarkupCall::call(sink, HoldingProps { label, kind, rows }, empty_row)
+}
+
+fn group(
+    sink: &mut RowsSink<Key>,
+    label: &'static str,
+    rows: Rows<Key>,
+) -> Result<(), LayoutError> {
+    holding(sink, RowKind::Heading, label, rows)
+}
+
+fn submenu(
+    sink: &mut RowsSink<Key>,
+    label: &'static str,
+    rows: Rows<Key>,
+) -> Result<(), LayoutError> {
+    holding(sink, RowKind::Branch, label, rows)
+}
+
+fn at(path: &[usize]) -> RowId<Key> {
+    RowId::At(path.to_vec())
+}
+
+/// Each row as its host lists it: its label, id, kind, depth, submenu and group.
+type Shape = (
+    String,
+    RowId<Key>,
+    RowKind,
+    usize,
+    Option<RowId<Key>>,
+    Option<RowId<Key>>,
+);
+
+fn shape(rows: &RowCollection<Key>) -> Vec<Shape> {
+    rows.iter()
+        .map(|row| {
+            (
+                row.text.clone(),
+                row.id.clone(),
+                row.kind,
+                row.depth,
+                row.parent.clone(),
+                row.group.clone(),
+            )
+        })
+        .collect()
+}
+
+fn listed(rows: &Rows<Key>, mode: Mode) -> RowCollection<Key> {
+    rows.flatten(mode).expect("the rows are declared")
+}
+
+fn refusal(rows: &Rows<Key>, mode: Mode) -> String {
+    match rows.flatten(mode) {
+        Ok(_) => panic!("the rows were listed, though they break a rule of their host"),
+        Err(error) => error.to_string(),
+    }
+}
+
+fn index_of(rows: &RowCollection<Key>, text: &str) -> usize {
+    rows.iter()
+        .position(|row| row.text == text)
+        .unwrap_or_else(|| panic!("no row says {text:?}"))
+}
+
+/// A menu's rows: a keyed row, a rule, a group holding a loop, and a submenu of rows given no key.
+fn menu_rows() -> Rows<Key> {
+    markup(|rows| {
+        keyed(rows, "new", "New")?;
+        rule(rows)?;
+        group(
+            rows,
+            "Recent",
+            markup(|rows| {
+                MarkupEach::each(rows, || vec!["a.md", "b.md"], |name| *name, plain, 0.0)
+            }),
+        )?;
+        submenu(
+            rows,
+            "Theme",
+            markup(|rows| {
+                plain(rows, "Light")?;
+                plain(rows, "Dark")
+            }),
+        )
+    })
+}
+
+#[test]
+fn literal_rows_a_loop_a_group_and_a_submenu_flatten_in_order_with_where_each_stands() {
+    let rows = listed(&menu_rows(), Mode::Activating);
+    let keyed = |key| RowId::Keyed(key);
+    let expected: Vec<Shape> = vec![
+        ("New".into(), keyed("new"), RowKind::Item, 0, None, None),
+        (String::new(), at(&[1]), RowKind::Rule, 0, None, None),
+        ("Recent".into(), at(&[2]), RowKind::Heading, 0, None, None),
+        (
+            "a.md".into(),
+            keyed("a.md"),
+            RowKind::Item,
+            0,
+            None,
+            Some(at(&[2])),
+        ),
+        (
+            "b.md".into(),
+            keyed("b.md"),
+            RowKind::Item,
+            0,
+            None,
+            Some(at(&[2])),
+        ),
+        ("Theme".into(), at(&[3]), RowKind::Branch, 0, None, None),
+        (
+            "Light".into(),
+            at(&[3, 0]),
+            RowKind::Item,
+            1,
+            Some(at(&[3])),
+            None,
+        ),
+        (
+            "Dark".into(),
+            at(&[3, 1]),
+            RowKind::Item,
+            1,
+            Some(at(&[3])),
+            None,
+        ),
+    ];
+    assert_eq!(shape(&rows), expected);
+}
+
+#[test]
+fn an_option_is_keyed_by_its_value() {
+    let rows: Rows<Key> = markup(|rows| {
+        MarkupCall::call(
+            rows,
+            crate::OptionProps::props()
+                .value("png")
+                .label("PNG")
+                .build(),
+            crate::option,
+        )
+    });
+    let rows = listed(&rows, Mode::Choosing);
+    assert_eq!(rows[0].id, RowId::Keyed("png"));
+    assert_eq!(rows[0].text, "PNG");
+}
+
+#[test]
+fn declaring_rows_builds_none_of_them_until_the_host_builds_one() {
+    let builds = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&builds);
+    let rows: Rows<Key> = markup(move |rows| {
+        let counted = Rc::clone(&counted);
+        MarkupCall::call(
+            rows,
+            ItemProps::props().key("only").label("Only").build(),
+            move |props| {
+                counted.set(counted.get() + 1);
+                empty_row(props)
+            },
+        )
+    });
+    let listed = listed(&rows, Mode::Choosing);
+    assert_eq!(builds.get(), 0, "listing a row built it");
+    listed[0]
+        .build()
+        .expect("the row builds from its declaration");
+    listed[0]
+        .build()
+        .expect("the row builds again once shown again");
+    assert_eq!(builds.get(), 2);
+}
+
+#[test]
+fn an_item_given_no_key_is_refused_in_a_host_that_chooses_rows() {
+    let rows: Rows<Key> = markup(|rows| {
+        keyed(rows, "apple", "Apple")?;
+        plain(rows, "Pear")
+    });
+    assert!(refusal(&rows, Mode::Choosing).contains("\"Pear\" of a list or a select has no key"));
+    assert_eq!(listed(&rows, Mode::Activating).len(), 2);
+
+    let looped: Rows<Key> =
+        markup(|rows| MarkupEach::each(rows, || vec!["fig"], |name| *name, plain, 0.0));
+    assert_eq!(listed(&looped, Mode::Choosing)[0].id, RowId::Keyed("fig"));
+}
+
+#[test]
+fn a_submenu_is_refused_in_a_host_that_chooses_rows() {
+    assert!(refusal(&menu_rows(), Mode::Choosing).contains("the `submenu` \"Theme\""));
+}
+
+#[test]
+fn a_row_given_no_key_is_refused_under_a_reading_branch_but_not_under_a_fixed_one() {
+    let shown = signal(true);
+    let reading: Rows<Key> = markup(move |rows| {
+        MarkupFlow::follow(
+            rows,
+            move || shown.get(),
+            move |rows| match shown.get() {
+                true => plain(rows, "Undo"),
+                false => Ok(()),
+            },
+        )
+    });
+    assert!(refusal(&reading, Mode::Activating).contains("\"Undo\" stands under an `if`"));
+
+    let fixed: Rows<Key> = markup(|rows| {
+        MarkupFlow::follow(
+            rows,
+            || (),
+            |rows| {
+                for label in ["Small", "Large"] {
+                    plain(rows, label)?;
+                }
+                Ok(())
+            },
+        )
+    });
+    assert_eq!(
+        shape(&listed(&fixed, Mode::Activating))
+            .into_iter()
+            .map(|(text, id, ..)| (text, id))
+            .collect::<Vec<_>>(),
+        vec![("Small".into(), at(&[0, 0])), ("Large".into(), at(&[0, 1]))],
+    );
+}
+
+#[test]
+fn a_loop_names_the_first_row_its_body_declares_and_refuses_a_second_given_no_key() {
+    let rows: Rows<Key> = markup(|rows| {
+        MarkupEach::each(
+            rows,
+            || vec!["a"],
+            |name| *name,
+            |rows, name| {
+                rule(rows)?;
+                plain(rows, name)?;
+                plain(rows, "Again")
+            },
+            0.0,
+        )
+    });
+    assert!(
+        refusal(&rows, Mode::Activating)
+            .contains("\"Again\" stands under an `if`, a `match` or a loop")
+    );
+}
+
+#[test]
+fn two_rows_sharing_a_key_are_refused() {
+    let rows: Rows<Key> = markup(|rows| {
+        keyed(rows, "same", "First")?;
+        keyed(rows, "same", "Second")
+    });
+    assert!(refusal(&rows, Mode::Choosing).contains("\"First\" and \"Second\" share one key"));
+}
+
+#[test]
+fn the_listed_rows_follow_what_their_markup_reads_and_are_refused_once_they_break_a_rule() {
+    let names: RwSignal<Vec<Key>> = signal(vec!["a", "b"]);
+    let rows: Rows<Key> =
+        markup(move |rows| MarkupEach::each(rows, move || names.get(), |name| *name, plain, 0.0));
+    let declared = rows.declared(Mode::Choosing);
+    let texts = || match declared.get() {
+        Ok(rows) => rows.iter().map(|row| row.text.clone()).collect::<Vec<_>>(),
+        Err(refused) => panic!("{refused:?}"),
+    };
+    assert_eq!(texts(), ["a", "b"]);
+    names.set(vec!["c"]);
+    assert_eq!(texts(), ["c"]);
+    names.set(vec!["c", "c"]);
+    let refused = declared
+        .get()
+        .err()
+        .expect("two rows sharing a key are refused");
+    assert_eq!(
+        LayoutError::from(refused).to_string(),
+        "layout error: the rows \"c\" and \"c\" share one key, which names one row: give each its own"
+    );
+}
+
+#[test]
+fn set_position_and_size_count_the_rows_of_one_submenu_and_group_skipping_headings_and_rules() {
+    let rows: Rows<Key> = markup(|rows| {
+        plain(rows, "Cut")?;
+        rule(rows)?;
+        plain(rows, "Copy")?;
+        group(
+            rows,
+            "Paste",
+            markup(|rows| {
+                plain(rows, "Paste plain")?;
+                rule(rows)?;
+                plain(rows, "Paste styled")
+            }),
+        )?;
+        submenu(rows, "More", markup(|rows| plain(rows, "Select all")))
+    });
+    let rows = listed(&rows, Mode::Activating);
+    let place = |text| rows.set_position(index_of(&rows, text));
+    assert_eq!(place("Cut"), Some((1, 3)));
+    assert_eq!(place("Copy"), Some((2, 3)));
+    assert_eq!(place("More"), Some((3, 3)));
+    assert_eq!(place("Paste plain"), Some((1, 2)));
+    assert_eq!(place("Paste styled"), Some((2, 2)));
+    assert_eq!(place("Select all"), Some((1, 1)));
+    assert_eq!(place("Paste"), None);
+}
+
+#[test]
+fn a_rule_shows_only_between_shown_rows_and_once_where_rules_meet() {
+    let rows: Rows<Key> = markup(|rows| {
+        rule(rows)?;
+        plain(rows, "Open")?;
+        rule(rows)?;
+        rule(rows)?;
+        plain(rows, "Save")?;
+        rule(rows)
+    });
+    let rows = listed(&rows, Mode::Activating);
+    let rules = |rows: &RowCollection<Key>| {
+        (0..rows.len())
+            .filter(|&at| rows[at].kind == RowKind::Rule)
+            .map(|at| rows.is_rule_shown(at))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(rules(&rows), [false, false, true, false]);
+    let without_save = rows.view(|row| row.text != "Save");
+    assert_eq!(rules(&without_save), [false, false, false, false]);
+}
+
+/// A menu searched by typing: a row found by a keyword, rows in a submenu, and a group.
+fn searched_rows() -> RowCollection<Key> {
+    let rows: Rows<Key> = markup(|rows| {
+        MarkupCall::call(
+            rows,
+            ItemProps::props()
+                .label("New file")
+                .keywords(vec!["create".to_string()])
+                .build(),
+            item,
+        )?;
+        submenu(
+            rows,
+            "Open recent",
+            markup(|rows| {
+                plain(rows, "report.md")?;
+                submenu(rows, "Older", markup(|rows| plain(rows, "draft report.md")))
+            }),
+        )?;
+        group(rows, "File", markup(|rows| plain(rows, "Save")))
+    });
+    listed(&rows, Mode::Activating)
+}
+
+fn found(rows: &RowCollection<Key>, query: &str) -> Vec<(String, Vec<String>)> {
+    rows.search(query)
+        .into_iter()
+        .map(|found| (rows[found.index].text.clone(), found.path))
+        .collect()
+}
+
+#[test]
+fn search_finds_rows_inside_submenus_with_their_path() {
+    let rows = searched_rows();
+    assert_eq!(
+        found(&rows, "report"),
+        [
+            ("report.md".to_string(), vec!["Open recent".to_string()]),
+            (
+                "draft report.md".to_string(),
+                vec!["Open recent".to_string(), "Older".to_string()]
+            ),
+        ]
+    );
+}
+
+#[test]
+fn search_finds_a_submenu_by_its_own_label() {
+    let rows = searched_rows();
+    assert_eq!(
+        found(&rows, "recent"),
+        [("Open recent".to_string(), Vec::new())]
+    );
+    let matched = &rows.search("recent")[0];
+    let marked: Vec<&str> = matched
+        .ranges
+        .iter()
+        .map(|range| &rows[matched.index].text[range.clone()])
+        .collect();
+    assert_eq!(marked, ["recent"]);
+}
+
+#[test]
+fn search_finds_a_row_by_a_keyword_and_by_the_heading_of_its_group() {
+    let rows = searched_rows();
+    let quietly = |query| {
+        rows.search(query)
+            .into_iter()
+            .map(|found| (rows[found.index].text.clone(), found.ranges.is_empty()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(quietly("create"), [("New file".to_string(), true)]);
+    assert_eq!(
+        quietly("file"),
+        [("New file".to_string(), false), ("Save".to_string(), true)]
+    );
+}
+
+#[test]
+fn a_panel_shows_the_rows_of_its_submenu() {
+    let rows = searched_rows();
+    let recent = rows[index_of(&rows, "Open recent")].id.clone();
+    let texts =
+        |rows: RowCollection<Key>| rows.iter().map(|row| row.text.clone()).collect::<Vec<_>>();
+    assert_eq!(
+        texts(rows.children_of(Some(&recent))),
+        ["report.md", "Older"]
+    );
+    assert_eq!(
+        texts(rows.children_of(None)),
+        ["New file", "Open recent", "File", "Save"]
+    );
+}
+
+fn places() -> RowPlaces {
+    let mut made = None;
+    LayoutScrollArea::new_with(LayoutStyle::new(), |viewport| {
+        let size = ControlSize::default();
+        made = Some(RowPlaces::fixed(
+            viewport,
+            size,
+            crate::shared::row_height(size),
+        ));
+        Ok(box_item(Container::new(LayoutStyle::column(), vec![])?))
+    })
+    .expect("an empty scroll area builds");
+    made.expect("a scroll area builds its content before it returns")
+}
+
+fn menu_state(rows: RowCollection<Key>) -> CollectionState<Rc<Row<Key>>> {
+    CollectionState::new(
+        move || rows.clone(),
+        RowSelection::new(None),
+        |_| true,
+        places(),
+        None,
+    )
+    .activating()
+}
+
+#[test]
+fn the_open_path_runs_from_the_top_to_the_branch_opened_and_shuts_back_onto_it() {
+    let rows = searched_rows();
+    let id = |text| rows[index_of(&rows, text)].id.clone();
+    let state = menu_state(rows.clone());
+    assert_eq!(state.mode(), Mode::Activating);
+
+    state.open_branch(&id("Older"));
+    assert_eq!(state.open_path(), [id("Open recent"), id("Older")]);
+
+    assert_eq!(state.close_branch(), Some(id("Older")));
+    assert_eq!(state.open_path(), [id("Open recent")]);
+    assert_eq!(state.cursor(), Some(id("Older")));
+
+    state.open_branch(&id("Save"));
+    assert_eq!(
+        state.open_path(),
+        [id("Open recent")],
+        "a row that is no branch opens nothing"
+    );
+
+    state.close_all();
+    assert_eq!(state.open_path(), []);
+    assert_eq!(state.close_branch(), None);
+}
+
+#[test]
+fn what_a_searched_state_finds_follows_its_query() {
+    let rows = searched_rows();
+    let query = signal(String::from("report"));
+    let state = menu_state(rows.clone()).searched(query, |rows, query| rows.search(query));
+    let texts = || {
+        state
+            .found()
+            .expect("the state is searched")
+            .into_iter()
+            .map(|found| rows[found.index].text.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(texts(), ["report.md", "draft report.md"]);
+    query.set(String::from("save"));
+    assert_eq!(texts(), ["Save"]);
+    state
+        .query()
+        .expect("the state is searched")
+        .set(String::from("new"));
+    assert_eq!(texts(), ["New file"]);
+}

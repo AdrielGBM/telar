@@ -1,5 +1,6 @@
 //! A list searched by typing: the field its rows are found with, and what stands in their place while nothing is found. Shared by a `menu`, a `select` and the `command_menu`, whose rows the [`ListContext`] they are built in shows and hides by what the field holds.
 
+use std::ops::Range;
 use std::rc::Rc;
 use telar::{
     ControlSize, Key, LayoutError, LayoutStyle, Reactive, ReactiveList, RwSignal, SizeDimension,
@@ -8,6 +9,7 @@ use telar::{
 
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
 use crate::layout::list::list::{self, ListContext};
+use crate::shared::fuzzy::fuzzy_match;
 use crate::shared::popup;
 use crate::strings;
 
@@ -94,4 +96,38 @@ pub(crate) fn head(
         matches,
         gap: crate::shared::gap_md(size),
     })
+}
+
+/// The ranges of a row's label a query matched, `None` while the query finds the row nowhere.
+pub(crate) type Matched = Option<Vec<Range<usize>>>;
+
+/// What `query` makes of a row called `label`, found by `keywords` and by the names of the `headings` it is under too: the ranges of the label it matched, none where only a keyword or a heading matched, and `None` where it matched none of them. A heading's name is read only once the label and the keywords missed.
+pub(crate) fn find<H: AsRef<str>>(
+    query: &str,
+    label: &str,
+    keywords: &[String],
+    headings: impl IntoIterator<Item = H>,
+) -> Matched {
+    match fuzzy_match(query, label) {
+        Some(found) => Some(found.ranges),
+        None => {
+            let matches = |word: &str| fuzzy_match(query, word).is_some();
+            let found = keywords.iter().any(|keyword| matches(keyword))
+                || headings
+                    .into_iter()
+                    .any(|heading| matches(heading.as_ref()));
+            found.then(Vec::new)
+        }
+    }
+}
+
+/// One entry a host's query found: where it stands among the entries, the ranges of its label the query matched, and the labels of the branches it is inside, outermost first, which a flattened view of every match shows before it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Found {
+    /// Where the entry stands in the whole collection searched.
+    pub(crate) index: usize,
+    /// The ranges of its label the query matched: none where a keyword or a heading matched instead.
+    pub(crate) ranges: Vec<Range<usize>>,
+    /// The labels of the branches it is inside, outermost first: empty at the top.
+    pub(crate) path: Vec<String>,
 }

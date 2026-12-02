@@ -4,6 +4,14 @@
 
 pub(crate) mod activation;
 pub(crate) mod collection;
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "no host holds declared rows yet: a list, a select and a menu read these once they move onto `Rows`"
+    )
+)]
+pub(crate) mod declared_rows;
 pub(crate) mod drag_label;
 pub(crate) mod dropdown;
 pub(crate) mod edit;

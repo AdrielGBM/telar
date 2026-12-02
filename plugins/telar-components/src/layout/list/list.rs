@@ -15,7 +15,8 @@ use telar::{
 };
 
 use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
-use crate::shared::fuzzy::fuzzy_match;
+use crate::shared::declared_rows::Unkeyed;
+use crate::shared::search::{Matched, find};
 use crate::shared::type_ahead::TypeAhead;
 use crate::shared::{self, shown_chord};
 use telar::ControlSize;
@@ -144,9 +145,6 @@ enum Kind {
     Heading,
 }
 
-/// The ranges of a row's label the query matched, `None` while the query finds the row nowhere.
-type Found = Option<Vec<Range<usize>>>;
-
 struct Row {
     kind: Kind,
     /// Whether the keyboard cursor may land here — a closure, not a flag, so a row that becomes disabled while the panel is open stops being a stop straight away instead of at the next rebuild.
@@ -154,7 +152,7 @@ struct Row {
     /// What type-ahead and the query match against, for the same reason a closure: a row whose label tracks a signal is findable by what it says now. Empty for a piece that is not a destination.
     label: Reactive<String>,
     /// What the list's query makes of the row. `None` in a list with no search field, and for a piece that is not a row.
-    found: Option<Memo<Found>>,
+    found: Option<Memo<Matched>>,
     node: Cell<Option<NodeId>>,
     focus: Cell<Option<FocusId>>,
     act: RefCell<Option<Act>>,
@@ -176,19 +174,6 @@ impl Row {
 fn shows_a_row(rows: &[Row]) -> bool {
     rows.iter()
         .any(|row| row.kind == Kind::Row && row.is_shown())
-}
-
-/// What `query` makes of a row called `label`, found by `keywords` and by the names of the `groups` it is in too: the ranges of the label it matched, none where only a keyword or a group matched, and `None` where it matched none of them.
-fn find(query: &str, label: &str, keywords: &[String], groups: &[Reactive<String>]) -> Found {
-    match fuzzy_match(query, label) {
-        Some(found) => Some(found.ranges),
-        None => {
-            let matches = |word: &str| fuzzy_match(query, word).is_some();
-            let found = keywords.iter().any(|keyword| matches(keyword))
-                || groups.iter().any(|group| matches(&group.get()));
-            found.then(Vec::new)
-        }
-    }
 }
 
 /// The spans that draw the matched ranges of a label, in `color` and the strong weight.
@@ -313,7 +298,11 @@ impl ListContext {
         let found = self.0.query.map(|query| {
             let label = label.clone();
             let groups = self.0.open_groups.borrow().clone();
-            memo(move || query.with(|query| find(query, &label.get(), &keywords.get(), &groups)))
+            memo(move || {
+                query.with(|query| {
+                    find(query, &label.get(), &keywords.get(), groups.iter().map(Reactive::get))
+                })
+            })
         });
         self.push(Row {
             kind: Kind::Row,
@@ -616,7 +605,10 @@ pub(crate) fn is_typed(c: char) -> bool {
 ///
 /// A call placing `shown:` on a row takes it out of the list while keeping its position, as it does a separator: hidden, it takes no room and the keyboard passes over it, so a row can come and go with what it acts on while its menu stays open.
 #[derive(Props)]
-pub struct ItemProps {
+pub struct ItemProps<K: Clone + 'static = Unkeyed> {
+    /// What the row is named by among the rows of the list, the select or the menu holding it: what its selection, its cursor and what it reports name it by. [`Unkeyed`] (the default) leaves it to the loop it is written in, whose `key` names it, or to where it stands, for a row of a menu whose place cannot change.
+    #[props(default)]
+    pub key: K,
     /// What the row says, and what a reader, type-ahead and a search field know it by.
     #[props(into)]
     pub label: Reactive<String>,
@@ -670,15 +662,16 @@ pub(crate) enum Mark {
 }
 
 /// One row of a list: its content, and what a commit on it does.
-pub fn item(props: ItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn item<K: Clone + 'static>(props: ItemProps<K>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(claimed_item(props)?.0)
 }
 
 /// An [`item`], and the index it claimed in the list it is in: `None` outside any list.
-pub(crate) fn claimed_item(
-    props: ItemProps,
+pub(crate) fn claimed_item<K: Clone + 'static>(
+    props: ItemProps<K>,
 ) -> Result<(Box<dyn LayoutItem>, Option<usize>), LayoutError> {
     let ItemProps {
+        key: _,
         label,
         keywords,
         size,

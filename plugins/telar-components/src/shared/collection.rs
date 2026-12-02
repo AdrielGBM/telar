@@ -5,13 +5,15 @@ use std::ops::Deref;
 use std::rc::Rc;
 
 use telar::{
-    Color, FocusRing, Handler, Reactive, RwSignal,
+    Color, FocusRing, Handler, Memo, Reactive, RwSignal,
     focus::{self, FocusId},
-    signal,
+    memo, signal,
 };
 
 use crate::shared::activation::Activation;
+use crate::shared::declared_rows::RowKind;
 use crate::shared::rows::{BuiltRows, Line, RowKey, RowPlaces, cursor_ring};
+use crate::shared::search::Found;
 use crate::shared::selection::{Gesture, RowSelection};
 use crate::shared::type_ahead::TypeAhead;
 
@@ -28,6 +30,28 @@ pub(crate) trait Entry {
 
     /// Listed, but passed over by the cursor, type-ahead and the selection.
     fn disabled(&self) -> bool;
+
+    /// What the entry is among its collection's: a row, by default, and otherwise a heading or a rule the cursor passes over, or a row that opens rows of its own.
+    fn kind(&self) -> RowKind {
+        RowKind::Item
+    }
+
+    /// The entry whose rows this one is among, by key: none, by default, for an entry at the top.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "no host holds declared rows yet: a menu reads this once it moves onto `Rows`"
+        )
+    )]
+    fn parent(&self) -> Option<&Self::Key> {
+        None
+    }
+
+    /// Whether the cursor, type-ahead and the selection may stop on the entry: a row or a row opening rows, while it is not disabled.
+    fn is_stop(&self) -> bool {
+        self.kind().is_stop() && !self.disabled()
+    }
 }
 
 impl<E: Entry> Entry for Rc<E> {
@@ -44,6 +68,30 @@ impl<E: Entry> Entry for Rc<E> {
     fn disabled(&self) -> bool {
         E::disabled(self)
     }
+
+    fn kind(&self) -> RowKind {
+        E::kind(self)
+    }
+
+    fn parent(&self) -> Option<&Self::Key> {
+        E::parent(self)
+    }
+}
+
+/// What a host of rows does with the row the cursor commits: chooses it, as a list, a select, a tree or a table does, or acts on it, as a menu does, its rows choosing nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "no host holds declared rows yet: a list, a select and a menu read these once they move onto `Rows`"
+    )
+)]
+pub(crate) enum Mode {
+    /// The rows are what the host binds its selection to.
+    Choosing,
+    /// The rows are commands, each run by what its own declaration says.
+    Activating,
 }
 
 /// What a step past the first or the last entry does.
@@ -169,7 +217,7 @@ impl<E: Entry> Collection<E> {
     }
 
     fn reachable(&self, index: usize) -> bool {
-        !self[index].disabled()
+        self[index].is_stop()
     }
 
     /// The first entry the cursor may stop on, which Home takes it to.
@@ -232,17 +280,47 @@ impl<E: Entry> Collection<E> {
     /// The keys of the entries the selection can name, in order: those not disabled that `choosable` admits. What a range and Ctrl+A choose among.
     pub(crate) fn choosable(&self, choosable: &dyn Fn(&E) -> bool) -> Vec<E::Key> {
         self.iter()
-            .filter(|entry| !entry.disabled() && choosable(entry))
+            .filter(|entry| entry.is_stop() && choosable(entry))
             .map(|entry| entry.key().clone())
             .collect()
+    }
+}
+
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "no host holds declared rows yet: a list, a select and a menu read these once they move onto `Rows`"
+    )
+)]
+impl<E: Entry + Clone> Collection<E> {
+    /// The entries `keep` admits, in order, as a collection of their own: what a cursor walking only some of them steps over.
+    pub(crate) fn view(&self, keep: impl Fn(&E) -> bool) -> Self {
+        Self::new(Rc::new(
+            self.iter().filter(|entry| keep(entry)).cloned().collect(),
+        ))
+    }
+
+    /// The entries among the rows of `parent`, or at the top for `None`: what one panel of a menu shows and walks.
+    pub(crate) fn children_of(&self, parent: Option<&E::Key>) -> Self {
+        self.view(|entry| entry.parent() == parent)
     }
 }
 
 /// The cursor, the selection, activation and type-ahead of a component walked by a cursor, kept by key over the [`Collection`] it shows, with where its rows stand for paging and revealing, and the controls of the stops built for pointing a reader at the cursor's.
 ///
 /// The cursor rests on a [`Stop`]: an entry's key for a list or a tree, the default, or a [`GridCell`] for a table. It is deliberately not the selection: walking the rows chooses nothing.
+///
+/// A host of rows also keeps here what it does with the row committed, its [`Mode`]; the path of branches open, for a menu whose rows open rows of their own; and, for one searched by typing, its query and what the query finds.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "no host holds declared rows yet: a list, a select and a menu read these once they move onto `Rows`"
+    )
+)]
 pub(crate) struct CollectionState<E: Entry, C: Stop<E::Key> = <E as Entry>::Key> {
-    entries: Box<dyn Fn() -> Collection<E>>,
+    entries: Rc<dyn Fn() -> Collection<E>>,
     cursor: RwSignal<Option<C>>,
     selection: RowSelection<E::Key>,
     choosable: Box<dyn Fn(&E) -> bool>,
@@ -251,10 +329,14 @@ pub(crate) struct CollectionState<E: Entry, C: Stop<E::Key> = <E as Entry>::Key>
     places: RowPlaces,
     built: BuiltRows<C>,
     focus: Cell<Option<FocusId>>,
+    mode: Mode,
+    open: RwSignal<Vec<E::Key>>,
+    query: Option<RwSignal<String>>,
+    found: Option<Memo<Vec<Found>>>,
 }
 
 impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
-    /// The state over what `entries` reads, its rows standing where `places` says, with `selection` naming among them only the entries not disabled that `choosable` admits, and `on_activate` told of an entry acted on.
+    /// The state over what `entries` reads, its rows standing where `places` says, with `selection` naming among them only the entries not disabled that `choosable` admits, and `on_activate` told of an entry acted on. It chooses the rows it commits, has no branch open and is searched by nothing typed.
     pub(crate) fn new(
         entries: impl Fn() -> Collection<E> + 'static,
         selection: RowSelection<E::Key>,
@@ -263,7 +345,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         on_activate: Option<Handler<fn(E::Key)>>,
     ) -> Self {
         Self {
-            entries: Box::new(entries),
+            entries: Rc::new(entries),
             cursor: signal(None),
             selection,
             choosable: Box::new(choosable),
@@ -272,6 +354,10 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
             places,
             built: BuiltRows::new(),
             focus: Cell::new(None),
+            mode: Mode::Choosing,
+            open: signal(Vec::new()),
+            query: None,
+            found: None,
         }
     }
 
@@ -458,7 +544,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     /// Puts the cursor on the entry at `index`, where it was across, and does what `gesture` asks of it, answering whether it did: a disabled entry is neither reached nor chosen.
     pub(crate) fn choose(&self, entries: &Collection<E>, index: usize, gesture: Gesture) -> bool {
         let entry = &entries[index];
-        if entry.disabled() {
+        if !entry.is_stop() {
             return false;
         }
         let from = self.cursor.peek();
@@ -552,11 +638,91 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     pub(crate) fn seek(&self, c: char, entries: &Collection<E>, at: Option<usize>) {
         let needle = self.search.borrow_mut().extend(c);
         let found = needle.find(at, entries.len(), |i| {
-            (!entries[i].disabled()).then(|| entries[i].text().to_string())
+            entries[i].is_stop().then(|| entries[i].text().to_string())
         });
         if let Some(i) = found {
             self.walk_to(entries, i, at, false);
         }
+    }
+}
+
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "no host holds declared rows yet: a list, a select and a menu read these once they move onto `Rows`"
+    )
+)]
+impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
+    /// The same state acting on the rows it commits, as a menu does, rather than choosing them.
+    pub(crate) fn activating(self) -> Self {
+        Self {
+            mode: Mode::Activating,
+            ..self
+        }
+    }
+
+    /// The same state searched by what `query` holds: [`found`](Self::found) is what `find` makes of the entries and the query, worked out again whenever either changes.
+    pub(crate) fn searched(
+        self,
+        query: RwSignal<String>,
+        find: impl Fn(&Collection<E>, &str) -> Vec<Found> + 'static,
+    ) -> Self {
+        let entries = Rc::clone(&self.entries);
+        let found = memo(move || query.with(|query| find(&entries(), query)));
+        Self {
+            query: Some(query),
+            found: Some(found),
+            ..self
+        }
+    }
+
+    /// What the host does with the row committed.
+    pub(crate) fn mode(&self) -> Mode {
+        self.mode
+    }
+
+    /// What is typed to search the entries, for a host searched by typing.
+    pub(crate) fn query(&self) -> Option<RwSignal<String>> {
+        self.query
+    }
+
+    /// What the query finds among the entries now, subscribing the caller to both, for a host searched by typing.
+    pub(crate) fn found(&self) -> Option<Vec<Found>> {
+        self.found.map(|found| found.get())
+    }
+
+    /// The branches open, by key, outermost first, subscribing the caller to them: each one's rows are a panel beside its parent's.
+    pub(crate) fn open_path(&self) -> Vec<E::Key> {
+        self.open.get()
+    }
+
+    /// Opens the branch `key` and every branch it is among, shutting any other, so the path runs from the top to it: what Right, Enter and the pointer resting on a branch do. A key that names no branch listed opens nothing.
+    pub(crate) fn open_branch(&self, key: &E::Key) {
+        let entries = self.entries();
+        let find = |key: &E::Key| entries.iter().find(|entry| entry.key() == key);
+        if find(key).is_none_or(|branch| branch.kind() != RowKind::Branch) {
+            return;
+        }
+        let mut path = vec![key.clone()];
+        while let Some(parent) = find(&path[0]).and_then(Entry::parent) {
+            path.insert(0, parent.clone());
+        }
+        self.open.set(path);
+    }
+
+    /// Shuts the deepest branch open and puts the cursor back on it, answering which it was: what Left and Escape do inside a branch. `None`, with nothing changed, while none is open.
+    pub(crate) fn close_branch(&self) -> Option<E::Key> {
+        let mut open = self.open.peek();
+        let closed = open.pop()?;
+        self.open.set(open);
+        self.cursor.set(Some(C::on(&closed, C::Across::default())));
+        Some(closed)
+    }
+
+    /// Shuts every branch open, as committing a row in a menu closes the whole of it.
+    pub(crate) fn close_all(&self) {
+        self.open.set(Vec::new());
     }
 }
 

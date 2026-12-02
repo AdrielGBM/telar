@@ -44,6 +44,11 @@ pub trait MarkupCall<P> {
 }
 
 /// What is already built where the markup stands: a built-in tag, `row` or `text`, which the view builds itself, and what a `children` placeholder places.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` holds no built-in tag",
+    label = "a built-in tag builds an item where it stands",
+    note = "this content declares what it holds rather than building it: write a component call here, or the tag inside a component's own content"
+)]
 pub trait MarkupNode {
     /// Holds `item`, built by a built-in tag.
     fn node(&mut self, item: impl LayoutItem + 'static);
@@ -55,6 +60,11 @@ pub trait MarkupNode {
 /// A loop over a reading, `for x in $items key x.id`: one row per item, kept while an item with its key is there.
 ///
 /// `Key` is a parameter of the trait rather than of the method, so a sink can say which keys it takes.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` holds no loop keyed by `{Key}`",
+    label = "this loop's key",
+    note = "a loop's `key` names its rows, so it is of the type the content holding the loop names what it holds by"
+)]
 pub trait MarkupEach<Key> {
     /// Holds the rows `row` describes, one per item `source` reads, rebuilding a row when its item's `key` is new. `gap` spaces the rows, `0.0` for none.
     fn each<T: 'static>(
@@ -67,6 +77,11 @@ pub trait MarkupEach<Key> {
 }
 
 /// A loop over a reading with no key, `for x in $items`: the row at a position stays where it is and follows whatever item is now there, through a signal of it.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` holds no loop without a `key`",
+    label = "this loop names its items by nothing",
+    note = "what this content holds is named by a key, so a row keeps its name when the items move: write `key` and what names an item after the loop's source, `for x in $items key x.id`"
+)]
 pub trait MarkupPositional {
     /// Holds the rows `row` describes, one per position `source` reads, each handed a signal of the item at its position. `gap` spaces the rows, `0.0` for none.
     fn each_positional<T: Clone + 'static>(
