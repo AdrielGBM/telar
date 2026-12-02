@@ -1131,6 +1131,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             AttrSpec::keywords("fit", FIT_VALUES),
         ]),
         "overlay" => with(&[
+            AttrSpec::flag("click_through").doc(
+                "Takes no pointer of its own and holds no keyboard: a press, a hover or a scroll anywhere but on what it holds reaches the page behind it, and the page keeps its focus. For something shown because the pointer is near, such as a tooltip's bubble, which `anchored:` sets beside its trigger. It closes only when the view takes it out, so it refuses `on_dismiss:` and `press_away:`.",
+            ),
             AttrSpec::free("on_dismiss").doc(
                 "What closes the overlay: a closure or a `Handler`, run on Escape and Back and, unless `press_away:holds`, on a stroke on the overlay away from what it holds. The overlay then takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, and gives the keyboard back as it goes.",
             ),

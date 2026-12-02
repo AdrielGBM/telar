@@ -745,7 +745,14 @@ impl ViewGen<'_> {
                 }
             }
         };
+        let click_through = el.attributes.iter().any(|a| a.key == "click_through");
+        if click_through && dismiss.is_some() {
+            errors.push(
+                "`click_through` takes no pointer and holds no keyboard, so nothing closes it but the view taking it out: it cannot take `on_dismiss:`".to_string(),
+            );
+        }
         let constructor = match &dismiss {
+            _ if click_through => format!("{ty}::click_through({style}, || {{"),
             Some(dismiss) => {
                 format!("{ty}::dismissable({style}, {dismiss}, {press_away}, || {{")
             }

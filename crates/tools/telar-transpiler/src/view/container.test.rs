@@ -1134,6 +1134,16 @@ fn an_overlay_with_on_dismiss_is_one_something_asks_to_close() {
 }
 
 #[test]
+fn a_click_through_overlay_takes_no_pointer_and_nothing_asks_it_to_close() {
+    let code = transpiled("overlay click_through\n    text \"x\"\n");
+    assert!(code.contains("Overlay::click_through("), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+    let dismissed = transpiled("overlay click_through on_dismiss:close\n    text \"x\"\n");
+    assert!(dismissed.contains("compile_error!"), "{dismissed}");
+    assert!(dismissed.contains("on_dismiss"), "{dismissed}");
+}
+
+#[test]
 fn press_away_says_whether_a_press_away_from_what_an_overlay_holds_closes_it() {
     let held = transpiled("overlay on_dismiss:close press_away:holds\n    text \"x\"\n");
     assert!(held.contains("::telar::PressAway::Holds"), "{held}");
