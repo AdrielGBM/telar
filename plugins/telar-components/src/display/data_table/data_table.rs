@@ -424,6 +424,7 @@ fn compare_text(a: &str, b: &str) -> Ordering {
 
 impl<K: RowKey> Entry for TableRow<K> {
     type Key = K;
+    type Bound = K;
 
     fn key(&self) -> &K {
         &self.id

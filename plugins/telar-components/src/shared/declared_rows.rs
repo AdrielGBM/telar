@@ -16,6 +16,7 @@ use crate::layout::separator::separator::SeparatorProps;
 use crate::shared::collection::{Collection, Entry, Mode};
 use crate::shared::rows::RowKey;
 use crate::shared::search::{self, Found};
+use crate::shared::selection::Binds;
 
 /// What a row written with no `key:` holds in its key's place: the loop it is written in names it by the loop's `key`, and a row of a menu whose place cannot change is named by that place.
 // Deliberately neither `Eq` nor `Hash`, so it is no `RowKey`: an unkeyed row's declaration then never overlaps a keyed one's.
@@ -29,6 +30,15 @@ pub enum RowId<K> {
     Keyed(K),
     /// The place of a row given no key, as the positions of the declarations holding it, outermost first.
     At(Vec<usize>),
+}
+
+impl<K: RowKey> Binds<K> for RowId<K> {
+    fn bound(&self) -> Option<&K> {
+        match self {
+            Self::Keyed(key) => Some(key),
+            Self::At(_) => None,
+        }
+    }
 }
 
 /// What a row is among its host's rows.
@@ -80,6 +90,11 @@ pub trait RowDecl<K>: Clone + 'static {
 
     /// The rows it holds: a group's, under its heading, or a submenu's, one level deeper. None, by default.
     fn rows(&self) -> Option<&Rows<K>> {
+        None
+    }
+
+    /// What its host draws it as, for a row the host draws itself: the props of an item, its key left out since the host names the row by its own, as an option is drawn too. None, by default, for a row that builds as it is written, a rule.
+    fn item(&self) -> Option<ItemProps> {
         None
     }
 }
@@ -195,9 +210,11 @@ impl<K: RowKey> Rows<K> {
     }
 }
 
-/// What a declared row was built from: its props and the component that builds them, kept to build the row whenever it is shown.
-trait HeldRow {
+/// What a declared row was built from: its props and the component that builds them, kept to build the row whenever it is shown, or to be drawn by its host.
+trait HeldRow<K> {
     fn build(&self) -> Result<Box<dyn LayoutItem>, LayoutError>;
+
+    fn item(&self) -> Option<ItemProps>;
 }
 
 struct Declared<P, F> {
@@ -205,9 +222,15 @@ struct Declared<P, F> {
     build: F,
 }
 
-impl<P: Clone, F: Fn(P) -> Result<Box<dyn LayoutItem>, LayoutError>> HeldRow for Declared<P, F> {
+impl<K, P: RowDecl<K>, F: Fn(P) -> Result<Box<dyn LayoutItem>, LayoutError>> HeldRow<K>
+    for Declared<P, F>
+{
     fn build(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
         (self.build)(self.props.clone())
+    }
+
+    fn item(&self) -> Option<ItemProps> {
+        self.props.item()
     }
 }
 
@@ -218,6 +241,13 @@ pub(crate) struct Row<K: 'static> {
     /// What it is among the rows.
     pub(crate) kind: RowKind,
     /// How many submenus deep it stands: 0 at the top.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "no host holds submenus yet: a menu reads this once it moves onto `Rows`"
+        )
+    )]
     pub(crate) depth: usize,
     /// The submenu it stands in, by its id: `None` at the top.
     pub(crate) parent: Option<RowId<K>>,
@@ -226,10 +256,17 @@ pub(crate) struct Row<K: 'static> {
     /// What it says, and what type-ahead and a search find it by.
     pub(crate) text: String,
     /// Other words a search finds it by.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "no host searches its declared rows yet: a select and a menu read this once they move onto `Rows`"
+        )
+    )]
     pub(crate) keywords: Vec<String>,
     /// Whether its props disable it.
     pub(crate) disabled: bool,
-    held: Rc<dyn HeldRow>,
+    held: Rc<dyn HeldRow<K>>,
 }
 
 impl<K: 'static> Row<K> {
@@ -237,10 +274,16 @@ impl<K: 'static> Row<K> {
     pub(crate) fn build(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
         self.held.build()
     }
+
+    /// What its host draws it as, for a row the host draws itself: see [`RowDecl::item`].
+    pub(crate) fn item(&self) -> Option<ItemProps> {
+        self.held.item()
+    }
 }
 
 impl<K: RowKey> Entry for Row<K> {
     type Key = RowId<K>;
+    type Bound = K;
 
     fn key(&self) -> &RowId<K> {
         &self.id
@@ -523,6 +566,13 @@ impl<K: RowKey> RowCollection<K> {
     }
 
     /// The rows the cursor stops on that `query` finds, at any depth, in order: by their label, a keyword, or the heading of a group they are in, each with the labels of the submenus it is inside, for a view listing every match at once.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "no host searches its declared rows yet: a select and a menu call this once they move onto `Rows`"
+        )
+    )]
     pub(crate) fn search(&self, query: &str) -> Vec<Found> {
         let at: HashMap<&RowId<K>, &Rc<Row<K>>> = self.iter().map(|row| (&row.id, row)).collect();
         let chain = |first: Option<&RowId<K>>, next: fn(&Row<K>) -> Option<&RowId<K>>| {
@@ -569,11 +619,19 @@ impl<K: RowKey> RowDecl<K> for ItemProps<K> {
     fn entry(&self) -> RowEntry<K> {
         item_entry(self, Some(self.key.clone()))
     }
+
+    fn item(&self) -> Option<ItemProps> {
+        Some(self.clone().unkeyed())
+    }
 }
 
 impl<K: RowKey> RowDecl<K> for ItemProps<Unkeyed> {
     fn entry(&self) -> RowEntry<K> {
         item_entry(self, None)
+    }
+
+    fn item(&self) -> Option<ItemProps> {
+        Some(self.clone())
     }
 }
 
@@ -586,6 +644,19 @@ impl<T: RowKey> RowDecl<T> for OptionProps<T> {
             keywords: self.keywords.get(),
             disabled: self.disabled.get(),
         }
+    }
+
+    fn item(&self) -> Option<ItemProps> {
+        let option = self.clone();
+        let item = ItemProps::props()
+            .label(option.label)
+            .keywords(option.keywords)
+            .disabled(option.disabled)
+            .maybe_tone(option.tone)
+            .maybe_hint(option.hint)
+            .leading(option.leading)
+            .build();
+        Some(item)
     }
 }
 

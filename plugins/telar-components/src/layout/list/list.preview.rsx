@@ -1,0 +1,268 @@
+[logic]
+use std::collections::HashSet;
+
+use crate::shared::{PictureProps, picture};
+use telar::preview::by_role;
+use telar::{ControlSize, Key, NamedKey, Role};
+
+/// A font the file uses, by its id and the name it shows.
+#[derive(Clone)]
+struct Font {
+    id: &'static str,
+    name: &'static str,
+}
+
+/// The fonts the file uses, in the order the font picker lists them.
+fn fonts() -> Vec<Font> {
+    [
+        ("halden", "Halden Sans"),
+        ("mirro", "Mirro Mono"),
+        ("vessel", "Vessel Serif"),
+        ("quill", "Quill Script"),
+        ("arbor", "Arbor Grotesk"),
+        ("tessel", "Tessel Display"),
+    ]
+    .into_iter()
+    .map(|(id, name)| Font { id, name })
+    .collect()
+}
+
+/// The name of the font `id` names, for the line under the font picker.
+fn font_name(id: Option<&'static str>) -> &'static str {
+    fonts()
+        .into_iter()
+        .find(|font| Some(font.id) == id)
+        .map_or("nothing", |font| font.name)
+}
+
+/// One saved version of the file, by its number.
+#[derive(Clone)]
+struct Version {
+    number: u32,
+    title: String,
+    saved: String,
+}
+
+/// The file's version history, newest first: two thousand saves, one every quarter of an hour.
+fn versions() -> Vec<Version> {
+    (1..=2_000u32)
+        .rev()
+        .map(|number| {
+            let minutes = number * 15;
+            Version {
+                number,
+                title: format!("Version {number}"),
+                saved: format!("{:02}:{:02}", minutes / 60 % 24, minutes % 60),
+            }
+        })
+        .collect()
+}
+
+/// What changed in each of the last versions, as the people who saved them wrote it down.
+fn notes() -> Vec<Version> {
+    const SAID: [&str; 5] = [
+        "Moved the logo into the header and nudged it to line up with the title",
+        "Autosave",
+        "Swapped the hero image for the cropped one, masked by a rounded rectangle",
+        "Renamed Header to Top bar",
+        "Published the buttons, the cards and the text styles to the team library",
+    ];
+    (1..=40u32)
+        .rev()
+        .map(|number| Version {
+            number,
+            title: format!("{number}. {}", SAID[number as usize % SAID.len()]),
+            saved: format!("{}:{:02}", 9 + number / 6, number * 7 % 60),
+        })
+        .collect()
+}
+
+[previews "Layout/List" layout:centered props:(ListProps<&'static str>)]
+Rows to choose one or several from, written as its children: `item`s, each named by its `key:` or by the `key` of the loop it is in, and `separator`s between them. Only the rows on screen are built, so a list of thousands costs what a screenful does. The keyboard walks a cursor over the rows, passing over rules and disabled rows, with the arrows, Home and End, Page Up and Page Down and type-ahead on the labels; Enter, Space or a press chooses a row, and Enter or a double press activates it. Bound to a selection of many, it takes several rows with Ctrl or Command, Shift and Shift with the arrows. A reader hears a list box of options, each by its label, told its hint as a description, chosen, disabled and where it sits among all the rows. With no rows, the list says so.
+
+[preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
+list selection:(Selection::One(signal(Some("logo")))) label:"Layers" size:size on_activate:(|_| {}) width:260 height:280
+    item key:"frame-1" label:"Frame 1"
+        picture slot:"leading" icon:"lucide:layout-grid"
+    item key:"header" label:"Header"
+        picture slot:"leading" icon:"lucide:group"
+    item key:"logo" label:"Logo"
+        picture slot:"leading" icon:"lucide:square"
+    item key:"hero" label:"Hero image"
+        picture slot:"leading" icon:"lucide:square"
+    item key:"title" label:"Title"
+        picture slot:"leading" icon:"lucide:file-text"
+    separator
+    item key:"background" label:"Background"
+        picture slot:"leading" icon:"lucide:square"
+
+[play]
+let layer = |name| by_role(Role::Option).named(name);
+canvas.expect(by_role(Role::ListBox).named("Layers"))?;
+canvas.expect_toggled(layer("Logo"), true)?;
+canvas.click(layer("Title"))?;
+canvas.expect_toggled(layer("Title"), true)?;
+canvas.expect_toggled(layer("Logo"), false)?;
+canvas.expect_action("on_activate", 0)?;
+canvas.double_click(layer("Title"))?;
+canvas.expect_action("on_activate", 1)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(layer("Background"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(layer("Frame 1"))?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.expect_cursor(layer("Background"))?;
+canvas.press(Key::Named(NamedKey::Home))?;
+canvas.expect_cursor(layer("Frame 1"))?;
+canvas.press(Key::Char('h'))?;
+canvas.expect_cursor(layer("Header"))?;
+canvas.press(Key::Char('e'))?;
+canvas.press(Key::Char('r'))?;
+canvas.expect_cursor(layer("Hero image"))?;
+canvas.expect_toggled(layer("Title"), true)?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_toggled(layer("Hero image"), true)?;
+canvas.expect_toggled(layer("Title"), false)?;
+canvas.expect_action("on_activate", 2)?;
+canvas.expect_accessible()?;
+
+[preview "Several at once" values(chosen:signal(HashSet::from(["halden", "vessel"])), active:signal(Some("vessel"))) tags:[stateful] matrix:themes]
+let listed = signal(fonts())
+col gap:8 width:260
+    list selection:(Selection::Many { rows: chosen, active: Some(active) }) label:"Fonts" height:240
+        for font in $listed key font.id
+            item label:(font.name)
+    text "Shift extends from {font_name(active.get())}" font_size:13 color:$theme.muted
+
+[play]
+let font = |name| by_role(Role::Option).named(name);
+canvas.expect(by_role(Role::ListBox).named("Fonts"))?;
+canvas.expect_toggled(font("Halden Sans"), true)?;
+canvas.expect_toggled(font("Vessel Serif"), true)?;
+canvas.expect_toggled(font("Mirro Mono"), false)?;
+canvas.expect_text("Shift extends from Vessel Serif")?;
+canvas.click_with(font("Arbor Grotesk"), "Shift")?;
+canvas.expect_toggled(font("Vessel Serif"), true)?;
+canvas.expect_toggled(font("Quill Script"), true)?;
+canvas.expect_toggled(font("Arbor Grotesk"), true)?;
+canvas.expect_toggled(font("Halden Sans"), false)?;
+canvas.expect_text("Shift extends from Vessel Serif")?;
+canvas.click(font("Mirro Mono"))?;
+canvas.expect_toggled(font("Mirro Mono"), true)?;
+canvas.expect_toggled(font("Vessel Serif"), false)?;
+canvas.expect_text("Shift extends from Mirro Mono")?;
+canvas.click_with(font("Tessel Display"), "Mod")?;
+canvas.expect_toggled(font("Tessel Display"), true)?;
+canvas.expect_toggled(font("Mirro Mono"), true)?;
+canvas.expect_text("Shift extends from Tessel Display")?;
+canvas.press_with(Key::Named(NamedKey::ArrowUp), "Shift")?;
+canvas.expect_toggled(font("Arbor Grotesk"), true)?;
+canvas.expect_toggled(font("Tessel Display"), true)?;
+canvas.expect_toggled(font("Mirro Mono"), false)?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_toggled(font("Arbor Grotesk"), false)?;
+canvas.expect_text("Shift extends from Arbor Grotesk")?;
+canvas.press_with(Key::Char('a'), "Mod")?;
+canvas.expect_toggled(font("Halden Sans"), true)?;
+canvas.expect_toggled(font("Arbor Grotesk"), true)?;
+canvas.expect_toggled(font("Tessel Display"), true)?;
+canvas.expect_accessible()?;
+
+[preview "Two thousand rows" tags:[stateful] matrix:themes props:(ListProps<u32>)]
+let history = signal(versions())
+list selection:(Selection::One(signal(Some(1_998)))) label:"Version history" on_activate:(|_| {}) width:280 height:320
+    for version in $history key version.number
+        item label:(version.title.clone()) hint:(version.saved.clone())
+
+[play]
+let version = |name| by_role(Role::Option).named(name);
+canvas.expect(by_role(Role::ListBox).named("Version history"))?;
+canvas.expect_toggled(version("Version 1998"), true)?;
+canvas.expect_described(version("Version 1998"), "19:30")?;
+canvas.click(version("Version 1999"))?;
+canvas.expect_toggled(version("Version 1999"), true)?;
+canvas.expect_toggled(version("Version 1998"), false)?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.expect_cursor(version("Version 1"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_toggled(version("Version 1"), true)?;
+canvas.expect_action("on_activate", 1)?;
+canvas.press(Key::Named(NamedKey::Home))?;
+canvas.expect_cursor(version("Version 2000"))?;
+canvas.expect_accessible()?;
+
+[preview "Disabled rows" matrix:themes]
+list label:"Libraries" width:260 height:220
+    item key:"local" label:"Local components"
+    item key:"team" label:"Team library" hint:"Offline" disabled
+    item key:"brand" label:"Brand kit"
+    item key:"icons" label:"Icon set"
+    item key:"archive" label:"Archived library" disabled
+
+[play]
+let library = |name| by_role(Role::Option).named(name);
+canvas.expect_disabled(library("Team library"), true)?;
+canvas.expect_disabled(library("Archived library"), true)?;
+canvas.click(library("Local components"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(library("Brand kit"))?;
+canvas.expect_toggled(library("Team library"), false)?;
+canvas.expect_toggled(library("Local components"), true)?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.expect_cursor(library("Icon set"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(library("Local components"))?;
+canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_toggled(library("Icon set"), true)?;
+canvas.expect_accessible()?;
+
+[preview "With details" matrix:themes]
+list label:"Assets" width:260 height:200
+    item key:"colors" label:"Colors" hint:"12"
+        picture slot:"leading" icon:"lucide:star"
+    item key:"text-styles" label:"Text styles" hint:"6"
+        picture slot:"leading" icon:"lucide:file-text"
+    item key:"components" label:"Components" hint:"18"
+        picture slot:"leading" icon:"lucide:layout-grid"
+    item key:"icons" label:"Icons" hint:"48"
+        picture slot:"leading" icon:"lucide:folder"
+
+[play]
+let asset = |name| by_role(Role::Option).named(name);
+canvas.expect_described(asset("Colors"), "12")?;
+canvas.expect_described(asset("Icons"), "48")?;
+canvas.click(asset("Components"))?;
+canvas.expect_toggled(asset("Components"), true)?;
+canvas.expect_described(asset("Components"), "18")?;
+canvas.expect_accessible()?;
+
+[preview "Wrapped rows" tags:[stateful] matrix:themes props:(ListProps<u32>)]
+let written = signal(notes())
+list selection:(Selection::One(signal(Some(39)))) label:"Version notes" wrap:true on_activate:(|_| {}) width:280 height:320
+    for note in $written key note.number
+        item label:(note.title.clone()) hint:(note.saved.clone())
+
+[play]
+let note = |name| by_role(Role::Option).named(name);
+let moved = "40. Moved the logo into the header and nudged it to line up with the title";
+canvas.click(note(moved))?;
+canvas.expect_toggled(note(moved), true)?;
+canvas.expect_described(note(moved), "15:40")?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(note("37. Swapped the hero image for the cropped one, masked by a rounded rectangle"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_action("on_activate", 1)?;
+canvas.expect_toggled(note("37. Swapped the hero image for the cropped one, masked by a rounded rectangle"), true)?;
+canvas.expect_accessible()?;
+
+[preview "Empty" matrix:themes]
+list selection:(Selection::One(signal(None::<&'static str>))) label:"Comments" empty_label:"No comments on this frame yet" width:260 height:200
+
+[play]
+canvas.expect(by_role(Role::ListBox).named("Comments"))?;
+canvas.expect_text("No comments on this frame yet")?;
+canvas.expect_absent(by_role(Role::Option))?;
+canvas.expect_accessible()?;

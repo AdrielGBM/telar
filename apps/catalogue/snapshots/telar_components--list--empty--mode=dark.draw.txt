@@ -1,0 +1,33 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element listbox
+              clip 270,200 260x36
+                matrix 1,0,0,1,270,200
+                  element group
+                  end
+                end
+              end
+            end
+          end
+          element status
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,296,310
+                    text 0,0 208x16.8 "No comments on this frame yet" size=14 family=sans-serif weight=400 color=#ebedf5b3 lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

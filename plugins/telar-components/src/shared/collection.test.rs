@@ -13,6 +13,7 @@ struct Fruit {
 
 impl Entry for Fruit {
     type Key = &'static str;
+    type Bound = &'static str;
 
     fn key(&self) -> &&'static str {
         &self.name

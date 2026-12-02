@@ -506,7 +506,7 @@ changes, such as the header row of a table. A target says only the numbers the r
 | `option`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `radio`, `tab`, `article` | `aria-posinset`, `aria-setsize` | Position in set, and the set's size on the node holding it | `3 of 7` |
 | `row` | `aria-rowindex`, and the `grid` it is in `aria-rowcount`: the row's `size`, its header row included | Row index, and the grid it is in its row count | `1 of 501` |
 
-Any other role says none of them. `tree_view` says it for its rows, `virtual_list` for its options and `data_table`
+Any other role says none of them. `tree_view` says it for its rows, `list` for its options and `data_table`
 for its rows, its header row first.
 
 A box that says where it sits is a node of the desktop tree and the terminal's reading even when it is no control
@@ -520,7 +520,7 @@ the box's element beside its role, as the snapshot reads both along the frame's 
 
 ## Lists that take several rows
 
-A `virtual_list`, a `tree_view` or a `data_table` bound to `selection: Selection::Many { rows, active }` takes any
+A `list`, a `tree_view` or a `data_table` bound to `selection: Selection::Many { rows, active }` takes any
 number of rows and says so, from Rust `StyledContainer::multiselectable()` or `LayoutScrollArea::multiselectable()` on
 the list box, tree or grid. Every option or row still says whether it is chosen with `toggled`, the ones left out
 included.

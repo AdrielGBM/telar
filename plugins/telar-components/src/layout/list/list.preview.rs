@@ -19,7 +19,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                     .build(),
             )
         })
-        .title("Layout/List")
+        .title("Layout/List/Rows")
         .layout(Layout::Padded)
         .matrix(Matrix::Named("themes"))
         .play(|canvas| {
@@ -50,7 +50,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             ];
             Ok::<_, LayoutError>(Container::new(LayoutStyle::column().width(240.0), rows)?)
         })
-        .title("Layout/List")
+        .title("Layout/List/Rows")
         .layout(Layout::Padded),
     ]
 }

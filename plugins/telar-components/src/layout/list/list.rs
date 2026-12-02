@@ -41,7 +41,7 @@ pub struct ListTokens {
 }
 
 impl ListTokens {
-    /// The height of a row of `size`, in whole pixels: a virtual list places the rows it has not built by multiplying it, and a fractional height drifts off the pixels layout snaps the built ones to.
+    /// The height of a row of `size`, in whole pixels: a list stands the rows it has not built at it, and a fractional height drifts off the pixels layout snaps the built ones to.
     pub fn row_height(&self, size: ControlSize) -> f32 {
         scaled_row_height(self.row_height, size)
     }
@@ -300,7 +300,12 @@ impl ListContext {
             let groups = self.0.open_groups.borrow().clone();
             memo(move || {
                 query.with(|query| {
-                    find(query, &label.get(), &keywords.get(), groups.iter().map(Reactive::get))
+                    find(
+                        query,
+                        &label.get(),
+                        &keywords.get(),
+                        groups.iter().map(Reactive::get),
+                    )
                 })
             })
         });
@@ -651,6 +656,46 @@ pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     /// Fired when the row is committed, on top of whatever the enclosing list does with the index.
     #[props(some, default)]
     pub on_press: Option<Handler>,
+}
+
+impl<K: Clone + 'static> ItemProps<K> {
+    /// The same props without their key: what a host that names its rows itself draws a row from.
+    pub(crate) fn unkeyed(self) -> ItemProps {
+        let Self {
+            key: _,
+            label,
+            keywords,
+            size,
+            disabled,
+            tone,
+            leading,
+            trailing,
+            selected,
+            on_toggle,
+            radio,
+            switch,
+            hint,
+            shortcut,
+            on_press,
+        } = self;
+        ItemProps {
+            key: Unkeyed,
+            label,
+            keywords,
+            size,
+            disabled,
+            tone,
+            leading,
+            trailing,
+            selected,
+            on_toggle,
+            radio,
+            switch,
+            hint,
+            shortcut,
+            on_press,
+        }
+    }
 }
 
 /// What a row tells a reader beyond being a row of its list.

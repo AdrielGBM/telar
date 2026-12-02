@@ -1,0 +1,450 @@
+use telar::testing::{key_with, lay_out, named, route};
+use telar::{
+    AccessNode, ComponentList, Event, MarkupCall, MarkupEach, RwSignal, ScrollDelta,
+    relayout_if_dirty, signal,
+};
+
+use super::*;
+use crate::{SeparatorProps, item, separator};
+
+/// One row as the tests declare it: its key, what it says, and whether it is disabled.
+type Declared = (String, String, bool);
+
+fn row(key: &str, label: &str) -> Declared {
+    (key.to_string(), label.to_string(), false)
+}
+
+fn fruit() -> Vec<Declared> {
+    vec![
+        row("apple", "Apple"),
+        ("banana".to_string(), "Banana".to_string(), true),
+        row("blueberry", "Blueberry"),
+        row("cherry", "Cherry"),
+    ]
+}
+
+fn numbered(count: usize) -> Vec<Declared> {
+    (0..count)
+        .map(|i| row(&format!("row-{i}"), &format!("Row {i}")))
+        .collect()
+}
+
+/// The rows `source` reads, declared in a loop keyed by each row's key.
+fn looped(source: RwSignal<Vec<Declared>>) -> Rows<String> {
+    telar::markup(move |rows| {
+        MarkupEach::each(
+            rows,
+            move || source.get(),
+            |(key, _, _)| key.clone(),
+            |rows, (_, label, disabled)| {
+                let row = ItemProps::props().label(label).disabled(disabled).build();
+                MarkupCall::call(rows, row, item)
+            },
+            0.0,
+        )
+    })
+}
+
+struct Mounted {
+    tree: ComponentList,
+    rows: RwSignal<Vec<Declared>>,
+    selection: Selection<String>,
+}
+
+impl Mounted {
+    fn one(rows: Vec<Declared>, height: f32) -> Self {
+        Self::mount(rows, height, Selection::One(signal(None)))
+    }
+
+    fn many(rows: Vec<Declared>) -> Self {
+        let selection = Selection::Many {
+            rows: signal(Default::default()),
+            active: None,
+        };
+        Self::mount(rows, 300.0, selection)
+    }
+
+    fn mount(rows: Vec<Declared>, height: f32, selection: Selection<String>) -> Self {
+        crate::test_support::fresh_layout_runtime();
+        telar::focus::clear();
+        let rows = signal(rows);
+        let built = list(
+            ListProps::props()
+                .children(looped(rows))
+                .selection(selection)
+                .label("Fruit")
+                .build(),
+        )
+        .expect("the rows are declared");
+        lay_out(built.layout_node(), 240.0, height);
+        let tree = ComponentList::new(built);
+        let mounted = Self {
+            tree,
+            rows,
+            selection,
+        };
+        mounted.settle();
+        mounted
+    }
+
+    fn focus(self) -> Self {
+        telar::focus::request(self.list().id);
+        self.settle();
+        self
+    }
+
+    fn list(&self) -> telar::focus::Exposed {
+        telar::focus::exposed()
+            .into_iter()
+            .find(|exposed| exposed.role == Role::ListBox)
+            .expect("a list box")
+    }
+
+    fn settle(&self) {
+        for _ in 0..8 {
+            relayout_if_dirty();
+            let _ = self.tree.commands();
+        }
+    }
+
+    fn send(&mut self, event: Event) {
+        route(&mut self.tree, &event);
+        self.settle();
+    }
+
+    fn key(&mut self, key: NamedKey) {
+        self.send(named(key));
+    }
+
+    fn read(&self) -> Vec<AccessNode> {
+        telar::inspect::snapshot(&self.tree.commands())
+    }
+
+    fn options(&self) -> Vec<String> {
+        self.read()
+            .into_iter()
+            .filter(|node| node.role == Role::Option)
+            .map(|node| node.name)
+            .collect()
+    }
+
+    fn option(&self, name: &str) -> AccessNode {
+        self.read()
+            .into_iter()
+            .find(|node| node.role == Role::Option && node.name == name)
+            .unwrap_or_else(|| panic!("no option {name} among {:?}", self.options()))
+    }
+
+    fn pointed(&self) -> Option<String> {
+        let nodes = self.read();
+        let row = nodes
+            .iter()
+            .find(|node| node.role == Role::ListBox)?
+            .active_descendant?;
+        nodes
+            .iter()
+            .find(|node| node.id == Some(row))
+            .map(|node| node.name.clone())
+    }
+
+    fn chosen(&self) -> Vec<String> {
+        let mut chosen = match self.selection {
+            Selection::One(one) => one.get().into_iter().collect(),
+            Selection::Many { rows, .. } => rows.get().into_iter().collect::<Vec<_>>(),
+        };
+        chosen.sort();
+        chosen
+    }
+
+    fn statuses(&self) -> Vec<String> {
+        statuses(&self.tree)
+    }
+}
+
+/// Where the option `name` says it sits, as a reader hears it: its position among all the rows and their count.
+fn place(mounted: &Mounted, name: &str) -> Option<(u32, u32)> {
+    mounted
+        .option(name)
+        .position
+        .map(|place| (place.position.get(), place.size.get()))
+}
+
+/// A reader steps into the list box to find its options, in the order they are declared, and nothing else.
+#[test]
+fn the_list_box_holds_its_options_and_nothing_else() {
+    let mounted = Mounted::one(fruit(), 300.0);
+    let nodes = mounted.read();
+    let list = nodes
+        .iter()
+        .position(|node| node.role == Role::ListBox)
+        .expect("a list box");
+    assert_eq!(nodes[list].name, "Fruit");
+    let held: Vec<(Role, &str)> = nodes
+        .iter()
+        .filter(|node| node.parent == Some(list))
+        .map(|node| (node.role.clone(), node.name.as_str()))
+        .collect();
+    let options = ["Apple", "Banana", "Blueberry", "Cherry"].map(|name| (Role::Option, name));
+    assert_eq!(held, options);
+}
+
+#[test]
+fn only_a_list_of_several_says_it_takes_several() {
+    let listbox = |mounted: &Mounted| {
+        mounted
+            .read()
+            .into_iter()
+            .find(|node| node.role == Role::ListBox)
+            .expect("a list box")
+    };
+    assert!(!listbox(&Mounted::one(fruit(), 300.0)).multiselectable);
+    assert!(listbox(&Mounted::many(fruit())).multiselectable);
+}
+
+#[test]
+fn only_a_screenful_of_ten_thousand_rows_is_built() {
+    let mounted = Mounted::one(numbered(10_000), 200.0);
+    let built = mounted.options().len();
+    assert!(built < 40, "{built} options built of ten thousand");
+    assert_eq!(place(&mounted, "Row 0"), Some((1, 10_000)));
+}
+
+/// A rule between rows is drawn but never heard, and the options either side count their places as if it were not there.
+#[test]
+fn a_rule_is_no_option_and_takes_no_place() {
+    crate::test_support::fresh_layout_runtime();
+    let rows: Rows<&str> = telar::markup(|rows| {
+        let keyed = |key, label| ItemProps::props().key(key).label(label).build();
+        MarkupCall::call(rows, keyed("cut", "Cut"), item)?;
+        MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
+        MarkupCall::call(rows, keyed("paste", "Paste"), item)
+    });
+    let built = list(ListProps::props().children(rows).build()).expect("the rows are declared");
+    lay_out(built.layout_node(), 240.0, 300.0);
+    let tree = ComponentList::new(built);
+    let read: Vec<(Role, String, Option<(u32, u32)>)> = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.parent.is_some())
+        .map(|node| {
+            let place = node
+                .position
+                .map(|place| (place.position.get(), place.size.get()));
+            (node.role, node.name, place)
+        })
+        .collect();
+    assert_eq!(
+        read,
+        [
+            (Role::Option, "Cut".to_string(), Some((1, 2))),
+            (Role::Option, "Paste".to_string(), Some((2, 2))),
+        ]
+    );
+}
+
+/// A reader moving to a row puts the list's cursor on it and the keyboard on the list, and activating it chooses it as a press does; the arrows carry on from there.
+#[test]
+fn a_reader_reaches_a_row_through_the_list_and_activating_it_chooses_it() {
+    let mut mounted = Mounted::one(fruit(), 300.0);
+    let list = mounted.list().id;
+    let control = |name: &str| {
+        let place = place(&mounted, name).expect("an option says its place").0;
+        telar::focus::exposed()
+            .into_iter()
+            .find(|exposed| {
+                exposed.role == Role::Option
+                    && exposed.position.map(|p| p.position.get()) == Some(place)
+            })
+            .expect("the option is exposed")
+            .id
+    };
+    let (blueberry, cherry) = (control("Blueberry"), control("Cherry"));
+
+    telar::focus::request(blueberry);
+    mounted.settle();
+    assert_eq!(telar::focus::current(), Some(list));
+    assert_eq!(mounted.pointed().as_deref(), Some("Blueberry"));
+
+    assert!(telar::focus::perform(
+        cherry,
+        telar::focus::AccessAction::Activate
+    ));
+    mounted.settle();
+    assert_eq!(mounted.chosen(), ["cherry"]);
+    assert_eq!(telar::focus::current(), Some(list), "the list keeps focus");
+
+    mounted.key(NamedKey::ArrowUp);
+    assert_eq!(mounted.pointed().as_deref(), Some("Blueberry"));
+}
+
+#[test]
+fn page_down_walks_past_the_rows_in_view_and_page_up_comes_back() {
+    let mut mounted = Mounted::one(numbered(200), 200.0).focus();
+    assert_eq!(mounted.pointed().as_deref(), Some("Row 0"));
+    let shown = mounted.options();
+    mounted.key(NamedKey::PageDown);
+    let paged = mounted.pointed().expect("the cursor's row is built");
+    let at: usize = paged["Row ".len()..].parse().expect("a numbered row");
+    assert!(at > 1, "a page is more than a step: {paged}");
+    assert!(
+        shown.contains(&paged),
+        "{paged} was in view before the page"
+    );
+    mounted.key(NamedKey::PageUp);
+    assert_eq!(mounted.pointed().as_deref(), Some("Row 0"));
+}
+
+/// The cursor sent to the last of ten thousand rows, then the wheel turned back to the top without moving it: the row it rests on stays built, the one row so far from the view, so a reader is still pointed at it and hears its place.
+#[test]
+fn a_reader_still_hears_the_cursor_s_row_once_the_view_scrolls_far_from_it() {
+    let mut mounted = Mounted::one(numbered(10_000), 200.0).focus();
+    mounted.key(NamedKey::End);
+    assert_eq!(mounted.pointed().as_deref(), Some("Row 9999"));
+
+    let listbox = mounted
+        .read()
+        .into_iter()
+        .find(|node| node.role == Role::ListBox)
+        .expect("a list box");
+    let (x, y) = telar::testing::center(listbox.rect);
+    mounted.send(Event::Scrolled {
+        delta: ScrollDelta::Pixels {
+            x: 0.0,
+            y: 1_000_000.0,
+        },
+        x,
+        y,
+    });
+    telar::testing::settle_motion();
+    mounted.settle();
+
+    let options = mounted.options();
+    assert_eq!(options.first().map(String::as_str), Some("Row 0"));
+    assert!(!options.iter().any(|name| name == "Row 9998"));
+    assert_eq!(mounted.pointed().as_deref(), Some("Row 9999"));
+    assert_eq!(place(&mounted, "Row 9999"), Some((10_000, 10_000)));
+}
+
+/// What the markup declares is listed again when what it read changes: a row renamed under its key is heard by its new name, and the places count the rows now there.
+#[test]
+fn the_rows_follow_what_their_markup_reads() {
+    let mounted = Mounted::one(fruit(), 300.0);
+    mounted.rows.update(|rows| {
+        rows[0].1 = "Green apple".to_string();
+        rows.push(row("date", "Date"));
+    });
+    mounted.settle();
+    assert_eq!(
+        mounted.options(),
+        ["Green apple", "Banana", "Blueberry", "Cherry", "Date"]
+    );
+    assert_eq!(place(&mounted, "Date"), Some((5, 5)));
+}
+
+/// A list with no rows says so as a status, in the catalog's own words, and stops saying it once rows arrive.
+#[test]
+fn an_empty_list_says_so_until_its_rows_arrive() {
+    let mut mounted = Mounted::one(Vec::new(), 200.0).focus();
+    assert_eq!(mounted.statuses(), ["Nothing to show"]);
+    mounted.key(NamedKey::ArrowDown);
+    mounted.rows.set(fruit());
+    mounted.settle();
+    assert!(mounted.statuses().is_empty(), "{:?}", mounted.statuses());
+    mounted.rows.set(Vec::new());
+    mounted.settle();
+    assert_eq!(mounted.statuses(), ["Nothing to show"]);
+}
+
+#[test]
+fn an_empty_list_shows_what_its_empty_state_builds() {
+    crate::test_support::fresh_layout_runtime();
+    let built = list(
+        ListProps::<&str>::props()
+            .empty_label("Unused")
+            .empty(Children::one(|| {
+                let text = Text::declaring(|| "Add a font".to_string(), LayoutStyle::new(), |t| t)?;
+                Ok(box_item(text))
+            }))
+            .build(),
+    )
+    .expect("a list with no rows builds");
+    lay_out(built.layout_node(), 240.0, 200.0);
+    assert_eq!(statuses(&ComponentList::new(built)), ["Add a font"]);
+}
+
+#[test]
+fn typing_walks_to_the_row_its_label_starts_with() {
+    let mut mounted = Mounted::one(fruit(), 300.0).focus();
+    mounted.send(key_with(Key::Char('c'), Default::default()));
+    assert_eq!(mounted.pointed().as_deref(), Some("Cherry"));
+}
+
+fn refusal(rows: Rows<&'static str>) -> String {
+    crate::test_support::fresh_layout_runtime();
+    match list(ListProps::props().children(rows).build()) {
+        Ok(_) => panic!("the rows were listed, though they break a rule of a list"),
+        Err(error) => error.to_string(),
+    }
+}
+
+#[test]
+fn an_item_with_no_key_and_two_rows_sharing_one_are_refused_where_they_are_written() {
+    let unkeyed = refusal(telar::markup(|rows| {
+        MarkupCall::call(rows, ItemProps::props().label("Apple").build(), item)
+    }));
+    assert!(
+        unkeyed.contains("\"Apple\" of a list or a select has no key"),
+        "{unkeyed}"
+    );
+    let shared = refusal(telar::markup(|rows| {
+        let keyed = |label| ItemProps::props().key("fruit").label(label).build();
+        MarkupCall::call(rows, keyed("Apple"), item)?;
+        MarkupCall::call(rows, keyed("Pear"), item)
+    }));
+    assert!(
+        shared.contains("\"Apple\" and \"Pear\" share one key"),
+        "{shared}"
+    );
+}
+
+/// The words read inside a status.
+fn statuses(tree: &ComponentList) -> Vec<String> {
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    nodes
+        .iter()
+        .filter(|node| {
+            node.parent
+                .is_some_and(|parent| nodes[parent].role == Role::Status)
+        })
+        .map(|node| node.name.clone())
+        .collect()
+}
+
+/// An `option` stands in a list as an item does, named by its value and heard by its label and hint.
+#[test]
+fn an_option_is_a_row_of_a_list_too() {
+    crate::test_support::fresh_layout_runtime();
+    let rows: Rows<&str> = telar::markup(|rows| {
+        let format = |value, label| crate::OptionProps::props().value(value).label(label);
+        MarkupCall::call(
+            rows,
+            format("png", "PNG").hint("Raster").build(),
+            crate::option,
+        )?;
+        MarkupCall::call(rows, format("svg", "SVG").build(), crate::option)
+    });
+    let built = list(ListProps::props().children(rows).build()).expect("the rows are declared");
+    lay_out(built.layout_node(), 240.0, 300.0);
+    let tree = ComponentList::new(built);
+    let options: Vec<(String, Option<String>)> = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.role == Role::Option)
+        .map(|node| (node.name, node.description))
+        .collect();
+    assert_eq!(
+        options,
+        [
+            ("PNG".to_string(), Some("Raster".to_string())),
+            ("SVG".to_string(), None),
+        ]
+    );
+}

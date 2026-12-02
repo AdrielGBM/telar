@@ -96,15 +96,17 @@ pub(crate) fn counted<T: Clone>(rows: &[T]) -> Vec<(T, usize)> {
 
 /// Where the rows of a list that builds only those on screen stand in its scroll, built or not: each at the list's row height, placed by multiplying it, or, for rows that may differ, each at the height it was measured at once built and at the row height until then.
 ///
-/// Fixed rows are exact: every row stands where multiplying puts it, built or not, so a page or a reveal lands where it says and the scrollbar never moves under the reader, with nothing to watch or remember. Measured rows know a row's height only once it is built, so a page over rows not yet built is counted at the row height and the scrollbar moves as rows are measured, and each built row is watched; a list measures only when its rows can be taller than one line.
+/// Fixed rows are exact: every row stands where multiplying puts it, built or not, so a page or a reveal lands where it says and the scrollbar never moves under the reader, with nothing to watch or remember. Measured rows know a row's height only once it is built, so a page over rows not yet built is counted at the row height and the scrollbar moves as rows are measured, and each built row is watched; a tree or a table measures only when its rows can be taller than one line, and a list always does, since the rules between its rows are not a row tall.
 #[derive(Clone)]
 pub(crate) struct RowPlaces {
     viewport: ScrollViewport,
-    /// The size of the list the rows are drawn at, which a measured row's padding follows.
+    /// The size of the list the rows are drawn at, which a wrapping row's padding follows.
     size: ControlSize,
     row_height: f32,
     header: f32,
     measured: Option<VirtualRows>,
+    /// Whether a row may run onto more lines than one, growing to hold them.
+    wraps: bool,
 }
 
 impl RowPlaces {
@@ -116,19 +118,33 @@ impl RowPlaces {
             row_height,
             header: 0.0,
             measured: None,
+            wraps: false,
         }
     }
 
-    /// Rows of `viewport` in a list of `size`, at least `row_height` tall, measured when `varying`, else [`fixed`](Self::fixed).
+    /// Rows of `viewport` in a list of `size`, at least `row_height` tall, wrapping and measured when `varying`, else [`fixed`](Self::fixed).
     pub(crate) fn new(
         viewport: ScrollViewport,
         size: ControlSize,
         row_height: f32,
         varying: bool,
     ) -> Self {
-        let measured = varying.then(|| VirtualRows::new(viewport.clone(), row_height));
+        match varying {
+            true => Self::measured(viewport, size, row_height, true),
+            false => Self::fixed(viewport, size, row_height),
+        }
+    }
+
+    /// Rows of `viewport` in a list of `size`, each measured once built and standing at `row_height` until then, so rows of different kinds may differ: a row the cursor stops on is `row_height` tall, or at least that when it `wraps` onto more lines, and a rule is as tall as it draws.
+    pub(crate) fn measured(
+        viewport: ScrollViewport,
+        size: ControlSize,
+        row_height: f32,
+        wraps: bool,
+    ) -> Self {
         Self {
-            measured,
+            measured: Some(VirtualRows::new(viewport.clone(), row_height)),
+            wraps,
             ..Self::fixed(viewport, size, row_height)
         }
     }
@@ -156,11 +172,11 @@ impl RowPlaces {
         self.measured.is_some()
     }
 
-    /// A row's box at the list's row height: exactly it for fixed rows, and at least it for measured ones, which grow to hold what runs onto more lines, kept off the row's top and bottom edges by the step between rows.
+    /// A row's box at the list's row height: exactly it for rows on one line, and at least it for rows that wrap, which grow to hold what runs onto more lines, kept off the row's top and bottom edges by the step between rows.
     pub(crate) fn sized(&self, style: LayoutStyle) -> LayoutStyle {
-        match self.measured {
-            None => style.height(self.row_height),
-            Some(_) => style
+        match self.wraps {
+            false => style.height(self.row_height),
+            true => style
                 .min_height(self.row_height)
                 .padding_vertical(shared::gap_sm(self.size)),
         }
@@ -256,19 +272,19 @@ impl RowPlaces {
         Some(Line::Entry(at.min(from - 1)))
     }
 
-    /// How tall a one-line row's content stands: the whole row for fixed rows, and for measured ones what [`sized`](Self::sized) leaves inside its padding.
+    /// How tall a one-line row's content stands: the whole row for rows on one line, and for rows that wrap what [`sized`](Self::sized) leaves inside its padding.
     pub(crate) fn line_height(&self) -> f32 {
-        match self.measured {
-            None => self.row_height,
-            Some(_) => (self.row_height - shared::gap_sm(self.size) * 2.0).max(0.0),
+        match self.wraps {
+            false => self.row_height,
+            true => (self.row_height - shared::gap_sm(self.size) * 2.0).max(0.0),
         }
     }
 
-    /// How a row's text breaks: onto more lines for measured rows, which grow to hold them, and on one line cut off where the row ends for fixed ones.
+    /// How a row's text breaks: onto more lines for rows that wrap, which grow to hold them, and on one line cut off where the row ends otherwise.
     pub(crate) fn text_wrap(&self) -> telar::TextWrap {
-        match self.measured {
-            Some(_) => telar::TextWrap::Wrap,
-            None => telar::TextWrap::NoWrap,
+        match self.wraps {
+            true => telar::TextWrap::Wrap,
+            false => telar::TextWrap::NoWrap,
         }
     }
 

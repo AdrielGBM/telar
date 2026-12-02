@@ -27,8 +27,6 @@ mod split_pane;
 mod toolbar;
 #[path = "../overlays/tooltip/tooltip.preview.rs"]
 mod tooltip;
-#[path = "../layout/virtual_list/virtual_list.preview.rs"]
-mod virtual_list;
 #[path = "../chrome/title_bar/window_controls.preview.rs"]
 mod window_controls;
 #[path = "../chrome/window_frame/window_frame.preview.rs"]
@@ -45,7 +43,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(image::previews());
     entries.extend(section::previews());
     entries.extend(list::previews());
-    entries.extend(virtual_list::previews());
     entries.extend(data_table::previews());
     entries.extend(reorderable::previews());
     entries.extend(reorder_zones::previews());

@@ -185,6 +185,7 @@ pub use layout::framed::framed::FramedContext;
 pub use layout::heading::heading::{HeadingProps, heading};
 pub use layout::joined::joined::{JoinedContext, JoinedPlace, JoinedSides};
 pub use layout::list::list::{GroupProps, ItemProps, ListTokens, group, item};
+pub use layout::list::list_box::{ListProps, list};
 pub use layout::reorder_zones::reorder_zones::{
     DropPreview, ItemBuilder, KeyedItemBuilder, Reach, ReorderGroup, ReorderZoneProps, Slot,
     VirtualZoneProps, apply_zone_move,
@@ -193,7 +194,6 @@ pub use layout::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use layout::section::section::{SectionProps, section};
 pub use layout::separator::separator::{SeparatorProps, separator};
 pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
-pub use layout::virtual_list::virtual_list::{ListRow, VirtualListProps, virtual_list};
 pub use navigation::link::link::{LinkProps, LinkTokens, link};
 pub use navigation::tabs::tab::{TabProps, tab};
 pub use navigation::tabs::tabs::{TabsProps, TabsTokens, TabsVariant, tabs};

@@ -1329,16 +1329,29 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
 
 /// A list to choose several from and a sortable table with resizable columns, each with more rows than the box it fills shows, as a real one has: both build only the rows on screen and say where each sits among them all. And a table with no rows, which says so.
 fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+    use telar::{MarkupCall, MarkupEach, markup};
     use telar_components::{
-        CellAlign, Column, DataTableProps, ListRow, Selection, TableRow, VirtualListProps,
-        data_table, virtual_list,
+        CellAlign, Column, DataTableProps, ItemProps, ListProps, Selection, TableRow, data_table,
+        item, list,
     };
-    let rows: Vec<ListRow<String>> = (0..40)
-        .map(|i| ListRow::new(format!("c{i}"), format!("Contact {i}")).disabled(i == 3))
-        .collect();
-    let list = virtual_list(
-        VirtualListProps::props()
-            .items(rows)
+    let rows = markup(|rows| {
+        MarkupEach::each(
+            rows,
+            || (0..40).collect::<Vec<usize>>(),
+            |i| format!("c{i}"),
+            |rows, i| {
+                let row = ItemProps::props()
+                    .label(format!("Contact {i}"))
+                    .disabled(i == 3)
+                    .build();
+                MarkupCall::call(rows, row, item)
+            },
+            0.0,
+        )
+    });
+    let list = list(
+        ListProps::props()
+            .children(rows)
             .selection(Selection::Many {
                 rows: telar::signal(std::collections::HashSet::from(["c1".to_string()])),
                 active: None,
@@ -1470,7 +1483,7 @@ async fn a_text_area_and_a_query_input_are_named_and_add_no_violations() {
 
 /// A focused list points a reader at the option its cursor is on, inside itself.
 #[wasm_bindgen_test]
-async fn a_focused_virtual_list_points_a_reader_at_its_cursor_option() {
+async fn a_focused_list_points_a_reader_at_its_cursor_option() {
     mount();
     let list = focus::exposed()
         .into_iter()

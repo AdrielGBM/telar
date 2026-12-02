@@ -513,14 +513,17 @@ fn row_probes() -> Vec<Rows> {
     });
     probes.extend([
         Rows {
-            name: "virtual list",
+            name: "list",
             build: |size| {
-                crate::virtual_list(
-                    crate::VirtualListProps::props()
-                        .items(vec![
-                            crate::ListRow::new("cut", "Cut"),
-                            crate::ListRow::new("copy", "Copy"),
-                        ])
+                crate::list(
+                    crate::ListProps::props()
+                        .children(telar::markup(|rows| {
+                            let row = |key, label| {
+                                crate::ItemProps::props().key(key).label(label).build()
+                            };
+                            telar::MarkupCall::call(rows, row("cut", "Cut"), crate::item)?;
+                            telar::MarkupCall::call(rows, row("copy", "Copy"), crate::item)
+                        }))
                         .label("Edit")
                         .size(size)
                         .build(),
@@ -554,7 +557,7 @@ fn expected_row_height(size: ControlSize) -> f32 {
     metrics::row_height(size)
 }
 
-/// Every list, menu, select, tree, context menu, virtual list and data table stands its rows at the one row height of their size, so a menu and the list beside it cannot disagree about how tall a row is.
+/// Every list, menu, select, tree, context menu and data table stands its rows at the one row height of their size, so a menu and the list beside it cannot disagree about how tall a row is.
 #[test]
 fn every_row_of_every_list_is_the_one_row_height_at_every_size() {
     let mut failures = Vec::new();

@@ -14,13 +14,16 @@ use crate::shared::activation::Activation;
 use crate::shared::declared_rows::RowKind;
 use crate::shared::rows::{BuiltRows, Line, RowKey, RowPlaces, cursor_ring};
 use crate::shared::search::Found;
-use crate::shared::selection::{Gesture, RowSelection};
+use crate::shared::selection::{Binds, Gesture, RowSelection};
 use crate::shared::type_ahead::TypeAhead;
 
 /// What one entry of a [`Collection`] says of itself to the state walking it: the key it is named by, the text type-ahead matches, and whether the cursor passes over it.
 pub(crate) trait Entry {
-    /// What the cursor, the selection and the built rows name the entry by.
-    type Key: RowKey;
+    /// What the cursor and the built rows name the entry by.
+    type Key: Binds<Self::Bound>;
+
+    /// What the caller's selection and its `on_activate` name the entry by: its key itself, or, for a row of a host of declared rows, the caller's own key inside it.
+    type Bound: RowKey;
 
     /// The key, unique among the collection's entries.
     fn key(&self) -> &Self::Key;
@@ -41,7 +44,7 @@ pub(crate) trait Entry {
         not(test),
         expect(
             dead_code,
-            reason = "no host holds declared rows yet: a menu reads this once it moves onto `Rows`"
+            reason = "no host holds submenus yet: a menu reads this once it moves onto `Rows`"
         )
     )]
     fn parent(&self) -> Option<&Self::Key> {
@@ -56,6 +59,7 @@ pub(crate) trait Entry {
 
 impl<E: Entry> Entry for Rc<E> {
     type Key = E::Key;
+    type Bound = E::Bound;
 
     fn key(&self) -> &Self::Key {
         E::key(self)
@@ -80,17 +84,17 @@ impl<E: Entry> Entry for Rc<E> {
 
 /// What a host of rows does with the row the cursor commits: chooses it, as a list, a select, a tree or a table does, or acts on it, as a menu does, its rows choosing nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "no host holds declared rows yet: a list, a select and a menu read these once they move onto `Rows`"
-    )
-)]
 pub(crate) enum Mode {
     /// The rows are what the host binds its selection to.
     Choosing,
     /// The rows are commands, each run by what its own declaration says.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "no host acts on its declared rows yet: a menu builds this once it moves onto `Rows`"
+        )
+    )]
     Activating,
 }
 
@@ -290,7 +294,7 @@ impl<E: Entry> Collection<E> {
     not(test),
     expect(
         dead_code,
-        reason = "no host holds declared rows yet: a list, a select and a menu read these once they move onto `Rows`"
+        reason = "no host walks one panel of its declared rows yet: a menu reads these once it moves onto `Rows`"
     )
 )]
 impl<E: Entry + Clone> Collection<E> {
@@ -316,15 +320,15 @@ impl<E: Entry + Clone> Collection<E> {
     not(test),
     expect(
         dead_code,
-        reason = "no host holds declared rows yet: a list, a select and a menu read these once they move onto `Rows`"
+        reason = "no host acts on, opens or searches its declared rows yet: a select and a menu read these once they move onto `Rows`"
     )
 )]
 pub(crate) struct CollectionState<E: Entry, C: Stop<E::Key> = <E as Entry>::Key> {
     entries: Rc<dyn Fn() -> Collection<E>>,
     cursor: RwSignal<Option<C>>,
-    selection: RowSelection<E::Key>,
+    selection: RowSelection<E::Key, E::Bound>,
     choosable: Box<dyn Fn(&E) -> bool>,
-    activation: Activation<E::Key>,
+    activation: Activation<E::Bound>,
     search: RefCell<TypeAhead>,
     places: RowPlaces,
     built: BuiltRows<C>,
@@ -339,10 +343,10 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     /// The state over what `entries` reads, its rows standing where `places` says, with `selection` naming among them only the entries not disabled that `choosable` admits, and `on_activate` told of an entry acted on. It chooses the rows it commits, has no branch open and is searched by nothing typed.
     pub(crate) fn new(
         entries: impl Fn() -> Collection<E> + 'static,
-        selection: RowSelection<E::Key>,
+        selection: RowSelection<E::Key, E::Bound>,
         choosable: impl Fn(&E) -> bool + 'static,
         places: RowPlaces,
-        on_activate: Option<Handler<fn(E::Key)>>,
+        on_activate: Option<Handler<fn(E::Bound)>>,
     ) -> Self {
         Self {
             entries: Rc::new(entries),
@@ -367,7 +371,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     }
 
     /// The rows chosen, by key.
-    pub(crate) fn selection(&self) -> &RowSelection<E::Key> {
+    pub(crate) fn selection(&self) -> &RowSelection<E::Key, E::Bound> {
         &self.selection
     }
 
@@ -574,7 +578,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
                 if let Some(index) = entries.position(key) {
                     let gesture = self.selection.gesture(telar::modifiers());
                     let alone = choose(&entries, index, gesture) && gesture == Gesture::Only;
-                    self.activation.press(alone.then_some(key));
+                    self.activation.press(alone.then(|| key.bound()).flatten());
                 }
             }
         }
@@ -583,7 +587,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
 
     /// What a double press on `stop` does: activates its entry when both presses chose it alone. The head is never activated.
     pub(crate) fn double_press(&self, stop: &C) {
-        if let Line::Entry(key) = stop.line() {
+        if let Some(key) = stop.line().entry().and_then(Binds::bound) {
             self.activation.double_press(key);
         }
     }
@@ -595,8 +599,10 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         index: usize,
         choose: impl FnOnce(&Collection<E>, usize, Gesture) -> bool,
     ) {
-        if choose(entries, index, Gesture::Only) {
-            self.activation.activate(entries[index].key());
+        if choose(entries, index, Gesture::Only)
+            && let Some(key) = entries[index].key().bound()
+        {
+            self.activation.activate(key);
         }
     }
 
@@ -650,7 +656,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     not(test),
     expect(
         dead_code,
-        reason = "no host holds declared rows yet: a list, a select and a menu read these once they move onto `Rows`"
+        reason = "no host acts on, opens or searches its declared rows yet: a select and a menu call these once they move onto `Rows`"
     )
 )]
 impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {

@@ -581,6 +581,7 @@ struct Checks<K: 'static> {
 
 impl<K: RowKey> Entry for Row<K> {
     type Key = K;
+    type Bound = K;
 
     fn key(&self) -> &K {
         &self.node.id

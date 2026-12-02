@@ -262,7 +262,7 @@ box radius:$tokens.radius() { … }
 | `ImageTokens` | `radius` (the picture and its placeholder; an image's own `radius` wins) → `radius_item` |
 | `KbdTokens` | `radius` → `radius_item`; `border_width` → `border_width` |
 | `LinkTokens` | `radius` (the wash under the pointer) → `radius_item` |
-| `ListTokens` | the rows of a `select`, a menu, the command menu and a `virtual_list`: `row_height` → `row_height`; `radius` → `radius_item`; `pad_x` → `gap_md` |
+| `ListTokens` | the rows of a `list`, a `select`, a menu and the command menu: `row_height` → `row_height`; `radius` → `radius_item`; `pad_x` → `gap_md` |
 | `MenuTokens` | a `menu`'s and a `context_menu`'s panels alike, and the rows of the `command_menu`: `background` → `surface`; `border` → `border`; `label` → the inherited ink; `faint` → `muted`; `highlight` → `highlight_low`; `radius` → `radius_surface`; `row_height` → `ListTokens::row_height`; `padding` → `panel_pad`; `width` (the least; a panel widens to its widest row) → `measure(13)`; `offset` → `popup_offset` |
 | `NumberInputTokens` | `width` (where what holds it leaves the room) → `measure(12)`; its frame is a `text_input`'s |
 | `PopoverTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `offset` (from its trigger) → `popup_offset` |

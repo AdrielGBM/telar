@@ -1,12 +1,13 @@
 //! [`Selection`], what a long list, a tree or a table binds the rows chosen to, and what one walked with a cursor keeps of them: one row, or any number of them and the row a Shift range runs from.
 
 use std::collections::HashSet;
+use std::marker::PhantomData;
 
 use telar::{ModifiersState, RwSignal, signal};
 
 use crate::shared::rows::RowKey;
 
-/// The rows of a [`virtual_list`](crate::virtual_list), a [`tree_view`](crate::tree_view) or a [`data_table`](crate::data_table) that are chosen, by the caller's own key, and the signals they are kept in. Which variant is bound decides how many rows can be chosen at once.
+/// The rows of a [`list`](crate::list), a [`tree_view`](crate::tree_view) or a [`data_table`](crate::data_table) that are chosen, by the caller's own key, and the signals they are kept in. Which variant is bound decides how many rows can be chosen at once.
 pub enum Selection<K: 'static> {
     /// One row, or none: a press, Enter or Space chooses the row in place of the one chosen before.
     One(RwSignal<Option<K>>),
@@ -48,15 +49,28 @@ impl Gesture {
     }
 }
 
-/// The rows chosen, by key, as the caller bound them, and the row a Shift range runs from.
-pub(crate) struct RowSelection<K: RowKey> {
-    bound: Selection<K>,
-    anchor: RwSignal<Option<K>>,
+/// What names a row to a selection the caller bound by keys `B`: the row's key itself, or the caller's key a host of declared rows names it by inside its own, which a row named by its place has none of.
+pub(crate) trait Binds<B>: RowKey {
+    /// The caller's key for the row, where it has one.
+    fn bound(&self) -> Option<&B>;
 }
 
-impl<K: RowKey> RowSelection<K> {
+impl<K: RowKey> Binds<K> for K {
+    fn bound(&self) -> Option<&K> {
+        Some(self)
+    }
+}
+
+/// The rows chosen, named by `K`, as the caller bound them by its own keys `B`, and the row a Shift range runs from.
+pub(crate) struct RowSelection<K: Binds<B>, B: RowKey = K> {
+    bound: Selection<B>,
+    anchor: RwSignal<Option<B>>,
+    named: PhantomData<K>,
+}
+
+impl<K: Binds<B>, B: RowKey> RowSelection<K, B> {
     /// The selection `bound` names, or one row kept in a signal of its own where the caller bound none. The anchor is kept in the `active` signal bound beside many rows, where there is one.
-    pub(crate) fn new(bound: Option<Selection<K>>) -> Self {
+    pub(crate) fn new(bound: Option<Selection<B>>) -> Self {
         let bound = bound.unwrap_or_else(|| Selection::One(signal(None)));
         let anchor = match bound {
             Selection::Many {
@@ -65,7 +79,11 @@ impl<K: RowKey> RowSelection<K> {
             } => active,
             Selection::One(_) | Selection::Many { active: None, .. } => signal(None),
         };
-        Self { bound, anchor }
+        Self {
+            bound,
+            anchor,
+            named: PhantomData,
+        }
     }
 
     pub(crate) fn is_multiple(&self) -> bool {
@@ -89,6 +107,10 @@ impl<K: RowKey> RowSelection<K> {
 
     /// Whether the row `id` is chosen, subscribing the caller to the selection.
     pub(crate) fn is_selected(&self, id: &K) -> bool {
+        id.bound().is_some_and(|id| self.holds(id))
+    }
+
+    fn holds(&self, id: &B) -> bool {
         match self.bound {
             Selection::One(one) => one.with(|one| one.as_ref() == Some(id)),
             Selection::Many { rows, .. } => rows.with(|rows| rows.contains(id)),
@@ -97,19 +119,26 @@ impl<K: RowKey> RowSelection<K> {
 
     /// The first of `ids` that is chosen, read without subscribing: where a cursor arriving at the rows starts.
     pub(crate) fn first_of<'a>(&self, mut ids: impl Iterator<Item = &'a K>) -> Option<K> {
+        let chosen = |id: &&K, held: &dyn Fn(&B) -> bool| Binds::<B>::bound(*id).is_some_and(held);
         match self.bound {
             Selection::One(one) => {
                 let one = one.peek()?;
-                ids.find(|id| **id == one).cloned()
+                ids.find(|id| chosen(id, &|id| *id == one)).cloned()
             }
             Selection::Many { rows, .. } => {
-                rows.peek_with(|rows| ids.find(|id| rows.contains(*id)).cloned())
+                rows.peek_with(|rows| ids.find(|id| chosen(id, &|id| rows.contains(id))).cloned())
             }
         }
     }
 
     /// Makes `id` the row a Shift range runs from.
     pub(crate) fn anchor_at(&self, id: &K) {
+        if let Some(id) = id.bound() {
+            self.anchor_bound(id);
+        }
+    }
+
+    fn anchor_bound(&self, id: &B) {
         self.anchor.set_if_changed(Some(id.clone()));
     }
 
@@ -121,15 +150,21 @@ impl<K: RowKey> RowSelection<K> {
         order: impl FnOnce() -> Vec<K>,
         from: Option<&K>,
     ) {
+        let Some(id) = id.bound() else {
+            return;
+        };
         match gesture {
             Gesture::Only => self.only(id),
             Gesture::Toggle => self.toggle(id),
-            Gesture::Range { keep } => self.range(id, &order(), keep, from),
+            Gesture::Range { keep } => {
+                let order = bound_all(&order());
+                self.range(id, &order, keep, from.and_then(Binds::bound));
+            }
         }
     }
 
-    fn only(&self, id: &K) {
-        self.anchor_at(id);
+    fn only(&self, id: &B) {
+        self.anchor_bound(id);
         match self.bound {
             Selection::One(one) => {
                 one.set_if_changed(Some(id.clone()));
@@ -141,11 +176,11 @@ impl<K: RowKey> RowSelection<K> {
         }
     }
 
-    fn toggle(&self, id: &K) {
+    fn toggle(&self, id: &B) {
         let Selection::Many { rows, .. } = self.bound else {
             return self.only(id);
         };
-        self.anchor_at(id);
+        self.anchor_bound(id);
         self.change(rows, |rows| {
             if !rows.remove(id) {
                 rows.insert(id.clone());
@@ -153,18 +188,18 @@ impl<K: RowKey> RowSelection<K> {
         });
     }
 
-    fn range(&self, id: &K, order: &[K], keep: bool, from: Option<&K>) {
+    fn range(&self, id: &B, order: &[B], keep: bool, from: Option<&B>) {
         let Selection::Many { rows, .. } = self.bound else {
             return self.only(id);
         };
-        let at = |id: &K| order.iter().position(|row| row == id);
+        let at = |id: &B| order.iter().position(|row| row == id);
         let Some(end) = at(id) else {
             return;
         };
         let anchored = self.anchor.peek().as_ref().and_then(at);
         let start = anchored.or_else(|| from.and_then(at)).unwrap_or(end);
         if anchored.is_none() {
-            self.anchor_at(&order[start]);
+            self.anchor_bound(&order[start]);
         }
         let run = &order[start.min(end)..=start.max(end)];
         self.change(rows, |rows| {
@@ -180,9 +215,10 @@ impl<K: RowKey> RowSelection<K> {
         let Selection::Many { rows, .. } = self.bound else {
             return;
         };
+        let order = bound_all(order);
         self.change(rows, |rows| {
             if order.iter().all(|id| rows.contains(id)) {
-                for id in order {
+                for id in &order {
                     rows.remove(id);
                 }
             } else {
@@ -191,11 +227,16 @@ impl<K: RowKey> RowSelection<K> {
         });
     }
 
-    fn change(&self, rows: RwSignal<HashSet<K>>, edit: impl FnOnce(&mut HashSet<K>)) {
+    fn change(&self, rows: RwSignal<HashSet<B>>, edit: impl FnOnce(&mut HashSet<B>)) {
         let mut next = rows.peek();
         edit(&mut next);
         rows.set_if_changed(next);
     }
+}
+
+/// The caller's keys of `ids`, in order, leaving out the rows named by their place.
+fn bound_all<K: Binds<B>, B: RowKey>(ids: &[K]) -> Vec<B> {
+    ids.iter().filter_map(Binds::bound).cloned().collect()
 }
 
 #[cfg(test)]
