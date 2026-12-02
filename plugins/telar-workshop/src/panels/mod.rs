@@ -13,12 +13,12 @@ use std::rc::Rc;
 use telar::ControlSize;
 use telar::preview::PreviewEntry;
 use telar::{
-    AlignItems, Border, Children, Container, LayoutError, LayoutItem, LayoutStyle, Memo, Reactive,
-    ReactiveList, RectStyle, RwSignal, SurfaceAmendment, box_item, effect, memo, signal,
-    track_layout,
+    AlignItems, Border, Children, Container, LayoutError, LayoutItem, LayoutStyle, MarkupCall,
+    Memo, Reactive, ReactiveList, RectStyle, RwSignal, SurfaceAmendment, box_item, effect, markup,
+    memo, signal, track_layout,
 };
 use telar_components::{
-    ButtonProps, ItemProps, TabProps, TabsProps, TabsVariant, item, metrics, tab, tabs,
+    ButtonProps, ItemProps, Rows, TabProps, TabsProps, TabsVariant, item, metrics, tab, tabs,
 };
 use telar_devtools::{
     WORKBENCH_GRID, accessibility_panel, inspection_toggles, inspector_panel, use_workbench_tokens,
@@ -282,41 +282,43 @@ fn spread_tools(state: &WorkshopState, tab: PanelTab) -> Result<Box<dyn LayoutIt
 }
 
 /// The tools of panel `tab` as the rows of a menu, built as it opens; `None` for a panel with none on the strip.
-fn tool_rows(state: &WorkshopState, tab: PanelTab) -> Option<Children> {
+fn tool_rows(state: &WorkshopState, tab: PanelTab) -> Option<Rows<String>> {
     let state = state.clone();
     let rows = match tab {
-        PanelTab::Controls => Children::new(move || {
+        PanelTab::Controls => markup(move |rows| {
             let edited = state
                 .selected()
                 .map(|entry| state.args(&entry))
                 .filter(|args| args.states().iter().any(|arg| arg.edited));
-            Ok(vec![action_row(RESET_ALL, edited.is_some(), move || {
+            let enabled = edited.is_some();
+            let reset = action_row(RESET_ALL, enabled, move || {
                 if let Some(args) = &edited {
                     args.reset();
                 }
-            })?])
+            });
+            MarkupCall::call(rows, reset, item)
         }),
-        PanelTab::Interactions => Children::new(move || {
+        PanelTab::Interactions => markup(move |rows| {
             let interactions = state.interactions().clone();
-            let mut items = Vec::new();
             if interactions.picked().is_some() {
                 let live = interactions.clone();
-                items.push(action_row(BACK_TO_LIVE, true, move || live.back_to_live())?);
+                let back = action_row(BACK_TO_LIVE, true, move || live.back_to_live());
+                MarkupCall::call(rows, back, item)?;
             }
-            items.push(switch_row(RUN_ON_MOUNT, interactions.auto_run())?);
+            MarkupCall::call(
+                rows,
+                switch_row(RUN_ON_MOUNT, interactions.auto_run()),
+                item,
+            )?;
             let replaying = state.clone();
-            items.push(action_row(REPLAY, true, move || {
-                interactions::replay(&replaying)
-            })?);
-            Ok(items)
+            let replay = action_row(REPLAY, true, move || interactions::replay(&replaying));
+            MarkupCall::call(rows, replay, item)
         }),
         PanelTab::Layout => {
             let inspection = state.inspection();
-            Children::new(move || {
-                Ok(vec![
-                    switch_row(OUTLINE, inspection.outline())?,
-                    switch_row(MEASURE, inspection.measure())?,
-                ])
+            markup(move |rows| {
+                MarkupCall::call(rows, switch_row(OUTLINE, inspection.outline()), item)?;
+                MarkupCall::call(rows, switch_row(MEASURE, inspection.measure()), item)
             })
         }
         PanelTab::Actions | PanelTab::Accessibility | PanelTab::Snapshot => return None,
@@ -324,28 +326,24 @@ fn tool_rows(state: &WorkshopState, tab: PanelTab) -> Option<Children> {
     Some(rows)
 }
 
-fn action_row(
-    label: &'static str,
-    enabled: bool,
-    act: impl Fn() + 'static,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    item(
-        ItemProps::props()
-            .label(Reactive::of(move || strings::text(label)))
-            .disabled(Reactive::of(move || !enabled))
-            .on_press(act)
-            .build(),
-    )
+/// A row running `act`, named by the string `label` names, which is its key too, so a row that comes and goes before it moves no other.
+fn action_row(label: &'static str, enabled: bool, act: impl Fn() + 'static) -> ItemProps<String> {
+    ItemProps::props()
+        .key(label.to_string())
+        .label(Reactive::of(move || strings::text(label)))
+        .disabled(Reactive::of(move || !enabled))
+        .on_press(act)
+        .build()
 }
 
-fn switch_row(label: &'static str, on: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    item(
-        ItemProps::props()
-            .label(Reactive::of(move || strings::text(label)))
-            .selected(on)
-            .switch(true)
-            .build(),
-    )
+/// A row switching `on`, named and keyed as [`action_row`] names its rows.
+fn switch_row(label: &'static str, on: RwSignal<bool>) -> ItemProps<String> {
+    ItemProps::props()
+        .key(label.to_string())
+        .label(Reactive::of(move || strings::text(label)))
+        .selected(on)
+        .switch(true)
+        .build()
 }
 
 /// Puts every arg of the selected preview back to its default, offered only while one holds something else.

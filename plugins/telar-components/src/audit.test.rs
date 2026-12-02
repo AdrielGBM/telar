@@ -8,8 +8,9 @@ use telar::HeadingLevel;
 use telar::testing::{CanvasTextMetrics, DomRenderer};
 use telar::{
     Accessible, Children, Color, ComponentList, Container, Event, LayoutError, LayoutItem,
-    LayoutStyle, Location, Reactive, RectStyle, RenderBackend, Role, Size, StyledContainer, Text,
-    TextRun, TextStyle, Variant, WindowRoot, box_item, external, focus,
+    LayoutStyle, Location, MarkupCall, Reactive, RectStyle, RenderBackend, Role, Size,
+    StyledContainer, Text, TextRun, TextStyle, Variant, WindowRoot, box_item, external, focus,
+    markup,
 };
 use telar_components::{
     ButtonProps, CheckboxProps, GlyphProps, ImageProps, ImageSource, ItemProps, LinkProps, Mark,
@@ -18,7 +19,7 @@ use telar_components::{
     text_input,
 };
 use telar_components::{
-    CommandMenuProps, DialogProps, GroupProps, MenuProps, SubmenuProps, command_menu, dialog,
+    CommandMenuProps, DialogProps, GroupProps, MenuProps, Rows, SubmenuProps, command_menu, dialog,
     group, menu, submenu,
 };
 use wasm_bindgen::{JsCast, JsValue};
@@ -106,11 +107,11 @@ fn labeled_fields() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let size = select(
         SelectProps::props()
             .value(telar::signal(Some("small")))
-            .children(Children::new(|| {
-                Ok(vec![
-                    option(OptionProps::props().value("small").label("Small").build())?,
-                    option(OptionProps::props().value("large").label("Large").build())?,
-                ])
+            .children(markup(|rows| {
+                let small = OptionProps::props().value("small").label("Small").build();
+                MarkupCall::call(rows, small, option)?;
+                let large = OptionProps::props().value("large").label("Large").build();
+                MarkupCall::call(rows, large, option)
             }))
             .build(),
     )?;
@@ -725,15 +726,14 @@ fn key(key: telar::NamedKey) {
 
 /// A menu of more rows than the page holds and a command menu, both shut until a test opens them.
 fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-    let rows = Children::new(|| {
-        let mut items = Vec::new();
+    let rows = markup(|rows| {
         for n in 1..=40 {
             let row = ItemProps::props()
                 .label(Reactive::of(move || format!("Action {n}")))
                 .build();
-            items.push(item(row)?);
+            MarkupCall::call(rows, row, item)?;
         }
-        Ok(items)
+        Ok(())
     });
     let actions = menu(
         MenuProps::props()
@@ -747,19 +747,19 @@ fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             .children(view_rows())
             .build(),
     )?;
-    let commands = Children::new(|| {
-        let view = Children::new(|| Ok(vec![item(ItemProps::props().label("Zoom in").build())?]));
-        let mut rows = vec![group(
-            GroupProps::props().label("View").children(view).build(),
-        )?];
+    let commands = markup(|rows| {
+        let view = markup(|rows| {
+            MarkupCall::call(rows, ItemProps::props().label("Zoom in").build(), item)
+        });
+        let view = GroupProps::props().label("View").children(view).build();
+        MarkupCall::call(rows, view, group)?;
         for n in 1..=20 {
-            rows.push(item(
-                ItemProps::props()
-                    .label(Reactive::of(move || format!("Command {n}")))
-                    .build(),
-            )?);
+            let row = ItemProps::props()
+                .label(Reactive::of(move || format!("Command {n}")))
+                .build();
+            MarkupCall::call(rows, row, item)?;
         }
-        Ok(rows)
+        Ok(())
     });
     let commands = command_menu(
         CommandMenuProps::props()
@@ -790,40 +790,40 @@ fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
 }
 
 /// A submenu of choices, one of them on, and a row beside it.
-fn view_rows() -> Children {
-    Children::new(|| {
-        let mut items = Vec::new();
-        let choices = Children::new(|| {
-            let mut items = Vec::new();
-            for (label, on) in [("System", true), ("Light", false), ("Dark", false)] {
+fn view_rows() -> Rows<String> {
+    let (system, light, dark) = (
+        telar::signal(true),
+        telar::signal(false),
+        telar::signal(false),
+    );
+    markup(move |rows| {
+        let choices = markup(move |rows| {
+            for (label, on) in [("System", system), ("Light", light), ("Dark", dark)] {
                 let row = ItemProps::props()
                     .label(label)
-                    .selected(telar::signal(on))
+                    .selected(on)
                     .radio(true)
                     .build();
-                items.push(item(row)?);
+                MarkupCall::call(rows, row, item)?;
             }
-            Ok(items)
+            Ok(())
         });
         let theme = SubmenuProps::props()
             .label("Theme")
             .hint("System")
             .children(choices)
             .build();
-        items.push(submenu(theme)?);
-        items.push(item(
-            ItemProps::props()
-                .label("Rulers")
-                .shortcut("Mod+Shift+R")
-                .build(),
-        )?);
-        items.push(item(
-            ItemProps::props()
-                .label("Reduce motion")
-                .switch(true)
-                .build(),
-        )?);
-        Ok(items)
+        MarkupCall::call(rows, theme, submenu)?;
+        let rulers = ItemProps::props()
+            .label("Rulers")
+            .shortcut("Mod+Shift+R")
+            .build();
+        MarkupCall::call(rows, rulers, item)?;
+        let motion = ItemProps::props()
+            .label("Reduce motion")
+            .switch(true)
+            .build();
+        MarkupCall::call(rows, motion, item)
     })
 }
 
@@ -1329,7 +1329,7 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
 
 /// A list to choose several from and a sortable table with resizable columns, each with more rows than the box it fills shows, as a real one has: both build only the rows on screen and say where each sits among them all. And a table with no rows, which says so.
 fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-    use telar::{MarkupCall, MarkupEach, markup};
+    use telar::MarkupEach;
     use telar_components::{
         CellAlign, Column, DataTableProps, ItemProps, ListProps, Selection, TableRow, data_table,
         item, list,

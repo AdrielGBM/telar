@@ -7,7 +7,8 @@ use telar::preview::host::{ArgState, Args};
 use telar::preview::{ArgValue, ControlKind, NumberControl, PreviewArg};
 use telar::{
     Accessible, AlignItems, Children, Color, Container, LayoutError, LayoutItem, LayoutStyle,
-    Reactive, ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item, effect, signal,
+    MarkupCall, Reactive, ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item,
+    effect, markup, signal,
 };
 use telar_components::{
     NumberButtons, NumberInputProps, OptionProps, SelectProps, SliderProps, SwitchProps, TabProps,
@@ -385,13 +386,12 @@ fn choice_editor(
                 SelectProps::props()
                     .value(bound.shown)
                     .placeholder(name)
-                    .children(Children::new(move || {
-                        variants
-                            .iter()
-                            .map(|variant| {
-                                option(OptionProps::props().value(*variant).label(*variant).build())
-                            })
-                            .collect()
+                    .children(markup(move |rows| {
+                        for variant in variants.iter() {
+                            let choice = OptionProps::props().value(*variant).label(*variant);
+                            MarkupCall::call(rows, choice.build(), option)?;
+                        }
+                        Ok(())
                     }))
                     .build(),
             )?;

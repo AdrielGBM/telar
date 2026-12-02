@@ -2,11 +2,13 @@
 use std::rc::Rc;
 
 use crate::overlays::menu::menu::MenuTokens;
-use crate::overlays::menu::menu_panel::{self, Config, KeysAnswered, Level, Spec};
+use crate::overlays::menu::menu_panel::{self, Config, KeysAnswered, Spec};
+use crate::shared::collection::Mode;
+use crate::shared::declared_rows::Rows;
 use crate::shared::popup;
 use telar::{
     AnchorAlign, Anchored, ControlSize, Handler, Key, Membership, NamedKey, NodeId, PointerButton,
-    Rect, Side, focus, memo, pointer_position, track_layout,
+    Rect, Side, focus, memo, pointer_position, track_layout, untrack,
 };
 
 /// How a context menu was asked for, which says where it opens and where its cursor starts: with a secondary press, at the pointer and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
@@ -67,11 +69,11 @@ pub(crate) fn focused_rect() -> Option<Rect> {
 
 /// A menu of rows about what its `target` holds, opened where it was asked for: at the pointer for a secondary press on the target, or under the control the keyboard is on for the context-menu key or Shift+F10 while the keyboard is inside it, the cursor then starting on its first row. A widget in the target that knows better where it was asked for opens it through a [`ContextMenuContext`].
 ///
-/// Not [`menu`](crate::menu), which drops from a button. Picking a row fires `on_select` with its index and the row's own `on_press`, and closes the menu; Escape or a press away closes it too, and the keyboard goes back to what held it before. Its rows are its children — `item`, `separator`, `group`, `submenu` — exactly as a `menu`'s are, built each time it opens, so they may read what the target says was asked about.
+/// Not [`menu`](crate::menu), which drops from a button. Committing a row closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to what held it before. Its rows are its children — `item`, `separator`, `group`, `submenu` — exactly as a `menu`'s are, declared again each time it opens and whenever what they read changes, so they may read what the target says was asked about.
 pub struct Props {
-    /// Fired with the index of the row picked on the first panel, among its rows. A submenu's rows report to its own `on_select`.
+    /// Fired with the key of a row committed, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone.
     #[props(some, default)]
-    pub on_select: Option<Handler<fn(usize)>>,
+    pub on_activate: Option<Handler<fn(String)>>,
     /// Run as the menu opens, however it was asked for, before its rows are built: for a caller that marks what it is about.
     #[props(some, default)]
     pub on_open: Option<Handler>,
@@ -101,11 +103,13 @@ pub struct Props {
     pub style: Option<SurfaceAmendment>,
     /// What the menu is about: the area a secondary press or the context-menu key asks for it on.
     pub target: Children,
-    /// The rows, as a [`menu`](crate::menu)'s are.
+    /// The rows, as a [`menu`](crate::menu)'s are, keyed by a `String` where a row's `key:` names it.
     #[props(default)]
-    pub children: Children,
+    pub children: Rows<String>,
 }
 
+// Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
+untrack(|| props.children.flatten(Mode::Activating))?;
 let asked: RwSignal<Option<MenuPlace>> = signal(None);
 let context = ContextMenuContext {
     asked,
@@ -146,9 +150,9 @@ let asks_from_keyboard = {
     }
 };
 let panel = {
-    let (rows, on_select, on_open, style, close) = (
+    let (rows, on_activate, on_open, style, close) = (
         props.children.clone(),
-        props.on_select.clone(),
+        props.on_activate.clone(),
         props.on_open.clone(),
         props.style.clone(),
         close.clone(),
@@ -184,18 +188,17 @@ let panel = {
                 None => placed,
             }
         });
-        let (rows, on_select) = (rows.clone(), on_select.clone());
+        let (rows, on_activate) = (rows.clone(), on_activate.clone());
         let build = move || {
             menu_panel::panel(
                 Spec {
                     rows,
                     size,
-                    on_select,
+                    on_activate,
                     place: popup::Place::Anchored {
                         anchored,
                         width: popup::Width::AtLeast(config.panel_width(size)),
                     },
-                    level: Level::Root,
                     seed: matches!(place, MenuPlace::FromKeyboard(_)),
                     search: None,
                 },

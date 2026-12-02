@@ -140,8 +140,6 @@ element group
                         element group
                         end
                       end
-                      element group
-                      end
                     end
                     element group
                       element group

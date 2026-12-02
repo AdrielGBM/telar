@@ -6,15 +6,15 @@ use telar::{AnchorAlign, Key, NamedKey, Role};
 const THEMES: [&str; 3] = ["System", "Light", "Dark"];
 
 [previews "Overlays/Menu" layout:centered]
-A menu of rows dropped under the button in its `trigger` slot: a press, Enter, Space or the downward arrow opens it, picking a row runs it and closes the menu, and the keyboard goes back to the button.
+A menu of rows dropped under the button in its `trigger` slot: a press, Enter, Space or the downward arrow opens it, committing a row runs it, tells `on_activate` its key and closes the menu, and the keyboard goes back to the button.
 
 [preview "Default" matrix:themes]
-menu on_select:(|_| {}) size:regular
+menu on_activate:(|_| {}) size:regular
     button slot:"trigger" label:"File" variant:ghost
-    item label:"New file" shortcut:"Mod+N"
-    item label:"Open…" shortcut:"Mod+O"
+    item key:(String::from("new")) label:"New file" shortcut:"Mod+N"
+    item key:(String::from("open")) label:"Open…" shortcut:"Mod+O"
     separator
-    item label:"Close" disabled
+    item key:(String::from("close")) label:"Close" disabled
 
 [play]
 let file = by_role(Role::Button).named("File");
@@ -25,7 +25,7 @@ canvas.expect(by_role(Role::MenuItem).containing("New file"))?;
 canvas.click(by_role(Role::MenuItem).containing("Open"))?;
 canvas.expect_absent(by_role(Role::MenuItem))?;
 canvas.expect_expanded(file.clone(), false)?;
-canvas.expect_action("on_select", 1)?;
+canvas.expect_action("on_activate", 1)?;
 canvas.click(file)?;
 canvas.expect(by_role(Role::MenuItem).containing("New file"))?;
 
@@ -111,6 +111,7 @@ menu
         item label:"Add to favorites"
             picture slot:"leading" icon:"lucide:star"
         item label:"Rename"
+    separator
     group label:"Arrange"
         item label:"Move to folder…"
             picture slot:"leading" icon:"lucide:folder"
@@ -118,15 +119,15 @@ menu
             picture slot:"leading" icon:"lucide:layout-grid"
             item label:"Left"
             item label:"Center"
-    group
-        item label:"Delete" shortcut:"Delete" tone:danger
-            picture slot:"leading" icon:"lucide:x"
+    separator
+    item label:"Delete" shortcut:"Delete" tone:danger
+        picture slot:"leading" icon:"lucide:x"
 
 [play]
 let layer = by_role(Role::Button).named("Layer");
 canvas.click(layer)?;
-canvas.expect(by_role(Role::FieldGroup).named("Arrange"))?;
-canvas.expect(by_role(Role::MenuItem).containing("Delete"))?;
+canvas.expect_described(by_role(Role::MenuItem).named("Move to folder…"), "Arrange")?;
+canvas.expect_described(by_role(Role::MenuItem).containing("Delete"), None)?;
 canvas.expect_accessible()?;
 
 [preview "Lined up with the end of its button" layout:padded]
@@ -141,23 +142,29 @@ canvas.click(by_role(Role::Button).named("More actions"))?;
 canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
 
 [preview "With search" layout:padded tags:[stateful] matrix:themes]
-menu search on_select:(|_| {})
+menu search on_activate:(|_| {})
     button slot:"trigger" label:"Move to layer…" variant:outline
     group label:"Home page"
-        item label:"Header" keywords:(["top", "navigation"])
-        item label:"Hero image"
-        item label:"Feature grid"
-        item label:"Pricing table"
-        item label:"Footer" keywords:(["bottom"])
+        item key:(String::from("header")) label:"Header" keywords:(["top", "navigation"])
+        item key:(String::from("hero")) label:"Hero image"
+        item key:(String::from("features")) label:"Feature grid"
+        item key:(String::from("pricing")) label:"Pricing table"
+        item key:(String::from("footer")) label:"Footer" keywords:(["bottom"])
+    separator
     group label:"Sign-in page"
-        item label:"Sign-in form" keywords:(["login"])
-        item label:"Password reset"
-        item label:"Onboarding steps"
+        item key:(String::from("sign-in")) label:"Sign-in form" keywords:(["login"])
+        item key:(String::from("reset")) label:"Password reset"
+        item key:(String::from("onboarding")) label:"Onboarding steps"
+    separator
     group label:"Components"
-        item label:"Button"
-        item label:"Card"
-        item label:"Avatar" keywords:(["profile", "picture"])
-        item label:"Locked layer" disabled
+        item key:(String::from("button")) label:"Button"
+        item key:(String::from("card")) label:"Card"
+        item key:(String::from("avatar")) label:"Avatar" keywords:(["profile", "picture"])
+        item key:(String::from("locked")) label:"Locked layer" disabled
+    separator
+    submenu label:"Drafts"
+        item key:(String::from("draft-landing")) label:"Draft landing page"
+        item key:(String::from("draft-pricing")) label:"Draft pricing table"
 
 [play]
 let trigger = by_role(Role::Button).named("Move to layer…");
@@ -182,6 +189,7 @@ canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.click(trigger.clone())?;
 canvas.type_text(field.clone(), "sign-in page")?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Sign-in form"))?;
+canvas.expect_described(by_role(Role::MenuItem).named("Sign-in form"), "Sign-in page")?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Password reset"))?;
 canvas.expect_absent(by_role(Role::MenuItem).named("Header"))?;
@@ -189,20 +197,24 @@ canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.click(trigger.clone())?;
 canvas.type_text(field.clone(), "ca")?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Pricing table"))?;
-canvas.expect_absent(by_role(Role::FieldGroup).named("Sign-in page"))?;
+canvas.expect_absent(by_role(Role::MenuItem).named("Sign-in form"))?;
 canvas.expect_absent(by_role(Role::MenuItem).named("Header"))?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Card"))?;
-canvas.press(Key::Named(NamedKey::ArrowDown))?;
-canvas.expect_cursor(by_role(Role::MenuItem).named("Pricing table"))?;
 canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Pricing table"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Card"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_absent(field.clone())?;
-canvas.expect_action("on_select", 1)?;
+canvas.expect_action("on_activate", 1)?;
 canvas.expect_focused(trigger.clone())?;
 canvas.click(trigger)?;
 canvas.expect_value(field.clone(), "")?;
 canvas.expect(by_role(Role::MenuItem).named("Header"))?;
-canvas.type_text(field, "ca")?;
+canvas.type_text(field, "draft")?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Drafts"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(by_role(Role::MenuItem).containing("Draft landing page"))?;
+canvas.expect_text("Drafts ›")?;
 canvas.expect_accessible()?;

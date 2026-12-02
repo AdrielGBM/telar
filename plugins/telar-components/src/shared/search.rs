@@ -1,4 +1,4 @@
-//! A list searched by typing: the field its rows are found with, and what stands in their place while nothing is found. Shared by a `menu`, a `select` and the `command_menu`, whose rows the [`ListContext`] they are built in shows and hides by what the field holds.
+//! A list searched by typing: the field its rows are found with, what stands in their place while nothing is found, and what a query makes of a row. Shared by a `menu`, a `select` and the `command_menu`, whose rows their host shows by what the field holds.
 
 use std::ops::Range;
 use std::rc::Rc;
@@ -8,7 +8,7 @@ use telar::{
 };
 
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
-use crate::layout::list::list::{self, ListContext};
+use crate::layout::list::list;
 use crate::shared::fuzzy::fuzzy_match;
 use crate::shared::popup;
 use crate::strings;
@@ -35,30 +35,41 @@ impl Searching {
     }
 }
 
-/// The field over the rows of `list`, and the status said in their place while its query finds none, set apart from the rows by the gap a control keeps from what it heads.
+/// What a host searched by typing hands the field over its rows.
+pub(crate) struct Searched {
+    /// What is typed: the host's query.
+    pub(crate) query: RwSignal<String>,
+    /// Whether the query finds any row, read as it changes.
+    pub(crate) matches: Rc<dyn Fn() -> bool>,
+    /// The control of the row the cursor rests on, while it is built: what the field points a reader at.
+    pub(crate) pointed: Rc<dyn Fn() -> Option<FocusId>>,
+    /// How far past a row's padding the rows' labels start, which what is said in their place lines up with.
+    pub(crate) lead: Rc<dyn Fn() -> f32>,
+    /// How tall a row stands, which what is said in their place stands as.
+    pub(crate) row_height: f32,
+}
+
+/// The field over the rows `searched` describes, and the status said in their place while its query finds none, set apart from the rows by the gap a control keeps from what it heads.
 ///
-/// The field holds what is typed as `list`'s query and answers `keys` before it acts on them itself, so the arrows, Enter and Escape do in it what they do to the list. It points a reader at the row the cursor is on, and names the list `controlled` as the one it controls, only while there is a list to name: while nothing matches there is none. `field` receives its id in the order Tab walks.
+/// The field holds what is typed as the host's query and answers `keys` before it acts on them itself, so the arrows, Enter and Escape do in it what they do to the list. It points a reader at the row the cursor is on, and names the list `controlled` as the one it controls, only while there is a list to name: while nothing matches there is none. `field` receives its id in the order Tab walks.
 pub(crate) fn head(
-    list: &ListContext,
+    searched: Searched,
     searching: &Searching,
     size: ControlSize,
     keys: Rc<dyn Fn(&Key) -> bool>,
     controlled: RwSignal<Option<FocusId>>,
     field: RwSignal<Option<FocusId>>,
 ) -> Result<popup::Search, LayoutError> {
-    let query = list
-        .query()
-        .expect("a list searched by typing holds a query");
-    let matches: Rc<dyn Fn() -> bool> = {
-        let list = list.clone();
-        Rc::new(move || list.matches_any())
-    };
-    let pointed = {
-        let (list, matches) = (list.clone(), Rc::clone(&matches));
-        Rc::new(move || {
-            let at = list.highlighted().get()?;
-            matches().then(|| list.focus_of(at)).flatten()
-        })
+    let Searched {
+        query,
+        matches,
+        pointed,
+        lead,
+        row_height,
+    } = searched;
+    let pointing = {
+        let matches = Rc::clone(&matches);
+        Rc::new(move || matches().then(|| pointed()).flatten())
     };
     let controls = {
         let matches = Rc::clone(&matches);
@@ -70,7 +81,7 @@ pub(crate) fn head(
             .placeholder(searching.placeholder.clone())
             .size(size)
             .on_key(Rc::new(move |key: &Key, _| keys(key)))
-            .active_descendant(pointed)
+            .active_descendant(pointing)
             .controls(controls)
             .focus_id(field)
             .build(),
@@ -79,7 +90,7 @@ pub(crate) fn head(
         style.width(SizeDimension::Percent(1.0))
     });
     let empty = {
-        let (list, label, matches) = (list.clone(), searching.empty.clone(), Rc::clone(&matches));
+        let (label, matches) = (searching.empty.clone(), Rc::clone(&matches));
         ReactiveList::with_style(
             LayoutStyle::column(),
             move || match matches() {
@@ -87,7 +98,11 @@ pub(crate) fn head(
                 false => vec![()],
             },
             |_| (),
-            move |()| Ok(box_item(list::nothing_found(size, label.clone(), &list)?)),
+            move |()| {
+                let status =
+                    list::nothing_found(size, label.clone(), Rc::clone(&lead), row_height)?;
+                Ok(box_item(status))
+            },
         )?
     };
     Ok(popup::Search {

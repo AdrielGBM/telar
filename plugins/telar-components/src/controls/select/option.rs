@@ -1,15 +1,12 @@
-use telar::{
-    Children, Container, ControlSize, LayoutError, LayoutItem, LayoutStyle, Props, Reactive, Tone,
-    box_item, use_membership,
-};
+use telar::{Children, LayoutError, LayoutItem, Props, Reactive, Tone};
 
-use crate::controls::select::select::{Pass, SelectContext};
-use crate::layout::list::list::{ItemProps, claimed_item};
+use crate::layout::list::list::outside_host;
+use crate::shared::rows::RowKey;
 
 /// One choice of a [`select`](crate::select), standing for `value`.
 #[derive(Props)]
-pub struct OptionProps<T: Clone + PartialEq + 'static> {
-    /// The value the option stands for, which the select holds once it is chosen.
+pub struct OptionProps<T: RowKey> {
+    /// The value the option stands for, which the select holds once it is chosen, and what names the option among the select's choices.
     pub value: T,
     /// What the option is called: its row's words, what the select shows once it holds the option's value, and what a reader hears as the select's value then.
     #[props(into)]
@@ -31,43 +28,7 @@ pub struct OptionProps<T: Clone + PartialEq + 'static> {
     pub leading: Children,
 }
 
-/// One choice of a [`select`](crate::select): a row of the list the select opens, standing for `value`, drawn at the select's size and chosen by a tap or from the keyboard as the select says. Its select is the nearest one whose value is a `T`; written outside any, it is a plain row of the list it is in.
-pub fn option<T: Clone + PartialEq + 'static>(
-    props: OptionProps<T>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let OptionProps {
-        value,
-        label,
-        keywords,
-        hint,
-        disabled,
-        tone,
-        leading,
-    } = props;
-    let select = use_membership::<SelectContext<T>>();
-    if let Some(select) = select
-        .as_ref()
-        .filter(|select| select.pass == Pass::Written)
-    {
-        select.write(value, label);
-        return Ok(box_item(Container::new(LayoutStyle::new(), Vec::new())?));
-    }
-    let size = select
-        .as_ref()
-        .map_or(ControlSize::default(), SelectContext::size);
-    let (row, index) = claimed_item(
-        ItemProps::props()
-            .label(label)
-            .keywords(keywords)
-            .size(size)
-            .disabled(disabled)
-            .maybe_tone(tone)
-            .leading(leading)
-            .maybe_hint(hint)
-            .build(),
-    )?;
-    if let (Some(select), Some(index)) = (select, index) {
-        select.list(index, value);
-    }
-    Ok(row)
+/// One choice of a [`select`](crate::select) whose value is a `T`, written in its markup: the select lists it from its props, shows its label while it holds its value, and draws it as a row of the list it opens, at the select's size, so it is never built where it is written, and building it anywhere else is refused.
+pub fn option<T: RowKey>(_: OptionProps<T>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    Err(outside_host("option"))
 }

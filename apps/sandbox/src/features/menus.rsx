@@ -4,7 +4,7 @@ use crate::shared::components::code_line::{CodeLineProps, code_line};
 use crate::shared::components::doc_header::{DocHeaderProps, doc_header};
 use crate::shared::components::example::{ExampleProps, example};
 let picked = signal(Some("small"));
-let action = signal(0usize);
+let action = signal(String::from("none yet"));
 // Driven from the switches below, so the disabled row and the ticked one can be seen changing.
 let cant_redo = signal(false);
 let ruler = signal(true);
@@ -24,18 +24,19 @@ col gap:20
         code_line code:"select value:picked   >   option value:'small' label:'Small'"
     example title:"menu — a click-triggered list of one-shot actions"
         card gap:10
-            menu on_select:(|i| action.set(i))
+            menu on_activate:(move |key| action.set(key))
                 button slot:"trigger" label:"Actions" variant:ghost
-                item label:"Rename"
-                item label:"Duplicate"
-            text "Last action index · {$action}" font_size:14 color:$theme.muted
-        code_line code:"menu   >   button slot:'trigger' label:'Actions'   ·   item label:'Rename'"
+                item key:(String::from("rename")) label:"Rename"
+                item key:(String::from("duplicate")) label:"Duplicate"
+            text "Last action · {$action}" font_size:14 color:$theme.muted
+        code_line code:"menu on_activate:run   >   button slot:'trigger' label:'Actions'   ·   item key:'rename' label:'Rename'"
     example title:"A menu is a compound component — its rows are markup, not a list of strings"
         card gap:10
             menu
                 button slot:"trigger" label:"Edit" variant:outline
                 item label:"Undo" shortcut:"Mod+Z"
                 item label:"Redo" shortcut:"Mod+Shift+Z" disabled:cant_redo
+                separator
                 group label:"Clipboard"
                     item label:"Cut" shortcut:"Mod+X"
                     item label:"Show ruler" selected:ruler

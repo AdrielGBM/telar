@@ -1,6 +1,6 @@
 [logic]
 use crate::ListTokens;
-use crate::layout::list::list::ListContext;
+use crate::shared::declared_rows::AmongRows;
 use crate::shared;
 use telar::{Axis, ControlSize, use_context};
 
@@ -10,9 +10,7 @@ use telar::{Axis, ControlSize, use_context};
 ///
 /// With content, the words stand in the rule's middle, as "Or continue with" between two ways to sign in, in the quieter ink of a caption, and the rule runs on either side of them; a reader reads the words as they are, rather than being told of a rule.
 ///
-/// Inside a list, as a menu's, it takes a position among the rows that the keyboard passes straight over, and stands as far from them as the panel's padding, its ends drawn in by a row's corner so it runs as far as a row's straight edge.
-///
-/// In a list searched by typing, it stands only between rows the search shows: none before the first of them or after the last, and one where several would meet.
+/// Written among the rows of a list, a select or a menu, it is one of them, which the keyboard passes straight over: it stands as far from the rows as the panel's padding, its ends drawn in by a row's corner so it runs as far as a row's straight edge, and only between rows the host shows, never before the first of them nor after the last, and once where several would meet.
 pub struct Props {
     /// What stands in the rule's middle: words, or an icon beside them. With none, the rule is drawn whole.
     #[props(default)]
@@ -33,17 +31,14 @@ fn across(along: Axis, wanted: Axis, value: f32) -> f32 {
     }
 }
 
-let list = use_context::<ListContext>();
-let rule = list.as_ref().map(|list| (list.clone(), list.claim_rule()));
-let kept = move || rule.as_ref().is_none_or(|(list, at)| list.is_rule_shown(*at));
+let in_list = use_context::<AmongRows>().is_some();
 let size = props.size;
 let along = props.orientation;
 let caption = size.text_scale() * shared::CAPTION_RATIO;
-let clearance = match list.is_some() {
+let clearance = match in_list {
     true => shared::panel_pad(size),
     false => shared::gap_xs(size),
 };
-let in_list = list.is_some();
 let ends = move || match in_list {
     true => ListTokens::current().radius(),
     false => 0.0,
@@ -51,7 +46,7 @@ let ends = move || match in_list {
 
 [view]
 if props.children.is_handed()
-    col axis:(along) self:stretch align:center gap:(shared::gap_md(size)) font_size:(caption)em shown:(kept())
+    col axis:(along) self:stretch align:center gap:(shared::gap_md(size)) font_size:(caption)em
             color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
             margin_top:(across(along, Axis::Horizontal, clearance)) margin_bottom:(across(along, Axis::Horizontal, clearance))
             margin_start:(across(along, Axis::Vertical, clearance)) margin_end:(across(along, Axis::Vertical, clearance))
@@ -61,7 +56,7 @@ if props.children.is_handed()
         box grow:1 fill:(shared::border())
                 min_height:(across(along, Axis::Horizontal, shared::border_width())) min_width:(across(along, Axis::Vertical, shared::border_width()))
 else
-    box role:separator oriented:(along) self:stretch fill:(shared::border()) shown:(kept())
+    box role:separator oriented:(along) self:stretch fill:(shared::border())
             min_height:(across(along, Axis::Horizontal, shared::border_width())) min_width:(across(along, Axis::Vertical, shared::border_width()))
             margin_top:(across(along, Axis::Horizontal, clearance)) margin_bottom:(across(along, Axis::Horizontal, clearance))
             margin_start:(across(along, Axis::Vertical, clearance) + across(along, Axis::Horizontal, ends())) margin_end:(across(along, Axis::Vertical, clearance) + across(along, Axis::Horizontal, ends()))

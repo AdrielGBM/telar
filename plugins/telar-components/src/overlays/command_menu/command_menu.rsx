@@ -3,14 +3,16 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::overlays::menu::menu::MenuTokens;
-use crate::overlays::menu::menu_panel::{self, Config, Level, Spec};
+use crate::overlays::menu::menu_panel::{self, Config, Spec};
+use crate::shared::collection::Mode;
+use crate::shared::declared_rows::Rows;
 use crate::shared::trigger::TriggerContext;
 use crate::shared;
 use crate::shared::popup;
 use crate::shared::scrim::Room;
 use crate::shared::search::Searching;
 use crate::strings;
-use telar::{ControlSize, LayoutItem, NodeId, OverlayControl, PressAway, Rect};
+use telar::{ControlSize, LayoutItem, NodeId, OverlayControl, PressAway, Rect, untrack};
 
 /// How many ems wide the command menu is when its tokens name no width: room for a long command's name, its group's heading and its shortcut on one line.
 const WIDTH_EMS: f32 = 40.0;
@@ -43,7 +45,7 @@ impl CommandMenuTokens {
 
 /// A [`menu`](crate::menu) searched by typing, standing in a dialog near the top of the window over a scrim that dims the page: a search field, and under it the rows that match what was typed, for finding a command by part of its name and running it. Its rows are its children, exactly as a menu's are — `item`, `separator`, `group` and `submenu` — each with its shortcut, its icon, its tick or its tone, and an `item`'s `keywords` find it by words its label does not say.
 ///
-/// It is built each time it opens and taken out as it closes, so what was typed is gone the next time it opens, which shows every row. It takes the keyboard into its field as it opens, and the keyboard stays there while the rows are walked: the cursor starts on the first row, the arrows move it down and up the rows shown, wrapping at the ends and passing over disabled rows, Home and End take it to either end, and typing narrows the rows to the ones that match, in the order they are written, a group whose rows are all hidden going with its heading, and puts it back on the first of them. Enter, or a press on a row, runs the row as a menu runs it: the command menu closes, `on_select` fires with the row's index, then the row's own `on_press` runs, so what the row does happens with the command menu gone. Escape, Back or a press on the scrim closes it without running anything. Every way it closes runs `on_close` and gives the keyboard back to where it was. While nothing matches there is no list, only `empty_label` under the field.
+/// It is built each time it opens and taken out as it closes, so what was typed is gone the next time it opens, which shows every row. It takes the keyboard into its field as it opens, and the keyboard stays there while the rows are walked: the cursor starts on the first row, the arrows move it down and up the rows shown, wrapping at the ends and passing over disabled rows, Home and End take it to either end, and typing narrows the rows to every one that matches at any depth, in the order they are written, a row found inside a submenu led by the labels of the submenus it is in and a group showing its heading only while it holds a match, and puts the cursor back on the first of them. Enter, or a press on a row, runs the row as a menu runs it: the command menu closes, `on_activate` fires with the row's key where it has one, then the row's own `on_press` runs, so what the row does happens with the command menu gone. Escape, Back or a press on the scrim closes it without running anything. Every way it closes runs `on_close` and gives the keyboard back to where it was. While nothing matches there is no list, only `empty_label` under the field.
 ///
 /// It opens from the [`button`](crate::button) in its `trigger` slot, when it has one, which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone, as an application's shortcut opens it.
 ///
@@ -61,9 +63,9 @@ pub struct Props {
     /// What shows in place of the rows while nothing matches. `None` (the default) uses the localized `telar_components.no_results` message.
     #[props(some, into, default)]
     pub empty_label: Option<Reactive<String>>,
-    /// Fired with the index of the row run, among its rows, after the command menu has closed and before the row's own `on_press`. A submenu's rows report to its own `on_select`.
+    /// Fired with the key of a row run, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the command menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone.
     #[props(some, default)]
-    pub on_select: Option<Handler<fn(usize)>>,
+    pub on_activate: Option<Handler<fn(String)>>,
     /// Runs as the command menu closes, whether a row ran or not: from Enter or a press on a row, Escape, Back or a press on the scrim.
     #[props(some, default)]
     pub on_close: Option<Handler>,
@@ -82,11 +84,13 @@ pub struct Props {
     /// What opens it: a [`button`](crate::button), which the command menu makes the control that opens it. Nothing by default, for a command menu its `control` opens.
     #[props(default)]
     pub trigger: Children,
-    /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu).
+    /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu), keyed by a `String` where a row's `key:` names it.
     #[props(default)]
-    pub children: Children,
+    pub children: Rows<String>,
 }
 
+// Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
+untrack(|| props.children.flatten(Mode::Activating))?;
 let open = props.control.map_or_else(|| signal(false), OverlayControl::state);
 let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
@@ -117,8 +121,8 @@ let color = props.tone.clone().map(|tone| {
 // The layer the submenus open in, which the body hands over as it is built, since it stands over everything rather than on the card.
 let layer: Rc<RefCell<Option<Box<dyn LayoutItem>>>> = Rc::default();
 let body = {
-    let (rows, on_select, dismiss, layer) =
-        (props.children.clone(), props.on_select.clone(), dismiss.clone(), Rc::clone(&layer));
+    let (rows, on_activate, dismiss, layer) =
+        (props.children.clone(), props.on_activate.clone(), dismiss.clone(), Rc::clone(&layer));
     Children::one(move || {
         let config = Rc::new(Config {
             tokens: MenuTokens::default(),
@@ -131,11 +135,10 @@ let body = {
         let spec = Spec {
             rows: rows.clone(),
             size,
-            on_select: on_select.clone(),
+            on_activate: on_activate.clone(),
             place: popup::Place::Inline {
                 max_height: VISIBLE_ROWS * MenuTokens::current().row_height(size),
             },
-            level: Level::Root,
             seed: false,
             search: Some(searching.clone()),
         };

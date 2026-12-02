@@ -10,12 +10,12 @@ use std::rc::Rc;
 use telar::preview::host::ArgState;
 use telar::preview::{ArgValue, Axis, Matrices, Matrix, MatrixCell, PreviewEntry};
 use telar::{
-    Accessible, AlignItems, Children, Clip, ClippedItem, ColorScheme, Container, JustifyContent,
-    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Reactive, ReactiveList, RectStyle,
-    Role, RwSignal, ShapeStyle, StyledContainer, Text, TextWrap, batch, box_item, children,
-    place_item, signal, use_resolved_scheme, use_theme_tokens,
+    Accessible, AlignItems, Clip, ClippedItem, ColorScheme, Container, JustifyContent, LayoutError,
+    LayoutItem, LayoutScrollArea, LayoutStyle, MarkupCall, Reactive, ReactiveList, RectStyle, Role,
+    RwSignal, ShapeStyle, StyledContainer, Text, TextWrap, batch, box_item, children, markup,
+    signal, use_resolved_scheme, use_theme_tokens,
 };
-use telar_components::{ButtonProps, ItemProps, SeparatorProps, item, separator};
+use telar_components::{ButtonProps, ItemProps, Rows, SeparatorProps, item, separator};
 use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_muted};
 use telar_icons::icon;
 
@@ -102,33 +102,24 @@ fn header(
 }
 
 /// A switch for each axis the matrix can vary, with the values it takes beside it: those of the preview's own matrix are on while it is shown, and turning any changes it into a matrix of the axes picked, which a last row, there while it is, resets.
-fn axis_rows(state: &WorkshopState, entry: PreviewEntry) -> Children {
+fn axis_rows(state: &WorkshopState, entry: PreviewEntry) -> Rows<String> {
     let state = state.clone();
-    Children::new(move || {
+    markup(move |rows| {
         let args = state.args(&entry).states();
         let matrices = Matrices::installed();
-        let mut rows = pickable(&entry, &args, &matrices)
-            .into_iter()
-            .map(|(axis, label)| axis_row(&state, entry, axis, label))
-            .collect::<Result<Vec<_>, _>>()?;
-        let axes = state.matrix_axes();
-        if entry.matrix.is_some() {
-            let changed = move |style: LayoutStyle| {
-                style.shown(!axes.with(|axes| axes.is_declared_for(&entry)))
-            };
-            let rule = separator(SeparatorProps::props().build())?;
-            place_item(rule.layout_node(), changed);
-            rows.push(rule);
-            let reset = item(
-                ItemProps::props()
-                    .label(strings::reactive(RESET_AXES))
-                    .on_press(move || axes.set(MatrixAxes::Declared))
-                    .build(),
-            )?;
-            place_item(reset.layout_node(), changed);
-            rows.push(reset);
+        for (axis, label) in pickable(&entry, &args, &matrices) {
+            MarkupCall::call(rows, axis_row(&state, entry, axis, label), item)?;
         }
-        Ok(rows)
+        let axes = state.matrix_axes();
+        if entry.matrix.is_some() && !axes.with(|axes| axes.is_declared_for(&entry)) {
+            MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
+            let reset = ItemProps::props()
+                .label(strings::reactive(RESET_AXES))
+                .on_press(move || axes.set(MatrixAxes::Declared))
+                .build();
+            MarkupCall::call(rows, reset, item)?;
+        }
+        Ok(())
     })
 }
 
@@ -175,7 +166,7 @@ fn axis_row(
     entry: PreviewEntry,
     axis: CustomAxis,
     label: Reactive<String>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
+) -> ItemProps {
     let axes = state.matrix_axes();
     let picked_now = move |axis: &CustomAxis| {
         axes.with(|axes| {
@@ -206,14 +197,12 @@ fn axis_row(
             .map(|axis| axis_values(axis, &entry, &matrices))
             .unwrap_or_default()
     });
-    item(
-        ItemProps::props()
-            .label(label)
-            .selected(on)
-            .switch(true)
-            .hint(values)
-            .build(),
-    )
+    ItemProps::props()
+        .label(label)
+        .selected(on)
+        .switch(true)
+        .hint(values)
+        .build()
 }
 
 /// The values `axis` takes, as the cells' headings name them.

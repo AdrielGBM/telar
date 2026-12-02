@@ -1,18 +1,19 @@
 //! [`Rows`], what a list, a select or a menu holds: rows declared rather than built, each saying from its own props what it is to its host — its key, its kind, its label and the words it is found by, whether it is disabled — and flattened, in the order the markup writes them, into the [`Collection`] the host walks, searches and builds only the shown rows of.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::mem;
 use std::rc::Rc;
 
 use telar::{
-    LayoutError, LayoutItem, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo, box_item, memo,
-    reads_state,
+    Children, LayoutError, LayoutItem, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo, Reactive,
+    box_item, memo, reads_state,
 };
 
 use crate::controls::select::option::OptionProps;
-use crate::layout::list::list::ItemProps;
+use crate::layout::list::list::{GroupProps, ItemProps};
 use crate::layout::separator::separator::SeparatorProps;
+use crate::overlays::menu::menu_panel::SubmenuProps;
 use crate::shared::collection::{Collection, Entry, Mode};
 use crate::shared::rows::RowKey;
 use crate::shared::search::{self, Found};
@@ -93,7 +94,7 @@ pub trait RowDecl<K>: Clone + 'static {
         None
     }
 
-    /// What its host draws it as, for a row the host draws itself: the props of an item, its key left out since the host names the row by its own, as an option is drawn too. None, by default, for a row that builds as it is written, a rule.
+    /// What its host draws it as, for a row the host draws itself: the props of an item, its key left out since the host names the row by its own, as an option and a submenu's row are drawn too, and for a group the label and size its heading is drawn at. None, by default, for a row that builds as it is written, a rule.
     fn item(&self) -> Option<ItemProps> {
         None
     }
@@ -241,13 +242,6 @@ pub(crate) struct Row<K: 'static> {
     /// What it is among the rows.
     pub(crate) kind: RowKind,
     /// How many submenus deep it stands: 0 at the top.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "no host holds submenus yet: a menu reads this once it moves onto `Rows`"
-        )
-    )]
     pub(crate) depth: usize,
     /// The submenu it stands in, by its id: `None` at the top.
     pub(crate) parent: Option<RowId<K>>,
@@ -256,23 +250,22 @@ pub(crate) struct Row<K: 'static> {
     /// What it says, and what type-ahead and a search find it by.
     pub(crate) text: String,
     /// Other words a search finds it by.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "no host searches its declared rows yet: a select and a menu read this once they move onto `Rows`"
-        )
-    )]
     pub(crate) keywords: Vec<String>,
     /// Whether its props disable it.
     pub(crate) disabled: bool,
     held: Rc<dyn HeldRow<K>>,
 }
 
+/// What a row its host builds as it is written, a rule, finds in force while it is built: it stands among the rows of a list, a select or a menu rather than between the parts of a page.
+#[derive(Clone, Copy)]
+pub(crate) struct AmongRows;
+
 impl<K: 'static> Row<K> {
-    /// Builds the row from the props it was declared with: called each time it is shown.
+    /// Builds the row from the props it was declared with, among its host's rows: called each time it is shown.
     pub(crate) fn build(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        self.held.build()
+        let held = Rc::clone(&self.held);
+        let mut built = Children::one(move || held.build()).build_with(AmongRows)?;
+        Ok(built.pop().expect("a row builds one item"))
     }
 
     /// What its host draws it as, for a row the host draws itself: see [`RowDecl::item`].
@@ -303,6 +296,24 @@ impl<K: RowKey> Entry for Row<K> {
 
     fn parent(&self) -> Option<&RowId<K>> {
         self.parent.as_ref()
+    }
+}
+
+/// One row as a host shows it, with what its search held as it was shown: the rows a query finds are a view of their own, where a row may stand among other siblings and a rule may divide other rows than before, so a row shown for another query is built again.
+#[derive(Clone)]
+pub(crate) struct ShownRow<K: 'static> {
+    pub(crate) row: Rc<Row<K>>,
+    query: Option<Rc<str>>,
+}
+
+impl<K: RowKey> ShownRow<K> {
+    /// What the row is built under: its id, its declaration, so a row whose markup now says something else is built again from what it says, and the query it was shown for.
+    pub(crate) fn key(&self) -> (RowId<K>, usize, Option<Rc<str>>) {
+        (
+            self.row.id.clone(),
+            Rc::as_ptr(&self.row) as usize,
+            self.query.clone(),
+        )
     }
 }
 
@@ -566,13 +577,6 @@ impl<K: RowKey> RowCollection<K> {
     }
 
     /// The rows the cursor stops on that `query` finds, at any depth, in order: by their label, a keyword, or the heading of a group they are in, each with the labels of the submenus it is inside, for a view listing every match at once.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "no host searches its declared rows yet: a select and a menu call this once they move onto `Rows`"
-        )
-    )]
     pub(crate) fn search(&self, query: &str) -> Vec<Found> {
         let at: HashMap<&RowId<K>, &Rc<Row<K>>> = self.iter().map(|row| (&row.id, row)).collect();
         let chain = |first: Option<&RowId<K>>, next: fn(&Row<K>) -> Option<&RowId<K>>| {
@@ -602,6 +606,35 @@ impl<K: RowKey> RowCollection<K> {
                 })
             })
             .collect()
+    }
+
+    /// These rows as a host shows them while its search holds `query`, or as one searched by nothing shows them.
+    pub(crate) fn shown_for(&self, query: Option<Rc<str>>) -> Vec<ShownRow<K>> {
+        self.iter()
+            .map(|row| ShownRow {
+                row: Rc::clone(row),
+                query: query.clone(),
+            })
+            .collect()
+    }
+
+    /// The rows a search that `found` them shows, in order: each row found, the heading of every group a row found stands in, and the rules at the top, which a host shows only where they divide the rows shown.
+    pub(crate) fn found_view(&self, found: &[Found]) -> Self {
+        let at: HashMap<&RowId<K>, &Rc<Row<K>>> = self.iter().map(|row| (&row.id, row)).collect();
+        let hits: HashSet<&RowId<K>> = found.iter().map(|found| &self[found.index].id).collect();
+        let mut headed = HashSet::new();
+        for found in found {
+            let mut group = self[found.index].group.as_ref();
+            while let Some(heading) = group {
+                headed.insert(heading.clone());
+                group = at.get(heading).and_then(|row| row.group.as_ref());
+            }
+        }
+        self.view(|row| match row.kind {
+            RowKind::Item | RowKind::Branch => hits.contains(&row.id),
+            RowKind::Heading => headed.contains(&row.id),
+            RowKind::Rule => row.parent.is_none(),
+        })
     }
 }
 
@@ -655,6 +688,55 @@ impl<T: RowKey> RowDecl<T> for OptionProps<T> {
             .maybe_tone(option.tone)
             .maybe_hint(option.hint)
             .leading(option.leading)
+            .build();
+        Some(item)
+    }
+}
+
+impl<K: RowKey> RowDecl<K> for GroupProps<K> {
+    fn entry(&self) -> RowEntry<K> {
+        RowEntry {
+            key: None,
+            kind: RowKind::Heading,
+            text: self.label.as_ref().map(Reactive::get).unwrap_or_default(),
+            keywords: Vec::new(),
+            disabled: false,
+        }
+    }
+
+    fn rows(&self) -> Option<&Rows<K>> {
+        Some(&self.children)
+    }
+
+    fn item(&self) -> Option<ItemProps> {
+        let label = self.label.clone().unwrap_or_default();
+        Some(ItemProps::props().label(label).size(self.size).build())
+    }
+}
+
+impl<K: RowKey> RowDecl<K> for SubmenuProps<K> {
+    fn entry(&self) -> RowEntry<K> {
+        RowEntry {
+            key: None,
+            kind: RowKind::Branch,
+            text: self.label.get(),
+            keywords: Vec::new(),
+            disabled: self.disabled.get(),
+        }
+    }
+
+    fn rows(&self) -> Option<&Rows<K>> {
+        Some(&self.children)
+    }
+
+    fn item(&self) -> Option<ItemProps> {
+        let submenu = self.clone();
+        let item = ItemProps::props()
+            .label(submenu.label)
+            .size(submenu.size)
+            .disabled(submenu.disabled)
+            .maybe_hint(submenu.hint)
+            .leading(submenu.leading)
             .build();
         Some(item)
     }

@@ -1,21 +1,16 @@
 use std::rc::Rc;
 
-use crate::{CommandMenuProps, CommandMenuTokens, ItemProps, command_menu, item};
+use crate::{CommandMenuProps, CommandMenuTokens, Rows, command_menu};
 use telar::testing::{key_with, route};
 use telar::{
-    AccessNode, AvailableSpace, BorderRadius, Children, Color, ComponentList, ControlSize,
-    DrawCommand, Key, LayoutStyle, Paint, Rect, RectStyle, RwSignal, ShapeStyle, SurfaceAmendment,
-    ThemeExtensions, ThemeTokens, compute_layout, focus, focus::Role, inspect, new_container,
-    relayout_if_dirty, signal,
+    AccessNode, AvailableSpace, BorderRadius, Color, ComponentList, ControlSize, DrawCommand, Key,
+    LayoutStyle, Paint, Rect, RectStyle, RwSignal, ShapeStyle, SurfaceAmendment, ThemeExtensions,
+    ThemeTokens, compute_layout, focus, focus::Role, inspect, new_container, relayout_if_dirty,
+    signal,
 };
 
-fn rows() -> Children {
-    Children::new(|| {
-        ["Open file", "Save", "About"]
-            .into_iter()
-            .map(|label| item(ItemProps::props().label(label).build()))
-            .collect()
-    })
+fn rows() -> Rows<String> {
+    crate::test_support::menu_items(&["Open file", "Save", "About"])
 }
 
 /// An open command menu, in a window of its own.

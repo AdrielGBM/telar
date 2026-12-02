@@ -282,25 +282,34 @@ pub(crate) fn tall_body(lines: usize) -> telar::Children {
     })
 }
 
-pub(crate) fn options<T: Clone + PartialEq + 'static, L: Into<String>>(
+/// One [`option`](crate::option) per choice, standing for its value and called by its label: the choices of a select.
+pub(crate) fn options<T: crate::RowKey, L: Into<String>>(
     choices: impl IntoIterator<Item = (T, L)>,
-) -> telar::Children {
+) -> crate::Rows<T> {
     let choices: Vec<(T, String)> = choices
         .into_iter()
         .map(|(value, label)| (value, label.into()))
         .collect();
-    telar::Children::new(move || {
-        choices
-            .iter()
-            .map(|(value, label)| {
-                crate::option(
-                    crate::OptionProps::props()
-                        .value(value.clone())
-                        .label(label.clone())
-                        .build(),
-                )
-            })
-            .collect()
+    telar::markup(move |rows| {
+        for (value, label) in &choices {
+            let choice = crate::OptionProps::props()
+                .value(value.clone())
+                .label(label.clone())
+                .build();
+            telar::MarkupCall::call(rows, choice, crate::option)?;
+        }
+        Ok(())
+    })
+}
+
+/// One [`item`](crate::item) per label, given no key, as the rows of a menu are written.
+pub(crate) fn menu_items(labels: &'static [&'static str]) -> crate::Rows<String> {
+    telar::markup(move |rows| {
+        for label in labels {
+            let row = crate::ItemProps::props().label(*label).build();
+            telar::MarkupCall::call(rows, row, crate::item)?;
+        }
+        Ok(())
     })
 }
 

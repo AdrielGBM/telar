@@ -20,7 +20,7 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let picked = signal(Some("small"));
-    let action = signal(0usize);
+    let action = signal(String::from("none yet"));
     // Driven from the switches below, so the disabled row and the ticked one can be seen changing.
     let cant_redo = signal(false);
     let ruler = signal(true);
@@ -95,16 +95,16 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     );
                                     let __recipe_children = markup(
                                         move |__m| {
-                                            MarkupCall::call(__m, ItemProps::props().label("Rename").build(), item)?;
-                                            MarkupCall::call(__m, ItemProps::props().label("Duplicate").build(), item)?;
+                                            MarkupCall::call(__m, ItemProps::props().__follow_key(move || String::from("rename")).label("Rename").build(), item)?;
+                                            MarkupCall::call(__m, ItemProps::props().__follow_key(move || String::from("duplicate")).label("Duplicate").build(), item)?;
                                             Ok(())
                                         }
                                     );
-                                    MarkupCall::call(__m, MenuProps::props().on_select({ let action = action.clone(); move |i| action.set(i) }).trigger(__recipe_trigger).children(__recipe_children).build(), menu)?;
+                                    MarkupCall::call(__m, MenuProps::props().on_activate({ let action = action.clone(); move |key| action.set(key) }).trigger(__recipe_trigger).children(__recipe_children).build(), menu)?;
                                 }
                                 let __text_1 = {
                                     Text::declaring(
-                                        { let action = action.clone(); move || format!("Last action index · {}", action.get()) },
+                                        { let action = action.clone(); move || format!("Last action · {}", action.get()) },
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                     )?
@@ -116,7 +116,7 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         );
                         MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
                     }
-                    MarkupCall::call(__m, CodeLineProps::props().code("menu   >   button slot:'trigger' label:'Actions'   ·   item label:'Rename'").build(), code_line)?;
+                    MarkupCall::call(__m, CodeLineProps::props().code("menu on_activate:run   >   button slot:'trigger' label:'Actions'   ·   item key:'rename' label:'Rename'").build(), code_line)?;
                     Ok(())
                 }
                 }
@@ -149,6 +149,7 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         move |__m| {
                                             MarkupCall::call(__m, ItemProps::props().label("Undo").shortcut("Mod+Z").build(), item)?;
                                             MarkupCall::call(__m, ItemProps::props().label("Redo").shortcut("Mod+Shift+Z").__forward_disabled(::core::clone::Clone::clone(&cant_redo)).build(), item)?;
+                                            MarkupCall::call(__m, SeparatorProps::props().build(), separator)?;
                                             {
                                                 let __recipe_children = markup(
                                                     {
@@ -169,9 +170,9 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     MarkupCall::call(__m, MenuProps::props().trigger(__recipe_trigger).children(__recipe_children).build(), menu)?;
                                 }
                                 let __row_0 = {
-                                    let __node_24 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&cant_redo)).label("Disable Redo").build())?;
-                                    let __node_25 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&ruler)).label("Ruler").build())?;
-                                    Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER), children![__node_24, __node_25])?
+                                    let __node_25 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&cant_redo)).label("Disable Redo").build())?;
+                                    let __node_26 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&ruler)).label("Ruler").build())?;
+                                    Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER), children![__node_25, __node_26])?
                                 };
                                 MarkupNode::node(__m, __row_0);
                                 Ok(())
@@ -187,7 +188,7 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             );
             example(ExampleProps::props().title("A menu is a compound component — its rows are markup, not a list of strings").children(__recipe_children).build())?
         };
-        let __node_27 = {
+        let __node_28 = {
             let __recipe_children = markup(
                 {
                     let shade_name = shade_name.clone();
@@ -258,7 +259,7 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             );
             example(ExampleProps::props().title("A row can open a submenu — its rows are its children").children(__recipe_children).build())?
         };
-        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_8, __node_15, __node_27])?
+        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_8, __node_15, __node_28])?
     };
     Ok(Box::new(__col_0))
 }

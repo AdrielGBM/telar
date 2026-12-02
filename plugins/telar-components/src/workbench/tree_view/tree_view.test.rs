@@ -116,9 +116,7 @@ impl Mounted {
                         .target(telar::Children::one(move || {
                             tree_view(tree.take().expect("the tree is placed once"))
                         }))
-                        .children(telar::Children::one(|| {
-                            crate::item(crate::ItemProps::props().label("Rename").build())
-                        }))
+                        .children(crate::test_support::menu_items(&["Rename"]))
                         .build(),
                 )
                 .unwrap()

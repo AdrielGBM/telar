@@ -3,12 +3,16 @@ use std::cell::RefCell;
 use telar::testing::{
     Scoped, center, key_with, lay_out, moved, named, press, release, route, scoped,
 };
-use telar::{ComponentList, Container, ModifiersState, RectStyle, ThemeTokens, relayout_if_dirty};
+use telar::{
+    ComponentList, Container, MarkupCall, ModifiersState, RectStyle, ThemeTokens, markup,
+    relayout_if_dirty,
+};
 
 use super::*;
 use crate::layout::list::list::{GroupProps, ItemProps, ListTokens, group, item};
 use crate::overlays::menu::context_menu::{ContextMenuProps, context_menu, is_context_menu_key};
 use crate::overlays::menu::menu::{MenuProps, menu};
+use crate::shared::declared_rows::{Rows, RowsSink};
 use crate::test_support::{drawn, fresh_layout_runtime};
 use crate::{SeparatorProps, separator};
 use telar::focus::Role;
@@ -33,51 +37,51 @@ enum Line {
 
 type Said = Rc<RefCell<Vec<String>>>;
 
-fn written(lines: Vec<Line>, said: &Said) -> Children {
+fn written(lines: Vec<Line>, said: &Said) -> Rows<String> {
     let said = said.clone();
-    Children::new(move || {
-        let mut items = Vec::new();
+    markup(move |rows| {
         for line in &lines {
-            items.push(built(line, &said)?);
+            declared(rows, line, &said)?;
         }
-        Ok(items)
+        Ok(())
     })
 }
 
-fn built(line: &Line, said: &Said) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn declared(rows: &mut RowsSink<String>, line: &Line, said: &Said) -> Result<(), LayoutError> {
     let picked = |name: &'static str| {
         let said = said.clone();
         move || said.borrow_mut().push(name.to_string())
     };
     match line.clone() {
-        Line::Row(name) => item(
-            ItemProps::props()
-                .label(name)
-                .on_press(picked(name))
-                .build(),
-        ),
-        Line::Hinted(name, hint) => item(
-            ItemProps::props()
+        Line::Row(name) => {
+            let row = ItemProps::props().label(name).on_press(picked(name));
+            MarkupCall::call(rows, row.build(), item)
+        }
+        Line::Hinted(name, hint) => {
+            let row = ItemProps::props()
                 .label(name)
                 .hint(hint)
-                .on_press(picked(name))
-                .build(),
-        ),
-        Line::Disabled(name) => item(
-            ItemProps::props()
+                .on_press(picked(name));
+            MarkupCall::call(rows, row.build(), item)
+        }
+        Line::Disabled(name) => {
+            let row = ItemProps::props()
                 .label(name)
                 .disabled(true)
-                .on_press(picked(name))
-                .build(),
-        ),
-        Line::Rule => separator(SeparatorProps::props().build()),
-        Line::Heading(name) => group(GroupProps::props().label(name).build()),
-        Line::Sub(name, lines) => submenu(
-            SubmenuProps::props()
+                .on_press(picked(name));
+            MarkupCall::call(rows, row.build(), item)
+        }
+        Line::Rule => MarkupCall::call(rows, SeparatorProps::props().build(), separator),
+        Line::Heading(name) => {
+            MarkupCall::call(rows, GroupProps::props().label(name).build(), group)
+        }
+        Line::Sub(name, lines) => {
+            let sub = SubmenuProps::props()
                 .label(name)
                 .children(written(lines, said))
-                .build(),
-        ),
+                .build();
+            MarkupCall::call(rows, sub, submenu)
+        }
     }
 }
 
@@ -455,24 +459,23 @@ fn a_submenu_s_row_says_it_opens_a_menu_and_whether_it_is_open() {
 fn ticked_rows_say_what_they_are_and_whether_they_are_on() {
     fresh_layout_runtime();
     focus::clear();
-    let rows = Children::new(|| {
-        let mut items = Vec::new();
-        items.push(item(
-            ItemProps::props().label("Reglas").selected(telar::signal(true)).build(),
-        )?);
-        for (name, on) in [("Claro", false), ("Oscuro", true)] {
-            items.push(item(
-                ItemProps::props()
-                    .label(name)
-                    .selected(telar::signal(on))
-                    .radio(true)
-                    .build(),
-            )?);
+    let (rulers, light, dark) = (
+        telar::signal(true),
+        telar::signal(false),
+        telar::signal(true),
+    );
+    let rows = markup(move |rows| {
+        let ruled = ItemProps::props().label("Reglas").selected(rulers).build();
+        MarkupCall::call(rows, ruled, item)?;
+        for (name, on) in [("Claro", light), ("Oscuro", dark)] {
+            let choice = ItemProps::props().label(name).selected(on).radio(true);
+            MarkupCall::call(rows, choice.build(), item)?;
         }
-        Ok(items)
+        Ok(())
     });
     let menu = context_menu(
-        ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
+        ContextMenuProps::props()
+            .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
             .within(WINDOW)
             .children(rows)
             .build(),
@@ -503,14 +506,16 @@ fn ticked_rows_say_what_they_are_and_whether_they_are_on() {
 fn the_labels_line_up_when_one_row_carries_a_tick() {
     fresh_layout_runtime();
     focus::clear();
-    let rows = Children::new(|| {
-        Ok(vec![
-            submenu(SubmenuProps::props().label("Modo").build())?,
-            item(ItemProps::props().label("Reglas").selected(telar::signal(true)).build())?,
-        ])
+    let rulers = telar::signal(true);
+    let rows = markup(move |rows| {
+        let mode = SubmenuProps::props().label("Modo").build();
+        MarkupCall::call(rows, mode, submenu)?;
+        let ruled = ItemProps::props().label("Reglas").selected(rulers).build();
+        MarkupCall::call(rows, ruled, item)
     });
     let menu = context_menu(
-        ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
+        ContextMenuProps::props()
+            .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
             .within(WINDOW)
             .children(rows)
             .build(),
@@ -533,36 +538,28 @@ fn the_labels_line_up_when_one_row_carries_a_tick() {
     assert_eq!(left_of("Modo"), left_of("Reglas"));
 }
 
-/// A submenu reports what is picked in it to its own `on_select`, by the row's place among its own rows.
+/// A row committed in a submenu tells the menu's `on_activate` its key, wherever it stands, and closes the whole menu.
 #[test]
-fn a_submenu_reports_its_own_picks() {
+fn a_row_committed_in_a_submenu_reports_its_key_to_the_menu() {
     fresh_layout_runtime();
     focus::clear();
-    let picked: Rc<RefCell<Vec<usize>>> = Rc::default();
-    let top: Rc<RefCell<Vec<usize>>> = Rc::default();
-    let (sink, outer) = (picked.clone(), top.clone());
-    let rows = Children::new(move || {
-        let sink = sink.clone();
-        let mut items = Vec::new();
-        items.push(submenu(
-            SubmenuProps::props()
-                .label("Modo")
-                .on_select(move |at| sink.borrow_mut().push(at))
-                .children(Children::new(|| {
-                    let mut items = Vec::new();
-                    for name in ["Sistema", "Claro", "Oscuro"] {
-                        items.push(item(ItemProps::props().label(name).build())?);
-                    }
-                    Ok(items)
-                }))
-                .build(),
-        )?);
-        Ok(items)
+    let picked = telar::signal(Vec::<String>::new());
+    let rows = markup(|rows| {
+        let modes = markup(|rows| {
+            for name in ["Sistema", "Claro", "Oscuro"] {
+                let mode = ItemProps::props().key(name.to_lowercase()).label(name);
+                MarkupCall::call(rows, mode.build(), item)?;
+            }
+            Ok(())
+        });
+        let mode = SubmenuProps::props().label("Modo").children(modes).build();
+        MarkupCall::call(rows, mode, submenu)
     });
     let menu = context_menu(
-        ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
+        ContextMenuProps::props()
+            .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
             .within(WINDOW)
-            .on_select(move |at| outer.borrow_mut().push(at))
+            .on_activate(move |key| picked.update(|picked| picked.push(key)))
             .children(rows)
             .build(),
     )
@@ -575,15 +572,16 @@ fn a_submenu_reports_its_own_picks() {
     settle(&tree);
     route(&mut tree, &named(NamedKey::End));
     route(&mut tree, &named(NamedKey::Enter));
-    assert_eq!(*picked.borrow(), vec![2]);
-    assert!(top.borrow().is_empty(), "the first panel picked nothing");
+    settle(&tree);
+    assert_eq!(picked.get(), ["oscuro"]);
+    assert!(lists().is_empty(), "the whole menu closed");
 }
 
 /// A row written outside any menu has nothing to open, and says so rather than vanishing.
 #[test]
 fn a_submenu_outside_a_menu_is_an_error() {
     fresh_layout_runtime();
-    let built = submenu(SubmenuProps::props().label("Modo").build());
+    let built = submenu(SubmenuProps::<String>::props().label("Modo").build());
     assert!(built.is_err());
 }
 
@@ -610,7 +608,9 @@ fn hosted(open: RwSignal<bool>, lines: Vec<Line>) -> (ComponentList, FocusId) {
             }
             context_menu(
                 ContextMenuProps::props()
-                    .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 60.0))))
+                    .target(crate::test_support::asked(crate::MenuPlace::At((
+                        40.0, 60.0,
+                    ))))
                     .on_close(move || open.set(false))
                     .panel_width(120.0)
                     .within(WINDOW)
@@ -704,7 +704,9 @@ fn a_menu_asked_for_from_the_keyboard_opens_under_the_focused_control() {
     let control = Rect::new(40.0, 50.0, 100.0, 30.0);
     let menu = context_menu(
         ContextMenuProps::props()
-            .target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(control)))
+            .target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(
+                control,
+            )))
             .within(WINDOW)
             .children(written(rows(3), &said))
             .build(),
@@ -745,10 +747,14 @@ fn a_menu_shows_the_keyboard_s_ring_only_when_the_keyboard_opened_it() {
         let said: Said = Rc::default();
         let props = ContextMenuProps::props().within(WINDOW);
         let props = match keyboard {
-            true => props.target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(Rect::new(40.0, 50.0, 100.0, 30.0)))),
+            true => props.target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(
+                Rect::new(40.0, 50.0, 100.0, 30.0),
+            ))),
             false => {
                 focus::blur_from_pointer(40.0, 60.0);
-                props.target(crate::test_support::asked(crate::MenuPlace::At((40.0, 60.0))))
+                props.target(crate::test_support::asked(crate::MenuPlace::At((
+                    40.0, 60.0,
+                ))))
             }
         };
         let menu = context_menu(props.children(written(rows(3), &said)).build()).unwrap();
@@ -773,7 +779,9 @@ fn an_arrow_key_in_a_menu_opened_by_a_press_shows_the_ring() {
     let said: Said = Rc::default();
     let menu = context_menu(
         ContextMenuProps::props()
-            .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 60.0))))
+            .target(crate::test_support::asked(crate::MenuPlace::At((
+                40.0, 60.0,
+            ))))
             .within(WINDOW)
             .children(written(rows(3), &said))
             .build(),
@@ -853,7 +861,9 @@ fn both_openers_open_the_same_panel() {
     let mut tree = scoped(|| {
         let opened = context_menu(
             ContextMenuProps::props()
-                .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 30.0))))
+                .target(crate::test_support::asked(crate::MenuPlace::At((
+                    40.0, 30.0,
+                ))))
                 .within(window)
                 .children(written(lines(), &said))
                 .build(),
@@ -1055,7 +1065,8 @@ fn a_menu_s_tokens_win_over_the_theme_s_and_its_style_amends_the_panel() {
     fresh_layout_runtime();
     let said: Said = Rc::default();
     let menu = context_menu(
-        ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
+        ContextMenuProps::props()
+            .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
             .within(WINDOW)
             .tokens(MenuTokens {
                 background: Some(blue),
@@ -1071,6 +1082,7 @@ fn a_menu_s_tokens_win_over_the_theme_s_and_its_style_amends_the_panel() {
     .unwrap();
     lay_out(menu.layout_node(), WINDOW.width, WINDOW.height);
     let tree = ComponentList::new(menu);
+    settle(&tree);
     let panel = tree
         .commands()
         .iter()
@@ -1093,7 +1105,8 @@ fn a_panel_widens_to_its_widest_row() {
     let said: Said = Rc::default();
     let tree = scoped(|| {
         let menu = context_menu(
-            ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
+            ContextMenuProps::props()
+                .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
                 .within(WINDOW)
                 .children(written(
                     vec![Line::Hinted(
@@ -1155,27 +1168,31 @@ fn switching_at(size: ControlSize, ticked: bool) -> (Scoped<ComponentList>, RwSi
     let closing = said.clone();
     let on = signal(false);
     let tree = scoped(|| {
-        let rows = Children::new(move || {
-            let mut items = Vec::new();
-            items.push(item(ItemProps::props().label("Modo").size(size).build())?);
-            items.push(item(
-                ItemProps::props()
-                    .label("Reducir")
-                    .size(size)
-                    .selected(on)
-                    .switch(true)
-                    .build(),
-            )?);
+        let rulers = telar::signal(true);
+        let rows = markup(move |rows| {
+            MarkupCall::call(
+                rows,
+                ItemProps::props().label("Modo").size(size).build(),
+                item,
+            )?;
+            let reduce = ItemProps::props()
+                .label("Reducir")
+                .size(size)
+                .selected(on)
+                .switch(true)
+                .build();
+            MarkupCall::call(rows, reduce, item)?;
             if ticked {
-                items.push(item(
-                    ItemProps::props().label("Reglas").selected(telar::signal(true)).build(),
-                )?);
+                let ruled = ItemProps::props().label("Reglas").selected(rulers).build();
+                MarkupCall::call(rows, ruled, item)?;
             }
-            Ok(items)
+            Ok(())
         });
         let menu = context_menu(
             ContextMenuProps::props()
-                .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 30.0))))
+                .target(crate::test_support::asked(crate::MenuPlace::At((
+                    40.0, 30.0,
+                ))))
                 .on_close(move || closing.borrow_mut().push("cerrar".into()))
                 .panel_width(160.0)
                 .within(WINDOW)
@@ -1333,22 +1350,19 @@ fn a_context_menu_s_panel_and_a_submenu_s_row_stand_at_their_sizes() {
         fresh_layout_runtime();
         focus::clear();
         let tree = scoped(|| {
-            let rows = Children::new(move || {
-                Ok(vec![submenu(
-                    SubmenuProps::props()
-                        .label("Más")
-                        .size(size)
-                        .children(Children::new(move || {
-                            Ok(vec![item(
-                                ItemProps::props().label("Uno").size(size).build(),
-                            )?])
-                        }))
-                        .build(),
-                )?])
+            let rows = markup(move |rows| {
+                let one = markup(move |rows| {
+                    let one = ItemProps::props().label("Uno").size(size).build();
+                    MarkupCall::call(rows, one, item)
+                });
+                let more = SubmenuProps::props().label("Más").size(size).children(one);
+                MarkupCall::call(rows, more.build(), submenu)
             });
             let menu = context_menu(
                 ContextMenuProps::props()
-                    .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 30.0))))
+                    .target(crate::test_support::asked(crate::MenuPlace::At((
+                        40.0, 30.0,
+                    ))))
                     .size(size)
                     .within(WINDOW)
                     .children(rows)
@@ -1385,27 +1399,21 @@ fn committed(steps: usize) -> (usize, bool) {
     fresh_layout_runtime();
     focus::clear();
     let (theme, rulers) = (signal(0usize), signal(true));
-    let rows = Children::new(move || {
-        Ok(vec![
-            item(ItemProps::props().label("Reglas").selected(rulers).build())?,
-            item(
-                ItemProps::props()
-                    .label("Claro")
-                    .selected(theme.is(0))
-                    .radio(true)
-                    .build(),
-            )?,
-            item(
-                ItemProps::props()
-                    .label("Oscuro")
-                    .selected(theme.is(1))
-                    .radio(true)
-                    .build(),
-            )?,
-        ])
+    let rows = markup(move |rows| {
+        let ruled = ItemProps::props().label("Reglas").selected(rulers).build();
+        MarkupCall::call(rows, ruled, item)?;
+        for (at, name) in ["Claro", "Oscuro"].into_iter().enumerate() {
+            let choice = ItemProps::props()
+                .label(name)
+                .selected(theme.is(at))
+                .radio(true);
+            MarkupCall::call(rows, choice.build(), item)?;
+        }
+        Ok(())
     });
     let menu = context_menu(
-        ContextMenuProps::props().target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
+        ContextMenuProps::props()
+            .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
             .within(WINDOW)
             .children(rows)
             .build(),
@@ -1451,13 +1459,15 @@ fn right_to_left_the_arrows_open_and_close_a_submenu_the_other_way() {
 }
 
 /// A context menu of `rows`, asked for at a point in [`WINDOW`], laid out and drawn.
-fn opened_with(rows: Children) -> Scoped<ComponentList> {
+fn opened_with(rows: Rows<String>) -> Scoped<ComponentList> {
     fresh_layout_runtime();
     focus::clear();
     let tree = scoped(|| {
         let menu = context_menu(
             ContextMenuProps::props()
-                .target(crate::test_support::asked(crate::MenuPlace::At((40.0, 30.0))))
+                .target(crate::test_support::asked(crate::MenuPlace::At((
+                    40.0, 30.0,
+                ))))
                 .within(WINDOW)
                 .children(rows)
                 .build(),
@@ -1483,12 +1493,12 @@ fn icon() -> Children {
 /// Once one row of a panel has something before its label, every row keeps that column, so the labels line up whether or not their row has an icon.
 #[test]
 fn the_labels_line_up_when_one_row_has_an_icon() {
-    let tree = opened_with(Children::new(|| {
-        Ok(vec![
-            item(ItemProps::props().label("Copiar").leading(icon()).build())?,
-            item(ItemProps::props().label("Pegar").build())?,
-            submenu(SubmenuProps::props().label("Compartir").build())?,
-        ])
+    let tree = opened_with(markup(|rows| {
+        let copy = ItemProps::props().label("Copiar").leading(icon()).build();
+        MarkupCall::call(rows, copy, item)?;
+        MarkupCall::call(rows, ItemProps::props().label("Pegar").build(), item)?;
+        let share = SubmenuProps::props().label("Compartir").build();
+        MarkupCall::call(rows, share, submenu)
     }));
     let copy = text_rect(&tree, "Copiar");
     assert_eq!(text_rect(&tree, "Pegar").x, copy.x);
@@ -1498,13 +1508,12 @@ fn the_labels_line_up_when_one_row_has_an_icon() {
 /// A row in the danger tone draws its label in the theme's danger color, as what cannot be undone does.
 #[test]
 fn a_row_in_the_danger_tone_is_drawn_in_it() {
-    let tree = opened_with(Children::one(|| {
-        item(
-            ItemProps::props()
-                .label("Borrar")
-                .tone(telar::Tone::Danger)
-                .build(),
-        )
+    let tree = opened_with(markup(|rows| {
+        let erase = ItemProps::props()
+            .label("Borrar")
+            .tone(telar::Tone::Danger)
+            .build();
+        MarkupCall::call(rows, erase, item)
     }));
     let danger = telar::Tone::Danger.color(telar::use_theme_tokens().ink());
     let mut color = None;
@@ -1518,44 +1527,44 @@ fn a_row_in_the_danger_tone_is_drawn_in_it() {
     assert_eq!(color, Some(danger.into()));
 }
 
-/// A group is heard as a group named by its label, holding its rows, and its heading is not said a second time.
+/// A group's heading is drawn over its rows and heard as each one's description, never as a row of its own, and each row is counted among the group's alone.
 #[test]
-fn a_group_is_heard_by_its_name_around_its_rows() {
-    let tree = opened_with(Children::one(|| {
-        group(
-            GroupProps::props()
-                .label("Portapapeles")
-                .children(Children::new(|| {
-                    Ok(vec![
-                        item(ItemProps::props().label("Cortar").build())?,
-                        item(ItemProps::props().label("Copiar").build())?,
-                    ])
-                }))
-                .build(),
-        )
+fn a_group_s_heading_is_heard_as_the_description_of_its_rows() {
+    let tree = opened_with(markup(|rows| {
+        MarkupCall::call(rows, ItemProps::props().label("Deshacer").build(), item)?;
+        let clipboard = markup(|rows| {
+            MarkupCall::call(rows, ItemProps::props().label("Cortar").build(), item)?;
+            MarkupCall::call(rows, ItemProps::props().label("Copiar").build(), item)
+        });
+        let clipboard = GroupProps::props()
+            .label("Portapapeles")
+            .children(clipboard)
+            .build();
+        MarkupCall::call(rows, clipboard, group)
     }));
+    assert!(shows(&tree, "Portapapeles"), "the heading is drawn");
     let nodes = telar::inspect::snapshot(&tree.commands());
-    let group = nodes
+    let rows: Vec<(&str, Option<&str>, Option<(u32, u32)>)> = nodes
         .iter()
-        .position(|node| node.role == Role::FieldGroup && node.name == "Portapapeles")
-        .expect("a group of that name");
-    let within = |mut at: usize| loop {
-        match nodes[at].parent {
-            Some(parent) if parent == group => return true,
-            Some(parent) => at = parent,
-            None => return false,
-        }
-    };
-    let rows: Vec<&str> = nodes
-        .iter()
-        .enumerate()
-        .filter(|(at, node)| node.role == Role::MenuItem && within(*at))
-        .map(|(_, node)| node.name.as_str())
+        .filter(|node| node.role == Role::MenuItem)
+        .map(|node| {
+            let place = node
+                .position
+                .map(|place| (place.position.get(), place.size.get()));
+            (node.name.as_str(), node.description.as_deref(), place)
+        })
         .collect();
-    assert_eq!(rows, ["Cortar", "Copiar"], "holding its rows");
+    assert_eq!(
+        rows,
+        [
+            ("Deshacer", None, Some((1, 1))),
+            ("Cortar", Some("Portapapeles"), Some((1, 2))),
+            ("Copiar", Some("Portapapeles"), Some((2, 2))),
+        ]
+    );
     assert!(
-        !nodes.iter().any(|node| node.role != Role::FieldGroup && node.name == "Portapapeles"),
-        "the heading is not said a second time"
+        !nodes.iter().any(|node| node.name == "Portapapeles"),
+        "the heading is not said as a node of its own"
     );
 }
 
@@ -1567,9 +1576,9 @@ fn the_pointer_resting_on_a_row_takes_the_ring_away_until_a_key() {
     let said: Said = Rc::default();
     let menu = context_menu(
         ContextMenuProps::props()
-            .target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(Rect::new(
-                40.0, 50.0, 100.0, 30.0,
-            ))))
+            .target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(
+                Rect::new(40.0, 50.0, 100.0, 30.0),
+            )))
             .within(WINDOW)
             .children(written(rows(3), &said))
             .build(),

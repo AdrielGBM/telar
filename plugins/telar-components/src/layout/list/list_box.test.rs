@@ -448,3 +448,35 @@ fn an_option_is_a_row_of_a_list_too() {
         ]
     );
 }
+
+/// A row's hint is quieter than the label beside it — which means quieter than whatever that label is written in, not a fixed fraction of the theme's own ink: a list in a region that declares its color gets a hint faded from that color.
+#[test]
+fn a_hint_fades_the_ink_of_the_region_its_list_stands_in() {
+    crate::test_support::fresh_layout_runtime();
+    let rows: Rows<&str> = telar::markup(|rows| {
+        let moved = ItemProps::props().key("move").label("Move").hint("⌘G");
+        MarkupCall::call(rows, moved.build(), item)
+    });
+    let built = list(ListProps::props().children(rows).build()).expect("the rows are declared");
+    let region = telar::Container::new(telar::LayoutStyle::column().flex_grow(1.0), vec![built])
+        .expect("a region builds");
+    let declared = telar::Color::rgba(0.9, 0.2, 0.1, 1.0);
+    telar::declare(
+        region.layout_node(),
+        telar::Declared::default().with_color(declared),
+    );
+    lay_out(region.layout_node(), 240.0, 100.0);
+    let tree = ComponentList::new(box_item(region));
+    relayout_if_dirty();
+    let ink = tree
+        .commands()
+        .iter()
+        .find_map(|command| match command {
+            telar::DrawCommand::Text { text, style, .. } if text.as_ref() == "⌘G" => {
+                Some(style.color.solid_color())
+            }
+            _ => None,
+        })
+        .expect("the row drew its hint");
+    assert_eq!(ink, declared.with_alpha(shared::QUIET_ALPHA));
+}

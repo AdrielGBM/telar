@@ -1,27 +1,72 @@
-use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::testing::{named, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, Event, LayoutStyle, compute_layout, dispatch_overlays,
-    relayout_if_dirty,
+    AvailableSpace, ComponentList, Event, LayoutStyle, MarkupCall, MarkupFlow, compute_layout,
+    dispatch_overlays, markup, relayout_if_dirty,
 };
 
-use telar::{
-    Children, ControlSize, LayoutError, LayoutItem, NamedKey, Reactive, Rect, RwSignal, signal,
-    track_layout,
-};
+use telar::{Children, ControlSize, LayoutItem, NamedKey, Rect, RwSignal, signal, track_layout};
 
+use crate::layout::list::list::{GroupProps, ItemProps, group, item};
 use crate::overlays::menu::context_menu::*;
 use crate::overlays::menu::menu::*;
+use crate::shared::declared_rows::Rows;
 use crate::shared::dropdown;
-use crate::shared::{panel_pad, row_height};
+use crate::shared::panel_pad;
 
 fn panel_width() -> f32 {
     dropdown::width(ControlSize::Regular, None)
 }
 
-// Mirrors the runner: the overlay registry first, then the tree only if no overlay consumed the event.
+/// A row keyed by its label, which is what the menu's `on_activate` reports of it, disabled where `disabled` says.
+fn row(label: &'static str, disabled: bool) -> ItemProps<String> {
+    ItemProps::props()
+        .key(label.to_string())
+        .label(label)
+        .disabled(disabled)
+        .build()
+}
+
+/// A row per label, each keyed by its label. Enough for the tests that care about the trigger and the panel rather than about what a row can be.
+fn rows(labels: &'static [&'static str]) -> Rows<String> {
+    markup(move |rows| {
+        for label in labels {
+            MarkupCall::call(rows, row(label, false), item)?;
+        }
+        Ok(())
+    })
+}
+
+/// A row per label and whether it is disabled, each keyed by its label.
+fn rows_disabled(labels: &'static [(&'static str, bool)]) -> Rows<String> {
+    markup(move |rows| {
+        for (label, disabled) in labels {
+            MarkupCall::call(rows, row(label, *disabled), item)?;
+        }
+        Ok(())
+    })
+}
+
+/// A menu of `rows` under a button called "Actions", telling `seen` the key of each row committed, laid out in a 400px square.
+fn reporting(rows: Rows<String>, seen: RwSignal<Option<String>>) -> Box<dyn LayoutItem> {
+    let item = menu(
+        MenuProps::props()
+            .trigger(crate::test_support::menu_trigger("Actions"))
+            .on_activate(move |key| seen.set(Some(key)))
+            .children(rows)
+            .build(),
+    )
+    .unwrap();
+    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    compute_layout(
+        item.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(400.0),
+    )
+    .unwrap();
+    item
+}
 
 /// A compact trigger does not squeeze the panel. The panel is at least as wide as the trigger its call places, and taking that width outright turned a `File` button into a 40px sheet with one character per line — every item wrapped down its own column.
 #[test]
@@ -49,6 +94,7 @@ fn a_narrow_filled_trigger_still_opens_a_readable_panel() {
     )
     .unwrap();
     let mut tree = ComponentList::new(item);
+    telar::set_surface_size(telar::Size::new(400.0, 400.0));
     compute_layout(
         window,
         AvailableSpace::Definite(400.0),
@@ -104,6 +150,7 @@ fn a_width_the_call_places_is_the_triggers_and_the_panel_opens_as_wide() {
     )
     .unwrap();
     let mut tree = ComponentList::new(item);
+    telar::set_surface_size(telar::Size::new(400.0, 400.0));
     compute_layout(
         window,
         AvailableSpace::Definite(400.0),
@@ -152,6 +199,7 @@ fn builds_and_lays_out() {
     .unwrap();
     let root_node = item.layout_node();
     let root_rect = track_layout(root_node).unwrap();
+    telar::set_surface_size(telar::Size::new(400.0, 400.0));
     compute_layout(
         root_node,
         AvailableSpace::Definite(400.0),
@@ -170,28 +218,10 @@ fn builds_and_lays_out() {
 /// A menu was reachable by mouse and by nothing else: the trigger took no focus, so Tab passed it by, and the panel answered to no key at all. A menu is expected to answer the arrows, Home/End and Escape; here every one of them was absent, which is the difference between a control a keyboard user can operate and one they cannot.
 #[test]
 fn a_menu_can_be_opened_and_driven_from_the_keyboard() {
-    use telar::NamedKey;
-
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    let seen: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
-    let sink = seen.clone();
-    let item = menu(
-        MenuProps::props()
-            .trigger(crate::test_support::menu_trigger("Actions"))
-            .on_select(move |i| sink.set(Some(i)))
-            .children(rows(&["Rename", "Duplicate", "Delete"]))
-            .build(),
-    )
-    .unwrap();
-    let root_node = item.layout_node();
-    compute_layout(
-        root_node,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    let mut tree = ComponentList::new(item);
+    let seen = signal(None::<String>);
+    let mut tree = ComponentList::new(reporting(rows(&["Rename", "Duplicate", "Delete"]), seen));
 
     telar::focus::focus_next();
     assert!(
@@ -203,34 +233,20 @@ fn a_menu_can_be_opened_and_driven_from_the_keyboard() {
     relayout_if_dirty();
     route(&mut tree, &named(NamedKey::ArrowDown));
     route(&mut tree, &named(NamedKey::Enter));
-    assert_eq!(seen.get(), Some(1), "the highlighted row is what commits");
+    assert_eq!(
+        seen.get().as_deref(),
+        Some("Duplicate"),
+        "the highlighted row is what commits"
+    );
 }
 
 /// Escape closes it even though the trigger holds focus: only a focused field gets Escape before the dismiss stack, and a trigger is the control the menu belongs to.
 #[test]
 fn escape_closes_a_menu_whose_trigger_holds_focus() {
-    use telar::NamedKey;
-
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    let seen: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
-    let sink = seen.clone();
-    let item = menu(
-        MenuProps::props()
-            .trigger(crate::test_support::menu_trigger("Actions"))
-            .on_select(move |i| sink.set(Some(i)))
-            .children(rows(&["Rename", "Duplicate"]))
-            .build(),
-    )
-    .unwrap();
-    let root_node = item.layout_node();
-    compute_layout(
-        root_node,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    let mut tree = ComponentList::new(item);
+    let seen = signal(None::<String>);
+    let mut tree = ComponentList::new(reporting(rows(&["Rename", "Duplicate"]), seen));
 
     telar::focus::focus_next();
     route(&mut tree, &named(NamedKey::ArrowDown));
@@ -243,18 +259,10 @@ fn escape_closes_a_menu_whose_trigger_holds_focus() {
 }
 
 #[test]
-fn selecting_an_item_fires_on_select_and_closes() {
+fn committing_a_row_tells_on_activate_its_key_and_closes() {
     crate::test_support::fresh_layout_runtime();
-    let seen: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
-    let sink = seen.clone();
-    let item = menu(
-        MenuProps::props()
-            .trigger(crate::test_support::menu_trigger("Actions"))
-            .on_select(move |i| sink.set(Some(i)))
-            .children(rows(&["Rename", "Duplicate", "Delete"]))
-            .build(),
-    )
-    .unwrap();
+    let seen = signal(None::<String>);
+    let item = reporting(rows(&["Rename", "Duplicate", "Delete"]), seen);
     lay_out_in_window(item.layout_node());
     let mut tree = ComponentList::new(item);
     let _ = tree.commands();
@@ -264,83 +272,75 @@ fn selecting_an_item_fires_on_select_and_closes() {
     route(&mut tree, &press(tx, ty));
     route(&mut tree, &release(tx, ty));
     relayout_if_dirty();
+    settle(&tree);
 
-    let ox = (panel_width() / 2.0) as f64;
-    let oy = (crate::shared::control_height(telar::ControlSize::Regular)
-        + crate::shared::popup_offset(telar::ControlSize::Regular)
-        + panel_pad(telar::ControlSize::Regular)
-        + row_height(telar::ControlSize::Regular)
-        + row_height(telar::ControlSize::Regular) / 2.0) as f64;
+    let duplicate = crate::test_support::drawn(telar::focus::Role::MenuItem)[1];
+    let (ox, oy) = telar::testing::center(duplicate);
     route(&mut tree, &press(ox, oy));
     route(&mut tree, &release(ox, oy));
 
-    assert_eq!(
-        seen.get(),
-        Some(1),
-        "picking the second item fires on_select(1)"
-    );
+    assert_eq!(seen.get().as_deref(), Some("Duplicate"));
     assert!(
         !dispatch_overlays(&press(ox, oy)),
         "the menu closes after a pick"
     );
 }
-/// What a menu could not say before, said end to end: a disabled row, a separator, and a heading are all *in* the list and none of them is a place the keyboard stops.
-///
-/// The three used to be inexpressible for the same reason — the rows were `Vec<&str>`, and a string carries no state — and they are testable together now for the same reason: each row builds itself inside the menu, so it can register what it is rather than being told.
-#[test]
-fn the_keyboard_steps_over_what_it_cannot_commit() {
-    use telar::NamedKey;
 
+/// A row given no key runs its own `on_press` and tells `on_activate` nothing, since it has nothing to be told by.
+#[test]
+fn a_row_given_no_key_runs_its_on_press_alone() {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    let seen: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
-    let sink = seen.clone();
-    let structured = Children::new(|| {
-        let mut items = Vec::new();
-        let row = |label: &'static str, disabled: bool| {
-            crate::layout::list::list::item(
-                crate::layout::list::list::ItemProps::props()
-                    .label(Reactive::of(move || label.to_string()))
-                    .disabled(Reactive::of(move || disabled))
-                    .build(),
-            )
-        };
-        items.push(row("Rename", false)?);
-        items.push(row("Duplicate", true)?);
-        items.push(crate::layout::list::list::group(
-            crate::layout::list::list::GroupProps::props()
-                .label("Danger")
-                .children(Children::one(move || row("Delete", false)))
-                .build(),
-        )?);
-        Ok(items)
+    let (seen, pressed) = (signal(None::<String>), signal(0));
+    let rows = markup(move |rows| {
+        let rename = ItemProps::props()
+            .label("Rename")
+            .on_press(move || pressed.update(|count| *count += 1))
+            .build();
+        MarkupCall::call(rows, rename, item)
     });
-    let item = menu(
-        MenuProps::props()
-            .trigger(crate::test_support::menu_trigger("Actions"))
-            .on_select(move |i| sink.set(Some(i)))
-            .children(structured)
-            .build(),
-    )
-    .unwrap();
-    compute_layout(
-        item.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    let mut tree = ComponentList::new(item);
+    let mut tree = ComponentList::new(reporting(rows, seen));
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    relayout_if_dirty();
+    route(&mut tree, &named(NamedKey::Enter));
+    assert_eq!(pressed.get(), 1);
+    assert_eq!(seen.get(), None);
+}
+
+/// What a menu could not say before, said end to end: a disabled row, a separator, and a heading are all *in* the list and none of them is a place the keyboard stops.
+#[test]
+fn the_keyboard_steps_over_what_it_cannot_commit() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let seen = signal(None::<String>);
+    let structured = markup(|rows| {
+        MarkupCall::call(rows, row("Rename", false), item)?;
+        MarkupCall::call(rows, row("Duplicate", true), item)?;
+        MarkupCall::call(
+            rows,
+            crate::SeparatorProps::props().build(),
+            crate::separator,
+        )?;
+        let danger = GroupProps::props()
+            .label("Danger")
+            .children(markup(|rows| {
+                MarkupCall::call(rows, row("Delete", false), item)
+            }))
+            .build();
+        MarkupCall::call(rows, danger, group)
+    });
+    let mut tree = ComponentList::new(reporting(structured, seen));
 
     telar::focus::focus_next();
     route(&mut tree, &named(NamedKey::ArrowDown));
     relayout_if_dirty();
-    // One step down from "Rename" is "Delete" at index 4: the disabled row, the rule and the heading are all passed over rather than stopped on.
     route(&mut tree, &named(NamedKey::ArrowDown));
     route(&mut tree, &named(NamedKey::Enter));
     assert_eq!(
-        seen.get(),
-        Some(4),
-        "three unreachable rows sit between the two that are not"
+        seen.get().as_deref(),
+        Some("Delete"),
+        "the disabled row, the rule and the heading are passed over"
     );
 }
 
@@ -348,34 +348,11 @@ fn the_keyboard_steps_over_what_it_cannot_commit() {
 #[test]
 fn a_disabled_row_does_not_commit_on_a_tap() {
     crate::test_support::fresh_layout_runtime();
-    let seen: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
-    let sink = seen.clone();
-    let structured = Children::new(|| {
-        let mut items = Vec::new();
-        for (label, disabled) in [("Rename", false), ("Duplicate", true)] {
-            items.push(crate::layout::list::list::item(
-                crate::layout::list::list::ItemProps::props()
-                    .label(Reactive::of(move || label.to_string()))
-                    .disabled(Reactive::of(move || disabled))
-                    .build(),
-            )?);
-        }
-        Ok(items)
-    });
-    let item = menu(
-        MenuProps::props()
-            .trigger(crate::test_support::menu_trigger("Actions"))
-            .on_select(move |i| sink.set(Some(i)))
-            .children(structured)
-            .build(),
-    )
-    .unwrap();
-    compute_layout(
-        item.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
+    let seen = signal(None::<String>);
+    let item = reporting(
+        rows_disabled(&[("Rename", false), ("Duplicate", true)]),
+        seen,
+    );
     let mut tree = ComponentList::new(item);
     let _ = tree.commands();
 
@@ -384,14 +361,12 @@ fn a_disabled_row_does_not_commit_on_a_tap() {
     route(&mut tree, &press(tx, ty));
     route(&mut tree, &release(tx, ty));
     relayout_if_dirty();
+    settle(&tree);
 
-    let oy = (crate::shared::control_height(telar::ControlSize::Regular)
-        + crate::shared::popup_offset(telar::ControlSize::Regular)
-        + panel_pad(telar::ControlSize::Regular)
-        + row_height(telar::ControlSize::Regular)
-        + row_height(telar::ControlSize::Regular) / 2.0) as f64;
-    route(&mut tree, &press(tx, oy));
-    route(&mut tree, &release(tx, oy));
+    let duplicate = crate::test_support::drawn(telar::focus::Role::MenuItem)[1];
+    let (x, y) = telar::testing::center(duplicate);
+    route(&mut tree, &press(x, y));
+    route(&mut tree, &release(x, y));
     assert_eq!(seen.get(), None, "a disabled row commits nothing");
 }
 
@@ -404,51 +379,26 @@ fn char_key(c: char) -> Event {
 }
 
 /// Rename · Duplicate · Delete · [disabled] Deploy. Three rows share a first letter and the fourth is out of reach, which is the whole of what type-ahead has to tell apart.
-fn typeahead_menu(sink: Rc<Cell<Option<usize>>>) -> Box<dyn LayoutItem> {
-    let structured = Children::new(|| {
-        let mut items = Vec::new();
-        for (label, disabled) in [
+fn typeahead_menu(seen: RwSignal<Option<String>>) -> Box<dyn LayoutItem> {
+    reporting(
+        rows_disabled(&[
             ("Rename", false),
             ("Duplicate", false),
             ("Delete", false),
             ("Deploy", true),
-        ] {
-            items.push(crate::layout::list::list::item(
-                crate::layout::list::list::ItemProps::props()
-                    .label(Reactive::of(move || label.to_string()))
-                    .disabled(Reactive::of(move || disabled))
-                    .build(),
-            )?);
-        }
-        Ok(items)
-    });
-    let item = menu(
-        MenuProps::props()
-            .trigger(crate::test_support::menu_trigger("Actions"))
-            .on_select(move |i| sink.set(Some(i)))
-            .children(structured)
-            .build(),
+        ]),
+        seen,
     )
-    .unwrap();
-    compute_layout(
-        item.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    item
 }
 
-/// Opens a menu from the keyboard, types `typed`, commits, and reports the index that committed.
-fn typed_pick(typed: &str) -> Option<usize> {
-    use telar::NamedKey;
-
+/// Opens a menu from the keyboard, types `typed`, commits, and reports the key of the row that committed.
+fn typed_pick(typed: &str) -> Option<String> {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     telar::testing::reset_keyboard();
-    let seen: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
+    let seen = signal(None::<String>);
 
-    let mut tree = telar::testing::scoped(|| ComponentList::new(typeahead_menu(seen.clone())));
+    let mut tree = telar::testing::scoped(|| ComponentList::new(typeahead_menu(seen)));
 
     telar::focus::focus_next();
     route(&mut tree, &named(NamedKey::ArrowDown));
@@ -459,33 +409,42 @@ fn typed_pick(typed: &str) -> Option<usize> {
     }
     route(&mut tree, &named(NamedKey::Enter));
 
+    let picked = seen.get();
     drop(tree);
-    seen.get()
+    picked
 }
 
 /// The plain case, and the one a list of more than a screenful is unusable without: a letter takes the cursor to the row that starts with it instead of making the user arrow there.
 #[test]
 fn a_typed_letter_moves_the_cursor_to_the_row_it_names() {
-    assert_eq!(typed_pick("d"), Some(1), "`d` lands on Duplicate");
+    assert_eq!(
+        typed_pick("d").as_deref(),
+        Some("Duplicate"),
+        "`d` lands on Duplicate"
+    );
 }
 
 /// Refining holds still. `de` after `d` narrows toward a row rather than asking for the next one, which is why a multi-character query does not skip where the cursor already is.
 #[test]
 fn a_longer_query_narrows_instead_of_advancing() {
-    assert_eq!(typed_pick("de"), Some(2), "`de` narrows past Duplicate");
+    assert_eq!(
+        typed_pick("de").as_deref(),
+        Some("Delete"),
+        "`de` narrows past Duplicate"
+    );
 }
 
 /// A repeated letter cycles. `ddd` is not a query — no label could match it — it is "the next row starting with d", and it is the only way to reach the second of two rows sharing a first letter. The third press wraps back around, stepping over the disabled `Deploy` on the way: a row the keyboard may not stop on is not a search result either.
 #[test]
 fn a_repeated_letter_cycles_through_the_rows_that_share_it() {
     assert_eq!(
-        typed_pick("dd"),
-        Some(2),
+        typed_pick("dd").as_deref(),
+        Some("Delete"),
         "the second `d` advances to Delete"
     );
     assert_eq!(
-        typed_pick("ddd"),
-        Some(1),
+        typed_pick("ddd").as_deref(),
+        Some("Duplicate"),
         "the third wraps past the disabled Deploy, back to Duplicate"
     );
 }
@@ -493,13 +452,11 @@ fn a_repeated_letter_cycles_through_the_rows_that_share_it() {
 /// A chord is a command, not a query. Without this, an application-level `Ctrl+S` reaching an open menu would silently walk its cursor to the first row starting with `s`.
 #[test]
 fn a_modified_character_is_not_a_search() {
-    use telar::NamedKey;
-
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     telar::testing::reset_keyboard();
-    let seen: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
-    let mut tree = ComponentList::new(typeahead_menu(seen.clone()));
+    let seen = signal(None::<String>);
+    let mut tree = ComponentList::new(typeahead_menu(seen));
 
     telar::focus::focus_next();
     route(&mut tree, &named(NamedKey::ArrowDown));
@@ -518,8 +475,8 @@ fn a_modified_character_is_not_a_search() {
     telar::testing::reset_keyboard();
 
     assert_eq!(
-        seen.get(),
-        Some(0),
+        seen.get().as_deref(),
+        Some("Rename"),
         "the cursor stayed on Rename, where opening put it"
     );
 }
@@ -548,6 +505,7 @@ fn lay_out_in_window(menu: telar::NodeId) {
         &[menu],
     )
     .unwrap();
+    telar::set_surface_size(telar::Size::new(400.0, 400.0));
     compute_layout(
         window,
         AvailableSpace::Definite(400.0),
@@ -650,21 +608,6 @@ fn every_way_of_closing_a_menu_gives_the_keyboard_back_to_its_trigger() {
     );
 }
 
-/// A plain row per label, which is what the markup `menu … item label:"…"` compiles to. Enough for the tests that care about the trigger and the panel rather than about what a row can be.
-fn rows(labels: &'static [&'static str]) -> Children {
-    Children::new(move || {
-        let mut items = Vec::new();
-        for label in labels {
-            items.push(crate::layout::list::list::item(
-                crate::layout::list::list::ItemProps::props()
-                    .label(Reactive::of(move || label.to_string()))
-                    .build(),
-            )?);
-        }
-        Ok(items)
-    })
-}
-
 /// A menu of three rows whose trigger stands `top` px down a 400 × 300 window, opened from the keyboard, with the trigger's box and the panel's list.
 fn opened_under(
     top: f32,
@@ -689,6 +632,7 @@ fn opened_under(
             vec![telar::box_item(item)],
         )
         .unwrap();
+        telar::set_surface_size(telar::Size::new(400.0, 300.0));
         compute_layout(
             root.layout_node(),
             AvailableSpace::Definite(400.0),
@@ -759,25 +703,21 @@ fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
         let item = menu(
             MenuProps::props()
                 .trigger(crate::test_support::menu_trigger("Edit"))
-                .children(Children::new(|| {
-                    let mut items = Vec::new();
+                .children(markup(|rows| {
                     for (label, shortcut) in [
                         ("Undo", "Mod+Z"),
                         ("Redo", "Mod+Shift+Z"),
                         ("Format", "Mod+K F"),
                     ] {
-                        items.push(crate::layout::list::list::item(
-                            crate::layout::list::list::ItemProps::props()
-                                .label(label)
-                                .shortcut(shortcut)
-                                .build(),
-                        )?);
+                        let row = ItemProps::props().label(label).shortcut(shortcut).build();
+                        MarkupCall::call(rows, row, item)?;
                     }
-                    Ok(items)
+                    Ok(())
                 }))
                 .build(),
         )
         .unwrap();
+        telar::set_surface_size(telar::Size::new(400.0, 400.0));
         compute_layout(
             item.layout_node(),
             AvailableSpace::Definite(400.0),
@@ -850,51 +790,33 @@ fn a_row_s_shortcut_that_names_no_keys_is_refused_where_it_is_declared() {
     crate::layout::list::list::ItemProps::props().shortcut("Mod+Shfit+Z");
 }
 
-/// A row can come and go while its menu is open: hidden, it takes no room and the keyboard passes over it; shown, it is there without the menu opening again.
+/// A row can come and go while its menu is open, declared under an `if` that reads what it acts on: gone, it takes no room and the keyboard passes over it; back, it is there without the menu opening again.
 #[test]
 fn a_row_comes_and_goes_with_what_it_acts_on_while_the_menu_is_open() {
-    use telar::NamedKey;
-
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     let shown = signal(false);
-    let seen: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
-    let sink = seen.clone();
-    let structured = Children::new(move || {
-        let placed = |piece: Box<dyn LayoutItem>, shown: Option<RwSignal<bool>>| {
-            if let Some(shown) = shown {
-                telar::place_item(piece.layout_node(), move |style| style.shown(shown.get()));
-            }
-            piece
-        };
-        let row = |label: &'static str, shown: Option<RwSignal<bool>>| {
-            Ok::<_, LayoutError>(placed(
-                crate::layout::list::list::item(
-                    crate::layout::list::list::ItemProps::props()
-                        .label(Reactive::of(move || label.to_string()))
-                        .build(),
-                )?,
-                shown,
-            ))
-        };
-        Ok(vec![
-            row("Rename", None)?,
-            placed(
-                crate::separator(crate::SeparatorProps::props().build())?,
-                Some(shown),
-            ),
-            row("Restore", Some(shown))?,
-            row("Delete", None)?,
-        ])
+    let seen = signal(None::<String>);
+    let structured = markup(move |rows| {
+        MarkupCall::call(rows, row("Rename", false), item)?;
+        MarkupFlow::follow(
+            rows,
+            move || shown.get(),
+            move |rows| match shown.get() {
+                true => {
+                    MarkupCall::call(
+                        rows,
+                        crate::SeparatorProps::props().build(),
+                        crate::separator,
+                    )?;
+                    MarkupCall::call(rows, row("Restore", false), item)
+                }
+                false => Ok(()),
+            },
+        )?;
+        MarkupCall::call(rows, row("Delete", false), item)
     });
-    let item = menu(
-        MenuProps::props()
-            .trigger(crate::test_support::menu_trigger("Actions"))
-            .on_select(move |i| sink.set(Some(i)))
-            .children(structured)
-            .build(),
-    )
-    .unwrap();
+    let item = reporting(structured, seen);
     lay_out_in_window(item.layout_node());
     let mut tree = ComponentList::new(item);
     telar::focus::focus_next();
@@ -911,70 +833,84 @@ fn a_row_comes_and_goes_with_what_it_acts_on_while_the_menu_is_open() {
         });
         top.expect("the last row is drawn")
     };
-    assert_eq!(shown_rows(), 2, "a reader meets only the rows shown");
+    assert_eq!(shown_rows(), 2, "a reader meets only the rows declared");
     let closed_up = delete_top(&tree);
 
     shown.set(true);
     settle(&tree);
-    assert_eq!(shown_rows(), 3, "shown without opening the menu again");
+    assert_eq!(shown_rows(), 3, "declared without opening the menu again");
     assert!(
         delete_top(&tree) > closed_up,
-        "the row shown takes its room above the last one"
+        "the row declared takes its room above the last one"
     );
     shown.set(false);
     settle(&tree);
     assert_eq!(shown_rows(), 2);
-    assert_eq!(delete_top(&tree), closed_up, "hidden, it takes no room");
+    assert_eq!(delete_top(&tree), closed_up, "gone, it takes no room");
     route(&mut tree, &named(NamedKey::ArrowDown));
     route(&mut tree, &named(NamedKey::Enter));
     assert_eq!(
-        seen.get(),
-        Some(3),
-        "the hidden rule and row are passed over"
+        seen.get().as_deref(),
+        Some("Delete"),
+        "the rule and row gone are passed over"
     );
 }
 
-/// Opened from the keyboard, the cursor lands on the first row shown, passing over a row its call placed out of the menu.
+/// Opened from the keyboard, the cursor lands on the first row the markup declares now, whatever it declared before.
 #[test]
-fn a_menu_opened_from_the_keyboard_starts_on_its_first_shown_row() {
-    use telar::NamedKey;
-
+fn a_menu_opened_from_the_keyboard_starts_on_its_first_declared_row() {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    let seen: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
-    let sink = seen.clone();
-    let structured = Children::new(move || {
-        let row = |label: &'static str| {
-            crate::layout::list::list::item(
-                crate::layout::list::list::ItemProps::props()
-                    .label(Reactive::of(move || label.to_string()))
-                    .build(),
-            )
-        };
-        let restore = row("Restore")?;
-        telar::place_item(restore.layout_node(), |style| style.shown(false));
-        Ok(vec![restore, row("Rename")?])
+    let restoring = signal(false);
+    let seen = signal(None::<String>);
+    let structured = markup(move |rows| {
+        MarkupFlow::follow(
+            rows,
+            move || restoring.get(),
+            move |rows| match restoring.get() {
+                true => MarkupCall::call(rows, row("Restore", false), item),
+                false => Ok(()),
+            },
+        )?;
+        MarkupCall::call(rows, row("Rename", false), item)
     });
-    let item = menu(
-        MenuProps::props()
-            .trigger(crate::test_support::menu_trigger("Actions"))
-            .on_select(move |i| sink.set(Some(i)))
-            .children(structured)
-            .build(),
-    )
-    .unwrap();
-    compute_layout(
-        item.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    let mut tree = ComponentList::new(item);
+    let mut tree = ComponentList::new(reporting(structured, seen));
     telar::focus::focus_next();
     route(&mut tree, &named(NamedKey::ArrowDown));
     settle(&tree);
     route(&mut tree, &named(NamedKey::Enter));
-    assert_eq!(seen.get(), Some(1));
+    assert_eq!(seen.get().as_deref(), Some("Rename"));
+}
+
+/// A row given no key under an `if` that reads state is refused where its menu is built, since its place can change under it.
+#[test]
+fn a_row_given_no_key_under_a_reading_if_is_refused() {
+    crate::test_support::fresh_layout_runtime();
+    let shown = signal(true);
+    let structured = markup(move |rows| {
+        MarkupFlow::follow(
+            rows,
+            move || shown.get(),
+            move |rows| match shown.get() {
+                true => MarkupCall::call(rows, ItemProps::props().label("Undo").build(), item),
+                false => Ok(()),
+            },
+        )
+    });
+    let built = context_menu(
+        ContextMenuProps::props()
+            .target(crate::test_support::asked(MenuPlace::At((20.0, 20.0))))
+            .children(structured)
+            .build(),
+    );
+    let Err(refused) = built else {
+        panic!("a row whose place can change was declared with no key");
+    };
+    assert!(
+        refused
+            .to_string()
+            .contains("\"Undo\" stands under an `if`")
+    );
 }
 
 type Labels = &'static [&'static str];
@@ -1014,7 +950,12 @@ fn asking() -> Asking {
                 .build(),
         )
     });
-    let rows = Children::new(move || rows(labels.peek()).build());
+    let rows = markup(move |sink| {
+        for label in labels.peek() {
+            MarkupCall::call(sink, row(label, false), item)?;
+        }
+        Ok(())
+    });
     let item = context_menu(
         ContextMenuProps::props()
             .target(target)
@@ -1086,20 +1027,13 @@ fn a_menu_opened_and_walked_with_the_pointer_shows_no_ring() {
     let item = menu(
         MenuProps::props()
             .trigger(crate::test_support::menu_trigger("Actions"))
-            .children(Children::new(|| {
-                Ok(vec![
-                    crate::item(crate::ItemProps::props().label("Rename").build())?,
-                    submenu(
-                        SubmenuProps::props()
-                            .label("Theme")
-                            .children(Children::new(|| {
-                                Ok(vec![crate::item(
-                                    crate::ItemProps::props().label("Dark").build(),
-                                )?])
-                            }))
-                            .build(),
-                    )?,
-                ])
+            .children(markup(|rows| {
+                MarkupCall::call(rows, ItemProps::props().label("Rename").build(), item)?;
+                let dark = markup(|rows| {
+                    MarkupCall::call(rows, ItemProps::props().label("Dark").build(), item)
+                });
+                let theme = SubmenuProps::props().label("Theme").children(dark).build();
+                MarkupCall::call(rows, theme, submenu)
             }))
             .build(),
     )
@@ -1255,4 +1189,94 @@ fn a_menu_lined_up_with_its_button_s_end_ends_where_it_ends() {
 fn a_menu_starts_where_its_button_starts() {
     let (button, list) = opened_lined_up(telar::AnchorAlign::Start);
     assert_eq!(list.x - panel_pad(ControlSize::Regular), button.x);
+}
+
+/// Searched, a menu shows every row its query finds at any depth in one panel: a row found inside a submenu led by the submenu's label, the heading of a group only while it holds a row found, and a rule only where it divides rows shown.
+#[test]
+fn a_searched_menu_shows_the_rows_it_finds_at_any_depth() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    telar::testing::reset_keyboard();
+    let structured = markup(|rows| {
+        MarkupCall::call(rows, row("Export", false), item)?;
+        MarkupCall::call(
+            rows,
+            crate::SeparatorProps::props().build(),
+            crate::separator,
+        )?;
+        let file = GroupProps::props()
+            .label("File")
+            .children(markup(|rows| {
+                MarkupCall::call(rows, row("Export as", false), item)
+            }))
+            .build();
+        MarkupCall::call(rows, file, group)?;
+        MarkupCall::call(
+            rows,
+            crate::SeparatorProps::props().build(),
+            crate::separator,
+        )?;
+        let edit = GroupProps::props()
+            .label("Edit")
+            .children(markup(|rows| {
+                MarkupCall::call(rows, row("Delete", false), item)
+            }))
+            .build();
+        MarkupCall::call(rows, edit, group)?;
+        let share = crate::SubmenuProps::props()
+            .label("Share")
+            .children(markup(|rows| {
+                MarkupCall::call(rows, row("Export link", false), item)
+            }))
+            .build();
+        MarkupCall::call(rows, share, crate::submenu)
+    });
+    let seen = signal(None::<String>);
+    let item = menu(
+        MenuProps::props()
+            .trigger(crate::test_support::menu_trigger("Actions"))
+            .search(true)
+            .on_activate(move |key| seen.set(Some(key)))
+            .children(structured)
+            .build(),
+    )
+    .unwrap();
+    lay_out_in_window(item.layout_node());
+    let mut tree = ComponentList::new(item);
+    settle(&tree);
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    for c in "export".chars() {
+        route(&mut tree, &char_key(c));
+        settle(&tree);
+    }
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let rows: Vec<&str> = nodes
+        .iter()
+        .filter(|node| node.role == telar::Role::MenuItem)
+        .map(|node| node.name.as_str())
+        .collect();
+    assert_eq!(rows.len(), 3, "{rows:?}");
+    assert!(
+        rows[2].contains("Share ›") && rows[2].contains("Export link"),
+        "{rows:?}"
+    );
+    let texts = telar::testing::texts(&tree);
+    assert!(
+        texts.iter().any(|text| text == "File"),
+        "the group holding a row found"
+    );
+    assert!(
+        !texts.iter().any(|text| text == "Edit"),
+        "no group holding none"
+    );
+    let rules = nodes
+        .iter()
+        .filter(|node| node.role == telar::Role::Separator)
+        .count();
+    assert_eq!(rules, 1, "a rule only between the rows shown at the top");
+    route(&mut tree, &named(NamedKey::End));
+    route(&mut tree, &named(NamedKey::Enter));
+    assert_eq!(seen.get().as_deref(), Some("Export link"));
 }

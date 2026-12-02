@@ -2,10 +2,11 @@ use telar::preview::{Axis, Layout, Matrix, PreviewEntry, by_role, preview};
 use telar::{
     AlignItems, BorderRadius, Children, Container, ControlSize, Direction, LayoutError, LayoutItem,
     LayoutStyle, RectStyle, Role, ShapeStyle, StyledContainer, box_item, external, provide_theme,
-    signal, use_theme_tokens,
+    MarkupCall, markup, signal, use_theme_tokens,
 };
 
 use super::sample;
+use crate::shared::declared_rows::Rows;
 use crate::shared::{gap_lg, gap_md, radius_surface};
 use crate::{
     AccordionItemProps, AccordionProps, CheckboxProps, GlyphProps, LinkProps, Mark, MarkTokens, OptionProps,
@@ -57,12 +58,12 @@ fn icon_marks() -> EditorTheme {
     }
 }
 
-fn formats() -> Children {
-    Children::new(|| {
-        ["PNG", "SVG", "PDF"]
-            .into_iter()
-            .map(|format| option(OptionProps::props().value(format).label(format).build()))
-            .collect()
+fn formats() -> Rows<&'static str> {
+    markup(|rows| {
+        for format in ["PNG", "SVG", "PDF"] {
+            MarkupCall::call(rows, OptionProps::props().value(format).label(format).build(), option)?;
+        }
+        Ok(())
     })
 }
 

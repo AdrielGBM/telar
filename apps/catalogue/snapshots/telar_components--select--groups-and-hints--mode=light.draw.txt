@@ -24,8 +24,6 @@ element group
               end
               element group
               end
-              element group
-              end
             end
             element group
               element group
@@ -52,19 +50,28 @@ element group
                 element option
                   rect 0,0 174x36 fill=#00000014 radius=6
                   element group
-                  end
-                  element group
-                  end
-                  element group
-                    matrix 1,0,0,1,8,0
-                      text 0,10 158x16.8 "Normal" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                    element group
+                    end
+                    element group
+                      clip 8,10 110x16
+                        matrix 1,0,0,1,8,10
+                          text 0,0 110x16.8 "Normal" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,126,10
+                        text 0,1 40.42x14.28 "Default" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                      end
                     end
                   end
                 end
-                element fieldgroup
+                element group
                   element separator
                     rect 6,40 162x1 fill=#dbdeedff
                   end
+                end
+                element group
                   element group
                     element group
                       matrix 1,0,0,1,8,47
@@ -72,44 +79,52 @@ element group
                       end
                     end
                   end
-                  element option
+                end
+                element option
+                  element group
                     element group
                     end
                     element group
-                    end
-                    element group
-                      matrix 1,0,0,1,8,63
-                        text 0,10 158x16.8 "Darken" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                      end
-                    end
-                  end
-                  element option
-                    element group
-                    end
-                    element group
-                    end
-                    element group
-                      matrix 1,0,0,1,8,99
-                        text 0,10 158x16.8 "Multiply" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                      end
-                    end
-                  end
-                  element option
-                    element group
-                    end
-                    element group
-                    end
-                    element group
-                      matrix 1,0,0,1,8,135
-                        text 0,10 158x16.8 "Color burn" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                      clip 8,73 158x17
+                        matrix 1,0,0,1,8,73
+                          text 0,0 158x16.8 "Darken" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
                       end
                     end
                   end
                 end
-                element fieldgroup
+                element option
+                  element group
+                    element group
+                    end
+                    element group
+                      clip 8,109 158x17
+                        matrix 1,0,0,1,8,109
+                          text 0,0 158x16.8 "Multiply" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+                element option
+                  element group
+                    element group
+                    end
+                    element group
+                      clip 8,145 158x17
+                        matrix 1,0,0,1,8,145
+                          text 0,0 158x16.8 "Color burn" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
                   element separator
                     rect 6,175 162x1 fill=#dbdeedff
                   end
+                end
+                element group
                   element group
                     element group
                       matrix 1,0,0,1,8,182
@@ -117,25 +132,29 @@ element group
                       end
                     end
                   end
-                  element option
+                end
+                element option
+                  element group
                     element group
                     end
                     element group
-                    end
-                    element group
-                      matrix 1,0,0,1,8,199
-                        text 0,10 158x16.8 "Lighten" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                      clip 8,208 158x17
+                        matrix 1,0,0,1,8,208
+                          text 0,0 158x16.8 "Lighten" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
                       end
                     end
                   end
-                  element option
+                end
+                element option
+                  element group
                     element group
                     end
                     element group
-                    end
-                    element group
-                      matrix 1,0,0,1,8,235
-                        text 0,10 158x16.8 "Screen" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                      clip 8,244 158x17
+                        matrix 1,0,0,1,8,244
+                          text 0,0 158x16.8 "Screen" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        end
                       end
                     end
                   end

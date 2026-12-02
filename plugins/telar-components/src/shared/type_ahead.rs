@@ -3,6 +3,12 @@
 use std::time::Duration;
 use web_time::Instant;
 
+/// Whether `c` was typed as a character: Ctrl or Meta makes it a command rather than a query, so Ctrl+S never walks to the first row starting with "s". Alt is left out: on many layouts it is how a character is typed.
+pub(crate) fn is_typed(c: char) -> bool {
+    let mods = telar::modifiers();
+    !c.is_control() && !mods.is_ctrl && !mods.is_meta
+}
+
 /// How long a pause ends a query: past it the next character starts a fresh search, the same second every native list allows.
 const TIMEOUT: Duration = Duration::from_millis(1000);
 

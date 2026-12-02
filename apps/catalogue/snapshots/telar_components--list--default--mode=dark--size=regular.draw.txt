@@ -121,7 +121,7 @@ element group
                     end
                     element group
                       element separator
-                        rect 0,182 260x1 fill=#3d4252ff
+                        rect 6,184 248x1 fill=#3d4252ff
                       end
                     end
                     element option
@@ -129,15 +129,15 @@ element group
                         element group
                           element group
                             element group
-                              matrix 1,0,0,1,8,195
+                              matrix 1,0,0,1,8,199
                                 path M3.33,2 L12.67,2 C13.4,2 14,2.6 14,3.33 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,3.33 C2,2.6 2.6,2 3.33,2 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
                               end
                             end
                           end
                         end
                         element group
-                          clip 32,195 220x16
-                            matrix 1,0,0,1,32,195
+                          clip 32,199 220x16
+                            matrix 1,0,0,1,32,199
                               text 0,0 220x16.8 "Background" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                             end
                           end

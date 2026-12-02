@@ -4,13 +4,13 @@ use std::rc::Rc;
 
 use telar::preview::{Matrices, PreviewEntry, ViewportPreset};
 use telar::{
-    Binding, Children, Direction, Handler, LayoutError, LayoutItem, LocaleTag, Reactive, RwSignal,
-    Size, Tone, Variant, effect, signal,
+    Binding, Children, Direction, Handler, LayoutError, LayoutItem, LocaleTag, MarkupCall,
+    Reactive, RwSignal, Size, Tone, Variant, effect, markup, signal,
 };
 use telar_components::{
-    ButtonProps, GroupProps, ItemProps, MenuProps, OptionProps, SelectProps, SeparatorProps,
-    SubmenuProps, ToolbarProps, button, group, item, menu, option, select, separator, submenu,
-    toolbar,
+    ButtonProps, GroupProps, ItemProps, MenuProps, OptionProps, RowKey, Rows, RowsSink,
+    SelectProps, SeparatorProps, SubmenuProps, ToolbarProps, button, group, item, menu, option,
+    select, separator, submenu, toolbar,
 };
 use telar_devtools::WORKBENCH_GRID;
 use telar_icons::icon;
@@ -48,17 +48,16 @@ pub(crate) fn environment_menu(state: &WorkshopState) -> Result<Box<dyn LayoutIt
                         .build(),
                 )
             }))
-            .children(Children::new(move || {
-                let mut rows = Vec::new();
+            .children(markup(move |rows| {
                 let mut after_choice = false;
                 for setting in settings.iter() {
                     if setting.is_switch() && after_choice {
-                        rows.push(separator(SeparatorProps::props().build())?);
+                        MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
                     }
                     after_choice = !setting.is_switch();
-                    setting.menu_rows(&mut rows)?;
+                    setting.menu_rows(rows)?;
                 }
-                Ok(rows)
+                Ok(())
             }))
             .build(),
     )
@@ -229,25 +228,26 @@ impl HeaderTools {
     }
 
     /// The rows of the menu, a group to a stretch between separators: the size and zoom of a framed preview and the theme mode, and with `all` every other tool too, for a header with no room for the toolbar.
-    pub(crate) fn menu_rows(self: &Rc<Self>, all: bool) -> Children {
+    pub(crate) fn menu_rows(self: &Rc<Self>, all: bool) -> Rows<String> {
         let tools = Rc::clone(self);
-        Children::new(move || {
-            let mut rows = Vec::new();
+        markup(move |rows| {
             let none = Vec::new();
             let (marks, acts) = match all {
                 true => (&tools.marks, &tools.acts),
                 false => (&none, &none),
             };
             let groups = [&tools.frame, &tools.look, marks, acts];
+            let mut after_one = false;
             for group in groups.into_iter().filter(|group| !group.is_empty()) {
-                if !rows.is_empty() {
-                    rows.push(separator(SeparatorProps::props().build())?);
+                if after_one {
+                    MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
                 }
+                after_one = true;
                 for setting in group.iter() {
-                    setting.menu_rows(&mut rows)?;
+                    setting.menu_rows(rows)?;
                 }
             }
-            Ok(rows)
+            Ok(())
         })
     }
 }
@@ -276,7 +276,7 @@ fn high_contrast(settings: RwSignal<CanvasSettings>) -> Switch {
 trait Setting {
     fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError>;
 
-    fn menu_rows(&self, rows: &mut Vec<Box<dyn LayoutItem>>) -> Result<(), LayoutError>;
+    fn menu_rows(&self, rows: &mut RowsSink<String>) -> Result<(), LayoutError>;
 
     fn is_switch(&self) -> bool {
         false
@@ -330,17 +330,14 @@ impl Setting for Switch {
         )
     }
 
-    fn menu_rows(&self, rows: &mut Vec<Box<dyn LayoutItem>>) -> Result<(), LayoutError> {
-        let row = item(
-            ItemProps::props()
-                .label(self.label())
-                .selected(self.state.clone())
-                .switch(true)
-                .disabled(self.is_disabled())
-                .build(),
-        )?;
-        rows.push(row);
-        Ok(())
+    fn menu_rows(&self, rows: &mut RowsSink<String>) -> Result<(), LayoutError> {
+        let row = ItemProps::props()
+            .label(self.label())
+            .selected(self.state.clone())
+            .switch(true)
+            .disabled(self.is_disabled())
+            .build();
+        MarkupCall::call(rows, row, item)
     }
 
     fn is_switch(&self) -> bool {
@@ -377,16 +374,13 @@ impl Setting for Action {
         )
     }
 
-    fn menu_rows(&self, rows: &mut Vec<Box<dyn LayoutItem>>) -> Result<(), LayoutError> {
+    fn menu_rows(&self, rows: &mut RowsSink<String>) -> Result<(), LayoutError> {
         let name = self.name;
-        let row = item(
-            ItemProps::props()
-                .label(Reactive::of(move || strings::text(name)))
-                .maybe_on_press(Some(self.act.clone()))
-                .build(),
-        )?;
-        rows.push(row);
-        Ok(())
+        let row = ItemProps::props()
+            .label(Reactive::of(move || strings::text(name)))
+            .maybe_on_press(Some(self.act.clone()))
+            .build();
+        MarkupCall::call(rows, row, item)
     }
 }
 
@@ -398,7 +392,7 @@ struct Choice<T: 'static> {
     value: Binding<T>,
 }
 
-impl<T: Clone + PartialEq + 'static> Choice<T> {
+impl<T: RowKey> Choice<T> {
     fn new(name: &'static str, width: f32, rows: Vec<Row<T>>, value: Binding<T>) -> Self {
         Self {
             name,
@@ -423,30 +417,31 @@ impl<T: Clone + PartialEq + 'static> Choice<T> {
     }
 
     /// The rows of its submenu: one per value, the one it holds ticked, and the headings between them.
-    fn choices(&self) -> Children {
+    fn choices(&self) -> Rows<String> {
         let value = self.value.clone();
-        self.grouped(move |of, label, hint| choice_row(of, label, hint, &value))
+        self.grouped(move |rows, of, label, hint| choice_row(rows, of, label, hint, &value))
     }
 
-    fn options(&self) -> Children {
-        self.grouped(|value, label, hint| {
+    fn options(&self) -> Rows<T> {
+        self.grouped(|rows, value, label, hint| {
             let props = OptionProps::props()
                 .value(value.clone())
                 .label(label.reactive());
-            option(match hint.clone() {
+            let props = match hint.clone() {
                 Some(hint) => props.hint(hint).build(),
                 None => props.build(),
-            })
+            };
+            MarkupCall::call(rows, props, option)
         })
     }
 
-    fn grouped(
+    /// The rows `row` declares for each value, under a group for each heading, as rows keyed by a `K`.
+    fn grouped<K: RowKey>(
         &self,
-        row: impl Fn(&T, &Label, &Option<String>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-    ) -> Children {
+        row: impl Fn(&mut RowsSink<K>, &T, &Label, &Option<String>) -> Result<(), LayoutError> + 'static,
+    ) -> Rows<K> {
         let (rows, row) = (Rc::clone(&self.rows), Rc::new(row));
-        Children::new(move || {
-            let mut built = Vec::new();
+        markup(move |sink| {
             let mut at = 0;
             while at < rows.len() {
                 let heading = match &rows[at] {
@@ -462,36 +457,40 @@ impl<T: Clone + PartialEq + 'static> Choice<T> {
                     .map_or(rows.len(), |found| at + found);
                 let run = {
                     let (rows, row, run) = (Rc::clone(&rows), Rc::clone(&row), at..end);
-                    Children::new(move || {
-                        rows[run.clone()]
-                            .iter()
-                            .filter_map(|choice| match choice {
-                                Row::Choice { value, label, hint } => Some(row(value, label, hint)),
-                                Row::Heading(_) => None,
-                            })
-                            .collect()
-                    })
+                    move |sink: &mut RowsSink<K>| {
+                        for choice in &rows[run.clone()] {
+                            if let Row::Choice { value, label, hint } = choice {
+                                row(sink, value, label, hint)?;
+                            }
+                        }
+                        Ok(())
+                    }
                 };
                 match heading {
-                    Some(label) => built.push(group(
-                        GroupProps::props().label(label).children(run).build(),
-                    )?),
-                    None => built.extend(run.build()?),
+                    Some(label) => {
+                        let held = GroupProps::props()
+                            .label(label)
+                            .children(markup(run))
+                            .build();
+                        MarkupCall::call(sink, held, group)?;
+                    }
+                    None => run(sink)?,
                 }
                 at = end;
             }
-            Ok(built)
+            Ok(())
         })
     }
 }
 
 /// One value of a setting as a row of its submenu, one of a set with the value held ticked.
-fn choice_row<T: Clone + PartialEq + 'static>(
+fn choice_row<T: RowKey>(
+    rows: &mut RowsSink<String>,
     value: &T,
     label: &Label,
     hint: &Option<String>,
     bound: &Binding<T>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
+) -> Result<(), LayoutError> {
     let props = ItemProps::props()
         .label(label.reactive())
         .selected(bound.clone().is(value.clone()))
@@ -500,10 +499,10 @@ fn choice_row<T: Clone + PartialEq + 'static>(
         Some(hint) => props.hint(Reactive::of(move || hint.clone())),
         None => props,
     };
-    item(props.build())
+    MarkupCall::call(rows, props.build(), item)
 }
 
-impl<T: Clone + PartialEq + 'static> Setting for Choice<T> {
+impl<T: RowKey> Setting for Choice<T> {
     fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let bound = self.value.clone();
         let value = signal(Some(bound.peek()));
@@ -526,32 +525,37 @@ impl<T: Clone + PartialEq + 'static> Setting for Choice<T> {
         Ok(field)
     }
 
-    fn menu_rows(&self, rows: &mut Vec<Box<dyn LayoutItem>>) -> Result<(), LayoutError> {
+    fn menu_rows(&self, rows: &mut RowsSink<String>) -> Result<(), LayoutError> {
         let name = self.name;
-        let row = submenu(
-            SubmenuProps::props()
-                .label(Reactive::of(move || strings::text(name)))
-                .hint(self.shown())
-                .children(self.choices())
-                .build(),
-        )?;
-        rows.push(row);
-        Ok(())
+        let row = SubmenuProps::props()
+            .label(Reactive::of(move || strings::text(name)))
+            .hint(self.shown())
+            .children(self.choices())
+            .build();
+        MarkupCall::call(rows, row, submenu)
     }
 }
 
-/// What a viewport select shows: the size settings name, with every custom size one choice.
-#[derive(Clone, Debug, PartialEq)]
+/// What a viewport select shows: each size the settings name, and every custom size as one choice.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum SizeChoice {
-    Named(CanvasSize),
+    Preview,
+    Fill,
+    Preset(String),
+    Project(String),
+    Device(String),
     Custom,
 }
 
 impl SizeChoice {
     fn of(size: &CanvasSize) -> Self {
         match size {
+            CanvasSize::Preview => Self::Preview,
+            CanvasSize::Fill => Self::Fill,
+            CanvasSize::Preset(id) => Self::Preset(id.clone()),
+            CanvasSize::Project(name) => Self::Project(name.clone()),
+            CanvasSize::Device(id) => Self::Device(id.clone()),
             CanvasSize::Custom { .. } => Self::Custom,
-            named => Self::Named(named.clone()),
         }
     }
 
@@ -562,37 +566,41 @@ impl SizeChoice {
         asked: Option<Size>,
         project: &[ViewportPreset],
     ) {
-        match self {
-            Self::Named(size) => settings.size = size.clone(),
-            Self::Custom if matches!(settings.size, CanvasSize::Custom { .. }) => {}
+        settings.size = match self {
+            Self::Preview => CanvasSize::Preview,
+            Self::Fill => CanvasSize::Fill,
+            Self::Preset(id) => CanvasSize::Preset(id.clone()),
+            Self::Project(name) => CanvasSize::Project(name.clone()),
+            Self::Device(id) => CanvasSize::Device(id.clone()),
+            Self::Custom if matches!(settings.size, CanvasSize::Custom { .. }) => return,
             Self::Custom => {
                 let size = settings
                     .fixed_size(asked, project)
                     .unwrap_or(CUSTOM_DEFAULT);
-                settings.size = CanvasSize::Custom {
+                settings.rotated = false;
+                CanvasSize::Custom {
                     width: size.width,
                     height: size.height,
-                };
-                settings.rotated = false;
+                }
             }
-        }
+        };
     }
 }
 
 fn size_rows(asked: Option<Size>, project: &'static [ViewportPreset]) -> Vec<Row<SizeChoice>> {
-    let named = |size: CanvasSize, label: Label, hint: Option<Size>| Row::Choice {
-        value: SizeChoice::Named(size),
+    let named = |value: SizeChoice, label: Label, hint: Option<Size>| Row::Choice {
+        value,
         label,
         hint: hint.map(dimensions),
     };
     let mut rows = vec![
-        named(CanvasSize::Preview, Label::Key(VIEWPORT_PREVIEW), asked),
-        named(CanvasSize::Fill, Label::Key(VIEWPORT_FILL), None),
+        named(SizeChoice::Preview, Label::Key(VIEWPORT_PREVIEW), asked),
+        named(SizeChoice::Fill, Label::Key(VIEWPORT_FILL), None),
         Row::Heading(Label::Key(VIEWPORT_PRESETS)),
     ];
     rows.extend(PRESETS.iter().map(|preset| {
         named(
-            CanvasSize::Preset(preset.id.into()),
+            SizeChoice::Preset(preset.id.into()),
             Label::Key(preset.name),
             Some(preset.size),
         )
@@ -601,7 +609,7 @@ fn size_rows(asked: Option<Size>, project: &'static [ViewportPreset]) -> Vec<Row
         rows.push(Row::Heading(Label::Key(PROJECT_VIEWPORTS)));
         rows.extend(project.iter().map(|preset| {
             named(
-                CanvasSize::Project(preset.name.into()),
+                SizeChoice::Project(preset.name.into()),
                 Label::Text(preset.name.into()),
                 Some(preset.size),
             )
@@ -610,7 +618,7 @@ fn size_rows(asked: Option<Size>, project: &'static [ViewportPreset]) -> Vec<Row
     rows.push(Row::Heading(Label::Key(DEVICE_FRAMES)));
     rows.extend(DEVICES.iter().map(|device| {
         named(
-            CanvasSize::Device(device.id.into()),
+            SizeChoice::Device(device.id.into()),
             Label::Key(device.name),
             Some(device.size),
         )

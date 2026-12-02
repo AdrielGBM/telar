@@ -1,15 +1,14 @@
 [logic]
-use std::cell::RefCell;
 use std::rc::Rc;
-use telar::{
-    AlignItems, Clip, ClippedItem, Membership, StyledContainer, TextWrap, on_cleanup,
-    use_membership,
-};
+use telar::{AlignItems, Clip, ClippedItem, StyledContainer, TextWrap, untrack, use_membership};
 
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::shared;
+use crate::shared::collection::Mode;
+use crate::shared::declared_rows::{RowCollection, RowId, Rows};
 use crate::shared::dropdown::{self, ListBox, Opening};
+use crate::shared::rows::RowKey;
 use crate::shared::search::Searching;
 use crate::strings;
 use crate::{InputFrameProps, LabelPlacement, input_frame};
@@ -43,96 +42,12 @@ impl SelectTokens {
     }
 }
 
-/// The rows are built only while the list is open, so the select also keeps an unseen build beside its frame to learn what each option is called.
-#[derive(Clone, Copy, PartialEq)]
-pub(crate) enum Pass {
-    Written,
-    Listed,
-}
-
-struct Choices<T: 'static> {
-    size: ControlSize,
-    written: RwSignal<Vec<Option<(T, Reactive<String>)>>>,
-    listed: RefCell<Vec<(usize, T)>>,
-}
-
-impl<T: Clone + PartialEq + 'static> Choices<T> {
-    fn label_of(&self, value: &T) -> Option<String> {
-        self.written.with(|written| {
-            written
-                .iter()
-                .flatten()
-                .find(|(of, _)| of == value)
-                .map(|(_, label)| label.get())
-        })
-    }
-
-    fn row_of(&self, value: &T) -> Option<usize> {
-        self.listed
-            .borrow()
-            .iter()
-            .find(|(_, of)| of == value)
-            .map(|(row, _)| *row)
-    }
-
-    fn value_at(&self, row: usize) -> Option<T> {
-        self.listed
-            .borrow()
-            .iter()
-            .find(|(at, _)| *at == row)
-            .map(|(_, value)| value.clone())
-    }
-}
-
-/// The membership a [`select`] gives the [`option`](crate::option)s written in it, found by the type of their value, so an option whose value is not the select's type is no option of it.
-pub(crate) struct SelectContext<T: 'static> {
-    choices: Rc<Choices<T>>,
-    pub(crate) pass: Pass,
-}
-
-impl<T> Clone for SelectContext<T> {
-    fn clone(&self) -> Self {
-        Self {
-            choices: Rc::clone(&self.choices),
-            pass: self.pass,
-        }
-    }
-}
-
-impl<T: 'static> Membership for SelectContext<T> {}
-
-impl<T: Clone + PartialEq + 'static> SelectContext<T> {
-    pub(crate) fn size(&self) -> ControlSize {
-        self.choices.size
-    }
-
-    pub(crate) fn write(&self, value: T, label: Reactive<String>) {
-        let written = self.choices.written;
-        let mut at = 0;
-        written.update(|written| {
-            at = written.len();
-            written.push(Some((value, label)));
-        });
-        on_cleanup(move || {
-            written.update(|written| {
-                if let Some(slot) = written.get_mut(at) {
-                    *slot = None;
-                }
-            })
-        });
-    }
-
-    pub(crate) fn list(&self, row: usize, value: T) {
-        self.choices.listed.borrow_mut().push((row, value));
-    }
-}
-
 /// A field that opens a list of choices and keeps the one picked: a framed box, as a [`text_input`](crate::text_input)'s, showing the choice held or the placeholder, and a list dropped under it while it is open. High-level sugar; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
 ///
 /// A reader calls it by its [`label`](Self::label), or by its [`placeholder`](Self::placeholder) when it has none, and hears the choice held as its value. A press opens and shuts the list; from the keyboard, Down, Up, Enter and Space open it on the choice held, Home and End on the first and last choice, and a character on the first choice it starts. While it is open, the arrows move the cursor without choosing, Enter, Space, Alt+Up, Tab and a tap choose, and Escape shuts it with nothing changed.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
-pub struct Props<T: Clone + PartialEq + 'static> {
+pub struct Props<T: RowKey> {
     /// The choice held, `None` inside the signal while there is none and the placeholder shows. Leaving the prop out makes the select uncontrolled: it owns a signal of its own, so it still keeps a choice, just not one the caller can read.
     #[props(some, into, default)]
     pub value: Option<RwSignal<Option<T>>>,
@@ -163,7 +78,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// Runs with the value of the choice picked, whenever one is.
     #[props(some, default)]
     pub on_select: Option<Handler<fn(T)>>,
-    /// Puts a search field over the list, which takes the keyboard as the list opens and finds choices by typing: a choice shows while what was typed fuzzily matches its label, the matched characters drawn in its `tone` or the theme's accent, one of its `keywords`, or the label of a `group` it is in. Choices keep their order, and a group whose choices are all hidden is hidden with its heading and rule. The cursor goes to the first choice shown as the query changes; the arrows, Home and End walk only the choices shown, Enter and Tab choose, and Escape shuts the list with nothing changed. A character typed on the shut select opens it with the search started. While nothing matches, there is no list, only `empty_label` under the field. What was typed is gone the next time it opens. Off by default: the choices are found by type-ahead, the keyboard staying on the select.
+    /// Puts a search field over the list, which takes the keyboard as the list opens and finds choices by typing: a choice shows while what was typed fuzzily matches its label, the matched characters drawn in its `tone` or the theme's accent, one of its `keywords`, or the label of a `group` it is in. Choices keep their order, a group's heading shows only while the group holds a choice shown, and a separator only between choices shown. The cursor goes to the first choice shown as the query changes; the arrows, Home and End walk only the choices shown, Enter and Tab choose, and Escape shuts the list with nothing changed. A character typed on the shut select opens it with the search started. While nothing matches, there is no list, only `empty_label` under the field. What was typed is gone the next time it opens. Off by default: the choices are found by type-ahead, the keyboard staying on the select.
     #[props(default)]
     pub search: bool,
     /// The search field's hint. `None` (the default) uses the localized `telar_components.search_list` message, "Search…".
@@ -175,9 +90,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// Amends the paint of the frame, the select's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`](crate::TextInputTokens) is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-    /// The choices, in the order the list shows them: [`option`](crate::option)s whose value is a `T`, under a [`group`](crate::group) where they share a heading, and parted by a [`separator`](crate::separator).
+    /// The choices, in the order the list shows them: [`option`](crate::option)s whose value is a `T`, which names each, under a [`group`](crate::group) where they share a heading, and parted by a [`separator`](crate::separator). Declared rather than built: the select reads the label of the choice it holds from them while its list is shut, and builds only the rows on screen while it is open.
     #[props(default)]
-    pub children: telar::Children,
+    pub children: Rows<T>,
 }
 
 let size = props.size;
@@ -195,52 +110,24 @@ let search = props
     .then(|| Searching::new(props.search_placeholder, props.empty_label, strings::SEARCH_LIST));
 let value = props.value.unwrap_or_else(|| signal(None));
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
-let choices = Rc::new(Choices {
-    size,
-    written: signal(Vec::new()),
-    listed: RefCell::new(Vec::new()),
+let declared = props.children.declared(Mode::Choosing);
+untrack(|| declared.get())?;
+let rows: Rc<dyn Fn() -> RowCollection<T>> = Rc::new(move || {
+    declared
+        .get()
+        .unwrap_or_else(|refused| panic!("{}", telar::LayoutError::from(refused)))
 });
-let in_pass = {
-    let choices = Rc::clone(&choices);
-    move |pass: Pass| SelectContext {
-        choices: Rc::clone(&choices),
-        pass,
-    }
-};
-let children = props.children;
-let written = telar::Container::new(
-    LayoutStyle::new().shown(false),
-    children.build_with_membership(in_pass(Pass::Written))?,
-)?;
 let field = use_membership::<FieldContext>();
 let group_of = use_membership::<FieldGroupContext>();
 
 let held = {
-    let choices = Rc::clone(&choices);
-    move || value.with(|value| choices.label_of(value.as_ref()?))
-};
-let chosen = {
-    let choices = Rc::clone(&choices);
-    Reactive::of(move || value.with(|value| choices.row_of(value.as_ref()?)))
-};
-let pick = {
-    let choices = Rc::clone(&choices);
-    Handler::from(move |row: usize| {
-        let Some(picked) = choices.value_at(row) else {
-            return;
-        };
-        value.set(Some(picked.clone()));
-        if let Some(on_select) = &on_select {
-            on_select.run(picked);
-        }
-    })
-};
-let list_rows = {
-    let choices = Rc::clone(&choices);
-    telar::Children::new(move || {
-        choices.listed.borrow_mut().clear();
-        children.build_with_membership(in_pass(Pass::Listed))
-    })
+    let rows = Rc::clone(&rows);
+    move || {
+        value.with(|value| {
+            let id = RowId::Keyed(value.clone()?);
+            rows().iter().find(|row| row.id == id).map(|row| row.text.clone())
+        })
+    }
 };
 
 let placeholder =
@@ -309,12 +196,12 @@ let Opening {
 } = dropdown::list_box(
     ListBox {
         size,
-        rows: list_rows,
+        rows,
         color: tone.map(|tone| {
             Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink()))
         }),
-        chosen,
-        pick,
+        value,
+        on_select,
         width: SelectTokens::current_width,
         offset: SelectTokens::current_offset,
         search,
@@ -329,7 +216,7 @@ let trigger = telar::Accessible::a11y_label(trigger.ringed_by_frame(|| true), na
     .invalid(invalid.clone())
     .required(required.clone());
 let focus = signal(trigger.focus_id());
-let control = Rc::new(std::cell::Cell::new(Some((trigger, holder, written))));
+let control = Rc::new(std::cell::Cell::new(Some((trigger, holder))));
 
 if let Some(field) = &field {
     field.prefers_width(move || SelectTokens::current_width(size));
@@ -345,10 +232,10 @@ let frame_width = (field.is_none() && !has_caption).then(preferred);
 let caption_mark = field.is_some().then(|| Reactive::of(required));
 
 let frame = telar::Children::one(move || {
-    let (trigger, holder, written) = control.take().expect("a select's frame is built once");
+    let (trigger, holder) = control.take().expect("a select's frame is built once");
     let held = box_item(telar::Container::new(
         LayoutStyle::column().flex_grow(1.0).min_width(0.0),
-        children![trigger, holder, written],
+        children![trigger, holder],
     )?);
     let frame = input_frame(
         InputFrameProps::props()

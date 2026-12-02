@@ -10,30 +10,6 @@ use crate::{SeparatorProps, item, separator};
 
 type Key = &'static str;
 
-/// Stands for a row holding rows of its own, a group's heading or a submenu's branch, as `kind` says.
-#[derive(Clone)]
-struct HoldingProps {
-    label: &'static str,
-    kind: RowKind,
-    rows: Rows<Key>,
-}
-
-impl RowDecl<Key> for HoldingProps {
-    fn entry(&self) -> RowEntry<Key> {
-        RowEntry {
-            key: None,
-            kind: self.kind,
-            text: self.label.to_string(),
-            keywords: Vec::new(),
-            disabled: false,
-        }
-    }
-
-    fn rows(&self) -> Option<&Rows<Key>> {
-        Some(&self.rows)
-    }
-}
-
 fn empty_row<P>(_: P) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(LayoutStyle::new(), Vec::new())?))
 }
@@ -50,21 +26,13 @@ fn rule(sink: &mut RowsSink<Key>) -> Result<(), LayoutError> {
     MarkupCall::call(sink, SeparatorProps::props().build(), separator)
 }
 
-fn holding(
-    sink: &mut RowsSink<Key>,
-    kind: RowKind,
-    label: &'static str,
-    rows: Rows<Key>,
-) -> Result<(), LayoutError> {
-    MarkupCall::call(sink, HoldingProps { label, kind, rows }, empty_row)
-}
-
 fn group(
     sink: &mut RowsSink<Key>,
     label: &'static str,
     rows: Rows<Key>,
 ) -> Result<(), LayoutError> {
-    holding(sink, RowKind::Heading, label, rows)
+    let props = GroupProps::props().label(label).children(rows).build();
+    MarkupCall::call(sink, props, crate::group)
 }
 
 fn submenu(
@@ -72,7 +40,8 @@ fn submenu(
     label: &'static str,
     rows: Rows<Key>,
 ) -> Result<(), LayoutError> {
-    holding(sink, RowKind::Branch, label, rows)
+    let props = SubmenuProps::props().label(label).children(rows).build();
+    MarkupCall::call(sink, props, crate::submenu)
 }
 
 fn at(path: &[usize]) -> RowId<Key> {
@@ -470,6 +439,44 @@ fn search_finds_a_row_by_a_keyword_and_by_the_heading_of_its_group() {
 }
 
 #[test]
+fn a_search_shows_the_rows_it_finds_at_any_depth_under_the_headings_of_their_groups() {
+    let rows: Rows<Key> = markup(|rows| {
+        plain(rows, "Export")?;
+        rule(rows)?;
+        group(rows, "File", markup(|rows| plain(rows, "Export as")))?;
+        rule(rows)?;
+        submenu(rows, "Share", markup(|rows| plain(rows, "Export link")))
+    });
+    let rows = listed(&rows, Mode::Activating);
+    let shown = |query| {
+        let view = rows.found_view(&rows.search(query));
+        view.iter()
+            .map(|row| (row.kind, row.text.clone()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        shown("export"),
+        [
+            (RowKind::Item, "Export".to_string()),
+            (RowKind::Rule, String::new()),
+            (RowKind::Heading, "File".to_string()),
+            (RowKind::Item, "Export as".to_string()),
+            (RowKind::Rule, String::new()),
+            (RowKind::Item, "Export link".to_string()),
+        ]
+    );
+    assert_eq!(
+        shown("share"),
+        [
+            (RowKind::Rule, String::new()),
+            (RowKind::Rule, String::new()),
+            (RowKind::Branch, "Share".to_string()),
+        ],
+        "a branch is found by its own label, and a group holding nothing found shows no heading"
+    );
+}
+
+#[test]
 fn a_panel_shows_the_rows_of_its_submenu() {
     let rows = searched_rows();
     let recent = rows[index_of(&rows, "Open recent")].id.clone();
@@ -508,30 +515,44 @@ fn menu_state(rows: RowCollection<Key>) -> CollectionState<Rc<Row<Key>>> {
         places(),
         None,
     )
-    .activating()
 }
 
 #[test]
-fn the_open_path_runs_from_the_top_to_the_branch_opened_and_shuts_back_onto_it() {
+fn the_open_path_is_the_branch_each_panel_opened_and_shuts_back_onto_it() {
     let rows = searched_rows();
     let id = |text| rows[index_of(&rows, text)].id.clone();
     let state = menu_state(rows.clone());
-    assert_eq!(state.mode(), Mode::Activating);
 
-    state.open_branch(&id("Older"));
+    state.open_branch(0, &id("Open recent"));
+    state.open_branch(1, &id("Older"));
     assert_eq!(state.open_path(), [id("Open recent"), id("Older")]);
+
+    state.open_branch(0, &id("Open recent"));
+    assert_eq!(
+        state.open_path(),
+        [id("Open recent"), id("Older")],
+        "the branch open from a panel stays open with what it opened"
+    );
 
     assert_eq!(state.close_branch(), Some(id("Older")));
     assert_eq!(state.open_path(), [id("Open recent")]);
     assert_eq!(state.cursor(), Some(id("Older")));
 
-    state.open_branch(&id("Save"));
+    state.open_branch(1, &id("report.md"));
     assert_eq!(
         state.open_path(),
         [id("Open recent")],
-        "a row that is no branch opens nothing"
+        "a row that is no branch opens nothing, and shuts nothing above it"
     );
 
+    state.open_branch(0, &id("Save"));
+    assert_eq!(
+        state.open_path(),
+        [],
+        "a row of the top panel shuts what that panel opened"
+    );
+
+    state.open_branch(0, &id("Open recent"));
     state.close_all();
     assert_eq!(state.open_path(), []);
     assert_eq!(state.close_branch(), None);

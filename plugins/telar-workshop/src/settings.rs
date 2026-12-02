@@ -195,7 +195,7 @@ pub(crate) enum CanvasSize {
     Custom { width: f32, height: f32 },
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Zoom {
     /// Actual size, or smaller where that is what it takes for the whole canvas to show.

@@ -214,7 +214,10 @@ fn the_arrows_step_the_area_and_the_sliders() {
     mounted.key(NamedKey::Home);
     mounted.key(NamedKey::ArrowRight);
     let (h, _, _) = to_hsv(mounted.value.get());
-    assert!((h.unwrap() - 1.0).abs() < 0.01, "an arrow steps the hue a whole degree: {h:?}");
+    assert!(
+        (h.unwrap() - 1.0).abs() < 0.01,
+        "an arrow steps the hue a whole degree: {h:?}"
+    );
 
     mounted.focus(Role::Slider, "Opacity");
     mounted.key(NamedKey::Home);
@@ -482,11 +485,17 @@ fn hsl_fields_write_hue_saturation_and_lightness() {
         ],
         [0.0, 100.0, 50.0]
     );
-    assert!(mounted.node(Role::SpinButton, "Opacity").is_none(), "no opacity without alpha");
+    assert!(
+        mounted.node(Role::SpinButton, "Opacity").is_none(),
+        "no opacity without alpha"
+    );
     mounted.focus(Role::SpinButton, "Lightness");
     mounted.key(NamedKey::ArrowDown);
     let [r, g, b, _] = mounted.value.get().to_rgba8();
-    assert!(r < 255 && r > 240 && g == 0 && b == 0, "a darker red: {r} {g} {b}");
+    assert!(
+        r < 255 && r > 240 && g == 0 && b == 0,
+        "a darker red: {r} {g} {b}"
+    );
 }
 
 fn exposed(tree: &ComponentList) -> Vec<telar::AccessNode> {
@@ -554,7 +563,10 @@ fn in_a_field_the_picker_is_described_and_invalid_and_its_parts_are_not() {
         .find(|node| node.role == Role::FieldGroup && node.name == "Fill")
         .expect("the picker is a group named by its label");
     assert!(group.invalid);
-    assert_eq!(group.description.as_deref(), Some("Behind the bars Too light"));
+    assert_eq!(
+        group.description.as_deref(),
+        Some("Behind the bars Too light")
+    );
     let hex = nodes
         .iter()
         .find(|node| node.role == Role::TextInput && node.name == "Hex")
@@ -599,8 +611,14 @@ fn the_channel_fields_wrap_where_the_picker_is_narrow() {
     assert!(channels.iter().all(|field| field.y == format.y), "one line");
 
     let (format, channels) = fields_at(200.0);
-    assert!(channels.iter().all(|field| field.y > format.y), "under the format");
-    assert!(channels.iter().all(|field| field.y == channels[0].y), "on one line");
+    assert!(
+        channels.iter().all(|field| field.y > format.y),
+        "under the format"
+    );
+    assert!(
+        channels.iter().all(|field| field.y == channels[0].y),
+        "on one line"
+    );
 
     let (_, channels) = fields_at(120.0);
     assert!(channels[2].y > channels[0].y, "the channels wrap");
@@ -611,5 +629,8 @@ fn the_channel_fields_wrap_where_the_picker_is_narrow() {
 fn the_format_select_takes_its_line_when_alone_on_it() {
     let (format, _) = fields_at(200.0);
     let (beside, _) = fields_at(400.0);
-    assert!(format.width > beside.width * 2.0, "alone: {format:?}, beside: {beside:?}");
+    assert!(
+        format.width > beside.width * 2.0,
+        "alone: {format:?}, beside: {beside:?}"
+    );
 }

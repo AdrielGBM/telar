@@ -413,19 +413,17 @@ fn open_from_keyboard(tree: &mut ComponentList) {
 fn nothing_to_open(_: &mut ComponentList) {}
 
 /// Two choices, for a select.
-fn two_choices() -> Children {
+fn two_choices() -> crate::Rows<&'static str> {
     crate::test_support::options([("cut", "Cut"), ("copy", "Copy")])
 }
 
-fn two_items(size: ControlSize) -> Children {
-    Children::new(move || {
-        let mut items = Vec::new();
+fn two_items(size: ControlSize) -> crate::Rows<String> {
+    telar::markup(move |rows| {
         for label in ["Cut", "Copy"] {
-            items.push(crate::item(
-                crate::ItemProps::props().label(label).size(size).build(),
-            )?);
+            let row = crate::ItemProps::props().label(label).size(size).build();
+            telar::MarkupCall::call(rows, row, crate::item)?;
         }
-        Ok(items)
+        Ok(())
     })
 }
 
@@ -439,27 +437,19 @@ struct Rows {
 
 fn row_probes() -> Vec<Rows> {
     #[allow(unused_mut)]
-    let mut probes = vec![
-        Rows {
-            name: "list item",
-            build: |size| crate::item(crate::ItemProps::props().label("Cut").size(size).build()),
-            open: nothing_to_open,
-            row: Surface::Root,
+    let mut probes = vec![Rows {
+        name: "select",
+        build: |size| {
+            crate::select(
+                crate::SelectProps::<&'static str>::props()
+                    .size(size)
+                    .children(two_choices())
+                    .build(),
+            )
         },
-        Rows {
-            name: "select",
-            build: |size| {
-                crate::select(
-                    crate::SelectProps::<&'static str>::props()
-                        .size(size)
-                        .children(two_choices())
-                        .build(),
-                )
-            },
-            open: open_from_keyboard,
-            row: Surface::First(Role::Option),
-        },
-    ];
+        open: open_from_keyboard,
+        row: Surface::First(Role::Option),
+    }];
     probes.extend([
         Rows {
             name: "menu",
@@ -740,11 +730,7 @@ fn panel_probes() -> Vec<Panel> {
                     crate::command_menu(
                         crate::CommandMenuProps::props()
                             .control(telar::signal(true))
-                            .children(telar::Children::new(|| {
-                                Ok(vec![crate::item(
-                                    crate::ItemProps::props().label("Save").build(),
-                                )?])
-                            }))
+                            .children(crate::test_support::menu_items(&["Save"]))
                             .build(),
                     )
                 })

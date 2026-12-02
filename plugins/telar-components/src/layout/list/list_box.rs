@@ -1,20 +1,22 @@
-//! [`list`]: rows to choose one or several from, declared in its markup rather than built, walked from the keyboard, with only the rows on screen built.
+//! [`list`]: rows to choose one or several from, declared in its markup rather than built, walked from the keyboard, with only the rows on screen built; and the [`Options`] it shows them as, which a select's list shows its choices as too.
 
 use std::num::NonZeroU32;
+use std::ops::Range;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, Children, Clip, ClippedItem, Container, ControlSize, Handler,
-    JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem, LayoutScrollArea,
-    LayoutStyle, Memo, NamedKey, Props, Reactive, StyledContainer, Text, TextWrap, box_item,
+    Accessible, AlignItems, Children, Clip, ClippedItem, Color, Container, ControlSize, Declared,
+    Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem, LayoutScrollArea,
+    LayoutStyle, Memo, NamedKey, Props, Reactive, Span, StyledContainer, Text, TextWrap,
+    VirtualList, box_item,
     focus::{Role, SetPosition},
     memo, untrack,
 };
 
-use crate::layout::list::list::{ItemProps, ListTokens, toned};
+use crate::layout::list::list::{ItemProps, ListTokens, heading, lead_of, toned};
 use crate::shared;
 use crate::shared::collection::{CollectionState, Ends, Mode};
-use crate::shared::declared_rows::{Row, RowCollection, RowKind, Rows};
+use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
 use crate::shared::rows::{RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
 
@@ -22,16 +24,16 @@ const OVERSCAN: usize = 4;
 
 /// Rows to choose one or several from, of any number, read by a screen reader as a list box.
 ///
-/// Its rows are what its markup declares: [`item`](crate::item)s, each named by its `key:` or by the `key` of the loop it is written in, and [`separator`](crate::separator)s between them. Declaring a row builds nothing: the list lists every row from what its props say, and builds only the rows on screen and the row the keyboard's cursor is on, so two thousand rows cost what a screenful does.
+/// Its rows are what its markup declares: [`item`](crate::item)s, each named by its `key:` or by the `key` of the loop it is written in, [`group`](crate::group)s of them under a heading, and [`separator`](crate::separator)s between them. Declaring a row builds nothing: the list lists every row from what its props say, and builds only the rows on screen and the row the keyboard's cursor is on, so two thousand rows cost what a screenful does.
 ///
-/// It fills the height its parent gives it and scrolls within it. A row stands at [`ListTokens::row_height`] of the list's size, unless [`wrap`](Self::wrap) lets it grow, and a rule stands as tall as it draws; each is measured once built and stands at the row height until then. A rule shows only between rows, never before the first or after the last, and once where several meet.
+/// It fills the height its parent gives it and scrolls within it. A row stands at [`ListTokens::row_height`] of the list's size, unless [`wrap`](Self::wrap) lets it grow, and a heading and a rule stand as tall as they draw; each is measured once built and stands at the row height until then. A rule shows only between rows, never before the first or after the last, and once where several meet.
 ///
-/// A row draws what sits in its item's `leading`, its `label`, its `hint` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where it has one; every row keeps the `leading` column once one row has something there, so the labels line up. A reader hears the row by its label, told its hint as a description, whether it is chosen and disabled, and where it sits among all the rows; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
+/// A row draws what sits in its item's `leading`, its `label`, its `hint` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where it has one; every row keeps the `leading` column once one row has something there, so the labels line up, and a group's heading lines up with them. A reader hears the row by its label, described by its group's heading and its hint, told whether it is chosen and disabled, and where it sits among the rows of its group; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
 ///
-/// The keyboard walks a cursor over the rows, passing over rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
+/// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
 #[derive(Props)]
 pub struct ListProps<K: RowKey> {
-    /// The rows, in the order shown: [`item`](crate::item)s keyed by a `K`, and [`separator`](crate::separator)s.
+    /// The rows, in the order shown: [`item`](crate::item)s keyed by a `K`, [`group`](crate::group)s of them, and [`separator`](crate::separator)s.
     #[props(default)]
     pub children: Rows<K>,
     /// The rows chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). `None` (the default) chooses one row at a time, kept by the list itself.
@@ -78,45 +80,21 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
             .get()
             .unwrap_or_else(|refused| panic!("{}", LayoutError::from(refused)))
     };
-    let led = memo(move || {
-        rows()
-            .iter()
-            .any(|row| row.item().is_some_and(|item| item.leading.is_handed()))
-    });
     let selection = RowSelection::new(selection);
     let row_height = ListTokens::current().row_height(size);
 
-    let mut made: Option<Rc<List<K>>> = None;
+    let mut made: Option<Rc<Options<K>>> = None;
     let scroll = LayoutScrollArea::new_with(LayoutStyle::new().flex_grow(1.0), |viewport| {
-        let list = Rc::new(List {
-            state: CollectionState::new(
-                rows,
-                selection,
-                |_| true,
-                RowPlaces::measured(viewport, size, row_height, wrap),
-                on_activate,
-            ),
-            led,
-        });
-        made = Some(list.clone());
-        let source = {
-            let list = list.clone();
-            move || list.state.entries().to_vec()
-        };
-        let cursor = {
-            let list = list.clone();
-            move || list.state.cursor_index()
-        };
-        // Keyed by the declaration as well as the id, so a row whose markup now says something else is built again from what it says.
-        let declaration = |row: &Rc<Row<K>>| (row.id.clone(), Rc::as_ptr(row) as usize);
-        let built = list.state.places().clone().list(
-            OVERSCAN,
-            source,
-            declaration,
-            move |index, row| build_row(&list, &row, index),
-            cursor,
-        )?;
-        Ok(box_item(built))
+        let state = CollectionState::new(
+            rows,
+            selection,
+            |_| true,
+            RowPlaces::measured(viewport, size, row_height, wrap),
+            on_activate,
+        );
+        let options = Options::new(state, Host::List, None);
+        made = Some(options.clone());
+        Ok(box_item(options.rows()?))
     })?;
     let list = made.expect("a scroll area builds its content before it returns");
 
@@ -151,15 +129,87 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
     )
 }
 
-struct List<K: RowKey> {
-    state: CollectionState<Rc<Row<K>>>,
-    /// Whether any row has something in its `leading`, so every row keeps that column.
-    led: Memo<bool>,
+/// The host a list box's options are shown in, which says what a press on one does and how the row the cursor rests on is drawn.
+pub(crate) enum Host<K: 'static> {
+    /// A list, which holds the keyboard itself: a press chooses the option as the modifiers held ask and a second press activates it, and the cursor's row wears the keyboard's ring.
+    List,
+    /// A select's list, whose keyboard stays on the select: a press chooses the option alone and runs `picked` with its key, and the cursor's row wears the pointer's wash as well as the ring.
+    Select { picked: Handler<fn(K)> },
 }
 
-impl<K: RowKey> List<K> {
+/// The rows of a list box shown as options, over the state that walks them: a [`list`]'s, and the list a select opens.
+pub(crate) struct Options<K: RowKey> {
+    pub(crate) state: CollectionState<Rc<Row<K>>>,
+    /// The rows shown, in order: every row, or, while the query of a host searched by typing holds something, those it finds.
+    shown: Memo<RowCollection<K>>,
+    /// Whether any row has something in its `leading`, so every row keeps that column.
+    led: Memo<bool>,
+    host: Host<K>,
+    /// What the rows' washes are tinted with where a row has no tone of its own. `None` is the theme's.
+    color: Option<Reactive<Color>>,
+}
+
+impl<K: RowKey> Options<K> {
+    /// The options `state` walks, shown in `host`, their washes tinted with `color` where a row names no tone.
+    pub(crate) fn new(
+        state: CollectionState<Rc<Row<K>>>,
+        host: Host<K>,
+        color: Option<Reactive<Color>>,
+    ) -> Rc<Self> {
+        let shown = state.shown(Clone::clone, |rows, found| rows.found_view(found));
+        let led = memo(move || {
+            shown.with(|rows| {
+                rows.iter()
+                    .any(|row| row.item().is_some_and(|item| item.leading.is_handed()))
+            })
+        });
+        Rc::new(Self {
+            state,
+            shown,
+            led,
+            host,
+            color,
+        })
+    }
+
+    /// The rows shown now, subscribing the caller to them.
+    pub(crate) fn shown(&self) -> RowCollection<K> {
+        self.shown.get()
+    }
+
+    /// Whether the rows shown hold any the cursor can stop on: what a search that finds nothing takes away.
+    pub(crate) fn shows_any(&self) -> bool {
+        self.shown
+            .with(|rows| rows.iter().any(|row| row.kind.is_stop()))
+    }
+
+    /// How far past a row's padding the labels start: past the `leading` column, where one row has something there.
+    pub(crate) fn lead(&self, size: ControlSize) -> f32 {
+        lead_of(size, usize::from(self.led.get()))
+    }
+
+    /// The rows shown, windowed in the view the state's rows stand in: only those on screen built, and the cursor's wherever the view is.
+    pub(crate) fn rows(self: &Rc<Self>) -> Result<VirtualList, LayoutError> {
+        let source = {
+            let options = self.clone();
+            move || options.shown().shown_for(options.state.query_text())
+        };
+        let cursor = {
+            let options = self.clone();
+            move || options.state.cursor_in(&options.shown())
+        };
+        let options = self.clone();
+        self.state.places().clone().list(
+            OVERSCAN,
+            source,
+            ShownRow::key,
+            move |index, shown| options.build_row(&shown.row, index),
+            cursor,
+        )
+    }
+
     fn on_key(&self, key: &Key) -> bool {
-        let rows = self.state.entries();
+        let rows = self.shown();
         if rows.is_empty() {
             return false;
         }
@@ -217,182 +267,273 @@ impl<K: RowKey> List<K> {
         }
         true
     }
-}
 
-/// The row at `index`: an option for an item, and for a rule the rule its markup builds, shown only where it divides rows and never heard, since a list box holds nothing but its options.
-fn build_row<K: RowKey>(
-    list: &Rc<List<K>>,
-    row: &Rc<Row<K>>,
-    index: usize,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let rows = list.state.entries();
-    match row.kind {
-        RowKind::Item | RowKind::Branch => option(list, row, place(&rows, index)),
-        RowKind::Rule | RowKind::Heading => {
-            let shown = row.kind != RowKind::Rule || rows.is_rule_shown(index);
-            let rule = Container::new(LayoutStyle::column().shown(shown), vec![row.build()?])?;
-            Ok(box_item(rule.a11y_hidden()))
+    /// Chooses the option `id` alone and runs what the select's list does with it: what Enter, Tab and a press on it do there.
+    pub(crate) fn pick(&self, id: &RowId<K>) {
+        let Host::Select { picked } = &self.host else {
+            return;
+        };
+        let rows = self.shown();
+        let Some(index) = rows.position(id) else {
+            return;
+        };
+        if self.state.choose(&rows, index, Gesture::Only)
+            && let RowId::Keyed(key) = id
+        {
+            picked.run(key.clone());
         }
     }
-}
 
-/// The place of the row at `index` among the rows a reader counts with it, which it cannot count from the rows that are built.
-fn place<K: RowKey>(rows: &RowCollection<K>, index: usize) -> SetPosition {
-    let (position, size) = rows
-        .set_position(index)
-        .expect("an option is a row the cursor stops on");
-    let count = |n: usize| NonZeroU32::new(n as u32).expect("a place is counted from one");
-    SetPosition {
-        level: NonZeroU32::MIN,
-        position: count(position),
-        size: count(size),
+    /// The row at `index` of the rows shown: an option for an item; a group's heading, lined up with the labels, which a reader hears as its rows' description instead; and for a rule the rule its markup builds, shown only where it divides rows and never heard, since a list box holds nothing but its options.
+    fn build_row(
+        self: &Rc<Self>,
+        row: &Rc<Row<K>>,
+        index: usize,
+    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+        let rows = untrack(|| self.shown());
+        match row.kind {
+            RowKind::Item | RowKind::Branch => self.option(row, &rows, index),
+            RowKind::Heading => {
+                let size = self.state.places().size();
+                let lead = {
+                    let options = self.clone();
+                    move || options.lead(size)
+                };
+                let shown = !row.text.is_empty();
+                let heading = heading(size, row.text.clone(), lead)?;
+                let held =
+                    Container::new(LayoutStyle::column().shown(shown), vec![box_item(heading)])?;
+                Ok(box_item(held.a11y_hidden()))
+            }
+            RowKind::Rule => {
+                let shown = rows.is_rule_shown(index);
+                let rule = Container::new(LayoutStyle::column().shown(shown), vec![row.build()?])?;
+                Ok(box_item(rule.a11y_hidden()))
+            }
+        }
     }
-}
 
-fn option<K: RowKey>(
-    list: &Rc<List<K>>,
-    row: &Row<K>,
-    place: SetPosition,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let item = row.item().ok_or_else(|| {
-        LayoutError::Engine(format!(
-            "the row \"{}\" of a list declares nothing a list draws a row from: write it as an `item`",
-            row.text
-        ))
-    })?;
-    let id = row.id.clone();
-    let tone = toned(item.tone.clone());
-    let (label, hint, disabled) = (item.label.clone(), item.hint.clone(), item.disabled.clone());
-    let content = content(list, item, tone.clone())?;
-    let paint = |hovered: bool| {
-        let (list, id, tone, disabled) = (list.clone(), id.clone(), tone.clone(), disabled.clone());
-        move |_r| {
-            row_wash(
-                ListTokens::current().radius(),
-                &tone,
-                RowState {
-                    selected: list.state.selection().is_selected(&id),
-                    hovered: hovered && !disabled.get(),
-                },
+    /// The ranges of the label of the row `id` the query matched, while the host is searched by typing.
+    fn marks(&self, id: &RowId<K>) -> Vec<Range<usize>> {
+        let entries = self.state.entries();
+        self.state
+            .found()
+            .unwrap_or_default()
+            .into_iter()
+            .find(|found| entries.get(found.index).is_some_and(|row| &row.id == id))
+            .map(|found| found.ranges)
+            .unwrap_or_default()
+    }
+
+    fn option(
+        self: &Rc<Self>,
+        row: &Row<K>,
+        rows: &RowCollection<K>,
+        index: usize,
+    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+        let item = row.item().ok_or_else(|| {
+            LayoutError::Engine(format!(
+                "the row \"{}\" of a list declares nothing a list draws a row from: write it as an `item`",
+                row.text
+            ))
+        })?;
+        let id = row.id.clone();
+        let tone = toned(item.tone.clone());
+        let tint = tone.clone().or_else(|| self.color.clone());
+        let (label, hint, disabled) =
+            (item.label.clone(), item.hint.clone(), item.disabled.clone());
+        let heading = row.group.as_ref().and_then(|group| {
+            rows.iter()
+                .find(|other| &other.id == group)
+                .map(|other| other.text.clone())
+                .filter(|text| !text.is_empty())
+        });
+        let content = self.content(&id, item, tone)?;
+        let washed = matches!(self.host, Host::Select { .. });
+        let paint = |hovered: bool| {
+            let (options, id, tint, disabled) =
+                (self.clone(), id.clone(), tint.clone(), disabled.clone());
+            move |_r| {
+                let cursor = washed && options.state.is_cursor(&id);
+                row_wash(
+                    ListTokens::current().radius(),
+                    &tint,
+                    RowState {
+                        selected: options.state.selection().is_selected(&id),
+                        hovered: (hovered || cursor) && !disabled.get(),
+                    },
+                )
+            }
+        };
+        let selected = {
+            let (options, id) = (self.clone(), id.clone());
+            move || options.state.selection().is_selected(&id)
+        };
+        let press = {
+            let (options, id) = (self.clone(), id.clone());
+            move || match options.host {
+                Host::List => options.state.press(&id, |rows, index, gesture| {
+                    options.state.choose(rows, index, gesture)
+                }),
+                Host::Select { .. } => options.pick(&id),
+            }
+        };
+        let double_press = {
+            let (options, id) = (self.clone(), id.clone());
+            move || options.state.double_press(&id)
+        };
+        let reach = {
+            let (options, id) = (self.clone(), id.clone());
+            move || options.state.reach(&id)
+        };
+        let cursor = {
+            let (options, id) = (self.clone(), id.clone());
+            move || {
+                options
+                    .state
+                    .shows_cursor(&id)
+                    .then(|| cursor_ring(&options.color))
+            }
+        };
+        let described = move || {
+            let hint = hint.as_ref().map(Reactive::get);
+            let said: Vec<String> = heading.iter().cloned().chain(hint).collect();
+            (!said.is_empty()).then(|| said.join(", "))
+        };
+        let places = self.state.places().clone();
+        let row_box = move || {
+            let size = places.size();
+            places.sized(
+                LayoutStyle::row()
+                    .align_items(AlignItems::CENTER)
+                    .flex_shrink(0.0)
+                    .padding_horizontal(ListTokens::current().pad_x(size)),
             )
+        };
+        let built = StyledContainer::new(row_box(), paint(false), vec![content])?
+            .styled_by(row_box)
+            .hover_style(paint(true))
+            .keyboard_cursor(cursor)
+            .disabled(move || disabled.get())
+            .presented(Role::Option, reach)
+            .a11y_label(move || label.get())
+            .described(described)
+            .positioned(place(rows, index))
+            .toggled(selected)
+            .on_press(press)
+            .on_double_press(double_press);
+        if let Some(focus_id) = built.focus_id() {
+            self.state.built().track(id, focus_id);
         }
-    };
-    let selected = {
-        let (list, id) = (list.clone(), id.clone());
-        move || list.state.selection().is_selected(&id)
-    };
-    let press = {
-        let (list, id) = (list.clone(), id.clone());
-        move || {
-            list.state.press(&id, |rows, index, gesture| {
-                list.state.choose(rows, index, gesture)
-            })
-        }
-    };
-    let double_press = {
-        let (list, id) = (list.clone(), id.clone());
-        move || list.state.double_press(&id)
-    };
-    let reach = {
-        let (list, id) = (list.clone(), id.clone());
-        move || list.state.reach(&id)
-    };
-    let cursor = {
-        let (list, id) = (list.clone(), id.clone());
-        move || list.state.shows_cursor(&id).then(|| cursor_ring(&None))
-    };
-    let places = list.state.places().clone();
-    let row_box = move || {
-        let size = places.size();
-        places.sized(
-            LayoutStyle::row()
-                .align_items(AlignItems::CENTER)
-                .flex_shrink(0.0)
-                .padding_horizontal(ListTokens::current().pad_x(size)),
-        )
-    };
-    let built = StyledContainer::new(row_box(), paint(false), vec![content])?
-        .styled_by(row_box)
-        .hover_style(paint(true))
-        .keyboard_cursor(cursor)
-        .disabled(move || disabled.get())
-        .presented(Role::Option, reach)
-        .a11y_label(move || label.get())
-        .described(move || hint.as_ref().map(Reactive::get))
-        .positioned(place)
-        .toggled(selected)
-        .on_press(press)
-        .on_double_press(double_press);
-    if let Some(focus_id) = built.focus_id() {
-        list.state.built().track(id, focus_id);
+        Ok(box_item(built))
     }
-    Ok(box_item(built))
-}
 
-/// What an option draws of its `item`, at the list's size, in the color `tone` names where it names one: its leading column, its label taking the room the row has and broken as the list wraps, muted while it is disabled, its hint after it, quiet, and its trailing. A reader hears the option by its label and hint, so none of it is heard.
-fn content<K: RowKey>(
-    list: &List<K>,
-    item: ItemProps,
-    tone: Option<Reactive<telar::Color>>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let ItemProps {
-        label,
-        disabled,
-        leading,
-        trailing,
-        hint,
-        ..
-    } = item;
-    let size = list.state.places().size();
-    let wrap = list.state.places().text_wrap();
-    let led = list.led;
-    let column = move || {
-        LayoutStyle::row()
-            .min_width(shared::icon_size(size))
-            .shown(led.get())
-            .flex_shrink(0.0)
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER)
-    };
-    let leading = Container::new(column(), leading.build()?)?.styled_by(column);
-    let text = Text::declaring(
-        move || label.get(),
-        LayoutStyle::new()
+    /// What an option draws of its `item`, at the list's size, in the color `tone` names where it names one: its leading column, its label taking the room the row has and broken as the list wraps, muted while it is disabled, the characters a search matched drawn strong in the list's color or the theme's accent, its hint after it, quiet, and its trailing. A reader hears the option by its label and hint, so none of it is heard.
+    fn content(
+        self: &Rc<Self>,
+        id: &RowId<K>,
+        item: ItemProps,
+        tone: Option<Reactive<Color>>,
+    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+        let ItemProps {
+            label,
+            disabled,
+            leading,
+            trailing,
+            hint,
+            ..
+        } = item;
+        let size = self.state.places().size();
+        let wrap = self.state.places().text_wrap();
+        let led = self.led;
+        let column = move || {
+            LayoutStyle::row()
+                .min_width(shared::icon_size(size))
+                .shown(led.get())
+                .flex_shrink(0.0)
+                .align_items(AlignItems::CENTER)
+                .justify_content(JustifyContent::CENTER)
+        };
+        let leading = Container::new(column(), leading.build()?)?.styled_by(column);
+        let layout = LayoutStyle::new()
             .flex_grow(1.0)
             .flex_shrink(1.0)
-            .min_width(0.0),
-        move |t| {
+            .min_width(0.0);
+        let style = move |t| {
             let text = shared::control_text(size, t, 1.0).with_text_wrap(wrap);
             match (disabled.get(), &tone) {
                 (true, _) => text.with_color(shared::muted()),
                 (false, Some(tone)) => text.with_color(tone.get()),
                 (false, None) => text,
             }
-        },
-    )?;
-    let mut drawn: Vec<Box<dyn LayoutItem>> = vec![
-        box_item(leading),
-        box_item(ClippedItem::new(box_item(text), Clip::both())),
-    ];
-    if let Some(hint) = hint {
-        drawn.push(box_item(Text::declaring(
-            move || hint.get(),
-            LayoutStyle::new().flex_shrink(0.0),
-            move |t| shared::quiet(size, t, shared::CAPTION_RATIO).with_text_wrap(TextWrap::NoWrap),
-        )?));
+        };
+        let text = match self.state.query() {
+            Some(_) => {
+                let (options, id) = (self.clone(), id.clone());
+                let color = self.color.clone();
+                Text::spanned_declaring(
+                    move || label.get(),
+                    move || marked(options.marks(&id), shared::resolve(&color, shared::accent)),
+                    layout,
+                    style,
+                )?
+            }
+            None => Text::declaring(move || label.get(), layout, style)?,
+        };
+        let mut drawn: Vec<Box<dyn LayoutItem>> = vec![
+            box_item(leading),
+            box_item(ClippedItem::new(box_item(text), Clip::both())),
+        ];
+        if let Some(hint) = hint {
+            drawn.push(box_item(Text::declaring(
+                move || hint.get(),
+                LayoutStyle::new().flex_shrink(0.0),
+                move |t| {
+                    shared::quiet(size, t, shared::CAPTION_RATIO).with_text_wrap(TextWrap::NoWrap)
+                },
+            )?));
+        }
+        drawn.extend(trailing.build()?);
+        let content = Container::new(
+            LayoutStyle::row()
+                .align_items(AlignItems::CENTER)
+                .gap(shared::gap_md(size))
+                .flex_grow(1.0)
+                .flex_shrink(1.0)
+                .min_width(0.0),
+            drawn,
+        )?
+        .a11y_hidden();
+        Ok(box_item(content))
     }
-    drawn.extend(trailing.build()?);
-    let content = Container::new(
-        LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .gap(shared::gap_md(size))
-            .flex_grow(1.0)
-            .flex_shrink(1.0)
-            .min_width(0.0),
-        drawn,
-    )?
-    .a11y_hidden();
-    Ok(box_item(content))
+}
+
+/// The spans that draw the ranges of a label a search matched, in `color` and the strong weight.
+pub(crate) fn marked(ranges: Vec<Range<usize>>, color: Color) -> Vec<Span> {
+    ranges
+        .into_iter()
+        .map(|range| {
+            Span::new(
+                range.start as u32..range.end as u32,
+                Declared::default()
+                    .with_color(color)
+                    .with_font_weight(shared::strong_weight()),
+            )
+        })
+        .collect()
+}
+
+/// The place of the row at `index` among the rows a reader counts with it, those of its group, which it cannot count from the rows that are built.
+pub(crate) fn place<K: RowKey>(rows: &RowCollection<K>, index: usize) -> SetPosition {
+    let (position, size) = rows
+        .set_position(index)
+        .expect("an option is a row the cursor stops on");
+    let count = |n: usize| NonZeroU32::new(n as u32).expect("a place is counted from one");
+    SetPosition {
+        level: count(rows[index].depth + 1),
+        position: count(position),
+        size: count(size),
+    }
 }
 
 #[cfg(test)]

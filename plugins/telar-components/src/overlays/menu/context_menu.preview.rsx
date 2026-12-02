@@ -3,16 +3,16 @@ use telar::preview::{by_role, by_text};
 use telar::{Key, NamedKey, Role};
 
 [previews "Overlays/Context menu" layout:padded]
-A menu of rows about what its `target` holds, opened where it was asked for: at the pointer for a secondary press on the target, or under the control the keyboard is on for the context-menu key or Shift+F10, its cursor then on its first row. Picking a row, Escape or a press away closes it, and the keyboard goes back to what held it.
+A menu of rows about what its `target` holds, opened where it was asked for: at the pointer for a secondary press on the target, or under the control the keyboard is on for the context-menu key or Shift+F10, its cursor then on its first row. Committing a row, Escape or a press away closes it, and the keyboard goes back to what held it.
 
 [preview "Default" matrix:themes]
-context_menu on_select:(|_| {})
+context_menu on_activate:(|_| {})
     col slot:"target" width:280 height:120 pad:16 gap:8 fill:$theme.surface_alt radius:8
         text "Frame 1"
         button label:"Logo" variant:ghost
-    item label:"Cut" shortcut:"Mod+X"
-    item label:"Copy" shortcut:"Mod+C"
-    item label:"Paste" shortcut:"Mod+V" disabled
+    item key:(String::from("cut")) label:"Cut" shortcut:"Mod+X"
+    item key:(String::from("copy")) label:"Copy" shortcut:"Mod+C"
+    item key:(String::from("paste")) label:"Paste" shortcut:"Mod+V" disabled
     separator
     submenu label:"Share"
         item label:"Copy link"
@@ -24,7 +24,7 @@ canvas.secondary_click(frame.clone())?;
 canvas.expect(by_role(Role::MenuItem).containing("Cut"))?;
 canvas.expect_expanded(by_role(Role::MenuItem).containing("Share"), false)?;
 canvas.click(by_role(Role::MenuItem).containing("Copy"))?;
-canvas.expect_action("on_select", 1)?;
+canvas.expect_action("on_activate", 1)?;
 canvas.expect_absent(by_role(Role::MenuItem))?;
 canvas.secondary_click(frame)?;
 canvas.expect(by_role(Role::MenuItem).containing("Cut"))?;

@@ -78,7 +78,7 @@ fn notes() -> Vec<Version> {
 }
 
 [previews "Layout/List" layout:centered props:(ListProps<&'static str>)]
-Rows to choose one or several from, written as its children: `item`s, each named by its `key:` or by the `key` of the loop it is in, and `separator`s between them. Only the rows on screen are built, so a list of thousands costs what a screenful does. The keyboard walks a cursor over the rows, passing over rules and disabled rows, with the arrows, Home and End, Page Up and Page Down and type-ahead on the labels; Enter, Space or a press chooses a row, and Enter or a double press activates it. Bound to a selection of many, it takes several rows with Ctrl or Command, Shift and Shift with the arrows. A reader hears a list box of options, each by its label, told its hint as a description, chosen, disabled and where it sits among all the rows. With no rows, the list says so.
+Rows to choose one or several from, written as its children: `item`s, each named by its `key:` or by the `key` of the loop it is in, `group`s of them under a heading, and `separator`s between them. Only the rows on screen are built, so a list of thousands costs what a screenful does. The keyboard walks a cursor over the rows, passing over rules and disabled rows, with the arrows, Home and End, Page Up and Page Down and type-ahead on the labels; Enter, Space or a press chooses a row, and Enter or a double press activates it. Bound to a selection of many, it takes several rows with Ctrl or Command, Shift and Shift with the arrows. A reader hears a list box of options, each by its label, described by its group's heading and its hint, chosen, disabled and where it sits among the rows of its group. With no rows, the list says so.
 
 [preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
 list selection:(Selection::One(signal(Some("logo")))) label:"Layers" size:size on_activate:(|_| {}) width:260 height:280
@@ -189,6 +189,34 @@ canvas.expect_toggled(version("Version 1"), true)?;
 canvas.expect_action("on_activate", 1)?;
 canvas.press(Key::Named(NamedKey::Home))?;
 canvas.expect_cursor(version("Version 2000"))?;
+canvas.expect_accessible()?;
+
+[preview "Groups" values(chosen:signal(Some("vessel"))) tags:[stateful] matrix:themes]
+let team = signal(fonts().into_iter().skip(2).collect::<Vec<_>>())
+list selection:(Selection::One(chosen)) label:"Fonts" width:260 height:300
+    group label:"In this file"
+        item key:"halden" label:"Halden Sans"
+        item key:"mirro" label:"Mirro Mono"
+    separator
+    group label:"Team library"
+        for typeface in $team key typeface.id
+            item label:(typeface.name)
+
+[play]
+let font = |name| by_role(Role::Option).named(name);
+canvas.expect(by_role(Role::ListBox).named("Fonts"))?;
+canvas.expect_text("In this file")?;
+canvas.expect_text("Team library")?;
+canvas.expect_toggled(font("Vessel Serif"), true)?;
+canvas.expect_described(font("Vessel Serif"), "Team library")?;
+canvas.expect_described(font("Mirro Mono"), "In this file")?;
+canvas.click(font("Mirro Mono"))?;
+canvas.expect_toggled(font("Mirro Mono"), true)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(font("Vessel Serif"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_toggled(font("Vessel Serif"), true)?;
+canvas.expect_toggled(font("Mirro Mono"), false)?;
 canvas.expect_accessible()?;
 
 [preview "Disabled rows" matrix:themes]

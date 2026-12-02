@@ -74,11 +74,13 @@ canvas.click_outside(export)?;
 
 [preview "Groups and hints" matrix:themes]
 select label:"Blend mode" value:(signal(Some("normal")))
-    option value:"normal" label:"Normal"
+    option value:"normal" label:"Normal" hint:"Default"
+    separator
     group label:"Darken"
         option value:"darken" label:"Darken"
         option value:"multiply" label:"Multiply"
         option value:"burn" label:"Color burn" disabled
+    separator
     group label:"Lighten"
         option value:"lighten" label:"Lighten"
         option value:"screen" label:"Screen"
@@ -87,7 +89,8 @@ select label:"Blend mode" value:(signal(Some("normal")))
 let blend = by_role(Role::ComboBox).named("Blend mode");
 canvas.click(blend.clone())?;
 canvas.expect_text("Darken")?;
-canvas.expect(by_role(Role::Separator))?;
+canvas.expect_described(by_role(Role::Option).named("Normal"), "Default")?;
+canvas.expect_described(by_role(Role::Option).named("Multiply"), "Darken")?;
 canvas.expect_disabled(by_role(Role::Option).named("Color burn"), true)?;
 canvas.expect_expanded(blend, true)?;
 
@@ -135,11 +138,13 @@ select label:"Font" value:font search on_select:(|_| {})
         option value:"montserrat" label:"Montserrat"
         option value:"source-sans" label:"Source Sans"
         option value:"noto-sans" label:"Noto Sans"
+    separator
     group label:"Serif"
         option value:"merriweather" label:"Merriweather"
         option value:"playfair" label:"Playfair Display"
         option value:"lora" label:"Lora"
         option value:"source-serif" label:"Source Serif"
+    separator
     group label:"Monospace"
         option value:"jetbrains-mono" label:"JetBrains Mono"
         option value:"fira-code" label:"Fira Code"

@@ -2,7 +2,9 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use crate::overlays::menu::menu_panel::{self, Config, Keys, KeysAnswered, Level, Spec};
+use crate::overlays::menu::menu_panel::{self, Config, Keys, KeysAnswered, Spec};
+use crate::shared::collection::Mode;
+use crate::shared::declared_rows::Rows;
 use crate::shared::trigger::TriggerContext;
 use crate::shared;
 use crate::shared::dropdown;
@@ -11,7 +13,7 @@ use crate::shared::search::Searching;
 use crate::strings;
 use telar::{
     AnchorAlign, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId, Rect, Side,
-    effect, memo, track_layout,
+    effect, memo, track_layout, untrack,
 };
 
 /// A menu's own tokens — its panels, whether a `menu` dropped them or a `context_menu` opened them — which an application's theme supplies through a `#[theme(extension)]` field, and one menu through its `tokens` prop. The button a `menu` drops from is a [`button`](crate::button), drawn with its own.
@@ -85,11 +87,11 @@ impl MenuTokens {
 
 /// A menu of rows dropped under the control in its `trigger` slot: a [`button`](crate::button), which a press opens and shuts it with, as Enter, Space and the downward arrow do, the arrow landing on the first row. The button draws the mark that says it drops something, unless it is drawn as an icon, and a reader hears it as a button that opens a menu.
 ///
-/// Picking a row fires `on_select` with its index and the row's own `on_press`, and closes the menu; Escape or a press away closes it too, and the keyboard goes back to the button. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state.
+/// Committing a row, with a press, Enter or Space, closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to the button. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state. Its rows are declared rather than built: each panel builds its rows as it opens, and only those on screen.
 pub struct Props {
-    /// Fired with the index of the row picked on the first panel, among its rows. A submenu's rows report to its own `on_select`.
+    /// Fired with the key of a row committed, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone.
     #[props(some, default)]
-    pub on_select: Option<Handler<fn(usize)>>,
+    pub on_activate: Option<Handler<fn(String)>>,
     /// How large the panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The trigger and the rows are sized where they are written.
     /// Which side of what it opens from it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It opens on the other side where that one has no room.
     #[props(default = Side::Below)]
@@ -105,7 +107,7 @@ pub struct Props {
     /// This menu's own panel tokens, over the theme's: each field it names wins, and each it leaves `None` is the theme's.
     #[props(default)]
     pub tokens: MenuTokens,
-    /// Puts a search field over the rows of its first panel, which takes the keyboard as the menu opens and finds rows by typing: a row shows while what was typed fuzzily matches its label, the matched characters drawn in its `tone` or the theme's accent, one of its `keywords`, or the label of a `group` it is in. Rows keep the order they are written in; a `group` whose rows are all hidden is hidden with its heading and rule, a `separator` stands only between rows that show, and a `submenu` is found by its own label. The cursor goes to the first row shown as the query changes, and the arrows, Home and End walk only the rows shown, Enter runs the row under the cursor or opens its submenu, and Escape closes the menu. While nothing matches, there is no list, only `empty_label` under the field. What was typed is gone the next time it opens. Off by default: the rows are walked with their keys and found by type-ahead.
+    /// Puts a search field over the rows of its first panel, which takes the keyboard as the menu opens and finds rows by typing: while it holds something, the panel shows every row at any depth that fuzzily matches by its label, the matched characters drawn in its `tone` or the theme's accent, by one of its `keywords`, or by the label of a `group` it is in, each row found inside a `submenu` led by the labels of the submenus it is in, and the heading of each group holding one; a `submenu` is found by its own label and opens as it does unsearched. Rows keep the order they are written in, and a `separator` stands only between rows that show. The cursor goes to the first row shown as the query changes, the arrows, Home and End walk only the rows shown, Enter runs the row under the cursor or opens its submenu, and Escape closes the menu. While nothing matches, there is no list, only `empty_label` under the field. What was typed is gone the next time it opens. Off by default: the rows are walked with their keys and found by type-ahead.
     #[props(default)]
     pub search: bool,
     /// The search field's hint. `None` (the default) uses the localized `telar_components.search_list` message, "Search…".
@@ -116,11 +118,13 @@ pub struct Props {
     pub empty_label: Option<Reactive<String>>,
     /// What the menu drops from: a [`button`](crate::button), which the menu makes the one that opens it.
     pub trigger: Children,
-    /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu).
+    /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu), keyed by a `String` where a row's `key:` names it.
     #[props(default)]
-    pub children: Children,
+    pub children: Rows<String>,
 }
 
+// Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
+untrack(|| props.children.flatten(Mode::Activating))?;
 let open = signal(false);
 let size = props.size;
 let (side, align) = (props.side, props.align);
@@ -162,7 +166,7 @@ let search = props.search.then(|| {
     Searching::new(props.search_placeholder.clone(), props.empty_label.clone(), strings::SEARCH_LIST)
 });
 let panel = {
-    let (rows, on_select, held) = (props.children.clone(), props.on_select.clone(), Rc::clone(&held));
+    let (rows, on_activate, held) = (props.children.clone(), props.on_activate.clone(), Rc::clone(&held));
     Children::one(move || {
         let trigger = anchor.peek().expect("a menu opens once its trigger is built");
         let laid = track_layout(trigger).expect("a trigger is a laid-out node");
@@ -176,19 +180,18 @@ let panel = {
         });
         let look = tokens.or(MenuTokens::current());
         let offset = memo(move || tokens.or(MenuTokens::current()).offset(size));
-        let (rows, on_select, held, seed, search) =
-            (rows.clone(), on_select.clone(), Rc::clone(&held), Rc::clone(&seed), search.clone());
+        let (rows, on_activate, held, seed, search) =
+            (rows.clone(), on_activate.clone(), Rc::clone(&held), Rc::clone(&seed), search.clone());
         let build = move || {
             let built = menu_panel::panel(
                 Spec {
                     rows,
                     size,
-                    on_select,
+                    on_activate,
                     place: popup::Place::Anchored {
                         anchored: Rc::new(move || Anchored::new(trigger, side).align(align).gap(offset.get())),
                         width: popup::Width::AtLeast(dropdown::panel_width(look.width(size), trigger, &laid)),
                     },
-                    level: Level::Root,
                     seed: seed.take(),
                     search,
                 },

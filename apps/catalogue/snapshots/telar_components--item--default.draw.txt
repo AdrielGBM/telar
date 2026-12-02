@@ -4,24 +4,59 @@ element group
   element group
     element group
       element group
-        element button
+        element group
           element group
-            element group
-              matrix 1,0,0,1,27,29
-                path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+            element listbox
+              clip 16,16 240x220
+                matrix 1,0,0,1,16,16
+                  element group
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,10 224x16
+                            matrix 1,0,0,1,8,10
+                              text 0,0 224x16.8 "Rename" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element option
+                      rect 0,36 240x36 fill=#00000014 radius=6
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,46 224x16
+                            matrix 1,0,0,1,8,46
+                              text 0,0 224x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,82 224x16
+                            matrix 1,0,0,1,8,82
+                              text 0,0 224x16.8 "Delete" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
               end
             end
           end
-          element group
-          end
-          element group
-            matrix 1,0,0,1,48,16
-              text 0,10 54x16.8 "Rename" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-            end
-          end
-          element group
-            matrix 1,0,0,1,110,16
-              text 0,10 15.13x15.12 "F2" size=12.6 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+          element status
+            element group
             end
           end
         end

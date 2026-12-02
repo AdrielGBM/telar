@@ -73,8 +73,10 @@ element group
                       end
                     end
                   end
-                  element separator
-                    rect 6,76 162x1 fill=#3d4252ff
+                  element group
+                    element separator
+                      rect 6,76 162x1 fill=#3d4252ff
+                    end
                   end
                   element menuitemcheckbox
                     element group

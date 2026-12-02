@@ -3,9 +3,11 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use telar::{Children, LayoutError, LayoutItem, Memo, Reactive, RwSignal, signal};
+use telar::{
+    Children, LayoutError, LayoutItem, MarkupCall, Memo, Reactive, RwSignal, markup, signal,
+};
 use telar_components::{
-    ContextMenuProps, ItemProps, SeparatorProps, TreeNode, context_menu, item, separator,
+    ContextMenuProps, ItemProps, Rows, SeparatorProps, TreeNode, context_menu, item, separator,
 };
 
 use crate::strings::{self, COLLAPSE, COLLAPSE_ALL, EXPAND, EXPAND_ALL};
@@ -105,26 +107,23 @@ impl TreeMenu {
         Ok(menu)
     }
 
-    fn rows(self) -> Children {
-        Children::new(move || {
+    fn rows(self) -> Rows<String> {
+        markup(move |rows| {
             let node = self.asked.peek();
-            let mut rows = Vec::new();
             for command in commands(node.as_ref()) {
-                let row = match command {
+                match command {
                     Some(command) => {
                         let node = node.clone();
-                        item(
-                            ItemProps::props()
-                                .label(Reactive::of(move || strings::text(command.label())))
-                                .on_press(move || self.run(command, node.as_ref()))
-                                .build(),
-                        )?
+                        let row = ItemProps::props()
+                            .label(Reactive::of(move || strings::text(command.label())))
+                            .on_press(move || self.run(command, node.as_ref()))
+                            .build();
+                        MarkupCall::call(rows, row, item)?;
                     }
-                    None => separator(SeparatorProps::props().build())?,
-                };
-                rows.push(row);
+                    None => MarkupCall::call(rows, SeparatorProps::props().build(), separator)?,
+                }
             }
-            Ok(rows)
+            Ok(())
         })
     }
 }

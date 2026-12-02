@@ -24,8 +24,6 @@ element group
               end
               element group
               end
-              element group
-              end
             end
             element group
               element group
@@ -60,13 +58,11 @@ element group
           clip 4,44 174x54
             matrix 1,0,0,1,4,44
               element group
-                element fieldgroup
+                element group
                 end
-                element fieldgroup
+                element group
                 end
-                element fieldgroup
-                  element separator
-                  end
+                element group
                   element group
                     element group
                       matrix 1,0,0,1,8,2
@@ -74,22 +70,18 @@ element group
                       end
                     end
                   end
-                  element option
-                  end
-                  element option
-                  end
-                  element option
-                  end
-                  element option
-                    rect 0,18 174x36 fill=#0000000a border=2 border-color=#171a2eff radius=6
-                    rect 2,20 170x32 border=1 border-color=#ffffffff radius=4
+                end
+                element option
+                  rect 0,18 174x36 fill=#0000000a border=2 border-color=#171a2eff radius=6
+                  rect 2,20 170x32 border=1 border-color=#ffffffff radius=4
+                  element group
                     element group
                     end
                     element group
-                    end
-                    element group
-                      matrix 1,0,0,1,8,18
-                        text 0,10 158x16.8 "IBM Plex Mono" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=4..8[weight=600 color=#4261edff]
+                      clip 8,28 158x17
+                        matrix 1,0,0,1,8,28
+                          text 0,0 158x16.8 "IBM Plex Mono" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=4..8[weight=600 color=#4261edff]
+                        end
                       end
                     end
                   end

@@ -11,7 +11,7 @@ use crate::test_support::{drawn, fresh_layout_runtime, options};
 const WINDOW_WIDTH: f32 = 400.0;
 const WINDOW_HEIGHT: f32 = 300.0;
 
-fn rows(count: usize) -> Children {
+fn rows(count: usize) -> crate::Rows<usize> {
     options((0..count).map(|n| (n, format!("Row {n}"))))
 }
 
@@ -39,6 +39,7 @@ fn opened(count: usize, top: f32) -> (Scoped<ComponentList>, RwSignal<Option<usi
             vec![field],
         )
         .unwrap();
+        telar::set_surface_size(telar::Size::new(WINDOW_WIDTH, WINDOW_HEIGHT));
         compute_layout(
             root.layout_node(),
             AvailableSpace::Definite(WINDOW_WIDTH),
@@ -94,7 +95,11 @@ fn a_long_list_is_capped_to_the_window_and_scrolls_to_the_cursor() {
 
     route(&mut tree, &named(NamedKey::End));
     settle(&tree);
-    let last = *drawn(Role::Option).last().expect("the rows are announced");
+    let last = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == Role::Option && node.name == "Row 39")
+        .expect("the cursor's row is announced")
+        .rect;
     assert!(
         last.y >= list.y - 0.5 && bottom(last) <= bottom(list) + 0.5,
         "the cursor's row is scrolled into the list: {last:?} in {list:?}"
@@ -331,6 +336,7 @@ fn controls_of_every_kind_standing_in_a_row_are_drawn_at_one_height() {
         items,
     )
     .unwrap();
+    telar::set_surface_size(telar::Size::new(WINDOW_WIDTH, WINDOW_HEIGHT));
     compute_layout(
         root.layout_node(),
         AvailableSpace::Definite(WINDOW_WIDTH),
@@ -376,6 +382,7 @@ fn a_list_keeps_the_popup_offset_from_its_field_on_either_side() {
     let picked = signal(Some(0usize));
     let field = select(SelectProps::props().value(picked).children(rows(3)).build()).unwrap();
     let field = Container::new(LayoutStyle::new().flex_column(), vec![field]).unwrap();
+    telar::set_surface_size(telar::Size::new(WINDOW_WIDTH, WINDOW_HEIGHT));
     compute_layout(
         field.layout_node(),
         AvailableSpace::Definite(WINDOW_WIDTH),

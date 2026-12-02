@@ -85,8 +85,10 @@ element group
                       end
                     end
                   end
-                  element separator
-                    rect 6,112 162x1 fill=#dbdeedff
+                  element group
+                    element separator
+                      rect 6,112 162x1 fill=#dbdeedff
+                    end
                   end
                   element menuitem
                     element group
@@ -114,6 +116,8 @@ element group
           end
         end
       end
+    end
+    element group
     end
   end
 end

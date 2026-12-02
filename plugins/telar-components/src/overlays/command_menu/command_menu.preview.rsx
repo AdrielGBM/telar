@@ -7,28 +7,30 @@ use telar::{ControlSize, Key, NamedKey, Role};
 A menu searched by typing, in a dialog near the top of the window, opened from the button in its trigger slot or from its control. Its rows are a menu's rows. The keyboard goes into its search field and stays there: typing narrows the rows to the ones that match, the arrows walk them, Enter closes the command menu and runs the row the cursor is on, and Escape or a press on the scrim closes it without running anything, giving the keyboard back to where it was. What was typed is cleared each time it opens.
 
 [preview "Default" values(open:signal(false), size:ControlSize::Regular, grid:signal(false)) tags:[stateful] matrix:themes]
-command_menu control:open size:size on_select:(|_| {}) on_close:(|| {})
+command_menu control:open size:size on_activate:(|_| {}) on_close:(|| {})
     button slot:"trigger" label:"Search commands…" size:size
     group label:"Edit"
-        item label:"Duplicate" shortcut:"Mod+D"
+        item key:(String::from("duplicate")) label:"Duplicate" shortcut:"Mod+D"
             picture slot:"leading" icon:"lucide:copy"
-        item label:"Group selection" shortcut:"Mod+G"
+        item key:(String::from("group")) label:"Group selection" shortcut:"Mod+G"
             picture slot:"leading" icon:"lucide:group"
-        item label:"Ungroup" shortcut:"Mod+Shift+G"
+        item key:(String::from("ungroup")) label:"Ungroup" shortcut:"Mod+Shift+G"
             picture slot:"leading" icon:"lucide:ungroup"
+    separator
     group label:"View"
-        item label:"Toggle dark mode" keywords:(["theme", "appearance"])
+        item key:(String::from("dark-mode")) label:"Toggle dark mode" keywords:(["theme", "appearance"])
             picture slot:"leading" icon:"lucide:moon"
-        item label:"Zoom in" shortcut:"Mod+="
+        item key:(String::from("zoom-in")) label:"Zoom in" shortcut:"Mod+="
             picture slot:"leading" icon:"lucide:zoom-in"
-        item label:"Zoom out" shortcut:"Mod+-"
+        item key:(String::from("zoom-out")) label:"Zoom out" shortcut:"Mod+-"
             picture slot:"leading" icon:"lucide:zoom-out"
-        item label:"Show grid" selected:grid switch
+        item key:(String::from("grid")) label:"Show grid" selected:grid switch
+    separator
     group label:"File"
-        item label:"Export…" shortcut:"Mod+Shift+E"
+        item key:(String::from("export")) label:"Export…" shortcut:"Mod+Shift+E"
             picture slot:"leading" icon:"lucide:download"
         separator
-        item label:"Print…" disabled
+        item key:(String::from("print")) label:"Print…" disabled
             picture slot:"leading" icon:"lucide:printer"
 
 [play]
@@ -55,10 +57,9 @@ canvas.expect_focused(field.clone())?;
 canvas.type_text(field.clone(), "dup")?;
 canvas.expect_cursor(duplicate.clone())?;
 canvas.expect_absent(by_role(Role::MenuItem).containing("Zoom in"))?;
-canvas.expect_absent(by_role(Role::FieldGroup).named("View"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_absent(menu.clone())?;
-canvas.expect_action("on_select", 1)?;
+canvas.expect_action("on_activate", 1)?;
 canvas.expect_action("on_close", 1)?;
 canvas.expect_focused(opener.clone())?;
 canvas.expect_expanded(opener.clone(), false)?;
@@ -76,7 +77,7 @@ canvas.click_outside(menu.clone())?;
 canvas.expect_absent(menu)?;
 canvas.expect_focused(opener)?;
 canvas.expect_action("on_close", 3)?;
-canvas.expect_action("on_select", 1)?;
+canvas.expect_action("on_activate", 1)?;
 
 [preview "Open" values(open:signal(true), grid:signal(true)) tags:[stateful] matrix:themes]
 command_menu control:open
@@ -86,6 +87,7 @@ command_menu control:open
             picture slot:"leading" icon:"lucide:copy"
         item label:"Group selection" shortcut:"Mod+G"
             picture slot:"leading" icon:"lucide:group"
+    separator
     group label:"View"
         item label:"Zoom in" shortcut:"Mod+="
             picture slot:"leading" icon:"lucide:zoom-in"
@@ -116,7 +118,7 @@ canvas.expect_value(by_role(Role::TextInput), "")?;
 canvas.expect_toggled(grid, false)?;
 
 [preview "No results" values(open:signal(true)) tags:[stateful]]
-command_menu control:open on_select:(|_| {})
+command_menu control:open on_activate:(|_| {})
     button slot:"trigger" label:"Search commands…"
     item label:"Duplicate" shortcut:"Mod+D"
     item label:"Zoom in" shortcut:"Mod+="
@@ -131,7 +133,7 @@ canvas.expect_absent(by_role(Role::Menu))?;
 canvas.expect_focused(field.clone())?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect(by_role(Role::Dialog).named("Command menu"))?;
-canvas.expect_action("on_select", 0)?;
+canvas.expect_action("on_activate", 0)?;
 canvas.expect_accessible()?;
 for _ in 0.."Rotate".len() {
     canvas.press(Key::Named(NamedKey::Backspace))?;

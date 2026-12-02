@@ -29,90 +29,76 @@ element group
   element group
     element group
       matrix 1,0,0,1,16,56
-        rect 0,0 182x202 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+        rect 0,0 199x156 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
         element group
-          rect 4,4 174x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+          rect 4,4 191x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
           element group
             matrix 1,0,0,1,16,4
-              clip 0,0 150x32
-                text 0,8 150x16.8 "ca" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
-                rect 16,8 1.5x16.8 fill=#4261edff
+              clip 0,0 167x32
+                text 0,8 167.17x16.8 "draft" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                rect 30.99,8 1.5x16.8 fill=#4261edff
               end
             end
           end
         end
         element group
           element menu
-            clip 4,44 174x154
+            clip 4,44 191x108
               matrix 1,0,0,1,4,44
                 element group
-                  element fieldgroup
+                  element group
+                  end
+                  element group
+                  end
+                  element group
+                  end
+                  element menuitem
                     element group
-                      element group
-                        matrix 1,0,0,1,8,2
-                          text 0,0 65.02x14.28 "Home page" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                        end
-                      end
-                    end
-                    element menuitem
-                    end
-                    element menuitem
-                    end
-                    element menuitem
-                    end
-                    element menuitem
-                      rect 0,18 174x36 fill=#0000000a border=2 border-color=#171a2eff radius=6
-                      rect 2,20 170x32 border=1 border-color=#ffffffff radius=4
-                      element group
-                      end
-                      element group
-                      end
-                      element group
-                        matrix 1,0,0,1,8,18
-                          text 0,10 158x16.8 "Pricing table" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=3..4[weight=600 color=#4261edff] span=9..10[weight=600 color=#4261edff]
-                        end
-                      end
-                    end
-                    element menuitem
-                    end
-                  end
-                  element fieldgroup
-                  end
-                  element fieldgroup
-                    element separator
-                      rect 6,58 162x1 fill=#dbdeedff
                     end
                     element group
-                      element group
-                        matrix 1,0,0,1,8,65
-                          text 0,0 72x14.28 "Components" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                        end
+                    end
+                    element group
+                      matrix 1,0,0,1,8,0
+                        text 0,10 161.17x16.8 "Drafts" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
                       end
                     end
-                    element menuitem
-                    end
-                    element menuitem
-                      element group
-                      end
-                      element group
-                      end
-                      element group
-                        matrix 1,0,0,1,8,82
-                          text 0,10 158x16.8 "Card" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..2[weight=600 color=#4261edff]
-                        end
+                    element group
+                      matrix 1,0,0,1,177,12
+                        path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
                       end
                     end
-                    element menuitem
+                  end
+                  element menuitem
+                    rect 0,36 191x36 fill=#0000000a border=2 border-color=#171a2eff radius=6
+                    rect 2,38 187x32 border=1 border-color=#ffffffff radius=4
+                    element group
                     end
-                    element menuitem
-                      element group
+                    element group
+                    end
+                    element group
+                      matrix 1,0,0,1,8,36
+                        text 0,10 44.19x15.12 "Drafts ›" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
                       end
-                      element group
+                    end
+                    element group
+                      matrix 1,0,0,1,60,36
+                        text 0,10 123x16.8 "Draft landing page" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
                       end
-                      element group
-                        matrix 1,0,0,1,8,118
-                          text 0,10 158x16.8 "Locked layer" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en span=2..3[weight=600 color=#4261edff] span=8..9[weight=600 color=#4261edff]
-                        end
+                    end
+                  end
+                  element menuitem
+                    element group
+                    end
+                    element group
+                    end
+                    element group
+                      matrix 1,0,0,1,8,72
+                        text 0,10 44.19x15.12 "Drafts ›" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,60,72
+                        text 0,10 123x16.8 "Draft pricing table" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
                       end
                     end
                   end
@@ -128,6 +114,8 @@ element group
         element group
         end
       end
+    end
+    element group
     end
   end
 end

@@ -56,8 +56,10 @@ element group
                       end
                     end
                   end
-                  element separator
-                    rect 6,40 162x1 fill=#3d4252ff
+                  element group
+                    element separator
+                      rect 6,40 162x1 fill=#3d4252ff
+                    end
                   end
                   element menuitemcheckbox
                     rect 0,45 174x36 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=6
@@ -107,6 +109,8 @@ element group
           end
         end
       end
+    end
+    element group
     end
   end
 end

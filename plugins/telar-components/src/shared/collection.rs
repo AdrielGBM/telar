@@ -40,13 +40,6 @@ pub(crate) trait Entry {
     }
 
     /// The entry whose rows this one is among, by key: none, by default, for an entry at the top.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "no host holds submenus yet: a menu reads this once it moves onto `Rows`"
-        )
-    )]
     fn parent(&self) -> Option<&Self::Key> {
         None
     }
@@ -88,13 +81,6 @@ pub(crate) enum Mode {
     /// The rows are what the host binds its selection to.
     Choosing,
     /// The rows are commands, each run by what its own declaration says.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "no host acts on its declared rows yet: a menu builds this once it moves onto `Rows`"
-        )
-    )]
     Activating,
 }
 
@@ -290,13 +276,6 @@ impl<E: Entry> Collection<E> {
     }
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "no host walks one panel of its declared rows yet: a menu reads these once it moves onto `Rows`"
-    )
-)]
 impl<E: Entry + Clone> Collection<E> {
     /// The entries `keep` admits, in order, as a collection of their own: what a cursor walking only some of them steps over.
     pub(crate) fn view(&self, keep: impl Fn(&E) -> bool) -> Self {
@@ -315,14 +294,7 @@ impl<E: Entry + Clone> Collection<E> {
 ///
 /// The cursor rests on a [`Stop`]: an entry's key for a list or a tree, the default, or a [`GridCell`] for a table. It is deliberately not the selection: walking the rows chooses nothing.
 ///
-/// A host of rows also keeps here what it does with the row committed, its [`Mode`]; the path of branches open, for a menu whose rows open rows of their own; and, for one searched by typing, its query and what the query finds.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "no host acts on, opens or searches its declared rows yet: a select and a menu read these once they move onto `Rows`"
-    )
-)]
+/// A host of rows also keeps here the path of branches open, for a menu whose rows open rows of their own, and, for one searched by typing, its query and what the query finds.
 pub(crate) struct CollectionState<E: Entry, C: Stop<E::Key> = <E as Entry>::Key> {
     entries: Rc<dyn Fn() -> Collection<E>>,
     cursor: RwSignal<Option<C>>,
@@ -333,7 +305,6 @@ pub(crate) struct CollectionState<E: Entry, C: Stop<E::Key> = <E as Entry>::Key>
     places: RowPlaces,
     built: BuiltRows<C>,
     focus: Cell<Option<FocusId>>,
-    mode: Mode,
     open: RwSignal<Vec<E::Key>>,
     query: Option<RwSignal<String>>,
     found: Option<Memo<Vec<Found>>>,
@@ -358,7 +329,6 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
             places,
             built: BuiltRows::new(),
             focus: Cell::new(None),
-            mode: Mode::Choosing,
             open: signal(Vec::new()),
             query: None,
             found: None,
@@ -437,9 +407,20 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
             .with(|cursor| entries.position(cursor.as_ref()?.line().entry()?))
     }
 
+    /// Where among `entries`, the rows a host shows of its collection, the cursor rests, while it rests on one of them, subscribing the caller to the cursor.
+    pub(crate) fn cursor_in(&self, entries: &Collection<E>) -> Option<usize> {
+        self.cursor
+            .with(|cursor| entries.position(cursor.as_ref()?.line().entry()?))
+    }
+
     /// The control of the stop the cursor rests on, while it is built: what a reader is pointed at.
     pub(crate) fn cursor_control(&self) -> Option<FocusId> {
         self.built.get(&self.cursor.get()?)
+    }
+
+    /// Whether the cursor rests on `stop`, subscribing the caller to the cursor.
+    pub(crate) fn is_cursor(&self, stop: &C) -> bool {
+        self.cursor.with(|cursor| cursor.as_ref() == Some(stop))
     }
 
     /// Whether the stop `stop` wears the cursor's ring: while it is the cursor's and the keyboard, not the pointer, moved the focus.
@@ -642,32 +623,26 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
 
     /// Adds `c` to the query and walks the cursor from `at` to the next entry it may stop on whose text starts with the query, going round past the last, as [`TypeAhead::extend`] says.
     pub(crate) fn seek(&self, c: char, entries: &Collection<E>, at: Option<usize>) {
-        let needle = self.search.borrow_mut().extend(c);
-        let found = needle.find(at, entries.len(), |i| {
-            entries[i].is_stop().then(|| entries[i].text().to_string())
-        });
-        if let Some(i) = found {
+        if let Some(i) = self.sought(c, entries, at) {
             self.walk_to(entries, i, at, false);
         }
     }
+
+    /// Adds `c` to the query and answers the next entry from `at` it may stop on whose text starts with the query, going round past the last, as [`TypeAhead::extend`] says, leaving the cursor where it is: for a host whose rows stand in panels of their own, each scrolled apart.
+    pub(crate) fn sought(
+        &self,
+        c: char,
+        entries: &Collection<E>,
+        at: Option<usize>,
+    ) -> Option<usize> {
+        let needle = self.search.borrow_mut().extend(c);
+        needle.find(at, entries.len(), |i| {
+            entries[i].is_stop().then(|| entries[i].text().to_string())
+        })
+    }
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "no host acts on, opens or searches its declared rows yet: a select and a menu call these once they move onto `Rows`"
-    )
-)]
 impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
-    /// The same state acting on the rows it commits, as a menu does, rather than choosing them.
-    pub(crate) fn activating(self) -> Self {
-        Self {
-            mode: Mode::Activating,
-            ..self
-        }
-    }
-
     /// The same state searched by what `query` holds: [`found`](Self::found) is what `find` makes of the entries and the query, worked out again whenever either changes.
     pub(crate) fn searched(
         self,
@@ -683,14 +658,15 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         }
     }
 
-    /// What the host does with the row committed.
-    pub(crate) fn mode(&self) -> Mode {
-        self.mode
-    }
-
     /// What is typed to search the entries, for a host searched by typing.
     pub(crate) fn query(&self) -> Option<RwSignal<String>> {
         self.query
+    }
+
+    /// What is typed to search the entries now, subscribing the caller to it, for a host searched by typing.
+    pub(crate) fn query_text(&self) -> Option<Rc<str>> {
+        self.query
+            .map(|query| query.with(|query| Rc::from(query.as_str())))
     }
 
     /// What the query finds among the entries now, subscribing the caller to both, for a host searched by typing.
@@ -698,23 +674,49 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         self.found.map(|found| found.get())
     }
 
+    /// The entries a host shows, worked out again as they or what the query finds change: what `unsearched` makes of them while nothing is typed, else what `searched` makes of them and of what the query found.
+    pub(crate) fn shown(
+        &self,
+        unsearched: impl Fn(&Collection<E>) -> Collection<E> + 'static,
+        searched: impl Fn(&Collection<E>, &[Found]) -> Collection<E> + 'static,
+    ) -> Memo<Collection<E>> {
+        let (entries, query, found) = (Rc::clone(&self.entries), self.query, self.found);
+        memo(move || {
+            let all = entries();
+            match (query, found) {
+                (Some(query), Some(found)) if !query.with(String::is_empty) => {
+                    found.with(|found| searched(&all, found))
+                }
+                _ => unsearched(&all),
+            }
+        })
+    }
+
     /// The branches open, by key, outermost first, subscribing the caller to them: each one's rows are a panel beside its parent's.
     pub(crate) fn open_path(&self) -> Vec<E::Key> {
         self.open.get()
     }
 
-    /// Opens the branch `key` and every branch it is among, shutting any other, so the path runs from the top to it: what Right, Enter and the pointer resting on a branch do. A key that names no branch listed opens nothing.
-    pub(crate) fn open_branch(&self, key: &E::Key) {
-        let entries = self.entries();
-        let find = |key: &E::Key| entries.iter().find(|entry| entry.key() == key);
-        if find(key).is_none_or(|branch| branch.kind() != RowKind::Branch) {
+    /// The branches open, by key, outermost first, read without subscribing.
+    pub(crate) fn open_path_now(&self) -> Vec<E::Key> {
+        self.open.peek()
+    }
+
+    /// Shuts every branch opened from the panel at `level`, the top one's being 0, or from a deeper one, then opens `key` from it when `key` names a branch listed, its rows the panel at `level + 1`: what Right and Enter on a branch do, and the pointer resting on any row of that panel. The branch already open from that panel stays open as it is, with whatever it opened in turn.
+    pub(crate) fn open_branch(&self, level: usize, key: &E::Key) {
+        let mut path = self.open.peek();
+        if path.get(level) == Some(key) {
             return;
         }
-        let mut path = vec![key.clone()];
-        while let Some(parent) = find(&path[0]).and_then(Entry::parent) {
-            path.insert(0, parent.clone());
+        path.truncate(level);
+        let branch = self
+            .entries()
+            .iter()
+            .any(|entry| entry.key() == key && entry.kind() == RowKind::Branch);
+        if branch {
+            path.push(key.clone());
         }
-        self.open.set(path);
+        self.open.set_if_changed(path);
     }
 
     /// Shuts the deepest branch open and puts the cursor back on it, answering which it was: what Left and Escape do inside a branch. `None`, with nothing changed, while none is open.
@@ -728,7 +730,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
 
     /// Shuts every branch open, as committing a row in a menu closes the whole of it.
     pub(crate) fn close_all(&self) {
-        self.open.set(Vec::new());
+        self.open.set_if_changed(Vec::new());
     }
 }
 

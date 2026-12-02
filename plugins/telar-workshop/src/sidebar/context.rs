@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use telar::{Children, RwSignal};
-use telar_components::{ItemProps, SeparatorProps, TreeNode, item, separator};
+use telar::{MarkupCall, RwSignal, markup};
+use telar_components::{ItemProps, Rows, SeparatorProps, TreeNode, item, separator};
 
 use super::model;
 use crate::canvas::states::open_in_editor;
@@ -124,26 +124,26 @@ fn within(group: &TreeNode<Arc<str>>) -> Vec<Arc<str>> {
 }
 
 /// The menu's rows, about the row `asked` holds as it opens: `None` for the space under the rows.
-pub(super) fn rows(state: &WorkshopState, asked: RwSignal<Option<TreeNode<Arc<str>>>>) -> Children {
+pub(super) fn rows(
+    state: &WorkshopState,
+    asked: RwSignal<Option<TreeNode<Arc<str>>>>,
+) -> Rows<String> {
     let state = state.clone();
-    Children::new(move || {
+    markup(move |rows| {
         let node = asked.peek();
-        let mut rows = Vec::new();
         for command in commands(&state, node.as_ref()) {
-            let row = match command {
+            match command {
                 Some(command) => {
                     let (state, node) = (state.clone(), node.clone());
-                    item(
-                        ItemProps::props()
-                            .label(strings::reactive(command.label()))
-                            .on_press(move || run(&state, command, node.as_ref()))
-                            .build(),
-                    )?
+                    let row = ItemProps::props()
+                        .label(strings::reactive(command.label()))
+                        .on_press(move || run(&state, command, node.as_ref()))
+                        .build();
+                    MarkupCall::call(rows, row, item)?;
                 }
-                None => separator(SeparatorProps::props().build())?,
-            };
-            rows.push(row);
+                None => MarkupCall::call(rows, SeparatorProps::props().build(), separator)?,
+            }
         }
-        Ok(rows)
+        Ok(())
     })
 }

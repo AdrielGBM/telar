@@ -9,19 +9,25 @@ use telar::{
     LayoutScrollArea, LayoutStyle, NodeId, Rect, RectStyle, ScrollViewport, ShapeStyle,
     StyledContainer, Timer, box_item, children, effect,
     focus::{FocusId, Role},
+    memo,
 };
 
-/// What a panel is placed and sized by, and where the keyboard is while it is open.
+/// What a panel is placed and sized by.
 pub(crate) struct Popup {
     pub place: Place,
     pub padding: f32,
-    /// The row the keyboard is on: kept scrolled into view.
-    pub cursor: Rc<dyn Fn() -> Option<NodeId>>,
-    pub keyboard: Keyboard,
     /// The size of the control the list belongs to, which its end strips are drawn at.
     pub size: ControlSize,
     /// The panel's fill, which the strips at the ends of its list are drawn in, so the rows pass under them.
     pub fill: Rc<dyn Fn() -> Color>,
+}
+
+/// What a panel holds, built once the view its rows scroll in exists, since the rows stand where that view says: the rows, where the keyboard is while it is open, and the field they are searched with.
+pub(crate) struct Content {
+    pub rows: Box<dyn LayoutItem>,
+    /// The row the keyboard is on: kept scrolled into view.
+    pub cursor: Rc<dyn Fn() -> Option<NodeId>>,
+    pub keyboard: Keyboard,
     /// The field over the rows of a list searched by typing, and what it says in their place while the search finds none. `None` for a list walked by its keys alone.
     pub search: Option<Search>,
 }
@@ -76,29 +82,33 @@ pub(crate) struct Opened {
     pub list: FocusId,
 }
 
-/// A panel holding `rows`, set where `place` says: as tall as they are up to the room it has there, and never wider than that room.
+/// A panel holding what `content` builds in the view its rows scroll in, set where `place` says: as tall as the rows are up to the room it has there, and never wider than that room.
 ///
 /// The list scrolls inside it as one control whose rows are not Tab stops: a menu that takes the keyboard or, for a list whose keyboard stays where it opened from, a list box that is only announced. A list searched by typing stands under its field, and gives way to the status that says nothing matches while the search finds none of its rows.
 pub(crate) fn popup(
     spec: Popup,
-    rows: Box<dyn LayoutItem>,
+    content: impl FnOnce(ScrollViewport) -> Result<Content, LayoutError>,
     paint: impl Fn(Rect) -> RectStyle + 'static,
 ) -> Result<Opened, LayoutError> {
     let Popup {
         place,
         padding,
-        cursor,
-        keyboard,
         size,
         fill,
-        search,
     } = spec;
     let mut handed = None;
     let scroll = LayoutScrollArea::new_with(LayoutStyle::new().flex_shrink(1.0), |viewport| {
-        handed = Some(viewport);
+        let Content {
+            rows,
+            cursor,
+            keyboard,
+            search,
+        } = content(viewport.clone())?;
+        handed = Some((viewport, cursor, keyboard, search));
         Ok(rows)
     })?;
-    let view = handed.expect("a scroll area builds its content before it returns");
+    let (view, cursor, keyboard, search) =
+        handed.expect("a scroll area builds its content before it returns");
     let scroll = match keyboard {
         Keyboard::Held { pointed } => {
             let resting = pointed.clone();
@@ -116,9 +126,11 @@ pub(crate) fn popup(
         .expect("a list that is a control has a focus id");
     {
         let view = view.clone();
+        // Rows come and go as the list scrolls, and only the cursor's row moving to another is a reason to bring it back into view.
+        let cursor = memo(move || cursor());
         effect(move || {
             view.rect().get();
-            if let Some(node) = cursor() {
+            if let Some(node) = cursor.get() {
                 // Clear of the strip an end wears while there is more that way, and never past the end, where that strip is gone.
                 let max = view.max_offset_y().unwrap_or(0.0);
                 let margin = if max > 0.0 { edge_height(size) } else { 0.0 };

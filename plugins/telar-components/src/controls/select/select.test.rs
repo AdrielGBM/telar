@@ -4,22 +4,23 @@ use std::rc::Rc;
 use telar::focus::{Exposed, Role};
 use telar::testing::{Scoped, center, key_with, named, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, Container, ControlSize, Key, LayoutItem, LayoutStyle,
-    ModifiersState, NamedKey, Toggle, compute_layout, relayout_if_dirty, signal, track_layout,
+    AccessNode, AvailableSpace, ComponentList, Container, ControlSize, Key, LayoutItem,
+    LayoutStyle, MarkupCall, MarkupEach, ModifiersState, NamedKey, Toggle, compute_layout, inspect,
+    markup, relayout_if_dirty, signal, track_layout,
 };
 
 use crate::test_support::{drawn, fresh_layout_runtime, options};
 use crate::{GroupProps, OptionProps, SelectProps, SelectTokens, group, option, select};
 use telar::ShapeStyle;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Size {
     Small,
     Medium,
     Large,
 }
 
-fn sizes() -> telar::Children {
+fn sizes() -> crate::Rows<Size> {
     options([
         (Size::Small, "Small"),
         (Size::Medium, "Medium"),
@@ -28,7 +29,7 @@ fn sizes() -> telar::Children {
 }
 
 /// Choices of very different lengths, so a select sized from what it shows would change width with the pick.
-fn uneven() -> telar::Children {
+fn uneven() -> crate::Rows<usize> {
     options(
         ["S", "Medium", "An extraordinarily long choice"]
             .into_iter()
@@ -36,7 +37,7 @@ fn uneven() -> telar::Children {
     )
 }
 
-fn numbered(count: u32) -> telar::Children {
+fn numbered(count: u32) -> crate::Rows<u32> {
     options((0..count).map(|n| (n, format!("Row {n}"))))
 }
 
@@ -52,12 +53,13 @@ fn settle(tree: &ComponentList) {
 }
 
 /// `select` built from `props` with a box under it to Tab to, laid out at the top of a 400 by 300 window.
-fn mounted<T: Clone + PartialEq + 'static>(props: SelectProps<T>) -> Scoped<ComponentList> {
+fn mounted<T: crate::RowKey>(props: SelectProps<T>) -> Scoped<ComponentList> {
     fresh_layout_runtime();
     let tree = telar::testing::scoped(|| {
         let field = select(props).unwrap();
         let after = crate::button(crate::ButtonProps::props().label("After").build()).unwrap();
         let root = Container::new(LayoutStyle::new().flex_column(), vec![field, after]).unwrap();
+        telar::set_surface_size(telar::Size::new(400.0, 300.0));
         compute_layout(
             root.layout_node(),
             AvailableSpace::Definite(400.0),
@@ -179,28 +181,12 @@ fn a_value_no_choice_holds_shows_the_placeholder() {
 #[test]
 fn a_disabled_choice_is_passed_over_and_commits_nothing() {
     let value = signal(Some(Size::Small));
-    let choices = telar::Children::new(|| {
-        Ok(vec![
-            option(
-                OptionProps::props()
-                    .value(Size::Small)
-                    .label("Small")
-                    .build(),
-            )?,
-            option(
-                OptionProps::props()
-                    .value(Size::Medium)
-                    .label("Medium")
-                    .disabled(true)
-                    .build(),
-            )?,
-            option(
-                OptionProps::props()
-                    .value(Size::Large)
-                    .label("Large")
-                    .build(),
-            )?,
-        ])
+    let choices = markup(|rows| {
+        let choice = |value, label| OptionProps::props().value(value).label(label);
+        MarkupCall::call(rows, choice(Size::Small, "Small").build(), option)?;
+        let medium = choice(Size::Medium, "Medium").disabled(true).build();
+        MarkupCall::call(rows, medium, option)?;
+        MarkupCall::call(rows, choice(Size::Large, "Large").build(), option)
     });
     let mut tree = mounted(SelectProps::props().value(value).children(choices).build());
     tap(&mut tree, drawn(Role::ComboBox)[0]);
@@ -211,30 +197,39 @@ fn a_disabled_choice_is_passed_over_and_commits_nothing() {
     assert_eq!(cursor(), Some(2), "the keyboard passes over it");
 }
 
-/// A group's heading takes a row of the list without being a choice, so the rows after it keep the values written beside them.
+/// A group's heading stands among the rows of the list without being a choice: a reader hears it as the description of each choice under it, counted among them alone.
 #[test]
-fn a_group_heading_is_no_choice_and_moves_none_of_the_values() {
+fn a_group_heading_is_no_choice_and_describes_the_choices_under_it() {
     let value = signal(None::<Size>);
-    let choices = telar::Children::new(|| {
-        Ok(vec![
-            option(
-                OptionProps::props()
-                    .value(Size::Small)
-                    .label("Small")
-                    .build(),
-            )?,
-            group(
-                GroupProps::props()
-                    .label("Bigger")
-                    .children(options([(Size::Medium, "Medium"), (Size::Large, "Large")]))
-                    .build(),
-            )?,
-        ])
+    let choices = markup(|rows| {
+        let small = OptionProps::props().value(Size::Small).label("Small");
+        MarkupCall::call(rows, small.build(), option)?;
+        let bigger = GroupProps::props()
+            .label("Bigger")
+            .children(options([(Size::Medium, "Medium"), (Size::Large, "Large")]))
+            .build();
+        MarkupCall::call(rows, bigger, group)
     });
     let mut tree = mounted(SelectProps::props().value(value).children(choices).build());
     tap(&mut tree, drawn(Role::ComboBox)[0]);
     assert!(telar::testing::find_text(&tree, "Bigger"));
-    assert_eq!(drawn(Role::Option).len(), 3, "the heading is no option");
+    let options: Vec<AccessNode> = inspect::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.role == Role::Option)
+        .collect();
+    let said: Vec<(&str, Option<&str>)> = options
+        .iter()
+        .map(|node| (node.name.as_str(), node.description.as_deref()))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            ("Small", None),
+            ("Medium", Some("Bigger")),
+            ("Large", Some("Bigger"))
+        ],
+        "the heading is no option"
+    );
     tap(&mut tree, drawn(Role::Option)[2]);
     assert_eq!(value.get(), Some(Size::Large));
     tap(&mut tree, drawn(Role::ComboBox)[0]);
@@ -252,13 +247,20 @@ fn a_group_heading_is_no_choice_and_moves_none_of_the_values() {
 #[test]
 fn the_select_shows_the_options_written_now() {
     let written = signal(vec![(Size::Small, "Small")]);
-    let choices = telar::Children::one(move || {
-        Ok(telar::box_item(telar::ReactiveList::new(
+    let choices = markup(move |rows| {
+        MarkupEach::each(
+            rows,
             move || written.get(),
-            |(_, label): &(Size, &'static str)| *label,
-            |(value, label)| option(OptionProps::props().value(value).label(label).build()),
+            |(value, _): &(Size, &'static str)| *value,
+            |rows, (value, label)| {
+                MarkupCall::call(
+                    rows,
+                    OptionProps::props().value(value).label(label).build(),
+                    option,
+                )
+            },
             0.0,
-        )?))
+        )
     });
     let value = signal(Some(Size::Large));
     let tree = mounted(SelectProps::props().value(value).children(choices).build());
@@ -274,23 +276,16 @@ fn the_select_shows_the_options_written_now() {
 
 #[test]
 fn an_option_is_searched_by_its_keywords() {
-    let choices = telar::Children::new(|| {
-        Ok(vec![
-            option(
-                OptionProps::props()
-                    .value(Size::Small)
-                    .label("Small")
-                    .build(),
-            )?,
-            option(
-                OptionProps::props()
-                    .value(Size::Large)
-                    .label("Large")
-                    .keywords(vec![String::from("big")])
-                    .leading(crate::test_support::text_body("L"))
-                    .build(),
-            )?,
-        ])
+    let choices = markup(|rows| {
+        let small = OptionProps::props().value(Size::Small).label("Small");
+        MarkupCall::call(rows, small.build(), option)?;
+        let large = OptionProps::props()
+            .value(Size::Large)
+            .label("Large")
+            .keywords(vec![String::from("big")])
+            .leading(crate::test_support::text_body("L"))
+            .build();
+        MarkupCall::call(rows, large, option)
     });
     let value = signal(None::<Size>);
     let mut tree = mounted(
@@ -462,6 +457,7 @@ fn a_select_narrowed_by_its_row_keeps_the_row_s_width_after_a_longer_pick() {
     )
     .unwrap();
     let mut tree = ComponentList::new(item);
+    telar::set_surface_size(telar::Size::new(400.0, 400.0));
     compute_layout(
         row,
         AvailableSpace::Definite(400.0),
@@ -531,6 +527,7 @@ fn a_select_placed_across_a_row_widens_its_frame() {
     )
     .unwrap();
     let tree = ComponentList::new(item);
+    telar::set_surface_size(telar::Size::new(300.0, 120.0));
     compute_layout(
         row,
         AvailableSpace::Definite(300.0),
@@ -564,6 +561,7 @@ fn a_select_in_a_content_sized_row_takes_its_width_whatever_it_shows() {
         &[hugging],
     )
     .unwrap();
+    telar::set_surface_size(telar::Size::new(600.0, 400.0));
     compute_layout(
         row,
         AvailableSpace::Definite(600.0),
@@ -642,6 +640,7 @@ fn the_frame_is_a_text_input_s_and_amended_by_its_caller() {
             .build(),
     )
     .unwrap();
+    telar::set_surface_size(telar::Size::new(400.0, 400.0));
     compute_layout(
         item.layout_node(),
         AvailableSpace::Definite(400.0),
@@ -679,6 +678,7 @@ fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_themes_selection_
             .build(),
     )
     .unwrap();
+    telar::set_surface_size(telar::Size::new(400.0, 400.0));
     compute_layout(
         item.layout_node(),
         AvailableSpace::Definite(400.0),
@@ -717,6 +717,7 @@ fn a_tone_tints_the_chosen_rows_wash() {
             .build(),
     )
     .unwrap();
+    telar::set_surface_size(telar::Size::new(400.0, 400.0));
     compute_layout(
         item.layout_node(),
         AvailableSpace::Definite(400.0),

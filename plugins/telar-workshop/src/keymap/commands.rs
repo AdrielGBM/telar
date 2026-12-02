@@ -3,8 +3,11 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use telar::{Children, KeySequence, LayoutError, LayoutItem, Reactive};
-use telar_components::{CommandMenuProps, GroupProps, ItemProps, command_menu, group, item};
+use telar::{KeySequence, LayoutError, LayoutItem, MarkupCall, Reactive, markup};
+use telar_components::{
+    CommandMenuProps, GroupProps, ItemProps, Rows, SeparatorProps, command_menu, group, item,
+    separator,
+};
 
 use super::{ACTIONS, Action, GROUPS, Keymap, preview_command};
 use crate::sidebar::listed;
@@ -16,6 +19,10 @@ pub(super) fn menu(keymap: &Keymap) -> Result<Box<dyn LayoutItem>, LayoutError> 
         CommandMenuProps::props()
             .control(keymap.commands)
             .placeholder(Reactive::of(|| strings::text(FIND)))
+            .on_activate({
+                let keymap = keymap.clone();
+                move |id: String| keymap.run_command(&id)
+            })
             .children(rows(keymap))
             .build(),
     )
@@ -77,46 +84,42 @@ pub(super) fn sections(state: &WorkshopState) -> Vec<Section> {
     .collect()
 }
 
-/// The command menu's rows, read from the workshop each time it opens, each running its command through `keymap`.
-fn rows(keymap: &Keymap) -> Children {
+/// The command menu's rows, read from the workshop each time it opens, each named by the command it runs, a heading over each section and a rule between them.
+fn rows(keymap: &Keymap) -> Rows<String> {
     let keymap = keymap.clone();
-    Children::new(move || {
-        sections(&keymap.state)
-            .into_iter()
-            .map(|section| {
-                let keymap = keymap.clone();
-                let listed: Rc<[Listed]> = section.rows.into();
-                let rows = Children::new(move || {
-                    listed
-                        .iter()
-                        .map(|listed| row(&keymap, listed.clone()))
-                        .collect()
-                });
-                group(
-                    GroupProps::props()
-                        .label(section.heading)
-                        .children(rows)
-                        .build(),
-                )
-            })
-            .collect()
+    markup(move |rows| {
+        for (at, section) in sections(&keymap.state).into_iter().enumerate() {
+            if at > 0 {
+                MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
+            }
+            let listed: Rc<[Listed]> = section.rows.into();
+            let held = markup(move |rows| {
+                for listed in listed.iter() {
+                    MarkupCall::call(rows, row(listed.clone()), item)?;
+                }
+                Ok(())
+            });
+            let section = GroupProps::props()
+                .label(section.heading)
+                .children(held)
+                .build();
+            MarkupCall::call(rows, section, group)?;
+        }
+        Ok(())
     })
 }
 
-fn row(keymap: &Keymap, listed: Listed) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn row(listed: Listed) -> ItemProps<String> {
     let Listed {
         id,
         label,
         keywords,
         shortcut,
     } = listed;
-    let keymap = keymap.clone();
-    item(
-        ItemProps::props()
-            .label(label)
-            .keywords(keywords)
-            .maybe_shortcut(shortcut)
-            .on_press(move || keymap.run_command(&id))
-            .build(),
-    )
+    ItemProps::props()
+        .key(id.to_string())
+        .label(label)
+        .keywords(keywords)
+        .maybe_shortcut(shortcut)
+        .build()
 }

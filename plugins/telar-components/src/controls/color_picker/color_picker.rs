@@ -8,7 +8,7 @@ use telar::{
     Cursor, Gradient, Handler, Key, LayoutError, LayoutItem, LayoutStyle, ModifiersState, NamedKey,
     NumericValue, Paint, Point, Props, Reactive, Rect, RectStyle, RenderNode, RovingAxis,
     RovingGroup, RwSignal, ShapeStyle, StyledContainer, SurfaceAmendment, amend_surface, box_item,
-    box_transform, children, effect,
+    box_transform, children, effect, markup, MarkupCall,
     focus::{self, FocusId, Role, Step},
     signal, step_factor,
 };
@@ -1005,17 +1005,16 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
             .placeholder(Reactive::of(|| strings::text(strings::COLOR_FORMAT)))
             .size(size)
             .disabled(Reactive::of(move || disabled()))
-            .children(Children::new(|| {
-                Ok(vec![
-                    option(
-                        OptionProps::props()
-                            .value(ColorFormat::Hex)
-                            .label(Reactive::of(|| strings::text(strings::HEX)))
-                            .build(),
-                    )?,
-                    option(OptionProps::props().value(ColorFormat::Rgb).label("RGB").build())?,
-                    option(OptionProps::props().value(ColorFormat::Hsl).label("HSL").build())?,
-                ])
+            .children(markup(|rows| {
+                let hex = OptionProps::props()
+                    .value(ColorFormat::Hex)
+                    .label(Reactive::of(|| strings::text(strings::HEX)))
+                    .build();
+                MarkupCall::call(rows, hex, option)?;
+                let rgb = OptionProps::props().value(ColorFormat::Rgb).label("RGB");
+                MarkupCall::call(rows, rgb.build(), option)?;
+                let hsl = OptionProps::props().value(ColorFormat::Hsl).label("HSL");
+                MarkupCall::call(rows, hsl.build(), option)
             }))
             .build(),
     )?;

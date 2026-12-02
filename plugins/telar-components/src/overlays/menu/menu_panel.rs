@@ -1,34 +1,50 @@
-//! The panel every menu opens, whichever way it was opened: a button dropping it (`menu`), a gesture asking for it at a point (`context_menu`), or a dialog holding it on its card (`command_menu`). One panel, so a row, a submenu, a key and a token mean the same thing in all three.
+//! The panels every menu opens, whichever way it was opened: a button dropping it (`menu`), a gesture asking for it at a point (`context_menu`), or a dialog holding it on its card (`command_menu`). One menu, so a row, a submenu, a key and a token mean the same thing in all three.
 //!
-//! **What it owns:** the rows' look and the cursor, the keys that move and commit, the search field over the rows where its opener asks for one, the submenus that open beside a row, and the keyboard kept on the deepest panel open. **What it does not own:** the overlay the panels stand in and where the first panel is placed — its opener says both — and what the rows are, which are its children: `item`, `separator`, `group` and `submenu`.
+//! **What it owns:** the rows' look and the one cursor walking them, the path of submenus open and the panel each one's rows stand in, the keys that move, open and commit, the search field over the rows where its opener asks for one, and the keyboard kept on the deepest panel open. **What it does not own:** the overlay the panels stand in and where the first panel is placed — its opener says both — and what the rows are, which its markup declares: `item`, `separator`, `group` and `submenu`.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+
 use telar::{
-    AnchorAlign, Anchored, Border, Children, Color, Container, DismissRegistration, Handler,
-    HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Props, Reactive, Rect,
-    RectStyle, RwSignal, ScrollViewport, Side, StyledContainer, SurfaceStyle, amend_surface,
-    box_item, effect,
-    focus::{self, FocusId},
-    memo, signal, track_layout, use_context,
+    Accessible, AlignItems, AnchorAlign, Anchored, Binding, Border, Children, Color, Container,
+    ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence, LayoutError,
+    LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Props, Reactive, ReactiveList, Rect,
+    RectStyle, RwSignal, ScrollViewport, ShapeStyle, Side, StyledContainer, SurfaceStyle, Text,
+    TextWrap, VirtualList, amend_surface, box_item, effect,
+    focus::{self, FocusId, Role},
+    memo, on_cleanup, signal, track_layout, untrack,
 };
 
-use crate::layout::list::list::{self, Act, ListContext, Mark, RowLook};
+use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
+use crate::layout::list::list::{
+    HINT_RATIO, ItemProps, ListTokens, heading, lead_of, outside_host, tinted, toned,
+};
+use crate::layout::list::list_box::{marked, place};
 use crate::overlays::menu::menu::MenuTokens;
 use crate::shared;
+use crate::shared::collection::{CollectionState, Ends, Mode};
+use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
 use crate::shared::popup;
-use crate::shared::search::{self, Searching};
-use telar::ControlSize;
+use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
+use crate::shared::search::{self, Searched, Searching};
+use crate::shared::selection::RowSelection;
+use crate::shared::shown_chord;
+use crate::shared::type_ahead::is_typed;
+
+const OVERSCAN: usize = 4;
 
 /// Where a panel is set, read as it is laid out and drawn.
 pub(crate) type Placed = Rc<dyn Fn() -> Anchored>;
 
-/// The keys a panel answers, with whether it took each: a panel with a submenu open offers them to the submenu first.
+/// The keys a menu answers, with whether it took each.
 pub(crate) type Keys = Rc<dyn Fn(&Key) -> bool>;
 
-/// The list of the deepest panel open at or below one, read reactively: the one the keys go to, and so the one that should hold focus.
+/// What holds the keyboard for the deepest panel open, read reactively: the one the keys go to, and so the one that should hold focus.
 type Deepest = Rc<dyn Fn() -> FocusId>;
+
+/// One row of a menu, as its markup declared it.
+type MenuRow = Rc<Row<String>>;
 
 /// What every panel of one menu, its submenus' included, is drawn and closed with.
 pub(crate) struct Config {
@@ -42,7 +58,7 @@ pub(crate) struct Config {
     pub(crate) style: SurfaceStyle,
     /// Tints the rows' washes. `None` leaves the theme's.
     pub(crate) color: Option<Reactive<Color>>,
-    /// Closes the whole menu: a pick, Escape on its first panel, a press away.
+    /// Closes the whole menu: a row committed, Escape on its first panel, a press away.
     pub(crate) close: Handler,
 }
 
@@ -58,291 +74,1048 @@ impl Config {
     }
 }
 
-/// Whether a panel is the menu's first or a submenu, which decides what Escape and the leftward arrow do in it.
-#[derive(Clone, Copy, PartialEq)]
-pub(crate) enum Level {
-    Root,
-    Sub,
-}
-
-/// One panel to open: its rows, what picking one of them reports, and where it goes.
+/// The menu to open: its rows, what committing a keyed one reports, and where its first panel goes.
 pub(crate) struct Spec {
-    pub(crate) rows: Children,
-    /// The size of the menu or submenu that opens it, which its padding is drawn at.
+    pub(crate) rows: Rows<String>,
+    /// The size of the menu, which its first panel's padding and width are drawn at.
     pub(crate) size: ControlSize,
-    /// Fired with the index of the picked row among this panel's rows.
-    pub(crate) on_select: Option<Handler<fn(usize)>>,
-    /// Where the panel stands: floating beside what opens it, or on a card of its caller's.
+    /// Fired with the key of a row committed that has one.
+    pub(crate) on_activate: Option<Handler<fn(String)>>,
+    /// Where the first panel stands: floating beside what opens it, or on a card of its caller's.
     pub(crate) place: popup::Place,
-    pub(crate) level: Level,
     /// Opens with the cursor on the first row it can take, as a menu opened from the keyboard does.
     pub(crate) seed: bool,
-    /// The field its rows are searched with, for a panel searched by typing, which opens with the cursor on its first row and the keyboard in the field.
+    /// The field its rows are searched with, for a menu searched by typing, which opens with the cursor on its first row and the keyboard in the field.
     pub(crate) search: Option<Searching>,
 }
 
-/// One open panel, as its opener or the panel it opened from needs it.
+/// An open menu, as its opener needs it.
 pub(crate) struct Built {
+    /// The first panel.
     pub(crate) panel: Box<dyn LayoutItem>,
     /// The panels its submenus open, laid over the menu beside it: inside the row they hang off, they would scroll with the panel and be cut off at its edge.
-    pub(crate) layers: Vec<Box<dyn LayoutItem>>,
+    pub(crate) layers: Box<dyn LayoutItem>,
     pub(crate) keys: Keys,
+    /// The first panel's list.
     pub(crate) list: FocusId,
-    /// What holds the keyboard while this panel is the deepest open: its search field, else its list.
+    /// What holds the keyboard while the first panel is the deepest open: its search field, else its list.
     keyboard: FocusId,
     deepest: Deepest,
-    /// Puts the cursor on the first row, or on none, as the panel is shown again.
-    enter: Handler<fn(bool)>,
     /// Whether the keyboard opened it, which the menu always shows focus for as it takes it.
     from_keyboard: bool,
 }
 
-/// The submenus hanging off one panel's rows, and what those rows reach the panel through.
-pub(crate) struct Cascade {
+/// One open menu: the rows its markup declares, the one cursor walking them, and the panels open.
+struct Menu {
     config: Rc<Config>,
-    opened: RwSignal<Option<usize>>,
-    subs: RefCell<HashMap<usize, Sub>>,
-    /// Bumped when a submenu is first built, which is after the row that opens it says it is open.
-    built: RwSignal<u64>,
-    host: Host,
-    layers: RefCell<Vec<Box<dyn LayoutItem>>>,
-    /// Set as a submenu not yet built opens from the keyboard, so it is built with the cursor on its first row.
-    seeding: Cell<bool>,
+    state: CollectionState<MenuRow>,
+    on_activate: Option<Handler<fn(String)>>,
+    arrows: Arrows,
+    /// The toggles of rows that keep their own state, by row, for as long as the menu is open.
+    kept: RefCell<HashMap<RowId<String>, Binding<bool>>>,
+    /// The panels built, by level: the first panel's at 0, and each submenu's open below it.
+    panels: RefCell<Vec<Rc<Panel>>>,
+    /// What holds the keyboard for each panel built, by level.
+    keyboards: RwSignal<Vec<FocusId>>,
+    /// The controls that hold the keyboard while the rows are walked: the search field and every panel's list. Their ring is what the cursor's row wears while one of them shows focus.
+    holders: RefCell<Vec<FocusId>>,
 }
 
-/// A submenu as the panel it opens from needs it.
+/// One panel of a menu: the rows it shows, and where they stand.
+struct Panel {
+    /// How many submenus deep it opened: 0 for the first panel.
+    level: usize,
+    /// The size of the menu or submenu that opened it.
+    size: ControlSize,
+    /// The rows it shows: a submenu's, or for the first panel those at the top, or every row the menu's query finds.
+    rows: Memo<RowCollection<String>>,
+    places: RowPlaces,
+    /// Whether any of its rows draws a tick, so every row keeps the tick's column and the labels line up.
+    ticked: Memo<bool>,
+    /// Whether any of its rows has something in its `leading`, so every row keeps that column.
+    led: Memo<bool>,
+    /// The panel itself, once it is built: what a submenu it opens is placed against.
+    host: RefCell<Option<Host>>,
+}
+
+/// Where a panel stands, which a submenu opening from it lines up with.
 #[derive(Clone)]
-struct Sub {
-    keys: Keys,
-    deepest: Deepest,
-    enter: Handler<fn(bool)>,
-}
-
-/// What a submenu is placed against: the panel its row is in, which exists only once every row has been built.
-#[derive(Default)]
 struct Host {
-    panel: Cell<Option<(NodeId, RwSignal<Rect>)>>,
-    view: RefCell<Option<ScrollViewport>>,
+    panel: NodeId,
+    rect: RwSignal<Rect>,
+    view: ScrollViewport,
 }
 
-impl Cascade {
-    fn new(config: Rc<Config>) -> Self {
-        Self {
-            config,
-            opened: signal(None),
-            subs: RefCell::default(),
-            built: signal(0),
-            host: Host::default(),
-            layers: RefCell::default(),
-            seeding: Cell::new(false),
-        }
+impl Panel {
+    fn new(
+        level: usize,
+        size: ControlSize,
+        rows: Memo<RowCollection<String>>,
+        places: RowPlaces,
+    ) -> Rc<Self> {
+        let ticked = memo(move || {
+            rows.with(|rows| {
+                rows.iter()
+                    .filter_map(|row| row.item())
+                    .any(|item| is_toggle(&item) && !item.switch)
+            })
+        });
+        let led = memo(move || {
+            rows.with(|rows| {
+                rows.iter()
+                    .filter(|row| row.kind.is_stop())
+                    .filter_map(|row| row.item())
+                    .any(|item| item.leading.is_handed())
+            })
+        });
+        Rc::new(Self {
+            level,
+            size,
+            rows,
+            places,
+            ticked,
+            led,
+            host: RefCell::new(None),
+        })
     }
 
-    /// How the panel's rows are drawn: the menu's tokens.
-    pub(crate) fn look(&self) -> RowLook {
-        let look = self.config.look();
-        RowLook {
-            row_height: look.row_height,
-            label: look.label,
-            faint: Some(look.faint()),
-            highlight: look.highlight,
-        }
-    }
-
-    /// The pointer came to rest on row `index`: a submenu's row opens it, as every menu bar there has ever been does, and any other row closes the one that was open, which is what makes hovering back and forth across a list of them show one at a time.
-    pub(crate) fn pointed(&self, index: usize, opens: bool) {
-        match opens {
-            true => self.open(index, false),
-            false if self.opened.peek().is_some_and(|open| open != index) => self.opened.set(None),
-            false => {}
-        }
-    }
-
-    /// Opens the submenu hanging off row `index`, with the cursor on its first row when the keyboard opened it.
-    fn open(&self, index: usize, seed: bool) {
-        let shown = self.opened.peek() == Some(index);
-        if seed || !shown {
-            let sub = self.subs.borrow().get(&index).cloned();
-            match sub {
-                Some(sub) => sub.enter.run(seed),
-                None => self.seeding.set(seed),
-            }
-        }
-        self.opened.set_if_changed(Some(index));
-    }
-
-    fn is_open(&self, index: usize) -> bool {
-        self.opened.get() == Some(index)
-    }
-
-    /// The list of the deepest submenu open below this panel, if one is.
-    fn deepest(&self) -> Option<FocusId> {
-        self.built.get();
-        let open = self.opened.get()?;
-        let sub = self.subs.borrow().get(&open).cloned()?;
-        Some((sub.deepest)())
-    }
-
-    /// Offers `key` to the submenu open below this panel. `None` while none is; else whether it was taken, the arrow back toward this panel and Escape closing the submenu when nothing deeper took them.
-    fn route(&self, key: &Key, arrows: Arrows) -> Option<bool> {
-        let open = self.opened.peek()?;
-        let keys = self.subs.borrow().get(&open).map(|sub| sub.keys.clone());
-        if keys.is_some_and(|keys| keys(key)) {
-            return Some(true);
-        }
-        let closes = *key == arrows.back || matches!(key, Key::Named(NamedKey::Escape));
-        if closes {
-            self.opened.set(None);
-        }
-        Some(closes)
+    /// How far past a row's padding the labels of rows of `size` start: past the columns kept for a tick and for what sits before the label.
+    fn lead(&self, size: ControlSize) -> f32 {
+        lead_of(
+            size,
+            usize::from(self.ticked.get()) + usize::from(self.led.get()),
+        )
     }
 }
 
-/// Builds one panel of a menu and everything its rows need from it. Recursive: a submenu is a panel built by its row, placed beside it.
+/// Whether a row committed flips a state: one bound to `selected`, or one that tells `on_toggle`, or a switch.
+fn is_toggle(item: &ItemProps) -> bool {
+    item.selected.is_some() || item.on_toggle.is_some() || item.switch
+}
+
+/// Opens the menu `spec` describes, drawn and closed as `config` says: its first panel, the layer its submenus open in, and the keys it answers.
 pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError> {
     let Spec {
         rows,
         size,
-        on_select,
+        on_activate,
         place,
-        level,
         seed,
         search,
     } = spec;
-    let cascade = Rc::new(Cascade::new(config.clone()));
-    stack_submenus(cascade.opened);
-    let highlighted: RwSignal<Option<usize>> = signal(None);
-    let pick = {
-        let close = config.close.clone();
-        Handler::from(move |index: usize| {
-            close.run();
-            if let Some(on_select) = &on_select {
-                on_select.run(index);
-            }
-        })
+    let declared = rows.declared(Mode::Activating);
+    untrack(|| declared.get())?;
+    let entries = move || {
+        declared
+            .get()
+            .unwrap_or_else(|refused| panic!("{}", LayoutError::from(refused)))
     };
     let query = search.as_ref().map(|_| signal(String::new()));
-    let list = ListContext::menu(
-        pick,
-        highlighted,
-        config.color.clone(),
-        cascade.clone(),
-        query,
-    );
-    let built_rows = rows.build_with(list.clone())?;
-    list.claimed_all();
-    if seed || search.is_some() {
-        list.seed_cursor();
-    }
-    list.follow_query();
-    let layers = cascade.layers.take();
-    let column = Container::column(built_rows)?;
-
-    let cursor = {
-        let list = list.clone();
-        Rc::new(move || highlighted.get().and_then(|at| list.node_of(at)))
-    };
-    let pointed = {
-        let list = list.clone();
-        Rc::new(move || highlighted.get().and_then(|at| list.focus_of(at)))
-    };
     let floats = matches!(place, popup::Place::Anchored { .. });
-    let paint = {
-        let config = config.clone();
-        move |_| match floats {
-            true => {
-                let look = config.look();
-                let panel = RectStyle::filled(look.background(), look.radius())
-                    .with_border(Border::uniform(look.border(), shared::border_width()));
-                amend_surface(panel, &config.style)
-            }
-            false => RectStyle::default(),
-        }
-    };
-    let panel_keys = keys(
-        list.clone(),
-        cascade.clone(),
-        level,
-        Arrows::reading(telar::use_direction()),
-    );
     let padding = match floats {
         true => config.look().padding(size),
         false => 0.0,
     };
     let controlled = signal(None);
     let field = signal(None);
-    let search = match &search {
-        Some(searching) => Some(search::head(
-            &list,
-            searching,
-            size,
-            panel_keys.clone(),
-            controlled,
-            field,
-        )?),
-        None => None,
-    };
+    let mut made: Option<(Rc<Menu>, Rc<Panel>)> = None;
     let opened = popup::popup(
         popup::Popup {
             place,
             padding,
-            cursor,
-            keyboard: popup::Keyboard::Held { pointed },
             size,
-            fill: {
-                let config = config.clone();
-                Rc::new(move || config.look().background())
-            },
-            search,
+            fill: fill(&config),
         },
-        box_item(column),
-        paint,
+        |viewport| {
+            let places = RowPlaces::measured(viewport, size, config.look().row_height(size), false);
+            let state = CollectionState::new(
+                entries,
+                RowSelection::new(None),
+                |_| true,
+                places.clone(),
+                None,
+            );
+            let state = match query {
+                Some(query) => state.searched(query, |rows, query| rows.search(query)),
+                None => state,
+            };
+            let top = state.shown(
+                |rows| rows.children_of(None),
+                |rows, found| rows.found_view(found),
+            );
+            let menu = Rc::new(Menu {
+                config: config.clone(),
+                state,
+                on_activate,
+                arrows: Arrows::reading(telar::use_direction()),
+                kept: RefCell::default(),
+                panels: RefCell::default(),
+                keyboards: signal(Vec::new()),
+                holders: RefCell::default(),
+            });
+            let root = Panel::new(0, size, top, places);
+            menu.panels.borrow_mut().push(root.clone());
+            let rows = menu.rows(&root)?;
+            let search = match (&search, query) {
+                (Some(searching), Some(query)) => Some(search::head(
+                    menu.searched(&root, query),
+                    searching,
+                    size,
+                    menu.keys(),
+                    controlled,
+                    field,
+                )?),
+                _ => None,
+            };
+            let content = popup::Content {
+                rows: box_item(rows),
+                cursor: menu.cursor_node(&root),
+                keyboard: popup::Keyboard::Held {
+                    pointed: menu.pointed(&root),
+                },
+                search,
+            };
+            made = Some((menu, root));
+            Ok(content)
+        },
+        paint(&config, floats),
     )?;
+    let (menu, root) = made.expect("a panel builds its content before it returns");
     // A stroke that starts on the panel is the panel's, not one away from it.
     let panel = opened.panel.holds_stroke();
-    let node = panel.layout_node();
-    let laid = track_layout(node).expect("a panel is registered");
-    cascade.host.panel.set(Some((node, laid)));
-    *cascade.host.view.borrow_mut() = Some(opened.view);
+    root.stand(panel.layout_node(), opened.view);
 
-    let list_id = opened.list;
-    controlled.set(Some(list_id));
-    let keyboard = field.peek().unwrap_or(list_id);
-    list.held_by(field.peek().into_iter().chain([list_id]).collect());
+    let list = opened.list;
+    controlled.set(Some(list));
+    let keyboard = field.peek().unwrap_or(list);
+    menu.keyboards.set(vec![keyboard]);
+    menu.holders
+        .borrow_mut()
+        .extend(field.peek().into_iter().chain([list]));
+    match query {
+        Some(query) => menu.follow(query),
+        None if seed => menu.seed(&root),
+        None => {}
+    }
+    menu.stack_submenus();
+    let layers = menu.layers()?;
     let deepest: Deepest = {
-        let cascade = cascade.clone();
-        Rc::new(move || cascade.deepest().unwrap_or(keyboard))
-    };
-    let enter = {
-        let list = list.clone();
-        Handler::from(move |seed: bool| highlighted.set(if seed { list.edge(1) } else { None }))
+        let menu = menu.clone();
+        Rc::new(move || {
+            menu.keyboards
+                .with(|keyboards| keyboards.last().copied().unwrap_or(keyboard))
+        })
     };
     Ok(Built {
         panel: box_item(panel),
-        layers,
-        keys: panel_keys,
-        list: list_id,
+        layers: box_item(layers),
+        keys: menu.keys(),
+        list,
         keyboard,
         deepest,
-        enter,
         from_keyboard: seed,
     })
 }
 
-/// Puts the submenu open below a panel on the dismiss stack while one is, so Escape and Back close the deepest one first, as they close whatever opened last, and leave the panel it hangs from open.
-fn stack_submenus(opened: RwSignal<Option<usize>>) {
-    let held: Cell<Option<DismissRegistration>> = Cell::new(None);
-    effect(move || {
-        let kept = held.take();
-        held.set(match (opened.get().is_some(), kept) {
-            (true, Some(kept)) => Some(kept),
-            (true, None) => Some(DismissRegistration::new(move || opened.set(None))),
-            (false, _) => None,
-        });
-    });
+/// The fill every panel of a menu drawn with `config` is painted in.
+fn fill(config: &Rc<Config>) -> Rc<dyn Fn() -> Color> {
+    let config = config.clone();
+    Rc::new(move || config.look().background())
 }
 
-/// The keys a panel answers, and only while it is the deepest one open: a panel with a submenu showing hands the keys to it first, and takes back only the ones that close it.
+/// A panel's paint: the menu's surface and edge where it `floats`, and nothing where it stands on a card of its caller's.
+fn paint(config: &Rc<Config>, floats: bool) -> impl Fn(Rect) -> RectStyle + 'static {
+    let config = config.clone();
+    move |_| match floats {
+        true => {
+            let look = config.look();
+            let panel = RectStyle::filled(look.background(), look.radius())
+                .with_border(Border::uniform(look.border(), shared::border_width()));
+            amend_surface(panel, &config.style)
+        }
+        false => RectStyle::default(),
+    }
+}
+
+impl Panel {
+    /// Records where the panel stands once it is built.
+    fn stand(&self, panel: NodeId, view: ScrollViewport) {
+        let rect = track_layout(panel).expect("a panel is registered");
+        self.host.replace(Some(Host { panel, rect, view }));
+    }
+}
+
+impl Menu {
+    /// The keys the menu answers, wherever the keyboard is in it.
+    fn keys(self: &Rc<Self>) -> Keys {
+        let menu = self.clone();
+        Rc::new(move |key| menu.on_key(key))
+    }
+
+    /// The rows of the panel at `level` now, read without subscribing.
+    fn rows_at(&self, level: usize) -> Option<RowCollection<String>> {
+        let panel = self.panels.borrow().get(level).cloned()?;
+        Some(untrack(|| panel.rows.get()))
+    }
+
+    fn on_key(self: &Rc<Self>, key: &Key) -> bool {
+        let level = self.state.open_path_now().len();
+        let Some(rows) = self.rows_at(level) else {
+            return false;
+        };
+        let at = self
+            .state
+            .cursor()
+            .and_then(|cursor| rows.position(&cursor));
+        let typing_ahead = self.state.query().is_none();
+        let target = match key {
+            Key::Named(NamedKey::ArrowDown) => rows.step(at, true, Ends::Wrap),
+            Key::Named(NamedKey::ArrowUp) => rows.step(at, false, Ends::Wrap),
+            Key::Named(NamedKey::Home) => rows.first(),
+            Key::Named(NamedKey::End) => rows.last(),
+            key if *key == self.arrows.on => {
+                return match at.map(|i| &rows[i]) {
+                    Some(row) if row.kind == RowKind::Branch && !row.disabled => {
+                        self.open_from_keyboard(level, &row.id);
+                        true
+                    }
+                    _ => false,
+                };
+            }
+            key if *key == self.arrows.back => return self.state.close_branch().is_some(),
+            Key::Named(NamedKey::Escape) => {
+                if self.state.close_branch().is_none() {
+                    self.config.close.run();
+                }
+                return true;
+            }
+            Key::Named(NamedKey::Space) if typing_ahead && self.state.is_searching() => {
+                self.state.sought(' ', &rows, at)
+            }
+            Key::Named(NamedKey::Enter) => {
+                if let Some(i) = at {
+                    self.commit(level, &rows[i].id, true);
+                }
+                return true;
+            }
+            Key::Named(NamedKey::Space) if typing_ahead => {
+                if let Some(i) = at {
+                    self.commit(level, &rows[i].id, true);
+                }
+                return true;
+            }
+            Key::Char(c) if typing_ahead && is_typed(*c) => self.state.sought(*c, &rows, at),
+            _ => return false,
+        };
+        if let Some(i) = target {
+            self.state.put_cursor(&rows[i].id);
+        }
+        true
+    }
+
+    /// Puts the cursor on the first row of `panel` it can take.
+    fn seed(&self, panel: &Panel) {
+        let rows = untrack(|| panel.rows.get());
+        if let Some(first) = rows.first() {
+            self.state.put_cursor(&rows[first].id);
+        }
+    }
+
+    /// Puts the cursor on the first row the query finds each time it changes, every submenu shut, so a menu narrowed by typing always leads with its first match.
+    fn follow(self: &Rc<Self>, query: RwSignal<String>) {
+        let menu = self.clone();
+        effect(move || {
+            query.with(|_| ());
+            untrack(|| {
+                menu.state.close_all();
+                let root = menu.panels.borrow().first().cloned();
+                if let Some(root) = root {
+                    menu.seed(&root);
+                }
+            });
+        });
+    }
+
+    /// Opens the branch `id` from the panel at `level` with the cursor on its first row, as Right, Enter and Space on it do.
+    fn open_from_keyboard(&self, level: usize, id: &RowId<String>) {
+        self.state.open_branch(level, id);
+        let rows = self.state.entries().children_of(Some(id));
+        if let Some(first) = rows.first() {
+            self.state.put_cursor(&rows[first].id);
+        }
+    }
+
+    /// Commits the row `id` of the panel at `level`, as Enter, Space or a press on it does: a branch opens, with the cursor on its first row when the keyboard opened it; any other row flips the state it is bound to, then, but for a switch, closes the whole menu and reports its key, then runs its own `on_press`. A disabled row does nothing.
+    fn commit(&self, level: usize, id: &RowId<String>, from_keyboard: bool) {
+        let entries = self.state.entries();
+        let Some(row) = entries.iter().find(|row| &row.id == id) else {
+            return;
+        };
+        if row.disabled {
+            return;
+        }
+        match (row.kind, from_keyboard) {
+            (RowKind::Branch, true) => self.open_from_keyboard(level, id),
+            (RowKind::Branch, false) => self.state.open_branch(level, id),
+            (RowKind::Item, _) => self.run(row),
+            (RowKind::Heading | RowKind::Rule, _) => {}
+        }
+    }
+
+    fn run(&self, row: &Row<String>) {
+        let Some(item) = row.item() else {
+            return;
+        };
+        match (self.toggle_of(&row.id, &item), item.radio) {
+            (Some(on), true) if !on.get() => {
+                on.set(true);
+                if let Some(on_toggle) = &item.on_toggle {
+                    on_toggle.run(true);
+                }
+            }
+            (Some(on), false) => shared::flip(&on, item.on_toggle.as_ref()),
+            _ => {}
+        }
+        if !item.switch {
+            self.config.close.run();
+            if let (Some(on_activate), RowId::Keyed(key)) = (&self.on_activate, &row.id) {
+                on_activate.run(key.clone());
+            }
+        }
+        if let Some(on_press) = &item.on_press {
+            on_press.run();
+        }
+    }
+
+    /// The state the row `id` flips: what its `selected` binds, else, for a row that tells `on_toggle` or a switch, one it keeps while the menu is open, starting off.
+    fn toggle_of(&self, id: &RowId<String>, item: &ItemProps) -> Option<Binding<bool>> {
+        if let Some(selected) = &item.selected {
+            return Some(selected.clone());
+        }
+        is_toggle(item).then(|| {
+            self.kept
+                .borrow_mut()
+                .entry(id.clone())
+                .or_insert_with(|| signal(false).into())
+                .clone()
+        })
+    }
+
+    /// The row `panel` points a reader at, by id, subscribing the caller: the cursor's, in the deepest panel open, and in a panel a submenu opened from, the row that opened it.
+    fn pointed_id(&self, panel: &Panel) -> Option<RowId<String>> {
+        let rows = panel.rows.get();
+        let index = match self.state.open_path().get(panel.level) {
+            Some(branch) => rows.position(branch),
+            None => self.state.cursor_in(&rows),
+        };
+        index.map(|index| rows[index].id.clone())
+    }
+
+    /// The control of the row `panel` points a reader at, while it is built.
+    fn pointed(self: &Rc<Self>, panel: &Rc<Panel>) -> Rc<dyn Fn() -> Option<FocusId>> {
+        let (menu, panel) = (self.clone(), panel.clone());
+        Rc::new(move || menu.state.built().get(&menu.pointed_id(&panel)?))
+    }
+
+    /// Where the row `panel` points a reader at is drawn, while it is built: kept scrolled into view.
+    fn cursor_node(self: &Rc<Self>, panel: &Rc<Panel>) -> Rc<dyn Fn() -> Option<NodeId>> {
+        let pointed = self.pointed(panel);
+        Rc::new(move || focus::node_of(pointed()?))
+    }
+
+    /// What the search field over the first panel is handed: the menu's query, whether it finds a row, the row the cursor is on, and the line the labels start at.
+    fn searched(self: &Rc<Self>, root: &Rc<Panel>, query: RwSignal<String>) -> Searched {
+        let matches = {
+            let root = root.clone();
+            Rc::new(move || {
+                root.rows
+                    .with(|rows| rows.iter().any(|row| row.kind.is_stop()))
+            })
+        };
+        let lead = {
+            let root = root.clone();
+            Rc::new(move || root.lead(root.size))
+        };
+        Searched {
+            query,
+            matches,
+            pointed: self.pointed(root),
+            lead,
+            row_height: self.config.look().row_height(root.size),
+        }
+    }
+
+    /// The rows of `panel`, windowed in its view: only those on screen built, and the row it points a reader at wherever the view is.
+    fn rows(self: &Rc<Self>, panel: &Rc<Panel>) -> Result<VirtualList, LayoutError> {
+        let source = {
+            let (menu, panel) = (self.clone(), panel.clone());
+            move || panel.rows.get().shown_for(menu.state.query_text())
+        };
+        let kept = {
+            let (menu, panel) = (self.clone(), panel.clone());
+            move || {
+                let id = menu.pointed_id(&panel)?;
+                panel.rows.with(|rows| rows.position(&id))
+            }
+        };
+        let (menu, built) = (self.clone(), panel.clone());
+        panel.places.clone().list(
+            OVERSCAN,
+            source,
+            ShownRow::key,
+            move |index, shown| menu.row(&built, &shown.row, index),
+            kept,
+        )
+    }
+
+    /// The row at `index` of `panel`'s rows: a command for an item or a branch; a group's heading, lined up with the labels, which a reader hears as its rows' description instead; and for a rule the rule its markup builds, shown only where it divides rows.
+    fn row(
+        self: &Rc<Self>,
+        panel: &Rc<Panel>,
+        row: &MenuRow,
+        index: usize,
+    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+        let rows = untrack(|| panel.rows.get());
+        match row.kind {
+            RowKind::Item | RowKind::Branch => self.command(panel, row, &rows, index),
+            RowKind::Heading => {
+                let size = row.item().map_or(panel.size, |item| item.size);
+                let lead = {
+                    let panel = panel.clone();
+                    move || panel.lead(size)
+                };
+                let shown = !row.text.is_empty();
+                let heading = heading(size, row.text.clone(), lead)?;
+                let held =
+                    Container::new(LayoutStyle::column().shown(shown), vec![box_item(heading)])?;
+                Ok(box_item(held.a11y_hidden()))
+            }
+            RowKind::Rule => {
+                let shown = rows.is_rule_shown(index);
+                let rule = Container::new(LayoutStyle::column().shown(shown), vec![row.build()?])?;
+                Ok(box_item(rule))
+            }
+        }
+    }
+
+    /// The ranges of the label of the row `id` the query matched, while the menu is searched by typing.
+    fn marks(&self, id: &RowId<String>) -> Vec<std::ops::Range<usize>> {
+        let entries = self.state.entries();
+        self.state
+            .found()
+            .unwrap_or_default()
+            .into_iter()
+            .find(|found| entries.get(found.index).is_some_and(|row| &row.id == id))
+            .map(|found| found.ranges)
+            .unwrap_or_default()
+    }
+
+    /// Whether a control holding the keyboard for the rows shows focus, which is when the cursor's row wears the ring.
+    fn shows_focus(&self) -> bool {
+        self.holders
+            .borrow()
+            .iter()
+            .any(|holder| focus::is_focus_visible(*holder))
+    }
+
+    /// The wash behind a row under the cursor or the pointer: the tokens' highlight, unless the row's `tone`, or else the menu's color, tints the theme's.
+    fn highlight(&self, tone: &Option<Reactive<Color>>) -> Color {
+        match (tone, self.config.look().highlight) {
+            (None, Some(highlight)) => highlight,
+            _ => tinted(
+                if tone.is_some() {
+                    tone
+                } else {
+                    &self.config.color
+                },
+                shared::hover_wash(),
+            ),
+        }
+    }
+
+    /// The ink a row draws its label and what sits beside it in: faint while it is disabled, its tone's color where it has one, else the tokens' label color, or the ink it inherits where they name none.
+    fn ink(&self, disabled: &Reactive<bool>, tone: &Option<Reactive<Color>>) -> Option<Color> {
+        let look = self.config.look();
+        match (disabled.get(), tone) {
+            (true, _) => Some(look.faint()),
+            (false, Some(tone)) => Some(tone.get()),
+            (false, None) => look.label,
+        }
+    }
+
+    /// A row that runs a command, flips a state or opens a submenu, drawn from what its markup declares.
+    fn command(
+        self: &Rc<Self>,
+        panel: &Rc<Panel>,
+        row: &MenuRow,
+        rows: &RowCollection<String>,
+        index: usize,
+    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+        let item = row.item().ok_or_else(|| {
+            LayoutError::Engine(format!(
+                "the row \"{}\" of a menu declares nothing a menu draws a row from: write it as an `item` or a `submenu`",
+                row.text
+            ))
+        })?;
+        let id = row.id.clone();
+        let branch = row.kind == RowKind::Branch;
+        let toggle = self.toggle_of(&id, &item);
+        let ItemProps {
+            label,
+            size,
+            disabled,
+            tone,
+            leading,
+            trailing,
+            radio,
+            switch,
+            hint,
+            shortcut,
+            ..
+        } = item;
+        let tone = toned(tone);
+        let role = match (&toggle, radio) {
+            (None, _) => Role::MenuItem,
+            (Some(_), false) => Role::MenuItemCheckBox,
+            (Some(_), true) => Role::MenuItemRadio,
+        };
+
+        let mut content = vec![
+            self.tick_column(panel, size, toggle.clone().filter(|_| !switch))?,
+            leading_column(panel, size, &leading)?,
+        ];
+        let path = self.path_of(panel, row);
+        if !path.is_empty() {
+            content.push(box_item(self.quiet_text(size, Reactive::Const(path))?));
+        }
+        content.push(box_item(
+            self.label_text(size, label, &id, &disabled, &tone)?,
+        ));
+        if let Some(hint) = hint {
+            content.push(box_item(self.quiet_text(size, hint)?));
+        }
+        if let Some(shortcut) = shortcut.clone() {
+            let shown = Reactive::of(move || shown_chord(&shortcut));
+            content.push(box_item(self.quiet_text(size, shown)?));
+        }
+        content.extend(trailing.build()?);
+        if let Some(on) = toggle.clone().filter(|_| switch) {
+            let track = switch_track(
+                move || on.get(),
+                TrackInk::plain(),
+                None,
+                move || SwitchSize::row(size),
+            )?
+            .a11y_hidden();
+            content.push(box_item(track));
+        }
+        if branch {
+            let config = self.config.clone();
+            content.push(shared::mark(
+                size,
+                || shared::Mark::ChevronForward,
+                move |_| config.look().faint().into(),
+            )?);
+        }
+
+        let row_box = {
+            let config = self.config.clone();
+            move || {
+                LayoutStyle::row()
+                    .align_items(AlignItems::CENTER)
+                    .height(config.look().row_height(size))
+                    .padding_horizontal(ListTokens::current().pad_x(size))
+                    .gap(shared::gap_md(size))
+            }
+        };
+        let rest = {
+            let (menu, id, tone) = (self.clone(), id.clone(), tone.clone());
+            move |_r| {
+                let lit =
+                    menu.state.is_cursor(&id) || (branch && menu.state.open_path().contains(&id));
+                row_paint(lit.then(|| menu.highlight(&tone)))
+            }
+        };
+        let hover = {
+            let (menu, tone) = (self.clone(), tone.clone());
+            move |_r| row_paint(Some(menu.highlight(&tone)))
+        };
+        let ring = {
+            let (menu, id) = (self.clone(), id.clone());
+            move || {
+                (menu.state.is_cursor(&id) && menu.shows_focus())
+                    .then(|| cursor_ring(&menu.config.color))
+            }
+        };
+        let rested = {
+            let (menu, id, disabled, level) =
+                (self.clone(), id.clone(), disabled.clone(), panel.level);
+            move |now: bool| {
+                if now && !disabled.get() {
+                    focus::pointer_took_over();
+                    menu.state.put_cursor(&id);
+                    menu.state.open_branch(level, &id);
+                }
+            }
+        };
+        let press = {
+            let (menu, id, level) = (self.clone(), id.clone(), panel.level);
+            move || menu.commit(level, &id, false)
+        };
+        let reach = {
+            let (menu, id) = (self.clone(), id.clone());
+            move || menu.state.put_cursor(&id)
+        };
+        let ink = {
+            let (menu, disabled, tone) = (self.clone(), disabled.clone(), tone.clone());
+            move || match menu.ink(&disabled, &tone) {
+                Some(color) => Declared::default().with_color(color),
+                None => Declared::default(),
+            }
+        };
+        let heading = row.group.as_ref().and_then(|group| {
+            rows.iter()
+                .find(|other| &other.id == group)
+                .map(|other| other.text.clone())
+                .filter(|text| !text.is_empty())
+        });
+        let built = StyledContainer::new(row_box(), rest, content)?
+            .styled_by(row_box)
+            .hover_style(hover)
+            .keyboard_cursor(ring)
+            .on_hover(rested)
+            .disabled(move || disabled.get())
+            .declaring(ink)
+            .on_press(press)
+            // Announced without becoming a Tab stop: the menu is driven by arrows, so a reader can describe the open panel while Tab keeps treating it as one control.
+            .presented(role, reach)
+            .described(move || heading.clone())
+            .positioned(place(rows, index));
+        let built = match shortcut.as_ref().and_then(KeySequence::chord).cloned() {
+            Some(chord) => built.keyboard_shortcut(move || Some(chord.clone())),
+            None => built,
+        };
+        // The tick is drawn for the eye; a reader hears the state instead, and the row keeps one name whether it is ticked or not.
+        let built = match toggle {
+            Some(on) => built.toggled(move || on.get()),
+            None => built,
+        };
+        let built = match branch {
+            true => {
+                let (menu, id) = (self.clone(), id.clone());
+                built
+                    .expanded(move || menu.state.open_path().contains(&id))
+                    .has_popup(HasPopup::Menu)
+            }
+            false => built,
+        };
+        if let Some(focus_id) = built.focus_id() {
+            self.state.built().track(id, focus_id);
+        }
+        Ok(box_item(built))
+    }
+
+    /// The labels of the submenus `row` stands in, outermost first, each followed by the mark that leads into the next, for a row the first panel shows out of its submenu because the query found it there; empty for any other.
+    fn path_of(&self, panel: &Panel, row: &Row<String>) -> String {
+        if panel.level > 0 || row.parent.is_none() {
+            return String::new();
+        }
+        let entries = self.state.entries();
+        let mut labels = Vec::new();
+        let mut parent = row.parent.as_ref();
+        while let Some(branch) = parent.and_then(|id| entries.iter().find(|row| &row.id == id)) {
+            labels.push(branch.text.clone());
+            parent = branch.parent.as_ref();
+        }
+        labels.reverse();
+        labels
+            .into_iter()
+            .map(|label| format!("{label} ›"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// The column a row's tick stands in, holding `ticked`'s tick where the row draws one: as wide as a tick of the row's `size` wherever a row of the panel draws one, and out of the row, gap and all, in a panel that has none.
+    fn tick_column(
+        &self,
+        panel: &Rc<Panel>,
+        size: ControlSize,
+        ticked: Option<Binding<bool>>,
+    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+        let tick = match ticked {
+            Some(on) => vec![shared::mark(
+                size,
+                || shared::Mark::Check,
+                move |text| match on.get() {
+                    true => text.color,
+                    false => Color::TRANSPARENT.into(),
+                },
+            )?],
+            None => Vec::new(),
+        };
+        let ticked = panel.ticked;
+        let column = move || {
+            LayoutStyle::row()
+                .width(shared::icon_size(size))
+                .shown(ticked.get())
+                .flex_shrink(0.0)
+                .align_items(AlignItems::CENTER)
+                .justify_content(telar::JustifyContent::CENTER)
+        };
+        let column = Container::new(column(), tick)?
+            .styled_by(column)
+            .a11y_hidden();
+        Ok(box_item(column))
+    }
+
+    /// A row's label at its `size`, taking the room the row has, in the row's ink; in a menu searched by typing, the characters the query matched drawn strong in the menu's color, else the theme's accent.
+    fn label_text(
+        self: &Rc<Self>,
+        size: ControlSize,
+        label: Reactive<String>,
+        id: &RowId<String>,
+        disabled: &Reactive<bool>,
+        tone: &Option<Reactive<Color>>,
+    ) -> Result<Text, LayoutError> {
+        let layout = LayoutStyle::new().flex_grow(1.0).min_width(0.0);
+        let style = {
+            let (menu, disabled, tone) = (self.clone(), disabled.clone(), tone.clone());
+            move |t| {
+                let text = shared::control_text(size, t, 1.0).with_text_wrap(TextWrap::NoWrap);
+                match menu.ink(&disabled, &tone) {
+                    Some(color) => text.with_color(color),
+                    None => text,
+                }
+            }
+        };
+        match self.state.query() {
+            Some(_) => {
+                let (menu, id) = (self.clone(), id.clone());
+                Text::spanned_declaring(
+                    move || label.get(),
+                    move || {
+                        let color = shared::resolve(&menu.config.color, shared::accent);
+                        marked(menu.marks(&id), color)
+                    },
+                    layout,
+                    style,
+                )
+            }
+            None => Text::declaring(move || label.get(), layout, style),
+        }
+    }
+
+    /// Text at a row's `size`, quiet in the tokens' faint ink: a hint, a shortcut, the path to a row found in a submenu.
+    fn quiet_text(&self, size: ControlSize, text: Reactive<String>) -> Result<Text, LayoutError> {
+        let config = self.config.clone();
+        Text::declaring(
+            move || text.get(),
+            LayoutStyle::new().flex_shrink(0.0),
+            move |t| {
+                shared::control_text(size, t, HINT_RATIO)
+                    .with_text_wrap(TextWrap::NoWrap)
+                    .with_color(config.look().faint())
+            },
+        )
+    }
+
+    /// The panels the submenus open stand in, one for each branch on the open path, built as its branch opens and dropped as it shuts.
+    fn layers(self: &Rc<Self>) -> Result<ReactiveList, LayoutError> {
+        let (source, build) = (self.clone(), self.clone());
+        ReactiveList::with_style(
+            LayoutStyle::new()
+                .absolute()
+                .inset_top(0.0)
+                .inset_start(0.0),
+            move || {
+                source
+                    .state
+                    .open_path()
+                    .into_iter()
+                    .enumerate()
+                    .collect::<Vec<_>>()
+            },
+            |(level, id): &(usize, RowId<String>)| (*level, id.clone()),
+            move |(level, id)| build.submenu_panel(level + 1, id),
+        )
+    }
+
+    /// The panel at `level` the branch `branch` opens, beside the row it opens from.
+    fn submenu_panel(
+        self: &Rc<Self>,
+        level: usize,
+        branch: RowId<String>,
+    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+        let size = untrack(|| {
+            self.state
+                .entries()
+                .iter()
+                .find(|row| row.id == branch)
+                .and_then(|row| row.item())
+                .map_or_else(ControlSize::default, |item| item.size)
+        });
+        let parent = self
+            .panels
+            .borrow()
+            .get(level - 1)
+            .cloned()
+            .expect("a submenu opens from a panel that is built");
+        let anchored = self.beside(&parent, &branch, size);
+        let rows = {
+            let menu = self.clone();
+            memo(move || menu.state.entries().children_of(Some(&branch)))
+        };
+        let config = self.config.clone();
+        let mut made = None;
+        let opened = popup::popup(
+            popup::Popup {
+                place: popup::Place::Anchored {
+                    anchored,
+                    width: popup::Width::AtLeast(config.panel_width(size)),
+                },
+                padding: config.look().padding(size),
+                size,
+                fill: fill(&config),
+            },
+            |viewport| {
+                let places =
+                    RowPlaces::measured(viewport, size, config.look().row_height(size), false);
+                let panel = Panel::new(level, size, rows, places);
+                let list = self.rows(&panel)?;
+                let content = popup::Content {
+                    rows: box_item(list),
+                    cursor: self.cursor_node(&panel),
+                    keyboard: popup::Keyboard::Held {
+                        pointed: self.pointed(&panel),
+                    },
+                    search: None,
+                };
+                made = Some(panel);
+                Ok(content)
+            },
+            paint(&config, true),
+        )?;
+        let panel = made.expect("a panel builds its content before it returns");
+        let built = opened.panel.holds_stroke();
+        panel.stand(built.layout_node(), opened.view);
+        self.hold(level, panel, opened.list);
+        Ok(box_item(built))
+    }
+
+    /// Records `panel`, built at `level` with its keyboard on `list`, until it is dropped.
+    fn hold(self: &Rc<Self>, level: usize, panel: Rc<Panel>, list: FocusId) {
+        {
+            let mut panels = self.panels.borrow_mut();
+            panels.truncate(level);
+            panels.push(panel.clone());
+        }
+        self.keyboards.update(|keyboards| {
+            keyboards.truncate(level);
+            keyboards.push(list);
+        });
+        self.holders.borrow_mut().push(list);
+        let menu = self.clone();
+        on_cleanup(move || {
+            let mut panels = menu.panels.borrow_mut();
+            if panels
+                .get(level)
+                .is_some_and(|held| Rc::ptr_eq(held, &panel))
+            {
+                panels.truncate(level);
+            }
+            if menu.keyboards.is_alive()
+                && menu
+                    .keyboards
+                    .peek_with(|keyboards| keyboards.get(level) == Some(&list))
+            {
+                menu.keyboards.update(|keyboards| keyboards.truncate(level));
+            }
+            menu.holders.borrow_mut().retain(|holder| *holder != list);
+        });
+    }
+
+    /// Where the panel the branch `branch` opens stands: beside `parent`, the panel the branch is in, level with the branch's row, on whichever side has the room. Flush against `parent`, so the pointer crosses no gap that belongs to neither on its way in.
+    fn beside(&self, parent: &Panel, branch: &RowId<String>, size: ControlSize) -> Placed {
+        let row = untrack(|| self.state.built().get(branch))
+            .and_then(focus::node_of)
+            .and_then(|node| Some((node, track_layout(node)?)));
+        let host = parent.host.borrow().clone();
+        let config = self.config.clone();
+        let padding = {
+            let config = config.clone();
+            memo(move || config.look().padding(size))
+        };
+        Rc::new(move || {
+            let padding = padding.get();
+            if let Some(host) = &host {
+                host.view.offset().1.get();
+            }
+            let side = host
+                .as_ref()
+                .map(|host| telar::anchor_rect(host.panel, &host.rect));
+            let row = row
+                .as_ref()
+                .map(|(node, laid)| telar::anchor_rect(*node, laid));
+            let (side, row) = match (side, row) {
+                (Some(side), Some(row)) => (side, row),
+                (Some(only), None) | (None, Some(only)) => (only, only),
+                (None, None) => (Rect::new(0.0, 0.0, 0.0, 0.0), Rect::new(0.0, 0.0, 0.0, 0.0)),
+            };
+            // Its own padding above the row, so its first row lines up with the one it opened from.
+            let anchor = Rect::new(side.x, row.y - padding, side.width, row.height);
+            Anchored::new(anchor, Side::End)
+                .align(AnchorAlign::Start)
+                .within(config.within)
+        })
+    }
+
+    /// Puts each submenu open on the dismiss stack while it is, so Escape and Back close the deepest one first, as they close whatever opened last, and leave the panel it hangs from open.
+    fn stack_submenus(self: &Rc<Self>) {
+        let held: RefCell<Vec<DismissRegistration>> = RefCell::default();
+        let menu = self.clone();
+        effect(move || {
+            let depth = menu.state.open_path().len();
+            let mut held = held.borrow_mut();
+            held.truncate(depth);
+            while held.len() < depth {
+                let menu = menu.clone();
+                held.push(DismissRegistration::new(move || {
+                    menu.state.close_branch();
+                }));
+            }
+        });
+    }
+}
+
+/// A row's paint: `fill` behind it, in the row's corner.
+fn row_paint(fill: Option<Color>) -> RectStyle {
+    let rect =
+        RectStyle::default().with_radius(telar::BorderRadius::all(ListTokens::current().radius()));
+    match fill {
+        Some(fill) => rect.with_fill(fill),
+        None => rect,
+    }
+}
+
+/// The column what a row writes in its `leading` stands in: as wide as an icon of the row's `size` wherever a row of `panel` has something there, and out of the row, gap and all, in a panel where none has.
+fn leading_column(
+    panel: &Panel,
+    size: ControlSize,
+    leading: &Children,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let led = panel.led;
+    let column = move || {
+        LayoutStyle::row()
+            .min_width(shared::icon_size(size))
+            .shown(led.get())
+            .flex_shrink(0.0)
+            .align_items(AlignItems::CENTER)
+            .justify_content(telar::JustifyContent::CENTER)
+    };
+    let column = Container::new(column(), leading.build()?)?.styled_by(column);
+    Ok(box_item(column))
+}
+
 /// The arrows that open a submenu and close it again: toward where a line reads on and back, so they swap in a surface written right to left, and stay put when a submenu opens on its other side for want of room.
 #[derive(Clone)]
 struct Arrows {
@@ -369,61 +1142,6 @@ impl Arrows {
     }
 }
 
-fn keys(list: ListContext, cascade: Rc<Cascade>, level: Level, arrows: Arrows) -> Keys {
-    Rc::new(move |key| {
-        if let Some(taken) = cascade.route(key, arrows.clone()) {
-            return taken;
-        }
-        if list.steer(key) {
-            return true;
-        }
-        let held = list.highlighted().peek();
-        let act = held.and_then(|at| list.act_of(at));
-        match key {
-            key if *key == arrows.on => match (held, act) {
-                (Some(at), Some(Act::Opens)) => cascade.open(at, true),
-                _ => return false,
-            },
-            key if list.commits(key) => match (held, act) {
-                (Some(at), Some(Act::Opens)) => cascade.open(at, true),
-                (Some(at), Some(Act::Run(_))) => list.commit(at),
-                _ => {}
-            },
-            Key::Named(NamedKey::Escape) if level == Level::Root => cascade.config.close.run(),
-            _ => return false,
-        }
-        true
-    })
-}
-
-/// Where a submenu opens: beside the panel its row is in, level with the row, on whichever side has the room. Flush against that panel, so the pointer crosses no gap that belongs to neither on its way in.
-fn beside(row: NodeId, size: ControlSize, cascade: &Rc<Cascade>) -> Placed {
-    let cascade = cascade.clone();
-    let laid = track_layout(row).expect("a row is registered");
-    let config = cascade.config.clone();
-    let padding = memo(move || config.look().padding(size));
-    Rc::new(move || {
-        laid.get();
-        let padding = padding.get();
-        if let Some(view) = cascade.host.view.borrow().as_ref() {
-            view.offset().1.get();
-        }
-        let row = telar::anchor_rect(row, &laid);
-        let side = match cascade.host.panel.get() {
-            Some((panel, rect)) => {
-                rect.get();
-                telar::anchor_rect(panel, &rect)
-            }
-            None => row,
-        };
-        // Its own padding above the row, so its first row lines up with the one it opened from.
-        let anchor = Rect::new(side.x, row.y - padding, side.width, row.height);
-        Anchored::new(anchor, Side::End)
-            .align(AnchorAlign::Start)
-            .within(cascade.config.within)
-    })
-}
-
 /// Who answers the keys a menu's panels take.
 pub(crate) enum KeysAnswered {
     /// The control that opened the menu, which hands the keys on itself.
@@ -446,9 +1164,12 @@ pub(crate) fn content(
         from_keyboard,
         ..
     } = build()?;
-    let mut panels = vec![panel];
-    panels.extend(layers);
-    let held = layer(LayoutStyle::new().absolute_fill(), panels, keys, panel_keys)?;
+    let held = layer(
+        LayoutStyle::new().absolute_fill(),
+        vec![panel, layers],
+        keys,
+        panel_keys,
+    )?;
     take_keyboard(vec![held.layout_node()], keyboard, deepest, from_keyboard);
     Ok(box_item(held))
 }
@@ -471,7 +1192,7 @@ pub(crate) fn hosted(
         .absolute()
         .inset_top(0.0)
         .inset_start(0.0);
-    let held = layer(corner, layers, KeysAnswered::ByOverlay, keys)?;
+    let held = layer(corner, vec![layers], KeysAnswered::ByOverlay, keys)?;
     let within = vec![panel.layout_node(), held.layout_node()];
     take_keyboard(within, keyboard, deepest, from_keyboard);
     Ok((panel, box_item(held)))
@@ -505,10 +1226,10 @@ fn take_keyboard(within: Vec<NodeId>, keyboard: FocusId, deepest: Deepest, from_
     });
 }
 
+/// A row of a menu that opens another panel beside it, whose rows are this one's children.
 #[derive(Props)]
-/// A row of a menu that opens another menu beside it, whose rows are this one's children.
-pub struct SubmenuProps {
-    /// What the row says, and what a reader and type-ahead know it by.
+pub struct SubmenuProps<K: RowKey> {
+    /// What the row says, and what a reader, type-ahead and a search field know it by.
     #[props(into)]
     pub label: Reactive<String>,
     /// What sits before the label, in its ink: an `icon`, kept in the column the panel's other rows keep for theirs.
@@ -523,116 +1244,14 @@ pub struct SubmenuProps {
     /// Grays the row and keeps it shut: there, and unavailable.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Fired with the index of the row picked in the submenu, among its own rows.
-    #[props(some, default)]
-    pub on_select: Option<Handler<fn(usize)>>,
-    /// The rows of the menu it opens.
+    /// The rows of the panel it opens, keyed by a `K` as the menu's others are.
     #[props(default)]
-    pub children: Children,
+    pub children: Rows<K>,
 }
 
-/// A row that opens another menu beside it: pointed at, pressed, or reached with the rightward arrow, Enter or Space; and shut again with the leftward arrow or Escape. Belongs inside a `menu` or a `context_menu`.
-pub fn submenu(props: SubmenuProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let SubmenuProps {
-        label,
-        leading,
-        size,
-        hint,
-        disabled,
-        on_select,
-        children,
-    } = props;
-    let list = use_context::<ListContext>();
-    let Some(cascade) = list.as_ref().and_then(|ctx| ctx.cascade().cloned()) else {
-        // Silence here would be a row that vanished: the author wrote it, nothing drew it, and nothing said why.
-        return Err(LayoutError::Engine(
-            "a `submenu` belongs inside a `menu` or a `context_menu`, which is what opens it"
-                .to_string(),
-        ));
-    };
-    let ctx = list.clone().expect("a cascade comes from a list");
-    let index = {
-        let disabled = disabled.clone();
-        ctx.claim(
-            Reactive::of(move || !disabled.get()),
-            label.clone(),
-            Reactive::default(),
-        )
-    };
-
-    let ink = list::Ink {
-        list: list.clone(),
-        disabled: disabled.clone(),
-        tone: None,
-    };
-    let mut content = vec![
-        list::tick_column(size, &list, None, false)?,
-        list::leading_column(size, &list, &leading)?,
-        box_item(list::label_text(size, label, ink.clone(), Some(index))?),
-    ];
-    if let Some(hint) = hint {
-        content.push(box_item(list::hint_text(size, hint, &list)?));
-    }
-    let faint = cascade.clone();
-    content.push(shared::mark(
-        size,
-        || shared::Mark::ChevronForward,
-        move |_| faint.look().faint.unwrap_or_else(shared::muted).into(),
-    )?);
-    let opening = cascade.clone();
-    let row = list::styled_row(size, Some(index), ink, content)?
-        .on_press(move || opening.open(index, false));
-    let row = ctx.present(row, index, Mark::None);
-    let shown = cascade.clone();
-    let row = row
-        .expanded(move || shown.is_open(index))
-        .has_popup(HasPopup::Menu);
-    if let Some(focus) = row.focus_id() {
-        ctx.attach(index, row.layout_node(), focus, Act::Opens);
-    }
-
-    let anchoring = beside(row.layout_node(), size, &cascade);
-    let (parent, opened) = (cascade.clone(), cascade.opened);
-    // Built the first time it is opened: a menu with six submenus is six panels nobody asked for, and the row it hangs off has no place on screen until the panel it is in has one.
-    let layer = telar::Lazy::new(
-        LayoutStyle::new()
-            .absolute()
-            .inset_top(0.0)
-            .inset_start(0.0),
-        move || opened.get() == Some(index),
-        move || {
-            let config = parent.config.clone();
-            let sub = panel(
-                Spec {
-                    rows: children,
-                    size,
-                    on_select,
-                    place: popup::Place::Anchored {
-                        anchored: anchoring,
-                        width: popup::Width::AtLeast(config.panel_width(size)),
-                    },
-                    level: Level::Sub,
-                    seed: parent.seeding.take(),
-                    search: None,
-                },
-                config,
-            )?;
-            parent.subs.borrow_mut().insert(
-                index,
-                Sub {
-                    keys: sub.keys,
-                    deepest: sub.deepest,
-                    enter: sub.enter,
-                },
-            );
-            parent.built.update(|count| *count += 1);
-            let mut layers = vec![sub.panel];
-            layers.extend(sub.layers);
-            Ok(layers)
-        },
-    )?;
-    cascade.layers.borrow_mut().push(box_item(layer));
-    Ok(box_item(row))
+/// A row that opens another panel beside it: pointed at, pressed, or reached with the rightward arrow, Enter or Space; and shut again with the leftward arrow or Escape. Belongs inside a `menu`, a `context_menu` or a `command_menu`, which lists it from its props and draws it, so it is never built where it is written, and building it anywhere else is refused.
+pub fn submenu<K: RowKey>(_: SubmenuProps<K>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    Err(outside_host("submenu"))
 }
 
 #[cfg(test)]
