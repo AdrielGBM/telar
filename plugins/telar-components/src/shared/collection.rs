@@ -337,11 +337,7 @@ impl<E: Entry + 'static> CollectionState<E> {
     pub(crate) fn press(&self, key: &E::Key, act: impl FnOnce(&Collection<E>, usize, Gesture)) {
         let entries = self.entries();
         if let Some(index) = entries.position(key) {
-            act(
-                &entries,
-                index,
-                Gesture::of_press(self.selection.mode(), telar::modifiers()),
-            );
+            act(&entries, index, self.selection.gesture(telar::modifiers()));
         }
         self.take_focus();
     }

@@ -12,11 +12,11 @@ fn layers() -> Vec<TreeNode<&'static str>> {
     vec![
         TreeNode::new("frame-1", "Frame 1").with_children([
             TreeNode::new("header", "Header").with_children([
-                TreeNode::new("logo", "Logo").with_badge("Locked"),
+                TreeNode::new("logo", "Logo").with_detail("Locked"),
                 TreeNode::new("navigation", "Navigation"),
             ]),
             TreeNode::new("hero", "Hero image"),
-            TreeNode::new("title", "Title").with_badge("Hidden"),
+            TreeNode::new("title", "Title").with_detail("Hidden"),
         ]),
         TreeNode::new("frame-2", "Frame 2").with_children([
             TreeNode::new("card", "Card").with_children([TreeNode::new("price", "Price")])
@@ -33,7 +33,7 @@ fn long_layers() -> Vec<TreeNode<&'static str>> {
                 "hero",
                 "Hero image, cropped to the frame and masked by a rounded rectangle",
             ),
-            TreeNode::new("headline", "Headline").with_badge("Text"),
+            TreeNode::new("headline", "Headline").with_detail("Text"),
             TreeNode::new(
                 "signup",
                 "Sign-up form with its email field, its button and the note under them",
@@ -65,9 +65,9 @@ fn assets() -> Vec<TreeNode<&'static str>> {
 fn library(id: &str) -> Result<Vec<TreeNode<&'static str>>, String> {
     match id {
         "team" => Ok(vec![
-            TreeNode::new("colors", "Colors").with_badge("12"),
-            TreeNode::new("type", "Text styles").with_badge("6"),
-            TreeNode::new("icons", "Icons").with_badge("48"),
+            TreeNode::new("colors", "Colors").with_detail("12"),
+            TreeNode::new("type", "Text styles").with_detail("6"),
+            TreeNode::new("icons", "Icons").with_detail("48"),
         ]),
         _ => Err(String::from("The archive is offline.")),
     }
@@ -210,10 +210,10 @@ fn drag_row(canvas: &mut Play, from: Query, to: Query, down: f32) -> PlayResult 
 }
 
 [previews "Workbench/Tree view" layout:centered props:(TreeViewProps<&'static str>)]
-A hierarchy of rows given as data, walked from the keyboard and opened and shut a branch at a time, with only the rows on screen built. A row draws its indent, a faint guide under each open branch above it, a chevron on a branch, a checkbox while the tree is handed a checked set, then its label and its badge, or what a `row` template builds of its node. It chooses one row or, in `multiple` selection, several, with Ctrl or Command, Shift and Shift with the arrows. A branch can fetch its children the first time it opens, a spinner standing in its chevron meanwhile. A reader hears each row by its label, told its badge as a description, selected, open and checked or not.
+A hierarchy of rows given as data, walked from the keyboard and opened and shut a branch at a time, with only the rows on screen built. A row draws its indent, a faint guide under each open branch above it, a chevron on a branch, a checkbox while the tree is handed a checked set, then its label and its detail, or what a `row` template builds of its node. It chooses one row or, bound to a selection of many, several, with Ctrl or Command, Shift and Shift with the arrows, and Enter or a double press activates the row. A branch can fetch its children the first time it opens, a spinner standing in its chevron meanwhile. A reader hears each row by its label, told its detail as a description, selected, open and checked or not. With no nodes, the tree says so.
 
 [preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-tree_view items:(layers()) selected:(signal(Some("logo"))) expanded:(open(&["frame-1", "header"])) label:"Layers" size:size selection_mode:SelectionMode::Single select_branches:true wrap:false on_select:(|_| {}) width:260 height:300
+tree_view items:(layers()) selection:(Selection::One(signal(Some("logo")))) expanded:(open(&["frame-1", "header"])) label:"Layers" size:size select_branches:true wrap:false on_activate:(|_| {}) width:260 height:300
 
 [play]
 let logo = by_role(Role::TreeItem).named("Logo");
@@ -227,7 +227,7 @@ canvas.expect_expanded(by_role(Role::TreeItem).named("Header"), true)?;
 canvas.click(title.clone())?;
 canvas.expect_toggled(title.clone(), true)?;
 canvas.expect_toggled(logo, false)?;
-canvas.expect_action("on_select", 1)?;
+canvas.expect_action("on_activate", 0)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(frame_2.clone())?;
 canvas.press(Key::Named(NamedKey::ArrowRight))?;
@@ -243,11 +243,11 @@ canvas.expect_cursor(background.clone())?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_toggled(background, true)?;
 canvas.expect_toggled(title, false)?;
-canvas.expect_action("on_select", 2)?;
+canvas.expect_action("on_activate", 1)?;
 canvas.expect_accessible()?;
 
 [preview "Multiple selection" matrix:themes]
-tree_view items:(layers()) selection_mode:SelectionMode::Multiple selected_rows:(signal(HashSet::from(["logo"]))) expanded:(open(&["frame-1", "header"])) label:"Layers" on_selection_change:(|_| {}) width:260 height:300
+tree_view items:(layers()) selection:(Selection::Many { rows: signal(HashSet::from(["logo"])), active: None }) expanded:(open(&["frame-1", "header"])) label:"Layers" width:260 height:300
 
 [play]
 let row = |name| by_role(Role::TreeItem).named(name);
@@ -275,7 +275,6 @@ canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_toggled(row("Navigation"), false)?;
 canvas.expect_toggled(row("Logo"), true)?;
 canvas.expect_toggled(row("Header"), false)?;
-canvas.expect_action("on_selection_change", 8)?;
 canvas.expect_accessible()?;
 
 [preview "Checkboxes" matrix:themes]
@@ -337,14 +336,14 @@ canvas.expect_described(by_role(Role::TreeItem).named("Icons"), "48")?;
 canvas.expect_accessible()?;
 
 [preview "Row template" matrix:themes]
-tree_view items:(layers()) selected:(signal(Some("logo"))) expanded:(open(&["frame-1", "header"])) label:"Layers" width:260 height:300
+tree_view items:(layers()) selection:(Selection::One(signal(Some("logo")))) expanded:(open(&["frame-1", "header"])) label:"Layers" width:260 height:300
     row slot:"row" with:node gap:6 grow:1 min_width:0 align:center
         if node.is_branch()
             picture icon:"lucide:layout-grid"
         else
             picture icon:"lucide:square"
         text "{node.label}" grow:1
-        if let Some(kind) = node.badge.clone()
+        if let Some(kind) = node.detail.clone()
             tag label:(kind.to_string()) size:small
 
 [play]
@@ -398,4 +397,13 @@ expect_names(
     &by_role(Role::TreeItem),
     &["Header", "Title", "Footer", "Background"],
 )?;
+canvas.expect_accessible()?;
+
+[preview "Empty" matrix:themes]
+tree_view items:(Vec::<TreeNode<&'static str>>::new()) label:"Layers" empty_label:"No layers yet" width:260 height:300
+
+[play]
+canvas.expect(by_role(Role::Tree).named("Layers"))?;
+canvas.expect_text("No layers yet")?;
+canvas.expect_absent(by_role(Role::TreeItem))?;
 canvas.expect_accessible()?;

@@ -2,7 +2,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::num::NonZeroU32;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -17,10 +17,11 @@ use telar::{
     key_nav_apply_grid, memo, signal, track_layout,
 };
 
+use crate::shared::activation::Activation;
 use crate::shared::rows::{
     BuiltRows, RowKey, RowPlaces, RowState, counted, cursor_ring, row_wash, with_empty_state,
 };
-use crate::shared::selection::{Gesture, RowSelection, SelectionMode};
+use crate::shared::selection::{Gesture, RowSelection, Selection};
 use crate::workbench::resizable::resizable::{ResizeEdge, ResizeHandleProps, resize_handle};
 use crate::{shared, strings};
 use telar::ControlSize;
@@ -57,10 +58,12 @@ impl DataTableTokens {
 pub struct TableRow<K> {
     /// Unique among the table's rows.
     pub id: K,
+    /// The text of each cell, in the order of the table's columns.
     pub cells: Arc<[Arc<str>]>,
 }
 
 impl<K: RowKey> TableRow<K> {
+    /// A row named `id` whose cells say `cells`, in the order of the table's columns.
     pub fn new<C: Into<Arc<str>>>(id: K, cells: impl IntoIterator<Item = C>) -> Self {
         Self {
             id,
@@ -98,6 +101,7 @@ pub enum CellAlign {
     /// At the start of the line: the left, or the right in a right-to-left region.
     #[default]
     Start,
+    /// In the middle of the line.
     Center,
     /// At the end of the line, where a column of figures lines up.
     End,
@@ -118,6 +122,7 @@ pub struct Column<K> {
     pub label: Arc<str>,
     /// The width it starts at, and keeps until it is resized.
     pub width: ColumnWidth,
+    /// Where its cells' content sits across it.
     pub align: CellAlign,
     /// Whether a press or Enter on its header sorts the rows by it.
     pub sortable: bool,
@@ -134,6 +139,7 @@ pub struct Column<K> {
 }
 
 impl<K: RowKey> Column<K> {
+    /// A column named `id` headed `label`, sharing the width with the other flexible columns, its content at the start, neither sortable nor resizable.
     pub fn new(id: impl Into<Arc<str>>, label: impl Into<Arc<str>>) -> Self {
         Self {
             id: id.into(),
@@ -149,41 +155,49 @@ impl<K: RowKey> Column<K> {
         }
     }
 
+    /// The column `width` logical px wide, whatever the table's width.
     pub fn fixed(mut self, width: f32) -> Self {
         self.width = ColumnWidth::Fixed(width);
         self
     }
 
+    /// The column taking `share` of the width the fixed columns leave.
     pub fn flex(mut self, share: f32) -> Self {
         self.width = ColumnWidth::Flex(share);
         self
     }
 
+    /// The column with its cells' content set across it as `align` says.
     pub fn align(mut self, align: CellAlign) -> Self {
         self.align = align;
         self
     }
 
+    /// Whether a press or Enter on the column's header sorts the rows by it.
     pub fn sortable(mut self, sortable: bool) -> Self {
         self.sortable = sortable;
         self
     }
 
+    /// Whether the column's header holds a splitter that resizes it.
     pub fn resizable(mut self, resizable: bool) -> Self {
         self.resizable = resizable;
         self
     }
 
+    /// The narrowest a resize leaves the column, in logical px.
     pub fn min_width(mut self, width: f32) -> Self {
         self.min_width = width;
         self
     }
 
+    /// Whether the column's cells may run onto more lines than one.
     pub fn wrap(mut self, wrap: bool) -> Self {
         self.wrap = wrap;
         self
     }
 
+    /// The column building each cell's content with `build`, in place of the row's text.
     pub fn cell(
         mut self,
         build: impl Fn(&TableRow<K>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
@@ -192,6 +206,7 @@ impl<K: RowKey> Column<K> {
         self
     }
 
+    /// The column ordering two rows with `compare`, ascending, in place of comparing their text.
     pub fn compare(
         mut self,
         compare: impl Fn(&TableRow<K>, &TableRow<K>) -> Ordering + 'static,
@@ -204,7 +219,9 @@ impl<K: RowKey> Column<K> {
 /// Which column the rows are sorted by, and which way.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct TableSort {
+    /// The [`id`](Column::id) of the column sorted by.
     pub column: Arc<str>,
+    /// Which way: ascending, or descending.
     pub direction: SortDirection,
 }
 
@@ -212,13 +229,15 @@ pub struct TableSort {
 ///
 /// It fills the height its parent gives it and scrolls within it, header held at the top, building only the rows on screen and the row of the keyboard's cursor, so a table of thousands of rows costs what a screenful does and a reader is pointed at the cursor's cell wherever the view is scrolled. Every row stands at [`DataTableTokens::row_height`], unless a column [wraps](Column::wrap): then each row is measured once built, as tall as its tallest cell, and stands at the row height until then.
 ///
-/// The keyboard walks a cursor from cell to cell — the arrows, Home and End along a row, Ctrl with them to the table's corners, Page Up and Page Down — and a reader hears the cell it is on. Enter, Space or a press on a row's cell chooses the row; on a sortable column's header they sort the rows by it, and again the other way. In [`SelectionMode::Multiple`] the grid says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`SelectionMode::Multiple`] says.
+/// The keyboard walks a cursor from cell to cell — the arrows, Home and End along a row, Ctrl with them to the table's corners, Page Up and Page Down — and a reader hears the cell it is on. Enter, Space or a press on a row's cell chooses the row; on a sortable column's header they sort the rows by it, and again the other way. Bound to a [`Selection::Many`], the grid says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter on a row, or a second press on it soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
 ///
 /// A [resizable](Column::resizable) column's header holds a splitter on its inline-end edge, the [`resize_handle`] a reader hears as "Resize Name column" with the column's width as its value: dragged, or focused with Tab after the table and stepped with the arrow keys, Home taking it to its [narrowest](Column::min_width), and Escape putting a drag back. A column resized keeps the width it was given in [`widths`](Self::widths) as though it were [`Fixed`](ColumnWidth::Fixed) — a [`Flex`](ColumnWidth::Flex) one too, so the flexible columns left share what the fixed ones leave, and columns that add up to more than the table scroll it sideways.
 #[derive(Props)]
 pub struct DataTableProps<K: RowKey> {
+    /// The columns, in the order shown.
     #[props(into, default)]
     pub columns: Vec<Column<K>>,
+    /// The rows, in the order given, which the table sorts while [`sort_rows`](Self::sort_rows) is on.
     #[props(into, default)]
     pub rows: Reactive<Vec<TableRow<K>>>,
     /// How large the rows and the header are drawn: their height, padding, text and sort marks, and the message shown while there are no rows, as [`ControlSize`] works them out. What a column's [`cell`](Column::cell) builds is sized where it is written.
@@ -236,21 +255,12 @@ pub struct DataTableProps<K: RowKey> {
     /// The bound widths of the columns resized. `None` (the default) is uncontrolled and starts with every column at its own [`width`](Column::width).
     #[props(some, into, default)]
     pub widths: Option<RwSignal<ColumnWidths>>,
-    /// How many rows can be chosen at once.
-    #[props(default)]
-    pub selection_mode: SelectionMode,
-    /// The bound selection in [`SelectionMode::Single`], by row key. `None` (the default) is uncontrolled.
-    #[props(some, into, default)]
-    pub selected: Option<RwSignal<Option<K>>>,
-    /// The bound selection in [`SelectionMode::Multiple`], by row key. `None` (the default) is uncontrolled and starts empty.
-    #[props(some, into, default)]
-    pub selected_rows: Option<RwSignal<HashSet<K>>>,
-    /// Fired with the row a press or Enter chose on its own, and in [`SelectionMode::Single`] the row Space chose.
+    /// The rows chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). `None` (the default) chooses one row at a time, kept by the table itself.
     #[props(some, default)]
-    pub on_select: Option<Handler<fn(TableRow<K>)>>,
-    /// Fired with every row chosen each time a press or a key changes them, in [`SelectionMode::Multiple`].
+    pub selection: Option<Selection<K>>,
+    /// Fired with the key of a row acted on: Enter on one of its cells, or a second press on it soon after a first, each choosing it alone. The header is never activated: Enter or a press there sorts.
     #[props(some, default)]
-    pub on_selection_change: Option<Handler<fn(HashSet<K>)>>,
+    pub on_activate: Option<Handler<fn(K)>>,
     /// What a reader calls the table.
     #[props(some, into, default)]
     pub label: Option<Reactive<String>>,
@@ -275,11 +285,8 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
         on_sort,
         sort_rows,
         widths,
-        selection_mode,
-        selected,
-        selected_rows,
-        on_select,
-        on_selection_change,
+        selection,
+        on_activate,
         label,
         empty_label,
         color,
@@ -288,7 +295,7 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
     let columns: Rc<[Column<K>]> = columns.into();
     let sort = sort.unwrap_or_else(|| signal(None));
     let widths = widths.unwrap_or_else(|| signal(ColumnWidths::new()));
-    let selection = RowSelection::new(selection_mode, selected, selected_rows, on_selection_change);
+    let selection = RowSelection::new(selection);
     let ordered = {
         let columns = columns.clone();
         memo(move || {
@@ -311,7 +318,7 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
             on_sort,
             widths,
             selection,
-            on_select,
+            activation: Activation::new(on_activate),
             cursor: signal(None),
             places: RowPlaces::new(viewport, size, row_height, wraps).under_header(row_height),
             row_height,
@@ -444,7 +451,7 @@ struct Table<K: RowKey> {
     on_sort: Option<Handler<fn(TableSort)>>,
     widths: RwSignal<ColumnWidths>,
     selection: RowSelection<K>,
-    on_select: Option<Handler<fn(TableRow<K>)>>,
+    activation: Activation<K>,
     /// Deliberately not the selection: walking the table chooses nothing.
     cursor: RwSignal<Option<At<K>>>,
     places: RowPlaces,
@@ -497,7 +504,8 @@ impl<K: RowKey> Table<K> {
     /// Where among the rows the cursor's row stands, while the cursor rests on a row shown rather than on the header: the row kept built wherever the view is.
     fn cursor_index(&self) -> Option<usize> {
         let row = self.cursor.with(|cursor| cursor.as_ref()?.row.clone())?;
-        self.rows.with(|rows| rows.0.iter().position(|shown| shown.id == row))
+        self.rows
+            .with(|rows| rows.0.iter().position(|shown| shown.id == row))
     }
 
     fn cursor_cell(&self) -> Option<FocusId> {
@@ -604,17 +612,11 @@ impl<K: RowKey> Table<K> {
             .map_or(0, |index| index + 1)
     }
 
-    /// Does what `gesture` asks of the row at `index`, and tells [`on_select`](DataTableProps::on_select) of a row chosen on its own.
+    /// Does what `gesture` asks of the row at `index`.
     fn act(&self, rows: &[TableRow<K>], index: usize, gesture: Gesture) {
-        let row = &rows[index];
         let from = self.cursor.peek().and_then(|at| at.row);
         self.selection
-            .apply(gesture, &row.id, || ids(rows), from.as_ref());
-        if gesture == Gesture::Only
-            && let Some(on_select) = &self.on_select
-        {
-            on_select.run(row.clone());
-        }
+            .apply(gesture, &rows[index].id, || ids(rows), from.as_ref());
     }
 
     /// Sorts the rows by `column`, ascending the first time and the other way each time after.
@@ -635,15 +637,20 @@ impl<K: RowKey> Table<K> {
         }
     }
 
-    /// What a press on the cell `at` does: sorts by its column on the header, and anywhere else chooses its row as the modifiers held say.
+    /// What a press on the cell `at` does: sorts by its column on the header, and anywhere else chooses its row as the modifiers held say, activating it on a second press.
     fn press(&self, at: &At<K>) {
         let rows = self.rows();
         if let Some((line, column)) = self.line_of(&rows, at) {
             match line.checked_sub(1) {
-                None => self.sort_by(column),
+                None => {
+                    self.activation.forget();
+                    self.sort_by(column);
+                }
                 Some(index) => {
-                    let gesture = Gesture::of_press(self.selection.mode(), telar::modifiers());
+                    let gesture = self.selection.gesture(telar::modifiers());
                     self.act(&rows, index, gesture);
+                    self.activation
+                        .press(&rows[index].id, gesture == Gesture::Only);
                 }
             }
             self.cursor.set(Some(at.clone()));
@@ -679,12 +686,17 @@ impl<K: RowKey> Table<K> {
                 self.sort_by(column);
                 return true;
             }
-            Key::Named(NamedKey::Space) if multiple => {
-                self.act(&rows, line - 1, Gesture::of_space(modifiers.is_shift));
+            Key::Named(NamedKey::Space) => {
+                let gesture = match multiple {
+                    true => Gesture::of_space(modifiers.is_shift),
+                    false => Gesture::Only,
+                };
+                self.act(&rows, line - 1, gesture);
                 return true;
             }
-            Key::Named(NamedKey::Enter | NamedKey::Space) => {
+            Key::Named(NamedKey::Enter) => {
                 self.act(&rows, line - 1, Gesture::Only);
+                self.activation.activate(&rows[line - 1].id);
                 return true;
             }
             Key::Named(NamedKey::Home) if corner => (0, 0),

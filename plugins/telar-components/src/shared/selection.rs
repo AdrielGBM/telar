@@ -1,21 +1,31 @@
-//! [`SelectionMode`], and what a list or a table that walks its rows with a cursor keeps of the rows chosen: one row, or any number of them and the row a Shift range runs from.
+//! [`Selection`], what a long list, a tree or a table binds the rows chosen to, and what one walked with a cursor keeps of them: one row, or any number of them and the row a Shift range runs from.
 
-use std::cell::RefCell;
 use std::collections::HashSet;
 
-use telar::{Handler, ModifiersState, RwSignal, signal};
+use telar::{ModifiersState, RwSignal, signal};
 
 use crate::shared::rows::RowKey;
 
-/// How many rows of a [`virtual_list`](crate::virtual_list) or a [`data_table`](crate::data_table) can be chosen at once.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
-pub enum SelectionMode {
-    /// One: a press, Enter or Space chooses the row in place of the one chosen before.
-    #[default]
-    Single,
-    /// Any number. A press or Enter chooses the row alone; Ctrl with a press (Command on a Mac) or Space adds the row or takes it away; Shift with a press, an arrow, Home, End, Page Up, Page Down or Space chooses every row from the one last pressed, toggled or walked to without Shift; Ctrl+A (Command+A) chooses every row, or none once all are.
-    Multiple,
+/// The rows of a [`virtual_list`](crate::virtual_list), a [`tree_view`](crate::tree_view) or a [`data_table`](crate::data_table) that are chosen, by the caller's own key, and the signals they are kept in. Which variant is bound decides how many rows can be chosen at once.
+pub enum Selection<K: 'static> {
+    /// One row, or none: a press, Enter or Space chooses the row in place of the one chosen before.
+    One(RwSignal<Option<K>>),
+    /// Any number of rows. A press or Enter chooses the row alone; Ctrl with a press (Command on a Mac) or Space adds the row or takes it away; Shift with a press, an arrow, Home, End, Page Up, Page Down or Space chooses every row from the active one; Ctrl+A (Command+A) chooses every row, or none once all are.
+    Many {
+        /// The rows chosen.
+        rows: RwSignal<HashSet<K>>,
+        /// The row active among them, which a Shift range runs from: the one last pressed, toggled or walked to without Shift, written each time it moves, and read again before each range, so the application may move it too. `None` keeps it inside the component.
+        active: Option<RwSignal<Option<K>>>,
+    },
 }
+
+impl<K: 'static> Clone for Selection<K> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<K: 'static> Copy for Selection<K> {}
 
 /// What a press asks of the selection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,21 +39,7 @@ pub(crate) enum Gesture {
 }
 
 impl Gesture {
-    /// What a press with `modifiers` held asks for in `mode`.
-    pub(crate) fn of_press(mode: SelectionMode, modifiers: ModifiersState) -> Self {
-        match (
-            mode,
-            modifiers.is_shift,
-            modifiers.is_primary(telar::keyboard_convention()),
-        ) {
-            (SelectionMode::Single, ..) => Self::Only,
-            (SelectionMode::Multiple, true, keep) => Self::Range { keep },
-            (SelectionMode::Multiple, false, true) => Self::Toggle,
-            (SelectionMode::Multiple, false, false) => Self::Only,
-        }
-    }
-
-    /// What Space asks for in [`SelectionMode::Multiple`]: the row in or out, or with `shift` every row from the anchor.
+    /// What Space asks for in a [`Selection::Many`]: the row in or out, or with `shift` every row from the anchor.
     pub(crate) fn of_space(shift: bool) -> Self {
         match shift {
             true => Self::Range { keep: false },
@@ -52,64 +48,69 @@ impl Gesture {
     }
 }
 
-/// The rows chosen, by id, and in [`SelectionMode::Multiple`] the row a Shift range runs from.
+/// The rows chosen, by key, as the caller bound them, and the row a Shift range runs from.
 pub(crate) struct RowSelection<K: RowKey> {
-    mode: SelectionMode,
-    one: RwSignal<Option<K>>,
-    many: RwSignal<HashSet<K>>,
-    anchor: RefCell<Option<K>>,
-    on_change: Option<Handler<fn(HashSet<K>)>>,
+    bound: Selection<K>,
+    anchor: RwSignal<Option<K>>,
 }
 
 impl<K: RowKey> RowSelection<K> {
-    /// A selection in `mode`, kept in `one` while it is [`Single`](SelectionMode::Single) and in `many` while it is [`Multiple`](SelectionMode::Multiple), each a signal of its own where the caller bound none.
-    pub(crate) fn new(
-        mode: SelectionMode,
-        one: Option<RwSignal<Option<K>>>,
-        many: Option<RwSignal<HashSet<K>>>,
-        on_change: Option<Handler<fn(HashSet<K>)>>,
-    ) -> Self {
-        Self {
-            mode,
-            one: one.unwrap_or_else(|| signal(None)),
-            many: many.unwrap_or_else(|| signal(HashSet::new())),
-            anchor: RefCell::default(),
-            on_change,
-        }
-    }
-
-    pub(crate) fn mode(&self) -> SelectionMode {
-        self.mode
+    /// The selection `bound` names, or one row kept in a signal of its own where the caller bound none. The anchor is kept in the `active` signal bound beside many rows, where there is one.
+    pub(crate) fn new(bound: Option<Selection<K>>) -> Self {
+        let bound = bound.unwrap_or_else(|| Selection::One(signal(None)));
+        let anchor = match bound {
+            Selection::Many {
+                active: Some(active),
+                ..
+            } => active,
+            Selection::One(_) | Selection::Many { active: None, .. } => signal(None),
+        };
+        Self { bound, anchor }
     }
 
     pub(crate) fn is_multiple(&self) -> bool {
-        self.mode == SelectionMode::Multiple
+        matches!(self.bound, Selection::Many { .. })
+    }
+
+    /// What a press with `modifiers` held asks for: always the row alone in a [`Selection::One`].
+    pub(crate) fn gesture(&self, modifiers: ModifiersState) -> Gesture {
+        if !self.is_multiple() {
+            return Gesture::Only;
+        }
+        match (
+            modifiers.is_shift,
+            modifiers.is_primary(telar::keyboard_convention()),
+        ) {
+            (true, keep) => Gesture::Range { keep },
+            (false, true) => Gesture::Toggle,
+            (false, false) => Gesture::Only,
+        }
     }
 
     /// Whether the row `id` is chosen, subscribing the caller to the selection.
     pub(crate) fn is_selected(&self, id: &K) -> bool {
-        match self.mode {
-            SelectionMode::Single => self.one.with(|one| one.as_ref() == Some(id)),
-            SelectionMode::Multiple => self.many.with(|many| many.contains(id)),
+        match self.bound {
+            Selection::One(one) => one.with(|one| one.as_ref() == Some(id)),
+            Selection::Many { rows, .. } => rows.with(|rows| rows.contains(id)),
         }
     }
 
     /// The first of `ids` that is chosen, read without subscribing: where a cursor arriving at the rows starts.
     pub(crate) fn first_of<'a>(&self, mut ids: impl Iterator<Item = &'a K>) -> Option<K> {
-        match self.mode {
-            SelectionMode::Single => {
-                let one = self.one.peek()?;
+        match self.bound {
+            Selection::One(one) => {
+                let one = one.peek()?;
                 ids.find(|id| **id == one).cloned()
             }
-            SelectionMode::Multiple => self
-                .many
-                .peek_with(|many| ids.find(|id| many.contains(*id)).cloned()),
+            Selection::Many { rows, .. } => {
+                rows.peek_with(|rows| ids.find(|id| rows.contains(*id)).cloned())
+            }
         }
     }
 
     /// Makes `id` the row a Shift range runs from.
     pub(crate) fn anchor_at(&self, id: &K) {
-        *self.anchor.borrow_mut() = Some(id.clone());
+        self.anchor.set_if_changed(Some(id.clone()));
     }
 
     /// Does what `gesture` asks of the row `id`, among the rows of `order` that can be chosen, in the order shown. A range with no anchor among them runs from `from`, the row the cursor was on.
@@ -127,77 +128,73 @@ impl<K: RowKey> RowSelection<K> {
         }
     }
 
-    pub(crate) fn only(&self, id: &K) {
+    fn only(&self, id: &K) {
         self.anchor_at(id);
-        match self.mode {
-            SelectionMode::Single => self.one.set(Some(id.clone())),
-            SelectionMode::Multiple => self.change(|many| {
-                many.clear();
-                many.insert(id.clone());
+        match self.bound {
+            Selection::One(one) => {
+                one.set_if_changed(Some(id.clone()));
+            }
+            Selection::Many { rows, .. } => self.change(rows, |rows| {
+                rows.clear();
+                rows.insert(id.clone());
             }),
         }
     }
 
     fn toggle(&self, id: &K) {
-        if !self.is_multiple() {
+        let Selection::Many { rows, .. } = self.bound else {
             return self.only(id);
-        }
+        };
         self.anchor_at(id);
-        self.change(|many| {
-            if !many.remove(id) {
-                many.insert(id.clone());
+        self.change(rows, |rows| {
+            if !rows.remove(id) {
+                rows.insert(id.clone());
             }
         });
     }
 
     fn range(&self, id: &K, order: &[K], keep: bool, from: Option<&K>) {
-        if !self.is_multiple() {
+        let Selection::Many { rows, .. } = self.bound else {
             return self.only(id);
-        }
+        };
         let at = |id: &K| order.iter().position(|row| row == id);
         let Some(end) = at(id) else {
             return;
         };
-        let anchored = self.anchor.borrow().as_ref().and_then(at);
+        let anchored = self.anchor.peek().as_ref().and_then(at);
         let start = anchored.or_else(|| from.and_then(at)).unwrap_or(end);
         if anchored.is_none() {
             self.anchor_at(&order[start]);
         }
         let run = &order[start.min(end)..=start.max(end)];
-        self.change(|many| {
+        self.change(rows, |rows| {
             if !keep {
-                many.clear();
+                rows.clear();
             }
-            many.extend(run.iter().cloned());
+            rows.extend(run.iter().cloned());
         });
     }
 
-    /// Chooses every row of `order`, or none of them once all are chosen. Nothing in [`SelectionMode::Single`].
+    /// Chooses every row of `order`, or none of them once all are chosen. Nothing in a [`Selection::One`].
     pub(crate) fn all(&self, order: &[K]) {
-        if !self.is_multiple() {
+        let Selection::Many { rows, .. } = self.bound else {
             return;
-        }
-        self.change(|many| {
-            if order.iter().all(|id| many.contains(id)) {
+        };
+        self.change(rows, |rows| {
+            if order.iter().all(|id| rows.contains(id)) {
                 for id in order {
-                    many.remove(id);
+                    rows.remove(id);
                 }
             } else {
-                many.extend(order.iter().cloned());
+                rows.extend(order.iter().cloned());
             }
         });
     }
 
-    fn change(&self, edit: impl FnOnce(&mut HashSet<K>)) {
-        let mut next = self.many.peek();
+    fn change(&self, rows: RwSignal<HashSet<K>>, edit: impl FnOnce(&mut HashSet<K>)) {
+        let mut next = rows.peek();
         edit(&mut next);
-        if self.many.peek_with(|now| *now == next) {
-            return;
-        }
-        self.many.set(next.clone());
-        if let Some(on_change) = &self.on_change {
-            on_change.run(next);
-        }
+        rows.set_if_changed(next);
     }
 }
 

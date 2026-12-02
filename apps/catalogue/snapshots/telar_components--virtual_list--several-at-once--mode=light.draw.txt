@@ -13,58 +13,66 @@ element group
                     element group
                       element option
                         element group
-                          clip 8,0 241x36
-                            matrix 1,0,0,1,8,0
-                              text 0,10 241x16.8 "Ada Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,10 241x16
+                              matrix 1,0,0,1,8,10
+                                text 0,0 241x16.8 "Ada Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,257,0
-                            text 0,11 15.05x14.28 "#0" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,257,10
+                              text 0,1 15.05x14.28 "#0" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,36 244x36
-                            matrix 1,0,0,1,8,36
-                              text 0,10 244x16.8 "Alan Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,46 244x16
+                              matrix 1,0,0,1,8,46
+                                text 0,0 244x16.8 "Alan Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,260,36
-                            text 0,11 12.39x14.28 "#1" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,260,46
+                              text 0,1 12.39x14.28 "#1" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,72 241x36
-                            matrix 1,0,0,1,8,72
-                              text 0,10 241.2x16.8 "Grace Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,82 241x16
+                              matrix 1,0,0,1,8,82
+                                text 0,0 241.2x16.8 "Grace Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,257,72
-                            text 0,11 15x14.28 "#2" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,257,82
+                              text 0,1 15x14.28 "#2" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         rect 0,108 280x36 fill=#00000014 radius=6
                         element group
-                          clip 8,108 241x36
-                            matrix 1,0,0,1,8,108
-                              text 0,10 241.11x16.8 "Edsger Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,118 241x16
+                              matrix 1,0,0,1,8,118
+                                text 0,0 241.11x16.8 "Edsger Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,257,108
-                            text 0,11 15x14.28 "#3" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,257,118
+                              text 0,1 15x14.28 "#3" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
@@ -72,141 +80,161 @@ element group
                         rect 0,144 280x36 fill=#00000014 border=2 border-color=#171a2eff radius=6
                         rect 2,146 276x32 border=1 border-color=#ffffffff radius=4
                         element group
-                          clip 8,144 241x36
-                            matrix 1,0,0,1,8,144
-                              text 0,10 241x16.8 "Barbara Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,154 241x16
+                              matrix 1,0,0,1,8,154
+                                text 0,0 241x16.8 "Barbara Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,257,144
-                            text 0,11 15.23x14.28 "#4" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,257,154
+                              text 0,1 15.23x14.28 "#4" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,180 241x36
-                            matrix 1,0,0,1,8,180
-                              text 0,10 241.39x16.8 "Donald Lovelace" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                          element group
+                            clip 8,190 241x16
+                              matrix 1,0,0,1,8,190
+                                text 0,0 241.39x16.8 "Donald Lovelace" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,257,180
-                            text 0,11 15x14.28 "#5" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,257,190
+                              text 0,1 15x14.28 "#5" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,216 241x36
-                            matrix 1,0,0,1,8,216
-                              text 0,10 241.08x16.8 "Frances Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,226 241x16
+                              matrix 1,0,0,1,8,226
+                                text 0,0 241.08x16.8 "Frances Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,257,216
-                            text 0,11 15x14.28 "#6" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,257,226
+                              text 0,1 15x14.28 "#6" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,252 242x36
-                            matrix 1,0,0,1,8,252
-                              text 0,10 242x16.8 "Ken Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,262 242x16
+                              matrix 1,0,0,1,8,262
+                                text 0,0 242x16.8 "Ken Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,258,252
-                            text 0,11 14.28x14.28 "#7" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,258,262
+                              text 0,1 14.28x14.28 "#7" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,288 241x36
-                            matrix 1,0,0,1,8,288
-                              text 0,10 241.09x16.8 "Ada Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,298 241x16
+                              matrix 1,0,0,1,8,298
+                                text 0,0 241.09x16.8 "Ada Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,257,288
-                            text 0,11 15x14.28 "#8" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,257,298
+                              text 0,1 15x14.28 "#8" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,324 241x36
-                            matrix 1,0,0,1,8,324
-                              text 0,10 241.08x16.8 "Alan Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,334 241x16
+                              matrix 1,0,0,1,8,334
+                                text 0,0 241.08x16.8 "Alan Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,257,324
-                            text 0,11 15x14.28 "#9" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,257,334
+                              text 0,1 15x14.28 "#9" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,360 236x36
-                            matrix 1,0,0,1,8,360
-                              text 0,10 236.11x16.8 "Grace Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,370 236x16
+                              matrix 1,0,0,1,8,370
+                                text 0,0 236.11x16.8 "Grace Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,252,360
-                            text 0,11 20x14.28 "#10" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,252,370
+                              text 0,1 20x14.28 "#10" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,396 239x36
-                            matrix 1,0,0,1,8,396
-                              text 0,10 239x16.8 "Edsger Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,406 239x16
+                              matrix 1,0,0,1,8,406
+                                text 0,0 239x16.8 "Edsger Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,255,396
-                            text 0,11 17.22x14.28 "#11" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,255,406
+                              text 0,1 17.22x14.28 "#11" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,432 236x36
-                            matrix 1,0,0,1,8,432
-                              text 0,10 236.36x16.8 "Barbara Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,442 236x16
+                              matrix 1,0,0,1,8,442
+                                text 0,0 236.36x16.8 "Barbara Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,252,432
-                            text 0,11 20x14.28 "#12" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,252,442
+                              text 0,1 20x14.28 "#12" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,468 236x36
-                            matrix 1,0,0,1,8,468
-                              text 0,10 236.27x16.8 "Donald Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,478 236x16
+                              matrix 1,0,0,1,8,478
+                                text 0,0 236.27x16.8 "Donald Turing" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,252,468
-                            text 0,11 20x14.28 "#13" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,252,478
+                              text 0,1 20x14.28 "#13" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end

@@ -6,18 +6,18 @@ use telar::preview::PreviewEntry;
 use telar::preview::host::title_path;
 use telar_components::{TreeNode, fuzzy_match};
 
-/// The tree of `entries` whose package, title, name or tags match `query`, grouped by package when there is more than one and then by title path, with `badge` naming what a preview's row carries. Groups are listed alphabetically, and a group's previews in the order they are written. An empty query keeps every preview.
+/// The tree of `entries` whose package, title, name or tags match `query`, grouped by package when there is more than one and then by title path, with `detail` naming what a preview's row carries after its name. Groups are listed alphabetically, and a group's previews in the order they are written. An empty query keeps every preview.
 pub(super) fn tree(
     entries: &[PreviewEntry],
     query: &str,
-    badge: impl Fn(&PreviewEntry) -> Option<String>,
+    detail: impl Fn(&PreviewEntry) -> Option<String>,
 ) -> Vec<TreeNode<Arc<str>>> {
     let by_package = spans_packages(entries);
     let mut root = Vec::new();
     for entry in entries.iter().filter(|entry| matches(query, entry)) {
         insert(&mut root, "", &segments(entry, by_package), *entry);
     }
-    root.iter().map(|group| group.node(&badge)).collect()
+    root.iter().map(|group| group.node(&detail)).collect()
 }
 
 /// The previews `query` keeps, in the order the sidebar lists them: by package and title path, each group's subgroups before its own previews.
@@ -107,17 +107,17 @@ impl Group {
         self.previews.len() + self.groups.iter().map(Group::count).sum::<usize>()
     }
 
-    fn node(&self, badge: &impl Fn(&PreviewEntry) -> Option<String>) -> TreeNode<Arc<str>> {
-        let groups = self.groups.iter().map(|group| group.node(badge));
+    fn node(&self, detail: &impl Fn(&PreviewEntry) -> Option<String>) -> TreeNode<Arc<str>> {
+        let groups = self.groups.iter().map(|group| group.node(detail));
         let previews = self.previews.iter().map(|entry| {
             let leaf = TreeNode::new(Arc::from(entry.id), entry.name);
-            match badge(entry) {
-                Some(badge) => leaf.with_badge(badge),
+            match detail(entry) {
+                Some(detail) => leaf.with_detail(detail),
                 None => leaf,
             }
         });
         TreeNode::new(Arc::from(self.path.as_str()), self.label)
-            .with_badge(self.count().to_string())
+            .with_detail(self.count().to_string())
             .with_children(groups.chain(previews))
     }
 }

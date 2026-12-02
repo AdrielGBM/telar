@@ -14,43 +14,49 @@ element group
                       element option
                         rect 0,0 280x36 fill=#0000000a radius=6
                         element group
-                          clip 8,4 230x28
-                            matrix 1,0,0,1,8,4
-                              text 0,6 230.17x16.8 "Ada: Lunch?" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          element group
+                            clip 8,10 230x16
+                              matrix 1,0,0,1,8,10
+                                text 0,0 230.17x16.8 "Ada: Lunch?" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,246,4
-                            text 0,7 26x14.28 "9:00" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,246,10
+                              text 0,1 26x14.28 "9:00" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,40 233x50
-                            matrix 1,0,0,1,8,40
-                              text 0,0 233x50.4 "Grace: The build is green again: the flaky test was waiting on a clock it never started" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          element group
+                            clip 8,40 233x50
+                              matrix 1,0,0,1,8,40
+                                text 0,0 233x50.4 "Grace: The build is green again: the flaky test was waiting on a clock it never started" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,249,40
-                            text 0,18 23.16x14.28 "9:01" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,249,40
+                              text 0,18 23.16x14.28 "9:01" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,98 230x34
-                            matrix 1,0,0,1,8,98
-                              text 0,0 230.42x33.6 "Alan: Can you look at the table before Friday?" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          element group
+                            clip 8,98 230x34
+                              matrix 1,0,0,1,8,98
+                                text 0,0 230.42x33.6 "Alan: Can you look at the table before Friday?" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,246,98
-                            text 0,10 26x14.28 "9:02" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,246,98
+                              text 0,10 26x14.28 "9:02" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
@@ -58,85 +64,97 @@ element group
                         rect 0,136 280x92 fill=#00000014 border=2 border-color=#171a2eff radius=6
                         rect 2,138 276x88 border=1 border-color=#ffffffff radius=4
                         element group
-                          clip 8,140 230x84
-                            matrix 1,0,0,1,8,140
-                              text 0,0 230.33x84 "Ken: Notes from the review: rows of different heights page by what the view shows whole, and the cursor's row is always brought in whole" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          element group
+                            clip 8,140 230x84
+                              matrix 1,0,0,1,8,140
+                                text 0,0 230.33x84 "Ken: Notes from the review: rows of different heights page by what the view shows whole, and the cursor's row is always brought in whole" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,246,140
-                            text 0,35 26x14.28 "9:03" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,246,140
+                              text 0,35 26x14.28 "9:03" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,232 230x28
-                            matrix 1,0,0,1,8,232
-                              text 0,6 230x16.8 "Ada: Thanks!" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          element group
+                            clip 8,238 230x16
+                              matrix 1,0,0,1,8,238
+                                text 0,0 230x16.8 "Ada: Thanks!" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,246,232
-                            text 0,7 26.02x14.28 "9:04" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,246,238
+                              text 0,1 26.02x14.28 "9:04" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,268 231x28
-                            matrix 1,0,0,1,8,268
-                              text 0,6 231x16.8 "Grace: Lunch?" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          element group
+                            clip 8,274 231x16
+                              matrix 1,0,0,1,8,274
+                                text 0,0 231x16.8 "Grace: Lunch?" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,247,268
-                            text 0,7 25.38x14.28 "9:05" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,247,274
+                              text 0,1 25.38x14.28 "9:05" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,304 230x50
-                            matrix 1,0,0,1,8,304
-                              text 0,0 230.3x50.4 "Alan: The build is green again: the flaky test was waiting on a clock it never started" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          element group
+                            clip 8,304 230x50
+                              matrix 1,0,0,1,8,304
+                                text 0,0 230.3x50.4 "Alan: The build is green again: the flaky test was waiting on a clock it never started" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,246,304
-                            text 0,18 26x14.28 "9:06" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,246,304
+                              text 0,18 26x14.28 "9:06" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,362 231x34
-                            matrix 1,0,0,1,8,362
-                              text 0,0 231.17x33.6 "Ken: Can you look at the table before Friday?" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          element group
+                            clip 8,362 231x34
+                              matrix 1,0,0,1,8,362
+                                text 0,0 231.17x33.6 "Ken: Can you look at the table before Friday?" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,247,362
-                            text 0,10 25x14.28 "9:07" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,247,362
+                              text 0,10 25x14.28 "9:07" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,404 230x84
-                            matrix 1,0,0,1,8,404
-                              text 0,0 230.31x84 "Ada: Notes from the review: rows of different heights page by what the view shows whole, and the cursor's row is always brought in whole" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          element group
+                            clip 8,404 230x84
+                              matrix 1,0,0,1,8,404
+                                text 0,0 230.31x84 "Ada: Notes from the review: rows of different heights page by what the view shows whole, and the cursor's row is always brought in whole" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,246,404
-                            text 0,35 26x14.28 "9:08" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,246,404
+                              text 0,35 26x14.28 "9:08" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end

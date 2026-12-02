@@ -211,12 +211,12 @@ fn controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(column))
 }
 
-/// A tree with an open branch, a selected row, checks with a mixed branch and a badge, in a box of its own height: a tree fills the height it is given and scrolls inside it.
+/// A tree with an open branch, a selected row, checks with a mixed branch and a detail, in a box of its own height: a tree fills the height it is given and scrolls inside it.
 fn tree() -> Result<Box<dyn LayoutItem>, LayoutError> {
-    use telar_components::{TreeNode, TreeViewProps, tree_view};
+    use telar_components::{Selection, TreeNode, TreeViewProps, tree_view};
     let items = vec![
         TreeNode::new("inputs", "Inputs").with_children([
-            TreeNode::new("button", "Button").with_badge("3"),
+            TreeNode::new("button", "Button").with_detail("3"),
             TreeNode::new("checkbox", "Checkbox"),
         ]),
         TreeNode::new("about", "About"),
@@ -225,7 +225,7 @@ fn tree() -> Result<Box<dyn LayoutItem>, LayoutError> {
         TreeViewProps::props()
             .items(items)
             .expanded(telar::signal(["inputs"].into_iter().collect()))
-            .selected(telar::signal(Some("button")))
+            .selection(Selection::One(telar::signal(Some("button"))))
             .checked(telar::signal(["button"].into_iter().collect()))
             .label("Components")
             .build(),
@@ -1330,7 +1330,7 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
 /// A list to choose several from and a sortable table with resizable columns, each with more rows than the box it fills shows, as a real one has: both build only the rows on screen and say where each sits among them all. And a table with no rows, which says so.
 fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     use telar_components::{
-        CellAlign, Column, DataTableProps, ListRow, SelectionMode, TableRow, VirtualListProps,
+        CellAlign, Column, DataTableProps, ListRow, Selection, TableRow, VirtualListProps,
         data_table, virtual_list,
     };
     let rows: Vec<ListRow<String>> = (0..40)
@@ -1339,10 +1339,10 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let list = virtual_list(
         VirtualListProps::props()
             .items(rows)
-            .selection_mode(SelectionMode::Multiple)
-            .selected_rows(telar::signal(std::collections::HashSet::from([
-                "c1".to_string()
-            ])))
+            .selection(Selection::Many {
+                rows: telar::signal(std::collections::HashSet::from(["c1".to_string()])),
+                active: None,
+            })
             .label("Contacts")
             .build(),
     )?;
@@ -1365,7 +1365,7 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
                     .resizable(true),
             ])
             .rows(files)
-            .selected(telar::signal(Some("f2".to_string())))
+            .selection(Selection::One(telar::signal(Some("f2".to_string()))))
             .label("Files")
             .build(),
     )?;

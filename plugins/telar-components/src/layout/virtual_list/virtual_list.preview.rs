@@ -1,11 +1,10 @@
 use std::collections::HashSet;
 
-use super::sample::Given;
 use telar::preview::{Layout, Matrix, PreviewEntry, by_role, preview};
-use telar::{Color, Container, Key, LayoutError, LayoutStyle, NamedKey, Role, signal};
+use telar::{Container, Key, LayoutError, LayoutStyle, NamedKey, Role, signal};
 
 use crate::layout::virtual_list::virtual_list::{ListRow, VirtualListProps, virtual_list};
-use crate::shared::selection::SelectionMode;
+use crate::shared::selection::Selection;
 use telar::ControlSize;
 
 fn contacts() -> Vec<ListRow<String>> {
@@ -59,12 +58,11 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
         preview!(virtual_list: VirtualListProps<String>, "Two thousand rows", |p| {
             let list = virtual_list(
                 VirtualListProps::props()
-                    .on_select(|_| {})
+                    .on_activate(|_| {})
                     .items(contacts())
-                    .selected(signal(Some("contact-2".to_string())))
+                    .selection(Selection::One(signal(Some("contact-2".to_string()))))
                     .label(p.arg("label", "Contacts"))
                     .size(p.arg("size", ControlSize::Regular))
-                    .given(p.arg("color", None::<Color>), |props, color| props.color(color))
                     .build(),
             )?;
             Ok::<_, LayoutError>(framed(list)?)
@@ -74,26 +72,26 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
         .matrix(Matrix::Named("themes"))
         .tags(&["stateful"])
         .play(|canvas| {
-            canvas.expect_toggled(by_role(Role::Option).named("Grace Lovelace #2"), true)?;
-            canvas.click(by_role(Role::Option).named("Edsger Lovelace #3"))?;
-            canvas.expect_toggled(by_role(Role::Option).named("Edsger Lovelace #3"), true)?;
-            canvas.expect_action("on_select", 1)?;
+            canvas.expect_toggled(by_role(Role::Option).named("Grace Lovelace"), true)?;
+            canvas.expect_described(by_role(Role::Option).named("Grace Lovelace"), "#2")?;
+            canvas.click(by_role(Role::Option).named("Edsger Lovelace"))?;
+            canvas.expect_toggled(by_role(Role::Option).named("Edsger Lovelace"), true)?;
+            canvas.expect_action("on_activate", 0)?;
             canvas.press(Key::Named(NamedKey::End))?;
             canvas.press(Key::Named(NamedKey::Enter))?;
-            canvas.expect_action("on_select", 2)?;
-            canvas.expect_toggled(by_role(Role::Option).named("Ken Dijkstra #1999"), true)
+            canvas.expect_action("on_activate", 1)?;
+            canvas.expect_toggled(by_role(Role::Option).named("Ken Dijkstra"), true)
         }),
         preview!(virtual_list: VirtualListProps<String>, "Several at once", |p| {
             let chosen = HashSet::from(["contact-2".to_string(), "contact-6".to_string()]);
             let list = virtual_list(
                 VirtualListProps::props()
-                    .on_select(|_| {})
-                    .on_selection_change(|_| {})
                     .items(contacts())
-                    .selection_mode(p.arg("selection_mode", SelectionMode::Multiple))
-                    .selected_rows(signal(chosen))
+                    .selection(Selection::Many {
+                        rows: signal(chosen),
+                        active: None,
+                    })
                     .label(p.arg("label", "Recipients"))
-                    .given(p.arg("color", None::<Color>), |props, color| props.color(color))
                     .build(),
             )?;
             Ok::<_, LayoutError>(framed(list)?)
@@ -103,28 +101,24 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
         .matrix(Matrix::Named("themes"))
         .tags(&["stateful"])
         .play(|canvas| {
-            canvas.expect_toggled(by_role(Role::Option).named("Grace Lovelace #2"), true)?;
-            canvas.expect_toggled(by_role(Role::Option).named("Frances Lovelace #6"), true)?;
-            canvas.click(by_role(Role::Option).named("Edsger Lovelace #3"))?;
-            canvas.expect_toggled(by_role(Role::Option).named("Edsger Lovelace #3"), true)?;
-            canvas.expect_toggled(by_role(Role::Option).named("Grace Lovelace #2"), false)?;
-            canvas.expect_action("on_select", 1)?;
+            canvas.expect_toggled(by_role(Role::Option).named("Grace Lovelace"), true)?;
+            canvas.expect_toggled(by_role(Role::Option).named("Frances Lovelace"), true)?;
+            canvas.click(by_role(Role::Option).named("Edsger Lovelace"))?;
+            canvas.expect_toggled(by_role(Role::Option).named("Edsger Lovelace"), true)?;
+            canvas.expect_toggled(by_role(Role::Option).named("Grace Lovelace"), false)?;
             canvas.press(Key::Named(NamedKey::ArrowDown))?;
             canvas.press(Key::Named(NamedKey::Space))?;
-            canvas.expect_toggled(by_role(Role::Option).named("Barbara Lovelace #4"), true)?;
-            canvas.expect_toggled(by_role(Role::Option).named("Edsger Lovelace #3"), true)?;
-            canvas.expect_action("on_selection_change", 2)?;
-            canvas.expect_action("on_select", 1)
+            canvas.expect_toggled(by_role(Role::Option).named("Barbara Lovelace"), true)?;
+            canvas.expect_toggled(by_role(Role::Option).named("Edsger Lovelace"), true)
         }),
         preview!(virtual_list: VirtualListProps<String>, "Wrapped rows", |p| {
             let list = virtual_list(
                 VirtualListProps::props()
-                    .on_select(|_| {})
+                    .on_activate(|_| {})
                     .items(messages())
                     .wrap(p.arg("wrap", true))
-                    .selected(signal(Some("message-1".to_string())))
+                    .selection(Selection::One(signal(Some("message-1".to_string()))))
                     .label(p.arg("label", "Messages"))
-                    .given(p.arg("color", None::<Color>), |props, color| props.color(color))
                     .build(),
             )?;
             Ok::<_, LayoutError>(framed(list)?)
@@ -134,14 +128,14 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
         .matrix(Matrix::Named("themes"))
         .tags(&["stateful"])
         .play(|canvas| {
-            canvas.click(by_role(Role::Option).named("Ada: Lunch? 9:00"))?;
-            canvas.expect_toggled(by_role(Role::Option).named("Ada: Lunch? 9:00"), true)?;
-            canvas.expect_action("on_select", 1)?;
+            canvas.click(by_role(Role::Option).named("Ada: Lunch?"))?;
+            canvas.expect_toggled(by_role(Role::Option).named("Ada: Lunch?"), true)?;
+            canvas.expect_described(by_role(Role::Option).named("Ada: Lunch?"), "9:00")?;
             canvas.press(Key::Named(NamedKey::ArrowDown))?;
             canvas.press(Key::Named(NamedKey::ArrowDown))?;
             canvas.press(Key::Named(NamedKey::ArrowDown))?;
             canvas.press(Key::Named(NamedKey::Enter))?;
-            canvas.expect_action("on_select", 2)
+            canvas.expect_action("on_activate", 1)
         }),
         preview!(virtual_list: VirtualListProps<String>, "Empty", |p| {
             let list = virtual_list(

@@ -6,7 +6,7 @@ use telar::{
     LayoutStyle, Reactive, Text, box_item, children, memo,
 };
 
-use telar_components::{TreeNode, TreeViewProps, tree_view};
+use telar_components::{Selection, TreeNode, TreeViewProps, tree_view};
 
 use super::count_mounted;
 use super::tree_menu::{TreeMenu, with_any};
@@ -53,7 +53,7 @@ pub fn accessibility_panel(inspection: Inspection) -> Result<Box<dyn LayoutItem>
         tree_view(
             TreeViewProps::props()
                 .items(items)
-                .selected(inspection.access_selected)
+                .selection(Selection::One(inspection.access_selected))
                 .expanded(inspection.access_expanded)
                 .on_context(menu.on_context())
                 .label(Reactive::of(|| strings::text(ACCESSIBILITY)))
@@ -92,7 +92,7 @@ pub(crate) fn audit_rows(audit: &AccessAudit) -> Vec<TreeNode<Arc<str>>> {
         .iter()
         .enumerate()
         .map(|(index, violation)| {
-            TreeNode::new(Arc::from(violation_row(index)), violation.message.clone()).with_badge(
+            TreeNode::new(Arc::from(violation_row(index)), violation.message.clone()).with_detail(
                 format!("{} · {}", violation.severity.as_str(), violation.rule.id()),
             )
         });
@@ -100,12 +100,12 @@ pub(crate) fn audit_rows(audit: &AccessAudit) -> Vec<TreeNode<Arc<str>>> {
     vec![
         with_any(
             TreeNode::new(Arc::from(VIOLATIONS_ROW), strings::text(PROBLEMS))
-                .with_badge(audit.violations.len().to_string()),
+                .with_detail(audit.violations.len().to_string()),
             violations.collect(),
         ),
         with_any(
             TreeNode::new(Arc::from(READER_ROW), strings::text(READER))
-                .with_badge(audit.nodes.len().to_string()),
+                .with_detail(audit.nodes.len().to_string()),
             nodes,
         ),
     ]
@@ -119,7 +119,7 @@ fn reader_rows(nodes: &[AccessNode]) -> Vec<TreeNode<Arc<str>>> {
         let mut inside = std::mem::take(&mut held[index]);
         inside.reverse();
         let row = with_any(
-            TreeNode::new(Arc::from(node_row(index)), name_of(node)).with_badge(badge_of(node)),
+            TreeNode::new(Arc::from(node_row(index)), name_of(node)).with_detail(detail_of(node)),
             inside,
         );
         match node.parent.filter(|&parent| parent < index) {
@@ -146,13 +146,13 @@ fn name_of(node: &AccessNode) -> String {
     }
 }
 
-fn badge_of(node: &AccessNode) -> String {
-    let mut badge = node.role.as_str().to_owned();
+fn detail_of(node: &AccessNode) -> String {
+    let mut detail = node.role.as_str().to_owned();
     if node.focused {
-        badge.push_str(" · ");
-        badge.push_str(&strings::text(FOCUSED));
+        detail.push_str(" · ");
+        detail.push_str(&strings::text(FOCUSED));
     }
-    badge
+    detail
 }
 
 /// Where the row `chosen` stands for, in the audit's coordinates: the violation's rect, or the node's.

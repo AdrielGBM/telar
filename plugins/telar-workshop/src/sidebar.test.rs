@@ -355,7 +355,7 @@ fn an_empty_workshop_lists_nothing() {
     assert!(!sidebar.drawn("Clear search"));
 }
 
-/// Whether `node` is the row labeled `label`: a row is announced by its label, then its badge.
+/// Whether `node` is the row labeled `label`: a row is announced by its label, then its detail.
 fn names(node: &AccessNode, label: &str) -> bool {
     node.name
         .strip_prefix(label)

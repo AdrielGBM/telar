@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use std::num::NonZeroU32;
 use telar::testing::{key_with, lay_out, named, press, release, route};
 
-use telar::{AccessNode, ComponentList, DrawCommand, Event, relayout_if_dirty, signal};
+use telar::{AccessNode, ComponentList, DrawCommand, Event, RwSignal, relayout_if_dirty, signal};
 
 use super::*;
 
@@ -54,8 +54,8 @@ impl Mounted {
         let item = virtual_list(
             VirtualListProps::<Arc<str>>::props()
                 .items(items)
-                .selected(selected)
-                .on_select(move |row| sink.borrow_mut().push(row.id.to_string()))
+                .selection(Selection::One(selected))
+                .on_activate(move |id| sink.borrow_mut().push(id.to_string()))
                 .label("Fruit")
                 .wrap(wrap)
                 .build(),
@@ -148,7 +148,23 @@ fn a_list_is_a_named_list_box_of_options() {
         .filter(|node| node.role == Role::Option)
         .map(|node| node.name.as_str())
         .collect();
-    assert_eq!(options, ["Apple 3", "Banana", "Blueberry", "Cherry"]);
+    assert_eq!(options, ["Apple", "Banana", "Blueberry", "Cherry"]);
+}
+
+#[test]
+fn a_reader_hears_a_row_s_detail_as_its_description_and_a_disabled_row_as_disabled() {
+    let mounted = Mounted::new(fruit(), 300.0);
+    let option = |name: &str| {
+        mounted
+            .read()
+            .into_iter()
+            .find(|node| node.role == Role::Option && node.name == name)
+            .unwrap_or_else(|| panic!("{name}"))
+    };
+    assert_eq!(option("Apple").description.as_deref(), Some("3"));
+    assert_eq!(option("Blueberry").description, None);
+    assert!(!option("Banana").enabled);
+    assert!(option("Apple").enabled);
 }
 
 #[test]
@@ -164,9 +180,9 @@ fn only_a_screenful_of_ten_thousand_rows_is_built() {
 }
 
 #[test]
-fn the_arrows_walk_a_cursor_past_disabled_rows_and_enter_chooses() {
+fn the_arrows_walk_a_cursor_past_disabled_rows_and_enter_chooses_and_activates() {
     let mut mounted = Mounted::focused(fruit(), 300.0);
-    assert_eq!(mounted.pointed().as_deref(), Some("Apple 3"));
+    assert_eq!(mounted.pointed().as_deref(), Some("Apple"));
     mounted.key(NamedKey::ArrowDown);
     assert_eq!(
         mounted.pointed().as_deref(),
@@ -182,11 +198,16 @@ fn the_arrows_walk_a_cursor_past_disabled_rows_and_enter_chooses() {
     mounted.key(NamedKey::ArrowDown);
     assert_eq!(
         mounted.pointed().as_deref(),
-        Some("Apple 3"),
+        Some("Apple"),
         "the cursor wraps from the end to the start"
     );
     mounted.key(NamedKey::Space);
     assert_eq!(mounted.selected().as_deref(), Some("apple"));
+    assert_eq!(
+        *mounted.picked.borrow(),
+        ["blueberry"],
+        "Space only chooses"
+    );
 }
 
 /// The option a reader finds at `position` (counted from one) among the rows.
@@ -276,12 +297,12 @@ fn page_down_moves_a_view_s_worth_and_scrolls_the_cursor_into_view() {
 }
 
 #[test]
-fn a_row_builder_draws_the_row_while_the_list_keeps_it_a_choosable_option() {
+fn a_row_template_draws_the_row_while_the_list_keeps_it_a_choosable_option_named_by_its_label() {
     crate::test_support::fresh_layout_runtime();
     let item = virtual_list(
         VirtualListProps::<Arc<str>>::props()
             .items(fruit())
-            .row(Rc::new(|row: &Entry| {
+            .row(Template::one(|row: Entry| {
                 let shout = row.label.to_uppercase();
                 let text = Text::declaring(move || shout.clone(), LayoutStyle::new(), |t| t)?;
                 Ok(box_item(text))
@@ -291,12 +312,29 @@ fn a_row_builder_draws_the_row_while_the_list_keeps_it_a_choosable_option() {
     .unwrap();
     lay_out(item.layout_node(), 240.0, 300.0);
     let tree = ComponentList::new(item);
-    let options: Vec<String> = telar::inspect::snapshot(&tree.commands())
+    let drawn: Vec<String> = tree
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Text { text, .. } => Some(text.to_string()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(drawn, ["APPLE", "BANANA", "BLUEBERRY", "CHERRY"]);
+    let options: Vec<(String, Option<String>)> = telar::inspect::snapshot(&tree.commands())
         .into_iter()
         .filter(|node| node.role == Role::Option)
-        .map(|node| node.name)
+        .map(|node| (node.name, node.description))
         .collect();
-    assert_eq!(options, ["APPLE", "BANANA", "BLUEBERRY", "CHERRY"]);
+    assert_eq!(
+        options,
+        [
+            ("Apple".to_string(), Some("3".to_string())),
+            ("Banana".to_string(), None),
+            ("Blueberry".to_string(), None),
+            ("Cherry".to_string(), None),
+        ]
+    );
 }
 
 /// Every option built says where it sits among all the rows, the ones never built included, so a reader counts the list rather than the screenful: scrolled to the end, the last option is the last of them all.
@@ -326,10 +364,12 @@ fn each_option_built_says_its_place_among_all_the_rows() {
     assert_eq!(last.last(), Some(&("Row 199".to_string(), at(200))));
 }
 
+/// A list choosing many rows, bound to `chosen` and `active`, writing down each row activated in `activated`.
 struct Several {
     tree: ComponentList,
     chosen: RwSignal<HashSet<Arc<str>>>,
-    heard: Rc<RefCell<Vec<String>>>,
+    active: RwSignal<Option<Arc<str>>>,
+    activated: Rc<RefCell<Vec<String>>>,
 }
 
 impl Several {
@@ -342,18 +382,17 @@ impl Several {
         telar::testing::reset_keyboard();
         telar::focus::clear();
         crate::test_support::keyboard(telar::KeyboardConvention::Pc);
-        let chosen = signal(HashSet::new());
-        let heard = Rc::new(RefCell::new(Vec::new()));
-        let (changes, picks) = (heard.clone(), heard.clone());
+        let (chosen, active) = (signal(HashSet::new()), signal(None));
+        let activated = Rc::new(RefCell::new(Vec::new()));
+        let sink = activated.clone();
         let item = virtual_list(
             VirtualListProps::<Arc<str>>::props()
                 .items(items)
-                .selection_mode(SelectionMode::Multiple)
-                .selected_rows(chosen)
-                .on_selection_change(move |rows| {
-                    changes.borrow_mut().push(format!("change {}", rows.len()))
+                .selection(Selection::Many {
+                    rows: chosen,
+                    active: Some(active),
                 })
-                .on_select(move |row| picks.borrow_mut().push(format!("select {}", row.id)))
+                .on_activate(move |id| sink.borrow_mut().push(id.to_string()))
                 .label("Fruit")
                 .wrap(wrap)
                 .build(),
@@ -365,8 +404,13 @@ impl Several {
         Self {
             tree,
             chosen,
-            heard,
+            active,
+            activated,
         }
+    }
+
+    fn active(&self) -> Option<String> {
+        self.active.get().as_deref().map(str::to_string)
     }
 
     fn send(&mut self, event: Event) {
@@ -441,35 +485,86 @@ fn a_list_of_several_choices_is_multiselectable_and_each_option_says_if_it_is_ch
         .find(|node| node.role == Role::ListBox)
         .expect("a list box");
     assert!(listbox.multiselectable);
-    list.click("Apple 3");
+    list.click("Apple");
     list.holding(ctrl(), |list| list.click("Cherry"));
     assert_eq!(list.chosen(), ["apple", "cherry"]);
     assert_eq!(
         list.options(),
         [
-            ("Apple 3".to_string(), Some(telar::Toggle::On)),
+            ("Apple".to_string(), Some(telar::Toggle::On)),
             ("Banana".to_string(), Some(telar::Toggle::Off)),
             ("Blueberry".to_string(), Some(telar::Toggle::Off)),
             ("Cherry".to_string(), Some(telar::Toggle::On)),
         ]
     );
-    assert_eq!(
-        *list.heard.borrow(),
-        ["change 1", "select apple", "change 2"],
-        "a plain press chooses its row on its own; a Ctrl press only adds"
-    );
-    list.holding(ctrl(), |list| list.click("Apple 3"));
+    list.holding(ctrl(), |list| list.click("Apple"));
     assert_eq!(list.chosen(), ["cherry"], "and takes away again");
+    assert!(list.activated.borrow().is_empty(), "pressing only chooses");
 }
 
 #[test]
 fn a_shift_press_chooses_the_run_from_the_last_row_pressed_passing_over_disabled_rows() {
     let mut list = Several::new(fruit());
-    list.click("Apple 3");
+    list.click("Apple");
     list.holding(shift(), |list| list.click("Cherry"));
     assert_eq!(list.chosen(), ["apple", "blueberry", "cherry"]);
     list.click("Blueberry");
     assert_eq!(list.chosen(), ["blueberry"], "a plain press starts over");
+}
+
+#[test]
+fn the_active_row_follows_plain_and_ctrl_presses_and_a_shift_press_runs_from_it() {
+    let mut list = Several::new(fruit());
+    assert_eq!(list.active(), None);
+    list.click("Apple");
+    assert_eq!(list.active().as_deref(), Some("apple"), "a plain press");
+    list.holding(ctrl(), |list| list.click("Cherry"));
+    assert_eq!(list.active().as_deref(), Some("cherry"), "a Ctrl press");
+    list.holding(shift(), |list| list.click("Blueberry"));
+    assert_eq!(
+        list.active().as_deref(),
+        Some("cherry"),
+        "a Shift press runs from the active row and leaves it"
+    );
+    assert_eq!(list.chosen(), ["blueberry", "cherry"]);
+    list.active.set(Some(Arc::from("apple")));
+    list.holding(shift(), |list| list.click("Blueberry"));
+    assert_eq!(
+        list.chosen(),
+        ["apple", "blueberry"],
+        "from the row the application made active"
+    );
+}
+
+#[test]
+fn enter_and_a_double_press_activate_a_row_and_a_disabled_row_is_never_activated() {
+    let mut list = Several::new(fruit());
+    list.click("Blueberry");
+    assert!(list.activated.borrow().is_empty(), "one press only chooses");
+    list.click("Blueberry");
+    assert_eq!(*list.activated.borrow(), ["blueberry"], "a second press");
+    list.click("Cherry");
+    list.holding(ctrl(), |list| list.click("Cherry"));
+    assert_eq!(
+        *list.activated.borrow(),
+        ["blueberry"],
+        "a second press that only toggles is no double press"
+    );
+    list.click("Banana");
+    list.click("Banana");
+    assert_eq!(
+        *list.activated.borrow(),
+        ["blueberry"],
+        "nor on a disabled row"
+    );
+    list.key(Key::Named(NamedKey::Home), plain());
+    list.key(Key::Named(NamedKey::Enter), plain());
+    assert_eq!(*list.activated.borrow(), ["blueberry", "apple"]);
+    assert_eq!(
+        list.chosen(),
+        ["apple"],
+        "Enter chooses the row alone first"
+    );
 }
 
 #[test]
@@ -524,16 +619,23 @@ fn a_list_of_one_choice_is_not_multiselectable_and_ignores_the_modifiers() {
             .unwrap_or_else(|| panic!("{name}"))
             .rect
     };
-    let (x, y) = telar::testing::center(rect("Apple 3", &mounted));
+    let (x, y) = telar::testing::center(rect("Apple", &mounted));
     mounted.send(press(x, y));
     mounted.send(release(x, y));
     mounted.send(Event::ModifiersChanged { modifiers: ctrl() });
     let (x, y) = telar::testing::center(rect("Cherry", &mounted));
     mounted.send(press(x, y));
     mounted.send(release(x, y));
-    mounted.send(Event::ModifiersChanged { modifiers: plain() });
     assert_eq!(mounted.selected().as_deref(), Some("cherry"));
-    assert_eq!(*mounted.picked.borrow(), ["apple", "cherry"]);
+    assert!(mounted.picked.borrow().is_empty());
+    mounted.send(press(x, y));
+    mounted.send(release(x, y));
+    mounted.send(Event::ModifiersChanged { modifiers: plain() });
+    assert_eq!(
+        *mounted.picked.borrow(),
+        ["cherry"],
+        "a second Ctrl press chooses the row alone, so it activates it"
+    );
 }
 
 /// The words read inside a status.
@@ -706,13 +808,13 @@ fn a_wrapping_list_grows_a_row_to_hold_its_label_and_leaves_a_short_one_a_row_ta
 }
 
 #[test]
-fn a_row_builder_s_lines_are_given_the_height_they_ask_for_in_a_wrapping_list() {
+fn a_row_template_s_lines_are_given_the_height_they_ask_for_in_a_wrapping_list() {
     crate::test_support::fresh_layout_runtime();
     let item = virtual_list(
         VirtualListProps::<Arc<str>>::props()
             .items(fruit())
             .wrap(true)
-            .row(Rc::new(|row: &Entry| {
+            .row(Template::one(|row: Entry| {
                 let (name, detail) = (row.label.clone(), format!("{} in stock", row.id));
                 let lines = vec![
                     box_item(Text::declaring(
@@ -887,7 +989,7 @@ fn the_list_box_holds_its_options() {
             node.name.as_str()
         })
         .collect();
-    assert_eq!(options, ["Apple 3", "Banana", "Blueberry", "Cherry"]);
+    assert_eq!(options, ["Apple", "Banana", "Blueberry", "Cherry"]);
 }
 
 /// Every row stands at the row height of the list's own size, and a wrapping row's padding is that size's step.

@@ -15,169 +15,193 @@ element group
                       end
                       element option
                         element group
-                          clip 8,71532 222x36
-                            matrix 1,0,0,1,8,71532
-                              text 0,10 222.14x16.8 "Edsger Hopper" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71542 222x16
+                              matrix 1,0,0,1,8,71542
+                                text 0,0 222.14x16.8 "Edsger Hopper" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,238,71532
-                            text 0,11 34x14.28 "#1987" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,238,71542
+                              text 0,1 34x14.28 "#1987" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,71568 222x36
-                            matrix 1,0,0,1,8,71568
-                              text 0,10 222x16.8 "Barbara Hopper" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71578 222x16
+                              matrix 1,0,0,1,8,71578
+                                text 0,0 222x16.8 "Barbara Hopper" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,238,71568
-                            text 0,11 34.48x14.28 "#1988" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,238,71578
+                              text 0,1 34.48x14.28 "#1988" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,71604 222x36
-                            matrix 1,0,0,1,8,71604
-                              text 0,10 222x16.8 "Donald Hopper" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71614 222x16
+                              matrix 1,0,0,1,8,71614
+                                text 0,0 222x16.8 "Donald Hopper" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,238,71604
-                            text 0,11 34.5x14.28 "#1989" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,238,71614
+                              text 0,1 34.5x14.28 "#1989" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,71640 221x36
-                            matrix 1,0,0,1,8,71640
-                              text 0,10 221.34x16.8 "Frances Hopper" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71650 221x16
+                              matrix 1,0,0,1,8,71650
+                                text 0,0 221.34x16.8 "Frances Hopper" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,237,71640
-                            text 0,11 35x14.28 "#1990" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,237,71650
+                              text 0,1 35x14.28 "#1990" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,71676 224x36
-                            matrix 1,0,0,1,8,71676
-                              text 0,10 224.02x16.8 "Ken Hopper" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71686 224x16
+                              matrix 1,0,0,1,8,71686
+                                text 0,0 224.02x16.8 "Ken Hopper" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,240,71676
-                            text 0,11 32x14.28 "#1991" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,240,71686
+                              text 0,1 32x14.28 "#1991" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,71712 222x36
-                            matrix 1,0,0,1,8,71712
-                              text 0,10 222x16.8 "Ada Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71722 222x16
+                              matrix 1,0,0,1,8,71722
+                                text 0,0 222x16.8 "Ada Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,238,71712
-                            text 0,11 34.41x14.28 "#1992" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,238,71722
+                              text 0,1 34.41x14.28 "#1992" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,71748 222x36
-                            matrix 1,0,0,1,8,71748
-                              text 0,10 222x16.8 "Alan Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71758 222x16
+                              matrix 1,0,0,1,8,71758
+                                text 0,0 222x16.8 "Alan Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,238,71748
-                            text 0,11 34.5x14.28 "#1993" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,238,71758
+                              text 0,1 34.5x14.28 "#1993" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,71784 221x36
-                            matrix 1,0,0,1,8,71784
-                              text 0,10 221.17x16.8 "Grace Dijkstra" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                          element group
+                            clip 8,71794 221x16
+                              matrix 1,0,0,1,8,71794
+                                text 0,0 221.17x16.8 "Grace Dijkstra" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,237,71784
-                            text 0,11 35x14.28 "#1994" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,237,71794
+                              text 0,1 35x14.28 "#1994" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,71820 222x36
-                            matrix 1,0,0,1,8,71820
-                              text 0,10 222x16.8 "Edsger Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71830 222x16
+                              matrix 1,0,0,1,8,71830
+                                text 0,0 222x16.8 "Edsger Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,238,71820
-                            text 0,11 34.2x14.28 "#1995" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,238,71830
+                              text 0,1 34.2x14.28 "#1995" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,71856 221x36
-                            matrix 1,0,0,1,8,71856
-                              text 0,10 221.48x16.8 "Barbara Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71866 221x16
+                              matrix 1,0,0,1,8,71866
+                                text 0,0 221.48x16.8 "Barbara Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,237,71856
-                            text 0,11 35x14.28 "#1996" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,237,71866
+                              text 0,1 35x14.28 "#1996" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,71892 222x36
-                            matrix 1,0,0,1,8,71892
-                              text 0,10 222.36x16.8 "Donald Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71902 222x16
+                              matrix 1,0,0,1,8,71902
+                                text 0,0 222.36x16.8 "Donald Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,238,71892
-                            text 0,11 34x14.28 "#1997" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,238,71902
+                              text 0,1 34x14.28 "#1997" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
                       element option
                         element group
-                          clip 8,71928 222x36
-                            matrix 1,0,0,1,8,71928
-                              text 0,10 222x16.8 "Frances Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71938 222x16
+                              matrix 1,0,0,1,8,71938
+                                text 0,0 222x16.8 "Frances Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,238,71928
-                            text 0,11 34.5x14.28 "#1998" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,238,71938
+                              text 0,1 34.5x14.28 "#1998" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
@@ -185,15 +209,17 @@ element group
                         rect 0,71964 280x36 fill=#00000014 border=2 border-color=#171a2eff radius=6
                         rect 2,71966 276x32 border=1 border-color=#ffffffff radius=4
                         element group
-                          clip 8,71964 221x36
-                            matrix 1,0,0,1,8,71964
-                              text 0,10 221.48x16.8 "Ken Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          element group
+                            clip 8,71974 221x16
+                              matrix 1,0,0,1,8,71974
+                                text 0,0 221.48x16.8 "Ken Dijkstra" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
                             end
                           end
-                        end
-                        element group
-                          matrix 1,0,0,1,237,71964
-                            text 0,11 35x14.28 "#1999" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,237,71974
+                              text 0,1 35x14.28 "#1999" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end

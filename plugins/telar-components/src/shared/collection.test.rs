@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use telar::{Container, ControlSize, LayoutScrollArea, LayoutStyle, box_item};
 
 use super::*;
-use crate::shared::selection::SelectionMode;
+use crate::shared::selection::Selection;
 
 struct Fruit {
     name: &'static str,
@@ -59,15 +59,24 @@ fn places() -> RowPlaces {
     made.expect("a scroll area builds its content before it returns")
 }
 
-/// A state over what `shown` holds, in `mode`, every entry not disabled choosable, and the signal its rows chosen are kept in.
-fn state_over(
+/// A state over what `shown` holds choosing one entry, every entry not disabled choosable.
+fn one_over(shown: RwSignal<Collection<Fruit>>) -> CollectionState<Fruit> {
+    CollectionState::new(
+        move || shown.get(),
+        RowSelection::new(None),
+        |_| true,
+        places(),
+    )
+}
+
+/// A state over what `shown` holds choosing many entries, every entry not disabled choosable, and the signal its entries chosen are kept in.
+fn many_over(
     shown: RwSignal<Collection<Fruit>>,
-    mode: SelectionMode,
 ) -> (CollectionState<Fruit>, RwSignal<HashSet<&'static str>>) {
-    let many = signal(HashSet::new());
-    let selection = RowSelection::new(mode, None, Some(many), None);
+    let rows = signal(HashSet::new());
+    let selection = RowSelection::new(Some(Selection::Many { rows, active: None }));
     let state = CollectionState::new(move || shown.get(), selection, |_| true, places());
-    (state, many)
+    (state, rows)
 }
 
 fn chosen(many: RwSignal<HashSet<&'static str>>) -> Vec<&'static str> {
@@ -116,7 +125,7 @@ fn home_and_end_land_on_the_first_and_last_entries_the_cursor_may_stop_on() {
 fn type_ahead_walks_to_the_next_match_and_goes_round() {
     crate::test_support::fresh_layout_runtime();
     let shown = fruit(&["delta", "alpha", "dune", "~dill"]);
-    let (state, _) = state_over(signal(shown.clone()), SelectionMode::Single);
+    let state = one_over(signal(shown.clone()));
     let seek = |c: char| {
         let at = state.at(&shown);
         state.seek(c, &shown, at);
@@ -135,7 +144,7 @@ fn type_ahead_walks_to_the_next_match_and_goes_round() {
 fn the_cursor_is_seeded_again_once_its_entry_is_gone() {
     crate::test_support::fresh_layout_runtime();
     let shown = signal(fruit(&["~apple", "banana", "cherry"]));
-    let (state, _) = state_over(shown, SelectionMode::Single);
+    let state = one_over(shown);
     state.seed_cursor();
     assert_eq!(
         state.cursor(),
@@ -161,7 +170,7 @@ fn the_cursor_is_seeded_again_once_its_entry_is_gone() {
 fn a_cursor_whose_entry_is_gone_is_seeded_on_the_first_chosen() {
     crate::test_support::fresh_layout_runtime();
     let shown = signal(fruit(&["apple", "banana", "cherry"]));
-    let (state, _) = state_over(shown, SelectionMode::Multiple);
+    let (state, _) = many_over(shown);
     let entries = shown.get();
     assert!(state.choose(&entries, 2, Gesture::Only));
     state.put_cursor(&"banana");
@@ -175,7 +184,7 @@ fn a_cursor_whose_entry_is_gone_is_seeded_on_the_first_chosen() {
 fn gestures_choose_by_key_and_pass_over_disabled_entries() {
     crate::test_support::fresh_layout_runtime();
     let shown = fruit(&["apple", "~banana", "cherry", "date"]);
-    let (state, many) = state_over(signal(shown.clone()), SelectionMode::Multiple);
+    let (state, many) = many_over(signal(shown.clone()));
 
     assert!(state.choose(&shown, 0, Gesture::Only));
     assert_eq!(chosen(many), ["apple"]);
@@ -205,7 +214,10 @@ fn walking_with_shift_chooses_from_the_anchor_and_the_rule_says_what_can_be_chos
     crate::test_support::fresh_layout_runtime();
     let shown = fruit(&["apple", "banana", "cherry", "date"]);
     let many = signal(HashSet::new());
-    let selection = RowSelection::new(SelectionMode::Multiple, None, Some(many), None);
+    let selection = RowSelection::new(Some(Selection::Many {
+        rows: many,
+        active: None,
+    }));
     let state = CollectionState::new(
         {
             let shown = shown.clone();

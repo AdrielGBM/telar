@@ -8,8 +8,8 @@ use telar::{
     track_layout,
 };
 use telar_components::{
-    PaneLimit, SizedPane, SplitDirection, SplitPaneProps, TreeNode, TreeViewProps, split_pane,
-    tree_view,
+    PaneLimit, Selection, SizedPane, SplitDirection, SplitPaneProps, TreeNode, TreeViewProps,
+    split_pane, tree_view,
 };
 
 use super::tree_menu::{TreeMenu, with_any};
@@ -77,7 +77,7 @@ fn components(inspection: Inspection) -> Result<Box<dyn LayoutItem>, LayoutError
         tree_view(
             TreeViewProps::props()
                 .items(items)
-                .selected(inspection.selected)
+                .selection(Selection::One(inspection.selected))
                 .expanded(inspection.expanded)
                 .on_context(menu.on_context())
                 .label(Reactive::of(|| strings::text(COMPONENTS)))

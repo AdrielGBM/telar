@@ -193,7 +193,7 @@ pub use layout::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use layout::section::section::{SectionProps, section};
 pub use layout::separator::separator::{SeparatorProps, separator};
 pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
-pub use layout::virtual_list::virtual_list::{ListRow, RowBuilder, VirtualListProps, virtual_list};
+pub use layout::virtual_list::virtual_list::{ListRow, VirtualListProps, virtual_list};
 pub use navigation::link::link::{LinkProps, LinkTokens, link};
 pub use navigation::tabs::tab::{TabProps, tab};
 pub use navigation::tabs::tabs::{TabsProps, TabsTokens, TabsVariant, tabs};
@@ -214,7 +214,7 @@ pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
 pub use shared::DOUBLE_CLICK;
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use shared::rows::RowKey;
-pub use shared::selection::SelectionMode;
+pub use shared::selection::Selection;
 pub use shared::trigger::TriggerContext;
 pub use shared::{GlyphProps, Mark, MarkTokens, Picture, glyph};
 pub use workbench::code_view::code_view::{

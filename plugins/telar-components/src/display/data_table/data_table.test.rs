@@ -4,7 +4,7 @@ use std::num::NonZeroU32;
 
 use telar::testing::{center, lay_out, named, press, release, route};
 
-use crate::shared::selection::SelectionMode;
+use crate::shared::selection::Selection;
 use telar::{AccessNode, ComponentList, Event, Rect, relayout_if_dirty};
 
 use super::*;
@@ -92,8 +92,8 @@ impl Mounted {
                         sort.direction.as_str()
                     ))
                 })
-                .selected(selected)
-                .on_select(move |row| chosen.borrow_mut().push(format!("select {}", row.id)))
+                .selection(Selection::One(selected))
+                .on_activate(move |id| chosen.borrow_mut().push(format!("activate {id}")))
                 .label("Files")
                 .build(),
         )
@@ -273,7 +273,7 @@ fn the_arrows_walk_a_cursor_from_cell_to_cell_and_enter_chooses_its_row() {
     assert_eq!(mounted.selected.get(), None, "walking chooses nothing");
     mounted.key(NamedKey::Enter);
     assert_eq!(mounted.selected.get().as_deref(), Some("a"));
-    assert_eq!(*mounted.log.borrow(), ["select a"]);
+    assert_eq!(*mounted.log.borrow(), ["activate a"]);
     let chosen: Vec<bool> = mounted
         .of_role(Role::Row)
         .into_iter()
@@ -660,30 +660,36 @@ fn bound_widths_lay_the_columns_out_and_hear_every_resize() {
     );
 }
 
+/// A table choosing many rows, bound to `rows` and `active`, writing down each row activated in `activated`.
 struct Chosen {
     grid: Grid,
     rows: RwSignal<HashSet<Arc<str>>>,
-    heard: Rc<RefCell<Vec<String>>>,
+    active: RwSignal<Option<Arc<str>>>,
+    activated: Rc<RefCell<Vec<String>>>,
 }
 
 fn several() -> Chosen {
-    let rows = signal(HashSet::new());
-    let heard = Rc::new(RefCell::new(Vec::new()));
-    let (changes, picks) = (heard.clone(), heard.clone());
+    let (rows, active) = (signal(HashSet::new()), signal(None));
+    let activated = Rc::new(RefCell::new(Vec::new()));
+    let sink = activated.clone();
     let grid = Grid::mount(
         DataTableProps::props()
             .columns(columns())
             .rows(files())
-            .selection_mode(SelectionMode::Multiple)
-            .selected_rows(rows)
-            .on_selection_change(move |rows| {
-                changes.borrow_mut().push(format!("change {}", rows.len()))
+            .selection(Selection::Many {
+                rows,
+                active: Some(active),
             })
-            .on_select(move |row| picks.borrow_mut().push(format!("select {}", row.id)))
+            .on_activate(move |id| sink.borrow_mut().push(id.to_string()))
             .label("Files")
             .build(),
     );
-    Chosen { grid, rows, heard }
+    Chosen {
+        grid,
+        rows,
+        active,
+        activated,
+    }
 }
 
 impl Chosen {
@@ -691,6 +697,10 @@ impl Chosen {
         let mut chosen: Vec<String> = self.rows.get().iter().map(|id| id.to_string()).collect();
         chosen.sort();
         chosen
+    }
+
+    fn active(&self) -> Option<String> {
+        self.active.get().as_deref().map(str::to_string)
     }
 }
 
@@ -705,21 +715,41 @@ fn a_table_of_several_choices_is_multiselectable_and_each_row_says_if_it_is_chos
         .holding(ctrl(), |grid| grid.click(Role::GridCell, "Image"));
     assert_eq!(table.chosen(), ["b", "c"]);
     assert_eq!(table.grid.chosen_rows(), [false, true, false, true]);
-    assert_eq!(
-        *table.heard.borrow(),
-        ["change 1", "select b", "change 2"],
-        "a plain press chooses its row on its own; a Ctrl press only adds"
-    );
+    assert_eq!(table.active().as_deref(), Some("c"), "the row pressed last");
     table
         .grid
         .holding(shift(), |grid| grid.click(Role::GridCell, "Alpha.rs"));
     assert_eq!(
         table.chosen(),
         ["a", "c"],
-        "Shift runs from the row pressed last to this one"
+        "Shift runs from the active row to this one"
     );
+    assert_eq!(table.active().as_deref(), Some("c"), "and leaves it active");
+    assert!(table.activated.borrow().is_empty(), "pressing only chooses");
     let single = Mounted::new(files(), 300.0);
     assert!(!single.of_role(Role::Grid)[0].multiselectable);
+}
+
+#[test]
+fn enter_and_a_double_press_on_a_row_activate_it_and_the_header_never_is() {
+    let mut table = several();
+    table.grid.click(Role::GridCell, "Rust");
+    table.grid.click(Role::GridCell, "Alpha.rs");
+    assert_eq!(
+        *table.activated.borrow(),
+        ["a"],
+        "two presses on one row, on any of its cells"
+    );
+    table.grid.click(Role::ColumnHeader, "Kind");
+    table.grid.click(Role::ColumnHeader, "Kind");
+    assert_eq!(*table.activated.borrow(), ["a"]);
+    table.grid.focus(Role::Grid);
+    table.grid.key(Key::Named(NamedKey::Enter), plain());
+    assert_eq!(*table.activated.borrow(), ["a"], "Enter on the header");
+    table.grid.key(Key::Named(NamedKey::ArrowDown), plain());
+    table.grid.key(Key::Named(NamedKey::Enter), plain());
+    assert_eq!(*table.activated.borrow(), ["a", "b"]);
+    assert_eq!(table.chosen(), ["b"]);
 }
 
 #[test]
@@ -1039,7 +1069,10 @@ fn narrowing_a_wrapping_column_runs_its_cells_onto_more_lines() {
             .columns(columns)
             .rows(long(20))
             .widths(widths)
-            .selection_mode(SelectionMode::Multiple)
+            .selection(Selection::Many {
+                rows: signal(HashSet::new()),
+                active: None,
+            })
             .label("Files")
             .build(),
     );

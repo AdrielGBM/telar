@@ -4,171 +4,175 @@ element group
   element group
     element group
       element group
-        element tree
-          clip 270,150 260x300
-            matrix 1,0,0,1,270,150
-              element group
-                element group
-                  element treeitem
+        element group
+          element group
+            element tree
+              clip 270,150 260x300
+                matrix 1,0,0,1,270,150
+                  element group
                     element group
-                      element group
+                      element treeitem
                         element group
-                          matrix 1,0,0,1,14,15
-                            path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                          element group
+                            element group
+                              matrix 1,0,0,1,14,15
+                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                              end
+                            end
+                          end
+                          element group
                           end
                         end
-                      end
-                      element group
-                      end
-                    end
-                    element group
-                      element group
-                        clip 32,10 216x16
-                          matrix 1,0,0,1,32,10
-                            text 0,0 216x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                          end
-                        end
-                      end
-                    end
-                  end
-                  element treeitem
-                    element group
-                      rect 20,36 1x36 fill=#dbdeedff
-                    end
-                    element group
-                      element group
                         element group
-                          matrix 1,0,0,1,30,51
-                            path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                          element group
+                            clip 32,10 216x16
+                              matrix 1,0,0,1,32,10
+                                text 0,0 216x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
                           end
                         end
                       end
-                      element group
-                      end
-                    end
-                    element group
-                      element group
-                        clip 48,46 200x16
-                          matrix 1,0,0,1,48,46
-                            text 0,0 200x16.8 "Header" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                          end
-                        end
-                      end
-                    end
-                  end
-                  element treeitem
-                    element group
-                      rect 20,72 1x36 fill=#dbdeedff
-                    end
-                    element group
-                      rect 36,72 1x36 fill=#dbdeedff
-                    end
-                    element group
-                    end
-                    element group
-                      element group
-                        clip 64,82 139x16
-                          matrix 1,0,0,1,64,82
-                            text 0,0 139x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                          end
-                        end
-                      end
-                      element group
-                        matrix 1,0,0,1,207,82
-                          text 0,1 41.16x14.28 "Locked" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                        end
-                      end
-                    end
-                  end
-                  element treeitem
-                    element group
-                      rect 20,108 1x36 fill=#dbdeedff
-                    end
-                    element group
-                      rect 36,108 1x36 fill=#dbdeedff
-                    end
-                    element group
-                    end
-                    element group
-                      element group
-                        clip 64,118 184x16
-                          matrix 1,0,0,1,64,118
-                            text 0,0 184x16.8 "Navigation" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                          end
-                        end
-                      end
-                    end
-                  end
-                  element treeitem
-                    element group
-                      rect 20,144 1x36 fill=#dbdeedff
-                    end
-                    element group
-                    end
-                    element group
-                      element group
-                        clip 48,154 200x16
-                          matrix 1,0,0,1,48,154
-                            text 0,0 200x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                          end
-                        end
-                      end
-                    end
-                  end
-                  element treeitem
-                    rect 4,180 252x36 fill=#0000000a radius=6
-                    element group
-                      rect 20,180 1x36 fill=#dbdeedff
-                    end
-                    element group
-                    end
-                    element group
-                      element group
-                        clip 48,190 156x16
-                          matrix 1,0,0,1,48,190
-                            text 0,0 156x16.8 "Title" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                          end
-                        end
-                      end
-                      element group
-                        matrix 1,0,0,1,208,190
-                          text 0,1 40.28x14.28 "Hidden" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                        end
-                      end
-                    end
-                  end
-                  element treeitem
-                    element group
-                      element group
+                      element treeitem
                         element group
-                          matrix 1,0,0,1,17,228
-                            path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
+                          rect 20,36 1x36 fill=#dbdeedff
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,30,51
+                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                              end
+                            end
+                          end
+                          element group
+                          end
+                        end
+                        element group
+                          element group
+                            clip 48,46 200x16
+                              matrix 1,0,0,1,48,46
+                                text 0,0 200x16.8 "Header" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
                           end
                         end
                       end
-                      element group
-                      end
-                    end
-                    element group
-                      element group
-                        clip 32,226 216x16
-                          matrix 1,0,0,1,32,226
-                            text 0,0 216x16.8 "Frame 2" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                      element treeitem
+                        element group
+                          rect 20,72 1x36 fill=#dbdeedff
+                        end
+                        element group
+                          rect 36,72 1x36 fill=#dbdeedff
+                        end
+                        element group
+                        end
+                        element group
+                          element group
+                            clip 64,82 139x16
+                              matrix 1,0,0,1,64,82
+                                text 0,0 139x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            matrix 1,0,0,1,207,82
+                              text 0,1 41.16x14.28 "Locked" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
                           end
                         end
                       end
-                    end
-                  end
-                  element treeitem
-                    rect 4,252 252x36 fill=#00000014 border=2 border-color=#171a2eff radius=6
-                    rect 6,254 248x32 border=1 border-color=#ffffffff radius=4
-                    element group
-                    end
-                    element group
-                      element group
-                        clip 32,262 216x16
-                          matrix 1,0,0,1,32,262
-                            text 0,0 216x16.8 "Background" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                      element treeitem
+                        element group
+                          rect 20,108 1x36 fill=#dbdeedff
+                        end
+                        element group
+                          rect 36,108 1x36 fill=#dbdeedff
+                        end
+                        element group
+                        end
+                        element group
+                          element group
+                            clip 64,118 184x16
+                              matrix 1,0,0,1,64,118
+                                text 0,0 184x16.8 "Navigation" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element treeitem
+                        element group
+                          rect 20,144 1x36 fill=#dbdeedff
+                        end
+                        element group
+                        end
+                        element group
+                          element group
+                            clip 48,154 200x16
+                              matrix 1,0,0,1,48,154
+                                text 0,0 200x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element treeitem
+                        rect 4,180 252x36 fill=#0000000a radius=6
+                        element group
+                          rect 20,180 1x36 fill=#dbdeedff
+                        end
+                        element group
+                        end
+                        element group
+                          element group
+                            clip 48,190 156x16
+                              matrix 1,0,0,1,48,190
+                                text 0,0 156x16.8 "Title" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            matrix 1,0,0,1,208,190
+                              text 0,1 40.28x14.28 "Hidden" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
+                      element treeitem
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,17,228
+                                path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
+                              end
+                            end
+                          end
+                          element group
+                          end
+                        end
+                        element group
+                          element group
+                            clip 32,226 216x16
+                              matrix 1,0,0,1,32,226
+                                text 0,0 216x16.8 "Frame 2" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element treeitem
+                        rect 4,252 252x36 fill=#00000014 border=2 border-color=#171a2eff radius=6
+                        rect 6,254 248x32 border=1 border-color=#ffffffff radius=4
+                        element group
+                        end
+                        element group
+                          element group
+                            clip 32,262 216x16
+                              matrix 1,0,0,1,32,262
+                                text 0,0 216x16.8 "Background" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
                           end
                         end
                       end
@@ -176,6 +180,10 @@ element group
                   end
                 end
               end
+            end
+          end
+          element status
+            element group
             end
           end
         end

@@ -6,8 +6,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, BoxText, Clip, ClippedItem, Container, Declared,
-    Direction, DropPlace, Handler, JustifyContent, Key, LayoutError, LayoutItem,
+    Accessible, AlignItems, Border, BorderRadius, BoxText, Children, Clip, ClippedItem, Container,
+    Declared, Direction, DropPlace, Handler, JustifyContent, Key, LayoutError, LayoutItem,
     LayoutScrollArea, LayoutStyle, Memo, NamedKey, PointerButton, Props, Reactive, Rect, RectStyle,
     RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap, Toggle, Transform,
     box_item, current_direction, effect,
@@ -20,9 +20,10 @@ use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::feedback::spinner::spinner::{SpinnerProps, spinner};
 use crate::overlays::menu::context_menu::{ContextMenuContext, MenuPlace, focused_rect};
 use crate::shared;
+use crate::shared::activation::Activation;
 use crate::shared::collection::{Collection, CollectionState, Ends, Entry};
-use crate::shared::rows::{RowKey, RowPlaces, RowState, cursor_ring, row_wash};
-use crate::shared::selection::{Gesture, RowSelection, SelectionMode};
+use crate::shared::rows::{RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state};
+use crate::shared::selection::{Gesture, RowSelection, Selection};
 use telar::ControlSize;
 
 const OVERSCAN: usize = 4;
@@ -76,25 +77,34 @@ pub struct TreeNode<K> {
     /// What the row says, and the name a reader hears it by.
     pub label: Arc<str>,
     /// Quiet trailing text: a count, a status. A reader is told it as the row's description, after its name.
-    pub badge: Option<Arc<str>>,
+    pub detail: Option<Arc<str>>,
+    /// Shown and drawn muted, but passed over by the keyboard, never chosen, checked, opened, shut or activated from its row, and a reader hears it disabled. What is under it stays as the tree's open set has it.
+    pub disabled: bool,
     /// What is under it: nothing for a leaf, or a branch's nodes, loaded or not.
     pub children: TreeChildren<K>,
 }
 
 impl<K: RowKey> TreeNode<K> {
-    /// A leaf.
+    /// A leaf named `id` saying `label`, with no detail, that can be chosen.
     pub fn new(id: K, label: impl Into<Arc<str>>) -> Self {
         Self {
             id,
             label: label.into(),
-            badge: None,
+            detail: None,
+            disabled: false,
             children: TreeChildren::Leaf,
         }
     }
 
-    /// The node with `badge` as its quiet trailing text.
-    pub fn with_badge(mut self, badge: impl Into<Arc<str>>) -> Self {
-        self.badge = Some(badge.into());
+    /// The node with `detail` as its quiet trailing text.
+    pub fn with_detail(mut self, detail: impl Into<Arc<str>>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+
+    /// The node disabled, or not.
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
         self
     }
 
@@ -214,25 +224,22 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
 ///
 /// It fills the height its parent gives it and scrolls within it, building only the rows on screen and the row the keyboard's cursor is on, so a tree of thousands of nodes costs what a screenful does and a reader is pointed at the cursor's row wherever the view is scrolled. Every row stands at [`TreeViewTokens::row_height`] of the tree's size, unless [`wrap`](Self::wrap) lets rows grow: then each is measured once built, and stands at the row height until then.
 ///
-/// A row draws its node's level as an indent, a faint guide under each open branch above it running down what it holds, a chevron on a branch, a checkbox while the tree has [`checked`](Self::checked), then what [`row`](Self::row) builds of the node, or its label and badge. A reader hears the row by its node's label, told its badge as a description, whether it is selected, open and checked, mixed included, and where it sits; what the row draws after its checkbox is not heard.
+/// A row draws its node's level as an indent, a faint guide under each open branch above it running down what it holds, a chevron on a branch, a checkbox while the tree has [`checked`](Self::checked), then what [`row`](Self::row) builds of the node, or its label and detail, muted on a disabled node. A reader hears the row by its node's label, told its detail as a description, whether it is selected, open, checked, mixed included, and disabled, and where it sits; what the row draws after its checkbox is not heard.
 ///
-/// The keyboard walks a cursor over the rows: Up and Down, Home and End, Page Up and Page Down, type-ahead on the labels, Right to open a branch or enter it and Left to shut it or climb out, the two swapped in right-to-left text. Enter, or a press, chooses the row the cursor is on, or opens or shuts it where branches are not chosen. Space toggles the row's check while the tree has checkboxes, and otherwise chooses as Enter does. In [`SelectionMode::Multiple`] the tree says it takes several rows, Space adds or takes away the row, and Shift, Ctrl (Command on a Mac) and Ctrl+A choose rows as [`SelectionMode::Multiple`] says, Shift with Up, Down, Home, End, Page Up or Page Down choosing every row from the anchor.
+/// The keyboard walks a cursor over the rows, passing over disabled ones: Up and Down, Home and End, Page Up and Page Down, type-ahead on the labels, Right to open a branch or enter it and Left to shut it or climb out, the two swapped in right-to-left text. Enter, or a press, chooses the row the cursor is on, or opens or shuts it where branches are not chosen. Space toggles the row's check while the tree has checkboxes, and otherwise chooses as a press does. Bound to a [`Selection::Many`], the tree says it takes several rows, Space adds or takes away the row, and Shift, Ctrl (Command on a Mac) and Ctrl+A choose rows as [`Selection::Many`] says, Shift with Up, Down, Home, End, Page Up or Page Down choosing every row from the active one. Enter, or a second press on a row soon after the first, activates a row it chooses as well, telling [`on_activate`](Self::on_activate).
+///
+/// While it has no nodes, the tree says so in a status beside it, as [`empty_label`](Self::empty_label) and [`empty`](Self::empty) say.
 #[derive(Props)]
 pub struct TreeViewProps<K: RowKey> {
+    /// The nodes at the top level, each holding what is under it.
     #[props(into, default)]
     pub items: Reactive<Vec<TreeNode<K>>>,
-    /// How large the rows are drawn: their height, padding, indent, chevron, checkbox and text, as [`ControlSize`] works them out, the text of what [`row`](Self::row) builds included.
+    /// How large the rows are drawn: their height, padding, indent, chevron, checkbox and text, and the message shown while there are no nodes, as [`ControlSize`] works them out, the text of what [`row`](Self::row) builds included.
     #[props(default)]
     pub size: ControlSize,
-    /// How many rows can be chosen at once.
-    #[props(default)]
-    pub selection_mode: SelectionMode,
-    /// The bound selection in [`SelectionMode::Single`], by node key. `None` (the default) is uncontrolled.
-    #[props(some, into, default)]
-    pub selected: Option<RwSignal<Option<K>>>,
-    /// The bound selection in [`SelectionMode::Multiple`], by node key. `None` (the default) is uncontrolled and starts empty.
-    #[props(some, into, default)]
-    pub selected_rows: Option<RwSignal<HashSet<K>>>,
+    /// The nodes chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). `None` (the default) chooses one node at a time, kept by the tree itself.
+    #[props(some, default)]
+    pub selection: Option<Selection<K>>,
     /// The bound set of open branches, by node key. `None` (the default) is uncontrolled and starts with every branch shut. Shutting a branch shuts every branch beneath it too.
     #[props(some, into, default)]
     pub expanded: Option<RwSignal<HashSet<K>>>,
@@ -242,22 +249,19 @@ pub struct TreeViewProps<K: RowKey> {
     /// How the children of a node that says they are not loaded ([`TreeChildren::Unloaded`]) are fetched, the first time it opens. `None` (the default) loads nothing, and such a node opens on nothing.
     #[props(some, default)]
     pub load: Option<TreeLoader<K>>,
-    /// Fired with the node a press or Enter chose on its own, and in [`SelectionMode::Single`] the node Space chose while the tree has no checkboxes.
+    /// Fired with the key of a node acted on: Enter on its row, or a second press on it soon after a first, each choosing it alone. A disabled node, or a branch where branches are not chosen, is never activated: Enter or a press opens or shuts such a branch instead.
     #[props(some, default)]
-    pub on_select: Option<Handler<fn(TreeNode<K>)>>,
-    /// Fired with every node chosen each time a press or a key changes them, in [`SelectionMode::Multiple`].
-    #[props(some, default)]
-    pub on_selection_change: Option<Handler<fn(HashSet<K>)>>,
+    pub on_activate: Option<Handler<fn(K)>>,
     /// Fired with the row a context menu is asked about, before the menu opens, so its rows can say what they act on. Inside the `target` of a [`context_menu`](crate::context_menu), a secondary press on a row, or the context-menu key or Shift+F10 on the row the keyboard is on, opens that menu, at the pointer or under the row, and the row takes the keyboard cursor first, so it reads as the one the menu is about. Outside one, a secondary press is left to what is behind the tree.
     #[props(some, default)]
     pub on_context: Option<Handler<fn(TreeNode<K>)>>,
-    /// Asked first about every key the tree hears, with the node the keyboard is on, and answering whether it took the key: the app's own commands, such as F2, Delete or Alt+↑, ahead of the tree's. The tree walks only on bare arrows, Home, End, Page Up and Page Down, and in [`SelectionMode::Multiple`] on Shift with them, so any other combination with a modifier held is never the tree's.
+    /// Asked first about every key the tree hears, with the node the keyboard is on, and answering whether it took the key: the app's own commands, such as F2, Delete or Alt+↑, ahead of the tree's. The tree walks only on bare arrows, Home, End, Page Up and Page Down, and bound to a [`Selection::Many`] on Shift with them, so any other combination with a modifier held is never the tree's.
     #[props(some, default)]
     pub on_key: Option<TreeKeyHandler<K>>,
-    /// Whether a branch can be selected. Off, a click, Enter or Space on a branch opens or shuts it instead, for a tree whose selection only ever names a leaf. On by default.
+    /// Whether a branch can be selected. Off, a click, Enter or Space on a branch opens or shuts it instead, for a tree whose selection only ever names a leaf, and such a branch is never activated. On by default.
     #[props(default = true)]
     pub select_branches: bool,
-    /// What a row draws of its node after its indent, chevron and checkbox, built for each row on screen from that row's node: an icon before the label, a tag after it. Not handed (the default), a row draws its node's label and badge.
+    /// What a row draws of its node after its indent, chevron and checkbox, built for each row on screen from that row's node: an icon before the label, a tag after it. Not handed (the default), a row draws its node's label and detail.
     #[props(default)]
     pub row: Template<TreeNode<K>>,
     /// How the rows take part in a [`DragSession`](telar::DragSession): carried between siblings and into branches, and taking payloads from any other widget of the session. `None` (the default) drags nothing and takes nothing.
@@ -269,6 +273,12 @@ pub struct TreeViewProps<K: RowKey> {
     /// What a reader calls the tree.
     #[props(some, into, default)]
     pub label: Option<Reactive<String>>,
+    /// What the tree says while it has no nodes and [`empty`](Self::empty) builds nothing, and a reader hears as a status. `None` (the default) uses the localized `telar_components.nothing_to_show` message.
+    #[props(some, into, default)]
+    pub empty_label: Option<Reactive<String>>,
+    /// What the tree shows while it has no nodes, in place of [`empty_label`](Self::empty_label); when it builds nothing, the label shows instead.
+    #[props(default)]
+    pub empty: Children,
 }
 
 /// What [`TreeViewProps::on_key`] is: told a key and the node the keyboard is on, if any, and answering whether it took the key.
@@ -279,14 +289,11 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
     let TreeViewProps {
         items,
         size,
-        selection_mode,
-        selected,
-        selected_rows,
+        selection,
         expanded,
         checked,
         load,
-        on_select,
-        on_selection_change,
+        on_activate,
         on_context,
         on_key,
         select_branches,
@@ -294,8 +301,10 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         drag,
         wrap,
         label,
+        empty_label,
+        empty,
     } = props;
-    let selection = RowSelection::new(selection_mode, selected, selected_rows, on_selection_change);
+    let selection = RowSelection::new(selection);
     let expanded = expanded.unwrap_or_else(|| signal(HashSet::new()));
     let nodes = memo(move || Nodes(Rc::new(items.get())));
     let flat = memo(move || {
@@ -337,7 +346,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             checks,
             loading: signal(HashSet::new()),
             load,
-            on_select,
+            activation: Activation::new(on_activate),
             on_context,
             menu,
             on_key,
@@ -379,7 +388,8 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
                 (
                     row.node.id.clone(),
                     row.node.label.clone(),
-                    row.node.badge.clone(),
+                    row.node.detail.clone(),
+                    row.node.disabled,
                     children,
                     row.position,
                 )
@@ -415,10 +425,18 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         false => scroll,
     };
     tree.state.set_focus(scroll.focus_id());
-    Ok(match label {
+    let scroll = match label {
         Some(label) => box_item(scroll.a11y_label(move || label.get())),
         None => box_item(scroll),
-    })
+    };
+    with_empty_state(
+        size,
+        scroll,
+        move || nodes.with(|nodes| nodes.0.is_empty()),
+        row_height,
+        empty_label,
+        empty,
+    )
 }
 
 fn fill() -> LayoutStyle {
@@ -562,7 +580,6 @@ struct Checks<K: 'static> {
     states: Memo<CheckStates<K>>,
 }
 
-
 impl<K: RowKey> Entry for Row<K> {
     type Key = K;
 
@@ -575,7 +592,7 @@ impl<K: RowKey> Entry for Row<K> {
     }
 
     fn disabled(&self) -> bool {
-        false
+        self.node.disabled
     }
 }
 
@@ -587,7 +604,7 @@ struct Tree<K: RowKey> {
     /// The branches whose children are being fetched.
     loading: RwSignal<HashSet<K>>,
     load: Option<TreeLoader<K>>,
-    on_select: Option<Handler<fn(TreeNode<K>)>>,
+    activation: Activation<K>,
     on_context: Option<Handler<fn(TreeNode<K>)>>,
     /// The context menu whose target the tree is in, which its rows open.
     menu: Option<ContextMenuContext>,
@@ -621,25 +638,33 @@ impl<K: RowKey> Tree<K> {
             .with(|flat| flat.0.get(index).is_some_and(|row| row.node.id == *id))
     }
 
-    /// Does what `gesture` asks of the row at `index`: chooses it as the gesture says, or opens or shuts it when it is a branch the tree does not choose. Tells [`on_select`](TreeViewProps::on_select) of a row chosen on its own.
-    fn act(&self, rows: &Collection<Rc<Row<K>>>, index: usize, gesture: Gesture) {
+    /// Does what `gesture` asks of the row at `index`, answering whether it chose it: chooses it as the gesture says, or opens or shuts it when it is a branch the tree does not choose. A disabled row is left as it is.
+    fn act(&self, rows: &Collection<Rc<Row<K>>>, index: usize, gesture: Gesture) -> bool {
         let row = &rows[index];
+        if row.node.disabled {
+            return false;
+        }
         if row.node.is_branch() && !self.select_branches {
             self.state.put_cursor(&row.node.id);
             self.toggle(rows, index);
-            return;
+            return false;
         }
-        if self.state.choose(rows, index, gesture)
-            && gesture == Gesture::Only
-            && let Some(on_select) = &self.on_select
-        {
-            on_select.run(row.node.clone());
-        }
+        self.state.choose(rows, index, gesture)
     }
 
     fn press(&self, id: &K) {
-        self.state
-            .press(id, |rows, index, gesture| self.act(rows, index, gesture));
+        self.state.press(id, |rows, index, gesture| {
+            let chosen = self.act(rows, index, gesture);
+            self.activation
+                .press(&rows[index].node.id, chosen && gesture == Gesture::Only);
+        });
+    }
+
+    /// What Enter does to the row at `index`: chooses it alone and activates it, or opens or shuts it when it is a branch the tree does not choose.
+    fn enter(&self, rows: &Collection<Rc<Row<K>>>, index: usize) {
+        if self.act(rows, index, Gesture::Only) {
+            self.activation.activate(&rows[index].node.id);
+        }
     }
 
     fn open(&self, id: &K) {
@@ -675,7 +700,7 @@ impl<K: RowKey> Tree<K> {
 
     fn toggle_id(&self, id: &K) {
         let rows = self.state.entries();
-        if let Some(index) = rows.position(id) {
+        if let Some(index) = rows.position(id).filter(|&i| !rows[i].node.disabled) {
             self.toggle(&rows, index);
         }
     }
@@ -734,12 +759,15 @@ impl<K: RowKey> Tree<K> {
         }
     }
 
-    /// Checks or unchecks the row at `index` and everything under it, a mixed one becoming checked, and then each branch above it as what it holds now reads.
+    /// Checks or unchecks the row at `index` and everything under it, a mixed one becoming checked, and then each branch above it as what it holds now reads. A disabled row is left as it is.
     fn toggle_check(&self, rows: &[Rc<Row<K>>], index: usize) {
         let Some(checks) = &self.checks else {
             return;
         };
         let row = &rows[index];
+        if row.node.disabled {
+            return;
+        }
         let on =
             telar::untrack(|| checks.states.with(|states| states.get(&row.node.id))) != Toggle::On;
         let mut within = Vec::new();
@@ -848,7 +876,9 @@ impl<K: RowKey> Tree<K> {
             Key::Named(NamedKey::PageDown) => walk(self.state.page(&rows, at, true)),
             Key::Named(NamedKey::PageUp) => walk(self.state.page(&rows, at, false)),
             Key::Named(named) if *named == opens => {
-                let i = at.unwrap_or(0);
+                let Some(i) = at.or_else(|| rows.first()) else {
+                    return true;
+                };
                 let row = &rows[i];
                 if !row.node.is_branch() {
                     walk(Some(i));
@@ -861,13 +891,16 @@ impl<K: RowKey> Tree<K> {
                 }
             }
             Key::Named(named) if *named == shuts => {
-                let i = at.unwrap_or(0);
+                let Some(i) = at.or_else(|| rows.first()) else {
+                    return true;
+                };
                 let row = &rows[i];
                 if row.node.is_branch() && self.is_open(&row.node.id) {
                     walk(Some(i));
                     self.shut(&row.node);
                 } else {
-                    walk(Some(row.parent.unwrap_or(i)));
+                    let parent = row.parent.filter(|&parent| !rows[parent].node.disabled);
+                    walk(Some(parent.unwrap_or(i)));
                 }
             }
             // A space is a character only inside a query already under way.
@@ -880,14 +913,18 @@ impl<K: RowKey> Tree<K> {
                     self.toggle_check(&rows, i);
                 }
             }
-            Key::Named(NamedKey::Space) if multiple => {
+            Key::Named(NamedKey::Space) => {
+                let gesture = match multiple {
+                    true => Gesture::of_space(modifiers.is_shift),
+                    false => Gesture::Only,
+                };
                 if let Some(i) = at {
-                    self.act(&rows, i, Gesture::of_space(modifiers.is_shift));
+                    self.act(&rows, i, gesture);
                 }
             }
-            Key::Named(NamedKey::Enter | NamedKey::Space) => {
+            Key::Named(NamedKey::Enter) => {
                 if let Some(i) = at {
-                    self.act(&rows, i, Gesture::Only);
+                    self.enter(&rows, i);
                 }
             }
             // Ctrl or Meta makes a character a command rather than a query; Alt is how many layouts type one.
@@ -899,7 +936,6 @@ impl<K: RowKey> Tree<K> {
         true
     }
 }
-
 
 /// Whether `key` is one the tree walks its rows with, which it takes bare only, or with Shift where [`ranges`] says.
 fn walks(key: &Key) -> bool {
@@ -955,13 +991,15 @@ fn build_row<K: RowKey>(
         move || tree.state.reach(&id)
     };
     let label = row.node.label.clone();
-    let badge = row.node.badge.clone();
+    let detail = row.node.detail.clone();
+    let disabled = row.node.disabled;
     let built = StyledContainer::new(row_box(level, tree.state.places()), paint(false), parts)?
-        .hover_style(paint(true))
+        .hover_style(paint(!disabled))
         .keyboard_cursor(cursor)
+        .disabled(move || disabled)
         .presented(Role::TreeItem, reach)
         .a11y_label(move || label.clone())
-        .described(move || badge.as_deref().map(str::to_string))
+        .described(move || detail.as_deref().map(str::to_string))
         .toggled(selected)
         .positioned(row.position)
         .on_press(press)
@@ -1001,15 +1039,16 @@ fn build_row<K: RowKey>(
     Ok(box_item(built))
 }
 
-/// What a row draws after its chevron and checkbox, in the tree's text size: what the tree's template builds of `node`, or its label and its badge. A reader hears the row by its node's label and badge, so none of it is heard.
+/// What a row draws after its chevron and checkbox, in the tree's text size and, for a disabled node, in muted ink: what the tree's template builds of `node`, or its label and its detail. A reader hears the row by its node's label and detail, so none of it is heard.
 fn content<K: RowKey>(
     tree: &Tree<K>,
     node: &TreeNode<K>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = tree.state.places().size();
+    let disabled = node.disabled;
     let drawn = match tree.template.is_handed() {
         true => tree.template.build(node.clone())?,
-        false => label_and_badge(node, tree.state.places().text_wrap())?,
+        false => label_and_detail(node, tree.state.places().text_wrap())?,
     };
     let content = Container::new(
         LayoutStyle::row()
@@ -1020,13 +1059,19 @@ fn content<K: RowKey>(
             .min_width(0.0),
         drawn,
     )?
-    .declaring(move || Declared::default().with_font_size(TextLength::Em(size.text_scale())))
+    .declaring(move || {
+        let declared = Declared::default().with_font_size(TextLength::Em(size.text_scale()));
+        match disabled {
+            true => declared.with_color(shared::muted()),
+            false => declared,
+        }
+    })
     .a11y_hidden();
     Ok(box_item(content))
 }
 
-/// A node's label, taking the room the row has and broken as `wrap` says, and its badge after it, quiet.
-fn label_and_badge<K>(
+/// A node's label, taking the room the row has and broken as `wrap` says, and its detail after it, quiet.
+fn label_and_detail<K>(
     node: &TreeNode<K>,
     wrap: TextWrap,
 ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
@@ -1041,9 +1086,9 @@ fn label_and_badge<K>(
     )?;
     let mut drawn: Vec<Box<dyn LayoutItem>> =
         vec![box_item(ClippedItem::new(box_item(text), Clip::both()))];
-    if let Some(badge) = node.badge.clone() {
+    if let Some(detail) = node.detail.clone() {
         drawn.push(box_item(Text::declaring(
-            move || badge.to_string(),
+            move || detail.to_string(),
             LayoutStyle::new().flex_shrink(0.0),
             move |t| {
                 let (font_size, ink) = (

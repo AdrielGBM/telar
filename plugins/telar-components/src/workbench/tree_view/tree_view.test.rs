@@ -29,7 +29,7 @@ fn catalog() -> Vec<Node> {
                 node("button/primary", "Primary"),
                 node("button/ghost", "Ghost"),
             ]),
-            node("checkbox", "Checkbox").with_badge("new"),
+            node("checkbox", "Checkbox").with_detail("new"),
         ]),
         node("layout", "Layout").with_children([node("stack", "Stack")]),
         node("about", "About"),
@@ -98,9 +98,9 @@ impl Mounted {
         let props = shape(
             TreeViewProps::props()
                 .items(items)
-                .selected(selected)
+                .selection(Selection::One(selected))
                 .expanded(expanded)
-                .on_select(move |node| sink.borrow_mut().push(node.id.to_string()))
+                .on_activate(move |id| sink.borrow_mut().push(id.to_string()))
                 .on_context(move |node| asking.borrow_mut().push(node))
                 .label("Components"),
         )
@@ -371,12 +371,110 @@ fn a_tree_handed_no_checked_set_carries_no_checks() {
 }
 
 #[test]
-fn a_reader_hears_a_row_by_its_label_and_is_told_its_badge() {
+fn a_reader_hears_a_row_by_its_label_and_is_told_its_detail() {
     let tree = Mounted::new(catalog(), 400.0);
     tree.expanded.set(set(&["inputs"]));
     let checkbox = tree.row("Checkbox");
     assert_eq!(checkbox.description.as_deref(), Some("new"));
     assert_eq!(tree.row("Button").description, None);
+}
+
+#[test]
+fn a_disabled_node_is_heard_disabled_passed_over_and_never_chosen_or_activated() {
+    let items = vec![
+        node("alpha", "Alpha"),
+        node("beta", "Beta")
+            .disabled(true)
+            .with_children([node("inside", "Inside")]),
+        node("gamma", "Gamma"),
+    ];
+    let mut tree = Mounted::focused(items, |props| props);
+    assert!(!tree.row("Beta").enabled);
+    assert!(tree.row("Alpha").enabled);
+    tree.key(NamedKey::ArrowDown);
+    assert_eq!(
+        pointed(&tree).as_deref(),
+        Some("Gamma"),
+        "the cursor passes over it"
+    );
+    tree.click("Alpha");
+    tree.click("Beta");
+    tree.click("Beta");
+    assert_eq!(
+        tree.selected().as_deref(),
+        Some("alpha"),
+        "it is never chosen"
+    );
+    assert!(tree.picked.borrow().is_empty(), "nor activated");
+    assert!(tree.open().is_empty(), "nor opened from its row");
+    tree.type_char('b');
+    assert_eq!(
+        pointed(&tree).as_deref(),
+        Some("Alpha"),
+        "nor found by type-ahead"
+    );
+}
+
+#[test]
+fn enter_and_a_double_press_activate_a_node_and_one_press_only_chooses_it() {
+    let mut tree = Mounted::focused(catalog(), |props| props);
+    tree.click("About");
+    assert_eq!(tree.selected().as_deref(), Some("about"));
+    assert!(tree.picked.borrow().is_empty());
+    tree.click("About");
+    assert_eq!(*tree.picked.borrow(), ["about"]);
+    tree.key(NamedKey::Home);
+    tree.key(NamedKey::Enter);
+    assert_eq!(*tree.picked.borrow(), ["about", "inputs"]);
+    assert_eq!(tree.selected().as_deref(), Some("inputs"));
+}
+
+/// The words read inside a status.
+fn statuses(tree: &ComponentList) -> Vec<String> {
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    nodes
+        .iter()
+        .filter(|node| {
+            node.parent
+                .is_some_and(|parent| nodes[parent].role == Role::Status)
+        })
+        .map(|node| node.name.clone())
+        .collect()
+}
+
+#[test]
+fn a_tree_with_no_nodes_says_so_until_its_nodes_arrive() {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let items = signal(Vec::<Node>::new());
+    let item = tree_view(
+        TreeViewProps::props()
+            .items(Reactive::of(move || items.get()))
+            .label("Components")
+            .empty_label("No components yet")
+            .build(),
+    )
+    .unwrap();
+    lay_out(item.layout_node(), 240.0, 300.0);
+    let tree = ComponentList::new(item);
+    let _ = tree.commands();
+    assert_eq!(statuses(&tree), ["No components yet"]);
+    assert!(
+        focus::exposed()
+            .iter()
+            .any(|exposed| exposed.role == Role::Tree),
+        "the tree is still there to focus"
+    );
+    items.set(catalog());
+    relayout_if_dirty();
+    let _ = tree.commands();
+    assert!(statuses(&tree).is_empty(), "{:?}", statuses(&tree));
+    let names: Vec<String> = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.role == Role::TreeItem)
+        .map(|node| node.name)
+        .collect();
+    assert_eq!(names, ["Inputs", "Layout", "About"]);
 }
 
 #[test]
@@ -559,7 +657,7 @@ fn right_to_left_swaps_which_arrow_opens_and_which_shuts() {
 }
 
 #[test]
-fn a_tree_that_selects_only_leaves_opens_a_branch_it_is_asked_to_choose() {
+fn a_tree_that_selects_only_leaves_opens_a_branch_it_is_asked_to_choose_and_never_activates_it() {
     let mut tree = Mounted::focused(catalog(), |props| props.select_branches(false));
     tree.key(NamedKey::Enter);
     assert_eq!(tree.open(), ["inputs"]);
@@ -567,9 +665,16 @@ fn a_tree_that_selects_only_leaves_opens_a_branch_it_is_asked_to_choose() {
 
     tree.keys(&[NamedKey::ArrowDown, NamedKey::ArrowDown, NamedKey::Space]);
     assert_eq!(tree.selected().as_deref(), Some("checkbox"));
+    assert!(tree.picked.borrow().is_empty(), "Space only chooses");
+    tree.key(NamedKey::Enter);
 
     tree.click("Inputs");
-    assert!(tree.open().is_empty(), "a click on a branch shuts it");
+    tree.click("Inputs");
+    assert_eq!(
+        tree.open(),
+        ["inputs"],
+        "a click on a branch shuts it, and a second soon after opens it again"
+    );
     assert_eq!(tree.selected().as_deref(), Some("checkbox"));
     assert_eq!(*tree.picked.borrow(), ["checkbox"]);
 }
@@ -586,23 +691,26 @@ fn the_tree_is_a_tab_stop_and_its_rows_are_not() {
     assert_eq!(focus::current(), Some(held), "and nothing else is a stop");
 }
 
-/// A tree choosing several rows, bound to `chosen`, telling `changes` of each change.
-fn several(changes: Rc<RefCell<Vec<Vec<String>>>>) -> (Mounted, RwSignal<HashSet<Arc<str>>>) {
-    let chosen = signal(HashSet::new());
+/// A tree choosing several rows, bound to `chosen` and `active`.
+fn several() -> (
+    Mounted,
+    RwSignal<HashSet<Arc<str>>>,
+    RwSignal<Option<Arc<str>>>,
+) {
+    let (chosen, active) = (signal(HashSet::new()), signal(None));
     let tree = Mounted::focused(catalog(), move |props| {
-        props
-            .selection_mode(SelectionMode::Multiple)
-            .selected_rows(chosen)
-            .on_selection_change(move |now| changes.borrow_mut().push(sorted(&now)))
+        props.selection(Selection::Many {
+            rows: chosen,
+            active: Some(active),
+        })
     });
     tree.expanded.set(set(&["inputs", "button"]));
-    (tree, chosen)
+    (tree, chosen, active)
 }
 
 #[test]
 fn a_multiple_tree_says_so_and_chooses_runs_with_shift_and_rows_with_the_primary_key() {
-    let changes = Rc::new(RefCell::new(Vec::new()));
-    let (mut tree, chosen) = several(changes.clone());
+    let (mut tree, chosen, active) = several();
     let snapshot = telar::inspect::snapshot(&tree.tree.commands());
     assert!(
         snapshot
@@ -644,7 +752,11 @@ fn a_multiple_tree_says_so_and_chooses_runs_with_shift_and_rows_with_the_primary
         7,
         "the primary key with A chooses every row showing"
     );
-    assert_eq!(changes.borrow().last().map(Vec::len), Some(7));
+    assert_eq!(
+        active.get().as_deref(),
+        Some("button"),
+        "the row Space toggled last"
+    );
 }
 
 #[test]
@@ -652,8 +764,10 @@ fn a_multiple_tree_that_selects_only_leaves_runs_over_its_branches() {
     let chosen = signal(HashSet::new());
     let mut tree = Mounted::focused(catalog(), move |props| {
         props
-            .selection_mode(SelectionMode::Multiple)
-            .selected_rows(chosen)
+            .selection(Selection::Many {
+                rows: chosen,
+                active: None,
+            })
             .select_branches(false)
     });
     tree.expanded.set(set(&["inputs", "button"]));
@@ -709,7 +823,12 @@ fn an_arrow_with_a_modifier_held_is_the_tree_s_only_as_shift_in_a_multiple_tree(
     assert_eq!(pointed(&tree).as_deref(), Some("Inputs"), "nothing moved");
     assert!(tree.open().is_empty(), "and nothing opened");
 
-    let (mut tree, _) = commanded(|props| props.selection_mode(SelectionMode::Multiple));
+    let (mut tree, _) = commanded(|props| {
+        props.selection(Selection::Many {
+            rows: signal(HashSet::new()),
+            active: None,
+        })
+    });
     tree.held(NamedKey::ArrowRight, shift());
     assert!(tree.open().is_empty(), "Shift never opens");
     tree.held(NamedKey::ArrowDown, alt());

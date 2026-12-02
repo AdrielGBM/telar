@@ -520,9 +520,10 @@ the box's element beside its role, as the snapshot reads both along the frame's 
 
 ## Lists that take several rows
 
-A `virtual_list` or a `data_table` given `selection_mode: SelectionMode::Multiple` takes any number of rows and says
-so, from Rust `StyledContainer::multiselectable()` or `LayoutScrollArea::multiselectable()` on the list box, grid or
-tree. Every option or row still says whether it is chosen with `toggled`, the ones left out included.
+A `virtual_list`, a `tree_view` or a `data_table` bound to `selection: Selection::Many { rows, active }` takes any
+number of rows and says so, from Rust `StyledContainer::multiselectable()` or `LayoutScrollArea::multiselectable()` on
+the list box, tree or grid. Every option or row still says whether it is chosen with `toggled`, the ones left out
+included.
 
 | Target | A control that takes several rows |
 | --- | --- |
@@ -531,13 +532,20 @@ tree. Every option or row still says whether it is chosen with `toggled`, the on
 | Terminal | `, multiselectable` after the role (`Recipients, listbox, multiselectable`). |
 
 A press or Enter chooses a row on its own; Ctrl with a press (Command on a Mac) or Space adds the row or takes it
-away; Shift with a press, an arrow, Home, End, Page Up, Page Down or Space chooses the run from the row last
-pressed, toggled or walked to without Shift; Ctrl+A (Command+A) chooses every row, or none once all are.
+away; Shift with a press, an arrow, Home, End, Page Up, Page Down or Space chooses the run from the active row, the
+one last pressed, toggled or walked to without Shift, which the bound `active` signal holds; Ctrl+A (Command+A)
+chooses every row, or none once all are.
 
-A list or a table with no rows says so in a `status` beside the list box or the grid rather than inside it, which
-holds nothing but its rows: its `empty_label`, or the children it was given, else the localized "Nothing to show".
-The status is there all along, so a reader hears the message as the last row goes; the list keeps a row's height,
-the table its header, so the control still has a box to hold focus in. With no row for the keyboard's cursor to rest
+Choosing a row is not acting on it. Enter on a row, or a second press on it soon after a first, each choosing it
+alone, activates it as well, which the component tells its `on_activate`; Space and every press with a modifier only
+choose. A disabled row, a table's header and a branch of a tree that does not choose branches are never activated: a
+press or Enter opens or shuts such a branch instead. A row's `detail`, the quiet text at its end, is read as its
+description, after its name.
+
+A list, a tree or a table with no rows says so in a `status` beside the list box, the tree or the grid rather than
+inside it, which holds nothing but its rows: its `empty_label`, or the children it was given, else the localized
+"Nothing to show". The status is there all along, so a reader hears the message as the last row goes; the list and
+the tree keep a row's height, the table its header, so the control still has a box to hold focus in. With no row for the keyboard's cursor to rest
 on, a list or a tree wears the ring on its own box, and a table on its header, so the keyboard still shows where it is.
 A menu, a select's list and the command menu mark the row their cursor is on with the keyboard's ring as well as
 the pointer's wash while the keyboard shows focus there; a menu a press opened shows no ring, as a press that hands
