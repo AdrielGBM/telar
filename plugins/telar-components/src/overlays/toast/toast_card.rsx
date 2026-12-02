@@ -1,5 +1,7 @@
 [logic]
-use crate::overlays::toast::toast::{Hold, Notice, Toast, ToastAction, ToastEnd, ToastId, Toasts, keep_time};
+use crate::overlays::toast::toast::{
+    Hold, Notice, Toast, ToastAction, ToastEnd, ToastId, Toasts, keep_time,
+};
 use crate::overlays::toast::toaster::ToastTokens;
 use crate::shared::{self, GlyphProps, Mark, glyph};
 use crate::strings;
@@ -57,7 +59,13 @@ let max_visible = props.max_visible;
 let hold = props.hold;
 let notice = memo(move || queue.notice(id));
 let in_view = memo(move || queue.in_view(id, max_visible));
-let alignment = memo(move || notice.with(|shown| shown.as_ref().map_or(AlignItems::START, |shown| lined_up(&shown.toast))));
+let alignment = memo(move || {
+    notice.with(|shown| {
+        shown
+            .as_ref()
+            .map_or(AlignItems::START, |shown| lined_up(&shown.toast))
+    })
+});
 let dismiss = move || queue.dismiss(id);
 keep_time(notice, move || hold.is_held() || !in_view.get(), dismiss);
 let hovered = signal(false);

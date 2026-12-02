@@ -70,7 +70,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 
 let group = use_membership::<RadioGroupContext<T>>();
 let card = use_membership::<ControlCardContext>();
-let size = group.as_ref().map_or(ControlSize::default(), |group| group.0.size);
+let size = group
+    .as_ref()
+    .map_or(ControlSize::default(), |group| group.0.size);
 let tone = group
     .as_ref()
     .map(|group| group.0.tone.clone())
@@ -116,7 +118,9 @@ let described = {
         ])
     }
 };
-let held = card.as_ref().map_or_else(|| signal(None), ControlCardContext::focus);
+let held = card
+    .as_ref()
+    .map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
 let is_chosen = Rc::clone(&chosen);
 let is_chosen = move || is_chosen();

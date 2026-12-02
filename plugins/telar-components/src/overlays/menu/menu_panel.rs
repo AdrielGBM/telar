@@ -24,7 +24,9 @@ use crate::layout::list::list_box::{marked, place};
 use crate::overlays::menu::menu::MenuTokens;
 use crate::shared;
 use crate::shared::collection::{CollectionState, Ends, Mode};
-use crate::shared::declared_rows::{DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, ShownRow};
+use crate::shared::declared_rows::{
+    DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, ShownRow,
+};
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
 use crate::shared::search::{self, Searched, Searching};

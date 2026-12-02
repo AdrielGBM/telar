@@ -174,8 +174,7 @@ fn rearranging(layers: RwSignal<Vec<TreeNode<Layer>>>) -> TreeDrag<Layer> {
         |carried: &Layer, target: &TreeTarget<Layer>| {
             matches!(
                 (carried, target),
-                (_, TreeTarget::Between { .. })
-                    | (_, TreeTarget::Inside(Layer::Group(_)))
+                (_, TreeTarget::Between { .. }) | (_, TreeTarget::Inside(Layer::Group(_)))
             )
         },
         move |carried: Layer, target| {

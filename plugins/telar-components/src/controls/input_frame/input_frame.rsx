@@ -82,7 +82,11 @@ let edge_ink = {
     }
 };
 let focus = props.focus;
-let ringed = move || focus.and_then(|focus| focus.get()).filter(|id| telar::focus::active_descendant_state(*id).is_none());
+let ringed = move || {
+    focus
+        .and_then(|focus| focus.get())
+        .filter(|id| telar::focus::active_descendant_state(*id).is_none())
+};
 let preferred = props.preferred_width.clone();
 let width = move || match &preferred {
     Some(width) => SizeDimension::Px(width.get()),

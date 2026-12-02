@@ -4,15 +4,14 @@ use std::rc::Rc;
 use crate::controls::color_picker::color_picker::{chip, hex_of};
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
-use crate::shared::trigger::TriggerContext;
 use crate::shared;
+use crate::shared::trigger::TriggerContext;
 use crate::{
-    ColorPickerProps, InputFrameProps, LabelPlacement, PopoverProps, TextInputTokens, color_picker,
-    input_frame, popover,
+    ColorPickerProps, InputFrameProps, LabelPlacement, PopoverProps, TextInputTokens,
+    color_picker, input_frame, popover,
 };
 use telar::{
-    AlignItems, Clip, ClippedItem, NamedKey, StyledContainer, Text, TextWrap,
-    use_membership,
+    AlignItems, Clip, ClippedItem, NamedKey, StyledContainer, Text, TextWrap, use_membership,
 };
 
 /// A field that shows a color and opens a [`color_picker`](crate::color_picker) to change it: a framed box, as a [`text_input`](crate::text_input)'s, holding a chip of the color and its hex, and the picker in a [`popover`](crate::popover) under it while it is open. For a form, where a whole picker standing open would take the room of every field around it.
@@ -149,7 +148,9 @@ let frame = {
                 .invalid(Reactive::of(invalid.clone()))
                 .maybe_preferred_width(frame_width.clone())
                 .maybe_style(style.clone())
-                .leading(Children::one(move || chip(size, value, shared::icon_size(size))))
+                .leading(Children::one(move || {
+                    chip(size, value, shared::icon_size(size))
+                }))
                 .children(Children::one(move || {
                     Ok(face.take().expect("a color input's face is placed once"))
                 }))

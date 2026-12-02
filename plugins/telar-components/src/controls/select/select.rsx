@@ -1,6 +1,8 @@
 [logic]
 use std::rc::Rc;
-use telar::{AlignItems, Clip, ClippedItem, StyledContainer, TextWrap, untrack, use_membership};
+use telar::{
+    AlignItems, Clip, ClippedItem, StyledContainer, TextWrap, untrack, use_membership,
+};
 
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
@@ -105,9 +107,13 @@ let tone = props.tone;
 let disabled = props.disabled;
 let on_select = props.on_select;
 let style = props.style;
-let search = props
-    .search
-    .then(|| Searching::new(props.search_placeholder, props.empty_label, strings::SEARCH_LIST));
+let search = props.search.then(|| {
+    Searching::new(
+        props.search_placeholder,
+        props.empty_label,
+        strings::SEARCH_LIST,
+    )
+});
 let value = props.value.unwrap_or_else(|| signal(None));
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 let declared = props.children.declared(Mode::Choosing);
@@ -125,7 +131,10 @@ let held = {
     move || {
         value.with(|value| {
             let id = RowId::Keyed(value.clone()?);
-            rows().iter().find(|row| row.id == id).map(|row| row.text.clone())
+            rows()
+                .iter()
+                .find(|row| row.id == id)
+                .map(|row| row.text.clone())
         })
     }
 };

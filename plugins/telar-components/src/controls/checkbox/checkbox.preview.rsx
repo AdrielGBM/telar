@@ -130,6 +130,9 @@ checkbox label:"Export hidden layers" description:"Layers turned off on the canv
 
 [play]
 let hidden = by_role(Role::CheckBox).named("Export hidden layers");
-canvas.expect_described(hidden.clone(), "Layers turned off on the canvas are written to the file, still hidden")?;
+canvas.expect_described(
+    hidden.clone(),
+    "Layers turned off on the canvas are written to the file, still hidden",
+)?;
 canvas.click(hidden.clone())?;
 canvas.expect_toggled(hidden, true)?;

@@ -1,11 +1,15 @@
 [logic]
 use crate::{LabelPlacement, shared};
+use std::rc::Rc;
 use telar::preview::by_role;
 use telar::{BorderRadius, ControlSize, Key, NamedKey, RectStyle, Role, SurfaceAmendment};
-use std::rc::Rc;
 
 fn round(size: ControlSize) -> SurfaceAmendment {
-    Rc::new(move |style: RectStyle| style.with_radius(BorderRadius::all(shared::pill_radius(shared::control_height(size)))))
+    Rc::new(move |style: RectStyle| {
+        style.with_radius(BorderRadius::all(shared::pill_radius(
+            shared::control_height(size),
+        )))
+    })
 }
 
 [previews "Controls/Toggle group" layout:centered props:(ToggleGroupProps<&'static str>)]
@@ -48,7 +52,10 @@ toggle_group label:"Text style" value:(signal(vec!["bold"]))
     toggle_item value:"underline" label:"Underline"
 
 [play]
-let (bold, italic) = (by_role(Role::Button).named("Bold"), by_role(Role::Button).named("Italic"));
+let (bold, italic) = (
+    by_role(Role::Button).named("Bold"),
+    by_role(Role::Button).named("Italic"),
+);
 canvas.click(italic.clone())?;
 canvas.expect_toggled(italic.clone(), true)?;
 canvas.expect_toggled(bold.clone(), true)?;

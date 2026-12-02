@@ -96,7 +96,10 @@ accordion width:320
         text "Last saved 5 minutes ago."
 
 [play]
-canvas.expect_described(by_role(Role::Disclosure).named("Assets"), "Colors, text styles and components")?;
+canvas.expect_described(
+    by_role(Role::Disclosure).named("Assets"),
+    "Colors, text styles and components",
+)?;
 canvas.expect_accessible()?;
 
 [preview "In a card" matrix:themes]

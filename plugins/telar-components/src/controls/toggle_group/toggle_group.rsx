@@ -7,7 +7,10 @@ use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::joined::joined::JoinedContext;
 use crate::layout::toolbar::toolbar::ToolbarContext;
 use crate::{LabelPlacement, shared};
-use telar::{Axis, Binding, ControlSize, Handler, Membership, Variant, focus::Role, on_cleanup, use_membership};
+use telar::{
+    Axis, Binding, ControlSize, Handler, Membership, Variant, focus::Role, on_cleanup,
+    use_membership,
+};
 
 /// What a [`toggle_group`] holds pressed: one of its items or none, or any number of them.
 ///
@@ -96,7 +99,8 @@ impl<T: Clone + PartialEq + 'static> ToggleGroupContext<T> {
                         if on {
                             pressed.push(value.clone());
                             let order = group.order.borrow();
-                            pressed.sort_by_key(|other| order.iter().position(|it| it == other));
+                            pressed
+                                .sort_by_key(|other| order.iter().position(|it| it == other));
                         }
                     },
                 )
@@ -166,10 +170,15 @@ let field = use_membership::<FieldContext>();
 let group_of = use_membership::<FieldGroupContext>();
 let unavailable: Rc<dyn Fn() -> bool> = {
     let disabled = props.disabled.clone();
-    Rc::new(move || disabled.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled))
+    Rc::new(move || {
+        disabled.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
+    })
 };
 let context = ToggleGroupContext(Rc::new(Group {
-    pressed: props.value.clone().unwrap_or_else(|| Pressed::One(signal(None))),
+    pressed: props
+        .value
+        .clone()
+        .unwrap_or_else(|| Pressed::One(signal(None))),
     order: RefCell::new(Vec::new()),
     size,
     tone: props.tone.clone(),
@@ -214,7 +223,9 @@ let set = {
                     .justify_items(AlignItems::CENTER)
                     .align_items(AlignItems::CENTER);
             }
-            let style = LayoutStyle::new().flex_axis(orientation).gap(spacing.max(0.0));
+            let style = LayoutStyle::new()
+                .flex_axis(orientation)
+                .gap(spacing.max(0.0));
             match (orientation, spacing > 0.0) {
                 (Axis::Horizontal, true) => style.align_items(AlignItems::CENTER).flex_wrap(),
                 (Axis::Horizontal, false) => style.align_items(AlignItems::CENTER),

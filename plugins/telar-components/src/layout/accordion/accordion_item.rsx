@@ -46,7 +46,9 @@ pub struct Props {
 }
 
 let group = use_membership::<AccordionContext>();
-let size = group.as_ref().map_or(ControlSize::default(), |group| group.0.size);
+let size = group
+    .as_ref()
+    .map_or(ControlSize::default(), |group| group.0.size);
 let level = HeadingLevel::nearest(group.as_ref().map_or(3, |group| group.0.heading_level));
 let open = props.open.unwrap_or_else(|| signal(false));
 let header = signal(None::<FocusId>);
@@ -55,7 +57,12 @@ let roving = joined.as_ref().map(|(_, roving)| roving.clone());
 let member = joined.map(|(member, _)| member);
 let ruled = {
     let group = group.clone();
-    Reactive::of(move || group.as_ref().zip(member).is_some_and(|(group, member)| !group.leads(member)))
+    Reactive::of(move || {
+        group
+            .as_ref()
+            .zip(member)
+            .is_some_and(|(group, member)| !group.leads(member))
+    })
 };
 let opening = Handler::from(move || {
     if let Some((group, member)) = group.as_ref().zip(member) {

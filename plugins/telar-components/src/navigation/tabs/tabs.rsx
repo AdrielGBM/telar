@@ -94,7 +94,10 @@ impl<T: Clone + PartialEq + 'static> Group<T> {
 
 impl<T: Clone + PartialEq + 'static> Walked for Group<T> {
     fn chosen(&self) -> Option<NodeId> {
-        self.chosen_tab()?.focus.get().and_then(focus::track_node_of)
+        self.chosen_tab()?
+            .focus
+            .get()
+            .and_then(focus::track_node_of)
     }
 
     fn can_step(&self, toward_end: bool) -> bool {
@@ -109,7 +112,10 @@ impl<T: Clone + PartialEq + 'static> Walked for Group<T> {
 }
 
 fn drawn<T: Clone + 'static>(tabs: &Members<Joined<T>>) -> Vec<Joined<T>> {
-    tabs.drawn().into_iter().filter_map(|id| tabs.get(id)).collect()
+    tabs.drawn()
+        .into_iter()
+        .filter_map(|id| tabs.get(id))
+        .collect()
 }
 
 /// The membership a [`tabs`] gives its tabs, found by the type of their value, so a tab whose value is not the bar's type is no tab of it. Each tab is built twice, once in the bar and once among the panels, and `pass` says which.
@@ -131,10 +137,23 @@ impl<T: 'static> Membership for TabsContext<T> {}
 
 impl<T: Clone + PartialEq + 'static> TabsContext<T> {
     /// Counts in the tab standing for `value` whose control writes its focus id into `focus`, until the tab is cleaned up, answering its place among the tabs the arrows walk.
-    pub(crate) fn join(&self, focus: RwSignal<Option<FocusId>>, value: T, disabled: Reactive<bool>) -> (RovingGroup, usize) {
+    pub(crate) fn join(
+        &self,
+        focus: RwSignal<Option<FocusId>>,
+        value: T,
+        disabled: Reactive<bool>,
+    ) -> (RovingGroup, usize) {
         let at = self.group.joined.get();
         self.group.joined.set(at + 1);
-        self.group.tabs.claim(focus, Joined { at, value, focus, disabled });
+        self.group.tabs.claim(
+            focus,
+            Joined {
+                at,
+                value,
+                focus,
+                disabled,
+            },
+        );
         (self.group.roving.clone(), at)
     }
 
@@ -164,11 +183,16 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
 
     /// The panel the tab standing for `value` shows, once it is built.
     pub(crate) fn panel_of(&self, value: &T) -> Option<FocusId> {
-        self.group.panels.with(|panels| panels.iter().find(|(of, _)| of == value).map(|(_, id)| *id))
+        self.group
+            .panels
+            .with(|panels| panels.iter().find(|(of, _)| of == value).map(|(_, id)| *id))
     }
 
     fn in_pass(&self, pass: Pass) -> Self {
-        Self { group: Rc::clone(&self.group), pass }
+        Self {
+            group: Rc::clone(&self.group),
+            pass,
+        }
     }
 }
 
@@ -234,7 +258,9 @@ let roving = {
         move |at| {
             // Read out before choosing, which may build tabs again and count them in.
             let reached = drawn(&choosing_in).into_iter().find(|tab| tab.at == at);
-            if let Some(reached) = reached.filter(|tab| value.with(|chosen| *chosen != tab.value)) {
+            if let Some(reached) =
+                reached.filter(|tab| value.with(|chosen| *chosen != tab.value))
+            {
                 value.set(reached.value);
             }
         },
@@ -251,7 +277,10 @@ let group = Rc::new(Group {
     panels: signal(Vec::new()),
 });
 let walked: Rc<dyn Walked> = group.clone();
-let in_bar = TabsContext { group, pass: Pass::Bar };
+let in_bar = TabsContext {
+    group,
+    pass: Pass::Bar,
+};
 let in_panels = in_bar.in_pass(Pass::Panels);
 let name = {
     let label = props.label.clone();

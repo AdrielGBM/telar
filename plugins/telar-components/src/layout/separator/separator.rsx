@@ -1,7 +1,7 @@
 [logic]
 use crate::ListTokens;
-use crate::shared::declared_rows::AmongRows;
 use crate::shared;
+use crate::shared::declared_rows::AmongRows;
 use telar::{Axis, ControlSize, use_context};
 
 /// A rule dividing what is shown into parts: the groups of a menu, the sections of a panel, two ways to do one thing.

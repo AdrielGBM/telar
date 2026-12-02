@@ -1,6 +1,6 @@
 [logic]
-use telar::preview::by_role;
 use crate::shared::{PictureProps, picture};
+use telar::preview::by_role;
 use telar::{AnchorAlign, Key, NamedKey, Role};
 
 const THEMES: [&str; 3] = ["System", "Light", "Dark"];
@@ -189,7 +189,10 @@ canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.click(trigger.clone())?;
 canvas.type_text(field.clone(), "sign-in page")?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Sign-in form"))?;
-canvas.expect_described(by_role(Role::MenuItem).named("Sign-in form"), "Sign-in page")?;
+canvas.expect_described(
+    by_role(Role::MenuItem).named("Sign-in form"),
+    "Sign-in page",
+)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Password reset"))?;
 canvas.expect_absent(by_role(Role::MenuItem).named("Header"))?;

@@ -3,17 +3,17 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::overlays::menu::menu_panel::{self, Config, Keys, KeysAnswered, Spec};
+use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::Rows;
-use crate::shared::trigger::TriggerContext;
-use crate::shared;
 use crate::shared::dropdown;
 use crate::shared::popup;
 use crate::shared::search::Searching;
+use crate::shared::trigger::TriggerContext;
 use crate::strings;
 use telar::{
-    AnchorAlign, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId, Rect, Side,
-    effect, memo, track_layout, untrack,
+    AnchorAlign, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId, Rect,
+    Side, effect, memo, track_layout, untrack,
 };
 
 /// A menu's own tokens — its panels, whether a `menu` dropped them or a `context_menu` opened them — which an application's theme supplies through a `#[theme(extension)]` field, and one menu through its `tokens` prop. The button a `menu` drops from is a [`button`](crate::button), drawn with its own.
@@ -129,9 +129,10 @@ let open = signal(false);
 let size = props.size;
 let (side, align) = (props.side, props.align);
 let tokens = props.tokens;
-let color = props.tone.clone().map(|tone| {
-    Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink()))
-});
+let color = props
+    .tone
+    .clone()
+    .map(|tone| Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink())));
 // Opening with the down arrow lands on the first row, as a native menu button does; opening with a press highlights nothing.
 let seed: Rc<Cell<bool>> = Rc::default();
 // The keys of the panel open now: the trigger answers them, since it lives for the menu's whole life and the panel is rebuilt on every open.
@@ -163,12 +164,22 @@ let opener = {
 let open_list = opener.controls();
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let search = props.search.then(|| {
-    Searching::new(props.search_placeholder.clone(), props.empty_label.clone(), strings::SEARCH_LIST)
+    Searching::new(
+        props.search_placeholder.clone(),
+        props.empty_label.clone(),
+        strings::SEARCH_LIST,
+    )
 });
 let panel = {
-    let (rows, on_activate, held) = (props.children.clone(), props.on_activate.clone(), Rc::clone(&held));
+    let (rows, on_activate, held) = (
+        props.children.clone(),
+        props.on_activate.clone(),
+        Rc::clone(&held),
+    );
     Children::one(move || {
-        let trigger = anchor.peek().expect("a menu opens once its trigger is built");
+        let trigger = anchor
+            .peek()
+            .expect("a menu opens once its trigger is built");
         let laid = track_layout(trigger).expect("a trigger is a laid-out node");
         let config = Rc::new(Config {
             tokens,
@@ -180,8 +191,13 @@ let panel = {
         });
         let look = tokens.or(MenuTokens::current());
         let offset = memo(move || tokens.or(MenuTokens::current()).offset(size));
-        let (rows, on_activate, held, seed, search) =
-            (rows.clone(), on_activate.clone(), Rc::clone(&held), Rc::clone(&seed), search.clone());
+        let (rows, on_activate, held, seed, search) = (
+            rows.clone(),
+            on_activate.clone(),
+            Rc::clone(&held),
+            Rc::clone(&seed),
+            search.clone(),
+        );
         let build = move || {
             let built = menu_panel::panel(
                 Spec {
@@ -189,8 +205,14 @@ let panel = {
                     size,
                     on_activate,
                     place: popup::Place::Anchored {
-                        anchored: Rc::new(move || Anchored::new(trigger, side).align(align).gap(offset.get())),
-                        width: popup::Width::AtLeast(dropdown::panel_width(look.width(size), trigger, &laid)),
+                        anchored: Rc::new(move || {
+                            Anchored::new(trigger, side).align(align).gap(offset.get())
+                        }),
+                        width: popup::Width::AtLeast(dropdown::panel_width(
+                            look.width(size),
+                            trigger,
+                            &laid,
+                        )),
                     },
                     seed: seed.take(),
                     search,

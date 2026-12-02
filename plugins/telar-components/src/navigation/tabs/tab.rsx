@@ -78,9 +78,15 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 }
 
 let group = use_membership::<TabsContext<T>>();
-let size = group.as_ref().map_or(ControlSize::default(), |group| group.group.size);
-let variant = group.as_ref().map_or(TabsVariant::default(), |group| group.group.variant);
-let orientation = group.as_ref().map_or(Axis::Horizontal, |group| group.group.orientation);
+let size = group
+    .as_ref()
+    .map_or(ControlSize::default(), |group| group.group.size);
+let variant = group
+    .as_ref()
+    .map_or(TabsVariant::default(), |group| group.group.variant);
+let orientation = group
+    .as_ref()
+    .map_or(Axis::Horizontal, |group| group.group.orientation);
 let in_bar = group.as_ref().is_none_or(|group| group.pass == Pass::Bar);
 let held = signal(None::<FocusId>);
 let roving = group
@@ -126,7 +132,11 @@ let unavailable = move || disabled.get();
 let icon = props.icon.clone();
 let square = icon.is_some();
 let hint = square.then(|| props.label.clone());
-let chord = props.shortcut.as_ref().and_then(KeySequence::chord).cloned();
+let chord = props
+    .shortcut
+    .as_ref()
+    .and_then(KeySequence::chord)
+    .cloned();
 let tokens = memo(TabsTokens::current);
 let face = memo(move || shared::face(size, square, tokens.get().pad_x(size)));
 let edges = memo(move || frame_widths(variant, orientation, &tokens.get()));

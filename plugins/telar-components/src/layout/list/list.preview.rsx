@@ -276,10 +276,15 @@ canvas.expect_described(note(moved), "15:40")?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
-canvas.expect_cursor(note("37. Swapped the hero image for the cropped one, masked by a rounded rectangle"))?;
+canvas.expect_cursor(note(
+    "37. Swapped the hero image for the cropped one, masked by a rounded rectangle",
+))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_action("on_activate", 1)?;
-canvas.expect_toggled(note("37. Swapped the hero image for the cropped one, masked by a rounded rectangle"), true)?;
+canvas.expect_toggled(
+    note("37. Swapped the hero image for the cropped one, masked by a rounded rectangle"),
+    true,
+)?;
 canvas.expect_accessible()?;
 
 [preview "Empty" matrix:themes]

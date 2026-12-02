@@ -48,7 +48,9 @@ let group = use_membership::<ToggleGroupContext<T>>();
 if let Some(group) = &group {
     group.join(&props.value);
 }
-let size = group.as_ref().map_or(ControlSize::default(), |group| group.0.size);
+let size = group
+    .as_ref()
+    .map_or(ControlSize::default(), |group| group.0.size);
 let tone = props
     .tone
     .clone()
@@ -65,14 +67,21 @@ let selected: Binding<bool> = match &group {
 let on_toggle = group.as_ref().and_then(|group| {
     let on_toggle = group.0.on_toggle.clone()?;
     let value = props.value.clone();
-    Some(Handler::from(move |on: bool| on_toggle.run(value.clone(), on)))
+    Some(Handler::from(move |on: bool| {
+        on_toggle.run(value.clone(), on)
+    }))
 });
 let disabled = {
     let (own, unavailable) = (
         props.disabled.clone(),
         group.as_ref().map(|group| Rc::clone(&group.0.disabled)),
     );
-    move || own.get() || unavailable.as_ref().is_some_and(|unavailable| unavailable())
+    move || {
+        own.get()
+            || unavailable
+                .as_ref()
+                .is_some_and(|unavailable| unavailable())
+    }
 };
 
 [view]

@@ -30,13 +30,20 @@ pub struct Props {
 }
 
 /// The card's frame and fill as the control's state and the pointer leave them, then the caller's amendment.
-fn framed(control: ControlCardContext, hovered: RwSignal<bool>, style: Option<SurfaceAmendment>) -> SurfaceAmendment {
+fn framed(
+    control: ControlCardContext,
+    hovered: RwSignal<bool>,
+    style: Option<SurfaceAmendment>,
+) -> SurfaceAmendment {
     Rc::new(move |rest: RectStyle| {
         let ink = telar::use_theme_tokens().ink();
         let (frame, width) = match (control.disabled(), control.chosen()) {
             (true, _) => (shared::muted(), CardTokens::current().border_width()),
             (false, true) => (control.tone().color(ink), shared::border_width_strong()),
-            (false, false) => (shared::control_border(), CardTokens::current().border_width()),
+            (false, false) => (
+                shared::control_border(),
+                CardTokens::current().border_width(),
+            ),
         };
         let lit = hovered.get() && !control.disabled();
         let rest = rest.with_border(Border::uniform(frame, width));

@@ -53,7 +53,10 @@ dialog control:open title:"Delete “Report.pdf”?" description:"It goes to the
 [play]
 let dialog = by_role(Role::Dialog).named("Delete “Report.pdf”?");
 canvas.expect(dialog.clone())?;
-canvas.expect_described(dialog.clone(), "It goes to the trash, where it can be restored for 30 days.")?;
+canvas.expect_described(
+    dialog.clone(),
+    "It goes to the trash, where it can be restored for 30 days.",
+)?;
 canvas.expect_focused(by_role(Role::Button).named("Cancel"))?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("Delete"))?;

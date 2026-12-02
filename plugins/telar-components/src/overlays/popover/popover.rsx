@@ -1,6 +1,6 @@
 [logic]
-use crate::shared::trigger::TriggerContext;
 use crate::shared;
+use crate::shared::trigger::TriggerContext;
 use telar::{AnchorAlign, Anchored, ControlSize, NodeId, OverlayControl, Side};
 
 /// A popover's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -53,7 +53,9 @@ pub struct Props {
     pub children: Children,
 }
 
-let open = props.control.map_or_else(|| signal(false), OverlayControl::state);
+let open = props
+    .control
+    .map_or_else(|| signal(false), OverlayControl::state);
 let size = props.size;
 let (side, align) = (props.side, props.align);
 let opener = TriggerContext::dialog(open);

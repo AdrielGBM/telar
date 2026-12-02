@@ -249,7 +249,9 @@ if let Some(card) = &card {
         });
     }
 }
-let held = card.as_ref().map_or_else(|| signal(None), ControlCardContext::focus);
+let held = card
+    .as_ref()
+    .map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
 if let Some(field) = field.as_ref().filter(|_| !props.label_hidden) {
     field.label_starts_at(move || {

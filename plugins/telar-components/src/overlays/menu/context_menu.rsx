@@ -7,8 +7,8 @@ use crate::shared::collection::Mode;
 use crate::shared::declared_rows::Rows;
 use crate::shared::popup;
 use telar::{
-    AnchorAlign, Anchored, ControlSize, Handler, Key, Membership, NamedKey, NodeId, PointerButton,
-    Rect, Side, focus, memo, pointer_position, track_layout, untrack,
+    AnchorAlign, Anchored, ControlSize, Handler, Key, Membership, NamedKey, NodeId,
+    PointerButton, Rect, Side, focus, memo, pointer_position, track_layout, untrack,
 };
 
 /// How a context menu was asked for, which says where it opens and where its cursor starts: with a secondary press, at the pointer and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.

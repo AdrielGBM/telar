@@ -132,7 +132,8 @@ let item = use_membership::<ToolbarContext>().map(|toolbar| {
 let joined = use_membership::<JoinedContext>().map(|group| {
     let toggle = toggle.clone();
     // A toggle that is on fills or frames itself in its tone, so it takes the lines beside it; a ghost one has no frame to take.
-    let marked = move || variant != Variant::Ghost && toggle.as_ref().is_some_and(|on| on.get());
+    let marked =
+        move || variant != Variant::Ghost && toggle.as_ref().is_some_and(|on| on.get());
     group.claim(held, marked)
 });
 let caret = !square && opener.as_ref().is_some_and(TriggerContext::caret);
@@ -211,10 +212,16 @@ let corner = {
     }
 };
 // Drawn content fills the square as the caller sized it, so its own size sets how far it stands from the edge.
-let face = memo(move || match shared::face(size, square, tokens.get().pad_x(size)) {
-    face if drawn => shared::Face { pad_x: 0.0, pad_y: 0.0, ..face },
-    face => face,
-});
+let face = memo(
+    move || match shared::face(size, square, tokens.get().pad_x(size)) {
+        face if drawn => shared::Face {
+            pad_x: 0.0,
+            pad_y: 0.0,
+            ..face
+        },
+        face => face,
+    },
+);
 
 [view]
 tooltip text:hint shortcut:props.shortcut names_trigger size:size

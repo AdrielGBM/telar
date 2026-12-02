@@ -222,10 +222,10 @@ impl ToolbarContext {
     ) -> Result<StyledContainer, LayoutError> {
         let context = self;
         let keys = match orientation {
-        Axis::Vertical => ConsumedKeys::VERTICAL_ARROWS,
-        Axis::Horizontal => ConsumedKeys::HORIZONTAL_ARROWS,
-    }
-    .with(ConsumedKeys::EDGES);
+            Axis::Vertical => ConsumedKeys::VERTICAL_ARROWS,
+            Axis::Horizontal => ConsumedKeys::HORIZONTAL_ARROWS,
+        }
+        .with(ConsumedKeys::EDGES);
 
         let keys_context = context.clone();
         let on_key_context = context.clone();

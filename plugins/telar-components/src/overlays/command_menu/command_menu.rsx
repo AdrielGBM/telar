@@ -4,13 +4,13 @@ use std::rc::Rc;
 
 use crate::overlays::menu::menu::MenuTokens;
 use crate::overlays::menu::menu_panel::{self, Config, Spec};
+use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::Rows;
-use crate::shared::trigger::TriggerContext;
-use crate::shared;
 use crate::shared::popup;
 use crate::shared::scrim::Room;
 use crate::shared::search::Searching;
+use crate::shared::trigger::TriggerContext;
 use crate::strings;
 use telar::{ControlSize, LayoutItem, NodeId, OverlayControl, PressAway, Rect, untrack};
 
@@ -91,7 +91,9 @@ pub struct Props {
 
 // Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
 untrack(|| props.children.flatten(Mode::Activating))?;
-let open = props.control.map_or_else(|| signal(false), OverlayControl::state);
+let open = props
+    .control
+    .map_or_else(|| signal(false), OverlayControl::state);
 let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
@@ -108,21 +110,38 @@ let dismiss = {
 };
 let name = {
     let label = props.label.clone();
-    move || label.as_ref().map_or_else(|| strings::text(strings::COMMAND_MENU), |label| label.get())
+    move || {
+        label
+            .as_ref()
+            .map_or_else(|| strings::text(strings::COMMAND_MENU), |label| label.get())
+    }
 };
 let pad = shared::gap_md(size);
 let room = Room::new();
 let backdrop = room.backdrop();
-let width = move || panel_width.unwrap_or_else(|| tokens.get().width(size)).min(room.inside(pad).width);
-let searching = Searching::new(props.placeholder.clone(), props.empty_label.clone(), strings::SEARCH_COMMANDS);
-let color = props.tone.clone().map(|tone| {
-    Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink()))
-});
+let width = move || {
+    panel_width
+        .unwrap_or_else(|| tokens.get().width(size))
+        .min(room.inside(pad).width)
+};
+let searching = Searching::new(
+    props.placeholder.clone(),
+    props.empty_label.clone(),
+    strings::SEARCH_COMMANDS,
+);
+let color = props
+    .tone
+    .clone()
+    .map(|tone| Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink())));
 // The layer the submenus open in, which the body hands over as it is built, since it stands over everything rather than on the card.
 let layer: Rc<RefCell<Option<Box<dyn LayoutItem>>>> = Rc::default();
 let body = {
-    let (rows, on_activate, dismiss, layer) =
-        (props.children.clone(), props.on_activate.clone(), dismiss.clone(), Rc::clone(&layer));
+    let (rows, on_activate, dismiss, layer) = (
+        props.children.clone(),
+        props.on_activate.clone(),
+        dismiss.clone(),
+        Rc::clone(&layer),
+    );
     Children::one(move || {
         let config = Rc::new(Config {
             tokens: MenuTokens::default(),
@@ -148,7 +167,9 @@ let body = {
     })
 };
 let layer = Children::one(move || {
-    let held = layer.take().expect("the body hands over its layer as it is built");
+    let held = layer
+        .take()
+        .expect("the body hands over its layer as it is built");
     Ok(held)
 });
 

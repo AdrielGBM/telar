@@ -135,9 +135,12 @@ pub fn tooltip(props: TooltipProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     let keyboard_on = move || focus::shows_focus_within(trigger_node);
     // What the control opened stands where the hint would, and is what the person is looking at now.
     let popup_open = move || {
-        focus::controls_within(trigger_node).into_iter().any(|control| {
-            focus::has_popup_state(control).is_some() && focus::expanded_state(control) == Some(true)
-        })
+        focus::controls_within(trigger_node)
+            .into_iter()
+            .any(|control| {
+                focus::has_popup_state(control).is_some()
+                    && focus::expanded_state(control) == Some(true)
+            })
     };
     let dismissed = signal(false);
     effect(move || {

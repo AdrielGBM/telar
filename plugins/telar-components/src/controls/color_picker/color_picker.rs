@@ -4,25 +4,26 @@ use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, Binding, Children, Tone, Text, Variant, use_membership, AlignItems, Border, BorderRadius, Canvas, Clip, ClippedItem, Color, Container,
-    Cursor, Gradient, Handler, Key, LayoutError, LayoutItem, LayoutStyle, ModifiersState, NamedKey,
-    NumericValue, Paint, Point, Props, Reactive, Rect, RectStyle, RenderNode, RovingAxis,
-    RovingGroup, RwSignal, ShapeStyle, StyledContainer, SurfaceAmendment, amend_surface, box_item,
-    box_transform, children, effect, markup, MarkupCall,
+    Accessible, AlignItems, Binding, Border, BorderRadius, Canvas, Children, Clip, ClippedItem,
+    Color, Container, Cursor, Gradient, Handler, Key, LayoutError, LayoutItem, LayoutStyle,
+    MarkupCall, ModifiersState, NamedKey, NumericValue, Paint, Point, Props, Reactive, Rect,
+    RectStyle, RenderNode, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer,
+    SurfaceAmendment, Text, Tone, Variant, amend_surface, box_item, box_transform, children,
+    effect,
     focus::{self, FocusId, Role, Step},
-    signal, step_factor,
+    markup, signal, step_factor, use_membership,
 };
 
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
+use crate::layout::framed::framed::concentric;
+use crate::shared;
+use crate::strings;
 use crate::{
     CaptionedProps, LabelPlacement, NumberButtons, NumberInputProps, OptionProps, SelectProps,
     SliderProps, ToggleGroupProps, captioned, number_input, option, select, slider, toggle_group,
 };
-use crate::layout::framed::framed::concentric;
-use crate::shared;
-use crate::strings;
 use telar::ControlSize;
 
 /// A color picker's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -308,7 +309,10 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
                 LayoutStyle::row()
                     .align_items(AlignItems::CENTER)
                     .gap(gap(size)),
-                vec![chip(size, picker.value, chip_size(size, channels))?, box_item(slider_column)],
+                vec![
+                    chip(size, picker.value, chip_size(size, channels))?,
+                    box_item(slider_column),
+                ],
             )?));
             rows.push(fields(&picker, alpha)?);
             if children.is_handed() {
@@ -648,9 +652,10 @@ fn alpha_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
     channel(
         picker,
         Channel {
-            value: picker
-                .value
-                .bind(|color| color.a * 100.0, |color, a| *color = color.with_alpha(a / 100.0)),
+            value: picker.value.bind(
+                |color| color.a * 100.0,
+                |color, a| *color = color.with_alpha(a / 100.0),
+            ),
             range: 100.0,
             on_change: Handler::from(move |_a: f32| written.changed()),
             paint: Rc::new(move |r: Rect| {
@@ -692,7 +697,10 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
             move |r| {
                 RectStyle::default()
                     .with_fill(paint(r))
-                    .with_border(Border::uniform(shared::control_border(), shared::border_width()))
+                    .with_border(Border::uniform(
+                        shared::control_border(),
+                        shared::border_width(),
+                    ))
                     .with_radius(shared::pill(r))
             },
             vec![],
@@ -776,7 +784,10 @@ pub(crate) fn chip(
         move |_r| {
             RectStyle::default()
                 .with_fill(value.get())
-                .with_border(Border::uniform(shared::control_border(), shared::border_width()))
+                .with_border(Border::uniform(
+                    shared::control_border(),
+                    shared::border_width(),
+                ))
                 .with_radius(rounded())
         },
         vec![],
@@ -881,7 +892,10 @@ struct ChannelField {
     write: Rc<dyn Fn(&Picker, f32)>,
 }
 
-fn channel_field(picker: &Picker, channel: ChannelField) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn channel_field(
+    picker: &Picker,
+    channel: ChannelField,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ChannelField {
         name,
         short,
@@ -918,7 +932,8 @@ fn channel_field(picker: &Picker, channel: ChannelField) -> Result<Box<dyn Layou
         move || short.to_string(),
         LayoutStyle::new(),
         move |text| {
-            shared::quiet(size, text, shared::CAPTION_RATIO).with_text_align(telar::TextAlign::Center)
+            shared::quiet(size, text, shared::CAPTION_RATIO)
+                .with_text_align(telar::TextAlign::Center)
         },
     )?
     .a11y_hidden();
@@ -935,15 +950,16 @@ fn channel_field(picker: &Picker, channel: ChannelField) -> Result<Box<dyn Layou
 }
 
 fn rgb_fields(alpha: bool) -> Vec<ChannelField> {
-    let channel = |name, short, pick: fn(Color) -> f32, put: fn(Color, f32) -> Color| ChannelField {
-        name,
-        short,
-        range: 0.0..=255.0,
-        read: Rc::new(move |color, _| pick(color) * 255.0),
-        write: Rc::new(move |picker: &Picker, to: f32| {
-            picker.set_color(put(picker.value.peek(), (to / 255.0).clamp(0.0, 1.0)));
-        }),
-    };
+    let channel =
+        |name, short, pick: fn(Color) -> f32, put: fn(Color, f32) -> Color| ChannelField {
+            name,
+            short,
+            range: 0.0..=255.0,
+            read: Rc::new(move |color, _| pick(color) * 255.0),
+            write: Rc::new(move |picker: &Picker, to: f32| {
+                picker.set_color(put(picker.value.peek(), (to / 255.0).clamp(0.0, 1.0)));
+            }),
+        };
     let mut fields = vec![
         channel(strings::RED, "R", |c| c.r, |c, r| Color { r, ..c }),
         channel(strings::GREEN, "G", |c| c.g, |c, g| Color { g, ..c }),
@@ -1091,7 +1107,9 @@ fn swatch_row(picker: &Picker, items: Children) -> Result<Box<dyn LayoutItem>, L
             .spacing(shared::gap_xs(picker.size))
             .distribute(true)
             .item_style(Rc::new(move |style: RectStyle| {
-                style.with_radius(BorderRadius::all(shared::pill_radius(shared::control_height(size))))
+                style.with_radius(BorderRadius::all(shared::pill_radius(
+                    shared::control_height(size),
+                )))
             }))
             .size(picker.size)
             .disabled(Reactive::of(move || disabled()))

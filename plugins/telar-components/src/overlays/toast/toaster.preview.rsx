@@ -64,9 +64,17 @@ toaster toasts:queue max_visible:4
 
 [play]
 canvas.expect(by_text("Information: A new version is available."))?;
-canvas.expect(by_text("Success: File saved. Every change to “Poster” is in the cloud."))?;
-canvas.expect(by_role(Role::Alert).named("Warning: Missing fonts. “Poster” uses 2 fonts that are not installed."))?;
-canvas.expect(by_role(Role::Alert).named("Error: Export failed. The PNG could not be written to “Exports”."))?;
+canvas.expect(by_text(
+    "Success: File saved. Every change to “Poster” is in the cloud.",
+))?;
+canvas.expect(
+    by_role(Role::Alert)
+        .named("Warning: Missing fonts. “Poster” uses 2 fonts that are not installed."),
+)?;
+canvas.expect(
+    by_role(Role::Alert)
+        .named("Error: Export failed. The PNG could not be written to “Exports”."),
+)?;
 canvas.expect_absent(by_role(Role::Alert).containing("A new version is available."))?;
 canvas.expect_absent(by_role(Role::Alert).containing("File saved"))?;
 canvas.expect_accessible()?;
@@ -81,7 +89,8 @@ col gap:12 align:center
 
 [play]
 let export = by_role(Role::Button).named("Export");
-let failed = by_role(Role::Alert).named("Error: Export failed. The PNG could not be written to “Exports”.");
+let failed = by_role(Role::Alert)
+    .named("Error: Export failed. The PNG could not be written to “Exports”.");
 let retry = by_role(Role::Button).named("Retry");
 canvas.click(export.clone())?;
 canvas.expect(failed.clone())?;
@@ -158,5 +167,7 @@ toaster toasts:queue placement:ToastPlacement::BottomEnd
 [play]
 canvas.expect(by_role(Role::Status).named("Notifications"))?;
 canvas.expect(by_text("Information: A new version is available."))?;
-canvas.expect(by_text("Success: File saved. Every change to “Poster” is in the cloud."))?;
+canvas.expect(by_text(
+    "Success: File saved. Every change to “Poster” is in the cloud.",
+))?;
 canvas.expect_accessible()?;

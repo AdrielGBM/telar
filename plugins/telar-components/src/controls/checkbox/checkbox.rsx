@@ -136,7 +136,9 @@ if let Some(card) = &card {
         card.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
     }
 }
-let held = card.as_ref().map_or_else(|| signal(None), ControlCardContext::focus);
+let held = card
+    .as_ref()
+    .map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
 
 [view]

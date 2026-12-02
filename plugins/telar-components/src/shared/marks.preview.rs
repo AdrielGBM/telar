@@ -1,17 +1,17 @@
 use telar::preview::{Axis, Layout, Matrix, PreviewEntry, by_role, preview};
 use telar::{
     AlignItems, BorderRadius, Children, Container, ControlSize, Direction, LayoutError, LayoutItem,
-    LayoutStyle, RectStyle, Role, ShapeStyle, StyledContainer, box_item, external, provide_theme,
-    MarkupCall, markup, signal, use_theme_tokens,
+    LayoutStyle, MarkupCall, RectStyle, Role, ShapeStyle, StyledContainer, box_item, external,
+    markup, provide_theme, signal, use_theme_tokens,
 };
 
 use super::sample;
 use crate::shared::declared_rows::Rows;
 use crate::shared::{gap_lg, gap_md, radius_surface};
 use crate::{
-    AccordionItemProps, AccordionProps, CheckboxProps, GlyphProps, LinkProps, Mark, MarkTokens, OptionProps,
-    SelectProps, TagProps, TextInputProps, accordion, accordion_item, checkbox, glyph, link, option, select, tag,
-    text_input,
+    AccordionItemProps, AccordionProps, CheckboxProps, GlyphProps, LinkProps, Mark, MarkTokens,
+    OptionProps, SelectProps, TagProps, TextInputProps, accordion, accordion_item, checkbox, glyph,
+    link, option, select, tag, text_input,
 };
 
 #[derive(Clone, telar::ThemeTokens)]
@@ -61,7 +61,11 @@ fn icon_marks() -> EditorTheme {
 fn formats() -> Rows<&'static str> {
     markup(|rows| {
         for format in ["PNG", "SVG", "PDF"] {
-            MarkupCall::call(rows, OptionProps::props().value(format).label(format).build(), option)?;
+            MarkupCall::call(
+                rows,
+                OptionProps::props().value(format).label(format).build(),
+                option,
+            )?;
         }
         Ok(())
     })

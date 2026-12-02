@@ -45,6 +45,9 @@ switch label:"Snap to objects" description:"Edges and centers of nearby layers p
 
 [play]
 let snapping = by_role(Role::Switch).named("Snap to objects");
-canvas.expect_described(snapping.clone(), "Edges and centers of nearby layers pull a dragged layer into line")?;
+canvas.expect_described(
+    snapping.clone(),
+    "Edges and centers of nearby layers pull a dragged layer into line",
+)?;
 canvas.click(snapping.clone())?;
 canvas.expect_toggled(snapping, false)?;

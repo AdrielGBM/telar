@@ -63,17 +63,23 @@ impl ControlCardContext {
 
     /// Whether the control is chosen now: a radio chosen, a checkbox or a switch on.
     pub fn chosen(&self) -> bool {
-        self.held.with(|held| held.as_ref().is_some_and(|held| held.chosen.get()))
+        self.held
+            .with(|held| held.as_ref().is_some_and(|held| held.chosen.get()))
     }
 
     /// Whether the control is unavailable now.
     pub fn disabled(&self) -> bool {
-        self.held.with(|held| held.as_ref().is_some_and(|held| held.disabled.get()))
+        self.held
+            .with(|held| held.as_ref().is_some_and(|held| held.disabled.get()))
     }
 
     /// The tone the control is marked in, the accent while no control said one.
     pub fn tone(&self) -> Tone {
-        self.held.with(|held| held.as_ref().map(|held| held.tone.get()).unwrap_or_default())
+        self.held.with(|held| {
+            held.as_ref()
+                .map(|held| held.tone.get())
+                .unwrap_or_default()
+        })
     }
 
     /// Says where the words of the control's label begin, along the line from the control's start edge, read as it changes. Said by a control being built, and withdrawn when it is cleaned up.

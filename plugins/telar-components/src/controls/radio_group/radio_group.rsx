@@ -5,7 +5,9 @@ use std::rc::Rc;
 use crate::forms::field::context::{FieldContext, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::{LabelPlacement, shared, strings};
-use telar::{Axis, ControlSize, Handler, Membership, RovingAxis, RovingGroup, on_cleanup, use_membership};
+use telar::{
+    Axis, ControlSize, Handler, Membership, RovingAxis, RovingGroup, on_cleanup, use_membership,
+};
 
 /// What a [`radio`](crate::radio) learns from the [`radio_group`] it is built in: whether its value is the one chosen, how to choose it, its place among the group's keys, and how the group draws its radios.
 pub(crate) struct Group<T: 'static> {
@@ -58,7 +60,11 @@ impl<T: Clone + PartialEq + 'static> RadioGroupContext<T> {
     }
 }
 
-fn choose<T: Clone + PartialEq>(chosen: RwSignal<Option<T>>, on_select: Option<&Handler<fn(T)>>, value: T) {
+fn choose<T: Clone + PartialEq>(
+    chosen: RwSignal<Option<T>>,
+    on_select: Option<&Handler<fn(T)>>,
+    value: T,
+) {
     if chosen.with(|chosen| chosen.as_ref() == Some(&value)) {
         return;
     }
@@ -152,7 +158,10 @@ let roving = {
         RovingAxis::Both,
         move || {
             let chosen = chosen_in.get()?;
-            chosen_values.borrow().iter().position(|held| held.as_ref() == Some(&chosen))
+            chosen_values
+                .borrow()
+                .iter()
+                .position(|held| held.as_ref() == Some(&chosen))
         },
         move |at| {
             // Read out before choosing, which may build radios again and count them in.
