@@ -14,7 +14,6 @@ use telar::{
 
 use crate::layout::list::list::ListTokens;
 use crate::shared;
-use crate::shared::activation::Activation;
 use crate::shared::collection::{Collection, CollectionState, Ends, Entry};
 use crate::shared::rows::{
     RowKey, RowPlaces, RowState, counted, cursor_ring, row_wash, with_empty_state,
@@ -126,8 +125,8 @@ pub fn virtual_list<K: RowKey>(
                 selection,
                 |_| true,
                 RowPlaces::new(viewport, size, row_height, wrap),
+                on_activate,
             ),
-            activation: Activation::new(on_activate),
             template: row,
         });
         made = Some(list.clone());
@@ -159,7 +158,7 @@ pub fn virtual_list<K: RowKey>(
                 seeding.state.seed_cursor();
             }
         })
-        .active_descendant(move || cursor.state.cursor_row())
+        .active_descendant(move || cursor.state.cursor_control())
         .on_focused_key(move |key: &Key| keys.on_key(key));
     let scroll = match list.state.selection().is_multiple() {
         true => scroll.multiselectable(),
@@ -198,23 +197,14 @@ impl<K: RowKey> Entry for ListRow<K> {
 
 struct List<K: RowKey> {
     state: CollectionState<ListRow<K>>,
-    activation: Activation<K>,
     template: Template<ListRow<K>>,
 }
 
 impl<K: RowKey> List<K> {
     fn press(&self, id: &K) {
         self.state.press(id, |rows, index, gesture| {
-            let alone = self.state.choose(rows, index, gesture) && gesture == Gesture::Only;
-            self.activation.press(alone.then_some(&rows[index].id));
+            self.state.choose(rows, index, gesture)
         });
-    }
-
-    /// What Enter does to the row at `index`: chooses it alone and activates it.
-    fn enter(&self, rows: &Collection<ListRow<K>>, index: usize) {
-        if self.state.choose(rows, index, Gesture::Only) {
-            self.activation.activate(&rows[index].id);
-        }
     }
 
     fn on_key(&self, key: &Key) -> bool {
@@ -248,7 +238,9 @@ impl<K: RowKey> List<K> {
             }
             Key::Named(NamedKey::Enter) => {
                 if let Some(i) = at {
-                    self.enter(&rows, i);
+                    self.state.enter(&rows, i, |rows, index, gesture| {
+                        self.state.choose(rows, index, gesture)
+                    });
                 }
                 return true;
             }
@@ -316,7 +308,7 @@ fn build_row<K: RowKey>(
     };
     let double_press = {
         let (list, id) = (list.clone(), id.clone());
-        move || list.activation.double_press(&id)
+        move || list.state.double_press(&id)
     };
     let reach = {
         let (list, id) = (list.clone(), id.clone());

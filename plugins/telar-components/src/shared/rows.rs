@@ -22,6 +22,33 @@ pub trait RowKey: Clone + Eq + Hash + 'static {}
 
 impl<K: Clone + Eq + Hash + 'static> RowKey for K {}
 
+/// Where a cursor stands among rows that may have a head before them, such as a table's column headers: on the head, or on a row named by `T`, its index by default or its key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Line<T = usize> {
+    /// The head before the first row.
+    Head,
+    /// The row this names.
+    Entry(T),
+}
+
+impl<T> Line<T> {
+    /// What names the row it stands on, or nothing on the head.
+    pub(crate) fn entry(self) -> Option<T> {
+        match self {
+            Self::Head => None,
+            Self::Entry(row) => Some(row),
+        }
+    }
+
+    /// The same line, naming its row by reference.
+    pub(crate) fn as_ref(&self) -> Line<&T> {
+        match self {
+            Self::Head => Line::Head,
+            Self::Entry(row) => Line::Entry(row),
+        }
+    }
+}
+
 /// The presented control of each row that is built, by the key the list names its rows by: what a cursor resting on a row names to a reader, and nothing for a row out of the built window, which the cursor's row never is, since [`RowPlaces::list`] keeps it built.
 pub(crate) struct BuiltRows<K: 'static>(RwSignal<HashMap<K, FocusId>>);
 
@@ -193,31 +220,40 @@ impl RowPlaces {
         }
     }
 
-    /// Where Page Down (`forward`) or Page Up takes the cursor from the row at `from`, or from the header for `None`, among `count` rows: on by as many rows as the view shows whole under the header, counting a row not yet built at the row height, and at least one. `None` is the header, reached going up from a row a page or less below it; a list without one stops at its first row.
-    pub(crate) fn page(&self, from: Option<usize>, count: usize, forward: bool) -> Option<usize> {
+    /// Where Page Down (`forward`) or Page Up takes the cursor from `from` among `count` rows: on by as many rows as the view shows whole under the header, counting a row not yet built at the row height, and at least one. Going up from a row a page or less below the header reaches the header, and a list without one stops at its first row; `None` while there are no rows.
+    pub(crate) fn page(&self, from: Line, count: usize, forward: bool) -> Option<Line> {
         let last = count.checked_sub(1)?;
         let view = self.viewport.rect().peek().height - self.header;
         if forward {
-            let reach = from.map_or(self.header, |at| self.top(at) + self.height_of(at)) + view;
+            let reach = match from {
+                Line::Head => self.header,
+                Line::Entry(at) => self.top(at) + self.height_of(at),
+            } + view;
             let at = self.row_at(reach, count);
             let at = match self.top(at) + self.height_of(at) > reach + WHOLE_SLACK {
                 true => at.checked_sub(1),
                 false => Some(at),
             };
-            let next = from.map_or(0, |from| from + 1);
-            return Some(at.map_or(next, |at| at.max(next)).min(last));
+            let next = from.entry().map_or(0, |from| from + 1);
+            return Some(Line::Entry(at.map_or(next, |at| at.max(next)).min(last)));
         }
-        let from = from?.min(last);
+        let Line::Entry(from) = from else {
+            return Some(Line::Head);
+        };
+        let from = from.min(last);
         let reach = self.top(from) - view;
         if from == 0 || reach <= 0.0 {
-            return (self.header <= 0.0).then_some(0);
+            return Some(match self.header > 0.0 {
+                true => Line::Head,
+                false => Line::Entry(0),
+            });
         }
         let at = self.row_at(reach, count);
         let at = match self.top(at) < reach - WHOLE_SLACK {
             true => at + 1,
             false => at,
         };
-        Some(at.min(from - 1))
+        Some(Line::Entry(at.min(from - 1)))
     }
 
     /// How tall a one-line row's content stands: the whole row for fixed rows, and for measured ones what [`sized`](Self::sized) leaves inside its padding.

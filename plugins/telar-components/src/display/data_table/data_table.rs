@@ -1,6 +1,6 @@
 //! [`data_table`]: rows of data under a header of columns — sorted by a column, resized from its header's edge, walked cell by cell from the keyboard and chosen one or several at a time, with only the rows on screen built.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::num::NonZeroU32;
@@ -10,16 +10,16 @@ use std::sync::Arc;
 use telar::{
     Accessible, AlignItems, Border, Children, Clip, ClippedItem, Color, Container, Handler,
     JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem, LayoutScrollArea,
-    LayoutStyle, Memo, NamedKey, Props, Reactive, Rect, RectStyle, RwSignal, ScrollbarStyle,
-    ShapeStyle, Size, SortDirection, StyledContainer, Text, TextAlign, TextWrap, box_item,
-    children, current_direction,
-    focus::{self, FocusId, Role, SetPosition},
-    key_nav_apply_grid, memo, signal, track_layout,
+    LayoutStyle, NamedKey, Props, Reactive, Rect, RectStyle, RwSignal, ScrollbarStyle, ShapeStyle,
+    Size, SortDirection, StyledContainer, Text, TextAlign, TextWrap, box_item, children,
+    current_direction,
+    focus::{self, Role, SetPosition},
+    memo, signal, track_layout,
 };
 
-use crate::shared::activation::Activation;
+use crate::shared::collection::{Collection, CollectionState, Entry, GridCell};
 use crate::shared::rows::{
-    BuiltRows, RowKey, RowPlaces, RowState, counted, cursor_ring, row_wash, with_empty_state,
+    Line, RowKey, RowPlaces, RowState, counted, cursor_ring, row_wash, with_empty_state,
 };
 use crate::shared::selection::{Gesture, RowSelection, Selection};
 use crate::workbench::resizable::resizable::{ResizeEdge, ResizeHandleProps, resize_handle};
@@ -303,7 +303,7 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
             if sort_rows {
                 order(&mut rows, &columns, sort.get().as_ref());
             }
-            Ordered(Rc::new(rows))
+            Collection::new(Rc::new(rows))
         })
     };
     let row_height = DataTableTokens::current().row_height(size);
@@ -313,32 +313,32 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
     let scroll = LayoutScrollArea::new_with(LayoutStyle::new().flex_grow(1.0), |viewport| {
         let table = Rc::new(Table {
             columns,
-            rows: ordered,
+            state: CollectionState::new(
+                move || ordered.get(),
+                selection,
+                |_| true,
+                RowPlaces::new(viewport, size, row_height, wraps).under_header(row_height),
+                on_activate,
+            ),
             sort,
             on_sort,
             widths,
-            selection,
-            activation: Activation::new(on_activate),
-            cursor: signal(None),
-            places: RowPlaces::new(viewport, size, row_height, wraps).under_header(row_height),
             row_height,
-            focus: Cell::new(None),
-            built: BuiltRows::new(),
             color,
         });
         made = Some(table.clone());
         let header = header_row(&table)?;
         let source = {
             let table = table.clone();
-            move || counted(&table.rows())
+            move || counted(&table.state.entries())
         };
         let cursor = {
             let table = table.clone();
-            move || table.cursor_index()
+            move || table.state.cursor_index()
         };
         let body = {
             let table = table.clone();
-            table.places.clone().list(
+            table.state.places().clone().list(
                 OVERSCAN,
                 source,
                 |item: &(TableRow<K>, usize)| item.clone(),
@@ -357,16 +357,16 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
         .focus_ring(|| None)
         .on_focus(move |now| {
             if now {
-                seeding.seed_cursor();
+                seeding.state.seed_cursor();
             }
         })
-        .active_descendant(move || cursor.cursor_cell())
+        .active_descendant(move || cursor.state.cursor_control())
         .on_focused_key(move |key: &Key| keys.on_key(key));
-    let scroll = match table.selection.is_multiple() {
+    let scroll = match table.state.selection().is_multiple() {
         true => scroll.multiselectable(),
         false => scroll,
     };
-    table.focus.set(scroll.focus_id());
+    table.state.set_focus(scroll.focus_id());
     let scroll = match label {
         Some(label) => box_item(scroll.a11y_label(move || label.get())),
         None => box_item(scroll),
@@ -374,7 +374,7 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
     with_empty_state(
         size,
         scroll,
-        move || ordered.with(|rows| rows.0.is_empty()),
+        move || ordered.with(|rows| rows.is_empty()),
         row_height,
         empty_label,
         empty,
@@ -388,11 +388,6 @@ fn line_place(line: usize, rows: usize) -> SetPosition {
         position: NonZeroU32::MIN.saturating_add(line as u32),
         size: NonZeroU32::MIN.saturating_add(rows as u32),
     }
-}
-
-/// The ids of the rows in the order shown: what a range and Ctrl+A choose among.
-fn ids<K: RowKey>(rows: &[TableRow<K>]) -> Vec<K> {
-    rows.iter().map(|row| row.id.clone()).collect()
 }
 
 /// Sorts `rows` by `sort`'s column, stably, the column's own comparison first and its text's after.
@@ -427,46 +422,34 @@ fn compare_text(a: &str, b: &str) -> Ordering {
     }
 }
 
-/// The rows in the order shown. Equal only to itself, so the memo notifies on every reorder rather than comparing whole tables.
-#[derive(Clone)]
-struct Ordered<K>(Rc<Vec<TableRow<K>>>);
+impl<K: RowKey> Entry for TableRow<K> {
+    type Key = K;
 
-impl<K> PartialEq for Ordered<K> {
-    fn eq(&self, other: &Self) -> bool {
-        Rc::ptr_eq(&self.0, &other.0)
+    fn key(&self) -> &K {
+        &self.id
     }
-}
 
-/// Where the keyboard's cursor is: a row by id, `None` for the header, and a column by index.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-struct At<K> {
-    row: Option<K>,
-    column: usize,
+    fn text(&self) -> &str {
+        self.cell(0)
+    }
+
+    fn disabled(&self) -> bool {
+        false
+    }
 }
 
 struct Table<K: RowKey> {
     columns: Rc<[Column<K>]>,
-    rows: Memo<Ordered<K>>,
+    state: CollectionState<TableRow<K>, GridCell<K>>,
     sort: RwSignal<Option<TableSort>>,
     on_sort: Option<Handler<fn(TableSort)>>,
     widths: RwSignal<ColumnWidths>,
-    selection: RowSelection<K>,
-    activation: Activation<K>,
-    /// Deliberately not the selection: walking the table chooses nothing.
-    cursor: RwSignal<Option<At<K>>>,
-    places: RowPlaces,
     /// The header's height, and the least a row stands at.
     row_height: f32,
-    focus: Cell<Option<FocusId>>,
-    built: BuiltRows<At<K>>,
     color: Option<Reactive<Color>>,
 }
 
 impl<K: RowKey> Table<K> {
-    fn rows(&self) -> Rc<Vec<TableRow<K>>> {
-        self.rows.with(|rows| rows.0.clone())
-    }
-
     fn width(&self) -> usize {
         self.columns.len()
     }
@@ -480,38 +463,6 @@ impl<K: RowKey> Table<K> {
         }
     }
 
-    /// The cursor as a line of the grid — `0` the header, `1 + i` the row at `i` — and a column; `None` while it names a row no longer shown.
-    fn line_of(&self, rows: &[TableRow<K>], at: &At<K>) -> Option<(usize, usize)> {
-        let line = match &at.row {
-            None => 0,
-            Some(id) => 1 + rows.iter().position(|row| &row.id == id)?,
-        };
-        Some((line, at.column.min(self.width().saturating_sub(1))))
-    }
-
-    fn at_line(rows: &[TableRow<K>], line: usize, column: usize) -> At<K> {
-        At {
-            row: line.checked_sub(1).map(|i| rows[i].id.clone()),
-            column,
-        }
-    }
-
-    fn shows_cursor(&self, at: &At<K>) -> bool {
-        self.focus.get().is_some_and(focus::is_focus_visible)
-            && self.cursor.with(|cursor| cursor.as_ref() == Some(at))
-    }
-
-    /// Where among the rows the cursor's row stands, while the cursor rests on a row shown rather than on the header: the row kept built wherever the view is.
-    fn cursor_index(&self) -> Option<usize> {
-        let row = self.cursor.with(|cursor| cursor.as_ref()?.row.clone())?;
-        self.rows
-            .with(|rows| rows.0.iter().position(|shown| shown.id == row))
-    }
-
-    fn cursor_cell(&self) -> Option<FocusId> {
-        self.built.get(&self.cursor.get()?)
-    }
-
     fn sorted_by(&self, column: &str) -> Option<SortDirection> {
         self.sort.with(|sort| {
             sort.as_ref()
@@ -520,80 +471,15 @@ impl<K: RowKey> Table<K> {
         })
     }
 
-    /// Puts the cursor where Tab arriving at the table should find it: on the first row chosen, else on the first row, else on the header.
-    fn seed_cursor(&self) {
-        let rows = self.rows();
-        if self
-            .cursor
-            .peek()
-            .is_some_and(|at| self.line_of(&rows, &at).is_some())
-        {
-            return;
-        }
-        let row = self
-            .selection
-            .first_of(rows.iter().map(|row| &row.id))
-            .or_else(|| rows.first().map(|row| row.id.clone()));
-        if let Some(row) = &row {
-            self.selection.anchor_at(row);
-        }
-        self.cursor.set(Some(At { row, column: 0 }));
-    }
-
-    fn move_to(&self, rows: &[TableRow<K>], line: usize, column: usize) {
-        let at = Self::at_line(rows, line, column);
-        self.cursor.set(Some(at.clone()));
-        self.reveal(line, &at);
-    }
-
-    /// Puts the cursor on the cell `at` and the keyboard on the table, as a reader moving to that cell asks.
-    fn reach(&self, at: &At<K>) {
-        let rows = self.rows();
-        if let Some((line, column)) = self.line_of(&rows, at) {
-            self.move_to(&rows, line, column);
-        }
-        if let Some(table) = self.focus.get() {
-            focus::request(table);
-        }
-    }
-
-    /// Moves the cursor from the row on line `from` to `line`, choosing every row between the anchor and it when `ranging`, and making its row the anchor otherwise.
-    fn walk_to(
-        &self,
-        rows: &[TableRow<K>],
-        (line, column): (usize, usize),
-        from: usize,
-        ranging: bool,
-    ) {
-        self.move_to(rows, line, column);
-        let Some(index) = line.checked_sub(1) else {
-            return;
-        };
-        let id = &rows[index].id;
-        if ranging {
-            let from = from.checked_sub(1).map(|i| rows[i].id.clone());
-            self.selection.apply(
-                Gesture::Range { keep: false },
-                id,
-                || ids(rows),
-                from.as_ref(),
-            );
-        } else {
-            self.selection.anchor_at(id);
-        }
-    }
-
-    /// Scrolls the least distance that brings the cursor's cell into view, below the header that stays over the rows: down by the row's place, which is known whether or not it is built, and across by the cell's, once it is.
-    fn reveal(&self, line: usize, at: &At<K>) {
-        if let Some(index) = line.checked_sub(1) {
-            self.places.reveal(index);
-        }
-        let viewport = self.places.viewport();
+    /// Scrolls the least distance across that brings the cell `at` into view, once it is built; its row's place brings it into view down.
+    fn reveal_across(&self, at: &GridCell<K>) {
+        let viewport = self.state.places().viewport();
         if viewport.rect().peek().height <= 0.0 {
             return;
         }
         let Some(cell) = self
-            .built
+            .state
+            .built()
             .get(at)
             .and_then(focus::node_of)
             .and_then(track_layout)
@@ -605,18 +491,10 @@ impl<K: RowKey> Table<K> {
         viewport.reveal_rect(Rect::new(cell.x, y, cell.width, 0.0), 0.0);
     }
 
-    /// The line Page Down (`forward`) or Page Up takes the cursor to from `line`: on by as many rows as the view shows whole under the header.
-    fn paged(&self, line: usize, rows: usize, forward: bool) -> usize {
-        self.places
-            .page(line.checked_sub(1), rows, forward)
-            .map_or(0, |index| index + 1)
-    }
-
-    /// Does what `gesture` asks of the row at `index`.
-    fn act(&self, rows: &[TableRow<K>], index: usize, gesture: Gesture) {
-        let from = self.cursor.peek().and_then(|at| at.row);
-        self.selection
-            .apply(gesture, &rows[index].id, || ids(rows), from.as_ref());
+    /// Puts the cursor on the cell `at` and the keyboard on the table, as a reader moving to that cell asks.
+    fn reach(&self, at: &GridCell<K>) {
+        self.state.reach(at);
+        self.reveal_across(at);
     }
 
     /// Sorts the rows by `column`, ascending the first time and the other way each time after.
@@ -638,106 +516,99 @@ impl<K: RowKey> Table<K> {
     }
 
     /// What a press on the cell `at` does: sorts by its column on the header, and anywhere else chooses its row as the modifiers held say, activating it on a double press.
-    fn press(&self, at: &At<K>) {
-        let rows = self.rows();
-        if let Some((line, column)) = self.line_of(&rows, at) {
-            match line.checked_sub(1) {
-                None => {
-                    self.activation.press(None);
-                    self.sort_by(column);
-                }
-                Some(index) => {
-                    let gesture = self.selection.gesture(telar::modifiers());
-                    self.act(&rows, index, gesture);
-                    let alone = gesture == Gesture::Only;
-                    self.activation.press(alone.then_some(&rows[index].id));
-                }
-            }
-            self.cursor.set(Some(at.clone()));
+    fn press(&self, at: &GridCell<K>) {
+        if at.row == Line::Head {
+            self.state.put_cursor(at);
+            self.sort_by(at.column);
         }
-        if let Some(id) = self.focus.get() {
-            focus::request_from_pointer(id);
-        }
-    }
-
-    /// What a double press on the cell `at` does: activates its row, unless it is a header.
-    fn double_press(&self, at: &At<K>) {
-        if let Some(row) = &at.row {
-            self.activation.double_press(row);
-        }
+        self.state.press(at, |rows, index, gesture| {
+            let chosen = self.state.choose(rows, index, gesture);
+            self.state.put_cursor(at);
+            chosen
+        });
     }
 
     fn on_key(&self, key: &Key) -> bool {
-        let rows = self.rows();
         let width = self.width();
         if width == 0 {
             return false;
         }
-        let lines = rows.len() + 1;
+        let rows = self.state.entries();
+        let first = rows.first().map_or(Line::Head, Line::Entry);
         let (line, column) = self
-            .cursor
-            .peek()
-            .and_then(|at| self.line_of(&rows, &at))
-            .unwrap_or((usize::from(!rows.is_empty()), 0));
+            .state
+            .cursor()
+            .and_then(|at| Some((rows.line_of(&at)?, at.column)))
+            .unwrap_or((first, 0));
         let modifiers = telar::modifiers();
-        let multiple = self.selection.is_multiple();
+        let multiple = self.state.selection().is_multiple();
         let corner = modifiers.is_ctrl || modifiers.is_meta;
-        let to = match key {
-            Key::Char('a' | 'A')
+        let (to, column) = match (key, line) {
+            (Key::Char('a' | 'A'), _)
                 if multiple && modifiers.is_primary(telar::keyboard_convention()) =>
             {
-                self.selection.all(&ids(&rows));
+                self.state.choose_all(&rows);
                 return true;
             }
-            Key::Named(NamedKey::Enter | NamedKey::Space) if line == 0 => {
+            (Key::Named(NamedKey::Enter | NamedKey::Space), Line::Head) => {
                 self.sort_by(column);
                 return true;
             }
-            Key::Named(NamedKey::Space) => {
+            (Key::Named(NamedKey::Space), Line::Entry(index)) => {
                 let gesture = match multiple {
                     true => Gesture::of_space(modifiers.is_shift),
                     false => Gesture::Only,
                 };
-                self.act(&rows, line - 1, gesture);
+                self.state.choose(&rows, index, gesture);
                 return true;
             }
-            Key::Named(NamedKey::Enter) => {
-                self.act(&rows, line - 1, Gesture::Only);
-                self.activation.activate(&rows[line - 1].id);
+            (Key::Named(NamedKey::Enter), Line::Entry(index)) => {
+                self.state.enter(&rows, index, |rows, index, gesture| {
+                    self.state.choose(rows, index, gesture)
+                });
                 return true;
             }
-            Key::Named(NamedKey::Home) if corner => (0, 0),
-            Key::Named(NamedKey::End) if corner => (lines - 1, width - 1),
-            Key::Named(NamedKey::Home) => (line, 0),
-            Key::Named(NamedKey::End) => (line, width - 1),
-            Key::Named(NamedKey::PageDown) => (self.paged(line, rows.len(), true), column),
-            Key::Named(NamedKey::PageUp) => (self.paged(line, rows.len(), false), column),
-            key => match KeyNav::default()
+            (Key::Named(NamedKey::Home), _) if corner => (Line::Head, 0),
+            (Key::Named(NamedKey::End), _) if corner => {
+                (rows.last().map_or(Line::Head, Line::Entry), width - 1)
+            }
+            (Key::Named(NamedKey::Home), _) => (line, 0),
+            (Key::Named(NamedKey::End), _) => (line, width - 1),
+            (Key::Named(NamedKey::PageDown), _) => (
+                self.state.page_line(&rows, line, true).unwrap_or(line),
+                column,
+            ),
+            (Key::Named(NamedKey::PageUp), _) => (
+                self.state.page_line(&rows, line, false).unwrap_or(line),
+                column,
+            ),
+            (key, _) => match KeyNav::default()
                 .grid()
                 .reading(current_direction())
                 .interpret(key)
             {
-                Some(
-                    movement @ (KeyNavMove::Next
-                    | KeyNavMove::Previous
-                    | KeyNavMove::NextRow
-                    | KeyNavMove::PreviousRow),
-                ) => {
-                    let cell =
-                        key_nav_apply_grid(line * width + column, lines * width, width, movement);
-                    (cell / width, cell % width)
-                }
+                Some(KeyNavMove::Next) if column + 1 < width => (line, column + 1),
+                Some(KeyNavMove::Next) => (rows.step_line(line, true), 0),
+                Some(KeyNavMove::Previous) if column > 0 => (line, column - 1),
+                Some(KeyNavMove::Previous) => (rows.step_line(line, false), width - 1),
+                Some(KeyNavMove::NextRow) => (rows.step_line(line, true), column),
+                Some(KeyNavMove::PreviousRow) => (rows.step_line(line, false), column),
                 _ => return false,
             },
         };
-        self.walk_to(&rows, to, line, multiple && modifiers.is_shift);
+        let ranging = multiple && modifiers.is_shift;
+        self.state
+            .walk_line(&rows, to, column, line.entry(), ranging);
+        if let Some(at) = self.state.cursor() {
+            self.reveal_across(&at);
+        }
         true
     }
 }
 
 /// A cell's box in the column at `index`, in the header or in a row: its width, its height, where its content sits across it, and the space from its edges.
 fn cell_box<K: RowKey>(table: &Table<K>, index: usize, header: bool) -> LayoutStyle {
-    let size = table.places.size();
+    let size = table.state.places().size();
     let style = LayoutStyle::row()
         .align_items(AlignItems::CENTER)
         .justify_content(match table.columns[index].align {
@@ -749,7 +620,7 @@ fn cell_box<K: RowKey>(table: &Table<K>, index: usize, header: bool) -> LayoutSt
         .padding_horizontal(DataTableTokens::current().pad_x(size));
     let style = match header {
         true => style.height(table.row_height),
-        false => table.places.sized(style),
+        false => table.state.places().sized(style),
     };
     match table.width_of(index) {
         ColumnWidth::Fixed(width) => style.width(width).flex_shrink(0.0),
@@ -833,7 +704,7 @@ fn header_row<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, La
     .role(Role::Row)
     .positioned_by({
         let table = table.clone();
-        move || line_place(0, table.rows().len())
+        move || line_place(0, table.state.entries().len())
     });
     Ok(box_item(header))
 }
@@ -844,9 +715,9 @@ fn header_cell<K: RowKey>(
     index: usize,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let column = &table.columns[index];
-    let size = table.places.size();
-    let at = At {
-        row: None,
+    let size = table.state.places().size();
+    let at = GridCell {
+        row: Line::Head,
         column: index,
     };
     let label = cell_text(column.label.clone(), move |t| {
@@ -954,13 +825,13 @@ fn column_resizer<K: RowKey>(
 /// A cell the keyboard's cursor can rest on: announced as `role`, ringed while the cursor is on it, and pressed like the row it is in.
 fn presented_cell<K: RowKey>(
     table: &Rc<Table<K>>,
-    at: At<K>,
+    at: GridCell<K>,
     index: usize,
     role: Role,
     content: Vec<Box<dyn LayoutItem>>,
 ) -> Result<StyledContainer, LayoutError> {
     let shape = {
-        let (table, header) = (table.clone(), at.row.is_none());
+        let (table, header) = (table.clone(), at.row == Line::Head);
         move || cell_box(&table, index, header)
     };
     let paint = {
@@ -975,7 +846,12 @@ fn presented_cell<K: RowKey>(
     };
     let cursor = {
         let (table, at) = (table.clone(), at.clone());
-        move || table.shows_cursor(&at).then(|| cursor_ring(&table.color))
+        move || {
+            table
+                .state
+                .shows_cursor(&at)
+                .then(|| cursor_ring(&table.color))
+        }
     };
     let press = {
         let (table, at) = (table.clone(), at.clone());
@@ -983,7 +859,7 @@ fn presented_cell<K: RowKey>(
     };
     let double_press = {
         let (table, at) = (table.clone(), at.clone());
-        move || table.double_press(&at)
+        move || table.state.double_press(&at)
     };
     let reach = {
         let (table, at) = (table.clone(), at.clone());
@@ -996,7 +872,7 @@ fn presented_cell<K: RowKey>(
         .on_press(press)
         .on_double_press(double_press);
     if let Some(focus_id) = cell.focus_id() {
-        table.built.track(at, focus_id);
+        table.state.built().track(at, focus_id);
     }
     Ok(cell)
 }
@@ -1006,7 +882,7 @@ fn body_row<K: RowKey>(
     row: TableRow<K>,
     place: SetPosition,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let size = table.places.size();
+    let size = table.state.places().size();
     let cells = table
         .columns
         .iter()
@@ -1018,8 +894,8 @@ fn body_row<K: RowKey>(
                 None if column.wrap => wrapped_text(size, text, column.align)?,
                 None => cell_text(text, move |t| shared::control_text(size, t, 1.0))?,
             };
-            let at = At {
-                row: Some(row.id.clone()),
+            let at = GridCell {
+                row: Line::Entry(row.id.clone()),
                 column: index,
             };
             presented_cell(table, at, index, Role::GridCell, vec![content]).map(box_item)
@@ -1033,7 +909,7 @@ fn body_row<K: RowKey>(
                 DataTableTokens::current().radius(),
                 &table.color,
                 RowState {
-                    selected: table.selection.is_selected(&id),
+                    selected: table.state.selection().is_selected(&id),
                     hovered,
                 },
             )
@@ -1041,18 +917,18 @@ fn body_row<K: RowKey>(
     };
     let selected = {
         let (table, id) = (table.clone(), id.clone());
-        move || table.selection.is_selected(&id)
+        move || table.state.selection().is_selected(&id)
     };
     let reach = {
         let (table, id) = (table.clone(), id.clone());
         move || {
-            table.reach(&At {
-                row: Some(id.clone()),
+            table.reach(&GridCell {
+                row: Line::Entry(id.clone()),
                 column: 0,
             })
         }
     };
-    let height = (!table.places.is_measured()).then_some(table.row_height);
+    let height = (!table.state.places().is_measured()).then_some(table.row_height);
     let row_box = move || line_box(height);
     let built = StyledContainer::new(row_box(), paint(false), cells)?
         .styled_by(row_box)

@@ -1,16 +1,17 @@
-//! What a list, a long list or a tree walked by a cursor keeps of its rows by key rather than in the rows it builds: the flat, ordered [`Collection`] of its entries, and over it the [`CollectionState`] of the row the keyboard is on, the rows chosen and the letters typed, so building only the rows on screen never decides where the cursor can go.
+//! What a list, a long list, a tree or a table walked by a cursor keeps of its rows by key rather than in the rows it builds: the flat, ordered [`Collection`] of its entries, and over it the [`CollectionState`] of the stop the keyboard is on, the rows chosen and acted on and the letters typed, so building only the rows on screen never decides where the cursor can go.
 
 use std::cell::{Cell, RefCell};
 use std::ops::Deref;
 use std::rc::Rc;
 
 use telar::{
-    Color, FocusRing, Reactive, RwSignal,
+    Color, FocusRing, Handler, Reactive, RwSignal,
     focus::{self, FocusId},
     signal,
 };
 
-use crate::shared::rows::{BuiltRows, RowKey, RowPlaces, cursor_ring};
+use crate::shared::activation::Activation;
+use crate::shared::rows::{BuiltRows, Line, RowKey, RowPlaces, cursor_ring};
 use crate::shared::selection::{Gesture, RowSelection};
 use crate::shared::type_ahead::TypeAhead;
 
@@ -54,6 +55,77 @@ pub(crate) enum Ends {
     Stop,
 }
 
+/// What a [`CollectionState`]'s cursor rests on, naming the entry it is on by that entry's key: the key itself for a list or a tree, or a [`GridCell`] for a table, whose cursor also rests on a column and can rest on the head.
+pub(crate) trait Stop<K>: RowKey {
+    /// Where across its entry the cursor rests: nothing for a list, a column for a table.
+    type Across: Copy + Default;
+
+    /// The stop on the entry `key`, at `across`.
+    fn on(key: &K, across: Self::Across) -> Self;
+
+    /// The stop on the head before the entries, at `across`, for a cursor that has one.
+    fn head(across: Self::Across) -> Option<Self>;
+
+    /// The line it rests on: the head, or its entry by key.
+    fn line(&self) -> Line<&K>;
+
+    /// Where across its entry it rests.
+    fn across(&self) -> Self::Across;
+}
+
+impl<K: RowKey> Stop<K> for K {
+    type Across = ();
+
+    fn on(key: &K, (): ()) -> Self {
+        key.clone()
+    }
+
+    fn head((): ()) -> Option<Self> {
+        None
+    }
+
+    fn line(&self) -> Line<&K> {
+        Line::Entry(self)
+    }
+
+    fn across(&self) {}
+}
+
+/// A cell of a grid of entries under a head of columns, where a table's cursor rests: the head or a row by its entry's key, and a column.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct GridCell<K> {
+    /// The head, or the row of the entry by key.
+    pub(crate) row: Line<K>,
+    /// The column, by index.
+    pub(crate) column: usize,
+}
+
+impl<K: RowKey> Stop<K> for GridCell<K> {
+    type Across = usize;
+
+    fn on(key: &K, column: usize) -> Self {
+        Self {
+            row: Line::Entry(key.clone()),
+            column,
+        }
+    }
+
+    fn head(column: usize) -> Option<Self> {
+        Some(Self {
+            row: Line::Head,
+            column,
+        })
+    }
+
+    fn line(&self) -> Line<&K> {
+        self.row.as_ref()
+    }
+
+    fn across(&self) -> usize {
+        self.column
+    }
+}
+
 /// The entries a component shows, in order, as one flat list however it draws them. Equal only to itself, so a memo holding one notifies on every new list rather than comparing whole lists, and cloned by its pointer.
 pub(crate) struct Collection<E>(Rc<Vec<E>>);
 
@@ -88,6 +160,14 @@ impl<E: Entry> Collection<E> {
         self.iter().position(|entry| entry.key() == key)
     }
 
+    /// Where `stop` stands: on the head, or on its entry while that is listed.
+    pub(crate) fn line_of<C: Stop<E::Key>>(&self, stop: &C) -> Option<Line> {
+        match stop.line() {
+            Line::Head => Some(Line::Head),
+            Line::Entry(key) => self.position(key).map(Line::Entry),
+        }
+    }
+
     fn reachable(&self, index: usize) -> bool {
         !self[index].disabled()
     }
@@ -112,6 +192,14 @@ impl<E: Entry> Collection<E> {
         ahead(forward).or_else(|| ahead(!forward))
     }
 
+    /// The first entry past `from` the cursor may stop on, looking `forward` or back, without going round.
+    fn beyond(&self, from: usize, forward: bool) -> Option<usize> {
+        match forward {
+            true => (from + 1..self.len()).find(|&i| self.reachable(i)),
+            false => (0..from.min(self.len())).rev().find(|&i| self.reachable(i)),
+        }
+    }
+
     /// Where one step `forward` or back takes the cursor from `from`, passing over entries it may not stop on and doing at either end what `ends` says; from no entry it lands on the [`first`](Self::first). `None` when there is no entry it may stop on.
     pub(crate) fn step(&self, from: Option<usize>, forward: bool, ends: Ends) -> Option<usize> {
         let Some(from) = from else {
@@ -125,14 +213,20 @@ impl<E: Entry> Collection<E> {
                     false => (from + count - k) % count,
                 })
                 .find(|&i| self.reachable(i)),
-            Ends::Stop => {
-                let beyond = match forward {
-                    true => (from + 1..count).find(|&i| self.reachable(i)),
-                    false => (0..from.min(count)).rev().find(|&i| self.reachable(i)),
-                };
-                beyond.or_else(|| self.nearest(from, !forward))
-            }
+            Ends::Stop => self
+                .beyond(from, forward)
+                .or_else(|| self.nearest(from, !forward)),
         }
+    }
+
+    /// Where one step `forward` or back takes a cursor that can rest on the head from `from`, passing over entries it may not stop on and going round through the head at either end.
+    pub(crate) fn step_line(&self, from: Line, forward: bool) -> Line {
+        let to = match from {
+            Line::Head if forward => self.first(),
+            Line::Head => self.last(),
+            Line::Entry(index) => self.beyond(index, forward),
+        };
+        to.map_or(Line::Head, Line::Entry)
     }
 
     /// The keys of the entries the selection can name, in order: those not disabled that `choosable` admits. What a range and Ctrl+A choose among.
@@ -144,33 +238,36 @@ impl<E: Entry> Collection<E> {
     }
 }
 
-/// The cursor, the selection and type-ahead of a component walked by a cursor, kept by key over the [`Collection`] it shows, with where its rows stand for paging and revealing, and the controls of the rows built for pointing a reader at the cursor's.
+/// The cursor, the selection, activation and type-ahead of a component walked by a cursor, kept by key over the [`Collection`] it shows, with where its rows stand for paging and revealing, and the controls of the stops built for pointing a reader at the cursor's.
 ///
-/// The cursor is deliberately not the selection: walking the rows chooses nothing.
-pub(crate) struct CollectionState<E: Entry> {
+/// The cursor rests on a [`Stop`]: an entry's key for a list or a tree, the default, or a [`GridCell`] for a table. It is deliberately not the selection: walking the rows chooses nothing.
+pub(crate) struct CollectionState<E: Entry, C: Stop<E::Key> = <E as Entry>::Key> {
     entries: Box<dyn Fn() -> Collection<E>>,
-    cursor: RwSignal<Option<E::Key>>,
+    cursor: RwSignal<Option<C>>,
     selection: RowSelection<E::Key>,
     choosable: Box<dyn Fn(&E) -> bool>,
+    activation: Activation<E::Key>,
     search: RefCell<TypeAhead>,
     places: RowPlaces,
-    built: BuiltRows<E::Key>,
+    built: BuiltRows<C>,
     focus: Cell<Option<FocusId>>,
 }
 
-impl<E: Entry + 'static> CollectionState<E> {
-    /// The state over what `entries` reads, its rows standing where `places` says, with `selection` naming among them only the entries not disabled that `choosable` admits.
+impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
+    /// The state over what `entries` reads, its rows standing where `places` says, with `selection` naming among them only the entries not disabled that `choosable` admits, and `on_activate` told of an entry acted on.
     pub(crate) fn new(
         entries: impl Fn() -> Collection<E> + 'static,
         selection: RowSelection<E::Key>,
         choosable: impl Fn(&E) -> bool + 'static,
         places: RowPlaces,
+        on_activate: Option<Handler<fn(E::Key)>>,
     ) -> Self {
         Self {
             entries: Box::new(entries),
             cursor: signal(None),
             selection,
             choosable: Box::new(choosable),
+            activation: Activation::new(on_activate),
             search: RefCell::default(),
             places,
             built: BuiltRows::new(),
@@ -193,19 +290,19 @@ impl<E: Entry + 'static> CollectionState<E> {
         &self.places
     }
 
-    /// The controls of the rows built, by key, which each row records itself in while it is built.
-    pub(crate) fn built(&self) -> BuiltRows<E::Key> {
+    /// The controls of the stops built, which each stop records itself in while it is built.
+    pub(crate) fn built(&self) -> BuiltRows<C> {
         self.built
     }
 
-    /// The key the cursor rests on, read without subscribing, whether or not its entry is still listed.
-    pub(crate) fn cursor(&self) -> Option<E::Key> {
+    /// The stop the cursor rests on, read without subscribing, whether or not its entry is still listed.
+    pub(crate) fn cursor(&self) -> Option<C> {
         self.cursor.peek()
     }
 
-    /// Puts the cursor on `key` without scrolling to it or touching the selection: a row the pointer acted on.
-    pub(crate) fn put_cursor(&self, key: &E::Key) {
-        self.cursor.set(Some(key.clone()));
+    /// Puts the cursor on `stop` without scrolling to it or touching the selection: a stop the pointer acted on.
+    pub(crate) fn put_cursor(&self, stop: &C) {
+        self.cursor.set(Some(stop.clone()));
     }
 
     /// Records the control that holds the keyboard for the whole component, once it is built.
@@ -218,6 +315,12 @@ impl<E: Entry + 'static> CollectionState<E> {
         if let Some(id) = self.focus.get() {
             focus::request_from_pointer(id);
         }
+    }
+
+    fn across(&self) -> C::Across {
+        self.cursor
+            .peek()
+            .map_or_else(C::Across::default, |stop| stop.across())
     }
 
     fn choosable(&self, entries: &Collection<E>) -> Vec<E::Key> {
@@ -233,7 +336,7 @@ impl<E: Entry + 'static> CollectionState<E> {
     pub(crate) fn at(&self, entries: &Collection<E>) -> Option<usize> {
         self.cursor
             .peek()
-            .and_then(|key| entries.position(&key))
+            .and_then(|stop| entries.position(stop.line().entry()?))
             .or_else(|| self.first_selected(entries))
     }
 
@@ -241,18 +344,18 @@ impl<E: Entry + 'static> CollectionState<E> {
     pub(crate) fn cursor_index(&self) -> Option<usize> {
         let entries = self.entries();
         self.cursor
-            .with(|cursor| entries.position(cursor.as_ref()?))
+            .with(|cursor| entries.position(cursor.as_ref()?.line().entry()?))
     }
 
-    /// The control of the row the cursor rests on, while it is built: what a reader is pointed at.
-    pub(crate) fn cursor_row(&self) -> Option<FocusId> {
+    /// The control of the stop the cursor rests on, while it is built: what a reader is pointed at.
+    pub(crate) fn cursor_control(&self) -> Option<FocusId> {
         self.built.get(&self.cursor.get()?)
     }
 
-    /// Whether the row `key` wears the cursor's ring: while it is the cursor's and the keyboard, not the pointer, moved the focus.
-    pub(crate) fn shows_cursor(&self, key: &E::Key) -> bool {
+    /// Whether the stop `stop` wears the cursor's ring: while it is the cursor's and the keyboard, not the pointer, moved the focus.
+    pub(crate) fn shows_cursor(&self, stop: &C) -> bool {
         self.focus.get().is_some_and(focus::is_focus_visible)
-            && self.cursor.with(|cursor| cursor.as_ref() == Some(key))
+            && self.cursor.with(|cursor| cursor.as_ref() == Some(stop))
     }
 
     /// The ring the component wears itself while it holds the keyboard, in `color` where it was given one: the cursor's, while the cursor rests on no entry listed, so an empty component still shows where the keyboard is.
@@ -260,29 +363,50 @@ impl<E: Entry + 'static> CollectionState<E> {
         self.cursor_index().is_none().then(|| cursor_ring(color))
     }
 
-    /// Puts the cursor where Tab arriving at the component should find it, unless its entry is still listed: on the first entry chosen, or on the first it can stop on.
+    /// Puts the cursor where Tab arriving at the component should find it, unless it rests on the head or on an entry still listed: on the first entry chosen, else on the first it can stop on, else on the head, at the start across.
     pub(crate) fn seed_cursor(&self) {
         let entries = self.entries();
         if self
             .cursor
             .peek()
-            .is_some_and(|key| entries.position(&key).is_some())
+            .is_some_and(|stop| entries.line_of(&stop).is_some())
         {
             return;
         }
-        if let Some(i) = self.first_selected(&entries).or_else(|| entries.first()) {
-            self.cursor.set(Some(entries[i].key().clone()));
-            self.selection.anchor_at(entries[i].key());
+        match self.first_selected(&entries).or_else(|| entries.first()) {
+            Some(i) => {
+                let key = entries[i].key();
+                self.cursor.set(Some(C::on(key, C::Across::default())));
+                self.selection.anchor_at(key);
+            }
+            None => {
+                if let Some(head) = C::head(C::Across::default()) {
+                    self.cursor.set(Some(head));
+                }
+            }
         }
     }
 
-    /// Puts the cursor on the entry at `index` and scrolls its row into view.
-    pub(crate) fn move_to(&self, entries: &Collection<E>, index: usize) {
-        self.cursor.set(Some(entries[index].key().clone()));
-        self.places.reveal(index);
+    /// Puts the cursor on `to` at `across` and scrolls an entry's row into view; a cursor with no head stays where it is when sent there.
+    fn go(&self, entries: &Collection<E>, to: Line, across: C::Across) {
+        let stop = match to {
+            Line::Head => C::head(across),
+            Line::Entry(index) => Some(C::on(entries[index].key(), across)),
+        };
+        if let Some(stop) = stop {
+            self.cursor.set(Some(stop));
+        }
+        if let Line::Entry(index) = to {
+            self.places.reveal(index);
+        }
     }
 
-    /// Moves the cursor from `from` to `index`, choosing every entry between the anchor and it when `ranging`, and making it the anchor otherwise.
+    /// Puts the cursor on the entry at `index`, where it was across, and scrolls its row into view.
+    pub(crate) fn move_to(&self, entries: &Collection<E>, index: usize) {
+        self.go(entries, Line::Entry(index), self.across());
+    }
+
+    /// Moves the cursor from `from` to `index`, where it was across, choosing every entry between the anchor and it when `ranging`, and making it the anchor otherwise.
     pub(crate) fn walk_to(
         &self,
         entries: &Collection<E>,
@@ -290,7 +414,22 @@ impl<E: Entry + 'static> CollectionState<E> {
         from: Option<usize>,
         ranging: bool,
     ) {
-        self.move_to(entries, index);
+        self.walk_line(entries, Line::Entry(index), self.across(), from, ranging);
+    }
+
+    /// Moves the cursor to `to` at `across` from the entry at `from`, where it stood on one: onto an entry, choosing every entry between the anchor and it when `ranging` and making it the anchor otherwise; onto the head, choosing nothing.
+    pub(crate) fn walk_line(
+        &self,
+        entries: &Collection<E>,
+        to: Line,
+        across: C::Across,
+        from: Option<usize>,
+        ranging: bool,
+    ) {
+        self.go(entries, to, across);
+        let Line::Entry(index) = to else {
+            return;
+        };
         let key = entries[index].key();
         if ranging {
             let from = from.map(|i| entries[i].key().clone());
@@ -305,41 +444,74 @@ impl<E: Entry + 'static> CollectionState<E> {
         }
     }
 
-    /// Puts the cursor on the entry `key` and the keyboard on the component, as a reader moving to that row asks.
-    pub(crate) fn reach(&self, key: &E::Key) {
+    /// Puts the cursor on `stop` and the keyboard on the component, as a reader moving to that stop asks.
+    pub(crate) fn reach(&self, stop: &C) {
         let entries = self.entries();
-        if let Some(index) = entries.position(key) {
-            self.walk_to(&entries, index, None, false);
+        if let Some(line) = entries.line_of(stop) {
+            self.walk_line(&entries, line, stop.across(), None, false);
         }
         if let Some(component) = self.focus.get() {
             focus::request(component);
         }
     }
 
-    /// Puts the cursor on the entry at `index` and does what `gesture` asks of it, answering whether it did: a disabled entry is neither reached nor chosen.
+    /// Puts the cursor on the entry at `index`, where it was across, and does what `gesture` asks of it, answering whether it did: a disabled entry is neither reached nor chosen.
     pub(crate) fn choose(&self, entries: &Collection<E>, index: usize, gesture: Gesture) -> bool {
         let entry = &entries[index];
         if entry.disabled() {
             return false;
         }
         let from = self.cursor.peek();
-        self.cursor.set(Some(entry.key().clone()));
+        let across = from
+            .as_ref()
+            .map_or_else(C::Across::default, |stop| stop.across());
+        self.cursor.set(Some(C::on(entry.key(), across)));
         self.selection.apply(
             gesture,
             entry.key(),
             || self.choosable(entries),
-            from.as_ref(),
+            from.as_ref().and_then(|stop| stop.line().entry()),
         );
         true
     }
 
-    /// What a press on the row `key` does: `act` with its entry and the gesture the modifiers held ask for, then the keyboard moved to the component.
-    pub(crate) fn press(&self, key: &E::Key, act: impl FnOnce(&Collection<E>, usize, Gesture)) {
-        let entries = self.entries();
-        if let Some(index) = entries.position(key) {
-            act(&entries, index, self.selection.gesture(telar::modifiers()));
+    /// What a press on `stop` does: `choose` its entry, answering whether it did, as the modifiers held ask, which a double press activates the entry after when both presses chose it alone; then the keyboard moved to the component. A press on the head chooses nothing.
+    pub(crate) fn press(
+        &self,
+        stop: &C,
+        choose: impl FnOnce(&Collection<E>, usize, Gesture) -> bool,
+    ) {
+        match stop.line() {
+            Line::Head => self.activation.press(None),
+            Line::Entry(key) => {
+                let entries = self.entries();
+                if let Some(index) = entries.position(key) {
+                    let gesture = self.selection.gesture(telar::modifiers());
+                    let alone = choose(&entries, index, gesture) && gesture == Gesture::Only;
+                    self.activation.press(alone.then_some(key));
+                }
+            }
         }
         self.take_focus();
+    }
+
+    /// What a double press on `stop` does: activates its entry when both presses chose it alone. The head is never activated.
+    pub(crate) fn double_press(&self, stop: &C) {
+        if let Line::Entry(key) = stop.line() {
+            self.activation.double_press(key);
+        }
+    }
+
+    /// What Enter does to the entry at `index`: `choose` it alone, answering whether it did, and activate it when it did.
+    pub(crate) fn enter(
+        &self,
+        entries: &Collection<E>,
+        index: usize,
+        choose: impl FnOnce(&Collection<E>, usize, Gesture) -> bool,
+    ) {
+        if choose(entries, index, Gesture::Only) {
+            self.activation.activate(entries[index].key());
+        }
     }
 
     /// Chooses every entry that can be chosen, or none once all are.
@@ -354,10 +526,21 @@ impl<E: Entry + 'static> CollectionState<E> {
         at: Option<usize>,
         forward: bool,
     ) -> Option<usize> {
-        let to = self
-            .places
-            .page(Some(at.unwrap_or(0)), entries.len(), forward);
-        entries.nearest(to.unwrap_or(0), forward)
+        self.page_line(entries, Line::Entry(at.unwrap_or(0)), forward)?
+            .entry()
+    }
+
+    /// Where Page Down (`forward`) or Page Up takes a cursor that can rest on the head from `from`: on by as many rows as the view shows whole under the head, to the nearest entry it may stop on, or up onto the head from a row a page or less below it. `None` while there is no entry it may stop on.
+    pub(crate) fn page_line(
+        &self,
+        entries: &Collection<E>,
+        from: Line,
+        forward: bool,
+    ) -> Option<Line> {
+        match self.places.page(from, entries.len(), forward)? {
+            Line::Head => Some(Line::Head),
+            Line::Entry(to) => entries.nearest(to, forward).map(Line::Entry),
+        }
     }
 
     /// Whether a query is still being typed, which is what makes a space a character rather than a key.

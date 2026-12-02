@@ -1,6 +1,7 @@
+use std::cell::RefCell;
 use std::collections::HashSet;
 
-use telar::{Container, ControlSize, LayoutScrollArea, LayoutStyle, box_item};
+use telar::{Container, ControlSize, Handler, LayoutScrollArea, LayoutStyle, box_item};
 
 use super::*;
 use crate::shared::selection::Selection;
@@ -66,6 +67,7 @@ fn one_over(shown: RwSignal<Collection<Fruit>>) -> CollectionState<Fruit> {
         RowSelection::new(None),
         |_| true,
         places(),
+        None,
     )
 }
 
@@ -75,7 +77,7 @@ fn many_over(
 ) -> (CollectionState<Fruit>, RwSignal<HashSet<&'static str>>) {
     let rows = signal(HashSet::new());
     let selection = RowSelection::new(Some(Selection::Many { rows, active: None }));
-    let state = CollectionState::new(move || shown.get(), selection, |_| true, places());
+    let state = CollectionState::new(move || shown.get(), selection, |_| true, places(), None);
     (state, rows)
 }
 
@@ -226,9 +228,211 @@ fn walking_with_shift_chooses_from_the_anchor_and_the_rule_says_what_can_be_chos
         selection,
         |fruit: &Fruit| fruit.name != "banana",
         places(),
+        None,
     );
     state.seed_cursor();
     state.walk_to(&shown, 3, Some(0), true);
     assert_eq!(chosen(many), ["apple", "cherry", "date"]);
     assert_eq!(state.cursor(), Some("date"));
+}
+
+type Grid = CollectionState<Fruit, GridCell<&'static str>>;
+
+/// A state over what `shown` holds whose cursor walks cells under a head, choosing many entries and telling `heard` of every entry activated, and the signal its entries chosen are kept in.
+fn grid_over(
+    shown: RwSignal<Collection<Fruit>>,
+    heard: Rc<RefCell<Vec<&'static str>>>,
+) -> (Grid, RwSignal<HashSet<&'static str>>) {
+    let rows = signal(HashSet::new());
+    let selection = RowSelection::new(Some(Selection::Many { rows, active: None }));
+    let on_activate = Handler::from(move |key| heard.borrow_mut().push(key));
+    let state = CollectionState::new(
+        move || shown.get(),
+        selection,
+        |_| true,
+        places(),
+        Some(on_activate),
+    );
+    (state, rows)
+}
+
+fn cell(row: &'static str, column: usize) -> GridCell<&'static str> {
+    GridCell {
+        row: Line::Entry(row),
+        column,
+    }
+}
+
+fn head(column: usize) -> GridCell<&'static str> {
+    GridCell {
+        row: Line::Head,
+        column,
+    }
+}
+
+#[test]
+fn walking_the_rows_keeps_the_column_the_cursor_was_on() {
+    crate::test_support::fresh_layout_runtime();
+    let shown = fruit(&["apple", "~banana", "cherry", "date"]);
+    let (state, _) = grid_over(signal(shown.clone()), Rc::default());
+    state.put_cursor(&cell("apple", 2));
+
+    let down = shown.step_line(Line::Entry(0), true);
+    state.walk_line(&shown, down, 2, Some(0), false);
+    assert_eq!(
+        state.cursor(),
+        Some(cell("cherry", 2)),
+        "a step down passes over a disabled row and stays in the column"
+    );
+    state.walk_to(&shown, 3, Some(2), false);
+    assert_eq!(state.cursor(), Some(cell("date", 2)));
+    state.move_to(&shown, 0);
+    assert_eq!(state.cursor(), Some(cell("apple", 2)));
+    assert!(state.choose(&shown, 2, Gesture::Only));
+    assert_eq!(
+        state.cursor(),
+        Some(cell("cherry", 2)),
+        "choosing a row keeps the column too"
+    );
+}
+
+#[test]
+fn the_head_is_a_stop_before_the_first_row_that_chooses_nothing() {
+    crate::test_support::fresh_layout_runtime();
+    let shown = fruit(&["~apple", "banana", "cherry"]);
+    assert_eq!(
+        shown.step_line(Line::Entry(1), false),
+        Line::Head,
+        "up from the first row the cursor may stop on is the head"
+    );
+    assert_eq!(shown.step_line(Line::Head, true), Line::Entry(1));
+    assert_eq!(
+        shown.step_line(Line::Entry(2), true),
+        Line::Head,
+        "past the last row it goes round through the head"
+    );
+    assert_eq!(shown.step_line(Line::Head, false), Line::Entry(2));
+    assert_eq!(
+        fruit(&[]).step_line(Line::Head, true),
+        Line::Head,
+        "with no rows the head is the only stop"
+    );
+
+    let (state, many) = grid_over(signal(shown.clone()), Rc::default());
+    state.seed_cursor();
+    state.walk_line(&shown, Line::Head, 1, Some(1), true);
+    assert_eq!(state.cursor(), Some(head(1)));
+    assert_eq!(shown.line_of(&head(1)), Some(Line::Head));
+    assert_eq!(state.cursor_index(), None, "the head is no row's");
+    assert!(
+        chosen(many).is_empty(),
+        "walking onto the head chooses nothing"
+    );
+
+    let list = one_over(signal(shown.clone()));
+    list.put_cursor(&"banana");
+    list.walk_line(&shown, Line::Head, (), Some(1), false);
+    assert_eq!(
+        list.cursor(),
+        Some("banana"),
+        "a cursor with no head stays where it is"
+    );
+}
+
+#[test]
+fn home_and_end_across_the_rows_reach_the_head_and_the_last_row() {
+    crate::test_support::fresh_layout_runtime();
+    let shown = fruit(&["apple", "banana", "~cherry"]);
+    let (state, many) = grid_over(signal(shown.clone()), Rc::default());
+    state.seed_cursor();
+
+    let end = shown.last().map_or(Line::Head, Line::Entry);
+    state.walk_line(&shown, end, 3, Some(0), true);
+    assert_eq!(
+        state.cursor(),
+        Some(cell("banana", 3)),
+        "the last row the cursor may stop on, in the column asked for"
+    );
+    assert_eq!(chosen(many), ["apple", "banana"]);
+
+    state.walk_line(&shown, Line::Head, 0, Some(1), true);
+    assert_eq!(state.cursor(), Some(head(0)));
+    assert_eq!(
+        chosen(many),
+        ["apple", "banana"],
+        "the head leaves the rows chosen as they were"
+    );
+
+    let (state, _) = grid_over(signal(fruit(&["~apple"])), Rc::default());
+    state.seed_cursor();
+    assert_eq!(
+        state.cursor(),
+        Some(head(0)),
+        "with no row to stop on, the cursor starts on the head"
+    );
+}
+
+#[test]
+fn a_cell_whose_row_is_gone_is_seeded_again_at_the_start_of_a_row_or_on_the_head() {
+    crate::test_support::fresh_layout_runtime();
+    let shown = signal(fruit(&["apple", "banana", "cherry"]));
+    let (state, _) = grid_over(shown, Rc::default());
+    state.seed_cursor();
+    assert_eq!(state.cursor(), Some(cell("apple", 0)));
+
+    state.put_cursor(&cell("cherry", 2));
+    state.seed_cursor();
+    assert_eq!(
+        state.cursor(),
+        Some(cell("cherry", 2)),
+        "a cell in a row still listed stays"
+    );
+
+    shown.set(fruit(&["apple", "banana"]));
+    state.seed_cursor();
+    assert_eq!(state.cursor(), Some(cell("apple", 0)));
+
+    state.put_cursor(&head(2));
+    shown.set(fruit(&["banana"]));
+    state.seed_cursor();
+    assert_eq!(state.cursor(), Some(head(2)), "a cell of the head stays");
+
+    state.put_cursor(&cell("banana", 1));
+    shown.set(fruit(&[]));
+    state.seed_cursor();
+    assert_eq!(state.cursor(), Some(head(0)), "with no rows left, the head");
+}
+
+#[test]
+fn enter_and_a_double_press_activate_a_row_chosen_alone_and_never_the_head() {
+    crate::test_support::fresh_layout_runtime();
+    let shown = signal(fruit(&["apple", "~banana", "cherry"]));
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let (state, _) = grid_over(shown, heard.clone());
+    let choose = |rows: &Collection<Fruit>, index, gesture| state.choose(rows, index, gesture);
+
+    state.enter(&shown.get(), 0, choose);
+    state.enter(&shown.get(), 1, choose);
+    assert_eq!(
+        *heard.borrow(),
+        ["apple"],
+        "Enter activates what it chose, and a disabled row is not chosen"
+    );
+
+    let cherry = cell("cherry", 1);
+    state.press(&cherry, choose);
+    state.press(&cherry, choose);
+    state.double_press(&cherry);
+    assert_eq!(*heard.borrow(), ["apple", "cherry"]);
+
+    let head = head(1);
+    state.press(&head, choose);
+    state.press(&cherry, choose);
+    state.double_press(&cherry);
+    state.double_press(&head);
+    assert_eq!(
+        *heard.borrow(),
+        ["apple", "cherry"],
+        "a pair begun on the head activates nothing"
+    );
 }

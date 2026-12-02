@@ -20,7 +20,6 @@ use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::feedback::spinner::spinner::{SpinnerProps, spinner};
 use crate::overlays::menu::context_menu::{ContextMenuContext, MenuPlace, focused_rect};
 use crate::shared;
-use crate::shared::activation::Activation;
 use crate::shared::collection::{Collection, CollectionState, Ends, Entry};
 use crate::shared::rows::{RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
@@ -341,12 +340,12 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
                 selection,
                 move |row: &Rc<Row<K>>| select_branches || !row.node.is_branch(),
                 places,
+                on_activate,
             ),
             expanded,
             checks,
             loading: signal(HashSet::new()),
             load,
-            activation: Activation::new(on_activate),
             on_context,
             menu,
             on_key,
@@ -418,7 +417,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
                 seeding.state.seed_cursor();
             }
         })
-        .active_descendant(move || cursor.state.cursor_row())
+        .active_descendant(move || cursor.state.cursor_control())
         .on_focused_key(move |key: &Key| keys.on_key(key));
     let scroll = match tree.state.selection().is_multiple() {
         true => scroll.multiselectable(),
@@ -604,7 +603,6 @@ struct Tree<K: RowKey> {
     /// The branches whose children are being fetched.
     loading: RwSignal<HashSet<K>>,
     load: Option<TreeLoader<K>>,
-    activation: Activation<K>,
     on_context: Option<Handler<fn(TreeNode<K>)>>,
     /// The context menu whose target the tree is in, which its rows open.
     menu: Option<ContextMenuContext>,
@@ -653,17 +651,8 @@ impl<K: RowKey> Tree<K> {
     }
 
     fn press(&self, id: &K) {
-        self.state.press(id, |rows, index, gesture| {
-            let alone = self.act(rows, index, gesture) && gesture == Gesture::Only;
-            self.activation.press(alone.then_some(&rows[index].node.id));
-        });
-    }
-
-    /// What Enter does to the row at `index`: chooses it alone and activates it, or opens or shuts it when it is a branch the tree does not choose.
-    fn enter(&self, rows: &Collection<Rc<Row<K>>>, index: usize) {
-        if self.act(rows, index, Gesture::Only) {
-            self.activation.activate(&rows[index].node.id);
-        }
+        self.state
+            .press(id, |rows, index, gesture| self.act(rows, index, gesture));
     }
 
     fn open(&self, id: &K) {
@@ -923,7 +912,9 @@ impl<K: RowKey> Tree<K> {
             }
             Key::Named(NamedKey::Enter) => {
                 if let Some(i) = at {
-                    self.enter(&rows, i);
+                    self.state.enter(&rows, i, |rows, index, gesture| {
+                        self.act(rows, index, gesture)
+                    });
                 }
             }
             // Ctrl or Meta makes a character a command rather than a query; Alt is how many layouts type one.
@@ -987,7 +978,7 @@ fn build_row<K: RowKey>(
     };
     let double_press = {
         let (tree, id) = (tree.clone(), id.clone());
-        move || tree.activation.double_press(&id)
+        move || tree.state.double_press(&id)
     };
     let reach = {
         let (tree, id) = (tree.clone(), id.clone());
