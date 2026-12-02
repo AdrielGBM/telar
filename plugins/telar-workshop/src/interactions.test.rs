@@ -41,6 +41,7 @@ fn entries() -> Vec<PreviewEntry> {
     vec![
         PreviewEntry::new(TIPPED, "tipped", "Clicked", tipped).play(|canvas| {
             canvas.click(by_role(Role::Button).named("Go"))?;
+            canvas.advance(std::time::Duration::from_secs(1))?;
             canvas.expect_text("Explains")
         }),
         PreviewEntry::new(PASSING, "counter", "Passing", counter).play(|canvas| {
@@ -543,7 +544,7 @@ fn a_play_that_ran_as_the_canvas_mounted_leaves_nothing_hovered_behind() {
     let mut workshop = Workshop::open(TIPPED);
     workshop.next_turn();
     assert!(
-        workshop.draws("Steps passed: 2"),
+        workshop.draws("Steps passed: 3"),
         "the play saw the tooltip open"
     );
     assert!(

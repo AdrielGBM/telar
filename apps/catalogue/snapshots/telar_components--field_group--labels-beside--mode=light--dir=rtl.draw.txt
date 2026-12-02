@@ -77,10 +77,6 @@ element group
                               end
                             end
                           end
-                          element group
-                            element group
-                            end
-                          end
                         end
                       end
                     end
@@ -101,10 +97,6 @@ element group
                                   path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#171a2eff
                                 end
                               end
-                            end
-                          end
-                          element group
-                            element group
                             end
                           end
                         end

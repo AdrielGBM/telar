@@ -30,10 +30,6 @@ element group
                                 end
                               end
                             end
-                            element group
-                              element group
-                              end
-                            end
                           end
                           element group
                             element group
@@ -46,10 +42,6 @@ element group
                                     end
                                   end
                                 end
-                              end
-                            end
-                            element group
-                              element group
                               end
                             end
                           end
@@ -67,8 +59,6 @@ element group
                                   end
                                 end
                               end
-                            end
-                            element group
                             end
                           end
                         end
@@ -97,22 +87,39 @@ element group
     end
   end
 end
-matrix 1,0,0,1,384,308
-  element group
-    rect 0,0 90x22 fill=#171a2eff radius=11
+element group
+  matrix 1,0,0,1,346,312
     element group
+      rect 0,0 109x26 fill=#171a2eff radius=12
       element group
-        matrix 1,0,0,1,8,4
-          text 0,0 35x14.28 "Pages" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+        element group
+          matrix 1,0,0,1,8,4
+            text 0,2 35x14.28 "Pages" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+          end
+        end
+        element keyboardinput
+          element group
+            element group
+              element group
+                rect 55,4 23x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
+                element group
+                  matrix 1,0,0,1,59,6
+                    text 0,0 15.17x14.28 "Alt" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                  end
+                end
+              end
+              element group
+                rect 80,4 21x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
+                element group
+                  matrix 1,0,0,1,87,6
+                    text 0,0 7.36x14.28 "3" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
         end
       end
-      element group
-        matrix 1,0,0,1,55,4
-          text 0,1 27.02x12.85 "Alt+3" size=10.71 family=sans-serif weight=400 color=#a2a3abff wrap=none lang=en
-        end
-      end
-    end
-    element group
     end
   end
 end

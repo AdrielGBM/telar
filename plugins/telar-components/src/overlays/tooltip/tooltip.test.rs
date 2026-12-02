@@ -1,10 +1,21 @@
-use super::*;
+use crate::overlays::tooltip::tooltip::{
+    BUBBLE_RATIO, DESCRIPTION_LEADING, LINGER, OPEN_DELAY, PASS_ON,
+};
 use crate::test_support::find_text;
+use crate::{TooltipProps, TooltipTokens, tooltip};
 use telar::testing::moved;
 use telar::{
-    AvailableSpace, ComponentList, DrawCommand, IntoReading, LineHeight, compute_layout,
+    AvailableSpace, Children, Color, ComponentList, Container, ControlSize, DrawCommand,
+    LayoutItem, LayoutStyle, LineHeight, RectStyle, ShapeStyle, Side, box_item, compute_layout,
     new_container, relayout_if_dirty,
 };
+
+/// The pointer moved to `(x, y)` and resting there as long as a hint waits before it shows.
+fn rest(tree: &mut ComponentList, x: f32, y: f32) {
+    tree.on_event(&moved(x, y));
+    telar::testing::advance_time(OPEN_DELAY);
+    relayout_if_dirty();
+}
 
 fn trigger() -> Children {
     Children::one(|| {
@@ -39,8 +50,7 @@ fn a_bubble_takes_the_size_the_region_around_it_declared() {
 
     let mut tree = ComponentList::new(tooltip);
     let _ = tree.commands();
-    tree.on_event(&moved(40.0, 15.0));
-    relayout_if_dirty();
+    rest(&mut tree, 40.0, 15.0);
 
     let size = tree
         .commands()
@@ -55,8 +65,9 @@ fn a_bubble_takes_the_size_the_region_around_it_declared() {
     assert_eq!(size, 11.0 * BUBBLE_RATIO);
 }
 
+/// A pointer passing over a control on its way elsewhere raises no hint: one shows only once the pointer has rested on its trigger, and goes as the pointer leaves.
 #[test]
-fn hover_shows_bubble_and_leave_hides_it() {
+fn a_hint_shows_once_the_pointer_rests_on_its_trigger_and_goes_as_it_leaves() {
     crate::test_support::fresh_layout_runtime();
     let tooltip = tooltip(
         TooltipProps::props()
@@ -81,24 +92,145 @@ fn hover_shows_bubble_and_leave_hides_it() {
     let mut tree = ComponentList::new(tooltip);
     let _ = tree.commands();
 
-    assert!(
-        !find_text(&tree.commands(), "Helpful hint"),
-        "leaving hides the bubble again"
-    );
-
     tree.on_event(&moved(40.0, 15.0));
-    relayout_if_dirty();
-    assert!(
-        find_text(&tree.commands(), "Helpful hint"),
-        "bubble shows on hover"
-    );
+    assert!(!shows(&tree, "Helpful hint"), "the pointer only arrived");
+
+    telar::testing::advance_time(OPEN_DELAY);
+    assert!(shows(&tree, "Helpful hint"), "the pointer rested on it");
 
     tree.on_event(&moved(9999.0, 9999.0));
-    relayout_if_dirty();
-    assert!(
-        !find_text(&tree.commands(), "Helpful hint"),
-        "bubble hidden on leave"
+    assert!(!shows(&tree, "Helpful hint"), "the pointer left");
+}
+
+/// Two hinted buttons side by side, "Move" and "Scale", on one surface.
+fn two_hints() -> telar::testing::Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let hinted = |label: &'static str, says: &'static str| {
+        tooltip(
+            TooltipProps::props()
+                .description(says)
+                .children(Children::one(move || {
+                    crate::button(crate::ButtonProps::props().label(label).build())
+                }))
+                .build(),
+        )
+        .unwrap()
+    };
+    let tree = telar::testing::scoped(|| {
+        let row = Container::new(
+            LayoutStyle::row().gap(8.0),
+            vec![
+                hinted("Move", "Moves the layers"),
+                hinted("Scale", "Scales the layers"),
+            ],
+        )
+        .unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(400.0).height(400.0),
+            &[row.layout_node()],
+        )
+        .unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+        ComponentList::new(box_item(row))
+    });
+    let _ = tree.commands();
+    tree
+}
+
+/// A hint inside another stands under the pointer with it, and the two may not take turns putting each other away: one shows, and it stays.
+#[test]
+fn of_two_hints_under_the_pointer_at_once_one_shows_and_stays() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let mut tree = telar::testing::scoped(|| {
+        let outer = tooltip(
+            TooltipProps::props()
+                .description("Tools for the selected layers")
+                .children(Children::one(|| {
+                    tooltip(
+                        TooltipProps::props()
+                            .description("Moves the layers")
+                            .children(save_button())
+                            .build(),
+                    )
+                }))
+                .build(),
+        )
+        .unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(400.0).height(400.0),
+            &[outer.layout_node()],
+        )
+        .unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+        ComponentList::new(outer)
+    });
+    let _ = tree.commands();
+    let button = telar::visible_rect(the_save_button().node).expect("the button is laid out");
+    telar::testing::route(
+        &mut tree,
+        &moved(
+            button.x + button.width / 2.0,
+            button.y + button.height / 2.0,
+        ),
     );
+    telar::testing::advance_time(OPEN_DELAY);
+    let showing = |tree: &ComponentList| {
+        ["Tools for the selected layers", "Moves the layers"]
+            .into_iter()
+            .filter(|says| shows(tree, says))
+            .count()
+    };
+    assert_eq!(showing(&tree), 1);
+    telar::testing::advance_time(OPEN_DELAY);
+    assert_eq!(showing(&tree), 1, "and it stays");
+}
+
+/// The pointer on the button its hint describes as `says`, at its middle.
+fn pointed_at(tree: &mut ComponentList, says: &str) {
+    let button = telar::focus::exposed()
+        .into_iter()
+        .find(|exposed| exposed.description.as_deref() == Some(says))
+        .unwrap_or_else(|| panic!("a button described as {says:?} is exposed"));
+    let rect = telar::visible_rect(button.node).expect("the button is laid out");
+    telar::testing::route(
+        tree,
+        &moved(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0),
+    );
+}
+
+/// Moving along a row of controls reads each hint in turn without waiting at each; once the hints have been put away for a while, the next one waits again.
+#[test]
+fn the_next_hint_along_shows_at_once_until_the_hints_have_been_away_a_while() {
+    let mut tree = two_hints();
+    pointed_at(&mut tree, "Moves the layers");
+    telar::testing::advance_time(OPEN_DELAY);
+    assert!(shows(&tree, "Moves the layers"));
+
+    pointed_at(&mut tree, "Scales the layers");
+    assert!(shows(&tree, "Scales the layers"), "it follows at once");
+    assert!(
+        !shows(&tree, "Moves the layers"),
+        "the one left behind goes"
+    );
+
+    telar::testing::route(&mut tree, &moved(9999.0, 9999.0));
+    telar::testing::advance_time(PASS_ON);
+    pointed_at(&mut tree, "Moves the layers");
+    assert!(!shows(&tree, "Moves the layers"), "it waits again");
+    telar::testing::advance_time(OPEN_DELAY);
+    assert!(shows(&tree, "Moves the layers"));
 }
 
 fn save_button() -> Children {
@@ -291,7 +423,7 @@ fn a_hint_with_only_a_shortcut_shows_the_shortcut_alone() {
         .children(save_button())
         .build();
     let (heard, drawn) = heard_and_drawn_over_the_trigger(props);
-    assert_eq!(drawn, ["Save", "Ctrl+S"]);
+    assert_eq!(drawn, ["Save", "Ctrl", "S"]);
     let save = heard
         .iter()
         .find(|node| node.role == telar::Role::Button)
@@ -397,6 +529,7 @@ fn the_hint_stays_while_the_pointer_is_over_it() {
             button.y + button.height / 2.0,
         ),
     );
+    telar::testing::advance_time(OPEN_DELAY);
     assert!(shows(&tree, "Writes the file"));
 
     let words = drawn_at(&tree, "Writes the file");
@@ -426,6 +559,7 @@ fn the_hint_waits_for_a_pointer_crossing_to_it() {
     let button = telar::visible_rect(the_save_button().node).expect("the button is laid out");
     let middle = button.x + button.width / 2.0;
     telar::testing::route(&mut tree, &moved(middle, button.y + button.height / 2.0));
+    telar::testing::advance_time(OPEN_DELAY);
     assert!(shows(&tree, "Writes the file"));
 
     telar::testing::route(&mut tree, &moved(middle, button.y + button.height + 1.0));
@@ -455,6 +589,7 @@ fn the_pointer_leaving_the_surface_takes_the_hint_with_it() {
             button.y + button.height - 1.0,
         ),
     );
+    telar::testing::advance_time(OPEN_DELAY);
     assert!(shows(&tree, "Writes the file"));
 
     telar::testing::route(&mut tree, &telar::Event::CursorLeft);
@@ -478,6 +613,7 @@ fn the_keyboard_reaching_another_control_puts_away_the_hint_the_pointer_raised()
             button.y + button.height / 2.0,
         ),
     );
+    telar::testing::advance_time(OPEN_DELAY);
     assert!(shows(&tree, "Writes the file"));
 
     let elsewhere = telar::focus::next_id();
@@ -502,6 +638,7 @@ fn escape_hides_a_hint_the_pointer_raised() {
         button.y + button.height / 2.0,
     );
     telar::testing::route(&mut tree, &moved(x, y));
+    telar::testing::advance_time(OPEN_DELAY);
     assert!(shows(&tree, "Writes the file"));
 
     telar::testing::route(&mut tree, &escape());
@@ -534,8 +671,7 @@ fn a_hint_shows_its_name_its_shortcut_and_its_description() {
     )
     .unwrap();
     let mut tree = ComponentList::new(tooltip);
-    tree.on_event(&moved(40.0, 15.0));
-    relayout_if_dirty();
+    rest(&mut tree, 40.0, 15.0);
 
     let cmds = tree.commands();
     assert!(find_text(&cmds, "Move"), "the name");
@@ -572,8 +708,7 @@ fn the_description_line_is_set_with_room_to_wrap_into() {
     )
     .unwrap();
     let mut tree = ComponentList::new(tooltip);
-    tree.on_event(&moved(40.0, 15.0));
-    relayout_if_dirty();
+    rest(&mut tree, 40.0, 15.0);
 
     // Asserted on the style, not the drawn height: whether this sentence needs a second line depends on the system font, so measuring it would test the CI runner's font.
     let leading_of = |needle: &str| {
@@ -623,8 +758,7 @@ fn a_bubble_is_as_wide_as_what_it_says() {
     )
     .unwrap();
     let mut tree = ComponentList::new(tooltip);
-    tree.on_event(&moved(40.0, 15.0));
-    relayout_if_dirty();
+    rest(&mut tree, 40.0, 15.0);
 
     let widest = tree
         .commands()
@@ -664,8 +798,7 @@ fn an_absent_shortcut_and_description_take_no_room() {
             .unwrap();
             ComponentList::new(tooltip)
         });
-        tree.on_event(&moved(40.0, 15.0));
-        relayout_if_dirty();
+        rest(&mut tree, 40.0, 15.0);
         tree.commands()
             .iter()
             .filter_map(|c| match c {
@@ -721,8 +854,7 @@ fn name_span_beside(side: Side, direction: telar::Direction) -> (f32, f32) {
         ComponentList::new(tooltip)
     });
     let _ = tree.commands();
-    tree.on_event(&moved(200.0, 195.0));
-    relayout_if_dirty();
+    rest(&mut tree, 200.0, 195.0);
     let mut shifts = vec![0.0f32];
     let mut span = None;
     for command in tree.commands().iter() {
@@ -758,22 +890,6 @@ fn a_bubble_at_the_start_or_the_end_takes_the_side_the_surface_reads_it_on() {
 }
 
 #[test]
-fn a_bubble_given_a_transparent_color_paints_no_chip_and_still_says_its_name() {
-    let tree = hovered(Some(Color::TRANSPARENT), None);
-    let commands = tree.commands();
-    assert!(
-        !commands
-            .iter()
-            .any(|c| matches!(c, DrawCommand::Rect { .. })),
-        "a transparent chip is not drawn"
-    );
-    assert!(
-        find_text(&commands, "Move"),
-        "the bubble still says its name"
-    );
-}
-
-#[test]
 fn builds_without_hover() {
     crate::test_support::fresh_layout_runtime();
     let tooltip = tooltip(TooltipProps::props().children(trigger()).build()).unwrap();
@@ -803,17 +919,13 @@ impl telar::ThemeTokens for Themed {
     }
 }
 
-/// A hovered tooltip saying "Move", with `color` and `style` given.
-fn hovered(
-    color: Option<Color>,
-    style: Option<telar::SurfaceAmendment>,
-) -> telar::testing::Scoped<ComponentList> {
+/// A hovered tooltip saying "Move", with `style` given.
+fn hovered(style: Option<telar::SurfaceAmendment>) -> telar::testing::Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
     let mut props = TooltipProps::props()
         .text("Move")
         .children(trigger())
         .build();
-    props.color = color.map(IntoReading::into_reading);
     props.style = style;
     let mut tree = telar::testing::scoped(|| {
         let tooltip = tooltip(props).unwrap();
@@ -831,8 +943,7 @@ fn hovered(
         ComponentList::new(tooltip)
     });
     let _ = tree.commands();
-    tree.on_event(&moved(40.0, 15.0));
-    relayout_if_dirty();
+    rest(&mut tree, 40.0, 15.0);
     tree
 }
 
@@ -864,21 +975,11 @@ fn a_bubble_is_the_theme_s_inverse_surface_under_its_inverse_ink() {
 
     let theme = Themed { tooltips: None };
     telar::set_theme(theme.clone());
-    let tree = hovered(None, None);
+    let tree = hovered(None);
     let (chip, ink) = bubble(&tree);
     assert_eq!(chip.fill, Some(Paint::Solid(theme.inverse_surface())));
     assert_eq!(chip.radius, BorderRadius::all(theme.radius_surface()));
     assert_eq!(ink, theme.inverse_ink());
-}
-
-/// A bubble given a color of its own is inked in whichever ink reads on that color.
-#[test]
-fn a_bubble_in_a_color_of_its_own_is_inked_to_read_on_it() {
-    telar::set_theme(Themed { tooltips: None });
-    let pale = Color::rgba(0.95, 0.9, 0.6, 1.0);
-    let tree = hovered(Some(pale), None);
-    let (_, ink) = bubble(&tree);
-    assert_eq!(ink, crate::shared::ink_on(pale));
 }
 
 #[test]
@@ -891,17 +992,14 @@ fn the_bubble_s_corner_follows_the_tooltip_tokens_and_its_caller_s_amendment() {
             ..TooltipTokens::default()
         }),
     });
-    let tree = hovered(None, None);
+    let tree = hovered(None);
     assert_eq!(bubble(&tree).0.radius, BorderRadius::all(1.0));
     drop(tree);
 
     let green = Color::rgba(0.1, 0.6, 0.2, 1.0);
-    let tree = hovered(
-        None,
-        Some(std::rc::Rc::new(move |style: RectStyle| {
-            style.with_fill(green)
-        })),
-    );
+    let tree = hovered(Some(std::rc::Rc::new(move |style: RectStyle| {
+        style.with_fill(green)
+    })));
     assert_eq!(bubble(&tree).0.fill, Some(Paint::Solid(green)));
 }
 
@@ -936,32 +1034,33 @@ fn every_line_of_a_bubble_reads_on_it_in_light_and_in_dark() {
         let theme = Scheme { dark };
         telar::set_theme(theme.clone());
         crate::test_support::fresh_layout_runtime();
-        let tooltip = tooltip(
-            TooltipProps::props()
-                .text("Find")
-                .shortcut("Ctrl+K")
-                .description("Search every command")
-                .children(trigger())
-                .build(),
-        )
-        .unwrap();
-        let root = new_container(
-            LayoutStyle::new().flex_column().width(400.0).height(400.0),
-            &[tooltip.layout_node()],
-        )
-        .unwrap();
-        compute_layout(
-            root,
-            AvailableSpace::Definite(400.0),
-            AvailableSpace::Definite(400.0),
-        )
-        .unwrap();
-        let mut tree = ComponentList::new(tooltip);
+        let mut tree = telar::testing::scoped(|| {
+            let tooltip = tooltip(
+                TooltipProps::props()
+                    .text("Find")
+                    .shortcut("Ctrl+K")
+                    .description("Search every command")
+                    .children(trigger())
+                    .build(),
+            )
+            .unwrap();
+            let root = new_container(
+                LayoutStyle::new().flex_column().width(400.0).height(400.0),
+                &[tooltip.layout_node()],
+            )
+            .unwrap();
+            compute_layout(
+                root,
+                AvailableSpace::Definite(400.0),
+                AvailableSpace::Definite(400.0),
+            )
+            .unwrap();
+            ComponentList::new(tooltip)
+        });
         let _ = tree.commands();
-        tree.on_event(&moved(40.0, 15.0));
-        relayout_if_dirty();
+        rest(&mut tree, 40.0, 15.0);
         let fill = theme.inverse_surface();
-        for line in ["Find", "Ctrl+K", "Search every command"] {
+        for line in ["Find", "Ctrl", "K", "Search every command"] {
             let ink = tree
                 .commands()
                 .iter()
@@ -1014,8 +1113,7 @@ fn the_size_pads_and_sizes_the_bubble() {
             ComponentList::new(tooltip)
         });
         let _ = tree.commands();
-        tree.on_event(&moved(40.0, 15.0));
-        relayout_if_dirty();
+        rest(&mut tree, 40.0, 15.0);
         let (mut fills, mut name) = (Vec::new(), None);
         telar::for_each_with_matrix(&tree.commands(), |command, matrix| match command {
             DrawCommand::Rect { rect, style } if style.fill.is_some() => {

@@ -15,24 +15,31 @@ element group
               end
             end
           end
-          element group
-          end
         end
       end
     end
   end
 end
-matrix 1,0,0,1,343,320
-  element group
-    rect 0,0 29x21 fill=#171a2eff radius=10.5
+element group
+  matrix 1,0,0,1,381,324
     element group
+      rect 0,0 38x26 fill=#171a2eff radius=12
       element group
-        matrix 1,0,0,1,8,4
-          text 0,0 13x12.85 "F2" size=10.71 family=sans-serif weight=400 color=#a2a3abff wrap=none lang=en
+        element keyboardinput
+          element group
+            element group
+              element group
+                rect 8,4 22x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
+                element group
+                  matrix 1,0,0,1,12,6
+                    text 0,0 14.3x14.28 "F2" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
         end
       end
-    end
-    element group
     end
   end
 end

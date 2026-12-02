@@ -25,8 +25,6 @@ mod section;
 mod split_pane;
 #[path = "../layout/toolbar/toolbar.preview.rs"]
 mod toolbar;
-#[path = "../overlays/tooltip/tooltip.preview.rs"]
-mod tooltip;
 #[path = "../chrome/title_bar/window_controls.preview.rs"]
 mod window_controls;
 #[path = "../chrome/window_frame/window_frame.preview.rs"]
@@ -46,7 +44,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(data_table::previews());
     entries.extend(reorderable::previews());
     entries.extend(reorder_zones::previews());
-    entries.extend(tooltip::previews());
     entries.extend(toolbar::previews());
     entries.extend(split_pane::previews());
     entries.extend(resizable::previews());

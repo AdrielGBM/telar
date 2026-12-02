@@ -17,10 +17,6 @@ element group
                 end
               end
             end
-            element group
-              element group
-              end
-            end
           end
           element group
             element group
@@ -35,8 +31,6 @@ element group
                 end
               end
             end
-            element group
-            end
           end
           element group
             element group
@@ -49,10 +43,6 @@ element group
                     end
                   end
                 end
-              end
-            end
-            element group
-              element group
               end
             end
           end
@@ -69,32 +59,45 @@ element group
                 end
               end
             end
-            element group
-              element group
-              end
-            end
           end
         end
       end
     end
   end
 end
-matrix 1,0,0,1,367,320
-  element group
-    rect 0,0 96x22 fill=#171a2eff radius=11
+element group
+  matrix 1,0,0,1,328,324
     element group
+      rect 0,0 111x26 fill=#171a2eff radius=12
       element group
-        matrix 1,0,0,1,8,4
-          text 0,0 26x14.28 "Stop" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+        element group
+          matrix 1,0,0,1,8,4
+            text 0,2 26x14.28 "Stop" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+          end
+        end
+        element keyboardinput
+          element group
+            element group
+              element group
+                rect 46,4 33x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
+                element group
+                  matrix 1,0,0,1,50,6
+                    text 0,0 25.45x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                  end
+                end
+              end
+              element group
+                rect 81,4 22x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
+                element group
+                  matrix 1,0,0,1,85,6
+                    text 0,0 14.09x14.28 "F5" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
         end
       end
-      element group
-        matrix 1,0,0,1,46,4
-          text 0,1 42.45x12.85 "Shift+F5" size=10.71 family=sans-serif weight=400 color=#a2a3abff wrap=none lang=en
-        end
-      end
-    end
-    element group
     end
   end
 end

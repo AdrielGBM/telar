@@ -1,10 +1,11 @@
 use std::time::Duration;
 
 use telar::preview::{Layout, Matrix, PreviewEntry, by_role, preview};
-use telar::{Children, Role, signal};
+use telar::{Children, KeySequence, Role, signal};
 
 use crate::controls::button::button::{ButtonProps, button};
 use crate::layout::toolbar::toolbar::{ToolbarProps, toolbar};
+use crate::shared::shown_chord;
 
 fn tools() -> Children {
     Children::new(|| {
@@ -76,7 +77,9 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
             canvas.expect_toggled(run, false)?;
             canvas.hover(stop)?;
             canvas.advance(Duration::from_secs(1))?;
-            canvas.expect_text("Shift+F5")
+            canvas.expect(
+                by_role(Role::KeyboardInput).named(shown_chord(&KeySequence::from("Shift+F5"))),
+            )
         }),
     ]
 }

@@ -29,8 +29,6 @@ element group
                     end
                   end
                 end
-                element group
-                end
               end
             end
           end
@@ -57,10 +55,6 @@ element group
                     end
                   end
                 end
-                element group
-                  element group
-                  end
-                end
               end
             end
           end
@@ -69,19 +63,17 @@ element group
     end
   end
 end
-matrix 1,0,0,1,372,320
-  element group
-    rect 0,0 120x22 fill=#171a2eff radius=11
+element group
+  matrix 1,0,0,1,334,324
     element group
+      rect 0,0 108x22 fill=#171a2eff radius=11
       element group
-        matrix 1,0,0,1,8,4
-          text 0,0 92x14.28 "Remove Frame 1" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+        element group
+          matrix 1,0,0,1,8,4
+            text 0,0 92x14.28 "Remove Frame 1" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+          end
         end
       end
-      element group
-      end
-    end
-    element group
     end
   end
 end

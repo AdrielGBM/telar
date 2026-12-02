@@ -1,0 +1,41 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 362,284 76x32 fill=#171a2e0a border=1.5 border-color=#171a2eff radius=10
+              element group
+                matrix 1,0,0,1,374,284
+                  text 0,8 52x16.8 "Opacity" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,446,284
+    element group
+      rect 0,0 215x52 fill=#171a2eff radius=12
+      element group
+        element group
+          matrix 1,0,0,1,8,4
+            text 0,0 76.17x14.28 "Layer opacity" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+          end
+        end
+      end
+      element group
+        matrix 1,0,0,1,8,18
+          text 0,0 199x30.11 "How much of what lies under the layer shows through it." size=10.95 family=sans-serif weight=400 color=#bebfc4ff line-height=1.38 lang=en
+        end
+      end
+    end
+  end
+end

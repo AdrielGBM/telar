@@ -43,8 +43,6 @@ element group
               end
             end
           end
-          element group
-          end
         end
       end
     end
@@ -80,10 +78,6 @@ element group
                   path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#00000000
                 end
               end
-            end
-          end
-          element group
-            element group
             end
           end
         end
@@ -123,10 +117,6 @@ element group
               end
             end
           end
-          element group
-            element group
-            end
-          end
         end
       end
     end
@@ -164,28 +154,22 @@ element group
               end
             end
           end
-          element group
-            element group
-            end
-          end
         end
       end
     end
   end
 end
-matrix 1,0,0,1,737,373
-  element group
-    rect 0,0 59x18 fill=#171a2eff radius=9
+element group
+  matrix 1,0,0,1,735,375
     element group
+      rect 0,0 50x18 fill=#171a2eff radius=9
       element group
-        matrix 1,0,0,1,6,3
-          text 0,0 38.17x12.5 "Dismiss" size=10.41 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+        element group
+          matrix 1,0,0,1,6,3
+            text 0,0 38.17x12.5 "Dismiss" size=10.41 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+          end
         end
       end
-      element group
-      end
-    end
-    element group
     end
   end
 end

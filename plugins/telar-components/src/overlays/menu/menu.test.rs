@@ -1136,6 +1136,7 @@ fn a_trigger_s_tooltip_goes_while_its_menu_is_open() {
     settle(&tree);
     let names = |tree: &ComponentList| telar::testing::texts(tree);
     route(&mut tree, &telar::testing::moved(10.0, 10.0));
+    telar::testing::advance_time(crate::overlays::tooltip::tooltip::OPEN_DELAY);
     settle(&tree);
     assert!(
         names(&tree).iter().any(|text| text == "More actions"),

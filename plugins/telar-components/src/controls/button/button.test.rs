@@ -810,7 +810,7 @@ fn the_tooltip_shows_what_the_button_does_not_draw() {
     );
     let drawn = drawn_with_the_keyboard_on(&tree);
     assert!(
-        drawn.ends_with(&["Search".to_string(), "Ctrl+K".to_string()]),
+        drawn.ends_with(&["Search".to_string(), "Ctrl".to_string(), "K".to_string()]),
         "{drawn:?}"
     );
     assert_eq!(heard_button(&tree).description, None);
@@ -822,7 +822,10 @@ fn the_tooltip_shows_what_the_button_does_not_draw() {
             .shortcut("Mod+D")
             .build(),
     );
-    assert_eq!(drawn_with_the_keyboard_on(&tree), ["Duplicate", "Ctrl+D"]);
+    assert_eq!(
+        drawn_with_the_keyboard_on(&tree),
+        ["Duplicate", "Ctrl", "D"]
+    );
     drop(tree);
 
     let tree = mounted(ButtonProps::props().label("Duplicate").build());

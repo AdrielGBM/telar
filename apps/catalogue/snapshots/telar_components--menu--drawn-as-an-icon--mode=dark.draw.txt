@@ -19,28 +19,10 @@ element group
                   end
                 end
               end
-              element group
-              end
             end
           end
         end
       end
-    end
-  end
-end
-matrix 1,0,0,1,384,320
-  element group
-    rect 0,0 101x22 fill=#ebedf5ff radius=11
-    element group
-      element group
-        matrix 1,0,0,1,8,4
-          text 0,0 73.16x14.28 "More actions" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
-        end
-      end
-      element group
-      end
-    end
-    element group
     end
   end
 end

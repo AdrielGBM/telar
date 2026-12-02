@@ -24,10 +24,6 @@ element group
                   end
                 end
               end
-              element group
-                element group
-                end
-              end
             end
             element group
               element group
@@ -45,8 +41,6 @@ element group
                   end
                 end
               end
-              element group
-              end
             end
             element group
               element group
@@ -60,30 +54,10 @@ element group
                   end
                 end
               end
-              element group
-                element group
-                end
-              end
             end
           end
         end
       end
-    end
-  end
-end
-matrix 1,0,0,1,384,331
-  element group
-    rect 0,0 55x22 fill=#171a2eff radius=11
-    element group
-      element group
-        matrix 1,0,0,1,8,4
-          text 0,0 27x14.28 "Tiles" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-        end
-      end
-      element group
-      end
-    end
-    element group
     end
   end
 end

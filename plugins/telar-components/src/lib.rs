@@ -136,6 +136,9 @@ mod toast_test;
 #[cfg(test)]
 #[path = "controls/toggle_group/toggle_group.test.rs"]
 mod toggle_group_test;
+#[cfg(test)]
+#[path = "overlays/tooltip/tooltip.test.rs"]
+mod tooltip_test;
 
 pub use chrome::title_bar::title_bar::{
     TitleBarOptions, WindowControlsProps, title_bar, window_controls,

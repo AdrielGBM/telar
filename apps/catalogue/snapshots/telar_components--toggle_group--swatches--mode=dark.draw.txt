@@ -21,10 +21,6 @@ element group
                   end
                 end
               end
-              element group
-                element group
-                end
-              end
             end
             element group
               element group
@@ -36,10 +32,6 @@ element group
                   end
                 end
               end
-              element group
-                element group
-                end
-              end
             end
             element group
               element group
@@ -49,10 +41,6 @@ element group
                       rect 388,299 24x24 fill=#4dc78cff border=1 border-color=#63697aff radius=12
                     end
                   end
-                end
-              end
-              element group
-                element group
                 end
               end
             end
@@ -67,8 +55,6 @@ element group
                   end
                 end
               end
-              element group
-              end
             end
             element group
               element group
@@ -80,30 +66,10 @@ element group
                   end
                 end
               end
-              element group
-                element group
-                end
-              end
             end
           end
         end
       end
-    end
-  end
-end
-matrix 1,0,0,1,433,331
-  element group
-    rect 0,0 75x22 fill=#ebedf5ff radius=11
-    element group
-      element group
-        matrix 1,0,0,1,8,4
-          text 0,0 47x14.28 "Warning" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
-        end
-      end
-      element group
-      end
-    end
-    element group
     end
   end
 end

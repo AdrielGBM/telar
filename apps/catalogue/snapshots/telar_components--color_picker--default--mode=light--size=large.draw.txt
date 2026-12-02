@@ -314,10 +314,6 @@ element group
                     end
                   end
                 end
-                element group
-                  element group
-                  end
-                end
               end
               element group
                 element group
@@ -327,10 +323,6 @@ element group
                         rect 321,470 24x24 fill=#0d9999ff border=1 border-color=#7e8398ff radius=12
                       end
                     end
-                  end
-                end
-                element group
-                  element group
                   end
                 end
               end
@@ -345,10 +337,6 @@ element group
                     end
                   end
                 end
-                element group
-                  element group
-                  end
-                end
               end
               element group
                 element group
@@ -360,10 +348,6 @@ element group
                     end
                   end
                 end
-                element group
-                  element group
-                  end
-                end
               end
               element group
                 element group
@@ -373,10 +357,6 @@ element group
                         rect 521,470 24x24 fill=#d93340ff border=1 border-color=#7e8398ff radius=12
                       end
                     end
-                  end
-                end
-                element group
-                  element group
                   end
                 end
               end
