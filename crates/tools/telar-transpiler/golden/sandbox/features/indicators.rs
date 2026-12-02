@@ -39,7 +39,7 @@ pub fn indicators(props: IndicatorsProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                 let theme = theme.clone();
                                 let p = p.clone();
                             move |__m| {
-                                MarkupCall::call(__m, ProgressProps::props().__forward_value(::core::clone::Clone::clone(&p)).build(), move |__props| { let __node_3 = progress(__props)?;
+                                MarkupCallKeys::call_with_keys(__m, ProgressProps::props().__forward_value(::core::clone::Clone::clone(&p)).build(), progress, move |__node_3: Box<dyn LayoutItem>| {
                                 let __node_3 = __node_3.a11y_label(|| "Loading");
                                     Ok(__node_3)
                                 })?;

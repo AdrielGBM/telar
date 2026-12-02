@@ -221,22 +221,75 @@ fn a_submenu_is_refused_in_a_host_that_chooses_rows() {
 }
 
 #[test]
-fn a_row_given_no_key_is_refused_under_a_reading_branch_but_not_under_a_fixed_one() {
+fn a_branch_holds_rows_keyed_by_their_own_key_and_rules_by_their_place() {
     let shown = signal(true);
-    let reading: Rows<Key> = markup(move |rows| {
-        MarkupFlow::follow(
+    let rows: Rows<Key> = markup(move |rows| {
+        MarkupFlow::branch(
             rows,
             move || shown.get(),
             move |rows| match shown.get() {
-                true => plain(rows, "Undo"),
+                true => {
+                    MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
+                    MarkupCall::call(
+                        rows,
+                        ItemProps::props().key("undo").label("Undo").build(),
+                        item,
+                    )
+                }
                 false => Ok(()),
             },
         )
     });
-    assert!(refusal(&reading, Mode::Activating).contains("\"Undo\" stands under an `if`"));
+    assert_eq!(
+        shape(&listed(&rows, Mode::Activating))
+            .into_iter()
+            .map(|(text, id, ..)| (text, id))
+            .collect::<Vec<_>>(),
+        vec![
+            (String::new(), at(&[0, 0])),
+            ("Undo".into(), RowId::Keyed("undo"))
+        ],
+    );
+}
+
+/// A group's rows are declared apart from the branch holding the group, so the branch cannot refuse one given no key as it is written; it is refused as it is listed.
+#[test]
+fn a_groups_row_given_no_key_under_a_branch_is_refused() {
+    let rows: Rows<Key> = markup(|rows| {
+        MarkupFlow::branch(
+            rows,
+            || (),
+            |rows| {
+                let props = GroupProps::props()
+                    .label("Edit")
+                    .children(markup(|rows| plain(rows, "Undo")))
+                    .build();
+                MarkupCall::call(rows, props, crate::group)
+            },
+        )
+    });
+    assert!(refusal(&rows, Mode::Activating).contains("\"Undo\" stands under an `if`"));
+}
+
+#[test]
+fn a_loop_without_a_key_names_its_rows_by_place_unless_what_it_reads_can_move_them() {
+    let labels = signal(vec!["Small", "Large"]);
+    let reading: Rows<Key> = markup(move |rows| {
+        MarkupFlow::repeat(
+            rows,
+            move || labels.get(),
+            move |rows| {
+                for label in labels.get() {
+                    plain(rows, label)?;
+                }
+                Ok(())
+            },
+        )
+    });
+    assert!(refusal(&reading, Mode::Activating).contains("\"Small\" stands under an `if`"));
 
     let fixed: Rows<Key> = markup(|rows| {
-        MarkupFlow::follow(
+        MarkupFlow::repeat(
             rows,
             || (),
             |rows| {
@@ -253,6 +306,37 @@ fn a_row_given_no_key_is_refused_under_a_reading_branch_but_not_under_a_fixed_on
             .map(|(text, id, ..)| (text, id))
             .collect::<Vec<_>>(),
         vec![("Small".into(), at(&[0, 0])), ("Large".into(), at(&[0, 1]))],
+    );
+}
+
+/// A loop inside a branch names its rows by its `key` as it does anywhere, though the branch's own rows need keys of their own.
+#[test]
+fn a_loop_inside_a_branch_names_its_rows_by_its_key() {
+    let rows: Rows<Key> = markup(|rows| {
+        MarkupFlow::branch(
+            rows,
+            || (),
+            |rows| MarkupEach::each(rows, || vec!["fig"], |name| *name, plain, 0.0),
+        )
+    });
+    assert_eq!(listed(&rows, Mode::Choosing)[0].id, RowId::Keyed("fig"));
+}
+
+/// What a row its host draws makes builds nothing, and a rule is built as it is written.
+#[test]
+fn only_a_row_built_as_it_is_written_builds_anything() {
+    crate::test_support::fresh_layout_runtime();
+    let rows: Rows<Key> = markup(|rows| {
+        rule(rows)?;
+        keyed(rows, "undo", "Undo")
+    });
+    let listed = listed(&rows, Mode::Activating);
+    assert_eq!(listed[0].build().expect("a rule builds").len(), 1);
+    assert!(
+        listed[1]
+            .build()
+            .expect("a drawn row builds nothing")
+            .is_empty()
     );
 }
 

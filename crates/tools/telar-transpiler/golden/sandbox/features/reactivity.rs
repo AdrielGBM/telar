@@ -301,7 +301,7 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                 let count = count.clone();
                             move |__m| {
                                 MarkupCall::call(__m, ButtonProps::props().label("Toggle").on_press({ let show = show.clone(); move || show.toggle() }).build(), button)?;
-                                MarkupFlow::follow(
+                                MarkupFlow::branch(
                                     __m,
                                     {
                                         let show = show.clone();
@@ -568,7 +568,7 @@ move || show.get()
                         );
                         MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
                     }
-                    MarkupFlow::follow(
+                    MarkupFlow::branch(
                         __m,
                         {
                             let show_modal = show_modal.clone();

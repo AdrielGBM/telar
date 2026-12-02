@@ -6,7 +6,7 @@ use telar::{Key, NamedKey, Role};
 const FORMAT_ERROR: &str = "Choose a format to export";
 
 [previews "Controls/Select" layout:centered props:(SelectProps<&'static str>)]
-A field that opens a list of choices and keeps the one picked. A reader hears its label as its name and the choice it holds as its value; the keyboard opens the list and walks it while focus stays on the field.
+A field that opens a list of choices and keeps the one picked. Its choices are `option`s, each named by the `value:` it stands for, in `group`s under a heading where they belong together and with `separator`s between them; an `if` around one leaves it out. A reader hears its label as its name and the choice it holds as its value; the keyboard opens the list and walks it while focus stays on the field.
 
 [preview "Default" args(value:Some("png")) matrix:(mode size)]
 select label:"Format" value:value size:regular label_placement:LabelPlacement::Above disabled:false on_select:(|_| {})

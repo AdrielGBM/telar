@@ -211,7 +211,10 @@ pub use overlays::toast::toast::{
 };
 pub use overlays::toast::toaster::{ToastPlacement, ToastTokens, ToasterProps, toaster};
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
-pub use shared::declared_rows::{RowDecl, RowEntry, RowId, RowKind, Rows, RowsSink, Unkeyed};
+pub use shared::declared_rows::{
+    BranchRows, DeclaredRow, NamedRow, RowDecl, RowEntry, RowId, RowKind, RowMade, Rows, RowsSink,
+    Unkeyed,
+};
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use shared::rows::RowKey;
 pub use shared::selection::Selection;

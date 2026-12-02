@@ -36,7 +36,7 @@ pub fn sliders(props: SlidersProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 let volume = volume.clone();
                                 let theme = theme.clone();
                             move |__m| {
-                                MarkupCall::call(__m, ::telar::in_flow(SliderProps::props().__forward_value(::core::clone::Clone::clone(&volume)).__follow_range(move || 0.0..=100.0).step(::telar::Int(1)).label("Volume").label_hidden(true).build()), move |__props| { let __node_3 = slider(__props)?;
+                                MarkupCallKeys::call_with_keys(__m, ::telar::in_flow(SliderProps::props().__forward_value(::core::clone::Clone::clone(&volume)).__follow_range(move || 0.0..=100.0).step(::telar::Int(1)).label("Volume").label_hidden(true).build()), slider, move |__node_3: Box<dyn LayoutItem>| {
                                 place_item(__node_3.layout_node(), move |__style: LayoutStyle| __style.width(260.0));
                                     Ok(__node_3)
                                 })?;
@@ -73,7 +73,7 @@ pub fn sliders(props: SlidersProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 let temp = temp.clone();
                                 let theme = theme.clone();
                             move |__m| {
-                                MarkupCall::call(__m, ::telar::in_flow(SliderProps::props().__forward_value(::core::clone::Clone::clone(&temp)).__follow_range(move || 60.0..=80.0).step(::telar::Int(5)).label("Temperature").build()), move |__props| { let __node_7 = slider(__props)?;
+                                MarkupCallKeys::call_with_keys(__m, ::telar::in_flow(SliderProps::props().__forward_value(::core::clone::Clone::clone(&temp)).__follow_range(move || 60.0..=80.0).step(::telar::Int(5)).label("Temperature").build()), slider, move |__node_7: Box<dyn LayoutItem>| {
                                 place_item(__node_7.layout_node(), move |__style: LayoutStyle| __style.width(260.0));
                                     Ok(__node_7)
                                 })?;

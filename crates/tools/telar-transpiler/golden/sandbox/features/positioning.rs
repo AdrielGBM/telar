@@ -596,7 +596,7 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
                                 let slot = slot.clone();
                                 let caption = caption.clone();
                             move |__m| {
-                                MarkupFlow::follow(
+                                MarkupFlow::branch(
                                     __m,
                                     {
                                         let caption = caption.clone();

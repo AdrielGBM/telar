@@ -17,13 +17,17 @@ pub(crate) fn glob_import(path: &str) -> String {
 /// What the generated Rust under a span was written for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GeneratedSite<'a> {
-    /// A component call. `tag` is spelled as the author wrote it; `name` is the identifier under the span — the tag's own last segment, its `Props` type, or a module segment of a path tag.
-    Tag { tag: &'a str, name: &'a str },
+    /// A component call. `tag` is spelled as the author wrote it; `name` is the identifier under the span — the tag's own last segment, its `Props` type, a module segment of a path tag, or the sink a call inside markup is handed to; `holder` is the tag whose content holds a call inside markup, where it is found.
+    Tag {
+        tag: &'a str,
+        name: &'a str,
+        holder: Option<&'a str>,
+    },
     /// One of the glob imports every component file opens with: `telar`, a `[telar] prelude` entry, or `crate`.
     Glob(&'a str),
 }
 
-/// What the generated line holding `generated[start..end]` was written for, or `None` when it is neither a component call nor a glob import, or the span misses the call's tag and `Props` type.
+/// What the generated line holding `generated[start..end]` was written for, or `None` when it is neither a component call nor a glob import, or the span misses the call's tag, its `Props` type and, for a call inside markup, the sink it is handed to.
 pub fn generated_site(generated: &str, start: usize, end: usize) -> Option<GeneratedSite<'_>> {
     if start > end || !generated.is_char_boundary(start) || !generated.is_char_boundary(end) {
         return None;
@@ -36,11 +40,55 @@ pub fn generated_site(generated: &str, start: usize, end: usize) -> Option<Gener
     if let Some(path) = glob_path(line.trim()) {
         return Some(GeneratedSite::Glob(path));
     }
+    let call = line_call(line)?;
+    let within = |at: usize, len: usize| start >= at && end <= at + len;
+    let covered = [call.tag, call.props, call.sink]
+        .into_iter()
+        .flatten()
+        .any(|(at, len)| within(line_start + at, len));
+    if !covered {
+        return None;
+    }
+    let (tag_at, tag_len) = call.tag?;
+    let holder = call
+        .sink
+        .and_then(|_| holder_of(generated, line_start, line.len() - line.trim_start().len()));
+    Some(GeneratedSite::Tag {
+        tag: &generated[line_start + tag_at..line_start + tag_at + tag_len],
+        name: identifier_at(generated, start)?,
+        holder,
+    })
+}
 
+/// How a component call inside a prop's content written as markup opens its line: with no keys of its own, and with some.
+const MARKUP_CALLS: [&str; 2] = [
+    "MarkupCall::call(__m, ",
+    "MarkupCallKeys::call_with_keys(__m, ",
+];
+
+/// The sink a call inside markup is handed to, the first argument of its line.
+const SINK: &str = "__m";
+
+/// Where the parts of a generated component call stand on its line, as byte offset and length: its tag, its `Props` type, and the sink it is handed to for a call inside markup.
+struct LineCall {
+    tag: Option<(usize, usize)>,
+    props: Option<(usize, usize)>,
+    sink: Option<(usize, usize)>,
+}
+
+/// The component call `line` is, in any shape [`crate::view`] writes one: `let x = tag(TagProps::props()…)`, `tag(TagProps::props()…)`, or, inside markup, `MarkupCall::call(__m, TagProps::props()…, tag)?;` and `MarkupCallKeys::call_with_keys(__m, TagProps::props()…, tag, keys`.
+fn line_call(line: &str) -> Option<LineCall> {
     let body = line.trim_start();
-    let body_at = line_start + (line.len() - body.len());
-    if let Some(call) = body.strip_prefix(MARKUP_CALL) {
-        return markup_call_site(generated, start, end, call, body_at + MARKUP_CALL.len());
+    let body_at = line.len() - body.len();
+    if let Some((opening, call)) = MARKUP_CALLS
+        .iter()
+        .find_map(|opening| Some((opening, body.strip_prefix(opening)?)))
+    {
+        return markup_line_call(
+            call,
+            body_at + opening.len(),
+            body_at + opening.len() - ", ".len() - SINK.len(),
+        );
     }
     let (call, call_at) = match body.strip_prefix("let ") {
         Some(binding) => {
@@ -57,62 +105,92 @@ pub fn generated_site(generated: &str, start: usize, end: usize) -> Option<Gener
     if !after_tag.starts_with(&format!("{props}::props()")) {
         return None;
     }
-    let props_at = call_at + tag.len() + 1;
-    let within = |at: usize, len: usize| start >= at && end <= at + len;
-    if !within(call_at, tag.len()) && !within(props_at, props.len()) {
-        return None;
-    }
-    Some(GeneratedSite::Tag {
-        tag,
-        name: identifier_at(generated, start)?,
+    Some(LineCall {
+        tag: Some((call_at, tag.len())),
+        props: Some((call_at + tag.len() + 1, props.len())),
+        sink: None,
     })
 }
 
-/// How a component call inside a prop's content written as markup opens its line.
-const MARKUP_CALL: &str = "MarkupCall::call(__m, ";
-
-/// [`generated_site`] on the line of a call inside a prop's content written as markup, whose text after [`MARKUP_CALL`] is `call`, starting at `call_at`: `TagProps::props()…, tag)?;`, or a closure opening with `tag(__props)` where the call's own keys follow.
-fn markup_call_site<'a>(
-    generated: &'a str,
-    start: usize,
-    end: usize,
-    call: &str,
-    call_at: usize,
-) -> Option<GeneratedSite<'a>> {
-    let (props, _) = call.split_once("::props()")?;
-    let (tag, tag_at) = match call.find("(__props)?;") {
-        Some(opened) => {
-            let tag = call[..opened].rsplit_once(" = ")?.1;
-            (tag, opened - tag.len())
-        }
+/// [`line_call`] on a call inside markup, whose text after its opening is `call`, starting at `call_at`, the sink it is handed to at `sink_at`.
+fn markup_line_call(call: &str, call_at: usize, sink_at: usize) -> Option<LineCall> {
+    let head = match call.strip_suffix(")?;") {
+        Some(head) => head,
         None => {
-            let tag = call.strip_suffix(")?;")?.rsplit_once(", ")?.1;
-            (tag, call.len() - ")?;".len() - tag.len())
+            let keys = call
+                .rfind(", move |")
+                .or_else(|| call.strip_suffix(", {").map(str::len))?;
+            &call[..keys]
         }
     };
+    let (props_arg, tag) = head.rsplit_once(", ")?;
+    let props_in = props_arg.len() - props_arg.trim_start_matches(IN_FLOW).len();
+    let (props, _) = props_arg[props_in..].split_once("::props()")?;
     if !is_path(tag) || props_type(tag) != props {
         return None;
     }
-    let within = |at: usize, len: usize| start >= at && end <= at + len;
-    if !within(call_at, props.len()) && !within(call_at + tag_at, tag.len()) {
-        return None;
-    }
-    Some(GeneratedSite::Tag {
-        tag: &generated[call_at + tag_at..call_at + tag_at + tag.len()],
-        name: identifier_at(generated, start)?,
+    Some(LineCall {
+        tag: Some((call_at + head.len() - tag.len(), tag.len())),
+        props: Some((call_at + props_in, props.len())),
+        sink: Some((sink_at, SINK.len())),
     })
 }
 
-/// A compiler error `code` at `site`, said about the markup, or `None` when it is not one a tag explains.
+/// What wraps the props of a call that places the item its component returns.
+const IN_FLOW: &str = "::telar::in_flow(";
+
+/// The tag whose content holds the line of markup at `line_start`, indented by `indent`: the call handed the recipe the line is written in.
 ///
-/// E0425 (the call, or the component a call inside markup hands its sink) and E0433 (its `Props` path, or a path tag's module) are how an unresolved tag arrives. E0412 never does: the call names `Props` in expression position only. E0659 is a tag two glob imports provide, and `candidates` are the paths of those imports in rustc's order; with fewer than two there is nothing to name and rustc's own wording stands.
+/// The emitter indents what a block holds deeper than the line opening the block, so the lines holding this one are those opening a block indented less than every such line between them and it; the nearest of them binding a recipe, `let __recipe_<prop> = markup(`, is the recipe, and the first line after it at its indent handing it on is its call.
+fn holder_of(generated: &str, line_start: usize, indent: usize) -> Option<&str> {
+    let mut limit = indent;
+    let mut at = line_start;
+    let recipe = loop {
+        let before = generated[..at.checked_sub(1)?]
+            .rfind('\n')
+            .map_or(0, |at| at + 1);
+        let line = &generated[before..at - 1];
+        at = before;
+        let body = line.trim();
+        let depth = line.len() - line.trim_start().len();
+        // A closure written in one line is emitted unindented, so only a line opening a block can hold this one.
+        if depth >= limit || !body.ends_with(['{', '(', '[']) {
+            continue;
+        }
+        limit = depth;
+        if let Some(binding) = body
+            .strip_prefix("let ")
+            .and_then(|rest| rest.strip_suffix(" = markup("))
+            .filter(|binding| binding.starts_with("__recipe_"))
+        {
+            break (before, depth, binding);
+        }
+    };
+    let (recipe_at, depth, binding) = recipe;
+    let handed = format!("({binding})");
+    generated[recipe_at..]
+        .lines()
+        .skip(1)
+        .filter(|line| line.len() - line.trim_start().len() == depth)
+        .find(|line| line.contains(&handed))
+        .and_then(|line| {
+            let (tag_at, tag_len) = line_call(line)?.tag?;
+            let line_at = line.as_ptr() as usize - generated.as_ptr() as usize;
+            Some(&generated[line_at + tag_at..line_at + tag_at + tag_len])
+        })
+}
+
+/// A compiler error `code` at `site`, whose message rustc gave as `message`, said about the markup, or `None` when it is not one a tag explains.
+///
+/// E0425 (the call, or the component a call inside markup hands its sink) and E0433 (its `Props` path, or a path tag's module) are how an unresolved tag arrives. E0412 never does: the call names `Props` in expression position only. E0659 is a tag two glob imports provide, and `candidates` are the paths of those imports in rustc's order; with fewer than two there is nothing to name and rustc's own wording stands. E0277 is content refusing a call inside markup, which says so of the call's props, "`ButtonProps` is no row of … whose rows are keyed by `u32`", said here of the tag and of the tag whose content holds it.
 pub fn tag_error_message(
     code: &str,
     site: &GeneratedSite<'_>,
+    message: &str,
     prelude: &[PreludeEntry],
     candidates: &[String],
 ) -> Option<String> {
-    let GeneratedSite::Tag { tag, name } = site else {
+    let GeneratedSite::Tag { tag, name, holder } = site else {
         return None;
     };
     match code {
@@ -121,8 +199,43 @@ pub fn tag_error_message(
             [first, second, ..] => Some(clashing_tag(tag, name, first, second)),
             _ => None,
         },
+        "E0277" => refused_by_holder(tag, (*holder)?, message),
         _ => None,
     }
+}
+
+/// `message`, rustc's "`<Props>` is no <what> of <holders>[ whose <rest>]" for the props of a call to `tag` that the content of `holder` refuses, said of the two tags.
+fn refused_by_holder(tag: &str, holder: &str, message: &str) -> Option<String> {
+    let (subject, said) = message.strip_prefix('`')?.split_once('`')?;
+    let props = props_type(tag);
+    if type_name(subject) != type_name(&props) {
+        return None;
+    }
+    let (what, holders) = said.strip_prefix(" is no ")?.split_once(" of ")?;
+    let rest = holders
+        .split_once(" whose ")
+        .map_or(String::new(), |(_, rest)| format!(" whose {rest}"));
+    Some(format!(
+        "{} is no {what} of {}{rest}",
+        with_article(tag),
+        with_article(holder)
+    ))
+}
+
+/// The name of the type `path` spells, without its module or its generic arguments.
+fn type_name(path: &str) -> &str {
+    let path = path.split('<').next().unwrap_or(path);
+    path.rsplit("::").next().unwrap_or(path)
+}
+
+/// `tag` as a sentence names one: "a `button`", "an `item`".
+fn with_article(tag: &str) -> String {
+    let name = tag.rsplit("::").next().unwrap_or(tag);
+    let article = match name.chars().next() {
+        Some('a' | 'e' | 'i' | 'o' | 'u') => "an",
+        _ => "a",
+    };
+    format!("{article} `{tag}`")
 }
 
 /// The byte columns `tag` covers on the `.rsx` line that opens with it, so a rewritten error can underline the tag itself rather than the Rust it became.

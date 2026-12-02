@@ -175,7 +175,8 @@ pub use link::{
 };
 pub use look::Look;
 pub use markup::{
-    ChildrenSink, Markup, MarkupCall, MarkupEach, MarkupFlow, MarkupNode, MarkupPositional, markup,
+    ChildrenSink, Markup, MarkupCall, MarkupCallKeys, MarkupEach, MarkupFlow, MarkupNode,
+    MarkupPositional, MarkupVirtual, markup,
 };
 pub use mask::Mask;
 pub use movable::{Movable, MovableOutlet};

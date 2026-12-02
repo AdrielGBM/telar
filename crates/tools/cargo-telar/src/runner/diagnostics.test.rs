@@ -452,6 +452,43 @@ fn a_tag_two_crates_export_names_both_and_the_use_that_settles_it() {
     );
 }
 
+/// rustc refuses a call a host's content cannot hold on the sink the call is handed to, naming the call's `Props` and the hosts such a row belongs in. It is said of the tag written and the tag whose content holds it, on the tag's own line.
+#[test]
+fn a_call_its_holder_refuses_is_said_of_the_tag_and_its_holder() {
+    let (root, generated) = transpiled_package(
+        "refused_row",
+        DEPENDS_ON_COMPONENTS,
+        "[telar]\nprelude = [\"telar-components\"]\n",
+        "[view]\nlist\n    item key:1u32 label:\"One\"\n    button label:\"Go\"\n",
+    );
+    let mut stream = rustc_error(
+        &root,
+        &generated,
+        "E0277",
+        "`ButtonProps` is no row of a list, a select or a menu whose rows are keyed by `u32`",
+        "__m, ButtonProps",
+        serde_json::json!([]),
+    );
+    let sink = generated.find("__m, ButtonProps").unwrap();
+    stream = stream.replace(
+        &format!("\"byte_end\":{}", sink + "__m, ButtonProps".len()),
+        &format!("\"byte_end\":{}", sink + "__m".len()),
+    );
+
+    let text = collect(stream.as_bytes()).render(false);
+    std::fs::remove_dir_all(&root).ok();
+
+    assert!(
+        text.contains("error: a `button` is no row of a `list` whose rows are keyed by `u32`"),
+        "{text}"
+    );
+    assert!(points_at(&text, "src/home.rsx:4"), "{text}");
+    assert!(
+        text.contains("\n  |     ^^^^^^\n"),
+        "the tag is underlined:\n{text}"
+    );
+}
+
 /// A prelude crate the package does not depend on fails the glob import in every generated file. The check reads `Cargo.toml` and says so on the `telar.toml` line; rustc's copies of it land on the same line in the same words, so there is one error.
 #[test]
 fn a_prelude_crate_that_is_not_a_dependency_is_one_error_on_its_telar_toml_line() {

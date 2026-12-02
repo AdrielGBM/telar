@@ -62,7 +62,7 @@ pub fn fixed_layer(props: FixedLayerProps) -> Result<Box<dyn LayoutItem>, Layout
                                     )?
                                 };
                                 MarkupNode::node(__m, __text_1);
-                                MarkupFlow::follow(
+                                MarkupFlow::branch(
                                     __m,
                                     {
                                         let shown = shown.clone();

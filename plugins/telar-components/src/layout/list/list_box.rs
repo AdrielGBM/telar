@@ -307,7 +307,7 @@ impl<K: RowKey> Options<K> {
             }
             RowKind::Rule => {
                 let shown = rows.is_rule_shown(index);
-                let rule = Container::new(LayoutStyle::column().shown(shown), vec![row.build()?])?;
+                let rule = Container::new(LayoutStyle::column().shown(shown), row.build()?)?;
                 Ok(box_item(rule.a11y_hidden()))
             }
         }

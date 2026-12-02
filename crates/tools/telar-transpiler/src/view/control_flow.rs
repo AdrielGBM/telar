@@ -45,10 +45,11 @@ impl ViewGen<'_> {
         &mut self,
         node: ViewNode,
         source: RegionSource<'_>,
+        region: Region,
         body: impl FnOnce(&mut Self, &mut String),
     ) -> ChildEmit {
         if self.in_markup() {
-            return self.emit_markup_follow(node, source, body);
+            return self.emit_markup_follow(node, source, region, body);
         }
         self.in_reactive(|g| {
             let pad = g.indent_str();
@@ -213,11 +214,12 @@ impl ViewGen<'_> {
         (source, key)
     }
 
-    /// A region written with no `$` inside a prop's content written as markup: `MarkupFlow::follow(__m, source, body)`, `body` writing what the region holds into the sink it is handed as it reads at each run, so the prop's type decides what it builds and when it builds it again.
+    /// A region written with no `$` inside a prop's content written as markup: `MarkupFlow::branch(__m, source, body)` for an `if` or a `match`, `MarkupFlow::repeat(__m, source, body)` for a `for`, `body` writing what the region holds into the sink it is handed as it reads at each run, so the prop's type decides what it builds, when it builds it again, and what may stand in a branch.
     fn emit_markup_follow(
         &mut self,
         node: ViewNode,
         source: RegionSource<'_>,
+        region: Region,
         body: impl FnOnce(&mut Self, &mut String),
     ) -> ChildEmit {
         self.in_reactive(|g| {
@@ -234,8 +236,9 @@ impl ViewGen<'_> {
             let snippets = scoped_snippets(std::slice::from_ref(&node), &[]);
             let body = g.owning_rerun(&snippets, built, &format!("{pad}    "));
             let (source, _) = g.region_source(source, str::to_string, &pad);
+            let method = region.method();
             let code =
-                format!("{pad}MarkupFlow::follow(\n{pad}    __m,\n{source},\n{body},\n{pad})?;");
+                format!("{pad}MarkupFlow::{method}(\n{pad}    __m,\n{source},\n{body},\n{pad})?;");
             ChildEmit::Dynamic { code }
         })
     }
@@ -277,6 +280,7 @@ impl ViewGen<'_> {
                 raw: scrutinee,
                 read: format!("&({scrutinee})"),
             },
+            Region::Branch,
             |g, code| g.emit_plain_match(block, code),
         )
     }
@@ -448,29 +452,29 @@ impl ViewGen<'_> {
         self.emit_followed_region(
             ViewNode::IfBlock(block.clone()),
             RegionSource::of_if(block),
+            Region::Branch,
             |g, code| g.emit_plain_if(block, code),
         )
     }
 
+    /// A `for`: a loop over a reading (`$items`), or over any value with a `key`, reconciles its rows one by one; a loop over anything else without one is built as a whole, again whenever what it read changes.
     pub(super) fn emit_for(&mut self, block: &ForBlock) -> ChildEmit {
-        // A `$`-prefixed source builds a keyed, reconciling `ReactiveList` instead of a construction loop.
-        if block.iterable.trim_start().starts_with('$') {
-            if let Some(clause) = &block.virtual_clause {
-                return self.emit_virtual_for(block, clause);
-            }
-            return self.emit_reactive_for(block);
+        let reading = block.iterable.trim_start().starts_with('$');
+        if reading && let Some(clause) = &block.virtual_clause {
+            return self.emit_virtual_for(block, clause);
         }
         let pad = self.indent_str();
         let mut refused = String::new();
-        // Each clause names something only a reconciled list has. Dropping them in silence read as "my key is being honored" right up until a row went wrong.
+        let reconciled = reading || block.key_expr.is_some();
+        // Each clause names something only a reconciled list, or only a reading, has. Dropping them in silence read as "my key is being honored" right up until a row went wrong.
         for (clause, why) in [
             (
-                block.key_expr.as_ref().map(|_| "key"),
-                "a `key` names an identity for reconciling rows one by one, which a loop over a reading (`$items`) does — a loop over anything else is built as a whole",
-            ),
-            (
-                block.gap_expr.as_ref().map(|_| "gap"),
-                "a `gap:` on a `for` spaces *reconciled* rows, which a loop over a reading (`$items`) has — put the gap on the enclosing container instead",
+                block
+                    .gap_expr
+                    .as_ref()
+                    .filter(|_| !reconciled)
+                    .map(|_| "gap"),
+                "a `gap:` on a `for` spaces *reconciled* rows, which a loop over a reading (`$items`) or with a `key` has — put the gap on the enclosing container instead",
             ),
             (
                 block.virtual_clause.as_ref().map(|_| "virtual"),
@@ -482,6 +486,11 @@ impl ViewGen<'_> {
                 let _ = writeln!(refused, "{pad}compile_error!({message:?});");
             }
         }
+        if reconciled {
+            return self
+                .emit_reactive_for(block, reading)
+                .map_code(|code| format!("{refused}{code}"));
+        }
         let iterable = block.iterable.trim();
         let region = self.emit_followed_region(
             ViewNode::ForBlock(block.clone()),
@@ -489,6 +498,7 @@ impl ViewGen<'_> {
                 raw: iterable,
                 read: format!("&({iterable})"),
             },
+            Region::Repeat,
             |g, code| g.emit_plain_for(block, code),
         );
         match region {
@@ -519,16 +529,20 @@ impl ViewGen<'_> {
         let _ = write!(code, "{pad}}}");
     }
 
-    /// A reactive `for x in $items [key <expr>] [gap:N]`. Inside a slot host it is a transparent fragment: its items reconcile into the host's node as real siblings, flowing in its flex direction (a `for` in a `row` is horizontal), with `gap:` as a per-item margin. Elsewhere it is a boxed `ReactiveList` owning its own container node.
+    /// A reconciled `for x in $items [key <expr>] [gap:N]`, or `for x in items key <expr>` over a value that is not a reading, whose items are worked out again whenever what it reads changes. Inside a slot host it is a transparent fragment: its items reconcile into the host's node as real siblings, flowing in its flex direction (a `for` in a `row` is horizontal), with `gap:` as a per-item margin. Elsewhere it is a boxed `ReactiveList` owning its own container node.
     ///
     /// With a `key`, each row is built from its item by value and rebuilt when its key changes. Without one, the row's index is its key, so a row stays where it is while the items under it move or change: its pattern binds a signal of the item now at that index, which the body reads as `$x`.
-    fn emit_reactive_for(&mut self, block: &ForBlock) -> ChildEmit {
+    fn emit_reactive_for(&mut self, block: &ForBlock, reading: bool) -> ChildEmit {
         let pad = self.indent_str();
         let iterable = block.iterable.trim();
         let pattern = block.pattern.trim();
-        let key_expr = match row_key(block, &pad) {
+        let key_expr = match row_key(block) {
             Ok(key_expr) => key_expr,
-            Err(refused) => return refused,
+            Err(why) => {
+                return ChildEmit::Dynamic {
+                    code: format!("{pad}compile_error!({why:?});"),
+                };
+            }
         };
         let boxed = !self.in_slot_host();
         let gap_expr = block
@@ -536,10 +550,14 @@ impl ViewGen<'_> {
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty());
-        let source = self.owning(
-            &[iterable],
-            &format!("move || {}", substitute_reads(iterable, self.theme_access)),
-        );
+        let read = substitute_reads(iterable, self.theme_access);
+        let items = match reading {
+            true => read,
+            false => format!(
+                "::std::iter::IntoIterator::into_iter(::std::clone::Clone::clone(&({read}))).collect::<::std::vec::Vec<_>>()"
+            ),
+        };
+        let source = self.owning(&[iterable], &format!("move || {items}"));
         let gap = gap_expr.map_or_else(|| "0.0".to_string(), |gap| format!("({gap}) as f32"));
         if self.in_markup() {
             return self.emit_markup_each(block, &source, key_expr, &gap, &pad);
@@ -643,24 +661,21 @@ impl ViewGen<'_> {
         self.owning_subtree(&snippets, body, &format!("{pad}    "))
     }
 
-    /// A `virtual` loop: only the rows the enclosing scroll shows get built, instead of every row up front.
+    /// A `virtual` loop: only the rows the enclosing scroll shows get built, instead of every row up front. Inside a prop's content written as markup it is handed to the sink through `MarkupVirtual::windowed`, which a sink whose holder windows its rows itself does not implement.
     ///
     /// Always boxed — a `VirtualList` owns the container its rows scroll inside, so it cannot be a transparent fragment. `row_height:` is the fixed-height `VirtualList::new`; `estimated_height:` is `VirtualList::measured` over a `VirtualRows` made here, which `rows:handle` also stores in a signal for the view to `reveal` with. Without a `key` they are `VirtualList::positional` and `VirtualList::measured_positional`, whose rows bind a signal of their item as a keyless reactive `for`'s do.
     fn emit_virtual_for(&mut self, block: &ForBlock, clause: &VirtualClause) -> ChildEmit {
         let pad = self.indent_str();
         let Some(viewport) = self.scroll_viewport.clone() else {
-            return ChildEmit::Dynamic {
-                code: format!(
-                    "{pad}compile_error!({:?});",
-                    "a `virtual` loop needs an enclosing `scroll`: it builds only the rows that viewport shows, and outside one there is no viewport to ask"
-                ),
-            };
+            return self.refused_virtual(
+                "a `virtual` loop needs an enclosing `scroll`: it builds only the rows that viewport shows, and outside one there is no viewport to ask",
+            );
         };
         let iterable = block.iterable.trim();
         let pattern = block.pattern.trim();
-        let key_expr = match row_key(block, &pad) {
+        let key_expr = match row_key(block) {
             Ok(key_expr) => key_expr,
-            Err(refused) => return refused,
+            Err(why) => return self.refused_virtual(&why),
         };
         let var = self.next_variable_name("node");
 
@@ -712,12 +727,9 @@ impl ViewGen<'_> {
                 let _ = writeln!(code, "{pad}    {overscan},");
             }
             (None, None) => {
-                return ChildEmit::Dynamic {
-                    code: format!(
-                        "{pad}compile_error!({:?});",
-                        "a `virtual` loop needs `row_height:` or `estimated_height:`"
-                    ),
-                };
+                return self.refused_virtual(
+                    "a `virtual` loop needs `row_height:` or `estimated_height:`",
+                );
             }
         }
         let _ = writeln!(code, "{pad}    {source},");
@@ -726,7 +738,22 @@ impl ViewGen<'_> {
         }
         let _ = writeln!(code, "{item_builder},");
         let _ = write!(code, "{pad})?;");
-        ChildEmit::Simple { name: var, code }
+        match self.in_markup() {
+            true => ChildEmit::Dynamic {
+                code: format!("{code}\n{pad}MarkupVirtual::windowed(__m, {var});"),
+            },
+            false => ChildEmit::Simple { name: var, code },
+        }
+    }
+
+    /// A `virtual` loop refused for `why`. Inside a prop's content written as markup it is still handed to the sink, whose type may refuse a `virtual` loop of any shape, which is the refusal its author needs there.
+    fn refused_virtual(&self, why: &str) -> ChildEmit {
+        let pad = self.indent_str();
+        let code = match self.in_markup() {
+            true => format!("{pad}MarkupVirtual::windowed(__m, ::core::compile_error!({why:?}));"),
+            false => format!("{pad}compile_error!({why:?});"),
+        };
+        ChildEmit::Dynamic { code }
     }
 
     /// The tail that closes a reactive list constructor. A fragment attaches to its host and just ends; a boxed `ReactiveList` returns a `Result` and turns into a row when it sits inside one — every constructor builds a column, which is right everywhere except here, since a reactive region that owns a node of its own inherits nothing from the container it is about to be attached to.
@@ -792,8 +819,8 @@ impl ViewGen<'_> {
     }
 }
 
-/// A reactive or `virtual` loop's `key` expression, `None` for a keyless loop, or the `compile_error!` refusing a keyless loop whose pattern destructures: without a key each row binds a signal of the item at its index, and a signal cannot be taken apart.
-fn row_key<'a>(block: &'a ForBlock, pad: &str) -> Result<Option<&'a str>, ChildEmit> {
+/// A reactive or `virtual` loop's `key` expression, `None` for a keyless loop, or why a keyless loop whose pattern destructures is refused: without a key each row binds a signal of the item at its index, and a signal cannot be taken apart.
+fn row_key(block: &ForBlock) -> Result<Option<&str>, String> {
     let key_expr = block
         .key_expr
         .as_deref()
@@ -803,15 +830,10 @@ fn row_key<'a>(block: &'a ForBlock, pad: &str) -> Result<Option<&'a str>, ChildE
     if key_expr.is_some() || pattern == "_" || telar_project::is_plain_identifier(pattern) {
         return Ok(key_expr);
     }
-    Err(ChildEmit::Dynamic {
-        code: {
-            let message = format!(
-                "`for {pattern} in {}` has no `key`, so each row is bound to a signal of the item at its index, and a signal cannot be destructured: bind one name and read its parts through it (`$item.0`), or add a `key` to build each row from its item by value",
-                block.iterable.trim()
-            );
-            format!("{pad}compile_error!({message:?});")
-        },
-    })
+    Err(format!(
+        "`for {pattern} in {}` has no `key`, so each row is bound to a signal of the item at its index, and a signal cannot be destructured: bind one name and read its parts through it (`$item.0`), or add a `key` to build each row from its item by value",
+        block.iterable.trim()
+    ))
 }
 
 /// What a region whose shape the run picks reads, and so when it is rebuilt.
@@ -831,6 +853,24 @@ impl<'a> RegionSource<'a> {
                 raw: condition,
                 read: format!("if {condition} {{ true }} else {{ false }}"),
             },
+        }
+    }
+}
+
+/// What a region written with no `$` is to the sink of markup content it is written in.
+#[derive(Clone, Copy)]
+pub(super) enum Region {
+    /// An `if` or a `match`: what it holds shifts the place of what follows it as the branch taken does.
+    Branch,
+    /// A `for` without a `key`.
+    Repeat,
+}
+
+impl Region {
+    fn method(self) -> &'static str {
+        match self {
+            Self::Branch => "branch",
+            Self::Repeat => "repeat",
         }
     }
 }

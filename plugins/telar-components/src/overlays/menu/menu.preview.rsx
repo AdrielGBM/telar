@@ -6,7 +6,7 @@ use telar::{AnchorAlign, Key, NamedKey, Role};
 const THEMES: [&str; 3] = ["System", "Light", "Dark"];
 
 [previews "Overlays/Menu" layout:centered]
-A menu of rows dropped under the button in its `trigger` slot: a press, Enter, Space or the downward arrow opens it, committing a row runs it, tells `on_activate` its key and closes the menu, and the keyboard goes back to the button.
+A menu of rows dropped under the button in its `trigger` slot: a press, Enter, Space or the downward arrow opens it, committing a row runs it, tells `on_activate` its key and closes the menu, and the keyboard goes back to the button. Its rows are `item`s, `separator`s, `group`s and `submenu`s, declared rather than built: a row needs no key except under an `if` or a `match`, where its place can change and its `key:` names it, and a loop over any value can take a `key` naming the rows it writes. A row is left out by an `if` around it rather than hidden with `shown:`, and the menu builds only the rows it shows, so a loop in it is never `virtual`.
 
 [preview "Default" matrix:themes]
 menu on_activate:(|_| {}) size:regular

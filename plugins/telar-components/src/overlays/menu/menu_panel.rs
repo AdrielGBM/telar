@@ -18,13 +18,13 @@ use telar::{
 
 use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
 use crate::layout::list::list::{
-    HINT_RATIO, ItemProps, ListTokens, heading, lead_of, outside_host, tinted, toned,
+    HINT_RATIO, ItemProps, ListTokens, heading, lead_of, tinted, toned,
 };
 use crate::layout::list::list_box::{marked, place};
 use crate::overlays::menu::menu::MenuTokens;
 use crate::shared;
 use crate::shared::collection::{CollectionState, Ends, Mode};
-use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
+use crate::shared::declared_rows::{DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, ShownRow};
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
 use crate::shared::search::{self, Searched, Searching};
@@ -592,7 +592,7 @@ impl Menu {
             }
             RowKind::Rule => {
                 let shown = rows.is_rule_shown(index);
-                let rule = Container::new(LayoutStyle::column().shown(shown), vec![row.build()?])?;
+                let rule = Container::new(LayoutStyle::column().shown(shown), row.build()?)?;
                 Ok(box_item(rule))
             }
         }
@@ -1249,9 +1249,9 @@ pub struct SubmenuProps<K: RowKey> {
     pub children: Rows<K>,
 }
 
-/// A row that opens another panel beside it: pointed at, pressed, or reached with the rightward arrow, Enter or Space; and shut again with the leftward arrow or Escape. Belongs inside a `menu`, a `context_menu` or a `command_menu`, which lists it from its props and draws it, so it is never built where it is written, and building it anywhere else is refused.
-pub fn submenu<K: RowKey>(_: SubmenuProps<K>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    Err(outside_host("submenu"))
+/// A row that opens another panel beside it: pointed at, pressed, or reached with the rightward arrow, Enter or Space; and shut again with the leftward arrow or Escape. Belongs inside a `menu`, a `context_menu` or a `command_menu`, which lists it from its props and draws it, so it is never built where it is written, and it does not compile anywhere else.
+pub fn submenu<K: RowKey>(_: SubmenuProps<K>) -> Result<DeclaredRow, LayoutError> {
+    DeclaredRow::written()
 }
 
 #[cfg(test)]

@@ -577,14 +577,6 @@ fn a_row_committed_in_a_submenu_reports_its_key_to_the_menu() {
     assert!(lists().is_empty(), "the whole menu closed");
 }
 
-/// A row written outside any menu has nothing to open, and says so rather than vanishing.
-#[test]
-fn a_submenu_outside_a_menu_is_an_error() {
-    fresh_layout_runtime();
-    let built = submenu(SubmenuProps::<String>::props().label("Modo").build());
-    assert!(built.is_err());
-}
-
 /// A button that had the keyboard, and a menu shown while `open` holds, the way an application hosts one: closing it is the caller taking it out of the tree.
 fn hosted(open: RwSignal<bool>, lines: Vec<Line>) -> (ComponentList, FocusId) {
     fresh_layout_runtime();

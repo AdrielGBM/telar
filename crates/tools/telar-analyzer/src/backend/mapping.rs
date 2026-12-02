@@ -173,7 +173,7 @@ fn tag_error(
     let telar_transpiler::GeneratedSite::Tag { tag, .. } = &site else {
         return None;
     };
-    let message = telar_transpiler::tag_error_message(code, &site, prelude, &[])?;
+    let message = telar_transpiler::tag_error_message(code, &site, &diag.message, prelude, &[])?;
     Some((tag.to_string(), message))
 }
 

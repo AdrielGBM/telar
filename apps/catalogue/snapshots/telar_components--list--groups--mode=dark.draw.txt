@@ -6,111 +6,109 @@ element group
       element group
         element group
           element group
-            element group
-              element listbox
-                clip 270,150 260x300
-                  matrix 1,0,0,1,270,150
+            element listbox
+              clip 270,150 260x300
+                matrix 1,0,0,1,270,150
+                  element group
                     element group
                       element group
                         element group
-                          element group
-                            matrix 1,0,0,1,8,2
-                              text 0,0 54.13x14.28 "In this file" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
-                            end
+                          matrix 1,0,0,1,8,2
+                            text 0,0 54.13x14.28 "In this file" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                           end
                         end
                       end
-                      element option
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,28 244x17
-                              matrix 1,0,0,1,8,28
-                                text 0,0 244x16.8 "Halden Sans" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element option
-                        rect 0,54 260x36 fill=#ffffff0d radius=6
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,64 244x17
-                              matrix 1,0,0,1,8,64
-                                text 0,0 244x16.8 "Mirro Mono" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element group
-                        element separator
-                          rect 6,94 248x1 fill=#3d4252ff
-                        end
-                      end
+                    end
+                    element option
                       element group
                         element group
-                          element group
-                            matrix 1,0,0,1,8,101
-                              text 0,0 70x14.28 "Team library" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                        end
+                        element group
+                          clip 8,28 244x17
+                            matrix 1,0,0,1,8,28
+                              text 0,0 244x16.8 "Halden Sans" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                             end
                           end
                         end
                       end
-                      element option
-                        rect 0,118 260x36 fill=#ffffff1a border=2 border-color=#ebedf5ff radius=6
-                        rect 2,120 256x32 border=1 border-color=#1c1f29ff radius=4
+                    end
+                    element option
+                      rect 0,54 260x36 fill=#ffffff0d radius=6
+                      element group
                         element group
-                          element group
-                          end
-                          element group
-                            clip 8,127 244x17
-                              matrix 1,0,0,1,8,127
-                                text 0,0 244x16.8 "Vessel Serif" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                              end
+                        end
+                        element group
+                          clip 8,64 244x17
+                            matrix 1,0,0,1,8,64
+                              text 0,0 244x16.8 "Mirro Mono" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                             end
                           end
                         end
                       end
-                      element option
+                    end
+                    element group
+                      element separator
+                        rect 6,94 248x1 fill=#3d4252ff
+                      end
+                    end
+                    element group
+                      element group
                         element group
-                          element group
+                          matrix 1,0,0,1,8,101
+                            text 0,0 70x14.28 "Team library" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                           end
-                          element group
-                            clip 8,163 244x17
-                              matrix 1,0,0,1,8,163
-                                text 0,0 244x16.8 "Quill Script" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                              end
+                        end
+                      end
+                    end
+                    element option
+                      rect 0,118 260x36 fill=#ffffff1a border=2 border-color=#ebedf5ff radius=6
+                      rect 2,120 256x32 border=1 border-color=#1c1f29ff radius=4
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,127 244x17
+                            matrix 1,0,0,1,8,127
+                              text 0,0 244x16.8 "Vessel Serif" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                             end
                           end
                         end
                       end
-                      element option
+                    end
+                    element option
+                      element group
                         element group
-                          element group
-                          end
-                          element group
-                            clip 8,199 244x17
-                              matrix 1,0,0,1,8,199
-                                text 0,0 244x16.8 "Arbor Grotesk" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                              end
+                        end
+                        element group
+                          clip 8,163 244x17
+                            matrix 1,0,0,1,8,163
+                              text 0,0 244x16.8 "Quill Script" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                             end
                           end
                         end
                       end
-                      element option
+                    end
+                    element option
+                      element group
                         element group
-                          element group
+                        end
+                        element group
+                          clip 8,199 244x17
+                            matrix 1,0,0,1,8,199
+                              text 0,0 244x16.8 "Arbor Grotesk" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                            end
                           end
-                          element group
-                            clip 8,235 244x17
-                              matrix 1,0,0,1,8,235
-                                text 0,0 244x16.8 "Tessel Display" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                              end
+                        end
+                      end
+                    end
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,235 244x17
+                            matrix 1,0,0,1,8,235
+                              text 0,0 244x16.8 "Tessel Display" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                             end
                           end
                         end
@@ -120,9 +118,9 @@ element group
                 end
               end
             end
-            element status
-              element group
-              end
+          end
+          element status
+            element group
             end
           end
         end

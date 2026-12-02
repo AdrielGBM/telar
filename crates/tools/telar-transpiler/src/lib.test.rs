@@ -2706,7 +2706,7 @@ fn a_for_that_reads_a_signal_without_the_sigil_follows_it() {
         "nothing to refuse:\n{code}"
     );
     assert!(
-        code.contains("MarkupFlow::follow(") && code.contains("let _ = &(rows.get().to_vec())"),
+        code.contains("MarkupFlow::repeat(") && code.contains("let _ = &(rows.get().to_vec())"),
         "the loop is handed to the children's sink, which rebuilds it whenever what it read changes:\n{code}"
     );
 }

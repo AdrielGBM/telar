@@ -7,92 +7,90 @@ element group
         element group
           element group
             element group
-              element group
-                element listbox
-                  clip 270,168 260x240
-                    matrix 1,0,0,1,270,168
-                      element group
-                        element option
-                          rect 0,0 260x36 fill=#ffffff1a radius=6
+              element listbox
+                clip 270,168 260x240
+                  matrix 1,0,0,1,270,168
+                    element group
+                      element option
+                        rect 0,0 260x36 fill=#ffffff1a radius=6
+                        element group
                           element group
-                            element group
-                            end
-                            element group
-                              clip 8,10 244x17
-                                matrix 1,0,0,1,8,10
-                                  text 0,0 244x16.8 "Halden Sans" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                          end
+                          element group
+                            clip 8,10 244x17
+                              matrix 1,0,0,1,8,10
+                                text 0,0 244x16.8 "Halden Sans" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                               end
                             end
                           end
                         end
-                        element option
-                          rect 0,36 260x36 fill=#ffffff1a radius=6
+                      end
+                      element option
+                        rect 0,36 260x36 fill=#ffffff1a radius=6
+                        element group
                           element group
-                            element group
-                            end
-                            element group
-                              clip 8,46 244x17
-                                matrix 1,0,0,1,8,46
-                                  text 0,0 244x16.8 "Mirro Mono" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                          end
+                          element group
+                            clip 8,46 244x17
+                              matrix 1,0,0,1,8,46
+                                text 0,0 244x16.8 "Mirro Mono" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                               end
                             end
                           end
                         end
-                        element option
-                          rect 0,72 260x36 fill=#ffffff1a radius=6
+                      end
+                      element option
+                        rect 0,72 260x36 fill=#ffffff1a radius=6
+                        element group
                           element group
-                            element group
-                            end
-                            element group
-                              clip 8,82 244x17
-                                matrix 1,0,0,1,8,82
-                                  text 0,0 244x16.8 "Vessel Serif" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                          end
+                          element group
+                            clip 8,82 244x17
+                              matrix 1,0,0,1,8,82
+                                text 0,0 244x16.8 "Vessel Serif" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                               end
                             end
                           end
                         end
-                        element option
-                          rect 0,108 260x36 fill=#ffffff1a radius=6
+                      end
+                      element option
+                        rect 0,108 260x36 fill=#ffffff1a radius=6
+                        element group
                           element group
-                            element group
-                            end
-                            element group
-                              clip 8,118 244x17
-                                matrix 1,0,0,1,8,118
-                                  text 0,0 244x16.8 "Quill Script" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                          end
+                          element group
+                            clip 8,118 244x17
+                              matrix 1,0,0,1,8,118
+                                text 0,0 244x16.8 "Quill Script" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                               end
                             end
                           end
                         end
-                        element option
-                          rect 0,144 260x36 fill=#ffffff1a border=2 border-color=#ebedf5ff radius=6
-                          rect 2,146 256x32 border=1 border-color=#1c1f29ff radius=4
+                      end
+                      element option
+                        rect 0,144 260x36 fill=#ffffff1a border=2 border-color=#ebedf5ff radius=6
+                        rect 2,146 256x32 border=1 border-color=#1c1f29ff radius=4
+                        element group
                           element group
-                            element group
-                            end
-                            element group
-                              clip 8,154 244x17
-                                matrix 1,0,0,1,8,154
-                                  text 0,0 244x16.8 "Arbor Grotesk" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                          end
+                          element group
+                            clip 8,154 244x17
+                              matrix 1,0,0,1,8,154
+                                text 0,0 244x16.8 "Arbor Grotesk" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                               end
                             end
                           end
                         end
-                        element option
-                          rect 0,180 260x36 fill=#ffffff1a radius=6
+                      end
+                      element option
+                        rect 0,180 260x36 fill=#ffffff1a radius=6
+                        element group
                           element group
-                            element group
-                            end
-                            element group
-                              clip 8,190 244x17
-                                matrix 1,0,0,1,8,190
-                                  text 0,0 244x16.8 "Tessel Display" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                          end
+                          element group
+                            clip 8,190 244x17
+                              matrix 1,0,0,1,8,190
+                                text 0,0 244x16.8 "Tessel Display" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                               end
                             end
                           end
@@ -102,15 +100,15 @@ element group
                   end
                 end
               end
-              element status
-                element group
-                end
+            end
+            element status
+              element group
               end
             end
-            element group
-              matrix 1,0,0,1,270,416
-                text 0,0 260x15.6 "Shift extends from Arbor Grotesk" size=13 family=sans-serif weight=400 color=#99a1b8ff lang=en
-              end
+          end
+          element group
+            matrix 1,0,0,1,270,416
+              text 0,0 260x15.6 "Shift extends from Arbor Grotesk" size=13 family=sans-serif weight=400 color=#99a1b8ff lang=en
             end
           end
         end

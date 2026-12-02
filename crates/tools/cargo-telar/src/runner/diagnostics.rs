@@ -268,12 +268,17 @@ pub(crate) fn collect(reader: impl BufRead) -> Report {
             let code = error_code(message);
             let rewritten = site.as_ref().and_then(|site| {
                 let candidates = glob_candidates(message);
-                let rewritten =
-                    telar_transpiler::tag_error_message(code, site, &prelude.entries, &candidates)?;
+                let rewritten = telar_transpiler::tag_error_message(
+                    code,
+                    site,
+                    &text,
+                    &prelude.entries,
+                    &candidates,
+                )?;
                 Some((site, rewritten))
             });
             let projected = match rewritten {
-                Some((GeneratedSite::Tag { tag, name }, rewritten)) => Projected {
+                Some((GeneratedSite::Tag { tag, name, .. }, rewritten)) => Projected {
                     source: origin.rsx_path.clone(),
                     line,
                     underline: origin.tag_underline(line, tag).or(underline),

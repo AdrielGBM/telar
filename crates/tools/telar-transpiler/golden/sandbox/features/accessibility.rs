@@ -258,7 +258,7 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
                                 Ok(())
                             }
                         );
-                        MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), move |__props| { let __node_16 = card(__props)?;
+                        MarkupCallKeys::call_with_keys(__m, CardProps::props().children(__recipe_children).build(), card, move |__node_16: Box<dyn LayoutItem>| {
                     let __node_16 = __node_16.a11y_label(|| "Release notes").a11y_role(::telar::Role::Article);
                         Ok(__node_16)
                     })?;

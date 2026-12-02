@@ -4,12 +4,12 @@ use std::rc::Rc;
 
 use telar::{
     AlignItems, Binding, Children, Color, Container, ControlSize, Handler, KeySequence,
-    LayoutError, LayoutItem, LayoutStyle, Props, Reactive, RectStyle, StyledContainer, Text,
+    LayoutError, LayoutStyle, Props, Reactive, RectStyle, StyledContainer, Text,
     TextWrap, Tone, box_item, focus::Role,
 };
 
 use crate::shared;
-use crate::shared::declared_rows::{Rows, Unkeyed};
+use crate::shared::declared_rows::{DeclaredRow, Rows, Unkeyed};
 use crate::shared::rows::RowKey;
 
 /// A row's hint and a group's heading, as shares of the label they sit with, at the alpha that makes them read as secondary without becoming a second color a theme has to answer for.
@@ -53,13 +53,6 @@ pub(crate) fn tinted(color: &Option<Reactive<Color>>, wash: Color) -> Color {
 /// The color a row's `tone` names, read against the ink of the text around it.
 pub(crate) fn toned(tone: Option<Reactive<Tone>>) -> Option<Reactive<Color>> {
     tone.map(|tone| Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink())))
-}
-
-/// Why a row was built where it was written: its host lists it from its props and draws it, so a row built at all stands outside any host.
-pub(crate) fn outside_host(tag: &str) -> LayoutError {
-    LayoutError::Engine(format!(
-        "`{tag}` is a row of a list, a select or a menu, which draws it: write it inside one"
-    ))
 }
 
 /// One row of a list, a select's list or a menu, declared in its host's markup: what it says, what finds it, and, in a menu, what committing it does.
@@ -152,9 +145,9 @@ impl<K: Clone + 'static> ItemProps<K> {
     }
 }
 
-/// One row of a [`list`](crate::list), a [`menu`](crate::menu) or a [`context_menu`](crate::context_menu), written in its host's markup: the host lists it from its props and draws it, so it is never built where it is written, and building it anywhere else is refused.
-pub fn item<K: Clone + 'static>(_: ItemProps<K>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    Err(outside_host("item"))
+/// One row of a [`list`](crate::list), a [`menu`](crate::menu) or a [`context_menu`](crate::context_menu), written in its host's markup: the host lists it from its props and draws it, so it is never built where it is written, and it does not compile anywhere else.
+pub fn item<K: Clone + 'static>(_: ItemProps<K>) -> Result<DeclaredRow, LayoutError> {
+    DeclaredRow::written()
 }
 
 /// Rows of a list, a select or a menu that belong together, under a heading that names them.
@@ -171,9 +164,9 @@ pub struct GroupProps<K: RowKey> {
     pub children: Rows<K>,
 }
 
-/// Rows of a list, a select or a menu that belong together, under a heading where the group has a `label`. The heading never takes the keyboard cursor, the rows are walked as the host's others are, and a reader hears each row described by the heading and counted among the group's rows alone. A group adds no rule of its own: a [`separator`](crate::separator) written before it sets it apart. In a host searched by typing, a query matching its `label` finds every row of it, and its heading shows only while the query finds one of them. Written in its host's markup, it is never built where it is written, and building it anywhere else is refused.
-pub fn group<K: RowKey>(_: GroupProps<K>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    Err(outside_host("group"))
+/// Rows of a list, a select or a menu that belong together, under a heading where the group has a `label`. The heading never takes the keyboard cursor, the rows are walked as the host's others are, and a reader hears each row described by the heading and counted among the group's rows alone. A group adds no rule of its own: a [`separator`](crate::separator) written before it sets it apart. In a host searched by typing, a query matching its `label` finds every row of it, and its heading shows only while the query finds one of them. Written in its host's markup, it is never built where it is written, and it does not compile anywhere else.
+pub fn group<K: RowKey>(_: GroupProps<K>) -> Result<DeclaredRow, LayoutError> {
+    DeclaredRow::written()
 }
 
 /// A heading over rows of `size`: `label`, quiet, its start lined up with the rows' labels, `lead` px past the start of a row's own padding, where the columns the rows keep for a tick and for what sits before them end.

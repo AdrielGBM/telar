@@ -35,9 +35,9 @@ impl ViewGen<'_> {
         ChildEmit::Simple { name: var, code }
     }
 
-    /// A component call inside a prop's content written as markup: `MarkupCall::call(__m, props, build)`, the props built where the call stands and `build` the component itself, or a closure applying the call's own keys to what the component made, so whatever the prop's type keeps of the call keeps those keys with it.
+    /// A component call inside a prop's content written as markup: `MarkupCall::call(__m, props, tag)`, the props built where the call stands and `tag` the component that builds them; or, for a call with keys of its own, `MarkupCallKeys::call_with_keys(__m, props, tag, keys)`, `keys` applying them to the item the component made, which a sink whose holder lays out and draws what it holds refuses.
     ///
-    /// The closure opens with the component's own call, so the line the call starts on names both the tag and its `Props`, as `tag(TagProps::props()…)` does elsewhere, for an error on either to be said about the tag.
+    /// Either line names both the tag and its `Props`, as `tag(TagProps::props()…)` does elsewhere, for an error on either to be said about the tag.
     pub(super) fn emit_markup_call(&mut self, el: &Element) -> ChildEmit {
         let pad = self.indent_str();
         let errors = self.element_errors(el);
@@ -57,24 +57,24 @@ impl ViewGen<'_> {
             ChildEmit::Simple { name, code } => (name, code),
             other => return other,
         };
-        let build = match then.is_empty() {
-            true => el.tag.clone(),
+        let tag = &el.tag;
+        let call = match then.is_empty() {
+            true => format!("MarkupCall::call(__m, {props}, {tag})?;"),
             false => {
-                let closure = format!(
-                    "move |__props| {{ let {var} = {}(__props)?;{then}\n{pad}    Ok({name})\n{pad}}}",
-                    el.tag
+                let made = match name == var {
+                    true => name,
+                    false => format!("box_item({name})"),
+                };
+                let keys = format!(
+                    "move |{var}: Box<dyn LayoutItem>| {{{then}\n{pad}    Ok({made})\n{pad}}}"
                 );
-                self.owning(
-                    &call_key_values(el, &self.class_attrs(&el.classes)),
-                    &closure,
-                )
+                let keys = self.owning(&call_key_values(el, &self.class_attrs(&el.classes)), &keys);
+                format!("MarkupCallKeys::call_with_keys(__m, {props}, {tag}, {keys})?;")
             }
         };
         let code = match before.is_empty() {
-            true => format!("{errors}{pad}MarkupCall::call(__m, {props}, {build})?;"),
-            false => format!(
-                "{errors}{pad}{{\n{before}{pad}    MarkupCall::call(__m, {props}, {build})?;\n{pad}}}"
-            ),
+            true => format!("{errors}{pad}{call}"),
+            false => format!("{errors}{pad}{{\n{before}{pad}    {call}\n{pad}}}"),
         };
         ChildEmit::Dynamic { code }
     }

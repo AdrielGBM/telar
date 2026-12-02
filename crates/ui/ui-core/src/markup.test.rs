@@ -200,7 +200,7 @@ fn a_branch_reading_state_rebuilds_as_the_branch_it_replaces_did() {
     let shown = signal(true);
     let described: Children = markup(move |sink| {
         called(sink, "a")?;
-        MarkupFlow::follow(
+        MarkupFlow::branch(
             sink,
             move || shown.get(),
             move |sink| match shown.get() {
@@ -242,7 +242,7 @@ fn a_branch_reading_state_rebuilds_as_the_branch_it_replaces_did() {
 fn a_branch_reading_no_state_is_built_in_place() {
     reset();
     let described: Children = markup(|sink| {
-        MarkupFlow::follow(
+        MarkupFlow::branch(
             sink,
             || true,
             |sink| {
@@ -274,7 +274,7 @@ fn a_branch_inside_a_row_is_spliced_into_the_row() {
             |at: &u8| *at,
             move |sink, at| {
                 called(sink, letter(at))?;
-                MarkupFlow::follow(
+                MarkupFlow::branch(
                     sink,
                     move || shown.get(),
                     move |sink| match shown.get() {
@@ -369,4 +369,45 @@ fn a_match_over_a_reading_rebuilds_its_arm_as_a_reactive_list_would() {
         outline(described_host.layout_node()),
         outline(today_host.layout_node())
     );
+}
+
+#[test]
+fn a_call_with_keys_of_its_own_holds_the_item_its_keys_made() {
+    reset();
+    let described: Children = markup(|sink| {
+        MarkupCallKeys::call_with_keys(sink, "a", named, |_| named("keyed"))?;
+        called(sink, "b")
+    });
+    let (_described, shape) = placed(&described);
+    assert_eq!(shape, "[keyed b]");
+}
+
+#[test]
+fn a_loop_without_a_key_builds_its_rows_in_place_as_a_branch_does() {
+    reset();
+    let described: Children = markup(|sink| {
+        MarkupFlow::repeat(
+            sink,
+            || (),
+            |sink| {
+                for name in ["a", "b"] {
+                    called(sink, name)?;
+                }
+                Ok(())
+            },
+        )
+    });
+    let (_described, shape) = placed(&described);
+    assert_eq!(shape, "[a b]");
+}
+
+#[test]
+fn a_virtual_loop_is_held_where_it_stands() {
+    reset();
+    let described: Children = markup(|sink| {
+        MarkupVirtual::windowed(sink, named("windowed")?);
+        called(sink, "b")
+    });
+    let (_described, shape) = placed(&described);
+    assert_eq!(shape, "[windowed b]");
 }

@@ -799,7 +799,7 @@ fn a_row_comes_and_goes_with_what_it_acts_on_while_the_menu_is_open() {
     let seen = signal(None::<String>);
     let structured = markup(move |rows| {
         MarkupCall::call(rows, row("Rename", false), item)?;
-        MarkupFlow::follow(
+        MarkupFlow::branch(
             rows,
             move || shown.get(),
             move |rows| match shown.get() {
@@ -864,7 +864,7 @@ fn a_menu_opened_from_the_keyboard_starts_on_its_first_declared_row() {
     let restoring = signal(false);
     let seen = signal(None::<String>);
     let structured = markup(move |rows| {
-        MarkupFlow::follow(
+        MarkupFlow::branch(
             rows,
             move || restoring.get(),
             move |rows| match restoring.get() {
@@ -882,17 +882,23 @@ fn a_menu_opened_from_the_keyboard_starts_on_its_first_declared_row() {
     assert_eq!(seen.get().as_deref(), Some("Rename"));
 }
 
-/// A row given no key under an `if` that reads state is refused where its menu is built, since its place can change under it.
+/// A row of a group given no key under an `if` is refused where its menu is built, since its place can change under it: the group's own rows are declared apart from the branch, which can only refuse an unkeyed row it holds itself at compile time.
 #[test]
-fn a_row_given_no_key_under_a_reading_if_is_refused() {
+fn a_groups_row_given_no_key_under_an_if_is_refused() {
     crate::test_support::fresh_layout_runtime();
     let shown = signal(true);
     let structured = markup(move |rows| {
-        MarkupFlow::follow(
+        MarkupFlow::branch(
             rows,
             move || shown.get(),
             move |rows| match shown.get() {
-                true => MarkupCall::call(rows, ItemProps::props().label("Undo").build(), item),
+                true => {
+                    let undo = markup(|rows| {
+                        MarkupCall::call(rows, ItemProps::props().label("Undo").build(), item)
+                    });
+                    let edit = GroupProps::props().label("Edit").children(undo).build();
+                    MarkupCall::call(rows, edit, group)
+                }
                 false => Ok(()),
             },
         )

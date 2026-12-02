@@ -322,6 +322,11 @@ pub(crate) trait LeafWidget {
 }
 
 /// A component that also owns a layout node, which is what lets it be placed among siblings.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is no item a layout holds",
+    label = "not an item",
+    note = "a call is built where it stands only if its component returns an item; a component that declares itself to the content holding it, which builds it, is written inside that content"
+)]
 pub trait LayoutItem: Component {
     fn layout_node(&self) -> NodeId;
 
@@ -597,6 +602,8 @@ impl Component for ClippedItem {
     }
 }
 
+// Not recommended, so a type that is no item is told it is no `LayoutItem` rather than no `LeafWidget`, a trait it cannot see.
+#[diagnostic::do_not_recommend]
 impl<T: LeafWidget + Component> LayoutItem for T {
     fn layout_node(&self) -> NodeId {
         self.layout_leaf().node

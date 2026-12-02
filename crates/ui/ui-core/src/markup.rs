@@ -15,7 +15,7 @@ use crate::reactive_list::ReactiveList;
 ///
 /// A `.rsx` describes a prop's content knowing nothing of the prop's type — a component call is a call, a loop a loop — so the type is what decides what the description builds. [`Children`] builds each call into an item where the component places it; a type that only declares what it holds can keep the props of each call and build nothing.
 ///
-/// Which calls a description may make is what the sink implements: [`MarkupCall`], [`MarkupNode`], [`MarkupEach`], [`MarkupPositional`] and [`MarkupFlow`]. A sink that leaves one out refuses that call at compile time, on the line of markup that made it.
+/// Which calls a description may make is what the sink implements: [`MarkupCall`], [`MarkupCallKeys`], [`MarkupNode`], [`MarkupVirtual`], [`MarkupEach`], [`MarkupPositional`] and [`MarkupFlow`]. A sink that leaves one out refuses that call at compile time, on the line of markup that made it.
 pub trait Markup: Sized + 'static {
     /// What the description writes into, one call per thing it holds.
     type Sink: 'static;
@@ -31,15 +31,31 @@ pub fn markup<M: Markup>(recipe: impl Fn(&mut M::Sink) -> Result<(), LayoutError
     M::from_recipe(recipe)
 }
 
-/// A component call, `button label:"Save"`: its props, built where the markup stands, and `build`, which makes what they describe.
+/// A component call, `button label:"Save"`: its props, built where the markup stands, and `build`, the component, which makes a `Made` from them.
 ///
-/// `build` is the component itself when the call says nothing more, and a closure applying the call's own keys — placement, accessibility, clipping — to what the component made when it does.
-pub trait MarkupCall<P> {
+/// `Made` is what the component's signature says it makes: an item for a component built where its call stands, or what a component declaring itself to the content holding it makes instead, which only a sink of that content takes.
+pub trait MarkupCall<P, Made> {
     /// Holds a call to `build` with `props`.
-    fn call<I: LayoutItem + 'static>(
+    fn call(
         &mut self,
         props: P,
-        build: impl Fn(P) -> Result<I, LayoutError> + 'static,
+        build: impl Fn(P) -> Result<Made, LayoutError> + 'static,
+    ) -> Result<(), LayoutError>;
+}
+
+/// A component call written with keys of its own — placement and `shown:`, accessibility, `clip:` — which `keys` applies to the item the component made, as the call places it where it stands.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` lays out and draws what it holds itself, so a call in it takes no keys of its own",
+    label = "this call's own keys",
+    note = "placement, `shown:`, accessibility and `clip:` apply to an item a call places where it stands: to leave out something this content holds, write an `if` around its call"
+)]
+pub trait MarkupCallKeys<P, Made> {
+    /// Holds a call to `build` with `props`, whose item `keys` places, names or clips.
+    fn call_with_keys(
+        &mut self,
+        props: P,
+        build: impl Fn(P) -> Result<Made, LayoutError> + 'static,
+        keys: impl Fn(Box<dyn LayoutItem>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     ) -> Result<(), LayoutError>;
 }
 
@@ -57,7 +73,18 @@ pub trait MarkupNode {
     fn nodes(&mut self, items: Vec<Box<dyn LayoutItem>>);
 }
 
-/// A loop over a reading, `for x in $items key x.id`: one row per item, kept while an item with its key is there.
+/// A `virtual` loop, `for x in $items virtual row_height:28`: a list building only the rows its enclosing scroll shows.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` holds no `virtual` loop",
+    label = "a `virtual` loop",
+    note = "this content's holder builds only the rows of it that are shown, as a `virtual` loop would: write the loop without `virtual`"
+)]
+pub trait MarkupVirtual {
+    /// Holds `list`, the windowed list a `virtual` loop built.
+    fn windowed(&mut self, list: impl LayoutItem + 'static);
+}
+
+/// A loop over a reading, `for x in $items key x.id`, or over a value named by a `key`: one row per item, kept while an item with its key is there.
 ///
 /// `Key` is a parameter of the trait rather than of the method, so a sink can say which keys it takes.
 #[diagnostic::on_unimplemented(
@@ -66,12 +93,15 @@ pub trait MarkupNode {
     note = "a loop's `key` names its rows, so it is of the type the content holding the loop names what it holds by"
 )]
 pub trait MarkupEach<Key> {
+    /// What a row is written into: the sink itself, or what that sink makes of the rows of a loop.
+    type Row;
+
     /// Holds the rows `row` describes, one per item `source` reads, rebuilding a row when its item's `key` is new. `gap` spaces the rows, `0.0` for none.
     fn each<T: 'static>(
         &mut self,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> Key + 'static,
-        row: impl Fn(&mut Self, T) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut Self::Row, T) -> Result<(), LayoutError> + 'static,
         gap: f32,
     ) -> Result<(), LayoutError>;
 }
@@ -92,10 +122,20 @@ pub trait MarkupPositional {
     ) -> Result<(), LayoutError>;
 }
 
-/// A branch of the markup: what it holds depends on a value read when it is described.
+/// What the markup holds depending on a value read when it is described: a branch of an `if` or a `match`, or the rows of a `for` without a `key`.
 pub trait MarkupFlow {
-    /// An `if`, `match` or `for` written without `$`: `body` describes what it holds as it reads now, and again whenever the value `source` works out changes, or only once where `source` reads no state at all.
-    fn follow<Key: Hash + Clone + 'static>(
+    /// What a branch of an `if` or a `match` is written into: the sink itself, or what that sink makes of what may stand in a branch, whose place among the rest changes as the branch does.
+    type Branch;
+
+    /// An `if`, or a `match` written without `$`: `body` describes what the branch taken holds as it reads now, and again whenever the value `source` works out changes, or only once where `source` reads no state at all.
+    fn branch<Key: Hash + Clone + 'static>(
+        &mut self,
+        source: impl Fn() -> Key + 'static,
+        body: impl Fn(&mut Self::Branch) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError>;
+
+    /// A `for` written without `$` or `key`: `body` describes the rows of every item as the loop reads now, and again whenever the value `source` works out changes, or only once where `source` reads no state at all.
+    fn repeat<Key: Hash + Clone + 'static>(
         &mut self,
         source: impl Fn() -> Key + 'static,
         body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
@@ -106,7 +146,7 @@ pub trait MarkupFlow {
         &mut self,
         source: impl Fn() -> T + 'static,
         key: impl Fn(&T) -> Key + 'static,
-        arm: impl Fn(&mut Self, T) -> Result<(), LayoutError> + 'static,
+        arm: impl Fn(&mut Self::Branch, T) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError>;
 }
 
@@ -221,8 +261,8 @@ impl ChildrenSink {
     }
 }
 
-impl<P> MarkupCall<P> for ChildrenSink {
-    fn call<I: LayoutItem + 'static>(
+impl<P, I: LayoutItem + 'static> MarkupCall<P, I> for ChildrenSink {
+    fn call(
         &mut self,
         props: P,
         build: impl Fn(P) -> Result<I, LayoutError> + 'static,
@@ -230,6 +270,23 @@ impl<P> MarkupCall<P> for ChildrenSink {
         self.written.items += 1;
         self.push(box_item(build(props)?));
         Ok(())
+    }
+}
+
+impl<P, I: LayoutItem + 'static> MarkupCallKeys<P, I> for ChildrenSink {
+    fn call_with_keys(
+        &mut self,
+        props: P,
+        build: impl Fn(P) -> Result<I, LayoutError> + 'static,
+        keys: impl Fn(Box<dyn LayoutItem>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        MarkupCall::call(self, props, move |props| keys(box_item(build(props)?)))
+    }
+}
+
+impl MarkupVirtual for ChildrenSink {
+    fn windowed(&mut self, list: impl LayoutItem + 'static) {
+        MarkupNode::node(self, list);
     }
 }
 
@@ -249,6 +306,8 @@ impl MarkupNode for ChildrenSink {
 }
 
 impl<Key: Hash + 'static> MarkupEach<Key> for ChildrenSink {
+    type Row = Self;
+
     fn each<T: 'static>(
         &mut self,
         source: impl Fn() -> Vec<T> + 'static,
@@ -286,7 +345,17 @@ impl MarkupPositional for ChildrenSink {
 }
 
 impl MarkupFlow for ChildrenSink {
-    fn follow<Key: Hash + Clone + 'static>(
+    type Branch = Self;
+
+    fn branch<Key: Hash + Clone + 'static>(
+        &mut self,
+        source: impl Fn() -> Key + 'static,
+        body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        self.repeat(source, body)
+    }
+
+    fn repeat<Key: Hash + Clone + 'static>(
         &mut self,
         source: impl Fn() -> Key + 'static,
         body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,

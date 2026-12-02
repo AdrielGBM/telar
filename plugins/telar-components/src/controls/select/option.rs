@@ -1,6 +1,6 @@
-use telar::{Children, LayoutError, LayoutItem, Props, Reactive, Tone};
+use telar::{Children, LayoutError, Props, Reactive, Tone};
 
-use crate::layout::list::list::outside_host;
+use crate::shared::declared_rows::DeclaredRow;
 use crate::shared::rows::RowKey;
 
 /// One choice of a [`select`](crate::select), standing for `value`.
@@ -28,7 +28,7 @@ pub struct OptionProps<T: RowKey> {
     pub leading: Children,
 }
 
-/// One choice of a [`select`](crate::select) whose value is a `T`, written in its markup: the select lists it from its props, shows its label while it holds its value, and draws it as a row of the list it opens, at the select's size, so it is never built where it is written, and building it anywhere else is refused.
-pub fn option<T: RowKey>(_: OptionProps<T>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    Err(outside_host("option"))
+/// One choice of a [`select`](crate::select) whose value is a `T`, written in its markup: the select lists it from its props, shows its label while it holds its value, and draws it as a row of the list it opens, at the select's size, so it is never built where it is written, and it does not compile anywhere else.
+pub fn option<T: RowKey>(_: OptionProps<T>) -> Result<DeclaredRow, LayoutError> {
+    DeclaredRow::written()
 }

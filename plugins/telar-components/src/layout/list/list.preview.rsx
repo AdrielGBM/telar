@@ -78,7 +78,7 @@ fn notes() -> Vec<Version> {
 }
 
 [previews "Layout/List" layout:centered props:(ListProps<&'static str>)]
-Rows to choose one or several from, written as its children: `item`s, each named by its `key:` or by the `key` of the loop it is in, `group`s of them under a heading, and `separator`s between them. Only the rows on screen are built, so a list of thousands costs what a screenful does. The keyboard walks a cursor over the rows, passing over rules and disabled rows, with the arrows, Home and End, Page Up and Page Down and type-ahead on the labels; Enter, Space or a press chooses a row, and Enter or a double press activates it. Bound to a selection of many, it takes several rows with Ctrl or Command, Shift and Shift with the arrows. A reader hears a list box of options, each by its label, described by its group's heading and its hint, chosen, disabled and where it sits among the rows of its group. With no rows, the list says so.
+Rows to choose one or several from, written as its children: `item`s, each named by its `key:` or by the `key` of the loop it is in, over a reading or any other value, `group`s of them under a heading, and `separator`s between them. Only the rows on screen are built, so a list of thousands costs what a screenful does. A row under an `if` or a `match` names itself with `key:`, a row is left out by an `if` around it rather than hidden with `shown:`, and a loop in a list is never `virtual`, since the list windows its rows itself. The keyboard walks a cursor over the rows, passing over rules and disabled rows, with the arrows, Home and End, Page Up and Page Down and type-ahead on the labels; Enter, Space or a press chooses a row, and Enter or a double press activates it. Bound to a selection of many, it takes several rows with Ctrl or Command, Shift and Shift with the arrows. A reader hears a list box of options, each by its label, described by its group's heading and its hint, chosen, disabled and where it sits among the rows of its group. With no rows, the list says so.
 
 [preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
 list selection:(Selection::One(signal(Some("logo")))) label:"Layers" size:size on_activate:(|_| {}) width:260 height:280
@@ -127,10 +127,9 @@ canvas.expect_action("on_activate", 2)?;
 canvas.expect_accessible()?;
 
 [preview "Several at once" values(chosen:signal(HashSet::from(["halden", "vessel"])), active:signal(Some("vessel"))) tags:[stateful] matrix:themes]
-let listed = signal(fonts())
 col gap:8 width:260
     list selection:(Selection::Many { rows: chosen, active: Some(active) }) label:"Fonts" height:240
-        for font in $listed key font.id
+        for font in fonts() key font.id
             item label:(font.name)
     text "Shift extends from {font_name(active.get())}" font_size:13 color:$theme.muted
 
@@ -169,9 +168,8 @@ canvas.expect_toggled(font("Tessel Display"), true)?;
 canvas.expect_accessible()?;
 
 [preview "Two thousand rows" tags:[stateful] matrix:themes props:(ListProps<u32>)]
-let history = signal(versions())
 list selection:(Selection::One(signal(Some(1_998)))) label:"Version history" on_activate:(|_| {}) width:280 height:320
-    for version in $history key version.number
+    for version in versions() key version.number
         item label:(version.title.clone()) hint:(version.saved.clone())
 
 [play]
@@ -192,14 +190,13 @@ canvas.expect_cursor(version("Version 2000"))?;
 canvas.expect_accessible()?;
 
 [preview "Groups" values(chosen:signal(Some("vessel"))) tags:[stateful] matrix:themes]
-let team = signal(fonts().into_iter().skip(2).collect::<Vec<_>>())
 list selection:(Selection::One(chosen)) label:"Fonts" width:260 height:300
     group label:"In this file"
         item key:"halden" label:"Halden Sans"
         item key:"mirro" label:"Mirro Mono"
     separator
     group label:"Team library"
-        for typeface in $team key typeface.id
+        for typeface in fonts().into_iter().skip(2) key typeface.id
             item label:(typeface.name)
 
 [play]
@@ -266,9 +263,8 @@ canvas.expect_described(asset("Components"), "18")?;
 canvas.expect_accessible()?;
 
 [preview "Wrapped rows" tags:[stateful] matrix:themes props:(ListProps<u32>)]
-let written = signal(notes())
 list selection:(Selection::One(signal(Some(39)))) label:"Version notes" wrap:true on_activate:(|_| {}) width:280 height:320
-    for note in $written key note.number
+    for note in notes() key note.number
         item label:(note.title.clone()) hint:(note.saved.clone())
 
 [play]

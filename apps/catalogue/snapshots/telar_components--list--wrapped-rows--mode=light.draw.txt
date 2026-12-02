@@ -6,205 +6,203 @@ element group
       element group
         element group
           element group
-            element group
-              element listbox
-                clip 260,140 280x320
-                  matrix 1,0,0,1,260,140
-                    element group
-                      element option
-                        rect 0,0 272x58 fill=#0000000a radius=6
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,4 217x50
-                              matrix 1,0,0,1,8,4
-                                text 0,0 217.47x50.4 "40. Moved the logo into the header and nudged it to line up with the title" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,233,4
-                              text 0,18 31x14.28 "15:40" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element option
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,62 218x51
-                              matrix 1,0,0,1,8,62
-                                text 0,0 218x50.4 "39. Published the buttons, the cards and the text styles to the team library" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,234,62
-                              text 0,19 30.03x14.28 "15:33" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element option
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,126 218x17
-                              matrix 1,0,0,1,8,126
-                                text 0,0 218.03x16.8 "38. Renamed Header to Top bar" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,234,126
-                              text 0,2 30x14.28 "15:26" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element option
-                        rect 0,153 272x58 fill=#00000014 border=2 border-color=#171a2eff radius=6
-                        rect 2,155 268x54 border=1 border-color=#ffffffff radius=4
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,157 220x50
-                              matrix 1,0,0,1,8,157
-                                text 0,0 220.44x50.4 "37. Swapped the hero image for the cropped one, masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,236,157
-                              text 0,18 28x14.28 "15:19" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element option
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,221 221x17
-                              matrix 1,0,0,1,8,221
-                                text 0,0 221x16.8 "36. Autosave" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,237,221
-                              text 0,2 27.44x14.28 "15:12" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element option
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,251 217x51
-                              matrix 1,0,0,1,8,251
-                                text 0,0 217.47x50.4 "35. Moved the logo into the header and nudged it to line up with the title" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,233,251
-                              text 0,19 31x14.28 "14:05" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element option
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,310 218x50
-                              matrix 1,0,0,1,8,310
-                                text 0,0 218x50.4 "34. Published the buttons, the cards and the text styles to the team library" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,234,310
-                              text 0,18 30.39x14.28 "14:58" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element option
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,374 220x16
-                              matrix 1,0,0,1,8,374
-                                text 0,0 220.14x16.8 "33. Renamed Header to Top bar" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,236,374
-                              text 0,1 28x14.28 "14:51" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element option
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,404 217x50
-                              matrix 1,0,0,1,8,404
-                                text 0,0 217x50.4 "32. Swapped the hero image for the cropped one, masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,233,404
-                              text 0,18 31.34x14.28 "14:44" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element option
-                        element group
-                          element group
-                          end
-                          element group
-                            clip 8,468 218x17
-                              matrix 1,0,0,1,8,468
-                                text 0,0 218x16.8 "31. Autosave" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,234,468
-                              text 0,2 30.05x14.28 "14:37" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
+            element listbox
+              clip 260,140 280x320
+                matrix 1,0,0,1,260,140
+                  element group
+                    element option
+                      rect 0,0 272x58 fill=#0000000a radius=6
                       element group
+                        element group
+                        end
+                        element group
+                          clip 8,4 217x50
+                            matrix 1,0,0,1,8,4
+                              text 0,0 217.47x50.4 "40. Moved the logo into the header and nudged it to line up with the title" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,233,4
+                            text 0,18 31x14.28 "15:40" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          end
+                        end
                       end
+                    end
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,62 218x51
+                            matrix 1,0,0,1,8,62
+                              text 0,0 218x50.4 "39. Published the buttons, the cards and the text styles to the team library" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,234,62
+                            text 0,19 30.03x14.28 "15:33" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,126 218x17
+                            matrix 1,0,0,1,8,126
+                              text 0,0 218.03x16.8 "38. Renamed Header to Top bar" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,234,126
+                            text 0,2 30x14.28 "15:26" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                    element option
+                      rect 0,153 272x58 fill=#00000014 border=2 border-color=#171a2eff radius=6
+                      rect 2,155 268x54 border=1 border-color=#ffffffff radius=4
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,157 220x50
+                            matrix 1,0,0,1,8,157
+                              text 0,0 220.44x50.4 "37. Swapped the hero image for the cropped one, masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,236,157
+                            text 0,18 28x14.28 "15:19" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,221 221x17
+                            matrix 1,0,0,1,8,221
+                              text 0,0 221x16.8 "36. Autosave" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,237,221
+                            text 0,2 27.44x14.28 "15:12" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,251 217x51
+                            matrix 1,0,0,1,8,251
+                              text 0,0 217.47x50.4 "35. Moved the logo into the header and nudged it to line up with the title" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,233,251
+                            text 0,19 31x14.28 "14:05" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,310 218x50
+                            matrix 1,0,0,1,8,310
+                              text 0,0 218x50.4 "34. Published the buttons, the cards and the text styles to the team library" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,234,310
+                            text 0,18 30.39x14.28 "14:58" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,374 220x16
+                            matrix 1,0,0,1,8,374
+                              text 0,0 220.14x16.8 "33. Renamed Header to Top bar" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,236,374
+                            text 0,1 28x14.28 "14:51" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,404 217x50
+                            matrix 1,0,0,1,8,404
+                              text 0,0 217x50.4 "32. Swapped the hero image for the cropped one, masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,233,404
+                            text 0,18 31.34x14.28 "14:44" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,468 218x17
+                            matrix 1,0,0,1,8,468
+                              text 0,0 218x16.8 "31. Autosave" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,234,468
+                            text 0,2 30.05x14.28 "14:37" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                    element group
                     end
                   end
                 end
-                rect 532,140 6x51.28 fill=#a8adc2ff radius=3
               end
+              rect 532,140 6x51.28 fill=#a8adc2ff radius=3
             end
-            element status
-              element group
-              end
+          end
+          element status
+            element group
             end
           end
         end

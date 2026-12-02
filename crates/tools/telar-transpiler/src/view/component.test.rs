@@ -201,13 +201,13 @@ fn a_built_in_tag_among_the_calls_is_handed_over_built() {
     assert_eq!(code.matches("MarkupCall::call(").count(), 1, "{code}");
 }
 
-/// The keys a call writes for itself apply to what the component makes, so they travel with the call into the closure that builds it.
+/// The keys a call writes for itself apply to the item the component makes, so the call hands them to the sink apart from the component, for a sink whose holder lays out what it holds to refuse.
 #[test]
-fn a_calls_own_keys_go_with_it_into_its_build() {
+fn a_calls_own_keys_go_with_it_to_the_sink() {
     let code = transpiled("[view]\ncard\n    button label:\"A\" a11y_label:\"Start\"\n").rust_code;
     let call = code
-        .find("MarkupCall::call(__m, ButtonProps::props().label(\"A\").build(), move |__props| { let __node_1 = button(__props)?;")
-        .unwrap_or_else(|| panic!("the build opens with the component's call:\n{code}"));
+        .find("MarkupCallKeys::call_with_keys(__m, ButtonProps::props().label(\"A\").build(), button, move |__node_1: Box<dyn LayoutItem>| {")
+        .unwrap_or_else(|| panic!("the keys follow the component's call:\n{code}"));
     let labelled = code
         .find(".a11y_label(")
         .unwrap_or_else(|| panic!("{code}"));
@@ -223,7 +223,7 @@ fn control_flow_among_the_calls_is_handed_to_the_sink() {
     )
     .rust_code;
     for call in [
-        "MarkupFlow::follow(",
+        "MarkupFlow::branch(",
         "MarkupEach::each(",
         "|row| row.id,",
         "move |__m, row| {",
@@ -236,5 +236,106 @@ fn control_flow_among_the_calls_is_handed_to_the_sink() {
     assert!(
         !code.contains("ReactiveList::") && !code.contains("reads_state"),
         "the sink decides what a region is:\n{code}"
+    );
+}
+
+/// A call written with `shown:` keeps it among its own keys, so content whose holder lays out what it holds refuses the call where it is written.
+#[test]
+fn a_call_shown_or_not_hands_shown_to_the_sink_with_its_keys() {
+    let code = transpiled(
+        "[logic]\nlet open = signal(true);\n\n[view]\ncard\n    button label:\"A\" shown:$open\n",
+    )
+    .rust_code;
+    let call = code
+        .find("MarkupCallKeys::call_with_keys(__m, ::telar::in_flow(ButtonProps::props()")
+        .unwrap_or_else(|| panic!("{code}"));
+    assert!(code[call..].contains("__s.shown(__v)"), "{code}");
+}
+
+/// A loop over a value that is no reading, with a `key`, is a keyed loop handed to the sink like one over a reading, worked out again from the value whenever it is listed.
+#[test]
+fn a_keyed_loop_over_a_value_is_handed_to_the_sink_as_a_keyed_loop() {
+    let code = transpiled(
+        "[logic]\nconst THEMES: [&str; 2] = [\"Light\", \"Dark\"];\n\n[view]\ncard\n    for at in 0..THEMES.len() key *at gap:4\n        button label:(THEMES[at])\n",
+    )
+    .rust_code;
+    assert!(!code.contains("compile_error!"), "{code}");
+    for call in [
+        "MarkupEach::each(",
+        "::std::iter::IntoIterator::into_iter(::std::clone::Clone::clone(&(0..THEMES.len()))).collect::<::std::vec::Vec<_>>()",
+        "|at| *at,",
+        "move |__m, at| {",
+        "(4) as f32,",
+    ] {
+        assert!(code.contains(call), "`{call}`:\n{code}");
+    }
+    assert!(!code.contains("MarkupFlow::"), "{code}");
+}
+
+/// Outside markup content a keyed loop over a value is the reconciled list a loop over a reading is.
+#[test]
+fn a_keyed_loop_over_a_value_outside_markup_is_a_reconciled_list() {
+    let code =
+        transpiled("[view]\ncol\n    for at in 0..3 key *at\n        text \"{at}\"\n").rust_code;
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(
+        code.contains("fragment(") || code.contains("ReactiveList::new("),
+        "{code}"
+    );
+}
+
+/// A `virtual` loop inside markup content is handed to the sink through `MarkupVirtual`, even when refused for want of a `scroll`, so a sink whose holder windows its own rows says so.
+#[test]
+fn a_virtual_loop_is_handed_to_the_sink_as_one() {
+    let windowed = transpiled(
+        "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\nscroll\n    card\n        for row in $rows key *row virtual row_height:20\n            text \"{row}\"\n",
+    )
+    .rust_code;
+    assert!(
+        windowed.contains("MarkupVirtual::windowed(__m, __node_"),
+        "{windowed}"
+    );
+    assert!(
+        !windowed.contains("MarkupNode::node(__m, __node_"),
+        "{windowed}"
+    );
+
+    let unscrolled = transpiled(
+        "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\ncard\n    for row in $rows key *row virtual row_height:20\n        text \"{row}\"\n",
+    )
+    .rust_code;
+    assert!(
+        unscrolled.contains("MarkupVirtual::windowed(__m, ::core::compile_error!(\"a `virtual` loop needs an enclosing `scroll`"),
+        "{unscrolled}"
+    );
+}
+
+/// An `if` and a `match` are branches to the sink, and a `for` without a `key` a loop it repeats, so a sink can hold what stands in a branch to rules of its own.
+#[test]
+fn a_branch_and_a_loop_without_a_key_are_told_apart_to_the_sink() {
+    let code = transpiled(
+        "[logic]\nlet open = true;\nlet mode = 1;\n\n[view]\ncard\n    if open\n        button label:\"a\"\n    match mode\n        1\n            button label:\"b\"\n        _\n            button label:\"c\"\n    for at in 0..2\n        button label:\"d\"\n",
+    )
+    .rust_code;
+    assert_eq!(code.matches("MarkupFlow::branch(").count(), 2, "{code}");
+    assert_eq!(code.matches("MarkupFlow::repeat(").count(), 1, "{code}");
+}
+
+/// What only a reconciled loop has is refused on a loop over a value without a `key`, and `virtual` on any loop over a value, since only a reading can be asked for any row.
+#[test]
+fn a_loop_over_a_value_refuses_what_it_does_not_have() {
+    let unkeyed =
+        transpiled("[view]\ncard\n    for at in 0..3 gap:4\n        text \"{at}\"\n").rust_code;
+    assert!(
+        unkeyed.contains("compile_error!(\"`for … gap` has no effect here"),
+        "{unkeyed}"
+    );
+    let windowed = transpiled(
+        "[view]\nscroll\n    card\n        for at in 0..3 key *at virtual row_height:20\n            text \"{at}\"\n",
+    )
+    .rust_code;
+    assert!(
+        windowed.contains("compile_error!(\"`for … virtual` has no effect here"),
+        "{windowed}"
     );
 }
