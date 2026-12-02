@@ -123,6 +123,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
     let (seeding, keys, cursor, ringed) = (list.clone(), list.clone(), list.clone(), list.clone());
     let scroll = scroll
         .control(Role::ListBox)
+        .reserve_bar()
         .focus_ring(move || ringed.state.own_ring(&None))
         .on_focus(move |now| {
             if now {

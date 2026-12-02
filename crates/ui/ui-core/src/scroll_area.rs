@@ -188,12 +188,13 @@ fn draw_scrollbars(
 const BARS_IDLE: Duration = Duration::from_millis(1000);
 const BARS_FADE: Duration = Duration::from_millis(200);
 
-/// How much of a scroll area's bars shows. They float over the content, so at rest they keep out of its way: they come up while the content moves, while the pointer is on a bar's lane and while a bar is held, and fade once nothing has kept them up for [`BARS_IDLE`].
+/// How much of a scroll area's bars shows. Floating over the content, at rest they keep out of its way: they come up as the area opens, while the content moves, while the pointer is on a bar's lane and while a bar is held, and fade once nothing has kept them up for [`BARS_IDLE`]. Bars given room of their own stay up.
 #[derive(Clone)]
 struct BarPresence {
     shown: Animated<f32>,
     up: Rc<Cell<bool>>,
     held: Rc<Cell<bool>>,
+    stays: Rc<Cell<bool>>,
     fade: Rc<RefCell<Option<Timer>>>,
 }
 
@@ -203,12 +204,22 @@ impl BarPresence {
             shown: Animated::new(0.0, tween(BARS_FADE, Easing::EaseOut)),
             up: Rc::default(),
             held: Rc::default(),
+            stays: Rc::default(),
             fade: Rc::default(),
         }
     }
 
+    fn stay_up(&self) {
+        self.stays.set(true);
+        self.fade.borrow_mut().take();
+        self.up.set(true);
+    }
+
     fn shown(&self) -> f32 {
-        self.shown.get()
+        match self.stays.get() {
+            true => 1.0,
+            false => self.shown.get(),
+        }
     }
 
     /// Whether the bars are up or on their way up: only then is a press on a lane theirs, so a tap at a hidden bar's edge reaches the content under it.
@@ -219,6 +230,9 @@ impl BarPresence {
     fn wake(&self) {
         self.shown.retarget(1.0);
         self.up.set(true);
+        if self.stays.get() {
+            return;
+        }
         let (shown, held, up) = (self.shown, self.held.clone(), self.up.clone());
         let fade = run_after(BARS_IDLE, move || {
             if !held.get() {
@@ -438,13 +452,10 @@ impl ScrollCore {
         let content_segment = mount_item_segment(Rc::clone(&content));
         let bars = BarPresence::new();
         let woken = bars.clone();
-        let placed = Cell::new(false);
         effect(move || {
             scroll_x.get();
             scroll_y.get();
-            if placed.replace(true) {
-                woken.wake();
-            }
+            woken.wake();
         });
         Self {
             content_rect_signal,
@@ -1307,6 +1318,29 @@ impl LayoutScrollArea {
                 arrival.set(margin);
             }
         });
+    }
+
+    /// Keeps the vertical bar's width beside the content while there is more of it than shows, laying the content out that much narrower, and keeps the bar up for as long: for rows whose far edge says something a floating bar would cover. Off by default, so the bar floats over the content and fades at rest.
+    pub fn reserve_bar(self) -> Self {
+        self.core.bars.stay_up();
+        let (host, viewport, content) = (
+            self.leaf.node,
+            self.leaf.rect,
+            self.core.content_rect_signal,
+        );
+        let reserved = Cell::new(0.0f32);
+        effect(move || {
+            let (_, down) = overflow_axes(viewport.get(), content.get());
+            let gutter = if down {
+                ScrollbarStyle::default().width
+            } else {
+                0.0
+            };
+            if reserved.replace(gutter) != gutter {
+                layout_reactive::set_scroll_gutter(host, gutter);
+            }
+        });
+        self
     }
 
     /// Moves the content sideways for a vertical turn of the wheel while it has nowhere to go vertically: a strip of tabs or chips, which a mouse with one wheel could otherwise only move by its arrows. Off by default, so a block that only scrolls sideways lets the page around it take the wheel.

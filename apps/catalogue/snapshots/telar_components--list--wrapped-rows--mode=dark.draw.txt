@@ -12,19 +12,19 @@ element group
                   matrix 1,0,0,1,260,140
                     element group
                       element option
-                        rect 0,0 280x58 fill=#ffffff0d radius=6
+                        rect 0,0 272x58 fill=#ffffff0d radius=6
                         element group
                           element group
                           end
                           element group
-                            clip 8,4 225x50
+                            clip 8,4 217x50
                               matrix 1,0,0,1,8,4
-                                text 0,0 225.47x50.4 "40. Moved the logo into the header and nudged it to line up with the title" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                text 0,0 217.47x50.4 "40. Moved the logo into the header and nudged it to line up with the title" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                               end
                             end
                           end
                           element group
-                            matrix 1,0,0,1,241,4
+                            matrix 1,0,0,1,233,4
                               text 0,18 31x14.28 "15:40" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                             end
                           end
@@ -35,14 +35,14 @@ element group
                           element group
                           end
                           element group
-                            clip 8,62 226x51
+                            clip 8,62 218x51
                               matrix 1,0,0,1,8,62
-                                text 0,0 226x50.4 "39. Published the buttons, the cards and the text styles to the team library" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                text 0,0 218x50.4 "39. Published the buttons, the cards and the text styles to the team library" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                               end
                             end
                           end
                           element group
-                            matrix 1,0,0,1,242,62
+                            matrix 1,0,0,1,234,62
                               text 0,19 30.03x14.28 "15:33" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                             end
                           end
@@ -53,34 +53,34 @@ element group
                           element group
                           end
                           element group
-                            clip 8,126 226x17
+                            clip 8,126 218x17
                               matrix 1,0,0,1,8,126
-                                text 0,0 226.03x16.8 "38. Renamed Header to Top bar" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                text 0,0 218.03x16.8 "38. Renamed Header to Top bar" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                               end
                             end
                           end
                           element group
-                            matrix 1,0,0,1,242,126
+                            matrix 1,0,0,1,234,126
                               text 0,2 30x14.28 "15:26" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                             end
                           end
                         end
                       end
                       element option
-                        rect 0,153 280x58 fill=#ffffff1a border=2 border-color=#ebedf5ff radius=6
-                        rect 2,155 276x54 border=1 border-color=#1c1f29ff radius=4
+                        rect 0,153 272x58 fill=#ffffff1a border=2 border-color=#ebedf5ff radius=6
+                        rect 2,155 268x54 border=1 border-color=#1c1f29ff radius=4
                         element group
                           element group
                           end
                           element group
-                            clip 8,157 228x50
+                            clip 8,157 220x50
                               matrix 1,0,0,1,8,157
-                                text 0,0 228.44x50.4 "37. Swapped the hero image for the cropped one, masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                text 0,0 220.44x50.4 "37. Swapped the hero image for the cropped one, masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                               end
                             end
                           end
                           element group
-                            matrix 1,0,0,1,244,157
+                            matrix 1,0,0,1,236,157
                               text 0,18 28x14.28 "15:19" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                             end
                           end
@@ -91,14 +91,14 @@ element group
                           element group
                           end
                           element group
-                            clip 8,221 229x17
+                            clip 8,221 221x17
                               matrix 1,0,0,1,8,221
-                                text 0,0 229x16.8 "36. Autosave" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                text 0,0 221x16.8 "36. Autosave" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                               end
                             end
                           end
                           element group
-                            matrix 1,0,0,1,245,221
+                            matrix 1,0,0,1,237,221
                               text 0,2 27.44x14.28 "15:12" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                             end
                           end
@@ -109,14 +109,14 @@ element group
                           element group
                           end
                           element group
-                            clip 8,251 225x51
+                            clip 8,251 217x51
                               matrix 1,0,0,1,8,251
-                                text 0,0 225.47x50.4 "35. Moved the logo into the header and nudged it to line up with the title" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                text 0,0 217.47x50.4 "35. Moved the logo into the header and nudged it to line up with the title" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                               end
                             end
                           end
                           element group
-                            matrix 1,0,0,1,241,251
+                            matrix 1,0,0,1,233,251
                               text 0,19 31x14.28 "14:05" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                             end
                           end
@@ -127,14 +127,14 @@ element group
                           element group
                           end
                           element group
-                            clip 8,310 226x50
+                            clip 8,310 218x50
                               matrix 1,0,0,1,8,310
-                                text 0,0 226x50.4 "34. Published the buttons, the cards and the text styles to the team library" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                text 0,0 218x50.4 "34. Published the buttons, the cards and the text styles to the team library" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                               end
                             end
                           end
                           element group
-                            matrix 1,0,0,1,242,310
+                            matrix 1,0,0,1,234,310
                               text 0,18 30.39x14.28 "14:58" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                             end
                           end
@@ -145,14 +145,14 @@ element group
                           element group
                           end
                           element group
-                            clip 8,374 228x16
+                            clip 8,374 220x16
                               matrix 1,0,0,1,8,374
-                                text 0,0 228.14x16.8 "33. Renamed Header to Top bar" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                text 0,0 220.14x16.8 "33. Renamed Header to Top bar" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                               end
                             end
                           end
                           element group
-                            matrix 1,0,0,1,244,374
+                            matrix 1,0,0,1,236,374
                               text 0,1 28x14.28 "14:51" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                             end
                           end
@@ -163,14 +163,14 @@ element group
                           element group
                           end
                           element group
-                            clip 8,404 225x50
+                            clip 8,404 217x50
                               matrix 1,0,0,1,8,404
-                                text 0,0 225x50.4 "32. Swapped the hero image for the cropped one, masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                text 0,0 217x50.4 "32. Swapped the hero image for the cropped one, masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                               end
                             end
                           end
                           element group
-                            matrix 1,0,0,1,241,404
+                            matrix 1,0,0,1,233,404
                               text 0,18 31.34x14.28 "14:44" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                             end
                           end
@@ -181,14 +181,14 @@ element group
                           element group
                           end
                           element group
-                            clip 8,468 226x17
+                            clip 8,468 218x17
                               matrix 1,0,0,1,8,468
-                                text 0,0 226x16.8 "31. Autosave" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                text 0,0 218x16.8 "31. Autosave" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                               end
                             end
                           end
                           element group
-                            matrix 1,0,0,1,242,468
+                            matrix 1,0,0,1,234,468
                               text 0,2 30.05x14.28 "14:37" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                             end
                           end
@@ -199,6 +199,7 @@ element group
                     end
                   end
                 end
+                rect 532,140 6x51.28 fill=#5c6175ff radius=3
               end
             end
             element status

@@ -310,6 +310,7 @@ impl LayoutEngine {
                 .or(previous.logical.display_override);
             style.logical.row_forced |= previous.logical.row_forced;
             style.logical.scrolls |= previous.logical.scrolls;
+            style.logical.scroll_gutter = previous.logical.scroll_gutter;
             style.logical.min_height_override = style
                 .logical
                 .min_height_override
@@ -377,6 +378,11 @@ impl LayoutEngine {
         self.scroll_contents.insert(content);
         self.mutate_style(host, |style| style.logical.scrolls = true);
         Ok(())
+    }
+
+    /// Keeps `width` beside the content of the scroll container `host` for its vertical bar: the content is laid out that much narrower, and its box stays the host's.
+    pub fn set_scroll_gutter(&mut self, host: NodeId, width: f32) {
+        self.mutate_style(host, |style| style.logical.scroll_gutter = width);
     }
 
     /// Whether `node` is the content of a scroll container, laid out inside it but walked as a root of its own.

@@ -110,6 +110,7 @@ pub(crate) fn popup(
         }
         Keyboard::Stays => scroll.presented(Role::ListBox),
     };
+    let scroll = scroll.reserve_bar();
     let list = scroll
         .focus_id()
         .expect("a list that is a control has a focus id");

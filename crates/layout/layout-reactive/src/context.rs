@@ -809,6 +809,11 @@ pub fn set_leading_margin(node: NodeId, is_row: bool, px: f32) {
     with_runtime(|rt| rt.engine.set_leading_margin(node, is_row, px))
 }
 
+/// Keeps `width` beside the content of the scroll container `host` for its vertical bar, marking it dirty when that changes. See [`LayoutEngine::set_scroll_gutter`](layout_core::LayoutEngine::set_scroll_gutter).
+pub fn set_scroll_gutter(host: NodeId, width: f32) {
+    with_runtime(|rt| rt.engine.set_scroll_gutter(host, width))
+}
+
 /// Sets `node`'s minimum height to `px` after the initial layout (dirtying it, which propagates up), so a content-measured leaf grows to at least `px` even when its content is shorter. A scrolling editor uses it to fill its viewport so a click anywhere in the empty area — not just over the text — lands on the leaf.
 pub fn set_min_height(node: NodeId, px: f32) {
     with_runtime(|rt| rt.engine.set_min_height(node, Some(px)))

@@ -13,7 +13,7 @@ element group
                     element group
                       element group
                         element row
-                          rect 0,36 420x36 fill=#00000014 radius=6
+                          rect 0,36 412x36 fill=#00000014 radius=6
                           element gridcell
                             element group
                               clip 8,36 69x36
@@ -34,8 +34,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 390,36 14x36
-                                matrix 1,0,0,1,390,36
+                              clip 382,36 14x36
+                                matrix 1,0,0,1,382,36
                                   text 0,10 14.23x16.8 "12" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -63,8 +63,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 372,72 32x36
-                                matrix 1,0,0,1,372,72
+                              clip 364,72 32x36
+                                matrix 1,0,0,1,364,72
                                   text 0,10 32x16.8 "1699" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -92,8 +92,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 369,108 35x36
-                                matrix 1,0,0,1,369,108
+                              clip 361,108 35x36
+                                matrix 1,0,0,1,361,108
                                   text 0,10 35x16.8 "3886" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -121,8 +121,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 370,144 34x36
-                                matrix 1,0,0,1,370,144
+                              clip 362,144 34x36
+                                matrix 1,0,0,1,362,144
                                   text 0,10 34x16.8 "6073" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -150,8 +150,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 369,180 35x36
-                                matrix 1,0,0,1,369,180
+                              clip 361,180 35x36
+                                matrix 1,0,0,1,361,180
                                   text 0,10 35x16.8 "8260" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -179,8 +179,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 372,216 32x36
-                                matrix 1,0,0,1,372,216
+                              clip 364,216 32x36
+                                matrix 1,0,0,1,364,216
                                   text 0,10 32x16.8 "1447" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -208,8 +208,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 369,252 35x36
-                                matrix 1,0,0,1,369,252
+                              clip 361,252 35x36
+                                matrix 1,0,0,1,361,252
                                   text 0,10 35.03x16.8 "3634" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -237,8 +237,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 373,288 31x36
-                                matrix 1,0,0,1,373,288
+                              clip 365,288 31x36
+                                matrix 1,0,0,1,365,288
                                   text 0,10 31.2x16.8 "5821" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -266,8 +266,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 369,324 35x36
-                                matrix 1,0,0,1,369,324
+                              clip 361,324 35x36
+                                matrix 1,0,0,1,361,324
                                   text 0,10 35x16.8 "8008" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -295,8 +295,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 376,360 28x36
-                                matrix 1,0,0,1,376,360
+                              clip 368,360 28x36
+                                matrix 1,0,0,1,368,360
                                   text 0,10 28.39x16.8 "1195" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -324,8 +324,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 370,396 34x36
-                                matrix 1,0,0,1,370,396
+                              clip 362,396 34x36
+                                matrix 1,0,0,1,362,396
                                   text 0,10 34.5x16.8 "3382" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -353,8 +353,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 370,432 34x36
-                                matrix 1,0,0,1,370,432
+                              clip 362,432 34x36
+                                matrix 1,0,0,1,362,432
                                   text 0,10 34x16.8 "5569" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -382,8 +382,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 371,468 33x36
-                                matrix 1,0,0,1,371,468
+                              clip 363,468 33x36
+                                matrix 1,0,0,1,363,468
                                   text 0,10 33x16.8 "7756" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -411,8 +411,8 @@ element group
                           end
                           element gridcell
                             element group
-                              clip 378,504 26x36
-                                matrix 1,0,0,1,378,504
+                              clip 370,504 26x36
+                                matrix 1,0,0,1,370,504
                                   text 0,10 26.38x16.8 "943" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
@@ -423,7 +423,7 @@ element group
                         end
                       end
                       element row
-                        rect 0,0 420x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                        rect 0,0 412x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
                         element columnheader
                           element group
                             clip 8,0 40x36
@@ -461,8 +461,8 @@ element group
                         end
                         element columnheader
                           element group
-                            clip 375,0 29x36
-                              matrix 1,0,0,1,375,0
+                            clip 367,0 29x36
+                              matrix 1,0,0,1,367,0
                                 text 0,10 29x16.8 "Size" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
                               end
                             end

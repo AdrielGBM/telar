@@ -260,6 +260,7 @@ element group
             end
           end
         end
+        rect 392,76 6x37.95 fill=#a8adc2ff radius=3
       end
       element group
         element button

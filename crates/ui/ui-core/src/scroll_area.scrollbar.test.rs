@@ -244,9 +244,12 @@ fn bars_drawn(sa: &ScrollArea) -> bool {
 }
 
 #[test]
-fn the_bars_keep_out_of_the_way_until_the_content_moves_and_fade_once_it_rests() {
+fn the_bars_come_up_as_the_area_opens_and_keep_out_of_the_way_until_the_content_moves() {
     reactive_core::reset_timers();
     let mut sa = tall();
+    settle_fade();
+    assert!(bars_drawn(&sa), "opening shows how far the content goes");
+    idle();
     assert!(
         !bars_drawn(&sa),
         "at rest, nothing is drawn over the content"
@@ -307,6 +310,7 @@ fn a_held_bar_stays_up() {
 fn a_press_on_a_hidden_bar_s_lane_is_the_content_s() {
     reactive_core::reset_timers();
     let mut sa = tall();
+    idle();
     assert_ne!(sa.on_event(&press(396.0, 200.0)), EventResult::Handled);
     assert_eq!(sa.core.scroll_y.get(), 0.0, "nothing paged");
 }
@@ -326,4 +330,61 @@ fn a_sideways_area_takes_a_vertical_wheel_sideways_only_when_asked() {
     sa.core.wheel_sideways = true;
     assert_eq!(sa.on_event(&wheel), EventResult::Handled);
     assert_eq!(sa.core.scroll_x.get(), 40.0);
+}
+
+/// A reserving area 400 wide and 300 tall over a column of `rows` rows 40 tall, laid out until it settles, with the column's box.
+fn reserving(rows: usize) -> (LayoutScrollArea, ReadSignal<Rect>) {
+    use crate::Container;
+    use crate::context::{relayout_if_dirty, track_layout};
+    reset_layout_runtime();
+    let rows = (0..rows)
+        .map(|_| {
+            Box::new(Canvas::new(LayoutStyle::new().height(40.0), |_| RenderNode::Empty).unwrap())
+                as Box<dyn LayoutItem>
+        })
+        .collect();
+    let column = Container::new(LayoutStyle::column(), rows).unwrap();
+    let column_box = track_layout(column.layout_node()).unwrap();
+    let sa = LayoutScrollArea::new(
+        LayoutStyle::new().width(400.0).height(300.0),
+        Box::new(column),
+    )
+    .unwrap()
+    .reserve_bar();
+    compute_layout(
+        sa.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(300.0),
+    )
+    .unwrap();
+    relayout_if_dirty();
+    (sa, column_box.read_only())
+}
+
+fn reserving_bars_drawn(sa: &LayoutScrollArea) -> bool {
+    let RenderNode::Group { children, .. } = sa.core.view(sa.leaf.rect.get()) else {
+        panic!("expected Group");
+    };
+    !matches!(&children[1], RenderNode::Empty)
+}
+
+#[test]
+fn a_reserved_bar_takes_its_width_from_the_content_only_while_there_is_more_than_shows() {
+    let (_short, column) = reserving(3);
+    assert_eq!(column.get().width, 400.0, "what fits keeps the whole width");
+
+    let (_tall, column) = reserving(30);
+    assert_eq!(
+        column.get().width,
+        400.0 - ScrollbarStyle::default().width,
+        "what runs past the end leaves the bar its lane"
+    );
+}
+
+#[test]
+fn a_reserved_bar_stays_up_at_rest() {
+    reactive_core::reset_timers();
+    let (sa, _) = reserving(30);
+    idle();
+    assert!(reserving_bars_drawn(&sa));
 }

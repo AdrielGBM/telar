@@ -254,6 +254,8 @@ pub(crate) struct LogicalStyle {
     pub(crate) row_forced: bool,
     /// Set by `LayoutEngine::set_scroll_content`: a block box whose overflow scrolls on both axes, so it contributes its content's size yet, as a flex or grid item, may shrink below it.
     pub(crate) scrolls: bool,
+    /// Set by `LayoutEngine::set_scroll_gutter`: the width a scroll container keeps beside its content for its vertical bar, so the bar covers none of it.
+    pub(crate) scroll_gutter: f32,
     /// Set by [`LayoutStyle::shown`] / [`LayoutStyle::display_none`]: what the node's own style says about being in flow. A style is free to say the opposite of what it said last time — which is the whole of `shown:` in a `[view]`, re-resolved from whatever it reads.
     pub(crate) hidden: bool,
     /// Set by `LayoutEngine::set_display`: an answer given *out of band*, which no style knows about and so none may overwrite. `None` leaves the question to [`hidden`](Self::hidden).
@@ -899,9 +901,10 @@ impl LayoutStyle {
         if logical.scrolls {
             style.display = Display::Block;
             style.overflow = taffy::Point {
-                x: Overflow::Scroll,
+                x: Overflow::Hidden,
                 y: Overflow::Scroll,
             };
+            style.scrollbar_width = logical.scroll_gutter;
         }
         if logical.is_hidden() {
             style.display = Display::None;

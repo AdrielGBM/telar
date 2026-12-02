@@ -354,6 +354,7 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
     let (seeding, keys, cursor) = (table.clone(), table.clone(), table.clone());
     let scroll = scroll
         .control(Role::Grid)
+        .reserve_bar()
         .focus_ring(|| None)
         .on_focus(move |now| {
             if now {

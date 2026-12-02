@@ -411,6 +411,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
     let (seeding, keys, cursor, ringed) = (tree.clone(), tree.clone(), tree.clone(), tree.clone());
     let scroll = scroll
         .control(Role::Tree)
+        .reserve_bar()
         .focus_ring(move || ringed.state.own_ring(&None))
         .on_focus(move |now| {
             if now {

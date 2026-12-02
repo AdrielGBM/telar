@@ -43,15 +43,15 @@ element group
               matrix 1,0,0,1,48,144
                 element group
                   element menuitem
-                    rect 0,0 544x36 fill=#0000000a border=2 border-color=#171a2eff radius=6
-                    rect 2,2 540x32 border=1 border-color=#ffffffff radius=4
+                    rect 0,0 536x36 fill=#0000000a border=2 border-color=#171a2eff radius=6
+                    rect 2,2 532x32 border=1 border-color=#ffffffff radius=4
                     element group
                     end
                     element group
                     end
                     element group
                       matrix 1,0,0,1,8,0
-                        text 0,10 528x16.8 "Go to Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -62,7 +62,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,36
-                        text 0,10 528x16.8 "Go to Frame 2" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 2" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -73,7 +73,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,72
-                        text 0,10 528x16.8 "Go to Frame 3" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 3" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -84,7 +84,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,108
-                        text 0,10 528x16.8 "Go to Frame 4" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 4" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -95,7 +95,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,144
-                        text 0,10 528x16.8 "Go to Frame 5" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 5" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -106,7 +106,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,180
-                        text 0,10 528x16.8 "Go to Frame 6" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 6" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -117,7 +117,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,216
-                        text 0,10 528x16.8 "Go to Frame 7" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 7" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -128,7 +128,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,252
-                        text 0,10 528x16.8 "Go to Frame 8" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 8" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -139,7 +139,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,288
-                        text 0,10 528x16.8 "Go to Frame 9" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 9" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -150,7 +150,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,324
-                        text 0,10 528x16.8 "Go to Frame 10" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 10" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -161,7 +161,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,360
-                        text 0,10 528x16.8 "Go to Frame 11" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 11" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -172,7 +172,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,396
-                        text 0,10 528x16.8 "Go to Frame 12" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 12" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -183,7 +183,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,432
-                        text 0,10 528x16.8 "Go to Frame 13" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 13" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -194,7 +194,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,468
-                        text 0,10 528x16.8 "Go to Frame 14" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 14" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -205,7 +205,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,504
-                        text 0,10 528x16.8 "Go to Frame 15" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 15" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -216,7 +216,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,540
-                        text 0,10 528x16.8 "Go to Frame 16" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 16" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -227,7 +227,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,576
-                        text 0,10 528x16.8 "Go to Frame 17" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 17" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -238,7 +238,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,612
-                        text 0,10 528x16.8 "Go to Frame 18" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 18" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -249,7 +249,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,648
-                        text 0,10 528x16.8 "Go to Frame 19" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 19" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -260,7 +260,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,684
-                        text 0,10 528x16.8 "Go to Frame 20" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 20" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -271,7 +271,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,720
-                        text 0,10 528x16.8 "Go to Frame 21" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 21" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -282,7 +282,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,756
-                        text 0,10 528x16.8 "Go to Frame 22" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 22" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -293,7 +293,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,792
-                        text 0,10 528x16.8 "Go to Frame 23" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 23" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -304,7 +304,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,828
-                        text 0,10 528x16.8 "Go to Frame 24" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 24" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -315,7 +315,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,864
-                        text 0,10 528x16.8 "Go to Frame 25" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 25" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -326,7 +326,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,900
-                        text 0,10 528x16.8 "Go to Frame 26" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 26" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -337,7 +337,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,936
-                        text 0,10 528x16.8 "Go to Frame 27" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 27" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -348,7 +348,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,972
-                        text 0,10 528x16.8 "Go to Frame 28" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 28" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -359,7 +359,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1008
-                        text 0,10 528x16.8 "Go to Frame 29" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 29" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -370,7 +370,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1044
-                        text 0,10 528x16.8 "Go to Frame 30" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 30" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -381,7 +381,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1080
-                        text 0,10 528x16.8 "Go to Frame 31" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 31" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -392,7 +392,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1116
-                        text 0,10 528x16.8 "Go to Frame 32" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 32" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -403,7 +403,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1152
-                        text 0,10 528x16.8 "Go to Frame 33" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 33" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -414,7 +414,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1188
-                        text 0,10 528x16.8 "Go to Frame 34" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 34" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -425,7 +425,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1224
-                        text 0,10 528x16.8 "Go to Frame 35" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 35" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -436,7 +436,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1260
-                        text 0,10 528x16.8 "Go to Frame 36" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 36" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -447,7 +447,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1296
-                        text 0,10 528x16.8 "Go to Frame 37" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 37" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -458,7 +458,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1332
-                        text 0,10 528x16.8 "Go to Frame 38" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 38" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -469,7 +469,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1368
-                        text 0,10 528x16.8 "Go to Frame 39" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 39" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end
@@ -480,7 +480,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,8,1404
-                        text 0,10 528x16.8 "Go to Frame 40" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        text 0,10 520x16.8 "Go to Frame 40" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
                   end

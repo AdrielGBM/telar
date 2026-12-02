@@ -22,6 +22,9 @@ fn feed(
     handler.about_to_wait()
 }
 
+/// Longer than any frame the loop asks for while something animates: a wait this long is a timer's, such as a scroll bar fading at rest.
+const SLOWER_THAN_A_FRAME: Duration = Duration::from_millis(100);
+
 /// One loop iteration that renders, returning the pace the handler asks to be woken at. `None` means "nothing to do, sleep until real input" — which while an animation runs is the symptom of a stalled transition.
 fn frame(
     handler: &mut Box<dyn EventHandler<HeadlessWindow>>,
@@ -102,7 +105,7 @@ fn a_nav_click_keeps_the_loop_scheduling_frames_until_the_fade_settles() {
          advance when some unrelated event arrived"
     );
 
-    // Drive frames with NO further input, as the runner's own timer wake does. While the fade is unsettled the handler must keep asking for the next frame; once it settles it must stop, so the loop can sleep.
+    // Drive frames with NO further input, as the runner's own timer wake does. While the fade is unsettled the handler must keep asking for the next frame; once it settles it must stop, so the loop sleeps until input or a timer.
     for i in 0..60 {
         let pace = frame(&mut handler, &window);
         if telar::motion::has_active() {
@@ -112,8 +115,8 @@ fn a_nav_click_keeps_the_loop_scheduling_frames_until_the_fade_settles() {
             );
         } else {
             assert!(
-                pace.is_none(),
-                "frame {i}: nothing is animating, yet the loop keeps scheduling frames"
+                pace.is_none_or(|wait| wait > SLOWER_THAN_A_FRAME),
+                "frame {i}: nothing is animating, yet the loop keeps scheduling frames ({pace:?})"
             );
             return;
         }
