@@ -1953,6 +1953,27 @@ fn a_case_and_an_underline_cascade_and_follow_state() {
     );
 }
 
+/// A text's runs may come from data: `spans:` hands an expression yielding them, re-read with what it reads, and cannot meet `span` children.
+#[test]
+fn a_text_takes_its_runs_from_an_expression() {
+    let src = "[logic]\nlet marks = signal(Vec::<Span>::new());\n[view]\ntext \"let x = 1;\" spans:($marks.clone()) font_family:mono\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(code.contains("Text::spanned_declaring("), "{code}");
+    assert!(code.contains("move || marks.get().clone()"), "{code}");
+    let both = crate::transpile_source(
+        "[view]\ntext \"a\" spans:(vec![])\n    span \"b\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap()
+    .rust_code;
+    assert!(both.contains("compile_error!"), "{both}");
+}
+
 /// A wavy underline is a style of the underline, declared and cascaded like its other longhands, and a word it does not know is refused.
 #[test]
 fn an_underline_can_be_drawn_wavy() {

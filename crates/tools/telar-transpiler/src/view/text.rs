@@ -43,7 +43,27 @@ impl ViewGen<'_> {
         let attrs = el.attributes.as_slice();
         let style = self.text_style(attrs, &transitions, &mut hoists, &mut errors);
         let fit = fit_closure(self, attrs, &mut errors);
-        let (constructor, fit_arg) = fit_constructor("Text::declaring", "Text::fitting", fit, &pad);
+        let spans = attrs.iter().find(|a| a.key == "spans").map(|attr| {
+            let value = attr.value.text().trim();
+            let value = super::redundant_parens(value).unwrap_or(value);
+            format!(
+                "move || {}",
+                super::signals::substitute_reads(value, self.theme_access)
+            )
+        });
+        let (constructor, fit_arg) = match (&spans, fit) {
+            (Some(_), Some(_)) => {
+                errors.push(
+                    "`spans:` and a fitted size cannot meet on one `text`: a fitted text is shaped without its spans".to_string(),
+                );
+                ("Text::spanned_declaring", String::new())
+            }
+            (Some(_), None) => ("Text::spanned_declaring", String::new()),
+            (None, fit) => fit_constructor("Text::declaring", "Text::fitting", fit, &pad),
+        };
+        let spans_arg = spans
+            .as_ref()
+            .map_or_else(String::new, |spans| format!("{pad}        {spans},\n"));
 
         let layout_style = text_layout_style(attrs, self.theme_access);
 
@@ -52,7 +72,11 @@ impl ViewGen<'_> {
             true => content_fn,
             false => format!("{{ {} {content_fn} }}", content_clones.join(" ")),
         };
-        let clones = self.clone_bindings(&[style.as_str()], &pad, "    ");
+        let clones = self.clone_bindings(
+            &[style.as_str(), spans.as_deref().unwrap_or_default()],
+            &pad,
+            "    ",
+        );
         let inner_pad = format!("{pad}    ");
         let prelude = {
             let mut p = String::new();
@@ -66,6 +90,7 @@ impl ViewGen<'_> {
              {prelude}\
              {pad}    {constructor}(\n\
              {pad}        {content_fn},\n\
+             {spans_arg}\
              {pad}        {layout_style},\n\
              {fit_arg}\
              {pad}        {style},\n\
@@ -87,6 +112,11 @@ impl ViewGen<'_> {
         let layout_style = text_layout_style(attrs, self.theme_access);
         let fit = fit_closure(self, attrs, &mut errors);
         let (constructor, fit_arg) = fit_constructor("Text::runs", "Text::runs_fitting", fit, &pad);
+        if attrs.iter().any(|a| a.key == "spans") {
+            errors.push(
+                "`spans:` styles one string by byte range, and a `text` written as `span` runs is several: use one or the other".to_string(),
+            );
+        }
 
         let mut runs: Vec<String> = Vec::new();
         if let Some(content) = el.content.as_deref().filter(|content| !content.is_empty()) {
@@ -650,6 +680,7 @@ fn text_layout_style(attrs: &[Attr], theme: ThemeAccess) -> String {
                 | "text_align"
                 | "lines"
                 | "ellipsis"
+                | "spans"
                 | "text_wrap"
                 | "height"
                 | "line_height"

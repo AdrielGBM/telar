@@ -963,6 +963,9 @@ const TEXT_ONLY_ATTRS: &[AttrSpec] = &[
     ),
     AttrSpec::free("lines"),
     AttrSpec::flag("ellipsis"),
+    AttrSpec::free("spans").doc(
+        "Restyles runs of the text by byte range: an expression yielding a `Vec<Span>`, each a range and the text properties it declares over the text's own. Re-read when what it reads changes, so the runs follow the text: matches, mentions, highlighted tokens. For a fixed paragraph written in pieces, `span` children read better.",
+    ),
     AttrSpec::free("transition").doc(
         "Animates a property on change: `transition(prop dur [easing|spring(k,c)])`, comma-separated for several. Easing is linear|ease-in|ease-out|ease-in-out|cubic-bezier(a,b,c,d)|steps(n[, position]); see docs/animations.md.",
     ),
