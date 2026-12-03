@@ -700,6 +700,11 @@ fn watch_and_hot_reload(
 
         if pending_rebuild && last_event.elapsed() >= DEBOUNCE {
             pending_rebuild = false;
+            if let Some(reason) = super::transpile::outdated() {
+                eprintln!("[cargo-telar] error: {reason}");
+                channel.notify_build_failed(BuildReport::from_text(reason));
+                continue;
+            }
             eprintln!("[cargo-telar] Change detected, rebuilding...");
             channel.notify_building();
             // `super::run` prepares once, before the loop starts. Every rebuild after that invokes cargo directly, so without this an edited asset compiles against the artifact from startup — and since the macro checks its hash, that is a build failure rather than a stale drawing.

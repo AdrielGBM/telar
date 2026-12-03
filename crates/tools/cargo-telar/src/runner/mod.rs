@@ -55,6 +55,7 @@ use workshop_export::run_workshop_export;
 
 /// Dispatches a `cargo telar` invocation to its subcommand.
 pub fn run(args: Vec<String>) {
+    transpile::note_own_build();
     let cli = Cli::parse_from(std::iter::once("cargo-telar".to_string()).chain(args));
     let command = cli.command.unwrap_or_else(default_dev_command);
     let workshop = match &command {

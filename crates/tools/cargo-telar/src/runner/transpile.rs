@@ -8,16 +8,60 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use std::time::SystemTime;
 
 use telar_project::BuildFlavor;
 use telar_transpiler::PackageOptions;
 
 use super::config::find_package_dir;
 
-/// Transpiles every workspace member's `.rsx`, in both build flavors, and says whether every one of them transpiled.
+/// The executable this process runs and when it was last written, as it stood at startup.
+#[derive(Clone, Debug)]
+pub(crate) struct OwnBuild {
+    exe: PathBuf,
+    written: SystemTime,
+}
+
+impl OwnBuild {
+    fn read(exe: PathBuf) -> Option<Self> {
+        let written = std::fs::metadata(&exe).and_then(|m| m.modified()).ok()?;
+        Some(Self { exe, written })
+    }
+
+    /// Why a transpiler this old must not write: the executable was rebuilt since, so output it writes may undo what the newer one wrote.
+    pub(crate) fn outdated(&self) -> Option<String> {
+        let now = std::fs::metadata(&self.exe).and_then(|m| m.modified()).ok();
+        (now != Some(self.written)).then(|| {
+            format!(
+                "{} was rebuilt after this session started, so its transpiler is out of date and nothing was transpiled: restart this cargo telar command",
+                self.exe.display()
+            )
+        })
+    }
+}
+
+// Read once at startup, because on Linux a rebuilt executable leaves `current_exe` naming the deleted file this process still runs.
+static OWN_BUILD: OnceLock<Option<OwnBuild>> = OnceLock::new();
+
+/// Remembers which build of this executable is running; called first thing, before anything could rebuild it.
+pub(crate) fn note_own_build() {
+    OWN_BUILD.get_or_init(|| std::env::current_exe().ok().and_then(OwnBuild::read));
+}
+
+/// Why this process must not transpile, when its executable was rebuilt after it started.
+pub(crate) fn outdated() -> Option<String> {
+    OWN_BUILD.get()?.as_ref()?.outdated()
+}
+
+/// Transpiles every workspace member's `.rsx`, in both build flavors, and says whether every one of them transpiled. A process whose executable was rebuilt since it started writes nothing and says so (see [`outdated`]).
 ///
 /// A failure is reported here and recorded for the macro (see [`telar_project::BuildFailure`]) rather than ending the process: the watch loops call this between rebuilds and must survive a typo, and the build that follows reports the same error through the compiler.
 pub(crate) fn transpile_workspace() -> bool {
+    if let Some(reason) = outdated() {
+        eprintln!("[cargo-telar] error: {reason}");
+        return false;
+    }
     let dir = find_package_dir(&[]);
     let workspace_root = telar_project::find_workspace_root(&dir).unwrap_or_else(|| dir.clone());
     let telar_version = telar_project::resolve_telar_version(&workspace_root)

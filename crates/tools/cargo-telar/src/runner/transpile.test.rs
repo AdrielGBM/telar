@@ -254,3 +254,29 @@ fn a_telar_toml_that_does_not_load_fails_the_member_instead_of_transpiling_with_
     }
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A session left running across a rebuild of this executable would write the old transpiler's output over the new one's.
+#[test]
+fn a_rebuilt_executable_is_outdated_and_an_untouched_one_is_not() {
+    let root = package("own_build");
+    let exe = root.join("cargo-telar");
+    std::fs::write(&exe, "first build").unwrap();
+    let build = super::OwnBuild::read(exe.clone()).unwrap();
+    assert_eq!(build.outdated(), None);
+
+    let file = std::fs::File::options().write(true).open(&exe).unwrap();
+    file.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(60))
+        .unwrap();
+    let reason = build
+        .outdated()
+        .expect("a rewritten executable is outdated");
+    assert!(reason.contains("restart"), "{reason}");
+
+    std::fs::remove_file(&exe).unwrap();
+    assert!(
+        build.outdated().is_some(),
+        "so is one replaced by a new file"
+    );
+
+    let _ = std::fs::remove_dir_all(&root);
+}
