@@ -135,7 +135,7 @@ col theme:(workbench_theme()) role:dialog a11y_label:$props.title on_key:(move |
                     else
                         text "{place(&spot)}" color:$theme.muted
                 if let Some(excerpt) = error.excerpt.clone()
-                    code_view code:(excerpt.lines.join("\n")) first_line:excerpt.first_line copyable:false
+                    code_view code:(excerpt.lines.join("\n")) first_line:excerpt.first_line copyable:false wrap
                             marks:(error.at.iter().filter_map(|spot| spot.columns.clone().map(|columns| CodeMark::new(spot.line, columns))).collect::<Vec<_>>())
                             line_marks:(error.at.iter().map(|spot| (spot.line, LineMark::Highlight(Tone::Danger))).collect::<Vec<_>>())
                 for note in error.notes.clone()
