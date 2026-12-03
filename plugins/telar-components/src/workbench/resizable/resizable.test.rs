@@ -366,7 +366,7 @@ fn the_edges_are_named_by_their_side_unless_told_otherwise() {
     );
 }
 
-fn lone_handle<T: Clone + 'static>(props: ResizeHandleProps<T>) -> ComponentList {
+fn lone_handle<T: Clone + PartialEq + 'static>(props: ResizeHandleProps<T>) -> ComponentList {
     fresh();
     let handle = resize_handle(props).unwrap();
     let row = Container::new(LayoutStyle::row().height(80.0), vec![handle]).unwrap();

@@ -232,3 +232,36 @@ fn a_transaction_on_a_bound_part_reverts_that_part_and_claims_its_signal() {
     assert_eq!(pane.peek(), (240.0, false));
     assert_eq!(tx.target().peek(), 240.0);
 }
+
+#[test]
+fn a_write_to_another_part_of_the_signal_leaves_the_snapshot_alone() {
+    let pane = signal((240.0f32, false));
+    let size = pane.bind(|pane| pane.0, |pane, size| pane.0 = size);
+    let collapsed = pane.bind(|pane| pane.1, |pane, collapsed| pane.1 = collapsed);
+    let tx = Transaction::new(size);
+
+    tx.begin().unwrap();
+    tx.preview(|size| *size = 300.0).unwrap();
+    collapsed.set(true);
+    assert_eq!(tx.before(), Some(240.0));
+
+    tx.revert().unwrap();
+    assert_eq!(
+        pane.peek(),
+        (240.0, true),
+        "a revert puts back its own part and keeps the other's write"
+    );
+}
+
+#[test]
+fn a_write_to_the_bound_part_from_elsewhere_moves_the_snapshot() {
+    let pane = signal((240.0f32, false));
+    let size = pane.bind(|pane| pane.0, |pane, size| pane.0 = size);
+    let tx = Transaction::new(size);
+
+    tx.begin().unwrap();
+    tx.preview(|size| *size = 300.0).unwrap();
+    pane.update(|pane| *pane = (320.0, true));
+    tx.revert().unwrap();
+    assert_eq!(pane.peek(), (320.0, true));
+}

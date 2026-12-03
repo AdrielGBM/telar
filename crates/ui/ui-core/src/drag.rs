@@ -42,7 +42,7 @@ pub(crate) trait GestureTransaction {
     fn revert(&self);
 }
 
-impl<T: Clone + 'static> GestureTransaction for Transaction<T> {
+impl<T: Clone + PartialEq + 'static> GestureTransaction for Transaction<T> {
     fn begin(&self) -> bool {
         Transaction::begin(self).is_ok()
     }

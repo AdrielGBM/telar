@@ -249,7 +249,7 @@ fn handle_fill(lit: bool, edge: ResizeEdge, tokens: &ResizableTokens) -> Option<
 }
 
 /// One handle of a [`resizable`](crate::resizable), for content whose size is kept elsewhere, such as a canvas its settings size or a column of a table, and laid out by its caller: [`End`](ResizeEdge::End) after the content in a row, whose height it spans; [`Bottom`](ResizeEdge::Bottom) in a row under the content, whose width it takes beside the corner; [`Corner`](ResizeEdge::Corner) at the end of that row. Every drag is a [`Transaction`] on what [`edits`](Self::edits) writes into, so Escape puts it back whole.
-pub struct Props<T: Clone + 'static> {
+pub struct Props<T: Clone + PartialEq + 'static> {
     #[props(default)]
     pub edge: ResizeEdge,
     /// The size the content has now, in the units [`edits`](Self::edits) takes: what a drag and a key step start from, and what a reader hears.

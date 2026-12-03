@@ -32,6 +32,7 @@ impl std::error::Error for TransactionError {}
 
 struct Open<T> {
     before: T,
+    shown: T,
     seen: u64,
     touched: bool,
 }
@@ -46,7 +47,7 @@ struct State<T: 'static> {
     on_revert: Option<RevertListener<T>>,
 }
 
-/// A gesture's edit of a [`Binding`], a signal or a part of one, previewed live via [`preview`](Self::preview) and closed by exactly one [`commit`](Self::commit) or [`revert`](Self::revert): only one may be open per signal at a time, a write from elsewhere to the signal the binding reads while it's open moves the snapshot forward instead of being clobbered, and disposing the owner active at [`new`](Self::new) reverts it mid-gesture.
+/// A gesture's edit of a [`Binding`], a signal or a part of one, previewed live via [`preview`](Self::preview) and closed by exactly one [`commit`](Self::commit) or [`revert`](Self::revert): only one may be open per signal at a time, a write from elsewhere that changes the bound value while it's open moves the snapshot forward instead of being clobbered, while one that leaves it as previewed, such as a write to another part of the same signal, does not, and disposing the owner active at [`new`](Self::new) reverts it mid-gesture.
 pub struct Transaction<T: 'static> {
     source: SignalId,
     state: SignalId,
@@ -61,7 +62,7 @@ impl<T: 'static> Clone for Transaction<T> {
 
 impl<T: 'static> Copy for Transaction<T> {}
 
-impl<T: Clone + 'static> Transaction<T> {
+impl<T: Clone + PartialEq + 'static> Transaction<T> {
     pub fn new(target: impl Into<Binding<T>>) -> Self {
         let target = target.into();
         let source = target.source;
@@ -128,6 +129,7 @@ impl<T: Clone + 'static> Transaction<T> {
         let before = self.bound()?.peek();
         self.with_state(|s| {
             s.open = Some(Open {
+                shown: before.clone(),
                 before,
                 seen,
                 touched: false,
@@ -143,13 +145,17 @@ impl<T: Clone + 'static> Transaction<T> {
         let mut value = target.peek();
         f(&mut value);
         target.set(value);
+        let shown = target.peek();
         let seen = runtime::signal_version(self.source);
-        self.with_state(|s| {
-            if let (Some(open), Some(seen)) = (&mut s.open, seen) {
+        let stale = self.with_state(|s| match (&mut s.open, seen) {
+            (Some(open), Some(seen)) => {
                 open.seen = seen;
                 open.touched = true;
+                Some(std::mem::replace(&mut open.shown, shown))
             }
+            _ => None,
         });
+        drop(stale);
         Ok(())
     }
 
@@ -189,7 +195,7 @@ impl<T: Clone + 'static> Transaction<T> {
         Ok(open)
     }
 
-    /// Rebases the snapshot onto a write to the signal this transaction did not make, and closes it when the signal is gone.
+    /// Rebases the snapshot onto a write to the signal this transaction did not make that changed the bound value, and closes it when the signal is gone.
     fn sync(&self) -> Result<(), TransactionError> {
         let open = self
             .with_state(|s| s.open.as_ref().map(|o| o.seen))
@@ -206,10 +212,14 @@ impl<T: Clone + 'static> Transaction<T> {
         if version != seen {
             let now = self.bound()?.peek();
             let stale = self.with_state(|s| {
-                s.open.as_mut().map(|open| {
+                s.open.as_mut().and_then(|open| {
                     open.seen = version;
+                    if open.shown == now {
+                        return None;
+                    }
                     open.touched = false;
-                    std::mem::replace(&mut open.before, now)
+                    open.shown = now.clone();
+                    Some(std::mem::replace(&mut open.before, now))
                 })
             });
             drop(stale);

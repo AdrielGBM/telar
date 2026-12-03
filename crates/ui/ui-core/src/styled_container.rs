@@ -1467,7 +1467,7 @@ impl StyledContainer {
     }
 
     /// Runs each drag as `transaction`: it begins as the drag starts, [`on_drag`](Self::on_drag) previews into it, and the release commits after [`on_drag_end`](Self::on_drag_end); Escape or another button mid-stroke cancels it instead, reverting the transaction and firing [`on_drag_cancel`](Self::on_drag_cancel). A transaction already open elsewhere is joined rather than restarted.
-    pub fn drag_transaction<T: Clone + 'static>(
+    pub fn drag_transaction<T: Clone + PartialEq + 'static>(
         mut self,
         transaction: reactive_core::Transaction<T>,
     ) -> Self {

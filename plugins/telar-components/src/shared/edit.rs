@@ -9,7 +9,7 @@ pub(crate) fn write_through<T: Clone + PartialEq + 'static>(transaction: Transac
 }
 
 /// [`write_through`] for a change made in place, such as one field of what the transaction holds: previewed into an open transaction, committed as one of its own otherwise, and written straight through when another transaction on the same signal holds it.
-pub(crate) fn edit_through<T: Clone + 'static>(
+pub(crate) fn edit_through<T: Clone + PartialEq + 'static>(
     transaction: Transaction<T>,
     edit: impl FnOnce(&mut T),
 ) {
