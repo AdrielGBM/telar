@@ -217,12 +217,7 @@ pub fn gap_xl(size: ControlSize) -> f32 {
     use_theme_tokens().spacing_xl() * size.scale()
 }
 
-/// The height every single-line control of `size` is drawn at — a button, a field, a select or menu trigger, a tab, a number input — so any of them stand in one row edge to edge: an icon with its padding, in whole pixels so every control snaps to the same edge, and never below [`MIN_TARGET`]. A control centers its line inside it rather than padding it vertically.
-pub fn control_height(size: ControlSize) -> f32 {
-    (icon_size(size) + icon_pad(size) * 2.0)
-        .max(MIN_TARGET)
-        .round()
-}
+pub use telar::control_height;
 /// The space between a single-line control's edge and its label or value.
 pub fn control_pad_x(size: ControlSize) -> f32 {
     gap_lg(size)

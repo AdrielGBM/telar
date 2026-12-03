@@ -43,9 +43,6 @@ pub mod hot;
     all(feature = "web-dom", target_arch = "wasm32")
 ))]
 pub mod hot_state;
-#[cfg(feature = "runtime")]
-#[doc(hidden)]
-pub mod probe;
 #[cfg(all(feature = "runtime", feature = "svg"))]
 mod icon_name;
 #[cfg(feature = "icons")]
@@ -55,6 +52,9 @@ pub mod icons;
 mod location;
 #[cfg(feature = "runtime")]
 mod location_locale;
+#[cfg(feature = "runtime")]
+#[doc(hidden)]
+pub mod probe;
 #[cfg(feature = "runtime")]
 #[cfg(feature = "headless")]
 mod raster;
@@ -425,9 +425,9 @@ pub use ui_core::{
     SurfaceScaffold, SurfaceTransition, TabKey, Template, Text, TextRun, TransformOrigin,
     Transition, Underline, VirtualList, VirtualRows, WindowRoot, absolute_rect, anchor_rect,
     animate_layout, apply_move, box_item, box_transform, box_transform_about, branch_cell,
-    chord_pressed, close_overlay, compute_layout, confirm_top, current_direction, declare,
-    dismiss_depth, dismiss_top, drag_start, drag_travel, exits_in_flight, focus, focus_ring,
-    follow_theme, fragment, fragment_branches, fragment_keyed, fragment_positional,
+    chord_pressed, close_overlay, compute_layout, confirm_top, control_height, current_direction,
+    declare, dismiss_depth, dismiss_top, drag_start, drag_travel, exits_in_flight, focus,
+    focus_ring, follow_theme, fragment, fragment_branches, fragment_keyed, fragment_positional,
     inherited_text_style, insertion_index, interactive_rects, is_hidden, kept, key_held,
     key_nav_apply, key_nav_apply_grid, key_pressed, line_box, logical_border_radius,
     logical_border_widths, mark_dirty, markup, modifiers, new_container, new_leaf,
