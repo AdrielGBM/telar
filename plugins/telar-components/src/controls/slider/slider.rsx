@@ -7,7 +7,7 @@ use telar::{
     AlignItems, Axis, Binding, Border, BoxText, Children, Clip, ClippedItem, Container,
     ControlSize, Direction, Handler, Insets, JustifyContent, LayoutError, LayoutItem,
     LayoutStyle, Look, NodeId, NumericValue, Reactive, RectStyle, RwSignal, ShapeStyle,
-    SizeDimension, StyledContainer, SurfaceAmendment, Text, Tone, Value, Variant,
+    SizeDimension, StyledContainer, SurfaceAmendment, Text, Tone, Transaction, Value, Variant,
     amend_surface, box_item, current_direction,
     focus::{self, FocusId, Role, Step},
     signal, use_membership,
@@ -17,6 +17,7 @@ use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::look::ToneLook;
 use crate::shared;
+use crate::shared::edit::write_through;
 use crate::strings;
 use crate::{CaptionedProps, Format, LabelPlacement, captioned};
 
@@ -132,7 +133,7 @@ impl SliderMark {
 
 /// One thumb or several dragged along a track over a range, or stepped with the arrow keys: a value, or several ([`SliderValue`]), picked by position.
 ///
-/// Each thumb is a slider to a reader, called by the label (and by its place among several), with its value in the range, or the words [`format`](SliderProps::format) gives it. A press on the track takes the thumb nearest it there and gives it the keyboard; the arrows step it, Shift and Alt scaling the step, Page Up and Page Down by a tenth of the range, Home and End to as far as it goes. A thumb never passes another. Across, the fill and the thumbs run from the inline start, and the arrows that point along the line follow it; up a vertical slider, they rise.
+/// Each thumb is a slider to a reader, called by the label (and by its place among several), with its value in the range, or the words [`format`](SliderProps::format) gives it. A press on the track takes the thumb nearest it there and gives it the keyboard, and Escape before letting go puts back what the stroke moved; the arrows step it, Shift and Alt scaling the step, Page Up and Page Down by a tenth of the range, Home and End to as far as it goes. A thumb never passes another. Across, the fill and the thumbs run from the inline start, and the arrows that point along the line follow it; up a vertical slider, they rise.
 ///
 /// Inside a [`field`](crate::field), every thumb is described by the field's description and errors, announced invalid while there is an error and required while the field is, and the slider is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: SliderValue> {
@@ -178,7 +179,7 @@ pub struct Props<T: SliderValue> {
     /// Whether the slider is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it takes no press, its thumbs are skipped by Tab and announced as disabled, and it draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Runs with what the slider holds whenever a thumb moves.
+    /// Runs with what the slider holds whenever a thumb moves, and again with what it held before when Escape undoes a drag.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(T)>>,
     /// What the track is drawn as, in place of the theme's track and its fill: laid along the lane under the thumbs, as thick as it is drawn, such as the gradient of one channel of a color. Its thumbs are drawn in the slider's `tone`, a color of the caller's (`Tone::Color`) where the track's colors are what the value says.
@@ -453,6 +454,20 @@ let page = match step {
     Some(step) => (((max - min) / 10.0 / step).round().max(1.0)) * step,
     None => (max - min) / 10.0,
 };
+let uncommitted: Rc<Cell<bool>> = Rc::default();
+let transaction = Transaction::new(value.clone())
+    .on_commit({
+        let uncommitted = Rc::clone(&uncommitted);
+        move |_, _| uncommitted.set(false)
+    })
+    .on_revert({
+        let (uncommitted, on_change) = (Rc::clone(&uncommitted), on_change.clone());
+        move |before: &T| {
+            if let (true, Some(on_change)) = (uncommitted.replace(false), &on_change) {
+                on_change.run(*before);
+            }
+        }
+    });
 let commit: Rc<dyn Fn(usize, f32) -> bool> = {
     let value = value.clone();
     Rc::new(move |index: usize, at: f32| {
@@ -470,7 +485,10 @@ let commit: Rc<dyn Fn(usize, f32) -> bool> = {
         let next = now.with_thumb(index, at);
         let moved = next != now;
         if moved {
-            value.set(next);
+            write_through(transaction, next);
+            if transaction.is_open() {
+                uncommitted.set(true);
+            }
             if let Some(on_change) = &on_change {
                 on_change.run(next);
             }
@@ -767,7 +785,9 @@ let lane = lane
     .on_drag_end({
         let grabbed = Rc::clone(&grabbed);
         move |_x, _y| grabbed.set(None)
-    });
+    })
+    .drag_transaction(transaction)
+    .on_drag_cancel(move || grabbed.set(None));
 
 let labeled: Vec<(f32, Reactive<String>)> = marks
     .iter()

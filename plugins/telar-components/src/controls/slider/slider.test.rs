@@ -1,9 +1,9 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::testing::{press, release};
+use telar::testing::{moved, named, press, release};
 use telar::{
-    Axis, Children, Color, Component, ControlSize, LayoutItem, LayoutStyle, NodeId, Rect,
+    Axis, Children, Color, Component, ControlSize, LayoutItem, LayoutStyle, NamedKey, NodeId, Rect,
     RectStyle, ShapeStyle, StyledContainer, Tone, box_item, signal,
 };
 
@@ -615,4 +615,49 @@ fn a_drawn_track_takes_the_place_of_the_themes_and_still_carries_the_thumb() {
         fills.contains(&telar::Paint::Solid(painted)),
         "the track drawn is the one given: {fills:?}"
     );
+}
+
+fn told(seen: &Rc<std::cell::RefCell<Vec<f32>>>) -> Box<dyn LayoutItem> {
+    let sink = Rc::clone(seen);
+    placed(
+        SliderProps::props()
+            .value(signal(0.2f32))
+            .on_change(move |v| sink.borrow_mut().push(v))
+            .build(),
+        200.0,
+    )
+}
+
+/// Escape before letting go puts back what the stroke moved, and the caller hears the value back where it was.
+#[test]
+fn escape_during_a_drag_puts_the_value_back_and_says_so() {
+    crate::test_support::fresh_layout_runtime();
+    let seen = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let widget = told(&seen);
+    let rect = lay_out(widget.layout_node());
+    let mut tree = telar::ComponentList::new(widget);
+
+    telar::testing::route(&mut tree, &press(across(rect, 0.5), middle(rect)));
+    telar::testing::route(&mut tree, &moved(across(rect, 0.8), middle(rect)));
+    telar::testing::route(&mut tree, &named(NamedKey::Escape));
+    telar::testing::route(&mut tree, &release(across(rect, 0.8), middle(rect)));
+
+    let seen = seen.borrow();
+    assert_eq!(seen.last().copied(), Some(0.2), "{seen:?}");
+    assert_eq!(seen.len(), 3, "{seen:?}");
+}
+
+/// A stroke that never moved the thumb has nothing to put back, and the caller hears nothing.
+#[test]
+fn escape_during_a_drag_that_moved_nothing_says_nothing() {
+    crate::test_support::fresh_layout_runtime();
+    let seen = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let widget = told(&seen);
+    let rect = lay_out(widget.layout_node());
+    let mut tree = telar::ComponentList::new(widget);
+
+    telar::testing::route(&mut tree, &press(across(rect, 0.2), middle(rect)));
+    telar::testing::route(&mut tree, &named(NamedKey::Escape));
+
+    assert!(seen.borrow().is_empty(), "{:?}", seen.borrow());
 }
