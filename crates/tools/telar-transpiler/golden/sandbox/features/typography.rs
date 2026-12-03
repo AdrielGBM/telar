@@ -562,7 +562,7 @@ pub fn typography(props: TypographyProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         move |__m| {
                                             let __text_35 = {
                                                 Text::declaring(
-                                                    || "The heading sits above these children in a small-gap column.".to_string(),
+                                                    || "Its heading sits just above these children, which stand further apart.".to_string(),
                                                     LayoutStyle::new(),
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                                 )?
@@ -570,7 +570,7 @@ pub fn typography(props: TypographyProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                             MarkupNode::node(__m, __text_35);
                                             let __text_36 = {
                                                 Text::declaring(
-                                                    || "Use it to group a labeled block without hand-building the column.".to_string(),
+                                                    || "Use it to group a labeled block without a frame round it.".to_string(),
                                                     LayoutStyle::new(),
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                                 )?
@@ -580,7 +580,7 @@ pub fn typography(props: TypographyProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         }
                                         }
                                     );
-                                    MarkupCall::call(__m, SectionProps::props().title("A section wraps a heading above its own content").children(__recipe_children).build(), section)?;
+                                    MarkupCall::call(__m, telar_components::CardProps::props().variant(::telar::kw::ghost).title("A ghost card titles a block of the page").children(__recipe_children).build(), telar_components::card)?;
                                 }
                                 Ok(())
                             }
@@ -588,12 +588,12 @@ pub fn typography(props: TypographyProps) -> Result<Box<dyn LayoutItem>, LayoutE
                         );
                         MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
                     }
-                    MarkupCall::call(__m, CodeLineProps::props().code("heading 'Title'      section 'Title' > …children…").build(), code_line)?;
+                    MarkupCall::call(__m, CodeLineProps::props().code("heading 'Title'      card variant:ghost title:'Title' > …children…").build(), code_line)?;
                     Ok(())
                 }
                 }
             );
-            example(ExampleProps::props().title("heading and section — an accent title, alone or above its content").children(__recipe_children).build())?
+            example(ExampleProps::props().title("heading and a ghost card — a title, alone or above its content").children(__recipe_children).build())?
         };
         let __node_37 = {
             let __recipe_children = markup(

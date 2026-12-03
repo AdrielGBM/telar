@@ -643,26 +643,22 @@ fn a_preview_can_declare_the_surface_it_is() {
 }
 
 #[test]
-fn section_and_heading_resolve_as_widget_components() {
-    let src = "[view]\nsection title:\"Cards\"\n    heading text:\"Subtitle\"\n    text \"Body\" size:14 color:dark\n";
+fn a_card_and_a_heading_resolve_as_component_calls() {
+    let src = "[view]\ncard title:\"Cards\"\n    heading text:\"Subtitle\"\n    text \"Body\" size:14 color:dark\n";
     let code = transpile_source(src, "cards", None, None)
         .unwrap()
         .rust_code;
     assert!(
-        !code.contains("Section::new") && !code.contains("Heading::new"),
-        "section/heading must not reference removed components in:\n{code}"
-    );
-    assert!(
         code.contains(
-            "section(SectionProps::props().title(\"Cards\").children(__recipe_children).build())"
+            "card(CardProps::props().title(\"Cards\").children(__recipe_children).build())"
         ),
-        "expected section component call in:\n{code}"
+        "expected card component call in:\n{code}"
     );
     assert!(
         code.contains(
             "MarkupCall::call(__m, HeadingProps::props().text(\"Subtitle\").build(), heading)?;"
         ),
-        "expected heading component call in the section's children:\n{code}"
+        "expected heading component call in the card's children:\n{code}"
     );
 }
 

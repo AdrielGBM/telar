@@ -15,8 +15,6 @@ mod reorder_zones;
 #[path = "../layout/reorderable/reorderable.preview.rs"]
 mod reorderable;
 pub(crate) mod sample;
-#[path = "../layout/section/section.preview.rs"]
-mod section;
 #[path = "../layout/toolbar/toolbar.preview.rs"]
 mod toolbar;
 #[path = "../chrome/title_bar/window_controls.preview.rs"]
@@ -33,7 +31,6 @@ use telar::preview::PreviewEntry;
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
     entries.extend(image::previews());
-    entries.extend(section::previews());
     entries.extend(list::previews());
     entries.extend(data_table::previews());
     entries.extend(reorderable::previews());

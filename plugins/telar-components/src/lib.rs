@@ -207,7 +207,6 @@ pub use layout::reorder_zones::reorder_zones::{
     VirtualZoneProps, apply_zone_move,
 };
 pub use layout::reorderable::reorderable::{ReorderableProps, reorderable};
-pub use layout::section::section::{SectionProps, section};
 pub use layout::separator::separator::{SeparatorProps, separator};
 pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
 pub use navigation::link::link::{LinkProps, LinkTokens, link};

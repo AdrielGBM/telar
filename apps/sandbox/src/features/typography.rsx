@@ -78,13 +78,13 @@ col gap:20
         card
             text "Braces splice a signal or expression straight into the string." font_size:13 color:$theme.muted
         code_line code:"text 'Count: {{$count}}'      text '{{props.title}}'"
-    example title:"heading and section — an accent title, alone or above its content"
+    example title:"heading and a ghost card — a title, alone or above its content"
         card gap:12
             heading text:"A heading is a real title"
-            section title:"A section wraps a heading above its own content"
-                text "The heading sits above these children in a small-gap column." font_size:13 color:$theme.muted
-                text "Use it to group a labeled block without hand-building the column." font_size:13 color:$theme.muted
-        code_line code:"heading 'Title'      section 'Title' > …children…"
+            telar_components::card variant:ghost title:"A ghost card titles a block of the page"
+                text "Its heading sits just above these children, which stand further apart." font_size:13 color:$theme.muted
+                text "Use it to group a labeled block without a frame round it." font_size:13 color:$theme.muted
+        code_line code:"heading 'Title'      card variant:ghost title:'Title' > …children…"
     example title:"t! — a catalog lookup is Rust, so it goes where any value goes"
         card gap:10
             row gap:12 align:center
