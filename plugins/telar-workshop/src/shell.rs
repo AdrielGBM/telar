@@ -13,8 +13,8 @@ use telar::{
     StyledContainer, box_item, effect, use_theme_tokens,
 };
 use telar_components::{
-    DrawerProps, PaneLimit, SizedPane, SplitPaneProps, SplitRegion, drawer, metrics, split_pane,
-    window_edges,
+    DrawerProps, PaneLimit, PaneSize, SizedPane, SplitPaneProps, SplitRegion, drawer, metrics,
+    split_pane, window_edges,
 };
 use telar_devtools::{use_workbench_tokens, workbench_card, workbench_fill};
 
@@ -117,7 +117,7 @@ fn beside_sidebar(
     let (building, regions) = (state.clone(), regions.clone());
     split_pane(
         SplitPaneProps::props()
-            .size(state.sidebar_width())
+            .size(PaneSize::Px(state.sidebar_width().into()))
             .min(PaneLimit::Px(SIDEBAR_MIN_WIDTH))
             .max(PaneLimit::Px(SIDEBAR_MAX_WIDTH))
             .collapsed(state.sidebar_collapsed())
@@ -205,7 +205,7 @@ fn split_workspace(
         SplitPaneProps::props()
             .orientation(orientation)
             .sized(SizedPane::Second)
-            .size(state.panel_size())
+            .size(PaneSize::Px(state.panel_size().into()))
             .min(PaneLimit::Px(PANEL_MIN_SIZE))
             .max(PaneLimit::Fraction(PANEL_MAX_FRACTION))
             .collapsed(state.panel_collapsed())

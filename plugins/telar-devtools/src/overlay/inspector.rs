@@ -6,8 +6,8 @@ use telar::{
 };
 use telar::{Tone, Variant};
 use telar_components::{
-    ButtonProps, PaneLimit, SplitPaneProps, TabProps, TabsProps, TabsVariant, button, split_pane,
-    tab, tabs,
+    ButtonProps, PaneLimit, PaneSize, SplitPaneProps, TabProps, TabsProps, TabsVariant, button,
+    split_pane, tab, tabs,
 };
 
 use super::{DrawerTab, Model, build, mounted_while, stats};
@@ -25,7 +25,7 @@ pub(super) fn drawer(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
         move || {
             split_pane(
                 SplitPaneProps::props()
-                    .size(model.drawer_width)
+                    .size(PaneSize::Px(model.drawer_width.into()))
                     .min(PaneLimit::Px(DRAWER_MIN_WIDTH))
                     .max(PaneLimit::Fraction(DRAWER_MAX_FRACTION))
                     .collapsible(false)

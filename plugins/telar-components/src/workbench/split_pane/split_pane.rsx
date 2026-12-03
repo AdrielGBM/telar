@@ -146,19 +146,82 @@ impl Limits {
     }
 }
 
+/// The sized pane's size along the split, bound in the unit it keeps while the split itself is resized. A drag or a key writes it back in the same unit.
+#[derive(Clone)]
+pub enum PaneSize {
+    /// In px: the pane keeps its size while the split grows, as a sidebar does.
+    Px(Binding<f32>),
+    /// As a share of the whole split, from `0.0` to `1.0`: both panes keep their proportion while the split grows.
+    Fraction(Binding<f32>),
+}
+
+impl PaneSize {
+    fn bound(&self) -> Binding<f32> {
+        match self {
+            Self::Px(bound) | Self::Fraction(bound) => bound.clone(),
+        }
+    }
+
+    fn unit(&self) -> Unit {
+        match self {
+            Self::Px(_) => Unit::Px,
+            Self::Fraction(_) => Unit::Fraction,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Unit {
+    Px,
+    Fraction,
+}
+
+impl Unit {
+    fn px(self, value: f32, total: f32) -> f32 {
+        match self {
+            Self::Px => value,
+            Self::Fraction => value * total,
+        }
+    }
+
+    /// `px` in this unit, or `None` for a share of a split not measured yet.
+    fn of_px(self, px: f32, total: f32) -> Option<f32> {
+        match self {
+            Self::Px => Some(px),
+            Self::Fraction => (total > 0.0).then(|| px / total),
+        }
+    }
+
+    fn dimension(self, value: f32) -> SizeDimension {
+        match self {
+            Self::Px => SizeDimension::Px(value),
+            Self::Fraction => SizeDimension::Percent(value),
+        }
+    }
+
+    /// How a reader is told the size: in px, or in percent of the split.
+    fn reading_scale(self, total: f32) -> Option<f32> {
+        match self {
+            Self::Px => Some(1.0),
+            Self::Fraction => (total > 0.0).then(|| 100.0 / total),
+        }
+    }
+}
+
 /// How the sized pane is laid out along the split, open or collapsed.
 #[derive(Clone, Copy)]
 struct Sizing {
     orientation: Axis,
+    unit: Unit,
     limits: Limits,
     collapsed_size: f32,
 }
 
 impl Sizing {
-    fn extent(self, axis: Axis, size: f32, collapsed: bool) -> Option<f32> {
+    fn extent(self, axis: Axis, size: f32, collapsed: bool) -> Option<SizeDimension> {
         let extent = match collapsed {
-            true => self.collapsed_size,
-            false => size,
+            true => SizeDimension::Px(self.collapsed_size),
+            false => self.unit.dimension(size),
         };
         (axis == self.orientation).then_some(extent)
     }
@@ -221,6 +284,14 @@ fn rule_fill(dragging: bool, divider: bool) -> Option<Color> {
     }
 }
 
+/// The grip's extent along `axis`: the whole gap along the split, so a pane painted after it never covers it, and six gaps across it.
+fn grip_extent(orientation: Axis, axis: Axis, thickness: f32) -> f32 {
+    match axis == orientation {
+        true => thickness,
+        false => thickness * 6.0,
+    }
+}
+
 /// Two panes, [`first`](Self::first) and [`second`](Self::second), divided by a splitter, dragged or stepped with the keys to resize one of them, the first unless [`sized`](Self::sized) says otherwise; the other takes the rest. A drag is undone whole by Escape. Splits nest for more panes: a sidebar beside an editor stacked over a panel is a split inside the second pane of another.
 pub struct Props {
     /// Which way the panes are laid: across (the default), the first at the inline start, or stacked, the first on top. The splitter runs the other way.
@@ -229,9 +300,9 @@ pub struct Props {
     /// The pane the size, the limits and the collapse apply to.
     #[props(default)]
     pub sized: SizedPane,
-    /// Size of the sized pane along the split, in px, bound to a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)). It keeps the size a collapse will restore, so a caller persisting it never stores zero. `None` (the default) is a split that keeps its own size, starting at 240.
-    #[props(some, into, default)]
-    pub size: Option<Binding<f32>>,
+    /// Size of the sized pane along the split, in px or as a share of the split, bound to a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)). It keeps the size a collapse will restore, so a caller persisting it never stores zero. `None` (the default) is a split that keeps its own size, starting at 240 px.
+    #[props(some, default)]
+    pub size: Option<PaneSize>,
     /// Smallest size of the sized pane. Nothing by default.
     #[props(default = PaneLimit::Px(0.0))]
     pub min: PaneLimit,
@@ -250,6 +321,9 @@ pub struct Props {
     /// Whether a quiet rule shows in the gap at rest. On by default, for panes that do not set themselves apart; an application whose panes are framed surfaces turns it off, and the gap is only the background between them. A drag shows the rule either way.
     #[props(default = true)]
     pub divider: bool,
+    /// Whether a grip sits in the middle of the gap, telling at a glance where the panes can be pulled apart. Off by default.
+    #[props(default)]
+    pub grip: bool,
     /// One unscaled arrow-key step in px, 16 by default; Shift makes it larger. A step that is not above zero is an error when the split is built.
     #[props(default = DEFAULT_STEP)]
     pub step: f32,
@@ -276,15 +350,19 @@ let orientation = props.orientation;
 let sized = props.sized;
 let collapsible = props.collapsible;
 let divider = props.divider;
+let grip = props.grip;
+let pane_size = props
+    .size
+    .clone()
+    .unwrap_or_else(|| PaneSize::Px(signal(DEFAULT_SIZE).into()));
+let unit = pane_size.unit();
+let size = pane_size.bound();
 let sizing = Sizing {
     orientation,
+    unit,
     limits,
     collapsed_size: props.collapsed_size.max(0.0),
 };
-let size: Binding<f32> = props
-    .size
-    .clone()
-    .unwrap_or_else(|| signal(DEFAULT_SIZE).into());
 let collapsed: Binding<bool> = props
     .collapsed
     .clone()
@@ -302,12 +380,17 @@ let applied: Rc<dyn Fn() -> f32> = {
         false => main(orientation, sized_rect.get()),
     })
 };
-let range: Rc<dyn Fn() -> (f32, f32)> = {
+let total: Rc<dyn Fn() -> f32> = {
     let applied = Rc::clone(&applied);
-    Rc::new(move || {
-        let total = applied() + main(orientation, rest_rect.get()) + bar_thickness();
-        limits.range(total, bar_thickness())
-    })
+    Rc::new(move || applied() + main(orientation, rest_rect.get()) + bar_thickness())
+};
+let range: Rc<dyn Fn() -> (f32, f32)> = {
+    let total = Rc::clone(&total);
+    Rc::new(move || limits.range(total(), bar_thickness()))
+};
+let bound_px = {
+    let total = Rc::clone(&total);
+    move || unit.px(transaction.target().peek(), total())
 };
 let toward_end = sized.toward_end();
 let sign = move || {
@@ -335,11 +418,14 @@ let toggle: Rc<dyn Fn()> = {
     })
 };
 let move_to: Rc<dyn Fn(f32)> = {
-    let (range, open) = (Rc::clone(&range), open.clone());
+    let (range, total, open) = (Rc::clone(&range), Rc::clone(&total), open.clone());
     Rc::new(move |raw: f32| {
         let (lo, hi) = range();
+        let Some(next) = unit.of_px(raw.clamp(lo, hi), total()) else {
+            return;
+        };
         open();
-        write_through(transaction, raw.clamp(lo, hi));
+        write_through(transaction, next);
     })
 };
 let drag_to = {
@@ -395,7 +481,12 @@ let cancel = {
     }
 };
 let stepped = {
-    let (collapsed, move_to, open) = (collapsed.clone(), Rc::clone(&move_to), open.clone());
+    let (collapsed, move_to, open, bound_px) = (
+        collapsed.clone(),
+        Rc::clone(&move_to),
+        open.clone(),
+        bound_px.clone(),
+    );
     move |direction: Step| match (direction, collapsed.peek()) {
         (Step::Increment, true) => {
             open();
@@ -408,7 +499,7 @@ let stepped = {
                 Step::Increment => step,
                 Step::Decrement => -step,
             };
-            move_to(before + grows);
+            move_to(bound_px() + grows);
             transaction.target().peek() != before
         }
     }
@@ -429,10 +520,7 @@ let keys = {
         if grows != 0.0 {
             match collapsed.peek() {
                 true => open(),
-                false => move_to(
-                    transaction.target().peek()
-                        + grows * step * step_factor(telar::modifiers()),
-                ),
+                false => move_to(bound_px() + grows * step * step_factor(telar::modifiers())),
             }
             return true;
         }
@@ -448,10 +536,11 @@ let keys = {
 let reading = move || {
     let (lo, hi) = range();
     let now = applied();
+    let scale = unit.reading_scale(total())?;
     // A collapsed pane, or a window shrunk past the limits before the next layout, puts the bar outside the range a drag keeps to, and the reading still has to say where it stands.
     NumericValue::new(
-        f64::from(lo.min(now))..=f64::from(hi.max(now)),
-        f64::from(now),
+        f64::from(lo.min(now) * scale)..=f64::from(hi.max(now) * scale),
+        f64::from(now * scale),
     )
     .ok()
 };
@@ -488,9 +577,12 @@ box axis:(orientation) grow:1 min_width:0 min_height:0
                 cursor:(resize_cursor) drag_threshold:(DRAG_THRESHOLD) drag_axis:(held_to) drag_transaction:transaction
                 on_drag:(move |x, y| drag(x, y)) on_drag_end:(move |_x, _y| let_go()) on_drag_cancel:(move || cancel())
                 on_double_press:(move || toggle()) stepped:(move |direction| stepped(direction)) on_focused_key:(move |key: &Key| keys(key))
-            box a11y:hidden shrink:0
+            box a11y:hidden shrink:0 axis:(splitter_axis) justify:center align:center
                     width:(along_split(orientation, Axis::Horizontal, rule_width($tokens.thickness()))) height:(along_split(orientation, Axis::Vertical, rule_width($tokens.thickness())))
                     fill:(rule_fill($dragging, divider)) radius:($tokens.radius.unwrap_or(BorderRadius::FULL)) surface:(props.style.clone())
+                if grip
+                    box shrink:0 width:(grip_extent(orientation, Axis::Horizontal, $tokens.thickness())) height:(grip_extent(orientation, Axis::Vertical, $tokens.thickness()))
+                            fill:(Some(shared::muted())) radius:($tokens.radius.unwrap_or(BorderRadius::FULL))
         if sized == SizedPane::First
             col clip grow:1 shrink:1 min_width:0 min_height:0 track_rect:rest_rect
                 children props.second

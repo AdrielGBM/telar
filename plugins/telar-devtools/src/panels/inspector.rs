@@ -8,7 +8,8 @@ use telar::{
     memo, signal, track_layout,
 };
 use telar_components::{
-    PaneLimit, Selection, SizedPane, SplitPaneProps, TreeNode, TreeViewProps, split_pane, tree_view,
+    PaneLimit, PaneSize, Selection, SizedPane, SplitPaneProps, TreeNode, TreeViewProps, split_pane,
+    tree_view,
 };
 
 use super::tree_menu::{TreeMenu, with_any};
@@ -56,7 +57,7 @@ fn split(inspection: Inspection, orientation: Axis) -> Result<Box<dyn LayoutItem
         SplitPaneProps::props()
             .orientation(orientation)
             .sized(SizedPane::Second)
-            .size(size)
+            .size(PaneSize::Px(size.into()))
             .min(PaneLimit::Px(min))
             .max(PaneLimit::Fraction(DETAILS_MAX_FRACTION))
             .label(Reactive::of(|| strings::text(RESIZE_DETAILS)))

@@ -241,7 +241,7 @@ pub use workbench::resizable::resizable::{
     ResizableTokens, ResizeEdge, ResizeGrowth, ResizeHandleProps, resize_handle,
 };
 pub use workbench::split_pane::split_pane::{
-    PaneLimit, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, split_pane,
+    PaneLimit, PaneSize, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, split_pane,
 };
 pub use workbench::tree_view::tree_drag::{TreeDrag, TreeTarget};
 pub use workbench::tree_view::tree_view::{

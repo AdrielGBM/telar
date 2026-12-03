@@ -250,7 +250,7 @@ fn the_summary_wraps_in_its_pane_and_the_pane_closes_cleanly_once_the_audit_is_i
             move |()| {
                 telar_components::split_pane(
                     telar_components::SplitPaneProps::props()
-                        .size(telar::signal(PANE))
+                        .size(telar_components::PaneSize::Px(telar::signal(PANE).into()))
                         .collapsible(false)
                         .first(telar::Children::one(move || {
                             accessibility_panel(inspection)

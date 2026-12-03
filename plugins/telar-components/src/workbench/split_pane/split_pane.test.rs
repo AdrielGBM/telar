@@ -11,8 +11,8 @@ use telar::{
 
 use crate::shared;
 use crate::workbench::split_pane::split_pane::{
-    PaneLimit, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, bar_thickness, rule_width,
-    split_pane,
+    PaneLimit, PaneSize, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, bar_thickness,
+    rule_width, split_pane,
 };
 
 fn main(orientation: Axis, rect: Rect) -> f32 {
@@ -43,7 +43,6 @@ struct Split {
     item: Box<dyn LayoutItem>,
     root: RwSignal<Rect>,
     direction: Axis,
-    sized: SizedPane,
     bar: f32,
 }
 
@@ -64,7 +63,7 @@ impl Split {
         crate::test_support::fresh_layout_runtime();
         telar::testing::reset_keyboard();
         focus::clear();
-        let (direction, sized) = (props.orientation, props.sized);
+        let direction = props.orientation;
         let item = split_pane(SplitPaneProps {
             first,
             second,
@@ -78,7 +77,6 @@ impl Split {
             item,
             root,
             direction,
-            sized,
             bar: bar_thickness(),
         }
     }
@@ -92,15 +90,11 @@ impl Split {
     }
 
     fn bar_center(&self) -> (f64, f64) {
-        let root = self.root.get();
-        let along = match self.sized {
-            SizedPane::First => self.applied() + self.bar / 2.0,
-            SizedPane::Second => main(self.direction, root) - self.applied() - self.bar / 2.0,
-        };
-        match self.direction {
-            Axis::Horizontal => ((root.x + along) as f64, (root.y + root.height / 2.0) as f64),
-            Axis::Vertical => ((root.x + root.width / 2.0) as f64, (root.y + along) as f64),
-        }
+        let bar = splitter_rect();
+        (
+            (bar.x + bar.width / 2.0) as f64,
+            (bar.y + bar.height / 2.0) as f64,
+        )
     }
 
     fn across(&self, offset: f64) -> (f64, f64) {
@@ -129,7 +123,9 @@ impl Split {
 }
 
 fn props(size: RwSignal<f32>) -> SplitPaneProps {
-    SplitPaneProps::props().size(size).build()
+    SplitPaneProps::props()
+        .size(PaneSize::Px(size.into()))
+        .build()
 }
 
 #[test]
@@ -152,7 +148,7 @@ fn dragging_past_the_limits_clamps_to_them() {
     let size = signal(200.0f32);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(size)
+            .size(PaneSize::Px(size.into()))
             .min(PaneLimit::Px(150.0))
             .max(PaneLimit::Px(320.0))
             .collapsible(false)
@@ -169,7 +165,7 @@ fn fractions_bound_the_size_by_the_whole_split() {
     let size = signal(200.0f32);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(size)
+            .size(PaneSize::Px(size.into()))
             .min(PaneLimit::Fraction(0.25))
             .max(PaneLimit::Fraction(0.5))
             .collapsible(false)
@@ -179,6 +175,81 @@ fn fractions_bound_the_size_by_the_whole_split() {
     assert_eq!(size.get(), 300.0);
     split.drag_by(-800.0);
     assert_eq!(size.get(), 150.0);
+}
+
+fn shared_out(share: RwSignal<f32>) -> SplitPaneProps {
+    SplitPaneProps::props()
+        .size(PaneSize::Fraction(share.into()))
+        .min(PaneLimit::Fraction(0.25))
+        .max(PaneLimit::Fraction(0.75))
+        .collapsible(false)
+        .build()
+}
+
+#[test]
+fn a_pane_bound_as_a_share_takes_that_share_and_reads_in_percent() {
+    let share = signal(0.5f32);
+    let split = Split::build(shared_out(share));
+    assert_eq!(split.applied(), 50.0);
+}
+
+#[test]
+fn dragging_a_pane_bound_as_a_share_writes_its_share() {
+    let share = signal(0.5f32);
+    let mut split = Split::build(shared_out(share));
+    split.drag_by(60.0);
+    assert_eq!(share.get(), 360.0 / WIDTH);
+    split.drag_by(-900.0);
+    assert_eq!(share.get(), 0.25);
+}
+
+#[test]
+fn a_pane_bound_as_a_share_keeps_it_when_the_split_is_resized() {
+    let share = signal(0.5f32);
+    let mut split = Split::build(shared_out(share));
+    telar::testing::lay_out(split.item.layout_node(), 1000.0, HEIGHT);
+    assert_eq!(split.applied(), 50.0);
+    split.drag_by(100.0);
+    assert_eq!(share.get(), 0.6);
+}
+
+#[test]
+fn keys_move_a_pane_bound_as_a_share_in_px_and_write_its_share() {
+    let share = signal(0.5f32);
+    let mut split = Split::build(SplitPaneProps {
+        step: 30.0,
+        ..shared_out(share)
+    });
+    focus::focus_next();
+    hold(false, false);
+    split.key(NamedKey::ArrowRight);
+    assert_eq!(share.get(), 330.0 / WIDTH);
+    split.key(NamedKey::End);
+    assert_eq!(share.get(), 0.75);
+    split.key(NamedKey::Home);
+    assert_eq!(share.get(), 0.25);
+}
+
+#[test]
+fn a_grip_marks_the_gap_only_when_asked() {
+    for grip in [false, true] {
+        let split = Split::build(
+            SplitPaneProps::props()
+                .size(PaneSize::Px(signal(200.0).into()))
+                .divider(false)
+                .grip(grip)
+                .build(),
+        );
+        let (x, y) = split.bar_center();
+        let tree = telar::ComponentList::new(split.item);
+        let thickness = bar_thickness();
+        let marked = tree.commands().iter().any(|command| {
+            matches!(command, telar::DrawCommand::Rect { rect, style }
+                if rect.width == thickness && rect.height == thickness * 6.0 && style.fill.is_some()
+                    && f64::from(rect.x + rect.width / 2.0) == x && f64::from(rect.y + rect.height / 2.0) == y)
+        });
+        assert_eq!(marked, grip);
+    }
 }
 
 #[test]
@@ -220,7 +291,7 @@ fn escape_during_a_drag_restores_the_size() {
 
 fn snapping(size: RwSignal<f32>, collapsed: RwSignal<bool>) -> SplitPaneProps {
     SplitPaneProps::props()
-        .size(size)
+        .size(PaneSize::Px(size.into()))
         .collapsed(collapsed)
         .min(PaneLimit::Px(160.0))
         .build()
@@ -288,7 +359,7 @@ fn a_double_click_collapses_and_restores_the_first_pane() {
     let collapsed = signal(false);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(size)
+            .size(PaneSize::Px(size.into()))
             .collapsed(collapsed)
             .build(),
     );
@@ -307,7 +378,7 @@ fn a_collapsible_off_pane_ignores_double_clicks() {
     let collapsed = signal(false);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(size)
+            .size(PaneSize::Px(size.into()))
             .collapsed(collapsed)
             .collapsible(false)
             .build(),
@@ -320,7 +391,12 @@ fn a_collapsible_off_pane_ignores_double_clicks() {
 #[test]
 fn arrows_step_the_size_and_shift_steps_further() {
     let size = signal(200.0f32);
-    let mut split = Split::build(SplitPaneProps::props().size(size).step(10.0).build());
+    let mut split = Split::build(
+        SplitPaneProps::props()
+            .size(PaneSize::Px(size.into()))
+            .step(10.0)
+            .build(),
+    );
     focus::focus_next();
 
     hold(false, false);
@@ -341,7 +417,7 @@ fn home_and_end_go_to_the_limits() {
     let size = signal(200.0f32);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(size)
+            .size(PaneSize::Px(size.into()))
             .min(PaneLimit::Px(120.0))
             .max(PaneLimit::Px(400.0))
             .build(),
@@ -370,7 +446,7 @@ fn an_arrow_on_a_collapsed_pane_reopens_it() {
     let collapsed = signal(true);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(size)
+            .size(PaneSize::Px(size.into()))
             .collapsed(collapsed)
             .build(),
     );
@@ -409,7 +485,7 @@ fn a_stacked_split_drags_along_the_vertical_axis() {
     let mut split = Split::build(
         SplitPaneProps::props()
             .orientation(Axis::Vertical)
-            .size(size)
+            .size(PaneSize::Px(size.into()))
             .build(),
     );
     let (x, y) = split.bar_center();
@@ -424,7 +500,7 @@ fn the_splitter_reports_its_value_and_orientation() {
     let size = signal(200.0f32);
     let split = Split::build(
         SplitPaneProps::props()
-            .size(size)
+            .size(PaneSize::Px(size.into()))
             .min(PaneLimit::Px(100.0))
             .max(PaneLimit::Px(400.0))
             .build(),
@@ -481,7 +557,7 @@ fn second(size: RwSignal<f32>, direction: Axis) -> SplitPaneProps {
     SplitPaneProps::props()
         .orientation(direction)
         .sized(SizedPane::Second)
-        .size(size)
+        .size(PaneSize::Px(size.into()))
         .build()
 }
 
@@ -525,7 +601,7 @@ fn fractions_bound_a_sized_second_pane_by_the_whole_split() {
     let mut split = Split::build(
         SplitPaneProps::props()
             .sized(SizedPane::Second)
-            .size(size)
+            .size(PaneSize::Px(size.into()))
             .min(PaneLimit::Px(160.0))
             .max(PaneLimit::Fraction(0.6))
             .collapsible(false)
@@ -596,7 +672,7 @@ fn grab_edge() -> f64 {
 fn sized(direction: Axis, size: RwSignal<f32>) -> SplitPaneProps {
     SplitPaneProps::props()
         .orientation(direction)
-        .size(size)
+        .size(PaneSize::Px(size.into()))
         .collapsible(false)
         .build()
 }
@@ -771,7 +847,7 @@ fn a_drag_lights_a_rule_in_the_middle_of_the_gap() {
     for divider in [true, false] {
         let split = Split::build(
             SplitPaneProps::props()
-                .size(signal(200.0))
+                .size(PaneSize::Px(signal(200.0).into()))
                 .divider(divider)
                 .build(),
         );
@@ -890,7 +966,7 @@ fn in_region(
     SplitPaneProps::props()
         .orientation(direction)
         .sized(sized)
-        .size(size)
+        .size(PaneSize::Px(size.into()))
         .collapsed(collapsed)
         .region(SplitRegion::new(Role::Main, "Workspace"))
         .build()
@@ -1140,7 +1216,7 @@ fn a_pane_collapsed_to_a_size_keeps_that_much() {
     let collapsed = signal(true);
     let split = Split::build(
         SplitPaneProps::props()
-            .size(size)
+            .size(PaneSize::Px(size.into()))
             .collapsed(collapsed)
             .collapsed_size(40.0)
             .build(),
