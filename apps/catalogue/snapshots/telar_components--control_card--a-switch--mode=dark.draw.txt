@@ -6,7 +6,7 @@ element group
       element group
         element group
           element group
-            rect 220,265 360x70 border=1.5 border-color=#7394ffff radius=12
+            rect 220,265 360x70 fill=#00000000 border=1.5 border-color=#7394ffff radius=12
             element group
               clip 221,266 358x68 radius=11
                 element group

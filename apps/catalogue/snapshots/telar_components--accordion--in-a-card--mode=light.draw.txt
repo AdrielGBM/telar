@@ -5,19 +5,19 @@ element group
     element group
       element group
         element section
-          rect 220,195 360x210 border=1 border-color=#dbdeedff radius=12
+          rect 220,199 360x202 fill=#00000000 border=1 border-color=#dbdeedff radius=12
           element group
-            clip 221,196 358x208 radius=11
+            clip 221,200 358x200 radius=11
               element group
                 element group
                   element group
                     element group
-                      matrix 1,0,0,1,232,207
+                      matrix 1,0,0,1,232,211
                         text 0,0 336x21 "Preferences" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
                       end
                     end
                     element group
-                      matrix 1,0,0,1,232,232
+                      matrix 1,0,0,1,232,236
                         text 0,0 336x16.8 "How this file behaves for everyone on the team." size=14 family=sans-serif weight=400 color=#616680ff lang=en
                       end
                     end
@@ -30,14 +30,14 @@ element group
                         element button
                           element group
                             element group
-                              matrix 1,0,0,1,232,269
+                              matrix 1,0,0,1,232,265
                                 text 0,0 316x16.8 "Snapping" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
                               end
                             end
                           end
                           element group
                             element group
-                              matrix 1,0,0,1,556,276
+                              matrix 1,0,0,1,556,272
                                 path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
                               end
                             end
@@ -49,18 +49,18 @@ element group
                     end
                     element group
                       element heading
-                        rect 232,297 336x35 border=1,0,0,0 border-color=#dbdeedff
+                        rect 232,293 336x35 border=1,0,0,0 border-color=#dbdeedff
                         element button
                           element group
                             element group
-                              matrix 1,0,0,1,232,305
+                              matrix 1,0,0,1,232,301
                                 text 0,0 316x16.8 "Nudge amount" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
                               end
                             end
                           end
                           element group
                             element group
-                              matrix 1,0,0,1,556,311
+                              matrix 1,0,0,1,556,307
                                 path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
                               end
                             end
@@ -72,18 +72,18 @@ element group
                     end
                     element group
                       element heading
-                        rect 232,332 336x36 border=1,0,0,0 border-color=#dbdeedff
+                        rect 232,328 336x36 border=1,0,0,0 border-color=#dbdeedff
                         element button
                           element group
                             element group
-                              matrix 1,0,0,1,232,340
+                              matrix 1,0,0,1,232,336
                                 text 0,0 316x16.8 "Units" size=14 family=sans-serif weight=600 color=#171a2eff underline=font underline-offset=font lang=en
                               end
                             end
                           end
                           element group
                             element group
-                              matrix 1,0,0,1,556,347
+                              matrix 1,0,0,1,556,343
                                 path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
                               end
                             end
@@ -93,7 +93,7 @@ element group
                       element group
                         element group
                           element group
-                            matrix 1,0,0,1,232,368
+                            matrix 1,0,0,1,232,364
                               text 0,0 336x16.8 "Pixels, shown with no decimals." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                             end
                           end

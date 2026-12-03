@@ -5,7 +5,7 @@ element group
     element group
       element group
         element group
-          rect 240,251 320x98 border=1 border-color=#dbdeedff radius=12
+          rect 240,251 320x98 fill=#00000000 border=1 border-color=#dbdeedff radius=12
           element group
             clip 241,252 318x96 radius=11
               element group

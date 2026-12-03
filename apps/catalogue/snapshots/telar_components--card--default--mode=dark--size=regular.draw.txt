@@ -5,19 +5,19 @@ element group
     element group
       element group
         element section
-          rect 240,224 320x152 border=1 border-color=#3d4252ff radius=12
+          rect 240,228 320x144 fill=#00000000 border=1 border-color=#3d4252ff radius=12
           element group
-            clip 241,225 318x150 radius=11
+            clip 241,229 318x142 radius=11
               element group
                 element group
                   element group
                     element group
-                      matrix 1,0,0,1,252,236
+                      matrix 1,0,0,1,252,240
                         text 0,0 296x21 "Version history" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
                       end
                     end
                     element group
-                      matrix 1,0,0,1,252,261
+                      matrix 1,0,0,1,252,265
                         text 0,0 296x16.8 "Every save of this file is kept for 30 days." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
                       end
                     end
@@ -25,14 +25,14 @@ element group
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,252,290
+                    matrix 1,0,0,1,252,286
                       text 0,0 296x33.6 "Restore an earlier save, or copy it into a new file." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                     end
                   end
                   element button
-                    rect 252,332 296x32 fill=#86a5ffff border=1.5 border-color=#00000000 radius=10
+                    rect 252,328 296x32 fill=#86a5ffff border=1.5 border-color=#00000000 radius=10
                     element group
-                      matrix 1,0,0,1,358,332
+                      matrix 1,0,0,1,358,328
                         text 0,8 84.91x16.8 "Open history" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
                       end
                     end

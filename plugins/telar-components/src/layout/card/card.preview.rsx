@@ -1,10 +1,10 @@
 [logic]
 use crate::previews::sample::sunset;
 use telar::preview::by_role;
-use telar::{ControlSize, HeadingLevel, Role};
+use telar::{ControlSize, HeadingLevel, Role, Variant};
 
 [previews "Layout/Card" layout:centered]
-A card sets apart what belongs together, inside the theme's border, with no fill and no shadow: a cover across its top, a title with a description and an action at its end, a body, and a footer of actions on a quiet band at its bottom, each only when it is handed. It is no control: a card with a title is a section named by it, and what it holds is read as it would be without the card. For a card that is the frame of a radio, a checkbox or a switch, use a `control_card`.
+A card sets apart what belongs together, as far as its `variant` says: inside the theme's border by default, on its quiet surface, both, or as a ghost with no frame and no padding, a titled block of the page: a cover across its top, a title with a description and an action at its end, a body, and a footer of actions on a quiet band at its bottom, each only when it is handed. It is no control: a card with a title is a section named by it, and what it holds is read as it would be without the card. For a card that is the frame of a radio, a checkbox or a switch, use a `control_card`.
 
 [preview "Default" values(size:ControlSize::Regular) matrix:(mode size)]
 card title:"Version history" heading_level:3 description:"Every save of this file is kept for 30 days." size:size width:320
@@ -75,6 +75,21 @@ card title:"Release notes" description:"Version 2.4" width:320
 canvas.expect(by_role(Role::Section).named("Release notes"))?;
 canvas.expect_text("Exports at three times their size no longer blur thin strokes, and a PDF keeps its fonts as text.")?;
 canvas.expect(by_role(Role::Button).named("Close"))?;
+canvas.expect_accessible()?;
+
+[preview "Variants" matrix:themes]
+grid cols:2 gap:24 width:680
+    for variant in [Variant::Outline, Variant::Soft, Variant::Solid, Variant::Ghost]
+        card title:"Sharing" description:"Who can open this file." variant:variant
+            button slot:"action" label:"Reset" variant:ghost size:small
+            checkbox label:"Anyone with the link can view" selected:(signal(true))
+            checkbox label:"Members can edit" selected:(signal(false))
+
+[play]
+for index in 0..4 {
+    canvas.expect(by_role(Role::Section).named("Sharing").nth(index))?;
+}
+canvas.expect_absent(by_role(Role::Section).named("Sharing").nth(4))?;
 canvas.expect_accessible()?;
 
 [preview "Untitled" matrix:themes]

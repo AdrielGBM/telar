@@ -5,19 +5,19 @@ element group
     element group
       element group
         element section
-          rect 240,197 320x206 border=1 border-color=#3d4252ff radius=12
+          rect 240,201 320x198 fill=#00000000 border=1 border-color=#3d4252ff radius=12
           element group
-            clip 241,198 318x204 radius=11
+            clip 241,202 318x196 radius=11
               element group
                 element group
                   element group
                     element group
-                      matrix 1,0,0,1,252,209
+                      matrix 1,0,0,1,252,213
                         text 0,0 296x21 "Export" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
                       end
                     end
                     element group
-                      matrix 1,0,0,1,252,234
+                      matrix 1,0,0,1,252,238
                         text 0,0 296x16.8 "Frames are exported at twice their size." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
                       end
                     end
@@ -28,9 +28,9 @@ element group
                     element group
                       element group
                         element group
-                          rect 252,271 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=6
+                          rect 252,267 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=6
                           element group
-                            matrix 1,0,0,1,256,275
+                            matrix 1,0,0,1,256,271
                               path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
                             end
                           end
@@ -39,7 +39,7 @@ element group
                       element group
                         element group
                           element group
-                            matrix 1,0,0,1,276,263
+                            matrix 1,0,0,1,276,259
                               text 0,8 141.03x16.8 "Include hidden layers" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                             end
                           end
@@ -51,9 +51,9 @@ element group
                     element group
                       element group
                         element group
-                          rect 252,311 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                          rect 252,307 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,256,315
+                            matrix 1,0,0,1,256,311
                               path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
                             end
                           end
@@ -62,7 +62,7 @@ element group
                       element group
                         element group
                           element group
-                            matrix 1,0,0,1,276,303
+                            matrix 1,0,0,1,276,299
                               text 0,8 142x16.8 "Keep the background" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                             end
                           end
@@ -73,20 +73,20 @@ element group
                 end
               end
               element group
-                rect 240,347 320x56 fill=#12141cff border=1,0,0,0 border-color=#3d4252ff
+                rect 240,343 320x56 fill=#12141cff border=1,0,0,0 border-color=#3d4252ff
                 element button
-                  rect 403,359 70x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                  rect 403,355 70x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
                   element group
-                    matrix 1,0,0,1,415,359
+                    matrix 1,0,0,1,415,355
                       text 0,8 46x16.8 "Cancel" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
                     end
                   end
                 end
                 element button
-                  rect 481,359 67x32 fill=#7394ffff border=2 border-color=#ebedf5ff radius=10
-                  rect 483,361 63x28 border=1 border-color=#1c1f29ff radius=8
+                  rect 481,355 67x32 fill=#7394ffff border=2 border-color=#ebedf5ff radius=10
+                  rect 483,357 63x28 border=1 border-color=#1c1f29ff radius=8
                   element group
-                    matrix 1,0,0,1,493,359
+                    matrix 1,0,0,1,493,355
                       text 0,8 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
                     end
                   end

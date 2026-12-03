@@ -1,0 +1,331 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element section
+            rect 60,146 328x142 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+            element group
+              clip 61,147 326x140 radius=11
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,72,158
+                          text 0,0 246x21 "Sharing" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,72,183
+                          text 0,0 246x16.8 "Who can open this file." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element button
+                        element group
+                          matrix 1,0,0,1,335,158
+                            text 0,5 32.47x14.7 "Reset" size=12.25 family=sans-serif weight=400 color=#3d51c3ff wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 72,212 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,76,216
+                                path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,96,204
+                                text 0,8 196.2x16.8 "Anyone with the link can view" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 72,252 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                            element group
+                              matrix 1,0,0,1,76,256
+                                path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,96,244
+                                text 0,8 119.33x16.8 "Members can edit" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element section
+            rect 412,146 328x142 fill=#f5f7fcff border=0 border-color=#dbdeedff radius=12
+            element group
+              clip 412,146 328x142 radius=12
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,424,158
+                          text 0,0 246x21 "Sharing" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,424,183
+                          text 0,0 246x16.8 "Who can open this file." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element button
+                        element group
+                          matrix 1,0,0,1,687,158
+                            text 0,5 32.47x14.7 "Reset" size=12.25 family=sans-serif weight=400 color=#3d51c3ff wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 424,212 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,428,216
+                                path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,448,204
+                                text 0,8 196.2x16.8 "Anyone with the link can view" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 424,252 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                            element group
+                              matrix 1,0,0,1,428,256
+                                path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,448,244
+                                text 0,8 119.33x16.8 "Members can edit" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element section
+            rect 60,312 328x142 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=12
+            element group
+              clip 61,313 326x140 radius=11
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,72,324
+                          text 0,0 246x21 "Sharing" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,72,349
+                          text 0,0 246x16.8 "Who can open this file." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element button
+                        element group
+                          matrix 1,0,0,1,335,324
+                            text 0,5 32.47x14.7 "Reset" size=12.25 family=sans-serif weight=400 color=#3d51c3ff wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 72,378 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,76,382
+                                path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,96,370
+                                text 0,8 196.2x16.8 "Anyone with the link can view" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 72,418 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                            element group
+                              matrix 1,0,0,1,76,422
+                                path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,96,410
+                                text 0,8 119.33x16.8 "Members can edit" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element section
+            element group
+              clip 412,312 328x142 radius=12
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,412,312
+                          text 0,0 270x21 "Sharing" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,412,337
+                          text 0,0 270x16.8 "Who can open this file." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element button
+                        element group
+                          matrix 1,0,0,1,699,312
+                            text 0,5 32.47x14.7 "Reset" size=12.25 family=sans-serif weight=400 color=#3d51c3ff wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 412,366 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                            element group
+                              matrix 1,0,0,1,416,370
+                                path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,436,358
+                                text 0,8 196.2x16.8 "Anyone with the link can view" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 412,406 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                            element group
+                              matrix 1,0,0,1,416,410
+                                path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,436,398
+                                text 0,8 119.33x16.8 "Members can edit" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
