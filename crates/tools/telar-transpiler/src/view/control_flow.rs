@@ -785,7 +785,7 @@ impl ViewGen<'_> {
             let _ = writeln!(code, "{c}");
             return name.clone();
         }
-        let expr = self.emit_children_collection(code, &emits, &pad, mode, &[]);
+        let expr = self.emit_children_collection(code, &emits, &pad, mode);
         let ctor = if mode == ChildMode::Slots {
             "from_slots"
         } else {

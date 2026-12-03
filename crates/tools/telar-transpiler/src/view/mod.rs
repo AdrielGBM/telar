@@ -575,7 +575,7 @@ impl<'a> ViewGen<'a> {
             let child_emits: Vec<ChildEmit> =
                 self.with_child_sink(mode, |g| nodes.iter().map(|n| g.emit_node(n)).collect());
             let pad = self.indent_str();
-            let expr = self.emit_children_collection(&mut out, &child_emits, &pad, mode, &[]);
+            let expr = self.emit_children_collection(&mut out, &child_emits, &pad, mode);
             let content = if mode == ChildMode::Slots {
                 format!("Container::from_slots(LayoutStyle::new().flex_column(), {expr})?")
             } else {

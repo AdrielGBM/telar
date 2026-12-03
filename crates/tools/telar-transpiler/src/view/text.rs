@@ -1,4 +1,4 @@
-//! Text-family emitters: `text`, `heading`, and `section`, plus their shared child-collection and signal-clone helpers.
+//! The `text` emitter, plus the child-collection and signal-clone helpers the other emitters share.
 
 use std::collections::HashMap;
 use std::fmt::Write;
@@ -220,14 +220,13 @@ impl ViewGen<'_> {
         }
     }
 
-    /// Emits the children of a container-like element into `code` and returns the expression to pass as the constructor's children argument. `seed` names are prepended (e.g. a `section`'s heading). The `mode` (from [`ViewGen::child_mode`]) picks the shape: [`ChildMode::Slots`] builds a `Vec<ChildSlot>` (`__slots`, for `from_slots`) when a reactive fragment is present, [`ChildMode::Vec`] a `Vec<Box<dyn LayoutItem>>` (`__children`, for `new`) for static control flow, and [`ChildMode::Literal`] a `children![...]`. The caller must have wrapped child emission in the matching [`ViewGen::with_child_sink`] so any `if`/`for` bodies pushed the same shape.
+    /// Emits the children of a container-like element into `code` and returns the expression to pass as the constructor's children argument. The `mode` (from [`ViewGen::child_mode`]) picks the shape: [`ChildMode::Slots`] builds a `Vec<ChildSlot>` (`__slots`, for `from_slots`) when a reactive fragment is present, [`ChildMode::Vec`] a `Vec<Box<dyn LayoutItem>>` (`__children`, for `new`) for static control flow, and [`ChildMode::Literal`] a `children![...]`. The caller must have wrapped child emission in the matching [`ViewGen::with_child_sink`] so any `if`/`for` bodies pushed the same shape.
     pub(super) fn emit_children_collection(
         &self,
         code: &mut String,
         child_emits: &[ChildEmit],
         inner_pad: &str,
         mode: ChildMode,
-        seed: &[String],
     ) -> String {
         match mode {
             ChildMode::Slots => {
@@ -235,12 +234,6 @@ impl ViewGen<'_> {
                     code,
                     "{inner_pad}let mut __slots: Vec<ChildSlot> = Vec::new();"
                 );
-                for name in seed {
-                    let _ = writeln!(
-                        code,
-                        "{inner_pad}__slots.push(ChildSlot::stat(box_item({name})));"
-                    );
-                }
                 for emit in child_emits {
                     match emit {
                         ChildEmit::Simple { name, code: c } => {
@@ -266,9 +259,6 @@ impl ViewGen<'_> {
                     code,
                     "{inner_pad}let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();"
                 );
-                for name in seed {
-                    let _ = writeln!(code, "{inner_pad}__children.push(box_item({name}));");
-                }
                 for emit in child_emits {
                     match emit {
                         ChildEmit::Simple { name, code: c } => {
@@ -286,7 +276,7 @@ impl ViewGen<'_> {
                 "__children".to_string()
             }
             ChildMode::Literal => {
-                let mut names: Vec<String> = seed.to_vec();
+                let mut names: Vec<String> = Vec::new();
                 for emit in child_emits {
                     match emit {
                         ChildEmit::Simple { name, code: c } => {

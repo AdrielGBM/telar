@@ -577,8 +577,7 @@ impl ViewGen<'_> {
         let mut code = String::new();
         let _ = writeln!(code, "{pad}let {var} = {{");
 
-        let children =
-            self.emit_children_collection(&mut code, &child_emits, &inner_pad, mode, &[]);
+        let children = self.emit_children_collection(&mut code, &child_emits, &inner_pad, mode);
         // Routing through `from_slots` lets the children interleave in this node and inherit its flex direction.
         let ctor = if mode == ChildMode::Slots {
             "from_slots"
@@ -786,8 +785,7 @@ impl ViewGen<'_> {
             let _ = writeln!(code, "{inner_pad}compile_error!({error:?});");
         }
         let _ = writeln!(code, "{inner_pad}{constructor}");
-        let children =
-            self.emit_children_collection(&mut code, &child_emits, &build_pad, mode, &[]);
+        let children = self.emit_children_collection(&mut code, &child_emits, &build_pad, mode);
         let _ = writeln!(code, "{build_pad}Ok({children})");
         let _ = writeln!(code, "{inner_pad}}})?{owned_by}");
         let _ = write!(code, "{pad}}};");

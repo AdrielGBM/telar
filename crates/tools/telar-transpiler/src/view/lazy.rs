@@ -52,8 +52,7 @@ impl ViewGen<'_> {
             body,
             "{pad}        move || -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {{"
         );
-        let children =
-            self.emit_children_collection(&mut body, &child_emits, &inner_pad, mode, &[]);
+        let children = self.emit_children_collection(&mut body, &child_emits, &inner_pad, mode);
         let _ = writeln!(body, "{inner_pad}Ok({children})");
         let _ = write!(body, "{pad}    }}");
 

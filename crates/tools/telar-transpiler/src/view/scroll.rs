@@ -69,7 +69,7 @@ impl ViewGen<'_> {
             wrap_as_single_content(&names)
         } else {
             let children =
-                self.emit_children_collection(&mut inner, &child_emits, &inner_pad, mode, &[]);
+                self.emit_children_collection(&mut inner, &child_emits, &inner_pad, mode);
             let built = if mode == ChildMode::Slots {
                 format!("Container::from_slots(LayoutStyle::new().flex_column(), {children})?")
             } else {
