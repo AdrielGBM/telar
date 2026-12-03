@@ -208,3 +208,27 @@ fn a_revert_is_heard_with_the_snapshot_however_it_was_asked_for() {
     assert_eq!(*heard.borrow(), vec![1, 7], "a commit is not a revert");
     assert_eq!(value.peek(), 7);
 }
+
+#[test]
+fn a_transaction_on_a_bound_part_reverts_that_part_and_claims_its_signal() {
+    let pane = signal((240.0f32, false));
+    let size = pane.bind(|pane| pane.0, |pane, size| pane.0 = size);
+    let tx = Transaction::new(size.clone());
+
+    tx.begin().unwrap();
+    tx.preview(|size| *size = 300.0).unwrap();
+    assert_eq!(
+        pane.peek(),
+        (300.0, false),
+        "a preview writes through the binding"
+    );
+    assert_eq!(
+        Transaction::new(pane).begin(),
+        Err(TransactionError::AlreadyOpen),
+        "the signal behind the binding is the one claimed"
+    );
+
+    tx.revert().unwrap();
+    assert_eq!(pane.peek(), (240.0, false));
+    assert_eq!(tx.target().peek(), 240.0);
+}

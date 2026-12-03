@@ -253,7 +253,6 @@ let transaction = props.transaction.clone().unwrap_or_else(|| {
             .unwrap_or_else(|| signal(0.0_f32.clamp(min, max))),
     )
 });
-let value = transaction.signal();
 let format: Format = props
     .format
     .clone()
@@ -301,20 +300,20 @@ let shown = {
     let (format, unit) = (format.clone(), unit.clone());
     move |now: f32| written(&format, now, &unit.get())
 };
-let draft = signal(shown(value.peek()));
+let draft = signal(shown(transaction.target().peek()));
 let on_change = props.on_change.clone();
 let set: Rc<dyn Fn(f32)> = Rc::new(move |next: f32| {
-    let before = value.peek();
+    let before = transaction.target().peek();
     write_through(transaction, next.clamp(min, max));
-    if value.peek() != before
+    if transaction.target().peek() != before
         && let Some(on_change) = &on_change
     {
-        on_change.run(value.peek());
+        on_change.run(transaction.target().peek());
     }
 });
 let show = {
     let shown = shown.clone();
-    move || draft.set(shown(value.peek()))
+    move || draft.set(shown(transaction.target().peek()))
 };
 let read = {
     let (parse, unit) = (parse.clone(), unit.clone());
@@ -341,10 +340,10 @@ let step_by: Rc<dyn Fn(f32) -> bool> = {
     let (commit_draft, set, show) = (Rc::clone(&commit_draft), Rc::clone(&set), show.clone());
     Rc::new(move |steps: f32| {
         commit_draft();
-        let before = value.peek();
+        let before = transaction.target().peek();
         set(shared::landed(before + steps * step, before, step));
         show();
-        value.peek() != before
+        transaction.target().peek() != before
     })
 };
 let go_to: Rc<dyn Fn(f32)> = {
@@ -359,7 +358,7 @@ let go_to: Rc<dyn Fn(f32)> = {
 {
     let shown = shown.clone();
     effect(move || {
-        let now = value.get();
+        let now = transaction.target().get();
         let typing = line.get().is_some_and(telar::focus::is_focused);
         if !typing {
             draft.set(shown(now));
@@ -398,7 +397,7 @@ let reading = {
     let shown = shown.clone();
     let unit = unit.clone();
     move || {
-        let now = value.get();
+        let now = transaction.target().get();
         NumericValue::new(f64::from(min)..=f64::from(max), f64::from(now))
             .ok()
             .map(|reading| telar::Value::Number {
@@ -438,8 +437,8 @@ let scrub = {
                 opened.set(true);
             }
             let mut held = dragged.get().unwrap_or(Dragged {
-                base: value.peek(),
-                last: value.peek(),
+                base: transaction.target().peek(),
+                last: transaction.target().peek(),
                 axis: None,
                 from: (0.0, 0.0),
             });

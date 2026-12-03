@@ -1,10 +1,10 @@
-//! [`Transaction`]: one gesture's edit of a signal, previewed live and then committed or reverted as a whole.
+//! [`Transaction`]: one gesture's edit of a bound value, previewed live and then committed or reverted as a whole.
 
 use std::fmt;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use crate::RwSignal;
+use crate::Binding;
 use crate::runtime::{self, SignalId};
 
 /// Why a [`Transaction`] call did nothing.
@@ -40,14 +40,15 @@ type CommitListener<T> = Rc<dyn Fn(&T, &T)>;
 type RevertListener<T> = Rc<dyn Fn(&T)>;
 
 struct State<T: 'static> {
+    target: Binding<T>,
     open: Option<Open<T>>,
     on_commit: Option<CommitListener<T>>,
     on_revert: Option<RevertListener<T>>,
 }
 
-/// A gesture's edit of an [`RwSignal`], previewed live via [`preview`](Self::preview) and closed by exactly one [`commit`](Self::commit) or [`revert`](Self::revert): only one may be open per signal at a time, a write from elsewhere while it's open moves the snapshot forward instead of being clobbered, and disposing the owner active at [`new`](Self::new) reverts it mid-gesture.
+/// A gesture's edit of a [`Binding`], a signal or a part of one, previewed live via [`preview`](Self::preview) and closed by exactly one [`commit`](Self::commit) or [`revert`](Self::revert): only one may be open per signal at a time, a write from elsewhere to the signal the binding reads while it's open moves the snapshot forward instead of being clobbered, and disposing the owner active at [`new`](Self::new) reverts it mid-gesture.
 pub struct Transaction<T: 'static> {
-    target: RwSignal<T>,
+    source: SignalId,
     state: SignalId,
     _marker: PhantomData<T>,
 }
@@ -61,14 +62,17 @@ impl<T: 'static> Clone for Transaction<T> {
 impl<T: 'static> Copy for Transaction<T> {}
 
 impl<T: Clone + 'static> Transaction<T> {
-    pub fn new(target: RwSignal<T>) -> Self {
+    pub fn new(target: impl Into<Binding<T>>) -> Self {
+        let target = target.into();
+        let source = target.source;
         let state = runtime::create_signal_storage(State::<T> {
+            target,
             open: None,
             on_commit: None,
             on_revert: None,
         });
         let transaction = Self {
-            target,
+            source,
             state,
             _marker: PhantomData,
         };
@@ -94,8 +98,10 @@ impl<T: Clone + 'static> Transaction<T> {
         self
     }
 
-    pub fn signal(&self) -> RwSignal<T> {
-        self.target
+    /// What the transaction edits.
+    pub fn target(&self) -> Binding<T> {
+        self.bound()
+            .expect("a transaction is used only while the owner it was made under lives")
     }
 
     pub fn is_open(&self) -> bool {
@@ -109,17 +115,17 @@ impl<T: Clone + 'static> Transaction<T> {
             .flatten()
     }
 
-    /// Snapshots the signal and opens the transaction.
+    /// Snapshots the bound value and opens the transaction.
     pub fn begin(&self) -> Result<(), TransactionError> {
-        let seen = runtime::signal_version(self.target.id).ok_or(TransactionError::Disposed)?;
+        let seen = runtime::signal_version(self.source).ok_or(TransactionError::Disposed)?;
         if self
             .with_state(|s| s.open.is_some())
             .ok_or(TransactionError::Disposed)?
-            || !runtime::claim_transaction(self.target.id)
+            || !runtime::claim_transaction(self.source)
         {
             return Err(TransactionError::AlreadyOpen);
         }
-        let before = self.target.peek();
+        let before = self.bound()?.peek();
         self.with_state(|s| {
             s.open = Some(Open {
                 before,
@@ -130,11 +136,14 @@ impl<T: Clone + 'static> Transaction<T> {
         .ok_or(TransactionError::Disposed)
     }
 
-    /// Writes `f`'s change to the signal, live and unrecorded.
+    /// Writes `f`'s change through the binding, live and unrecorded.
     pub fn preview(&self, f: impl FnOnce(&mut T)) -> Result<(), TransactionError> {
         self.sync()?;
-        self.target.update(f);
-        let seen = runtime::signal_version(self.target.id);
+        let target = self.bound()?;
+        let mut value = target.peek();
+        f(&mut value);
+        target.set(value);
+        let seen = runtime::signal_version(self.source);
         self.with_state(|s| {
             if let (Some(open), Some(seen)) = (&mut s.open, seen) {
                 open.seen = seen;
@@ -147,7 +156,7 @@ impl<T: Clone + 'static> Transaction<T> {
     /// Closes the transaction keeping what was previewed, and answers `(before, after)`.
     pub fn commit(&self) -> Result<(T, T), TransactionError> {
         let open = self.close()?;
-        let after = self.target.peek();
+        let after = self.bound()?.peek();
         if let Some(listener) = self.with_state(|s| s.on_commit.clone()).flatten() {
             runtime::untracked(|| listener(&open.before, &after));
         }
@@ -160,10 +169,10 @@ impl<T: Clone + 'static> Transaction<T> {
         let listener = self.with_state(|s| s.on_revert.clone()).flatten();
         match (open.touched, listener) {
             (true, Some(listener)) => {
-                self.target.set(open.before.clone());
+                self.bound()?.set(open.before.clone());
                 runtime::untracked(|| listener(&open.before));
             }
-            (true, None) => self.target.set(open.before),
+            (true, None) => self.bound()?.set(open.before),
             (false, Some(listener)) => runtime::untracked(|| listener(&open.before)),
             (false, None) => {}
         }
@@ -176,11 +185,11 @@ impl<T: Clone + 'static> Transaction<T> {
             .with_state(|s| s.open.take())
             .flatten()
             .ok_or(TransactionError::NotOpen)?;
-        runtime::release_transaction(self.target.id);
+        runtime::release_transaction(self.source);
         Ok(open)
     }
 
-    /// Rebases the snapshot onto a write this transaction did not make, and closes it when the signal is gone.
+    /// Rebases the snapshot onto a write to the signal this transaction did not make, and closes it when the signal is gone.
     fn sync(&self) -> Result<(), TransactionError> {
         let open = self
             .with_state(|s| s.open.as_ref().map(|o| o.seen))
@@ -188,14 +197,14 @@ impl<T: Clone + 'static> Transaction<T> {
         let Some(seen) = open else {
             return Err(TransactionError::NotOpen);
         };
-        let Some(version) = runtime::signal_version(self.target.id) else {
+        let Some(version) = runtime::signal_version(self.source) else {
             let abandoned = self.with_state(|s| s.open.take());
-            runtime::release_transaction(self.target.id);
+            runtime::release_transaction(self.source);
             drop(abandoned);
             return Err(TransactionError::Disposed);
         };
         if version != seen {
-            let now = self.target.peek();
+            let now = self.bound()?.peek();
             let stale = self.with_state(|s| {
                 s.open.as_mut().map(|open| {
                     open.seen = version;
@@ -206,6 +215,11 @@ impl<T: Clone + 'static> Transaction<T> {
             drop(stale);
         }
         Ok(())
+    }
+
+    fn bound(&self) -> Result<Binding<T>, TransactionError> {
+        self.with_state(|s| s.target.clone())
+            .ok_or(TransactionError::Disposed)
     }
 
     /// Values are handed out rather than dropped in here: this runs under the state signal's own borrow, and a value whose drop reaches this transaction again would collide with it.

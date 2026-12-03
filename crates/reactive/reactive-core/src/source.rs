@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use crate::runtime::SignalId;
 use crate::{Memo, ReadSignal, RwSignal, memo};
 
 /// Anything a derivation — or a widget — can read reactively: either handle on a signal, or a value already derived once.
@@ -83,6 +84,8 @@ pub struct Binding<T: 'static> {
     read: Rc<dyn Fn() -> T>,
     peek: Rc<dyn Fn() -> T>,
     write: Rc<dyn Fn(T)>,
+    /// The signal every read and write goes through, which a [`Transaction`](crate::Transaction) on the binding claims and watches.
+    pub(crate) source: SignalId,
 }
 
 impl<T: 'static> Clone for Binding<T> {
@@ -91,6 +94,7 @@ impl<T: 'static> Clone for Binding<T> {
             read: Rc::clone(&self.read),
             peek: Rc::clone(&self.peek),
             write: Rc::clone(&self.write),
+            source: self.source,
         }
     }
 }
@@ -118,6 +122,7 @@ impl<T: Clone + 'static> From<RwSignal<T>> for Binding<T> {
             read: Rc::new(move || signal.get()),
             peek: Rc::new(move || signal.peek()),
             write: Rc::new(move |value| signal.set(value)),
+            source: signal.id,
         }
     }
 }
@@ -142,6 +147,7 @@ impl<T: 'static> RwSignal<T> {
             read: Rc::new(move || self.with(|value| read(value))),
             peek: Rc::new(move || self.peek_with(|value| peeked(value))),
             write: Rc::new(move |part| self.update(|value| write(value, part))),
+            source: self.id,
         }
     }
 }
@@ -149,7 +155,12 @@ impl<T: 'static> RwSignal<T> {
 impl<T: PartialEq + Clone + 'static> Binding<T> {
     /// Whether `value` is the value bound, as a state that can be written: reading it says whether it is, writing `true` makes it the value bound, and writing `false` leaves the value as it is, since one of a set of choices is turned off only by another being chosen. One per value binds a set of single-choice rows or toggles to one value, `settings.bind(…).is(Zoom::Fit)`.
     pub fn is(self, value: T) -> Binding<bool> {
-        let Self { read, peek, write } = self;
+        let Self {
+            read,
+            peek,
+            write,
+            source,
+        } = self;
         let (read_as, peek_as) = (value.clone(), value.clone());
         let peeked = Rc::clone(&peek);
         Binding {
@@ -160,6 +171,7 @@ impl<T: PartialEq + Clone + 'static> Binding<T> {
                     write(value.clone());
                 }
             }),
+            source,
         }
     }
 }

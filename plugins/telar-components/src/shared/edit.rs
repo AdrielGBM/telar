@@ -8,14 +8,14 @@ pub(crate) fn write_through<T: Clone + PartialEq + 'static>(transaction: Transac
         let _ = transaction.preview(|value| *value = next);
         return;
     }
-    if transaction.signal().peek() == next {
+    if transaction.target().peek() == next {
         return;
     }
     if transaction.begin().is_ok() {
         let _ = transaction.preview(|value| *value = next);
         let _ = transaction.commit();
     } else {
-        transaction.signal().set(next);
+        transaction.target().set(next);
     }
 }
 
