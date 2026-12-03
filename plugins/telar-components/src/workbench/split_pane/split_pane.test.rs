@@ -4,7 +4,30 @@ use std::rc::Rc;
 use telar::testing::{counted_press, hold, moved, named, press, release};
 use telar::{Axis, Component, LayoutItem, NamedKey, PressCount, Text, focus};
 
-use super::*;
+use telar::{
+    Accessible, BorderRadius, Children, Direction, LayoutStyle, Rect, RectStyle, Role, RwSignal,
+    ShapeStyle, StyledContainer, SurfaceAmendment, box_item, signal,
+};
+
+use crate::shared;
+use crate::workbench::split_pane::split_pane::{
+    PaneLimit, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, bar_thickness, rule_width,
+    split_pane,
+};
+
+fn main(orientation: Axis, rect: Rect) -> f32 {
+    match orientation {
+        Axis::Horizontal => rect.width,
+        Axis::Vertical => rect.height,
+    }
+}
+
+fn along(orientation: Axis, x: f32, y: f32) -> f32 {
+    match orientation {
+        Axis::Horizontal => x,
+        Axis::Vertical => y,
+    }
+}
 
 const WIDTH: f32 = 600.0;
 const HEIGHT: f32 = 300.0;
@@ -19,7 +42,7 @@ fn labeled(label: &'static str) -> Children {
 struct Split {
     item: Box<dyn LayoutItem>,
     root: RwSignal<Rect>,
-    direction: SplitDirection,
+    direction: Axis,
     sized: SizedPane,
     bar: f32,
 }
@@ -41,7 +64,7 @@ impl Split {
         crate::test_support::fresh_layout_runtime();
         telar::testing::reset_keyboard();
         focus::clear();
-        let (direction, sized) = (props.direction, props.sized);
+        let (direction, sized) = (props.orientation, props.sized);
         let item = split_pane(SplitPaneProps {
             first,
             second,
@@ -72,19 +95,19 @@ impl Split {
         let root = self.root.get();
         let along = match self.sized {
             SizedPane::First => self.applied() + self.bar / 2.0,
-            SizedPane::Second => self.direction.main(root) - self.applied() - self.bar / 2.0,
+            SizedPane::Second => main(self.direction, root) - self.applied() - self.bar / 2.0,
         };
         match self.direction {
-            SplitDirection::Row => ((root.x + along) as f64, (root.y + root.height / 2.0) as f64),
-            SplitDirection::Column => ((root.x + root.width / 2.0) as f64, (root.y + along) as f64),
+            Axis::Horizontal => ((root.x + along) as f64, (root.y + root.height / 2.0) as f64),
+            Axis::Vertical => ((root.x + root.width / 2.0) as f64, (root.y + along) as f64),
         }
     }
 
     fn across(&self, offset: f64) -> (f64, f64) {
         let (x, y) = self.bar_center();
         match self.direction {
-            SplitDirection::Row => (x + offset, y),
-            SplitDirection::Column => (x, y + offset),
+            Axis::Horizontal => (x + offset, y),
+            Axis::Vertical => (x, y + offset),
         }
     }
 
@@ -132,6 +155,7 @@ fn dragging_past_the_limits_clamps_to_them() {
             .size(size)
             .min(PaneLimit::Px(150.0))
             .max(PaneLimit::Px(320.0))
+            .collapsible(false)
             .build(),
     );
     split.drag_by(500.0);
@@ -148,6 +172,7 @@ fn fractions_bound_the_size_by_the_whole_split() {
             .size(size)
             .min(PaneLimit::Fraction(0.25))
             .max(PaneLimit::Fraction(0.5))
+            .collapsible(false)
             .build(),
     );
     split.drag_by(800.0);
@@ -190,6 +215,70 @@ fn escape_during_a_drag_restores_the_size() {
     telar::testing::route(&mut tree, &moved(x + 40.0, y));
     assert_eq!(size.get(), 240.0);
     telar::testing::route(&mut tree, &named(NamedKey::Escape));
+    assert_eq!(size.get(), 200.0);
+}
+
+fn snapping(size: RwSignal<f32>, collapsed: RwSignal<bool>) -> SplitPaneProps {
+    SplitPaneProps::props()
+        .size(size)
+        .collapsed(collapsed)
+        .min(PaneLimit::Px(160.0))
+        .build()
+}
+
+#[test]
+fn a_drag_past_halfway_below_the_least_size_collapses_the_pane_keeping_its_size() {
+    let (size, collapsed) = (signal(200.0f32), signal(false));
+    let mut split = Split::build(snapping(size, collapsed));
+    split.drag_by(-130.0);
+    assert!(collapsed.get());
+    assert_eq!(
+        size.get(),
+        200.0,
+        "opening it again brings back the size it had"
+    );
+}
+
+#[test]
+fn a_drag_short_of_halfway_stops_at_the_least_size() {
+    let (size, collapsed) = (signal(200.0f32), signal(false));
+    let mut split = Split::build(snapping(size, collapsed));
+    split.drag_by(-110.0);
+    assert!(!collapsed.get());
+    assert_eq!(size.get(), 160.0);
+}
+
+#[test]
+fn dragging_a_collapsed_pane_back_past_halfway_opens_it_at_the_least_size() {
+    let (size, collapsed) = (signal(300.0f32), signal(true));
+    let mut split = Split::build(snapping(size, collapsed));
+    split.drag_by(100.0);
+    assert!(!collapsed.get());
+    assert_eq!(size.get(), 160.0);
+}
+
+#[test]
+fn a_pane_that_does_not_collapse_is_never_shut_by_a_drag() {
+    let (size, collapsed) = (signal(200.0f32), signal(false));
+    let mut props = snapping(size, collapsed);
+    props.collapsible = false;
+    let mut split = Split::build(props);
+    split.drag_by(-190.0);
+    assert!(!collapsed.get());
+    assert_eq!(size.get(), 160.0);
+}
+
+#[test]
+fn escape_during_a_drag_that_shut_the_pane_opens_it_again() {
+    let (size, collapsed) = (signal(200.0f32), signal(false));
+    let split = Split::build(snapping(size, collapsed));
+    let (x, y) = split.bar_center();
+    let mut tree = telar::ComponentList::new(split.item);
+    telar::testing::route(&mut tree, &press(x, y));
+    telar::testing::route(&mut tree, &moved(x - 130.0, y));
+    assert!(collapsed.get());
+    telar::testing::route(&mut tree, &named(NamedKey::Escape));
+    assert!(!collapsed.get());
     assert_eq!(size.get(), 200.0);
 }
 
@@ -309,8 +398,8 @@ fn the_collapsed_pane_has_no_extent() {
 
 #[test]
 fn an_unbound_split_owns_its_size() {
-    let mut split = Split::build(SplitPaneProps::props().default_size(180.0).build());
-    assert_eq!(split.applied(), 180.0);
+    let mut split = Split::build(SplitPaneProps::props().build());
+    assert_eq!(split.applied(), 240.0);
     split.drag_by(20.0);
 }
 
@@ -319,7 +408,7 @@ fn a_stacked_split_drags_along_the_vertical_axis() {
     let size = signal(100.0f32);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .direction(SplitDirection::Column)
+            .orientation(Axis::Vertical)
             .size(size)
             .build(),
     );
@@ -360,11 +449,7 @@ fn the_splitter_reports_its_value_and_orientation() {
 
 #[test]
 fn a_stacked_splitter_is_a_horizontal_bar() {
-    let _split = Split::build(
-        SplitPaneProps::props()
-            .direction(SplitDirection::Column)
-            .build(),
-    );
+    let _split = Split::build(SplitPaneProps::props().orientation(Axis::Vertical).build());
     let exposed = focus::exposed();
     let splitter = exposed.iter().find(|e| e.role == Role::Splitter).unwrap();
     assert_eq!(splitter.orientation, Some(Axis::Horizontal));
@@ -392,9 +477,9 @@ fn the_splitter_is_named_resize_unless_told_otherwise() {
     );
 }
 
-fn second(size: RwSignal<f32>, direction: SplitDirection) -> SplitPaneProps {
+fn second(size: RwSignal<f32>, direction: Axis) -> SplitPaneProps {
     SplitPaneProps::props()
-        .direction(direction)
+        .orientation(direction)
         .sized(SizedPane::Second)
         .size(size)
         .build()
@@ -403,7 +488,7 @@ fn second(size: RwSignal<f32>, direction: SplitDirection) -> SplitPaneProps {
 #[test]
 fn a_sized_second_pane_takes_the_bound_size() {
     let size = signal(200.0f32);
-    let split = Split::build(second(size, SplitDirection::Row));
+    let split = Split::build(second(size, Axis::Horizontal));
     assert_eq!(split.applied(), 200.0);
     size.set(260.0);
     telar::testing::lay_out(split.item.layout_node(), WIDTH, HEIGHT);
@@ -413,7 +498,7 @@ fn a_sized_second_pane_takes_the_bound_size() {
 #[test]
 fn dragging_toward_a_sized_second_pane_shrinks_it() {
     let size = signal(200.0f32);
-    let mut split = Split::build(second(size, SplitDirection::Row));
+    let mut split = Split::build(second(size, Axis::Horizontal));
     split.drag_by(60.0);
     assert_eq!(size.get(), 140.0);
     telar::testing::lay_out(split.item.layout_node(), WIDTH, HEIGHT);
@@ -424,7 +509,7 @@ fn dragging_toward_a_sized_second_pane_shrinks_it() {
 #[test]
 fn a_sized_bottom_pane_grows_as_the_splitter_rises() {
     let size = signal(100.0f32);
-    let mut split = Split::build(second(size, SplitDirection::Column));
+    let mut split = Split::build(second(size, Axis::Vertical));
     focus::focus_next();
     hold(false, false);
     split.key(NamedKey::ArrowUp);
@@ -443,6 +528,7 @@ fn fractions_bound_a_sized_second_pane_by_the_whole_split() {
             .size(size)
             .min(PaneLimit::Px(160.0))
             .max(PaneLimit::Fraction(0.6))
+            .collapsible(false)
             .build(),
     );
     split.drag_by(-900.0);
@@ -507,9 +593,9 @@ fn grab_edge() -> f64 {
     (bar_thickness() * 0.75) as f64
 }
 
-fn sized(direction: SplitDirection, size: RwSignal<f32>) -> SplitPaneProps {
+fn sized(direction: Axis, size: RwSignal<f32>) -> SplitPaneProps {
     SplitPaneProps::props()
-        .direction(direction)
+        .orientation(direction)
         .size(size)
         .collapsible(false)
         .build()
@@ -560,24 +646,24 @@ fn filled(heard: &[Rc<Heard>; 2], pressed: bool) -> [Children; 2] {
 
 #[test]
 fn the_thin_bar_alone_divides_the_panes() {
-    for direction in [SplitDirection::Row, SplitDirection::Column] {
+    for direction in [Axis::Horizontal, Axis::Vertical] {
         divided_by_the_thin_bar_alone(direction);
     }
 }
 
-fn divided_by_the_thin_bar_alone(direction: SplitDirection) {
+fn divided_by_the_thin_bar_alone(direction: Axis) {
     let panes = heard();
     let split = Split::holding(sized(direction, signal(200.0)), listening(&panes));
     let bar = splitter_rect();
-    assert_eq!(direction.main(bar), bar_thickness());
-    assert_eq!(direction.along(bar.x, bar.y), 200.0);
+    assert_eq!(main(direction, bar), bar_thickness());
+    assert_eq!(along(direction, bar.x, bar.y), 200.0);
     let second = panes[1]
         .laid
         .get()
         .expect("the second pane is laid out")
         .get();
     assert_eq!(
-        direction.along(second.x, second.y),
+        along(direction, second.x, second.y),
         200.0 + bar_thickness(),
         "the second pane starts where the bar ends"
     );
@@ -588,19 +674,19 @@ fn divided_by_the_thin_bar_alone(direction: SplitDirection) {
         .map(|value| value.max() as f32);
     assert_eq!(
         range,
-        Some(direction.main(split.root.get()) - bar_thickness()),
+        Some(main(direction, split.root.get()) - bar_thickness()),
         "the pane may take all but the bar"
     );
 }
 
 #[test]
 fn past_the_grab_strip_the_pane_takes_the_press() {
-    for direction in [SplitDirection::Row, SplitDirection::Column] {
+    for direction in [Axis::Horizontal, Axis::Vertical] {
         past_the_strip_the_pane_takes_the_press(direction);
     }
 }
 
-fn past_the_strip_the_pane_takes_the_press(direction: SplitDirection) {
+fn past_the_strip_the_pane_takes_the_press(direction: Axis) {
     let panes = heard();
     let split = Split::holding(sized(direction, signal(200.0)), listening(&panes));
     let reach = (bar_thickness() / 2.0).max((telar::MIN_TARGET - bar_thickness()) / 2.0);
@@ -624,7 +710,7 @@ fn past_the_strip_the_pane_takes_the_press(direction: SplitDirection) {
 /// A reader is told the splitter stands where the pointer grabs it: the gap and half a gap over each pane, or the minimum target where that is wider.
 #[test]
 fn a_reader_is_told_the_splitter_s_grab_area() {
-    for direction in [SplitDirection::Row, SplitDirection::Column] {
+    for direction in [Axis::Horizontal, Axis::Vertical] {
         let split = Split::build(sized(direction, signal(200.0)));
         let tree = telar::ComponentList::new(split.item);
         let told = telar::inspect::snapshot(&tree.commands())
@@ -633,7 +719,7 @@ fn a_reader_is_told_the_splitter_s_grab_area() {
             .expect("the splitter is announced")
             .rect;
         let grab = (bar_thickness() * 2.0).max(telar::MIN_TARGET);
-        assert_eq!(direction.main(told), grab, "{direction:?}: {told:?}");
+        assert_eq!(main(direction, told), grab, "{direction:?}: {told:?}");
     }
 }
 
@@ -657,7 +743,7 @@ fn buttons() -> [Children; 2] {
 /// Buttons filling the panes keep every point of their own rects, so the splitter between them is found across the gap alone: a reader is told as much and the target-size check reports it.
 #[test]
 fn a_splitter_boxed_in_by_buttons_filling_the_panes_is_reported_too_small() {
-    for direction in [SplitDirection::Row, SplitDirection::Column] {
+    for direction in [Axis::Horizontal, Axis::Vertical] {
         let split = Split::holding(sized(direction, signal(200.0)), buttons());
         let tree = telar::ComponentList::new(split.item);
         let commands = tree.commands();
@@ -667,7 +753,7 @@ fn a_splitter_boxed_in_by_buttons_filling_the_panes_is_reported_too_small() {
             .expect("the splitter is announced")
             .rect;
         assert!(
-            (direction.main(told) - bar_thickness()).abs() < 0.01,
+            (main(direction, told) - bar_thickness()).abs() < 0.01,
             "{direction:?}: told {told:?} across a gap of {}",
             bar_thickness()
         );
@@ -707,19 +793,21 @@ fn a_drag_lights_a_rule_in_the_middle_of_the_gap() {
 
 fn rule_fill(tree: &telar::ComponentList) -> Option<telar::Paint> {
     tree.commands().iter().find_map(|command| match command {
-        telar::DrawCommand::Rect { rect, style } if rect.width == rule_width() => style.fill,
+        telar::DrawCommand::Rect { rect, style } if rect.width == rule_width(bar_thickness()) => {
+            style.fill
+        }
         _ => None,
     })
 }
 
 #[test]
 fn dragging_from_either_edge_of_the_grab_area_resizes() {
-    for direction in [SplitDirection::Row, SplitDirection::Column] {
+    for direction in [Axis::Horizontal, Axis::Vertical] {
         drags_from_either_edge_of_the_grab_area(direction);
     }
 }
 
-fn drags_from_either_edge_of_the_grab_area(direction: SplitDirection) {
+fn drags_from_either_edge_of_the_grab_area(direction: Axis) {
     let size = signal(200.0f32);
     let mut split = Split::build(sized(direction, size));
     split.drag_from(-grab_edge(), 40.0);
@@ -731,12 +819,12 @@ fn drags_from_either_edge_of_the_grab_area(direction: SplitDirection) {
 
 #[test]
 fn the_grab_area_takes_the_press_but_not_the_wheel_from_a_pane_that_only_scrolls() {
-    for direction in [SplitDirection::Row, SplitDirection::Column] {
+    for direction in [Axis::Horizontal, Axis::Vertical] {
         takes_the_press_but_not_the_wheel(direction);
     }
 }
 
-fn takes_the_press_but_not_the_wheel(direction: SplitDirection) {
+fn takes_the_press_but_not_the_wheel(direction: Axis) {
     let size = signal(200.0f32);
     let panes = heard();
     let mut split = Split::holding(sized(direction, size), scrolling(&panes));
@@ -765,7 +853,7 @@ fn takes_the_press_but_not_the_wheel(direction: SplitDirection) {
 
 #[test]
 fn a_pane_that_takes_a_press_keeps_it_inside_the_grab_area() {
-    for direction in [SplitDirection::Row, SplitDirection::Column] {
+    for direction in [Axis::Horizontal, Axis::Vertical] {
         let panes = heard();
         let mut split = Split::holding(sized(direction, signal(200.0)), listening(&panes));
         focus::clear();
@@ -786,21 +874,21 @@ fn a_pane_that_takes_a_press_keeps_it_inside_the_grab_area() {
     }
 }
 
-const SPLITS: [(SplitDirection, SizedPane); 4] = [
-    (SplitDirection::Row, SizedPane::First),
-    (SplitDirection::Row, SizedPane::Second),
-    (SplitDirection::Column, SizedPane::First),
-    (SplitDirection::Column, SizedPane::Second),
+const SPLITS: [(Axis, SizedPane); 4] = [
+    (Axis::Horizontal, SizedPane::First),
+    (Axis::Horizontal, SizedPane::Second),
+    (Axis::Vertical, SizedPane::First),
+    (Axis::Vertical, SizedPane::Second),
 ];
 
 fn in_region(
-    direction: SplitDirection,
+    direction: Axis,
     sized: SizedPane,
     size: RwSignal<f32>,
     collapsed: RwSignal<bool>,
 ) -> SplitPaneProps {
     SplitPaneProps::props()
-        .direction(direction)
+        .orientation(direction)
         .sized(sized)
         .size(size)
         .collapsed(collapsed)
@@ -866,14 +954,14 @@ fn a_region_leaves_the_panes_where_they_were() {
         let bar = splitter_rect();
         let start = match sized {
             SizedPane::First => 200.0,
-            SizedPane::Second => direction.main(split.root.get()) - 200.0 - bar_thickness(),
+            SizedPane::Second => main(direction, split.root.get()) - 200.0 - bar_thickness(),
         };
         assert_eq!(
-            direction.along(bar.x, bar.y),
+            along(direction, bar.x, bar.y),
             start,
             "{direction:?} {sized:?}"
         );
-        assert_eq!(direction.main(bar), bar_thickness());
+        assert_eq!(main(direction, bar), bar_thickness());
     }
 }
 
@@ -896,36 +984,36 @@ fn the_splitter_stays_in_the_region_and_reopens_a_collapsed_pane() {
 }
 
 /// The middle of the splitter's bar, and the point `offset` px from it across the bar, toward the end of the split.
-fn across_bar(direction: SplitDirection, offset: f64) -> (f64, f64) {
+fn across_bar(direction: Axis, offset: f64) -> (f64, f64) {
     let bar = splitter_rect();
     let (x, y) = (
         (bar.x + bar.width / 2.0) as f64,
         (bar.y + bar.height / 2.0) as f64,
     );
     match direction {
-        SplitDirection::Row => (x + offset, y),
-        SplitDirection::Column => (x, y + offset),
+        Axis::Horizontal => (x + offset, y),
+        Axis::Vertical => (x, y + offset),
     }
 }
 
 /// Every split, in a region, dragged from just inside each edge of the grab area and wheeled there: over a pane that only scrolls, the sized pane outside the region included, the splitter takes the press and the pane still takes the wheel.
-fn grabbed_from_either_edge_in_a_region(direction: SplitDirection, sized: SizedPane) {
+fn grabbed_from_either_edge_in_a_region(direction: Axis, sized: SizedPane) {
     let size = signal(200.0f32);
     let panes = heard();
     let mut split = Split::holding(
         in_region(direction, sized, size, signal(false)),
         scrolling(&panes),
     );
-    let before = match direction.inverted() {
+    let before = match inverted(direction) {
         true => &panes[1],
         false => &panes[0],
     };
-    let after = match direction.inverted() {
+    let after = match inverted(direction) {
         true => &panes[0],
         false => &panes[1],
     };
-    let reading = if direction.inverted() { -1.0 } else { 1.0 };
-    let grows = sized.toward_end() * reading * 40.0;
+    let reading = if inverted(direction) { -1.0 } else { 1.0 };
+    let grows = toward_end(sized) * reading * 40.0;
     for (side, pane) in [(-1.0, before), (1.0, after)] {
         let from = size.get();
         let (x, y) = across_bar(direction, side * grab_edge());
@@ -963,7 +1051,7 @@ fn a_splitter_in_a_region_is_grabbed_from_either_edge() {
 fn a_splitter_in_a_region_is_grabbed_from_either_edge_right_to_left() {
     telar::set_direction(Direction::Rtl);
     for sized in [SizedPane::First, SizedPane::Second] {
-        grabbed_from_either_edge_in_a_region(SplitDirection::Row, sized);
+        grabbed_from_either_edge_in_a_region(Axis::Horizontal, sized);
     }
     telar::set_direction(Direction::Ltr);
 }
@@ -1061,4 +1149,17 @@ fn a_pane_collapsed_to_a_size_keeps_that_much() {
     collapsed.set(false);
     telar::relayout_if_dirty();
     assert_eq!(split.applied(), 200.0);
+}
+
+/// Whether the panes of a split laid out along `orientation` read from the right, as a row does in a right-to-left language.
+fn inverted(orientation: Axis) -> bool {
+    orientation == Axis::Horizontal && telar::current_direction() == Direction::Rtl
+}
+
+/// Which way the sized pane grows as the splitter moves toward the end of the split.
+fn toward_end(sized: SizedPane) -> f32 {
+    match sized {
+        SizedPane::First => 1.0,
+        SizedPane::Second => -1.0,
+    }
 }

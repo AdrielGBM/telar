@@ -8,13 +8,13 @@
 
 use telar::ControlSize;
 use telar::{
-    Accessible, Children, Clip, ClippedItem, Color, Container, Key, LayoutError, LayoutItem,
+    Accessible, Axis, Children, Clip, ClippedItem, Color, Container, Key, LayoutError, LayoutItem,
     LayoutStyle, Movable, Reactive, ReactiveList, RectStyle, Role, ShapeStyle, SizeDimension,
     StyledContainer, box_item, effect, use_theme_tokens,
 };
 use telar_components::{
-    DrawerProps, PaneLimit, SizedPane, SplitDirection, SplitPaneProps, SplitRegion, drawer,
-    metrics, split_pane, window_edges,
+    DrawerProps, PaneLimit, SizedPane, SplitPaneProps, SplitRegion, drawer, metrics, split_pane,
+    window_edges,
 };
 use telar_devtools::{use_workbench_tokens, workbench_card, workbench_fill};
 
@@ -193,17 +193,17 @@ fn split_workspace(
     regions: &Regions,
     position: PanelPosition,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (direction, folded_to) = match position {
+    let (orientation, folded_to) = match position {
         PanelPosition::Bottom => (
-            SplitDirection::Column,
+            Axis::Vertical,
             panels::HEADER_HEIGHT + 2.0 * use_theme_tokens().border_width(),
         ),
-        PanelPosition::Right => (SplitDirection::Row, 0.0),
+        PanelPosition::Right => (Axis::Horizontal, 0.0),
     };
     let regions = regions.clone();
     split_pane(
         SplitPaneProps::props()
-            .direction(direction)
+            .orientation(orientation)
             .sized(SizedPane::Second)
             .size(state.panel_size())
             .min(PaneLimit::Px(PANEL_MIN_SIZE))

@@ -109,6 +109,9 @@ mod slider_test;
 #[cfg(test)]
 #[path = "feedback/spinner/spinner.test.rs"]
 mod spinner_test;
+#[cfg(test)]
+#[path = "workbench/split_pane/split_pane.test.rs"]
+mod split_pane_test;
 mod strings;
 #[cfg(test)]
 #[path = "style_scan.test.rs"]
@@ -238,7 +241,7 @@ pub use workbench::resizable::resizable::{
     ResizableTokens, ResizeEdge, ResizeGrowth, ResizeHandleProps, resize_handle,
 };
 pub use workbench::split_pane::split_pane::{
-    PaneLimit, SizedPane, SplitDirection, SplitPaneProps, SplitPaneTokens, SplitRegion, split_pane,
+    PaneLimit, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, split_pane,
 };
 pub use workbench::tree_view::tree_drag::{TreeDrag, TreeTarget};
 pub use workbench::tree_view::tree_view::{

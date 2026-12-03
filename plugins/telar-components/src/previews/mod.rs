@@ -19,8 +19,6 @@ mod resizable;
 pub(crate) mod sample;
 #[path = "../layout/section/section.preview.rs"]
 mod section;
-#[path = "../workbench/split_pane/split_pane.preview.rs"]
-mod split_pane;
 #[path = "../layout/toolbar/toolbar.preview.rs"]
 mod toolbar;
 #[path = "../chrome/title_bar/window_controls.preview.rs"]
@@ -43,7 +41,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(reorderable::previews());
     entries.extend(reorder_zones::previews());
     entries.extend(toolbar::previews());
-    entries.extend(split_pane::previews());
     entries.extend(resizable::previews());
     entries.extend(line_gutter::previews());
     entries.extend(window_controls::previews());

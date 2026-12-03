@@ -275,7 +275,7 @@ fn split() -> Result<Box<dyn LayoutItem>, LayoutError> {
     use telar_components::{SplitPaneProps, split_pane};
     let split = split_pane(
         SplitPaneProps::props()
-            .default_size(120.0)
+            .size(telar::signal(120.0))
             .first(Children::one(|| Ok(box_item(words("Outline")?))))
             .second(Children::one(|| Ok(box_item(words("Preview")?))))
             .build(),

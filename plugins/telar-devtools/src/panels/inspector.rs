@@ -3,13 +3,12 @@
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Children, Container, Insets, LayoutError, LayoutItem, LayoutStyle,
-    Reactive, ReactiveList, Rect, Role, RwSignal, Size, Text, box_item, children, memo, signal,
-    track_layout,
+    Accessible, AlignItems, Axis, Children, Container, Insets, LayoutError, LayoutItem,
+    LayoutStyle, Reactive, ReactiveList, Rect, Role, RwSignal, Size, Text, box_item, children,
+    memo, signal, track_layout,
 };
 use telar_components::{
-    PaneLimit, Selection, SizedPane, SplitDirection, SplitPaneProps, TreeNode, TreeViewProps,
-    split_pane, tree_view,
+    PaneLimit, Selection, SizedPane, SplitPaneProps, TreeNode, TreeViewProps, split_pane, tree_view,
 };
 
 use super::tree_menu::{TreeMenu, with_any};
@@ -33,32 +32,29 @@ pub fn inspector_panel(inspection: Inspection) -> Result<Box<dyn LayoutItem>, La
     let panel = ReactiveList::with_style(
         workbench_fill(),
         move || vec![facing(laid.get().map(|rect| rect.get()))],
-        |direction: &SplitDirection| *direction,
-        move |direction| split(inspection, direction),
+        |orientation: &Axis| *orientation,
+        move |orientation| split(inspection, orientation),
     )?;
     laid.set(track_layout(panel.layout_node()));
     Ok(box_item(panel))
 }
 
 /// Beside the tree in a panel wider than it is tall, and under it in one that is not: the details are a short column, so put across a wide panel they leave most of it empty.
-fn facing(panel: Option<Rect>) -> SplitDirection {
+fn facing(panel: Option<Rect>) -> Axis {
     match panel {
-        Some(panel) if panel.width > panel.height => SplitDirection::Row,
-        _ => SplitDirection::Column,
+        Some(panel) if panel.width > panel.height => Axis::Horizontal,
+        _ => Axis::Vertical,
     }
 }
 
-fn split(
-    inspection: Inspection,
-    direction: SplitDirection,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (size, min) = match direction {
-        SplitDirection::Row => (inspection.details_width, DETAILS_MIN_WIDTH),
-        SplitDirection::Column => (inspection.details_height, DETAILS_MIN_HEIGHT),
+fn split(inspection: Inspection, orientation: Axis) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let (size, min) = match orientation {
+        Axis::Horizontal => (inspection.details_width, DETAILS_MIN_WIDTH),
+        Axis::Vertical => (inspection.details_height, DETAILS_MIN_HEIGHT),
     };
     split_pane(
         SplitPaneProps::props()
-            .direction(direction)
+            .orientation(orientation)
             .sized(SizedPane::Second)
             .size(size)
             .min(PaneLimit::Px(min))

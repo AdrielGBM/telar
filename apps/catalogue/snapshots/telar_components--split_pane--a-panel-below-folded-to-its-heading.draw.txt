@@ -1,0 +1,50 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            clip 0,0 800x416
+              element group
+                element group
+                  matrix 1,0,0,1,16,16
+                    text 0,0 768x16.8 "Canvas" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+          end
+          element splitter
+            rect 0,416 800x4 border=2 border-color=#171a2eff
+            element group
+              rect 0,417 800x2 fill=#dbdeedff radius=1
+            end
+          end
+        end
+        element group
+          clip 0,420 800x180
+            element group
+              element group
+                matrix 1,0,0,1,12,432
+                  text 0,0 776x16.8 "Properties" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,12,457
+                  text 0,0 776x16.8 "Opacity 100%" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,12,482
+                  text 0,0 776x16.8 "Blend normal" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

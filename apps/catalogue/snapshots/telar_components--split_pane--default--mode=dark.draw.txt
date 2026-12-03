@@ -7,23 +7,39 @@ element group
         element group
           clip 0,0 120x600
             element group
-              matrix 1,0,0,1,0,0
-                text 0,0 120x16.8 "Sidebar" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              element group
+                matrix 1,0,0,1,16,16
+                  text 0,0 88x16.8 "Layers" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,16,41
+                  text 0,0 88x16.8 "Header" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,16,66
+                  text 0,0 88x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
               end
             end
           end
         end
-        element splitter
-          rect 120,0 4x600 border=2 border-color=#ebedf5ff
-          element group
-            rect 121,0 2x600 fill=#3d4252ff radius=1
-          end
-        end
         element group
-          clip 124,0 676x600
+          element splitter
+            rect 120,0 4x600 border=2 border-color=#ebedf5ff
             element group
-              matrix 1,0,0,1,124,0
-                text 0,0 676x16.8 "Editor" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              rect 121,0 2x600 fill=#3d4252ff radius=1
+            end
+          end
+          element group
+            clip 124,0 676x600
+              element group
+                element group
+                  matrix 1,0,0,1,140,16
+                    text 0,0 644x16.8 "Canvas" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
               end
             end
           end

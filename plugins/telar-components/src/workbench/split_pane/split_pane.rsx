@@ -1,0 +1,502 @@
+[logic]
+use std::cell::Cell;
+use std::rc::Rc;
+
+use telar::{
+    Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, DragAxis, Key,
+    NamedKey, NumericValue, Rect, SizeDimension, SurfaceAmendment, Transaction,
+    current_direction, drag_start,
+    focus::{Role, Step},
+    step_factor,
+};
+
+use crate::shared;
+use crate::shared::edit::write_through;
+use crate::shared::resize::DRAG_THRESHOLD;
+use crate::strings;
+
+const DEFAULT_SIZE: f32 = 240.0;
+const DEFAULT_STEP: f32 = 16.0;
+
+/// A split pane's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
+///
+/// Every field left `None` follows the role named beside it, read when the splitter paints.
+#[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
+pub struct SplitPaneTokens {
+    /// Width of the gap between the panes. The splitter is grabbed from a strip reaching half a gap over each pane, and further where a narrow gap needs it to be [`MIN_TARGET`](telar::MIN_TARGET) across, as every control is, so a pointer target the size of any other control stands around the thin rule drawn in the gap; a control in a pane keeps its own rect, and what a pane keeps at its edge past the strip, such as a scrollbar, stays its own. `None` is [`metrics::gap_sm`](crate::metrics::gap_sm) at the regular size.
+    #[token(or = || shared::gap_sm(ControlSize::Regular))]
+    pub thickness: Option<f32>,
+    /// Corner radius of the rule drawn in the gap. `None` is a pill.
+    pub radius: Option<f32>,
+}
+
+/// Which pane [`SplitPaneProps::size`], the limits and the collapse belong to; the other pane takes the rest.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
+pub enum SizedPane {
+    /// The pane at the inline start of a row, or at the top of a column.
+    #[default]
+    First,
+    /// The pane at the inline end of a row, or at the bottom of a column: a panel that keeps its size while the window grows.
+    Second,
+}
+
+impl SizedPane {
+    /// Which way the sized pane grows as the splitter moves toward the end of the split.
+    fn toward_end(self) -> f32 {
+        match self {
+            Self::First => 1.0,
+            Self::Second => -1.0,
+        }
+    }
+}
+
+/// The landmark a reader finds the pane that takes the rest in, with the splitter: see [`SplitPaneProps::region`].
+#[derive(Clone)]
+pub struct SplitRegion {
+    pub role: Role,
+    pub label: Reactive<String>,
+}
+
+impl SplitRegion {
+    pub fn new(role: Role, label: impl telar::IntoReading<String>) -> Self {
+        Self {
+            role,
+            label: label.into_reading(),
+        }
+    }
+}
+
+/// How far the sized pane may shrink or grow along the split: in px, or as a fraction of the whole split.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PaneLimit {
+    Px(f32),
+    /// A share of the whole split, from `0.0` to `1.0`.
+    Fraction(f32),
+}
+
+impl PaneLimit {
+    fn px(self, total: f32) -> f32 {
+        match self {
+            Self::Px(px) => px,
+            Self::Fraction(fraction) => fraction * total,
+        }
+    }
+
+    fn dimension(self) -> SizeDimension {
+        match self {
+            Self::Px(px) => SizeDimension::Px(px),
+            Self::Fraction(fraction) => SizeDimension::Percent(fraction),
+        }
+    }
+
+    fn valid(self) -> bool {
+        match self {
+            Self::Px(px) => px >= 0.0,
+            Self::Fraction(fraction) => (0.0..=1.0).contains(&fraction),
+        }
+    }
+}
+
+/// The room the sized pane may take: at least `min`, and at most `max` where there is one.
+#[derive(Clone, Copy)]
+struct Limits {
+    min: PaneLimit,
+    max: Option<PaneLimit>,
+}
+
+impl Limits {
+    /// `min` and `max`, or the error a split is built with when either cannot be a size or `max` is below `min` in the same unit. A px bound and a fraction are compared once the split's size is known, and the larger one then wins.
+    fn new(min: PaneLimit, max: Option<PaneLimit>) -> Result<Self, LayoutError> {
+        let refused =
+            |reason: String| Err(LayoutError::Engine(format!("split_pane: {reason}")));
+        if let Some(limit) = [Some(min), max]
+            .into_iter()
+            .flatten()
+            .find(|limit| !limit.valid())
+        {
+            return refused(format!("{limit:?} is not a size a pane can take"));
+        }
+        let inverted = match (min, max) {
+            (PaneLimit::Px(min), Some(PaneLimit::Px(max)))
+            | (PaneLimit::Fraction(min), Some(PaneLimit::Fraction(max))) => max < min,
+            _ => false,
+        };
+        match inverted {
+            true => refused(format!("its max {max:?} is below its min {min:?}")),
+            false => Ok(Self { min, max }),
+        }
+    }
+
+    fn range(self, total: f32, bar: f32) -> (f32, f32) {
+        let measured = total > 0.0;
+        let room = match measured {
+            true => (total - bar).max(0.0),
+            false => f32::INFINITY,
+        };
+        let lo = match (measured, self.min) {
+            (false, PaneLimit::Fraction(_)) => 0.0,
+            (_, min) => min.px(total),
+        };
+        let hi = match (measured, self.max) {
+            (_, None) | (false, Some(PaneLimit::Fraction(_))) => room,
+            (_, Some(max)) => max.px(total),
+        };
+        let hi = hi.min(room);
+        (lo.min(hi), hi)
+    }
+}
+
+/// How the sized pane is laid out along the split, open or collapsed.
+#[derive(Clone, Copy)]
+struct Sizing {
+    orientation: Axis,
+    limits: Limits,
+    collapsed_size: f32,
+}
+
+impl Sizing {
+    fn extent(self, axis: Axis, size: f32, collapsed: bool) -> Option<f32> {
+        let extent = match collapsed {
+            true => self.collapsed_size,
+            false => size,
+        };
+        (axis == self.orientation).then_some(extent)
+    }
+
+    fn least(self, axis: Axis, collapsed: bool) -> Option<SizeDimension> {
+        (axis == self.orientation && !collapsed).then(|| self.limits.min.dimension())
+    }
+
+    fn most(self, axis: Axis, collapsed: bool) -> Option<SizeDimension> {
+        let max = self
+            .limits
+            .max
+            .filter(|_| axis == self.orientation && !collapsed)?;
+        Some(max.dimension())
+    }
+
+    fn shown(self, collapsed: bool) -> bool {
+        !collapsed || self.collapsed_size > 0.0
+    }
+
+    /// Where a drag to `raw` closes the pane, when it can be collapsed: past halfway from its least open size down to what stays of it collapsed.
+    fn shuts(self, raw: f32, least: f32) -> bool {
+        least > self.collapsed_size && raw < (least + self.collapsed_size) / 2.0
+    }
+}
+
+/// `length` along `axis` when the split runs that way: the gap's and the rule's extent along the split, their cross extent left to stretch.
+fn along_split(orientation: Axis, axis: Axis, length: f32) -> Option<f32> {
+    (axis == orientation).then_some(length)
+}
+
+fn main(orientation: Axis, rect: Rect) -> f32 {
+    match orientation {
+        Axis::Horizontal => rect.width,
+        Axis::Vertical => rect.height,
+    }
+}
+
+fn along(orientation: Axis, x: f32, y: f32) -> f32 {
+    match orientation {
+        Axis::Horizontal => x,
+        Axis::Vertical => y,
+    }
+}
+
+pub(crate) fn bar_thickness() -> f32 {
+    SplitPaneTokens::current().thickness()
+}
+
+/// Half the gap, so it sits on whole pixels in the middle of it, and never thinner than a pixel.
+pub(crate) fn rule_width(thickness: f32) -> f32 {
+    (thickness / 2.0).max(1.0)
+}
+
+fn rule_fill(dragging: bool, divider: bool) -> Option<Color> {
+    match (dragging, divider) {
+        (true, _) => Some(shared::muted()),
+        (false, true) => Some(shared::border()),
+        (false, false) => None,
+    }
+}
+
+/// Two panes, [`first`](Self::first) and [`second`](Self::second), divided by a splitter, dragged or stepped with the keys to resize one of them, the first unless [`sized`](Self::sized) says otherwise; the other takes the rest. A drag is undone whole by Escape. Splits nest for more panes: a sidebar beside an editor stacked over a panel is a split inside the second pane of another.
+pub struct Props {
+    /// Which way the panes are laid: across (the default), the first at the inline start, or stacked, the first on top. The splitter runs the other way.
+    #[props(default = Axis::Horizontal)]
+    pub orientation: Axis,
+    /// The pane the size, the limits and the collapse apply to.
+    #[props(default)]
+    pub sized: SizedPane,
+    /// Size of the sized pane along the split, in px, bound to a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)). It keeps the size a collapse will restore, so a caller persisting it never stores zero. `None` (the default) is a split that keeps its own size, starting at 240.
+    #[props(some, into, default)]
+    pub size: Option<Binding<f32>>,
+    /// Smallest size of the sized pane. Nothing by default.
+    #[props(default = PaneLimit::Px(0.0))]
+    pub min: PaneLimit,
+    /// Largest size of the sized pane. `None` (the default) leaves it bounded only by the room the split has. One below [`min`](Self::min) in the same unit, a negative size or a fraction outside `0.0..=1.0` is an error when the split is built.
+    #[props(some, default)]
+    pub max: Option<PaneLimit>,
+    /// Whether the sized pane is collapsed, bound to a signal or a part of a value one holds. A collapsed pane takes [`collapsed_size`](Self::collapsed_size) while [`size`](Self::size) keeps its last value. `None` (the default) is a split that keeps its own, starting open.
+    #[props(some, into, default)]
+    pub collapsed: Option<Binding<bool>>,
+    /// How much of the sized pane stays while it is collapsed, in px along the split: a panel folded down to its strip of tabs, which a press brings back. `0.0` (the default) folds it away entirely.
+    #[props(default)]
+    pub collapsed_size: f32,
+    /// Whether the sized pane collapses: on a double-click or Enter on the splitter, and when a drag takes the splitter past halfway from [`min`](Self::min) down to [`collapsed_size`](Self::collapsed_size), where it snaps shut until the drag comes back past that point, opening it at `min`. On by default.
+    #[props(default = true)]
+    pub collapsible: bool,
+    /// Whether a quiet rule shows in the gap at rest. On by default, for panes that do not set themselves apart; an application whose panes are framed surfaces turns it off, and the gap is only the background between them. A drag shows the rule either way.
+    #[props(default = true)]
+    pub divider: bool,
+    /// One unscaled arrow-key step in px, 16 by default; Shift makes it larger. A step that is not above zero is an error when the split is built.
+    #[props(default = DEFAULT_STEP)]
+    pub step: f32,
+    /// What a reader calls the splitter. `None` (the default) uses the localized `telar_components.resize` message, which an application can override in its catalog.
+    #[props(some, into, default)]
+    pub label: Option<Reactive<String>>,
+    /// A landmark around the pane that takes the rest and the splitter, for a split whose panes are landmarks: a reader then finds the splitter inside a region rather than between two, collapsed or not. The sized pane stays the caller's to announce. `None` (the default) leaves the splitter between the panes.
+    #[props(some, default)]
+    pub region: Option<SplitRegion>,
+    /// Amends the paint of the rule drawn in the gap — the split's **principal surface** — at rest and while dragged. See [`telar::SurfaceStyle`] for when a theme token or [`SplitPaneTokens`] is the right instrument instead.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
+    /// What the first pane holds: at the inline start of a row, or at the top of a column.
+    #[props(default)]
+    pub first: Children,
+    /// What the second pane holds: at the inline end of a row, or at the bottom of a column.
+    #[props(default)]
+    pub second: Children,
+}
+
+let limits = Limits::new(props.min, props.max)?;
+let step = shared::positive_step("split_pane", props.step)?;
+let orientation = props.orientation;
+let sized = props.sized;
+let collapsible = props.collapsible;
+let divider = props.divider;
+let sizing = Sizing {
+    orientation,
+    limits,
+    collapsed_size: props.collapsed_size.max(0.0),
+};
+let size: Binding<f32> = props
+    .size
+    .clone()
+    .unwrap_or_else(|| signal(DEFAULT_SIZE).into());
+let collapsed: Binding<bool> = props
+    .collapsed
+    .clone()
+    .unwrap_or_else(|| signal(false).into());
+let transaction = Transaction::new(size.clone());
+let tokens = memo(SplitPaneTokens::current);
+let sized_rect = signal(Rect::default());
+let rest_rect = signal(Rect::default());
+let dragging = signal(false);
+
+let applied: Rc<dyn Fn() -> f32> = {
+    let collapsed = collapsed.clone();
+    Rc::new(move || match collapsed.get() {
+        true => sizing.collapsed_size,
+        false => main(orientation, sized_rect.get()),
+    })
+};
+let range: Rc<dyn Fn() -> (f32, f32)> = {
+    let applied = Rc::clone(&applied);
+    Rc::new(move || {
+        let total = applied() + main(orientation, rest_rect.get()) + bar_thickness();
+        limits.range(total, bar_thickness())
+    })
+};
+let toward_end = sized.toward_end();
+let sign = move || {
+    let reading = match orientation == Axis::Horizontal && current_direction() == Direction::Rtl
+    {
+        true => -1.0,
+        false => 1.0,
+    };
+    reading * toward_end
+};
+let open = {
+    let collapsed = collapsed.clone();
+    move || {
+        if collapsed.peek() {
+            collapsed.set(false);
+        }
+    }
+};
+let toggle: Rc<dyn Fn()> = {
+    let collapsed = collapsed.clone();
+    Rc::new(move || {
+        if collapsible {
+            collapsed.set(!collapsed.peek());
+        }
+    })
+};
+let move_to: Rc<dyn Fn(f32)> = {
+    let (range, open) = (Rc::clone(&range), open.clone());
+    Rc::new(move |raw: f32| {
+        let (lo, hi) = range();
+        open();
+        write_through(transaction, raw.clamp(lo, hi));
+    })
+};
+let drag_to = {
+    let (range, move_to, collapsed) =
+        (Rc::clone(&range), Rc::clone(&move_to), collapsed.clone());
+    move |raw: f32| {
+        let (lo, _) = range();
+        if !(collapsible && sizing.shuts(raw, lo)) {
+            move_to(raw);
+            return;
+        }
+        // Shut by a drag, the pane keeps the size it had before the stroke, which is what opening it again brings back.
+        if let Some(before) = transaction.before() {
+            write_through(transaction, before);
+        }
+        if !collapsed.peek() {
+            collapsed.set(true);
+        }
+    }
+};
+let collapsed_before: Rc<Cell<Option<bool>>> = Rc::default();
+let drag = {
+    let (applied, collapsed, collapsed_before) = (
+        Rc::clone(&applied),
+        collapsed.clone(),
+        Rc::clone(&collapsed_before),
+    );
+    move |x: f32, y: f32| {
+        if !dragging.peek() {
+            collapsed_before.set(Some(collapsed.peek()));
+            dragging.set(true);
+        }
+        let local = along(orientation, x, y);
+        let grabbed =
+            drag_start().map_or(local, |start| along(orientation, start.at.0, start.at.1));
+        drag_to(applied() + (local - grabbed) * sign());
+    }
+};
+let let_go = {
+    let collapsed_before = Rc::clone(&collapsed_before);
+    move || {
+        dragging.set(false);
+        collapsed_before.set(None);
+    }
+};
+let cancel = {
+    let collapsed = collapsed.clone();
+    move || {
+        dragging.set(false);
+        if let Some(was) = collapsed_before.take() {
+            collapsed.set(was);
+        }
+    }
+};
+let stepped = {
+    let (collapsed, move_to, open) = (collapsed.clone(), Rc::clone(&move_to), open.clone());
+    move |direction: Step| match (direction, collapsed.peek()) {
+        (Step::Increment, true) => {
+            open();
+            true
+        }
+        (Step::Decrement, true) => false,
+        (direction, false) => {
+            let before = transaction.target().peek();
+            let grows = match direction {
+                Step::Increment => step,
+                Step::Decrement => -step,
+            };
+            move_to(before + grows);
+            transaction.target().peek() != before
+        }
+    }
+};
+let keys = {
+    let (collapsed, toggle) = (collapsed.clone(), Rc::clone(&toggle));
+    move |key: &Key| -> bool {
+        let Key::Named(named) = key else {
+            return false;
+        };
+        let grows = match (orientation, named) {
+            (Axis::Horizontal, NamedKey::ArrowRight) => sign(),
+            (Axis::Horizontal, NamedKey::ArrowLeft) => -sign(),
+            (Axis::Vertical, NamedKey::ArrowDown) => toward_end,
+            (Axis::Vertical, NamedKey::ArrowUp) => -toward_end,
+            _ => 0.0,
+        };
+        if grows != 0.0 {
+            match collapsed.peek() {
+                true => open(),
+                false => move_to(
+                    transaction.target().peek()
+                        + grows * step * step_factor(telar::modifiers()),
+                ),
+            }
+            return true;
+        }
+        match named {
+            NamedKey::Home => move_to(f32::NEG_INFINITY),
+            NamedKey::End => move_to(f32::INFINITY),
+            NamedKey::Enter if collapsible => toggle(),
+            _ => return false,
+        }
+        true
+    }
+};
+let reading = move || {
+    let (lo, hi) = range();
+    let now = applied();
+    // A collapsed pane, or a window shrunk past the limits before the next layout, puts the bar outside the range a drag keeps to, and the reading still has to say where it stands.
+    NumericValue::new(
+        f64::from(lo.min(now))..=f64::from(hi.max(now)),
+        f64::from(now),
+    )
+    .ok()
+};
+let label = props.label.clone();
+let name = move || match &label {
+    Some(label) => label.get(),
+    None => strings::text(strings::RESIZE),
+};
+let region_role = props.region.as_ref().map(|region| region.role.clone());
+let region_label = props.region.as_ref().map(|region| region.label.clone());
+let region_name = move || region_label.as_ref().map(Reactive::get).unwrap_or_default();
+let (splitter_axis, held_to, resize_cursor) = match orientation {
+    Axis::Horizontal => (Axis::Vertical, DragAxis::Horizontal, Cursor::ColResize),
+    Axis::Vertical => (Axis::Horizontal, DragAxis::Vertical, Cursor::RowResize),
+};
+
+[view]
+box axis:(orientation) grow:1 min_width:0 min_height:0
+    if sized == SizedPane::First
+        col clip shrink:0 track_rect:sized_rect shown:(sizing.shown($collapsed))
+                width:(sizing.extent(Axis::Horizontal, $size, $collapsed)) height:(sizing.extent(Axis::Vertical, $size, $collapsed))
+                min_width:(sizing.least(Axis::Horizontal, $collapsed)) min_height:(sizing.least(Axis::Vertical, $collapsed))
+                max_width:(sizing.most(Axis::Horizontal, $collapsed)) max_height:(sizing.most(Axis::Vertical, $collapsed))
+            children props.first
+    box role:(region_role) a11y_label:(region_name()) axis:(orientation) grow:1 shrink:1 min_width:0 min_height:0
+        if sized == SizedPane::Second
+            col clip grow:1 shrink:1 min_width:0 min_height:0 track_rect:rest_rect
+                children props.first
+        box role:splitter oriented:(splitter_axis) a11y_label:(name()) valued:(reading())
+                axis:(orientation) justify:center shrink:0
+                width:(along_split(orientation, Axis::Horizontal, $tokens.thickness())) height:(along_split(orientation, Axis::Vertical, $tokens.thickness()))
+                hit_outset_x:(along_split(orientation, Axis::Horizontal, $tokens.thickness() / 2.0).unwrap_or(0.0))
+                hit_outset_y:(along_split(orientation, Axis::Vertical, $tokens.thickness() / 2.0).unwrap_or(0.0))
+                cursor:(resize_cursor) drag_threshold:(DRAG_THRESHOLD) drag_axis:(held_to) drag_transaction:transaction
+                on_drag:(move |x, y| drag(x, y)) on_drag_end:(move |_x, _y| let_go()) on_drag_cancel:(move || cancel())
+                on_double_press:(move || toggle()) stepped:(move |direction| stepped(direction)) on_focused_key:(move |key: &Key| keys(key))
+            box a11y:hidden shrink:0
+                    width:(along_split(orientation, Axis::Horizontal, rule_width($tokens.thickness()))) height:(along_split(orientation, Axis::Vertical, rule_width($tokens.thickness())))
+                    fill:(rule_fill($dragging, divider)) radius:($tokens.radius.unwrap_or(BorderRadius::FULL)) surface:(props.style.clone())
+        if sized == SizedPane::First
+            col clip grow:1 shrink:1 min_width:0 min_height:0 track_rect:rest_rect
+                children props.second
+    if sized == SizedPane::Second
+        col clip shrink:0 track_rect:sized_rect shown:(sizing.shown($collapsed))
+                width:(sizing.extent(Axis::Horizontal, $size, $collapsed)) height:(sizing.extent(Axis::Vertical, $size, $collapsed))
+                min_width:(sizing.least(Axis::Horizontal, $collapsed)) min_height:(sizing.least(Axis::Vertical, $collapsed))
+                max_width:(sizing.most(Axis::Horizontal, $collapsed)) max_height:(sizing.most(Axis::Vertical, $collapsed))
+            children props.second
