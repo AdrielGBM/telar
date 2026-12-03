@@ -398,10 +398,11 @@ impl Entry<'_> {
         if has_play(preview) {
             push(format!("play({component}_play_{})", self.index));
         }
-        push(format!(
-            "props(<{} as ::telar::preview::HasPropsSchema>::schema)",
-            self.props_type()
-        ));
+        if let Some(props) = self.props_type() {
+            push(format!(
+                "props(<{props} as ::telar::preview::HasPropsSchema>::schema)"
+            ));
+        }
         let specs = self.arg_specs();
         if !specs.is_empty() {
             push(format!("args(&[{}])", specs.join(", ")));
@@ -411,19 +412,22 @@ impl Entry<'_> {
         entry
     }
 
-    /// The props type of the component under preview: the file's own, or the one the root names when the file previews a component written elsewhere.
-    fn props_type(&self) -> String {
+    /// The props type of the component under preview: the file's own, or the one the root names when the file previews a component written elsewhere. `None` for a built-in tag, which takes attributes rather than props.
+    fn props_type(&self) -> Option<String> {
         if let Some(props) = &self.options.props {
-            return props.clone();
+            return Some(props.clone());
         }
         if let Some(props) = self.previews.props_type {
-            return props.to_string();
+            return Some(props.to_string());
         }
         let component = self.previews.component;
-        match self.root {
+        if crate::registry::is_builtin_tag(component) {
+            return None;
+        }
+        Some(match self.root {
             Some(root) if root.tag.rsplit("::").next() == Some(component) => props_type(&root.tag),
             _ => to_pascal_case(component) + "Props",
-        }
+        })
     }
 
     /// The args the preview declares ahead of being built, so each has its control before the first build: the `args(…)` ones live, the `values(…)` and implicit ones read at build. A default is declared only where its text form is certain from the literal.
