@@ -1,10 +1,18 @@
-use std::cell::{Cell, RefCell};
-
 use telar::testing::route;
 use telar::testing::{hold, key_with, moved, named, press, release};
 use telar::{ComponentList, Direction, DrawCommand, Event, Rect, focus, relayout_if_dirty};
 
-use super::*;
+use std::rc::Rc;
+
+use telar::{
+    Axis, Color, Container, Key, LayoutItem, LayoutStyle, NamedKey, RectStyle, Role, RwSignal,
+    ShapeStyle, Size, SurfaceAmendment, box_item, signal,
+};
+
+use crate::workbench::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
+use crate::workbench::resizable::resize_handle::{
+    ResizableTokens, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
+};
 
 const WIDTH: f32 = 800.0;
 const HEIGHT: f32 = 600.0;
@@ -358,33 +366,7 @@ fn the_edges_are_named_by_their_side_unless_told_otherwise() {
     );
 }
 
-#[test]
-fn every_drag_starts_once_and_ends_once_with_whether_it_was_kept() {
-    let heard: Rc<RefCell<Vec<String>>> = Rc::default();
-    let (started, ended) = (heard.clone(), heard.clone());
-    let mut tree = mount(
-        ResizableProps::props()
-            .on_start(move || started.borrow_mut().push("start".into()))
-            .on_end(move |kept| ended.borrow_mut().push(format!("end {kept}")))
-            .build(),
-    );
-    let (x, y) = center(width_handle());
-    for event in [
-        press(x, y),
-        moved(x + 20.0, y),
-        moved(x + 30.0, y),
-        release(x + 30.0, y),
-    ] {
-        send(&mut tree, event);
-    }
-    let (x, y) = center(width_handle());
-    for event in [press(x, y), moved(x + 20.0, y), named(NamedKey::Escape)] {
-        send(&mut tree, event);
-    }
-    assert_eq!(*heard.borrow(), ["start", "end true", "start", "end false"]);
-}
-
-fn lone_handle(props: ResizeHandleProps) -> ComponentList {
+fn lone_handle<T: Clone + 'static>(props: ResizeHandleProps<T>) -> ComponentList {
     fresh();
     let handle = resize_handle(props).unwrap();
     let row = Container::new(LayoutStyle::row().height(80.0), vec![handle]).unwrap();
@@ -392,13 +374,14 @@ fn lone_handle(props: ResizeHandleProps) -> ComponentList {
 }
 
 #[test]
-fn a_lone_handle_asks_for_sizes_within_its_limits_at_its_scale() {
-    let asked: Rc<Cell<Option<Size>>> = Rc::default();
-    let sink = asked.clone();
+fn a_lone_handle_writes_sizes_within_its_limits_at_its_scale() {
+    let asked: RwSignal<Option<Size>> = signal(None);
     let mut tree = lone_handle(
         ResizeHandleProps::props()
             .size(Size::new(100.0, 80.0))
-            .on_resize(move |size| sink.set(Some(size)))
+            .edits(SizeEdit::new(asked, |asked: &mut Option<Size>, size| {
+                *asked = Some(size)
+            }))
             .min(Size::new(60.0, 60.0))
             .max(Size::new(120.0, 120.0))
             .scale(2.0)
@@ -412,24 +395,41 @@ fn a_lone_handle_asks_for_sizes_within_its_limits_at_its_scale() {
     assert_eq!(asked.get(), Some(Size::new(60.0, 80.0)));
 }
 
+#[derive(Clone, Debug, PartialEq)]
+struct Frame {
+    size: Size,
+    preset: &'static str,
+}
+
+/// A drag writes into the whole value the caller keeps, and Escape puts all of it back, what the size went into along with the size.
 #[test]
-fn a_canceled_drag_on_a_lone_handle_asks_for_the_size_it_started_from() {
-    let asked: Rc<RefCell<Vec<Size>>> = Rc::default();
-    let sink = asked.clone();
+fn a_canceled_drag_on_a_lone_handle_puts_back_the_whole_value_it_wrote_into() {
+    let before = Frame {
+        size: Size::new(100.0, 80.0),
+        preset: "Phone",
+    };
+    let frame = signal(before.clone());
     let mut tree = lone_handle(
         ResizeHandleProps::props()
             .size(Size::new(100.0, 80.0))
-            .on_resize(move |size| sink.borrow_mut().push(size))
+            .edits(SizeEdit::new(frame, |frame: &mut Frame, size| {
+                frame.size = size;
+                frame.preset = "Custom";
+            }))
             .build(),
     );
     let (x, y) = center(width_handle());
-    for event in [press(x, y), moved(x + 40.0, y), named(NamedKey::Escape)] {
-        send(&mut tree, event);
-    }
+    send(&mut tree, press(x, y));
+    send(&mut tree, moved(x + 40.0, y));
     assert_eq!(
-        *asked.borrow(),
-        [Size::new(140.0, 80.0), Size::new(100.0, 80.0)]
+        frame.get(),
+        Frame {
+            size: Size::new(140.0, 80.0),
+            preset: "Custom"
+        }
     );
+    send(&mut tree, named(NamedKey::Escape));
+    assert_eq!(frame.get(), before);
 }
 
 #[derive(Clone, Default)]

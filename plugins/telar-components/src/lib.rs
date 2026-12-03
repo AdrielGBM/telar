@@ -97,6 +97,9 @@ mod progress_test;
 #[path = "controls/radio_group/radio_group.test.rs"]
 mod radio_group_test;
 #[cfg(test)]
+#[path = "workbench/resizable/resizable.test.rs"]
+mod resizable_test;
+#[cfg(test)]
 #[path = "controls/select/select.test.rs"]
 mod select_test;
 #[cfg(test)]
@@ -237,8 +240,8 @@ pub use workbench::code_view::code_view::{CodeViewProps, CodeViewTokens, code_vi
 pub use workbench::code_view::listing::{CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler};
 pub use workbench::line_gutter::line_gutter::LineGutter;
 pub use workbench::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
-pub use workbench::resizable::resizable::{
-    ResizableTokens, ResizeEdge, ResizeGrowth, ResizeHandleProps, resize_handle,
+pub use workbench::resizable::resize_handle::{
+    ResizableTokens, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
 };
 pub use workbench::split_pane::split_pane::{
     PaneLimit, PaneSize, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, split_pane,

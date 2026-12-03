@@ -1,6 +1,5 @@
 //! [`data_table`]: rows of data under a header of columns — sorted by a column, resized from its header's edge, walked cell by cell from the keyboard and chosen one or several at a time, with only the rows on screen built.
 
-use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::num::NonZeroU32;
@@ -22,7 +21,9 @@ use crate::shared::rows::{
     Line, RowKey, RowPlaces, RowState, counted, cursor_ring, row_wash, with_empty_state,
 };
 use crate::shared::selection::{Gesture, RowSelection, Selection};
-use crate::workbench::resizable::resizable::{ResizeEdge, ResizeHandleProps, resize_handle};
+use crate::workbench::resizable::resize_handle::{
+    ResizeEdge, ResizeHandleProps, SizeEdit, resize_handle,
+};
 use crate::{shared, strings};
 use telar::ControlSize;
 
@@ -776,27 +777,10 @@ fn column_resizer<K: RowKey>(
     laid: RwSignal<Option<RwSignal<Rect>>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let column = &table.columns[index];
-    let widths = table.widths;
-    let held: Rc<RefCell<Option<ColumnWidths>>> = Rc::default();
-    let resize = {
-        let id = column.id.clone();
-        move |size: Size| {
-            widths.update(|widths| {
-                widths.insert(id.clone(), size.width);
-            })
-        }
-    };
-    let start = {
-        let held = held.clone();
-        move || *held.borrow_mut() = Some(widths.peek())
-    };
-    let end = move |kept: bool| {
-        if let Some(before) = held.take()
-            && !kept
-        {
-            widths.set(before);
-        }
-    };
+    let id = column.id.clone();
+    let edits = SizeEdit::new(table.widths, move |widths: &mut ColumnWidths, size| {
+        widths.insert(id.clone(), size.width);
+    });
     let name = column.label.clone();
     let handle = resize_handle(
         ResizeHandleProps::props()
@@ -804,13 +788,11 @@ fn column_resizer<K: RowKey>(
             .size(Reactive::of(move || {
                 Size::new(laid.get().map_or(0.0, |rect| rect.get().width), 0.0)
             }))
-            .on_resize(resize)
+            .edits(edits)
             .min(Size::new(column.min_width, 0.0))
             .label(Reactive::of(move || {
                 strings::text_with(strings::RESIZE_COLUMN, &[("label", &name)])
             }))
-            .on_start(start)
-            .on_end(end)
             .build(),
     )?;
     let edge = Container::new(

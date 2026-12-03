@@ -14,8 +14,6 @@ mod marks;
 mod reorder_zones;
 #[path = "../layout/reorderable/reorderable.preview.rs"]
 mod reorderable;
-#[path = "../workbench/resizable/resizable.preview.rs"]
-mod resizable;
 pub(crate) mod sample;
 #[path = "../layout/section/section.preview.rs"]
 mod section;
@@ -41,7 +39,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(reorderable::previews());
     entries.extend(reorder_zones::previews());
     entries.extend(toolbar::previews());
-    entries.extend(resizable::previews());
     entries.extend(line_gutter::previews());
     entries.extend(window_controls::previews());
     entries.extend(window_frame::previews());

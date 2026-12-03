@@ -1,59 +1,29 @@
-use std::cell::Cell;
-
-use telar::{Handler, Transaction};
+use telar::Transaction;
 
 /// If `transaction` is already open (a drag or popover in progress), previews `next` on it instead of starting a new commit, so a concurrent transaction on the same signal rebases onto it.
 pub(crate) fn write_through<T: Clone + PartialEq + 'static>(transaction: Transaction<T>, next: T) {
-    if transaction.is_open() {
-        let _ = transaction.preview(|value| *value = next);
-        return;
-    }
     if transaction.target().peek() == next {
         return;
     }
+    edit_through(transaction, |value| *value = next);
+}
+
+/// [`write_through`] for a change made in place, such as one field of what the transaction holds: previewed into an open transaction, committed as one of its own otherwise, and written straight through when another transaction on the same signal holds it.
+pub(crate) fn edit_through<T: Clone + 'static>(
+    transaction: Transaction<T>,
+    edit: impl FnOnce(&mut T),
+) {
+    if transaction.is_open() {
+        let _ = transaction.preview(edit);
+        return;
+    }
     if transaction.begin().is_ok() {
-        let _ = transaction.preview(|value| *value = next);
+        let _ = transaction.preview(edit);
         let _ = transaction.commit();
-    } else {
-        transaction.target().set(next);
+        return;
     }
-}
-
-/// A drag under way, so a widget's `on_end` answers each `on_start` exactly once: at the release, at a cancel, or — when neither comes because the widget is gone — as the last closure holding it drops.
-pub(crate) struct Stroke {
-    on_start: Option<Handler>,
-    on_end: Option<Handler<fn(bool)>>,
-    live: Cell<bool>,
-}
-
-impl Stroke {
-    pub(crate) fn new(on_start: Option<Handler>, on_end: Option<Handler<fn(bool)>>) -> Self {
-        Self {
-            on_start,
-            on_end,
-            live: Cell::new(false),
-        }
-    }
-
-    pub(crate) fn start(&self) {
-        if !self.live.replace(true)
-            && let Some(on_start) = &self.on_start
-        {
-            on_start.run();
-        }
-    }
-
-    pub(crate) fn end(&self, kept: bool) {
-        if self.live.replace(false)
-            && let Some(on_end) = &self.on_end
-        {
-            on_end.run(kept);
-        }
-    }
-}
-
-impl Drop for Stroke {
-    fn drop(&mut self) {
-        self.end(false);
-    }
+    let target = transaction.target();
+    let mut value = target.peek();
+    edit(&mut value);
+    target.set(value);
 }

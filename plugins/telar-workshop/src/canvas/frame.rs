@@ -1,6 +1,5 @@
 //! The stage a canvas sits on: centered in its pane inside a viewport frame, or a device's bezel, at the size the toolbar, the handles or the preview ask for or else filling the pane, zoomed as the toolbar asks, with handles that resize it; or, for a fullscreen preview, edge to edge with no frame.
 
-use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
 use telar::preview::{Globals, Layout};
@@ -11,7 +10,7 @@ use telar::{
     StyledContainer, SurfaceFrame, Text, TextWrap, box_item, children, effect, memo, signal,
     track_layout,
 };
-use telar_components::{ResizeEdge, ResizeGrowth, ResizeHandleProps, resize_handle};
+use telar_components::{ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle};
 use telar_devtools::{
     WORKBENCH_GRID, inspection_marks, use_workbench_tokens, workbench_mono, workbench_muted,
 };
@@ -313,44 +312,32 @@ impl Resize {
         self.room.peek().unwrap_or(Size::ZERO)
     }
 
-    fn set(&self, size: Size) {
+    /// Writes `size` into `settings` as a custom size, within the room the canvas has.
+    fn apply(&self, settings: &mut CanvasSettings, size: Size) {
         let size = clamp_viewport(size, self.room());
-        self.settings.update(|settings| {
-            settings.size = CanvasSize::Custom {
-                width: size.width,
-                height: size.height,
-            };
-            settings.rotated = false;
-        });
+        settings.size = CanvasSize::Custom {
+            width: size.width,
+            height: size.height,
+        };
+        settings.rotated = false;
     }
 }
 
 /// A handle on `edge` of the centered frame, in the canvas's logical px whatever the zoom. A canceled drag puts back the settings it started from, a preset or the preview's own size included.
 fn handle(edge: ResizeEdge, resize: &Resize) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let settings = resize.settings;
-    let before: Rc<RefCell<Option<CanvasSettings>>> = Rc::default();
     let (measured, bounded, resized) = (resize.clone(), resize.clone(), resize.clone());
     let mut props = ResizeHandleProps::props()
         .edge(edge)
         .size(Reactive::of(move || measured.current()))
-        .on_resize(move |size| resized.set(size))
+        .edits(SizeEdit::new(resize.settings, move |settings, size| {
+            resized.apply(settings, size)
+        }))
         .min(Size::new(VIEWPORT_MIN, VIEWPORT_MIN))
         .max(Reactive::of(move || bounded.room()))
         .growth(ResizeGrowth::Centered)
         .scale(resize.scale)
         .step(KEY_STEP)
         .thickness(HANDLE)
-        .on_start({
-            let before = Rc::clone(&before);
-            move || *before.borrow_mut() = Some(settings.peek())
-        })
-        .on_end(move |kept| {
-            if let Some(before) = before.take()
-                && !kept
-            {
-                settings.set(before);
-            }
-        })
         .build();
     props.label = match edge {
         ResizeEdge::End => Some(Reactive::of(|| strings::text(VIEWPORT_WIDTH))),
