@@ -1287,3 +1287,36 @@ fn a_searched_menu_shows_the_rows_it_finds_at_any_depth() {
     route(&mut tree, &named(NamedKey::Enter));
     assert_eq!(seen.get().as_deref(), Some("Export link"));
 }
+
+/// A menu torn down while open, as a branch rebuilt around it tears it down, leaves nothing that answers for the next one: its trigger, rows and list go with its owner.
+#[test]
+fn a_menu_torn_down_while_open_leaves_the_next_one_free_to_open() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let seen = signal(None::<String>);
+    let mut first = telar::testing::scoped(|| {
+        ComponentList::new(reporting(rows(&["Rename", "Duplicate"]), seen))
+    });
+    telar::focus::focus_next();
+    route(&mut first, &named(NamedKey::ArrowDown));
+    relayout_if_dirty();
+    assert!(
+        exposed(telar::focus::Role::Menu).is_some(),
+        "the first opened"
+    );
+    drop(first);
+    assert!(
+        telar::focus::exposed().is_empty(),
+        "nothing of the first is left to reach"
+    );
+
+    let mut second = telar::testing::scoped(|| {
+        ComponentList::new(reporting(rows(&["Rename", "Duplicate"]), seen))
+    });
+    telar::focus::focus_next();
+    route(&mut second, &named(NamedKey::ArrowDown));
+    relayout_if_dirty();
+    route(&mut second, &named(NamedKey::ArrowDown));
+    route(&mut second, &named(NamedKey::Enter));
+    assert_eq!(seen.get().as_deref(), Some("Duplicate"));
+}
