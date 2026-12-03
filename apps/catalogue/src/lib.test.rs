@@ -16,7 +16,7 @@ fn mounts(entry: &PreviewEntry, matrices: &Matrices) -> Vec<(String, Play)> {
         .unwrap_or_default();
     for cell in cells {
         let ctx = cell
-            .ctx(entry)
+            .ctx(entry, &[])
             .unwrap_or_else(|error| panic!("`{}` has no canvas: {error}", cell.id));
         let play = Play::mount_with(entry, ctx, Play::DEFAULT_VIEWPORT);
         mounted.push(mount(cell.id, play));
