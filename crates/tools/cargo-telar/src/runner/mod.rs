@@ -18,6 +18,7 @@ mod cli;
 mod config;
 mod diagnostics;
 mod doctor;
+mod editor;
 mod fmt;
 mod interrupt;
 mod junit;

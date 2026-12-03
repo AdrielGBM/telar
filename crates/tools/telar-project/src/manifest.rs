@@ -28,6 +28,9 @@ pub struct DevSection {
     pub window: Option<WindowSection>,
     #[serde(default)]
     pub devtools: Option<bool>,
+    /// The command a dev session opens a place in a source file with, as one line of arguments with `{file}`, `{line}` and `{column}` in them: `"zed {file}:{line}:{column}"`. Run without a shell. `TELAR_EDITOR` overrides it, and with neither it is `code --goto {file}:{line}:{column}`.
+    #[serde(default)]
+    pub editor: Option<String>,
 }
 
 /// The window a dev session opens, overriding what the application configured.
@@ -52,6 +55,7 @@ impl DevSection {
                 (own, base) => own.or(base),
             },
             devtools: self.devtools.or(base.devtools),
+            editor: self.editor.or(base.editor),
         }
     }
 }

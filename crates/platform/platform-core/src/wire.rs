@@ -26,6 +26,12 @@ use crate::{
     TextScale, TextSelection, WindowCommand, WindowConfig, WindowPosition,
 };
 
+wire_struct!(crate::build_report::SourceSpot {
+    file,
+    line,
+    columns
+});
+
 wire_enum!(NamedKey {
     Enter = 0,
     Backspace = 1,

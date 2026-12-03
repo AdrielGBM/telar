@@ -320,7 +320,9 @@ pub use services_core::{
     FileStore, MemoryStore, PreferenceStore, set_preference_store, store_preference,
     stored_preference,
 };
-pub use services_core::{UriOpener, open_beside, open_uri, set_uri_opener};
+pub use services_core::{
+    SourceOpener, UriOpener, open_beside, open_source, open_uri, set_source_opener, set_uri_opener,
+};
 // Available in every GUI build rather than opt-in: `ui_core::Surface` composes the per-surface service scope, so `runtime` turns on services-core/di. A non-GUI build has no ui-core and nothing to re-export.
 #[cfg(feature = "runtime")]
 pub use platform_core::{ColorScheme, SystemPreferences, TextScale, system_locales_from_env};

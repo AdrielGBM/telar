@@ -12,8 +12,8 @@ use std::time::{Duration, Instant};
 use notify::{Config as NotifyConfig, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use telar_project::protocol::{
     BuildReport, DEVTOOLS_VAR, Frontend, HOT_LIB_VAR, HOT_PORT_VAR, HOT_REPLIES_LINE,
-    HOT_TOKEN_VAR, HotEvent, HotOutcome, HotReply, PREVIEW_VAR, RENDERER_BACKEND_VAR, TARGET_VAR,
-    TEST_TARGET_DIR_VAR, WORKSPACE_DIR_VAR, dev_window_env, encode_flag,
+    HOT_TOKEN_VAR, HotEvent, HotOutcome, HotReply, HotRequest, PREVIEW_VAR, RENDERER_BACKEND_VAR,
+    TARGET_VAR, TEST_TARGET_DIR_VAR, WORKSPACE_DIR_VAR, dev_window_env, encode_flag,
 };
 use telar_project::{AssetKind, DEVTOOLS_PACKAGE, ManifestError, TelarManifest, WORKSHOP_PACKAGE};
 
@@ -23,6 +23,7 @@ use super::config::{
     ResolvedPackage, TelarSection, missing_devtools_note, resolve_package, split_android_flag,
     warn_if_tooling_unlocked,
 };
+use super::editor::Editor;
 use super::workshop_channel::WorkshopChannel;
 
 fn inject_feature(args: &mut Vec<String>, feature: &str) {
@@ -171,7 +172,8 @@ struct HotChannel {
 }
 
 impl HotChannel {
-    fn bind() -> Self {
+    /// Binds the channel; what the app asks to open in the editor is opened with `editor`.
+    fn bind(editor: Editor) -> Self {
         let listener = TcpListener::bind(("127.0.0.1", 0))
             .expect("[cargo-telar] failed to bind hot reload port");
         let port = listener
@@ -184,7 +186,9 @@ impl HotChannel {
         let expected = token.clone();
         std::thread::Builder::new()
             .name("cargo-telar-hot-accept".to_string())
-            .spawn(move || adopt_first_authenticated(listener, &expected, &handed, &heard_tx))
+            .spawn(move || {
+                adopt_first_authenticated(listener, &expected, &handed, &heard_tx, &editor)
+            })
             .expect("[cargo-telar] failed to start the hot reload listener");
         HotChannel {
             adopted,
@@ -275,6 +279,7 @@ fn adopt_first_authenticated(
     token: &str,
     handed: &mpsc::Sender<TcpStream>,
     heard_tx: &mpsc::Sender<Heard>,
+    editor: &Editor,
 ) {
     let Some(stream) = listener
         .incoming()
@@ -289,7 +294,7 @@ fn adopt_first_authenticated(
         return;
     }
     match reader {
-        Ok(reader) => hear_out(reader, heard_tx),
+        Ok(reader) => hear_out(reader, heard_tx, editor),
         Err(e) => eprintln!(
             "[cargo-telar] warning: the app's answers to reloads cannot be read ({e}); whether a reload loads will not be known."
         ),
@@ -310,10 +315,15 @@ fn heard_from(line: &str) -> Option<Heard> {
     HotReply::parse(line).map(Heard::Reply)
 }
 
-/// Returns once the app closes the channel, which drops `heard_tx`.
-fn hear_out(stream: TcpStream, heard_tx: &mpsc::Sender<Heard>) {
+/// Returns once the app closes the channel, which drops `heard_tx`. A place the app asks to open is opened with `editor` here, from the directory `cargo telar` runs in, which the app's places are named from.
+fn hear_out(stream: TcpStream, heard_tx: &mpsc::Sender<Heard>, editor: &Editor) {
+    let root = std::env::current_dir().unwrap_or_default();
     for line in BufReader::new(stream).lines() {
         let Ok(line) = line else { break };
+        if let Some(HotRequest::Open(spot)) = HotRequest::parse(&line) {
+            editor.open(&spot, &root);
+            continue;
+        }
         if let Some(heard) = heard_from(&line)
             && heard_tx.send(heard).is_err()
         {
@@ -1065,7 +1075,7 @@ pub(crate) fn run_hot_loop(mode: HotMode, opts: HotLoopOpts) -> ! {
                     args: app_args,
                     envs: launch_envs,
                 },
-                HotChannel::bind(),
+                HotChannel::bind(Editor::chosen(config.dev.editor.as_deref())),
                 workshop,
                 changes,
             ),

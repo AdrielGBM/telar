@@ -146,7 +146,10 @@ fn panel(model: Model, foldable: bool) -> Result<Box<dyn LayoutItem>, LayoutErro
                 .map(|failure| failure.errors)
                 .unwrap_or_default()
         }))
-        .text(read(|failure| failure.text));
+        .text(read(|failure| failure.text))
+        .on_open(|spot: telar::SourceSpot| {
+            telar::open_source(&spot);
+        });
     let props = match foldable {
         true => props.on_fold(move || {
             model.folded.set(failure(model).map(|failure| failure.text));

@@ -313,6 +313,19 @@ fn each_hot_event_survives_the_channel_as_one_line() {
 }
 
 #[test]
+fn an_open_request_survives_the_channel_as_one_line() {
+    let request = HotRequest::Open(SourceSpot {
+        file: "src/odd\nname.rsx".into(),
+        line: 12,
+        columns: Some(9..14),
+    });
+    let line = request.line();
+    assert!(!line.contains(['\n', '\r']), "{line:?}");
+    assert_eq!(HotRequest::parse(&line), Some(request));
+    assert_eq!(HotRequest::parse("loaded:/t/libapp.so"), None);
+}
+
+#[test]
 fn a_line_with_no_known_prefix_is_no_hot_event() {
     assert_eq!(HotEvent::parse("/target/debug/libapp.so"), None);
     assert_eq!(HotEvent::parse("focus now"), None);

@@ -383,6 +383,34 @@ impl HotEvent {
     }
 }
 
+const OPEN_PREFIX: &str = "open:";
+
+/// What the running app asks of `cargo telar` on its own account, beside answering its reloads: one line each, like the events.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HotRequest {
+    /// Open this place in the editor the person works in.
+    Open(SourceSpot),
+}
+
+impl HotRequest {
+    pub fn line(&self) -> String {
+        match self {
+            Self::Open(spot) => format!(
+                "{OPEN_PREFIX}{}",
+                escape_lines(&serde_json::to_string(spot).expect("a place is plain data"))
+            ),
+        }
+    }
+
+    /// The request one line carries, or `None` for a line that is none.
+    pub fn parse(line: &str) -> Option<Self> {
+        let spot = line.strip_prefix(OPEN_PREFIX)?;
+        serde_json::from_str(&unescape_lines(spot))
+            .ok()
+            .map(Self::Open)
+    }
+}
+
 /// The line the app sends right after its token when it answers each [`HotEvent::Reload`] line with one [`HotReply`]; a `cargo telar` that does not know this version treats the app as one that does not answer.
 pub const HOT_REPLIES_LINE: &str = "replies:3";
 

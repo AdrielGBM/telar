@@ -6,15 +6,15 @@ use telar::preview::{ArgValue, Layout, PreviewCtx, PreviewEntry};
 use telar::testing::{Scoped, center, damage, find_text, mount, moved, press, release, route};
 use telar::{
     Color, ComponentList, DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle, Rect,
-    RectStyle, Role, ShapeStyle, Size, SizeDimension, StyledContainer, Text, TextStyle, Uri,
-    UriOpener, box_item, dismiss_depth, for_each_with_matrix, relayout_if_dirty,
-    reset_layout_runtime, set_uri_opener, signal, transform_clip_rect,
+    RectStyle, Role, ShapeStyle, Size, SizeDimension, SourceOpener, SourceSpot, StyledContainer,
+    Text, TextStyle, Uri, UriOpener, box_item, dismiss_depth, for_each_with_matrix,
+    relayout_if_dirty, reset_layout_runtime, set_source_opener, set_uri_opener, signal,
+    transform_clip_rect,
 };
 use telar_components::{DialogProps, dialog};
 use telar_devtools::workbench_scope;
 
 use super::frame::{BORDER, HANDLE, STAGE_MARGIN, VIEWPORT_MIN, clamp_viewport};
-use super::states::editor_uri;
 use super::*;
 use crate::settings::CanvasSize;
 use crate::test_support::{Drawn, drawn};
@@ -194,9 +194,28 @@ fn opened() -> &'static Arc<Recorder> {
     })
 }
 
+struct Spots(Mutex<Vec<SourceSpot>>);
+
+impl SourceOpener for Spots {
+    fn open(&self, spot: &SourceSpot) -> bool {
+        self.0.lock().unwrap().push(spot.clone());
+        true
+    }
+}
+
+// Like the URI opener, one slot for the whole process.
+fn opened_sources() -> &'static Arc<Spots> {
+    static OPENED: OnceLock<Arc<Spots>> = OnceLock::new();
+    OPENED.get_or_init(|| {
+        let opened = Arc::new(Spots(Mutex::new(Vec::new())));
+        set_source_opener(opened.clone());
+        opened
+    })
+}
+
 #[test]
 fn a_build_error_shows_a_card_naming_where_the_preview_is_written() {
-    let opened = opened();
+    let opened = opened_sources();
     let (_state, mut tree) = mounted(vec![
         PreviewEntry::new("fake--broken--fails", "broken", "Fails", |_| {
             Err(LayoutError::Engine("no room for the label".into()))
@@ -212,27 +231,11 @@ fn a_build_error_shows_a_card_naming_where_the_preview_is_written() {
     }
     let target = find(&tree, "/work/src/broken.rs:42").rect;
     click(&mut tree, target);
-    assert!(
-        opened
-            .0
-            .lock()
-            .unwrap()
-            .contains(&String::from("vscode://file/work/src/broken.rs:42"))
-    );
-}
-
-#[test]
-fn an_editor_uri_encodes_the_path_with_forward_slashes() {
-    assert_eq!(
-        editor_uri("C:\\work\\my app\\button.rs", 7)
-            .unwrap()
-            .as_str(),
-        "vscode://file/C:/work/my%20app/button.rs:7"
-    );
-    assert_eq!(
-        editor_uri("/work/#1.rs", 0).unwrap().as_str(),
-        "vscode://file/work/%231.rs"
-    );
+    assert!(opened.0.lock().unwrap().contains(&SourceSpot {
+        file: "/work/src/broken.rs".into(),
+        line: 42,
+        columns: None,
+    }));
 }
 
 fn fails_once(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {

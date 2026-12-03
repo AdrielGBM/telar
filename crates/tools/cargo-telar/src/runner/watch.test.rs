@@ -543,7 +543,7 @@ fn first_line(stream: TcpStream) -> String {
 /// Any local process can reach a loopback port, and the channel used to adopt whichever connected last: it could load a dylib of its choosing into the app.
 #[test]
 fn a_connection_without_the_token_is_never_adopted() {
-    let mut channel = HotChannel::bind();
+    let mut channel = HotChannel::bind(Editor::from_line("true"));
     let silent = connect_to(&channel, None);
     let wrong = connect_to(&channel, Some("not-the-token"));
     let prefixed = connect_to(&channel, Some(&format!("{}x", channel.token)));
@@ -555,7 +555,7 @@ fn a_connection_without_the_token_is_never_adopted() {
 
 #[test]
 fn the_connection_opening_with_the_token_is_adopted_and_later_ones_are_not() {
-    let mut channel = HotChannel::bind();
+    let mut channel = HotChannel::bind(Editor::from_line("true"));
     let impostor = connect_to(&channel, Some("guess"));
     let token = channel.token.clone();
     let app = connect_to(&channel, Some(&token));
@@ -788,7 +788,7 @@ fn only_the_lines_of_this_version_of_the_answers_are_heard() {
 #[test]
 fn the_app_s_answer_to_a_reload_comes_back_over_the_authenticated_channel() {
     use std::io::Write;
-    let mut channel = HotChannel::bind();
+    let mut channel = HotChannel::bind(Editor::from_line("true"));
     let impostor = connect_to(&channel, Some("guess"));
     let token = channel.token.clone();
     let mut app = connect_to(&channel, Some(&token));
@@ -825,6 +825,38 @@ fn the_app_s_answer_to_a_reload_comes_back_over_the_authenticated_channel() {
     );
     assert!(channel.reloads.app_answers);
     assert!(channel.reloads.pending.is_empty(), "the reload is settled");
+}
+
+/// A place the app asks to open is opened with the editor the session was given, at the file the app names.
+#[cfg(unix)]
+#[test]
+fn a_place_the_app_asks_to_open_is_opened_with_the_editor() {
+    use std::io::Write;
+    let dir = std::env::temp_dir().join(format!("telar_editor_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let opened = dir.join("opened.rsx");
+    let mut channel = HotChannel::bind(Editor::from_line("touch {file}"));
+    let token = channel.token.clone();
+    let mut app = connect_to(&channel, Some(&token));
+    writeln!(app, "{HOT_REPLIES_LINE}").unwrap();
+    assert!(adopted_within(&mut channel, Duration::from_secs(5)));
+
+    let request = HotRequest::Open(telar_project::protocol::SourceSpot {
+        file: opened.to_string_lossy().into_owned(),
+        line: 3,
+        columns: None,
+    });
+    writeln!(app, "{}", request.line()).unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !opened.exists() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(
+        opened.exists(),
+        "the editor ran with the file the app named"
+    );
+    std::fs::remove_dir_all(&dir).ok();
 }
 
 fn env_of<'a>(envs: &'a [(String, String)], name: &str) -> Option<&'a str> {

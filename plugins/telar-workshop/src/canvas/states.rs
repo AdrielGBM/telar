@@ -1,9 +1,7 @@
 //! What the canvas shows in place of a preview: that there are none, or the card for one that failed.
 
 use telar::preview::PreviewEntry;
-use telar::{
-    BuildFailure, LayoutError, LayoutItem, UnknownMode, Uri, UriError, UriSchemes, open_uri,
-};
+use telar::{BuildFailure, LayoutError, LayoutItem, UnknownMode, open_source};
 
 use super::no_previews::{NoPreviewsProps, no_previews};
 use crate::state::WorkshopState;
@@ -63,7 +61,7 @@ fn card(
         .errors(vec![error])
         .text(detail)
         .on_open(|spot: SourceSpot| {
-            open_in_editor(&spot.file, spot.line);
+            open_source(&spot);
         });
     let props = match panicked {
         true => props.actions(Children::one(move || {
@@ -111,34 +109,11 @@ fn excerpt(entry: &PreviewEntry) -> Option<SourceExcerpt> {
     })
 }
 
-const EDITOR_SCHEME: &str = "vscode";
-
-/// The schemes the workshop opens [`editor_uri`]s under: the editor's own on top of the defaults. Stated where the workshop opens one rather than by the app it shows, since only the workshop builds an editor URI.
-fn editor_schemes() -> UriSchemes {
-    UriSchemes::default()
-        .allowing(EDITOR_SCHEME)
-        .expect("the editor's scheme is one an app may allow")
-}
-
-/// The URI that opens `file` at `line` in the editor the system hands it to, the path percent-encoded and with forward slashes on every platform.
-pub(crate) fn editor_uri(file: &str, line: u32) -> Result<Uri, UriError> {
-    let path = file.replace('\\', "/");
-    let mut encoded = String::with_capacity(path.len());
-    for byte in path.trim_start_matches('/').bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' | b':' => {
-                encoded.push(byte as char)
-            }
-            _ => encoded.push_str(&format!("%{byte:02X}")),
-        }
-    }
-    let uri = match line {
-        0 => format!("{EDITOR_SCHEME}://file/{encoded}"),
-        line => format!("{EDITOR_SCHEME}://file/{encoded}:{line}"),
-    };
-    Uri::parse(&uri)
-}
-
+/// Opens where a preview is written in the editor the person works in, through the tool running the workshop.
 pub(crate) fn open_in_editor(file: &str, line: u32) -> bool {
-    editor_uri(file, line).is_ok_and(|uri| open_uri(&uri, &editor_schemes()))
+    open_source(&SourceSpot {
+        file: file.to_owned(),
+        line,
+        columns: None,
+    })
 }

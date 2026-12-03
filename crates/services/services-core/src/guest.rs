@@ -14,6 +14,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, PoisonError, RwLock};
 
 use platform_core::LocationFormat;
+use platform_core::build_report::SourceSpot;
 use platform_core::guest::{
     ArgShape, HostServices, HostThread, LentBytes, Reply, Service, TypeLayout, UpperServices, serve,
 };
@@ -24,7 +25,8 @@ use wire_core::{Wire, wire_struct};
 
 use crate::app_paths::Installed;
 use crate::{
-    AppPathsProvider, Clipboard, FileDialog, FileDialogs, PreferenceStore, UriOpener, app_paths,
+    AppPathsProvider, Clipboard, FileDialog, FileDialogs, PreferenceStore, SourceOpener, UriOpener,
+    app_paths,
 };
 
 type LoopWaker = Arc<dyn Fn() + Send + Sync>;
@@ -39,6 +41,7 @@ pub struct ServedServices {
 struct Backends {
     clipboard: Option<Arc<dyn Clipboard>>,
     uri_opener: Option<Arc<dyn UriOpener>>,
+    source_opener: Option<Arc<dyn SourceOpener>>,
     file_dialogs: Option<Arc<dyn FileDialogs>>,
     preferences: Arc<dyn PreferenceStore>,
     app_paths: Option<Installed>,
@@ -55,6 +58,7 @@ impl ServedServices {
             backends: Box::new(Backends {
                 clipboard: crate::clipboard(),
                 uri_opener: crate::uri_opener(),
+                source_opener: crate::source_opener(),
                 file_dialogs: crate::file_dialogs(),
                 preferences: crate::preference_store(),
                 app_paths: app_paths::installed(),
@@ -92,6 +96,7 @@ impl ServedServices {
                 install_fonts: some(backends.fonts.is_some(), install_fonts),
                 add_font_faces: some(backends.fonts.is_some(), add_font_faces),
                 install_only_fonts: some(backends.fonts.is_some(), install_only_fonts),
+                open_source: some(backends.source_opener.is_some(), open_source),
             },
         }
     }
@@ -116,6 +121,7 @@ pub struct UpperTable {
     pub(crate) install_fonts: Service<FontConfig, Option<FontSources>>,
     pub(crate) add_font_faces: Service<Vec<FontAsset>, Option<FontSources>>,
     pub(crate) install_only_fonts: Service<(Vec<FontAsset>, Vec<String>), OnlyFonts>,
+    pub(crate) open_source: Service<SourceSpot, bool>,
 }
 
 impl UpperServices for UpperTable {
@@ -128,6 +134,7 @@ impl UpperServices for UpperTable {
         install_fonts: None,
         add_font_faces: None,
         install_only_fonts: None,
+        open_source: None,
     };
     const LAYOUT: TypeLayout = platform_core::type_layout!(UpperTable {
         open_file,
@@ -138,6 +145,7 @@ impl UpperServices for UpperTable {
         install_fonts,
         add_font_faces,
         install_only_fonts,
+        open_source,
     });
 }
 
@@ -179,6 +187,20 @@ unsafe extern "C" fn open_uri(data: *const c_void, request: LentBytes<Uri>, repl
             host.uri_opener
                 .as_ref()
                 .is_some_and(|opener| opener.open(&uri))
+        })
+    }
+}
+
+unsafe extern "C" fn open_source(
+    data: *const c_void,
+    request: LentBytes<SourceSpot>,
+    reply: Reply<bool>,
+) {
+    unsafe {
+        serve(data, request, reply, |host: &Backends, spot: SourceSpot| {
+            host.source_opener
+                .as_ref()
+                .is_some_and(|opener| opener.open(&spot))
         })
     }
 }
@@ -562,6 +584,16 @@ impl UriOpener for HostUriOpener {
     }
 }
 
+struct HostSourceOpener(Arc<Host>);
+
+impl SourceOpener for HostSourceOpener {
+    fn open(&self, spot: &SourceSpot) -> bool {
+        self.0
+            .ask(|table| table.upper.open_source, spot)
+            .unwrap_or(false)
+    }
+}
+
 struct HostFileDialogs(Arc<Host>);
 
 impl FileDialogs for HostFileDialogs {
@@ -649,6 +681,9 @@ pub unsafe fn install_host_services(table: HostServices<UpperTable>) -> Option<A
     }
     if table.open_uri.is_some() {
         crate::set_uri_opener(Arc::new(HostUriOpener(host.clone())));
+    }
+    if table.upper.open_source.is_some() {
+        crate::set_source_opener(Arc::new(HostSourceOpener(host.clone())));
     }
     if table.upper.open_file.is_some() {
         crate::set_file_dialogs(Arc::new(HostFileDialogs(host.clone())));

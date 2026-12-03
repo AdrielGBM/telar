@@ -14,6 +14,7 @@ fn nothing_served() -> Backends {
     Backends {
         clipboard: None,
         uri_opener: None,
+        source_opener: None,
         file_dialogs: None,
         preferences: Arc::new(MemoryStore::default()),
         app_paths: None,
@@ -157,6 +158,33 @@ fn the_guest_opens_links_and_routes_through_the_host_opener() {
 }
 
 /// A guest's thread of its own opens what the app's schemes allow and nothing else: the request crosses and is read alike on whichever thread it is made.
+#[derive(Default)]
+struct Spots(Mutex<Vec<SourceSpot>>);
+
+impl SourceOpener for Spots {
+    fn open(&self, spot: &SourceSpot) -> bool {
+        self.0.lock().unwrap().push(spot.clone());
+        true
+    }
+}
+
+/// A guest asks for a place in a source file to be opened through the host, which is what knows the tool that opens it.
+#[test]
+fn the_guest_opens_a_source_file_through_the_host() {
+    let spots = Arc::new(Spots::default());
+    let served = served(Backends {
+        source_opener: Some(spots.clone()),
+        ..nothing_served()
+    });
+    let spot = SourceSpot {
+        file: "src/app.rsx".into(),
+        line: 12,
+        columns: Some(9..14),
+    };
+    assert!(HostSourceOpener(host(&served)).open(&spot));
+    assert_eq!(*spots.0.lock().unwrap(), [spot]);
+}
+
 #[test]
 fn a_guest_worker_thread_opens_by_the_app_s_schemes() {
     test_process::OwnProcess::new(
@@ -470,6 +498,11 @@ const BRIDGED: &[(&str, &str, &[&str])] = &[
         "crates/services/services-core/src/uri.rs",
         "OPENER",
         &["open_uri", "open_beside"],
+    ),
+    (
+        "crates/services/services-core/src/source.rs",
+        "OPENER",
+        &["open_source"],
     ),
     (
         "crates/services/services-core/src/dialogs.rs",

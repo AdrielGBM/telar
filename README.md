@@ -87,6 +87,10 @@ and `telar.toml` sits next to `Cargo.toml`:
 backend = "auto"
 prelude = ["telar_components"]
 
+[telar.dev]
+# What a build error or a preview opens in; TELAR_EDITOR overrides it, and this is what runs with neither.
+editor = "code --goto {file}:{line}:{column}"
+
 [telar.dev.window]
 title = "my-app"
 width = 1000

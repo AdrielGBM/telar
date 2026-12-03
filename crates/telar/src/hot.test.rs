@@ -293,7 +293,9 @@ fn the_app_says_it_answers_reloads_then_answers_each_one_naming_its_library() {
     use std::io::BufRead;
     let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let port = listener.local_addr().unwrap().port();
-    let app = connect_hot_channel(port, "s3cret").unwrap();
+    let app = std::sync::Arc::new(std::sync::Mutex::new(
+        connect_hot_channel(port, "s3cret").unwrap(),
+    ));
     let (replies_tx, replies) = std::sync::mpsc::channel();
     answer_reloads(app, replies);
     let sent = [
@@ -324,6 +326,37 @@ fn the_app_says_it_answers_reloads_then_answers_each_one_naming_its_library() {
         .map(|line| HotReply::parse(line))
         .collect();
     assert_eq!(heard, sent.map(Some));
+}
+
+/// A place the app asks to open reaches cargo-telar as a line of its own beside the replies.
+#[cfg(feature = "desktop-bare")]
+#[test]
+fn the_app_asks_cargo_telar_to_open_a_place_on_a_line_of_its_own() {
+    use std::io::BufRead;
+    let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let app = std::sync::Arc::new(std::sync::Mutex::new(
+        connect_hot_channel(port, "s3cret").unwrap(),
+    ));
+    let (requests_tx, requests) = std::sync::mpsc::channel();
+    send_requests(app, requests);
+    let spot = SourceSpot {
+        file: "src/app.rsx".into(),
+        line: 12,
+        columns: Some(9..14),
+    };
+    let opener = ChannelSourceOpener(std::sync::Mutex::new(requests_tx));
+    assert!(services_core::SourceOpener::open(&opener, &spot));
+
+    let (cli, _) = listener.accept().unwrap();
+    cli.set_read_timeout(Some(std::time::Duration::from_secs(5)))
+        .unwrap();
+    let lines: Vec<String> = std::io::BufReader::new(cli)
+        .lines()
+        .take(3)
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(HotRequest::parse(&lines[2]), Some(HotRequest::Open(spot)));
 }
 
 thread_local! {

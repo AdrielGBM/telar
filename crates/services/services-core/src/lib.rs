@@ -12,6 +12,7 @@ pub mod preferences;
 mod registry;
 #[cfg(feature = "di")]
 mod scope;
+pub mod source;
 pub mod uri;
 mod wire;
 
@@ -28,6 +29,7 @@ pub use preferences::{
 pub use registry::ServiceError;
 #[cfg(feature = "di")]
 pub use scope::{Scope, context, provide, set_context, try_inject, with_service};
+pub use source::{SourceOpener, open_source, set_source_opener, source_opener};
 #[cfg(feature = "system-opener")]
 pub use uri::SystemOpener;
 pub use uri::{UriOpener, open_beside, open_uri, set_uri_opener, uri_opener};

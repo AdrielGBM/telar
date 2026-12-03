@@ -459,6 +459,23 @@ pub use telar_project::protocol::HotEvent;
 use telar_project::protocol::{HOT_REPLIES_LINE, HOT_TOKEN_VAR};
 #[cfg(feature = "dev")]
 pub(crate) use telar_project::protocol::{HotOutcome, HotReply};
+#[cfg(feature = "desktop-bare")]
+use telar_project::protocol::{HotRequest, SourceSpot};
+
+/// Opens a place in a source file by asking the `cargo telar` that runs the app, over its channel.
+#[cfg(feature = "desktop-bare")]
+struct ChannelSourceOpener(std::sync::Mutex<std::sync::mpsc::Sender<HotRequest>>);
+
+#[cfg(feature = "desktop-bare")]
+impl services_core::SourceOpener for ChannelSourceOpener {
+    fn open(&self, spot: &SourceSpot) -> bool {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .send(HotRequest::Open(spot.clone()))
+            .is_ok()
+    }
+}
 
 #[cfg(feature = "dev")]
 pub(crate) struct HotLink {
@@ -488,6 +505,10 @@ pub(crate) fn listen_hot_reload(port: u16) -> HotLink {
     use std::io::BufRead;
     let (tx, events) = std::sync::mpsc::channel();
     let (reply_tx, replies) = std::sync::mpsc::channel();
+    let (request_tx, requests) = std::sync::mpsc::channel();
+    services_core::set_source_opener(std::sync::Arc::new(ChannelSourceOpener(
+        std::sync::Mutex::new(request_tx),
+    )));
     let link = HotLink {
         events,
         replies: HotReplies::new(reply_tx),
@@ -509,9 +530,13 @@ pub(crate) fn listen_hot_reload(port: u16) -> HotLink {
                 }
             };
             match stream.try_clone() {
-                Ok(writer) => answer_reloads(writer, replies),
+                Ok(writer) => {
+                    let writer = std::sync::Arc::new(std::sync::Mutex::new(writer));
+                    answer_reloads(writer.clone(), replies);
+                    send_requests(writer, requests);
+                }
                 Err(e) => tracing::error!(
-                    "cargo-telar will not hear whether a reload loads: the hot reload channel could not be shared: {e}"
+                    "cargo-telar will not hear whether a reload loads, nor open a source file: the hot reload channel could not be shared: {e}"
                 ),
             }
             let reader = std::io::BufReader::new(stream);
@@ -531,18 +556,45 @@ pub(crate) fn listen_hot_reload(port: u16) -> HotLink {
 
 /// Writes each reply from a thread of its own, so a `cargo telar dev` that reads none, one built before replies, can fill the socket without ever stalling the app's loop.
 #[cfg(feature = "desktop-bare")]
-fn answer_reloads(mut stream: std::net::TcpStream, replies: std::sync::mpsc::Receiver<HotReply>) {
-    use std::io::Write;
+fn answer_reloads(stream: SharedStream, replies: std::sync::mpsc::Receiver<HotReply>) {
     std::thread::Builder::new()
         .name("telar-hot-replies".to_string())
         .spawn(move || {
             for reply in replies {
-                if writeln!(stream, "{}", reply.line()).is_err() {
+                if write_line(&stream, &reply.line()).is_err() {
                     break;
                 }
             }
         })
         .ok();
+}
+
+/// Writes what the app asks of cargo-telar from a thread of its own, as [`answer_reloads`] writes its replies.
+#[cfg(feature = "desktop-bare")]
+fn send_requests(stream: SharedStream, requests: std::sync::mpsc::Receiver<HotRequest>) {
+    std::thread::Builder::new()
+        .name("telar-hot-requests".to_string())
+        .spawn(move || {
+            for request in requests {
+                if write_line(&stream, &request.line()).is_err() {
+                    break;
+                }
+            }
+        })
+        .ok();
+}
+
+/// The channel's writing half, shared by the threads that write to it so their lines never interleave.
+#[cfg(feature = "desktop-bare")]
+type SharedStream = std::sync::Arc<std::sync::Mutex<std::net::TcpStream>>;
+
+#[cfg(feature = "desktop-bare")]
+fn write_line(stream: &SharedStream, line: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    stream
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .write_all(format!("{line}\n").as_bytes())
 }
 
 /// The channel, opened with `token` and then [`HOT_REPLIES_LINE`]: cargo-telar adopts no connection that does not open with the token, and waits for replies only from an app that says it sends them.
