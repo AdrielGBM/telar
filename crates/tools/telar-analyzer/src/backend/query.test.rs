@@ -58,7 +58,7 @@ fn a_logic_cursor_lands_on_the_same_text_in_the_generated_fn() {
         Position::new(1, 4),
     )
     .expect("a [logic] line is mapped");
-    assert!(out.rust_code[offset..].starts_with("count = signal"));
+    assert!(out.rust_code[offset..].starts_with("count = telar::signal_auto!(0i32)"));
 }
 
 #[test]
