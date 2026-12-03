@@ -920,8 +920,8 @@ fn dollar_marks_reactive_reads_and_clones_closure_captures() {
 }
 
 #[test]
-fn img_src_value_carries_an_expr_span() {
-    let src = "[logic]\nlet hero = 1i32;\n[view]\ncol\n    img src:hero width:100\n";
+fn an_image_src_value_carries_an_expr_span() {
+    let src = "[logic]\nlet hero = 1i32;\n[view]\ncol\n    image src:hero alt:\"\" width:100\n";
     let out = transpile_source(src, "demo", None, None).unwrap();
     let spans: Vec<&str> = out
         .expr_spans
@@ -930,7 +930,7 @@ fn img_src_value_carries_an_expr_span() {
         .collect();
     assert!(
         spans.contains(&"hero"),
-        "img src value should map back to `hero`; got spans {spans:?}"
+        "an image's src value should map back to `hero`; got spans {spans:?}"
     );
     let span = out
         .expr_spans
@@ -2134,12 +2134,12 @@ fn a_plain_radius_stays_the_one_value_form() {
 /// A picture rounds its corners through the same resolver a box does, rather than through a narrower parser that would emit `.with_radius(8 8 0 0)` and not compile.
 #[test]
 fn a_picture_takes_the_same_radius_forms_a_box_does() {
-    let code = paint_code("img src:\"a.png\" radius:\"8 8 0 0\"");
+    let code = paint_code("image src:\"a.png\" alt:\"\" radius:\"8 8 0 0\"");
     assert!(
         code.contains(
             ".with_border_radius(BorderRadius { top_left: 8.0, top_right: 8.0, bottom_right: 0.0, bottom_left: 0.0 })"
         ),
-        "an img takes the per-corner form:\n{code}"
+        "an image takes the per-corner form:\n{code}"
     );
 }
 

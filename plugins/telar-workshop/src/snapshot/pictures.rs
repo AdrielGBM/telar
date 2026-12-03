@@ -5,9 +5,9 @@ use std::sync::Arc;
 
 use telar::preview::snapshot::SnapshotResult;
 use telar::{
-    Accessible, AlignItems, Clip, ClippedItem, Container, Image, ImageData, JustifyContent,
-    LayoutError, LayoutItem, LayoutStyle, ObjectFit, Raster, Rect, RectStyle, Role, RwSignal,
-    ShapeStyle, SizeDimension, StyledContainer, Text, box_item, children, effect, signal,
+    Accessible, AlignItems, Clip, ClippedItem, Container, Image, ImageData, ImageSource,
+    JustifyContent, LayoutError, LayoutItem, LayoutStyle, ObjectFit, Raster, Rect, RectStyle, Role,
+    RwSignal, ShapeStyle, SizeDimension, StyledContainer, Text, box_item, children, effect, signal,
     track_layout, use_theme_tokens,
 };
 use telar_components::{SliderProps, slider};
@@ -205,7 +205,8 @@ fn fitted(data: Arc<ImageData>) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .absolute_fill()
             .width(SizeDimension::Percent(1.0))
             .height(SizeDimension::Percent(1.0)),
-        move || Arc::clone(&data),
+        move || ImageSource::Ready(Arc::clone(&data)),
+        String::new,
         || Raster::Smooth,
         || ObjectFit::Contain,
     )?;

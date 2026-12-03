@@ -44,9 +44,9 @@ fn init_expr_is_none_for_a_static_the_source_never_declared() {
 fn collects_static_refs_including_previews_and_skips_dynamic_or_empty_ones() {
     let src = "[view]\ncol\n    \
                svg src:\"badge.svg\"\n    \
-               img src:$dynamic\n    \
-               img src:\"\"\n\
-               [preview \"demo\"]\ncol\n    img src:\"dot.png\"\n";
+               image src:$dynamic\n    \
+               image src:\"\"\n\
+               [preview \"demo\"]\ncol\n    image src:\"dot.png\"\n";
     let doc = telar_parser::parse(src).unwrap();
     let mut refs = Vec::new();
     collect_asset_refs(&doc, &mut refs);
@@ -70,7 +70,7 @@ fn bakes_only_the_assets_a_document_actually_references() {
     std::fs::write(root.join("assets/unused.svg"), ICON_SVG).unwrap();
     std::fs::write(
         root.join("src/view.rsx"),
-        "[view]\ncol\n    svg src:\"badge.svg\"\n    img src:\"dot.png\"\n",
+        "[view]\ncol\n    svg src:\"badge.svg\"\n    image src:\"dot.png\"\n",
     )
     .unwrap();
 
@@ -107,7 +107,7 @@ fn a_missing_asset_file_is_an_error_naming_the_reference_and_its_expected_path()
     std::fs::create_dir_all(root.join("assets")).unwrap();
     std::fs::write(
         root.join("src/view.rsx"),
-        "[view]\ncol\n    img src:\"missing.png\"\n",
+        "[view]\ncol\n    image src:\"missing.png\"\n",
     )
     .unwrap();
 
@@ -164,7 +164,7 @@ fn an_asset_that_does_not_decode_is_an_error_naming_it_while_the_rest_still_bake
     std::fs::write(root.join("assets/broken.png"), b"not a png").unwrap();
     std::fs::write(
         root.join("src/view.rsx"),
-        "[view]\ncol\n    svg src:\"badge.svg\"\n    img src:\"broken.png\"\n",
+        "[view]\ncol\n    svg src:\"badge.svg\"\n    image src:\"broken.png\"\n",
     )
     .unwrap();
 

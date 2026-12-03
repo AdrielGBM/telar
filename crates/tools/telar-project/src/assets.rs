@@ -77,11 +77,11 @@ impl AssetKind {
         }
     }
 
-    /// Every tag spelling that resolves to this kind (`img`/`image` share one).
+    /// The tags that resolve to this kind.
     pub fn tags(self) -> &'static [&'static str] {
         match self {
             Self::Svg => &["svg"],
-            Self::Image => &["img", "image"],
+            Self::Image => &["image"],
             Self::Icon => &[],
         }
     }
@@ -106,7 +106,7 @@ impl AssetKind {
     pub fn placeholder(self) -> &'static str {
         match self {
             Self::Svg => "__svg_data",
-            Self::Image => "__img_data",
+            Self::Image => "__image_data",
             Self::Icon => "__icon_data",
         }
     }
@@ -120,11 +120,11 @@ impl AssetKind {
         }
     }
 
-    /// The `__<prefix>_N` local variable name codegen assigns to a widget of this kind, shared by every tag spelling in [`Self::tags`].
+    /// The `__<prefix>_N` local variable name codegen assigns to a widget of this kind.
     pub fn var_prefix(self) -> &'static str {
         match self {
             Self::Svg => "svg",
-            Self::Image => "img",
+            Self::Image => "image",
             Self::Icon => "icon",
         }
     }

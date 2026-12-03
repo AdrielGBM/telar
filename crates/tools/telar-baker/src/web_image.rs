@@ -1,4 +1,4 @@
-//! The files a browser build ships for an `img src:"…"`, and the addresses the app is baked with for them.
+//! The files a browser build ships for an `image src:"…"`, and the addresses the app is baked with for them.
 //!
 //! One function for both sides: the baker writes the addresses into the app, the packager writes the files at them, and neither could agree with the other if each named them itself.
 

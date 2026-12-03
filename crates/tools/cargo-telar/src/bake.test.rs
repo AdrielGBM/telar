@@ -34,7 +34,7 @@ fn a_referenced_asset_that_is_missing_fails_the_bake_and_names_the_path() {
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(
         root.join("src/view.rsx"),
-        "[view]\ncol\n    img src:\"missing.png\"\n",
+        "[view]\ncol\n    image src:\"missing.png\" alt:\"\"\n",
     )
     .unwrap();
 

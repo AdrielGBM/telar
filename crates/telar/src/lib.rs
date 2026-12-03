@@ -140,6 +140,10 @@ mod ambient_reads_tests;
 #[path = "test_face.test.rs"]
 mod test_face;
 
+#[cfg(all(test, feature = "testing", feature = "shaper"))]
+#[path = "image.test.rs"]
+mod image_tests;
+
 #[cfg(all(test, feature = "dev", target_os = "linux"))]
 mod guest_fixture;
 
@@ -414,22 +418,22 @@ pub use ui_core::{
     ClipAxis, ClipRadius, ClippedItem, Component, ComponentList, Container, DismissRegistration,
     DragAxis, DragItem, DragSession, DragStart, DropArea, DropAreaId, DropPlace, DropTarget, Edge,
     ErrorBoundary, EventResult, FINE_STEP, FixedLayer, FocusRing, Handler, HandlerSignature,
-    HeightIndex, Image, Inherited, Input, IntoAnchorTarget, IntoClip, IntoHandler, IntoLinkTarget,
-    IntoOverlayOwner, IntoRole, IntoRubyReading, IntoToggled, KeyAnswer, KeyNav, KeyNavMove,
-    LayoutItem, LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy, Lines, LinkTarget, Look,
-    MIN_TARGET, Markup, MarkupCall, MarkupCallKeys, MarkupEach, MarkupFlow, MarkupNode,
-    MarkupPositional, MarkupVirtual, Mask, Membership, NodeId, NodeVec, Overlay, OverlayControl,
-    OverlayName, PasteAnswer, PasteRequest, Path, PointerButtons, Presence, PressAway,
-    ReactiveList, Rectangle, RelayoutHook, RenderNode, RovingAxis, RovingGroup, ScopeProvider,
-    Scrim, ScrollPage, ScrollViewport, ScrollbarStyle, Scrub, Side, StyledContainer, SurfaceFade,
-    SurfaceScaffold, SurfaceTransition, TabKey, Template, Text, TextRun, TransformOrigin,
-    Transition, Underline, VirtualList, VirtualRows, WindowRoot, absolute_rect, anchor_rect,
-    animate_layout, apply_move, box_item, box_transform, box_transform_about, branch_cell,
-    chord_pressed, close_overlay, compute_layout, confirm_top, control_height, current_direction,
-    declare, dismiss_depth, dismiss_top, drag_start, drag_travel, exits_in_flight, focus,
-    focus_ring, follow_theme, fragment, fragment_branches, fragment_keyed, fragment_positional,
-    inherited_text_style, insertion_index, interactive_rects, is_hidden, kept, key_held,
-    key_nav_apply, key_nav_apply_grid, key_pressed, line_box, logical_border_radius,
+    HeightIndex, Image, ImageSource, Inherited, Input, IntoAnchorTarget, IntoClip, IntoHandler,
+    IntoLinkTarget, IntoOverlayOwner, IntoRole, IntoRubyReading, IntoToggled, KeyAnswer, KeyNav,
+    KeyNavMove, LayoutItem, LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy, Lines,
+    LinkTarget, Look, MIN_TARGET, Markup, MarkupCall, MarkupCallKeys, MarkupEach, MarkupFlow,
+    MarkupNode, MarkupPositional, MarkupVirtual, Mask, Membership, NodeId, NodeVec, Overlay,
+    OverlayControl, OverlayName, PasteAnswer, PasteRequest, Path, PointerButtons, Presence,
+    PressAway, ReactiveList, Rectangle, RelayoutHook, RenderNode, RovingAxis, RovingGroup,
+    ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle, Scrub, Side, StyledContainer,
+    SurfaceFade, SurfaceScaffold, SurfaceTransition, TabKey, Template, Text, TextRun,
+    TransformOrigin, Transition, Underline, VirtualList, VirtualRows, WindowRoot, absolute_rect,
+    anchor_rect, animate_layout, apply_move, box_item, box_transform, box_transform_about,
+    branch_cell, chord_pressed, close_overlay, compute_layout, confirm_top, control_height,
+    current_direction, declare, dismiss_depth, dismiss_top, drag_start, drag_travel,
+    exits_in_flight, focus, focus_ring, follow_theme, fragment, fragment_branches, fragment_keyed,
+    fragment_positional, inherited_text_style, insertion_index, interactive_rects, is_hidden, kept,
+    key_held, key_nav_apply, key_nav_apply_grid, key_pressed, line_box, logical_border_radius,
     logical_border_widths, mark_dirty, markup, modifiers, new_container, new_leaf,
     observe_keyboard, observe_pointer, on_relayout, open_overlay, overlay_state, overlay_viewport,
     place_item, pointer_buttons, pointer_position, provide_theme, register_transaction,

@@ -89,8 +89,10 @@ element group
               end
               element group
                 element group
-                  matrix 1,0,0,1,80,349
-                    image 304,0 512x320 source=640x400
+                  element group
+                    matrix 1,0,0,1,80,349
+                      image 304,0 512x320 source=640x400
+                    end
                   end
                 end
               end
@@ -283,8 +285,10 @@ element group
             element group
               element group
                 element group
-                  matrix 1,0,0,1,80,1695
-                    image 20,0 320x200 source=640x400
+                  element group
+                    matrix 1,0,0,1,80,1695
+                      image 20,0 320x200 source=640x400
+                    end
                   end
                 end
                 element group
@@ -295,8 +299,10 @@ element group
               end
               element group
                 element group
-                  matrix 1,0,0,1,460,1695
-                    image 20,0 320x200 source=640x400
+                  element group
+                    matrix 1,0,0,1,460,1695
+                      image 20,0 320x200 source=640x400
+                    end
                   end
                 end
                 element group
@@ -307,8 +313,10 @@ element group
               end
               element group
                 element group
-                  matrix 1,0,0,1,840,1695
-                    image 20,0 320x200 source=640x400
+                  element group
+                    matrix 1,0,0,1,840,1695
+                      image 20,0 320x200 source=640x400
+                    end
                   end
                 end
                 element group
@@ -326,8 +334,10 @@ element group
             element group
               element group
                 element group
-                  matrix 1,0,0,1,80,2046
-                    image 336,0 448x280 source=640x400
+                  element group
+                    matrix 1,0,0,1,80,2046
+                      image 336,0 448x280 source=640x400
+                    end
                   end
                 end
               end

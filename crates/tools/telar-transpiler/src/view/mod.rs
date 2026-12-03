@@ -255,7 +255,7 @@ pub struct ViewGen<'a> {
     loop_bound: Vec<String>,
     /// Monotonic counter for the hoisted `__transition_N` animation handles.
     transition_count: usize,
-    /// The package's baked asset artifact, which a static `svg`/`img` `src:"path"` resolves against. `None` (e.g. an in-memory transpile with no package to anchor it) makes such a `src:` yield a `compile_error!`.
+    /// The package's baked asset artifact, which a static `svg`/`image` `src:"path"` resolves against. `None` (e.g. an in-memory transpile with no package to anchor it) makes such a `src:` yield a `compile_error!`.
     assets: Option<&'a AssetContext>,
     /// Stack of child accumulators (see [`ChildSink`]); the top is the one an emitted `if`/`for` body pushes into. Pushed before a container's children are emitted, popped after.
     child_sinks: Vec<ChildSink>,
@@ -703,6 +703,9 @@ impl<'a> ViewGen<'a> {
                         "`look:` paints a `box`, `row`, `col` or `grid`, and `{}` is none of them",
                         el.tag
                     ),
+                    crate::registry::A11Y_LABEL_ATTR if el.tag == "image" => {
+                        "an `image` is named by its `alt:`, the words that also stand in for it where it cannot be had".to_string()
+                    }
                     "label" if allowed.contains(&crate::registry::A11Y_LABEL_ATTR) => format!(
                         "`label:` on `{}` is spelled `a11y_label:`: it is the name assistive technology reads, and `label` is always a component's visible text",
                         el.tag

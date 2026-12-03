@@ -3,7 +3,8 @@
 Most of what a screen reader needs Telar derives on its own: the role of a control comes from what it
 does or from `role:`, its state from the widget, and its name from the text it draws. Three things only
 the application knows, and it says them with three attributes that any built-in tag takes (`text`, `col`,
-`row`, `grid`, `box`, `img`, `svg`, `path`, `canvas`, `scroll`, `input`):
+`row`, `grid`, `box`, `svg`, `path`, `canvas`, `scroll`, `input`; an `image` takes `alt:` in place of
+`a11y_label:`):
 
 | Attribute | Value | Means |
 | --- | --- | --- |
@@ -67,11 +68,12 @@ on a role a call could not say (`Role::is_annotatable`).
 
 ## Pictures
 
-Whether an `img` or `svg` says something or only decorates is for whoever places it to say, so each one says
-which: with `a11y_label:` it is an image by that name, and with `a11y:hidden` it is decoration, skipped by
-assistive technology. One that says neither is not read out either, since no reader is helped by "image" with no
-name, but the [accessibility check](previews.md#accessibility-checks) reports it as `unnamed-picture` until it
-says which.
+Whether a picture says something or only decorates is for whoever places it to say. An `image` says it
+through its `alt:`, which it cannot be written without: the words name it, and `alt:""` makes it decoration,
+skipped by assistive technology; where the picture cannot be had, its box shows the same words. An `svg`
+says it with `a11y_label:`, an image by that name, or `a11y:hidden`, decoration. An `svg` that says neither
+is not read out either, since no reader is helped by "image" with no name, but the
+[accessibility check](previews.md#accessibility-checks) reports it as `unnamed-picture` until it says which.
 
 ```text
 svg src:icon a11y:hidden                // decoration
@@ -722,7 +724,7 @@ The document's stylesheet then says what each part becomes under `forced-colors:
 | A frame | `CanvasText` |
 | A box that is pressed, checked (or mixed) or selected | a `Highlight` fill with `HighlightText` for the text in it |
 | The focus ring, both bands | `Highlight`: the focused element's own outline, and the paint inside it |
-| A picture (`img`, `svg`) | its own colors: the one place `forced-color-adjust: none` is set |
+| A picture (`image`, `svg`) | its own colors: the one place `forced-color-adjust: none` is set |
 
 Nothing else opts out of forced colors, so no part of the page keeps a color the user did not choose.
 

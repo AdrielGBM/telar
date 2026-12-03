@@ -117,6 +117,7 @@ fn minimal_use(tag: &str) -> String {
         "path" => "path d:\"M0 0 L1 1\"".to_string(),
         "canvas" => "canvas paint:(|_rect| ())".to_string(),
         "lazy" => "lazy when:true\n    text \"x\"".to_string(),
+        "image" => "image src:(data) alt:\"\"".to_string(),
         _ => format!("{tag}\n    text \"x\""),
     }
 }

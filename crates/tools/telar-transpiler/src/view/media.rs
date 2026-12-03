@@ -1,4 +1,4 @@
-//! Media emitters: `img`/`image` and `svg`.
+//! Media emitters: `image` and `svg`.
 
 use telar_parser::{Attr, Element, Value};
 
@@ -8,7 +8,7 @@ use telar_project::{AssetContext, AssetKind};
 use super::signals::substitute_reads;
 use super::{ChildEmit, ViewGen, expr_marker};
 
-/// The shared `fit:` attribute (CSS `object-fit`) for `img`/`svg`, as a reactive `ObjectFit` closure. An absent `fit:` preserves the aspect ratio and letterboxes, matching the widget default.
+/// The shared `fit:` attribute (CSS `object-fit`) for `image`/`svg`, as a reactive `ObjectFit` closure. An absent `fit:` preserves the aspect ratio and letterboxes, matching the widget default.
 fn fit_closure(attributes: &[Attr]) -> String {
     let variant = attributes
         .iter()
@@ -23,10 +23,16 @@ impl ViewGen<'_> {
         let var = self.next_variable_name(&el.tag);
         let pad = self.indent_str();
 
-        let (setup, data_fn) = self.media_src_binding(
-            el.attributes.iter().find(|a| a.key == "src"),
-            AssetKind::Image,
+        let source_fn = self.image_source(el.attributes.iter().find(|a| a.key == "src"));
+        let alt = el.attributes.iter().find(|a| a.key == "alt");
+        let alt_fn = alt.map_or_else(
+            || "String::new".to_string(),
+            |alt| self.annotation_text(alt),
         );
+        let mut refused = String::new();
+        if alt.is_none() {
+            refused.push_str(&format!("{pad}::core::compile_error!(\"an `image` needs `alt:`, what it shows in words, or `alt:\\\"\\\"` where it only decorates\");\n"));
+        }
 
         let raster = el
             .attributes
@@ -37,7 +43,7 @@ impl ViewGen<'_> {
 
         let fit = fit_closure(&el.attributes);
 
-        let layout_style = self.make_layout_style("img", &el.attributes);
+        let layout_style = self.make_layout_style("image", &el.attributes);
 
         // The picture's own rounding, not a parent's: clipping to a rounded box would need a container per image, which costs most in a thumbnail grid.
         let rounds = el
@@ -57,11 +63,11 @@ impl ViewGen<'_> {
         };
 
         let code = format!(
-            "{pad}let {var} = {{\n\
-             {setup}\
+            "{refused}{pad}let {var} = {{\n\
              {pad}    Image::new(\n\
              {pad}        {layout_style},\n\
-             {pad}        {data_fn},\n\
+             {pad}        {source_fn},\n\
+             {pad}        {alt_fn},\n\
              {pad}        move || {raster},\n\
              {pad}        {fit},\n\
              {pad}    )?{radius}{priority}\n\
@@ -71,7 +77,7 @@ impl ViewGen<'_> {
         ChildEmit::Simple { name: var, code }
     }
 
-    /// Mirrors `emit_image`: the `src` resolves either to a build-time-baked static asset (quoted `src:"path"`) or a verbatim `Arc<SvgData>` expression (dynamic). `color` is optional and, unlike `src`, is embedded directly in its closure since a `Color` is cheap to recompute per call.
+    /// Builds an `svg`: the `src` resolves either to a build-time-baked static asset (quoted `src:"path"`) or a verbatim `Arc<SvgData>` expression (dynamic). `color` is optional and, unlike `src`, is embedded directly in its closure since a `Color` is cheap to recompute per call.
     pub(super) fn emit_svg(&mut self, el: &Element) -> ChildEmit {
         let var = self.next_variable_name(&el.tag);
         let pad = self.indent_str();
@@ -173,15 +179,45 @@ impl ViewGen<'_> {
         }
     }
 
+    /// `src:` on an `image` as the closure it reads where its picture stands through: a baked path or a decoded picture is [`ImageSource::Ready`], and an expression yields anything that converts into an `ImageSource`, re-read when what it reads changes, since the image reads it inside the list that shows it.
+    fn image_source(&self, src_attr: Option<&Attr>) -> String {
+        match src_attr.map(|a| (a, &a.value)) {
+            Some((_, Value::Quoted(path))) if !path.trim().is_empty() => format!(
+                "move || ImageSource::Ready({})",
+                self.static_asset(path.trim(), AssetKind::Image)
+            ),
+            Some((a, Value::Expr(expr) | Value::Directive(expr))) if !expr.trim().is_empty() => {
+                let v = expr.trim();
+                let read = match v.contains('$') {
+                    true => substitute_reads(v, self.theme_access),
+                    false => {
+                        let lead = expr.len() - expr.trim_start().len();
+                        format!("{}{v}", expr_marker(a.value_start + lead, v.len()))
+                    }
+                };
+                self.owning(&[v], &format!("move || ImageSource::from({read}.clone())"))
+            }
+            _ => format!(
+                "move || ImageSource::Ready({}.clone())",
+                AssetKind::Image.placeholder()
+            ),
+        }
+    }
+
     /// The `data_fn` for a static `src:"rel"`: what the `static` the baked artifact declares for it holds, read with `get`. Nothing is read or decoded here — an asset the artifact cannot answer for becomes a `compile_error!` naming the command that bakes it, and that call's `!`-typed result unifies with the widget's `Fn() -> Arc<Data>` bound, so no secondary type errors leak from it.
     fn static_asset_data_fn(&self, rel: &str, kind: AssetKind) -> String {
+        format!("move || {}", self.static_asset(rel, kind))
+    }
+
+    /// What the `static` the baked artifact declares for `rel` holds, read with `get`, or the `compile_error!` naming the command that bakes it, whose `!` type takes the place of the asset's.
+    fn static_asset(&self, rel: &str, kind: AssetKind) -> String {
         let resolved = match self.assets {
             Some(assets) => assets.resolve(kind, rel),
             None => Err(AssetContext::detached_message(kind, rel)),
         };
         match resolved {
-            Ok(path) => format!("move || {path}.get()"),
-            Err(msg) => format!("move || compile_error!({msg:?})"),
+            Ok(path) => format!("{path}.get()"),
+            Err(msg) => format!("compile_error!({msg:?})"),
         }
     }
 }

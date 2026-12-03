@@ -2,12 +2,12 @@ use super::*;
 use telar_parser::parse;
 
 #[test]
-fn links_only_existing_local_img_assets() {
+fn links_only_existing_local_image_assets() {
     let dir = std::env::temp_dir().join("rsx_links_test");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("logo.png"), b"x").unwrap();
 
-    let src = "[view]\ncol\n    img src:\"logo.png\"\n    img src:\"missing.png\"\n    img src:\"https://x/y.png\"\n    img src:\"{dynamic}\"\n";
+    let src = "[view]\ncol\n    image src:\"logo.png\"\n    image src:\"missing.png\"\n    image src:\"https://x/y.png\"\n    image src:\"{dynamic}\"\n";
     let doc = parse(src).unwrap();
     let links = document_links(&doc, src, &dir);
 

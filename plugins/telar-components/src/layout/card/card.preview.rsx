@@ -53,7 +53,7 @@ canvas.expect_accessible()?;
 
 [preview "With a cover" matrix:themes]
 card title:"Summer fair poster" description:"Edited 2 hours ago." width:280
-    img slot:"cover" src:(sunset()) fit:cover width:100% height:140 a11y_label:"A sunset over the sea"
+    image slot:"cover" src:(sunset()) alt:"A sunset over the sea" fit:cover width:100% height:140
     text "Two pages, shared with the print team."
     button slot:"footer" label:"Open"
 

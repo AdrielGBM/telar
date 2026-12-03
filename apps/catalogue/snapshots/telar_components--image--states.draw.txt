@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,192,252
-                clip 0,0 144x96 radius=6
+                clip 0,0 144x96
                   image 0,0 144x96 source=96x64
                 end
               end
@@ -16,12 +16,12 @@ element group
           end
           element group
             element group
-              rect 352,252 96x96 fill=#f5f7fcff radius=6
+              rect 352,252 96x96 fill=#f5f7fcff
             end
           end
           element group
             element group
-              rect 464,252 144x96 fill=#f5f7fcff radius=6
+              rect 464,252 144x96 fill=#f5f7fcff
               element group
                 clip 497,252 78x96
                   matrix 1,0,0,1,497,252

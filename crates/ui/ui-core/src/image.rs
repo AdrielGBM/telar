@@ -1,77 +1,176 @@
-//! [`Image`]: a bitmap leaf, sized by `object-fit` and clipped to its corner radius.
+//! [`Image`]: a picture and the words that stand for it, with a quiet stand-in while it loads and the words themselves where it could not; [`Bitmap`] is the leaf that draws a picture at hand.
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use geometry_core::{ObjectFit, Rect};
-use layout_core::{LayoutError, LayoutStyle};
+use layout_core::{AlignItems, JustifyContent, LayoutError, LayoutStyle, NodeId, SizeDimension};
 use platform_core::Event;
 use renderer_core::{
     BorderRadius, DrawCommand, ImageData, ImageFill, ImageSlice, Picture, PictureFit, Raster,
+    RectStyle, ShapeStyle, TextWrap,
 };
+use theme_core::{ControlSize, use_theme_tokens};
 use ui_tree::{Component, EventResult, RenderNode};
 
+use crate::annotation::Accessible;
 use crate::impl_leaf_widget;
+use crate::input_region::control_height;
+use crate::layout_item::{Clip, ClippedItem, LayoutItem, box_item};
 use crate::layout_leaf::LayoutLeaf;
+use crate::reactive_list::ReactiveList;
+use crate::styled_container::{StyledContainer, style_follows};
+use crate::text::Text;
 
-/// A bitmap leaf, sized by `object-fit` and clipped to its corner radius.
-pub struct Image {
-    data: Box<dyn Fn() -> Arc<ImageData>>,
-    leaf: LayoutLeaf,
-    raster: Box<dyn Fn() -> Raster>,
-    fit: Box<dyn Fn() -> ObjectFit>,
-    slice: Option<Box<dyn Fn() -> ImageSlice>>,
+/// How much smaller than the text around it the words of a picture that could not be had are drawn.
+const CAPTION_RATIO: f32 = 0.85;
+/// How much of its ink a caption keeps: the least that still reads at 4.5:1 on the quiet surface it sits on.
+const QUIET_ALPHA: f32 = 0.7;
+
+/// Where an [`Image`]'s picture is: still on its way, here, or not coming.
+///
+/// A decoded picture converts into one, so a picture at hand is handed as it is; a load hands its state, and the state an asset loader holds converts into one.
+#[derive(Clone, Debug, Default)]
+pub enum ImageSource {
+    #[default]
+    Loading,
+    Ready(Arc<ImageData>),
+    Failed,
+}
+
+impl From<Arc<ImageData>> for ImageSource {
+    fn from(data: Arc<ImageData>) -> Self {
+        Self::Ready(data)
+    }
+}
+
+impl From<ImageData> for ImageSource {
+    fn from(data: ImageData) -> Self {
+        Self::Ready(Arc::new(data))
+    }
+}
+
+#[cfg(feature = "async-assets")]
+impl From<crate::AssetState<Arc<ImageData>>> for ImageSource {
+    fn from(state: crate::AssetState<Arc<ImageData>>) -> Self {
+        match state {
+            crate::AssetState::Loading => Self::Loading,
+            crate::AssetState::Ready(data) => Self::Ready(data),
+            crate::AssetState::Failed(_) => Self::Failed,
+        }
+    }
+}
+
+impl ImageSource {
+    /// What the image shows, as the list it is drawn by keys it: a new picture is a new leaf, since its fitted rect is worked out from the picture.
+    fn key(&self) -> (u8, u64) {
+        match self {
+            Self::Loading => (0, 0),
+            Self::Ready(data) => (1, data.id()),
+            Self::Failed => (2, 0),
+        }
+    }
+
+    /// The size the image is when nothing places it: the picture's own, or a control's height square while there is none.
+    fn natural_size(&self) -> (f32, f32) {
+        match self {
+            Self::Ready(data) if data.width() > 0 && data.height() > 0 => {
+                (data.width() as f32, data.height() as f32)
+            }
+            _ => {
+                let side = control_height(ControlSize::Regular);
+                (side, side)
+            }
+        }
+    }
+}
+
+/// How the picture is drawn, which the builder methods set after [`Image::new`] built what it shows, so each leaf reads it as it draws.
+#[derive(Default)]
+struct Look {
     radius: BorderRadius,
     priority: bool,
+    slice: Option<Rc<dyn Fn() -> ImageSlice>>,
+}
+
+/// A picture, named for a reader by `alt`: what it shows, in words, or nothing at all for a picture that only decorates, which a reader then steps over.
+///
+/// While the picture loads it is a quiet box of the size it will take; where it cannot be had, that box shows `alt` instead. Its size is the picture's, or a control's height square while there is no picture yet; a single side placed in pixels has the other worked out from the picture's proportions. Place its size before the picture arrives and the page does not move when it does.
+pub struct Image {
+    list: ReactiveList,
+    look: Rc<RefCell<Look>>,
 }
 
 impl Image {
-    pub fn new(
+    pub fn new<S: Into<String>>(
         layout_style: LayoutStyle,
-        data_fn: impl Fn() -> Arc<ImageData> + 'static,
+        source_fn: impl Fn() -> ImageSource + 'static,
+        alt_fn: impl Fn() -> S + 'static,
         raster_fn: impl Fn() -> Raster + 'static,
         fit_fn: impl Fn() -> ObjectFit + 'static,
     ) -> Result<Self, LayoutError> {
-        // A side left at `auto` falls back to the intrinsic size, a single px side derives the other from the intrinsic aspect ratio, and a percent side is left untouched.
-        let layout_style = crate::layout_leaf::resolve_intrinsic_size(layout_style, || {
-            let d = data_fn();
-            (d.width() as f32, d.height() as f32)
-        });
-
-        let leaf = LayoutLeaf::register(layout_style)?;
-        Ok(Self {
-            data: Box::new(data_fn),
-            leaf,
-            raster: Box::new(raster_fn),
-            fit: Box::new(fit_fn),
-            slice: None,
-            radius: BorderRadius::zero(),
-            priority: false,
-        })
+        let source: Rc<dyn Fn() -> ImageSource> = Rc::new(source_fn);
+        let alt: Rc<dyn Fn() -> String> = Rc::new(move || alt_fn().into());
+        let raster: Rc<dyn Fn() -> Raster> = Rc::new(raster_fn);
+        let fit: Rc<dyn Fn() -> ObjectFit> = Rc::new(fit_fn);
+        let look = Rc::new(RefCell::new(Look::default()));
+        let own_box = {
+            let layout_style = layout_style.clone();
+            move |source: &ImageSource| {
+                crate::layout_leaf::resolve_intrinsic_size(layout_style.clone(), || {
+                    source.natural_size()
+                })
+            }
+        };
+        let list = {
+            let source = Rc::clone(&source);
+            let look = Rc::clone(&look);
+            ReactiveList::with_style(
+                own_box(&source()),
+                move || vec![source()],
+                ImageSource::key,
+                move |shown: ImageSource| {
+                    let item: Box<dyn LayoutItem> = match shown {
+                        ImageSource::Ready(data) => box_item(Bitmap::new(
+                            filling(),
+                            data,
+                            Rc::clone(&raster),
+                            Rc::clone(&fit),
+                            Rc::clone(&look),
+                        )?),
+                        ImageSource::Loading => stand_in(&alt, &look, false)?,
+                        ImageSource::Failed => stand_in(&alt, &look, true)?,
+                    };
+                    Ok(named(item, &alt))
+                },
+            )?
+        };
+        style_follows(list.layout_node(), move || own_box(&source()));
+        Ok(Self { list, look })
     }
 
     /// Draws the picture nine-sliced across the whole box: its corners at their own size, its edges stretched along the sides and its middle over the rest, the way a frame or a panel skin is drawn. Takes the place of the fit, which has nothing left to place.
-    pub fn with_slice(mut self, slice_fn: impl Fn() -> ImageSlice + 'static) -> Self {
-        self.slice = Some(Box::new(slice_fn));
+    pub fn with_slice(self, slice_fn: impl Fn() -> ImageSlice + 'static) -> Self {
+        self.look.borrow_mut().slice = Some(Rc::new(slice_fn));
         self
     }
 
     /// Marks the picture as wanted with the page, the way a hero or a cover is: a document fetches it first and at once rather than when it nears the view. Elsewhere the picture is in the binary and already there.
-    pub fn with_priority(mut self) -> Self {
-        self.priority = true;
+    pub fn with_priority(self) -> Self {
+        self.look.borrow_mut().priority = true;
         self
     }
 
-    /// Rounds the picture's own corners.
-    ///
-    /// A `StyledContainer` around it cannot do this — its radius rounds the *fill* it paints, and a bitmap child draws over that — so a thumbnail, an avatar or a cover in a rounded UI had no way to be anything but a square. The clip primitive already carries a radius; this is the widget passing one through.
+    /// Rounds the picture's own corners, and its stand-in's.
     pub fn with_radius(self, radius: f32) -> Self {
         self.with_border_radius(BorderRadius::all(radius))
     }
 
     /// Rounds each corner separately, for a picture that meets an edge on one side only.
-    pub fn with_border_radius(mut self, radius: BorderRadius) -> Self {
+    pub fn with_border_radius(self, radius: BorderRadius) -> Self {
         // A negative corner is not a shape the clip can answer, and it reaches here from a `radius:` the author typed.
-        self.radius = BorderRadius {
+        self.look.borrow_mut().radius = BorderRadius {
             top_left: radius.top_left.max(0.0),
             top_right: radius.top_right.max(0.0),
             bottom_right: radius.bottom_right.max(0.0),
@@ -83,6 +182,105 @@ impl Image {
 
 impl Component for Image {
     fn view(&self) -> RenderNode {
+        self.list.view()
+    }
+
+    fn on_event(&mut self, event: &Event) -> EventResult {
+        self.list.on_event(event)
+    }
+
+    fn debug_name(&self) -> &'static str {
+        "Image"
+    }
+}
+
+impl LayoutItem for Image {
+    fn layout_node(&self) -> NodeId {
+        self.list.layout_node()
+    }
+}
+
+/// What fills the image's box, which is always sized by whoever places it or by the picture: all of it, and nothing of its own, so a picture larger than its place never widens what holds it.
+fn filling() -> LayoutStyle {
+    let whole = SizeDimension::Percent(1.0);
+    LayoutStyle::new().width(whole).height(whole)
+}
+
+fn named(item: Box<dyn LayoutItem>, alt: &Rc<dyn Fn() -> String>) -> Box<dyn LayoutItem> {
+    let alt = Rc::clone(alt);
+    box_item(item.a11y_decorative().a11y_label(move || alt()))
+}
+
+/// The box a picture stands in while it loads, quiet and filling the image; where it `failed`, with its words in it, as a page shows an image it could not fetch.
+fn stand_in(
+    alt: &Rc<dyn Fn() -> String>,
+    look: &Rc<RefCell<Look>>,
+    failed: bool,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let content: Vec<Box<dyn LayoutItem>> = if failed && !alt().is_empty() {
+        let alt = Rc::clone(alt);
+        let words = Text::declaring(
+            move || alt(),
+            LayoutStyle::new().min_width(0.0).flex_shrink(1.0),
+            |inherited| {
+                let size = inherited.font_size * CAPTION_RATIO;
+                let caption = inherited.with_font_size(size);
+                let ink = caption.color.faded(QUIET_ALPHA);
+                caption.with_color(ink).with_text_wrap(TextWrap::NoWrap)
+            },
+        )?
+        .a11y_hidden();
+        vec![box_item(ClippedItem::new(box_item(words), Clip::both()))]
+    } else {
+        Vec::new()
+    };
+    let look = Rc::clone(look);
+    let stand_in = StyledContainer::new(
+        filling()
+            .flex_row()
+            .align_items(AlignItems::CENTER)
+            .justify_content(JustifyContent::CENTER)
+            .padding_horizontal(use_theme_tokens().spacing_sm()),
+        move |_| {
+            RectStyle::default()
+                .with_fill(use_theme_tokens().surface_alt())
+                .with_radius(look.borrow().radius)
+        },
+        content,
+    )?;
+    Ok(box_item(stand_in))
+}
+
+/// The leaf that draws a picture at hand, sized by `object-fit` and clipped to its corner radius.
+pub(crate) struct Bitmap {
+    data: Arc<ImageData>,
+    leaf: LayoutLeaf,
+    raster: Rc<dyn Fn() -> Raster>,
+    fit: Rc<dyn Fn() -> ObjectFit>,
+    look: Rc<RefCell<Look>>,
+}
+
+impl Bitmap {
+    fn new(
+        layout_style: LayoutStyle,
+        data: Arc<ImageData>,
+        raster: Rc<dyn Fn() -> Raster>,
+        fit: Rc<dyn Fn() -> ObjectFit>,
+        look: Rc<RefCell<Look>>,
+    ) -> Result<Self, LayoutError> {
+        let leaf = LayoutLeaf::register(layout_style)?;
+        Ok(Self {
+            data,
+            leaf,
+            raster,
+            fit,
+            look,
+        })
+    }
+}
+
+impl Component for Bitmap {
+    fn view(&self) -> RenderNode {
         let r = self.leaf.rect.get();
         let r_local = Rect {
             x: 0.0,
@@ -90,11 +288,12 @@ impl Component for Image {
             width: r.width,
             height: r.height,
         };
-        let data = (self.data)();
+        let data = &self.data;
         let fit = (self.fit)();
+        let look = self.look.borrow();
         let picture = || {
             let source = data.linked_source()?.clone();
-            let fit = match (&self.slice, fit) {
+            let fit = match (&look.slice, fit) {
                 (Some(_), _) => return None,
                 (None, ObjectFit::Fill) => PictureFit::Fill,
                 (None, ObjectFit::Contain) => PictureFit::Contain,
@@ -106,10 +305,10 @@ impl Component for Image {
                 width: data.width(),
                 height: data.height(),
                 fit,
-                priority: self.priority,
+                priority: look.priority,
             })
         };
-        let ((content, clip), fill) = match (&self.slice, fit) {
+        let ((content, clip), fill) = match (&look.slice, fit) {
             (Some(slice), _) => ((r_local, false), ImageFill::Slice(slice())),
             (None, fit) => (
                 geometry_core::fit_rect((data.width() as f32, data.height() as f32), r_local, fit),
@@ -126,8 +325,8 @@ impl Component for Image {
             fill,
         });
         // Cover overflows the box. The renderer maps clip rects through the active matrix, so a local (0,0,w,h) clip composes with this widget's transform and any scroll. A radius clips a `Contain` fit too.
-        let node = if clip || !self.radius.is_zero() {
-            RenderNode::clip(r_local, self.radius, [image])
+        let node = if clip || !look.radius.is_zero() {
+            RenderNode::clip(r_local, look.radius, [image])
         } else {
             image
         };
@@ -144,7 +343,7 @@ impl Component for Image {
     }
 }
 
-impl_leaf_widget!(Image);
+impl_leaf_widget!(Bitmap);
 
 #[cfg(test)]
 #[path = "image.test.rs"]

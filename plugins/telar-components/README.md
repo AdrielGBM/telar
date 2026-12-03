@@ -15,7 +15,6 @@ on by default:
 - `icons`: draws `icon:"set:name"` ids through `telar-icons`, baked with the application. Without it, icon
   buttons and icon tabs take the same ids, a `telar::IconName` in every build, and draw a Unicode stand-in
   read from the icon's name
-- `async-assets`: lets an `image` follow an `AssetLoader`, whose load state converts into what the image shows
 
 ```toml
 # Cargo.toml

@@ -21,7 +21,7 @@ pub struct PackageOptions<'a> {
     pub src_dir: &'a Path,
     /// Concrete theme type path the package's `use_theme` resolves against — see [`crate::resolve_theme_type`], which is how a caller that did not parse the `app!` invocation itself gets one.
     pub theme_type: Option<&'a str>,
-    /// The package's baked asset artifact, which static `svg`/`img` `src:"…"` references resolve against.
+    /// The package's baked asset artifact, which static `svg`/`image` `src:"…"` references resolve against.
     pub assets: Option<&'a AssetContext>,
     /// The crates the package's `.rsx` glob-imports besides `telar` and itself — see [`telar_project::resolve_prelude`], which is how every caller reads the package's `[telar] prelude`.
     pub prelude: &'a [PreludeEntry],

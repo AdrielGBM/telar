@@ -1,4 +1,4 @@
-//! The pictures a browser build fetches instead of carrying: every `img src:"…"` the app's own crates baked, written at the addresses the bake gave the module.
+//! The pictures a browser build fetches instead of carrying: every `image src:"…"` the app's own crates baked, written at the addresses the bake gave the module.
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};

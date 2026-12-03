@@ -150,7 +150,7 @@ impl ViewGen<'_> {
     }
 
     /// A closure yielding the attribute's text, re-read when what it reads changes, so a name built from `t!(…)` follows the locale. A quoted one interpolates `{…}` as a `text` does.
-    fn annotation_text(&self, attr: &Attr) -> String {
+    pub(super) fn annotation_text(&self, attr: &Attr) -> String {
         let value = match &attr.value {
             Value::Quoted(text) => return self.text_closure(text, attr.value_start),
             value => value.text().trim(),

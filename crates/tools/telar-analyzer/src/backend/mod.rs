@@ -871,7 +871,7 @@ impl Backend {
         }
     }
 
-    /// `textDocument/documentLink`: clickable links for `img src:"…"` asset paths that exist on disk.
+    /// `textDocument/documentLink`: clickable links for `image src:"…"` asset paths that exist on disk.
     pub async fn document_link(&self, params: DocumentLinkParams) -> Option<Vec<DocumentLink>> {
         let uri = &params.text_document.uri;
         let path = crate::uri::to_path(uri)?;

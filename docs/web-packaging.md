@@ -44,7 +44,7 @@ and [Host profiles](#host-profiles).
 | `app-<hash>.js` | The `wasm-bindgen` glue, pointed at the hashed module. |
 | `app_bg-<hash>.wasm` | The module. |
 | `fonts/<name>-<hash>.<ext>` | Each face `[[telar.fonts]]` declares; see [Fonts as assets](fonts.md). |
-| `images/<hash>.<ext>`, `images/<hash>-<width>w.<ext>` | Each picture an `img src:"…"` bakes, and its smaller copies; see [Pictures](#pictures). |
+| `images/<hash>.<ext>`, `images/<hash>-<width>w.<ext>` | Each picture an `image src:"…"` bakes, and its smaller copies; see [Pictures](#pictures). |
 | `asset-manifest.json` | Logical path → hashed path for every hashed file. |
 | everything from `web/public/` | Copied as is, at the same relative path. |
 | `*.br`, `*.gz` | Release builds for `host = "static"` only: precompressed copies (see below). |
@@ -140,7 +140,7 @@ module) reads this file rather than guessing names. Debug and release builds are
 
 ## Pictures
 
-A browser build does not carry the pixels of an `img src:"…"`. The bake gives every target its own form of
+A browser build does not carry the pixels of an `image src:"…"`. The bake gives every target its own form of
 the picture: the decoded pixels on the desktop, a terminal and Android, and on the web an address and the
 picture's size, so the module is as heavy as its code and layout still knows the box before a byte arrives.
 The packager writes the file at that address, from the crates the app is built from.
@@ -156,16 +156,16 @@ The packager writes the file at that address, from the crates the app is built f
 
 Under the document renderer a picture drawn with `fit:` `contain`, `cover` or `fill` becomes an `<img>`
 with `srcset` and `sizes`, so the browser picks the copy that fits the box and the screen's density,
-decodes it off the main thread and loads it lazily. `priority` on the `img` marks the picture the page is
-about (a hero, a cover): it is fetched at once and first (`fetchpriority="high"`, no `loading="lazy"`). An
-`img` with `a11y_label:` gets it as its `alt`; one without has `alt=""` and is decoration. Other fills and nine
+decodes it off the main thread and loads it lazily. `priority` on the `image` marks the picture the page is
+about (a hero, a cover): it is fetched at once and first (`fetchpriority="high"`, no `loading="lazy"`). Its
+`alt:` becomes the element's `alt`, and `alt:""` is decoration. Other fills and nine
 slices stay part of a drawing and draw the full-size file from its address.
 
 Under the canvas renderer the picture is fetched and decoded by the browser, then drawn like any other
 bitmap, choosing the narrowest copy that covers the box. It is left out of the frames before it arrives.
 
 ```rsx
-img src:"hero.jpg" fit:cover width:100% height:60sh priority a11y_label:"The loom at work"
+image src:"hero.jpg" alt:"The loom at work" fit:cover width:100% height:60sh priority
 ```
 
 ## The public directory

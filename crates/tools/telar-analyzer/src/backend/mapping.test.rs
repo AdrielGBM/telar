@@ -116,12 +116,12 @@ fn real_files_pass_through_generated_files_reverse_map() {
 
 #[test]
 fn view_ref_without_a_span_is_dropped_not_corrupted() {
-    // A `[view]` reference outside any verbatim expr-span (e.g. an `img src:foo` attr value) must be dropped and counted as unmapped — never mapped with a bogus column (which corrupted renames).
+    // A `[view]` reference outside any verbatim expr-span (e.g. an `image src:foo` attr value) must be dropped and counted as unmapped — never mapped with a bogus column (which corrupted renames).
     let uri: Uri = "file:///x/src/c.rsx".parse().unwrap();
     let gen_path = abs("/x/.telar/build/c.rs");
-    let rsx = "[view]\ncol\n    img src:foo\n";
+    let rsx = "[view]\ncol\n    image src:foo\n";
     let gen_src = "fn c() {\n    let __src = foo.clone();\n}\n";
-    // gen line 1 → rsx line 2 (`    img src:foo`, a `[view]` line).
+    // gen line 1 → rsx line 2 (`    image src:foo`, a `[view]` line).
     let map = SourceMap::new(vec![None, Some(2), None], vec![]);
     let t = RefTarget {
         path: gen_path.to_path_buf(),

@@ -104,17 +104,16 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(320.0).gap(20.0), children![__text_4, __text_5, __row_4, __text_6])?
                     };
                     let __col_3 = {
-                        let __img_0 = {
-                            let __src = Reactive::follow({ let gradient_img = gradient_img.clone(); move || gradient_img.clone() });
+                        let __image_0 = {
                             Image::new(
                                 LayoutStyle::new().width(SizeDimension::Percent(1.0)).height(320.0),
-                                move || __src.get(),
+                                { let gradient_img = gradient_img.clone(); move || ImageSource::from(gradient_img.clone()) },
+                                || "Blue to violet linear gradient",
                                 move || Raster::Smooth,
                                 move || ObjectFit::Contain,
                             )?
                         };
-                        let __img_0 = __img_0.a11y_label(|| "Blue to violet linear gradient");
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(320.0), children![__img_0])?
+                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(320.0), children![__image_0])?
                     };
                     Container::new(LayoutStyle::new().flex_row().gap(48.0).flex_wrap().align_items(AlignItems::CENTER), children![__col_2, __col_3])?
                 };
@@ -301,16 +300,15 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 };
                 let __row_7 = {
                     let __col_9 = {
-                        let __img_1 = {
-                            let __src = Reactive::follow({ let gradient_img = gradient_img.clone(); move || gradient_img.clone() });
+                        let __image_1 = {
                             Image::new(
                                 LayoutStyle::new().width(SizeDimension::Percent(1.0)).height(200.0),
-                                move || __src.get(),
+                                { let gradient_img = gradient_img.clone(); move || ImageSource::from(gradient_img.clone()) },
+                                || "Linear gradient",
                                 move || Raster::Smooth,
                                 move || ObjectFit::Contain,
                             )?
                         };
-                        let __img_1 = __img_1.a11y_label(|| "Linear gradient");
                         let __text_20 = {
                             Text::declaring(
                                 || "Linear gradients".to_string(),
@@ -318,19 +316,18 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(280.0).gap(8.0), children![__img_1, __text_20])?
+                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(280.0).gap(8.0), children![__image_1, __text_20])?
                     };
                     let __col_10 = {
-                        let __img_2 = {
-                            let __src = Reactive::follow({ let checker_img = checker_img.clone(); move || checker_img.clone() });
+                        let __image_2 = {
                             Image::new(
                                 LayoutStyle::new().width(SizeDimension::Percent(1.0)).height(200.0),
-                                move || __src.get(),
+                                { let checker_img = checker_img.clone(); move || ImageSource::from(checker_img.clone()) },
+                                || "Checkerboard bitmap",
                                 move || Raster::Smooth,
                                 move || ObjectFit::Contain,
                             )?
                         };
-                        let __img_2 = __img_2.a11y_label(|| "Checkerboard bitmap");
                         let __text_21 = {
                             Text::declaring(
                                 || "Bitmap images".to_string(),
@@ -338,19 +335,18 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(280.0).gap(8.0), children![__img_2, __text_21])?
+                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(280.0).gap(8.0), children![__image_2, __text_21])?
                     };
                     let __col_11 = {
-                        let __img_3 = {
-                            let __src = Reactive::follow(move || radial_img.clone());
+                        let __image_3 = {
                             Image::new(
                                 LayoutStyle::new().width(SizeDimension::Percent(1.0)).height(200.0),
-                                move || __src.get(),
+                                move || ImageSource::from(radial_img.clone()),
+                                || "Radial gradient fading to transparent",
                                 move || Raster::Smooth,
                                 move || ObjectFit::Contain,
                             )?
                         };
-                        let __img_3 = __img_3.a11y_label(|| "Radial gradient fading to transparent");
                         let __text_22 = {
                             Text::declaring(
                                 || "Radial alpha".to_string(),
@@ -358,7 +354,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(280.0).gap(8.0), children![__img_3, __text_22])?
+                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(280.0).gap(8.0), children![__image_3, __text_22])?
                     };
                     Container::new(LayoutStyle::new().flex_row().gap(20.0).flex_wrap(), children![__col_9, __col_10, __col_11])?
                 };
@@ -370,17 +366,16 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             let __col_12 = {
                 let __row_8 = {
                     let __col_13 = {
-                        let __img_4 = {
-                            let __src = Reactive::follow({ let checker_img = checker_img.clone(); move || checker_img.clone() });
+                        let __image_4 = {
                             Image::new(
                                 LayoutStyle::new().width(SizeDimension::Percent(1.0)).height(280.0),
-                                move || __src.get(),
+                                { let checker_img = checker_img.clone(); move || ImageSource::from(checker_img.clone()) },
+                                || "Checkerboard bitmap",
                                 move || Raster::Smooth,
                                 move || ObjectFit::Contain,
                             )?
                         };
-                        let __img_4 = __img_4.a11y_label(|| "Checkerboard bitmap");
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(300.0), children![__img_4])?
+                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(300.0), children![__image_4])?
                     };
                     let __col_14 = {
                         let __text_23 = {

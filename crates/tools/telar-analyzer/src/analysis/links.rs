@@ -1,4 +1,4 @@
-//! `textDocument/documentLink`: turns an `img src:"./logo.png"` (or `svg src:"./icon.svg"`) literal into a clickable link to the asset on disk. Only static, quoted, local paths that exist are linked — remote URLs (`http…`) and interpolated values (`{…}`) carry no resolvable target.
+//! `textDocument/documentLink`: turns an `image src:"./logo.png"` (or `svg src:"./icon.svg"`) literal into a clickable link to the asset on disk. Only static, quoted, local paths that exist are linked — remote URLs (`http…`) and interpolated values (`{…}`) carry no resolvable target.
 
 use std::path::Path;
 

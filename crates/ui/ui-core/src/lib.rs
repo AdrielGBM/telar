@@ -147,7 +147,7 @@ pub use frame_focus::{FrameFocus, KeyRoute};
 pub use guest_surface::{GuestAudit, GuestSurface};
 pub use handler::{Handler, HandlerSignature, IntoHandler};
 pub use height_index::HeightIndex;
-pub use image::Image;
+pub use image::{Image, ImageSource};
 pub use inherit::{
     AuthoredText, Inherited, author, context, declare, inherited_text_style, undeclare,
 };

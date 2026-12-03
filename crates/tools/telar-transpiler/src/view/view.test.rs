@@ -1235,16 +1235,58 @@ fn a_misspelled_keyword_stops_the_build_the_way_a_misspelled_key_does() {
     );
 }
 
-/// `img fit:covr` used to be *replaced by a default* rather than skipped, so the picture came out fitted the other way with nothing anywhere saying so.
+/// `image fit:covr` used to be *replaced by a default* rather than skipped, so the picture came out fitted the other way with nothing anywhere saying so.
 #[test]
 fn a_media_keyword_is_rejected_instead_of_defaulted() {
-    let src = "[view]\nimg src:\"a.png\" fit:covr\n";
+    let src = "[view]\nimage src:\"a.png\" alt:\"\" fit:covr\n";
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     assert!(
         out.rust_code.contains("is not a value of `fit`"),
         "{}",
         out.rust_code
     );
+}
+
+/// Only the author knows what a picture shows, so an `image` without `alt:` is refused on its line rather than built unnamed.
+#[test]
+fn an_image_without_words_is_refused() {
+    let out = crate::transpile_source("[view]\nimage src:(data)\n", "demo", None, None).unwrap();
+    assert!(
+        out.rust_code.contains("an `image` needs `alt:`"),
+        "{}",
+        out.rust_code
+    );
+    let decorative =
+        crate::transpile_source("[view]\nimage src:(data) alt:\"\"\n", "demo", None, None).unwrap();
+    assert!(
+        !decorative.rust_code.contains("compile_error!"),
+        "an empty `alt` says the picture only decorates:\n{}",
+        decorative.rust_code
+    );
+}
+
+/// An image has one name: `a11y_label:` on one points at `alt:` instead of naming it twice.
+#[test]
+fn an_image_is_named_by_its_alt_alone() {
+    let out = crate::transpile_source(
+        "[view]\nimage src:(data) alt:\"Kite\" a11y_label:\"Kite\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap();
+    assert!(
+        out.rust_code.contains("an `image` is named by its `alt:`"),
+        "{}",
+        out.rust_code
+    );
+}
+
+/// `image` is the one spelling of the picture: `img` is no built-in, so it is somebody's component.
+#[test]
+fn img_is_no_built_in() {
+    assert!(is_component_tag("img"));
+    assert!(!is_component_tag("image"));
 }
 
 /// A `text`'s `align` is a different property from a container's `align` of the same name, so it takes a different closed set: `justify` is a paragraph, and a typo under either must not pass as the other.
@@ -2054,7 +2096,7 @@ fn a_backdrop_blur_is_read_and_animated_like_opacity() {
 /// A preview finds its root component call by the same rule the emitter dispatches on, so a tag the view builds itself is never taken for one.
 #[test]
 fn every_tag_the_view_builds_is_told_from_a_component_call() {
-    for tag in BUILT_TAGS.iter().chain(&["svg", "img", "image"]) {
+    for tag in BUILT_TAGS.iter().chain(&["svg", "image"]) {
         assert!(!is_component_tag(tag), "`{tag}` is built by the view");
         let element = Element {
             tag: tag.to_string(),

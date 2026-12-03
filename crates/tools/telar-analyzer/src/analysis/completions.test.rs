@@ -357,19 +357,25 @@ fn imported_classes_are_offered_after_the_files_own() {
 /// A built-in tag and a component call complete the accessible name under the same key, and no built-in tag offers `label`, which is always visible text.
 #[test]
 fn the_accessible_name_completes_as_a11y_label_everywhere() {
-    for tag in ["box", "row", "text", "img", "svg", "scroll"] {
+    for tag in ["box", "row", "text", "svg", "scroll"] {
         let items = attribute_key_items(tag);
         let keys = labels(&items);
         assert!(keys.contains(&"a11y_label"), "`{tag}`: {keys:?}");
         assert!(!keys.contains(&"label"), "`{tag}`: {keys:?}");
     }
+    let image = attribute_key_items("image");
+    let image = labels(&image);
+    assert!(
+        image.contains(&"alt") && !image.contains(&"a11y_label"),
+        "an image is named by its `alt`: {image:?}"
+    );
     assert!(labels(&component_instance_items()).contains(&"a11y_label"));
 }
 
 /// A built-in tag and a component call complete the language under the same key, and the former spelling is offered nowhere.
 #[test]
 fn the_language_completes_as_lang_everywhere() {
-    for tag in ["box", "row", "text", "img", "svg", "scroll"] {
+    for tag in ["box", "row", "text", "image", "svg", "scroll"] {
         let items = attribute_key_items(tag);
         let keys = labels(&items);
         assert!(keys.contains(&"lang"), "`{tag}`: {keys:?}");

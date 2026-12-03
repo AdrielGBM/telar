@@ -13,7 +13,8 @@ fn image_without_size_uses_intrinsic_size() {
     );
     let image = Image::new(
         LayoutStyle::new(),
-        move || Arc::clone(&data),
+        move || ImageSource::Ready(Arc::clone(&data)),
+        String::new,
         || Raster::Smooth,
         || ObjectFit::Contain,
     )
@@ -30,7 +31,9 @@ fn image_without_size_uses_intrinsic_size() {
     )
     .unwrap();
 
-    let rect = image.leaf.rect.get();
+    let rect = crate::context::track_layout(image.layout_node())
+        .expect("the image is laid out")
+        .get();
     assert_eq!(rect.width, 40.0);
     assert_eq!(rect.height, 20.0);
 }
@@ -42,14 +45,15 @@ fn a_radius_clips_the_picture_whatever_the_fit() {
     let data = Arc::new(
         ImageData::new(vec![0u8; 40 * 20 * 4], 40, 20).expect("the pixels fill the image"),
     );
-    let image = Image::new(
+    let image = bitmap(
         LayoutStyle::new().width(40.0).height(20.0),
-        move || Arc::clone(&data),
-        || Raster::Smooth,
-        || ObjectFit::Contain,
-    )
-    .unwrap()
-    .with_radius(6.0);
+        data,
+        ObjectFit::Contain,
+        Look {
+            radius: BorderRadius::all(6.0),
+            ..Look::default()
+        },
+    );
     compute_layout(
         image.layout_node(),
         AvailableSpace::Definite(40.0),
@@ -86,7 +90,8 @@ fn image_single_side_derives_aspect() {
     );
     let image = Image::new(
         LayoutStyle::new().width(100.0),
-        move || Arc::clone(&data),
+        move || ImageSource::Ready(Arc::clone(&data)),
+        String::new,
         || Raster::Smooth,
         || ObjectFit::Contain,
     )
@@ -103,7 +108,9 @@ fn image_single_side_derives_aspect() {
     )
     .unwrap();
 
-    let rect = image.leaf.rect.get();
+    let rect = crate::context::track_layout(image.layout_node())
+        .expect("the image is laid out")
+        .get();
     assert_eq!(rect.width, 100.0);
     assert_eq!(rect.height, 50.0);
 }
@@ -120,22 +127,28 @@ fn drawn_fill(node: &RenderNode) -> Option<ImageFill> {
     }
 }
 
-fn picture_with(fit: ObjectFit) -> Image {
-    reset_layout_runtime();
-    let data =
-        Arc::new(ImageData::new(vec![0u8; 8 * 8 * 4], 8, 8).expect("the pixels fill the image"));
-    Image::new(
-        LayoutStyle::new().width(90.0).height(60.0),
-        move || Arc::clone(&data),
-        || Raster::Pixel,
-        move || fit,
+/// The leaf an image draws a picture at hand with, built alone so what it draws is read straight from its view.
+fn bitmap(style: LayoutStyle, data: Arc<ImageData>, fit: ObjectFit, look: Look) -> Bitmap {
+    Bitmap::new(
+        style,
+        data,
+        Rc::new(|| Raster::Pixel),
+        Rc::new(move || fit),
+        Rc::new(RefCell::new(look)),
     )
     .unwrap()
 }
 
+fn picture_with(fit: ObjectFit, look: Look) -> Bitmap {
+    reset_layout_runtime();
+    let data =
+        Arc::new(ImageData::new(vec![0u8; 8 * 8 * 4], 8, 8).expect("the pixels fill the image"));
+    bitmap(LayoutStyle::new().width(90.0).height(60.0), data, fit, look)
+}
+
 #[test]
 fn a_tile_fit_reaches_the_draw_command_for_the_renderer_to_repeat() {
-    let image = picture_with(ObjectFit::Tile { scale: 2.0 });
+    let image = picture_with(ObjectFit::Tile { scale: 2.0 }, Look::default());
     assert_eq!(
         drawn_fill(&image.view()),
         Some(ImageFill::Tile { scale: 2.0 })
@@ -145,38 +158,38 @@ fn a_tile_fit_reaches_the_draw_command_for_the_renderer_to_repeat() {
 #[test]
 fn a_slice_takes_the_place_of_the_fit() {
     let slice = ImageSlice::new(renderer_core::Insets::all(3.0));
-    let image = picture_with(ObjectFit::Cover).with_slice(move || slice);
+    let image = picture_with(
+        ObjectFit::Cover,
+        Look {
+            slice: Some(Rc::new(move || slice)),
+            ..Look::default()
+        },
+    );
     assert_eq!(drawn_fill(&image.view()), Some(ImageFill::Slice(slice)));
 }
 
 #[test]
 fn a_contained_picture_is_stretched_into_its_fitted_rect() {
-    let image = picture_with(ObjectFit::Contain);
+    let image = picture_with(ObjectFit::Contain, Look::default());
     assert_eq!(drawn_fill(&image.view()), Some(ImageFill::Stretch));
 }
 
 fn picture_of(fit: ObjectFit, data: ImageData, priority: bool) -> Option<Picture> {
     reset_layout_runtime();
     let data = Arc::new(data);
-    let image = Image::new(
+    let image = bitmap(
         LayoutStyle::new().width(100.0).height(50.0),
-        move || Arc::clone(&data),
-        || Raster::Smooth,
-        move || fit,
-    )
-    .unwrap();
-    let image = if priority {
-        image.with_priority()
-    } else {
-        image
-    };
+        data,
+        fit,
+        Look {
+            priority,
+            ..Look::default()
+        },
+    );
     let was = ui_tree::set_element_capture(true);
     let view = image.view();
     ui_tree::set_element_capture(was);
-    match view {
-        RenderNode::Element { element, .. } => element.picture.as_deref().cloned(),
-        _ => panic!("a document gets an element"),
-    }
+    shown_picture(&view)
 }
 
 fn hero() -> ImageData {
@@ -207,4 +220,19 @@ fn a_fill_css_cannot_name_stays_a_drawing() {
 fn baked_pixels_stay_a_drawing() {
     let pixels = ImageData::new(vec![0; 4], 1, 1).expect("the pixels fill the image");
     assert!(picture_of(ObjectFit::Cover, pixels, false).is_none());
+}
+
+fn shown_picture(node: &RenderNode) -> Option<Picture> {
+    match node {
+        RenderNode::Element { element, children } => element
+            .picture
+            .as_deref()
+            .cloned()
+            .or_else(|| children.iter().find_map(shown_picture)),
+        RenderNode::Transform { children, .. }
+        | RenderNode::Clip { children, .. }
+        | RenderNode::Layer { children, .. }
+        | RenderNode::Group { children } => children.iter().find_map(shown_picture),
+        _ => None,
+    }
 }

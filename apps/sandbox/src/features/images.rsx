@@ -19,40 +19,40 @@ let alpha = Arc::new(make_radial_alpha(128, 128));
 
 [view]
 col gap:20
-    doc_header kicker:"MEDIA" title:"Images" desc:"img draws an RGBA bitmap. Feed it an Arc<ImageData> built in Rust, or a quoted path that is decoded and baked into the binary at build time."
+    doc_header kicker:"MEDIA" title:"Images" desc:"image draws an RGBA bitmap named by its alt. Feed it an Arc<ImageData> built in Rust, a quoted path that is decoded and baked into the binary at build time, or where a load stands."
     example title:"A procedural bitmap built from raw pixels"
         card
-            img src:gradient width:128 height:128
-        code_line code:"let gradient = Arc::new(make_gradient(128, 128));   img src:gradient"
+            image src:gradient alt:"A gradient from corner to corner" width:128 height:128
+        code_line code:"let gradient = Arc::new(make_gradient(128, 128));   image src:gradient alt:'…'"
     example title:"Scaling filter — Linear smooths, Nearest keeps hard pixels"
         card
             row gap:20 align:end wrap
                 col @swatch
-                    img src:checker raster:linear width:120 height:120
+                    image src:checker alt:"A checkerboard, smoothed" raster:linear width:120 height:120
                     text "Linear" font_size:12 color:$theme.muted
                 col @swatch
-                    img src:checker raster:nearest width:120 height:120
+                    image src:checker alt:"A checkerboard, with hard pixels" raster:nearest width:120 height:120
                     text "Nearest" font_size:12 color:$theme.muted
-        code_line code:"img src:checker raster:nearest   (a 64px bitmap upscaled to 120)"
+        code_line code:"image src:checker alt:'…' raster:nearest   (a 64px bitmap upscaled to 120)"
     example title:"object-fit — how the bitmap fills a non-square box"
         card
             row gap:20 wrap align:start
                 col @swatch
-                    img src:gradient fit:contain width:150 height:80
+                    image src:gradient alt:"" fit:contain width:150 height:80
                     text "contain (default)" font_size:12 color:$theme.muted
                 col @swatch
-                    img src:gradient fit:cover width:150 height:80
+                    image src:gradient alt:"" fit:cover width:150 height:80
                     text "cover" font_size:12 color:$theme.muted
                 col @swatch
-                    img src:gradient fit:fill width:150 height:80
+                    image src:gradient alt:"" fit:fill width:150 height:80
                     text "fill" font_size:12 color:$theme.muted
-        code_line code:"img src:gradient fit:cover width:150 height:80"
+        code_line code:"image src:gradient alt:'' fit:cover width:150 height:80"
     example title:"A PNG baked from disk at build time"
         card
             row gap:20 align:center
-                img src:"dot.png" width:64 height:64 priority a11y_label:"A baked dot"
-                img src:"dot.png" raster:nearest width:96 height:96
-        code_line code:"img src:'assets/dot.png'   (decoded + baked, no runtime loader)"
+                image src:"dot.png" alt:"A baked dot" width:64 height:64 priority
+                image src:"dot.png" alt:"" raster:nearest width:96 height:96
+        code_line code:"image src:'assets/dot.png' alt:'…'   (decoded + baked, no runtime loader)"
         code_line code:"on the web: a file beside the page, fetched first with priority"
     example title:"Attributes"
         col gap:6

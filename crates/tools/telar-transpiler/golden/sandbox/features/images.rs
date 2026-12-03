@@ -28,7 +28,7 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let alpha = Arc::new(make_radial_alpha(128, 128));
 
     let __col_0 = {
-        let __node_0 = doc_header(DocHeaderProps::props().kicker("MEDIA").title("Images").desc("img draws an RGBA bitmap. Feed it an Arc<ImageData> built in Rust, or a quoted path that is decoded and baked into the binary at build time.").build())?;
+        let __node_0 = doc_header(DocHeaderProps::props().kicker("MEDIA").title("Images").desc("image draws an RGBA bitmap named by its alt. Feed it an Arc<ImageData> built in Rust, a quoted path that is decoded and baked into the binary at build time, or where a load stands.").build())?;
         let __node_1 = {
             let __recipe_children = markup(
                 {
@@ -39,23 +39,23 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             {
                                 let gradient = gradient.clone();
                             move |__m| {
-                                let __img_0 = {
-                                    let __src = Reactive::follow({ let gradient = gradient.clone(); move || gradient.clone() });
+                                let __image_0 = {
                                     Image::new(
                                         LayoutStyle::new().width(128.0).height(128.0),
-                                        move || __src.get(),
+                                        { let gradient = gradient.clone(); move || ImageSource::from(gradient.clone()) },
+                                        || "A gradient from corner to corner",
                                         move || Raster::Smooth,
                                         move || ObjectFit::Contain,
                                     )?
                                 };
-                                MarkupNode::node(__m, __img_0);
+                                MarkupNode::node(__m, __image_0);
                                 Ok(())
                             }
                             }
                         );
                         MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
                     }
-                    MarkupCall::call(__m, CodeLineProps::props().code("let gradient = Arc::new(make_gradient(128, 128));   img src:gradient").build(), code_line)?;
+                    MarkupCall::call(__m, CodeLineProps::props().code("let gradient = Arc::new(make_gradient(128, 128));   image src:gradient alt:'…'").build(), code_line)?;
                     Ok(())
                 }
                 }
@@ -76,11 +76,11 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             move |__m| {
                                 let __row_0 = {
                                     let __col_1 = {
-                                        let __img_1 = {
-                                            let __src = Reactive::follow({ let checker = checker.clone(); move || checker.clone() });
+                                        let __image_1 = {
                                             Image::new(
                                                 LayoutStyle::new().width(120.0).height(120.0),
-                                                move || __src.get(),
+                                                { let checker = checker.clone(); move || ImageSource::from(checker.clone()) },
+                                                || "A checkerboard, smoothed",
                                                 move || Raster::Smooth,
                                                 move || ObjectFit::Contain,
                                             )?
@@ -92,14 +92,14 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                             )?
                                         };
-                                        Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__img_1, __text_0])?
+                                        Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__image_1, __text_0])?
                                     };
                                     let __col_2 = {
-                                        let __img_2 = {
-                                            let __src = Reactive::follow({ let checker = checker.clone(); move || checker.clone() });
+                                        let __image_2 = {
                                             Image::new(
                                                 LayoutStyle::new().width(120.0).height(120.0),
-                                                move || __src.get(),
+                                                { let checker = checker.clone(); move || ImageSource::from(checker.clone()) },
+                                                || "A checkerboard, with hard pixels",
                                                 move || Raster::Pixel,
                                                 move || ObjectFit::Contain,
                                             )?
@@ -111,7 +111,7 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                             )?
                                         };
-                                        Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__img_2, __text_1])?
+                                        Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__image_2, __text_1])?
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(20.0).align_items(AlignItems::END).flex_wrap(), children![__col_1, __col_2])?
                                 };
@@ -122,7 +122,7 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         );
                         MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
                     }
-                    MarkupCall::call(__m, CodeLineProps::props().code("img src:checker raster:nearest   (a 64px bitmap upscaled to 120)").build(), code_line)?;
+                    MarkupCall::call(__m, CodeLineProps::props().code("image src:checker alt:'…' raster:nearest   (a 64px bitmap upscaled to 120)").build(), code_line)?;
                     Ok(())
                 }
                 }
@@ -143,11 +143,11 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             move |__m| {
                                 let __row_1 = {
                                     let __col_3 = {
-                                        let __img_3 = {
-                                            let __src = Reactive::follow({ let gradient = gradient.clone(); move || gradient.clone() });
+                                        let __image_3 = {
                                             Image::new(
                                                 LayoutStyle::new().width(150.0).height(80.0),
-                                                move || __src.get(),
+                                                { let gradient = gradient.clone(); move || ImageSource::from(gradient.clone()) },
+                                                || "",
                                                 move || Raster::Smooth,
                                                 move || ObjectFit::Contain,
                                             )?
@@ -159,14 +159,14 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                             )?
                                         };
-                                        Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__img_3, __text_2])?
+                                        Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__image_3, __text_2])?
                                     };
                                     let __col_4 = {
-                                        let __img_4 = {
-                                            let __src = Reactive::follow({ let gradient = gradient.clone(); move || gradient.clone() });
+                                        let __image_4 = {
                                             Image::new(
                                                 LayoutStyle::new().width(150.0).height(80.0),
-                                                move || __src.get(),
+                                                { let gradient = gradient.clone(); move || ImageSource::from(gradient.clone()) },
+                                                || "",
                                                 move || Raster::Smooth,
                                                 move || ObjectFit::Cover,
                                             )?
@@ -178,14 +178,14 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                             )?
                                         };
-                                        Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__img_4, __text_3])?
+                                        Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__image_4, __text_3])?
                                     };
                                     let __col_5 = {
-                                        let __img_5 = {
-                                            let __src = Reactive::follow({ let gradient = gradient.clone(); move || gradient.clone() });
+                                        let __image_5 = {
                                             Image::new(
                                                 LayoutStyle::new().width(150.0).height(80.0),
-                                                move || __src.get(),
+                                                { let gradient = gradient.clone(); move || ImageSource::from(gradient.clone()) },
+                                                || "",
                                                 move || Raster::Smooth,
                                                 move || ObjectFit::Fill,
                                             )?
@@ -197,7 +197,7 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                             )?
                                         };
-                                        Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__img_5, __text_4])?
+                                        Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__image_5, __text_4])?
                                     };
                                     Container::new(LayoutStyle::new().flex_row().gap(20.0).flex_wrap().align_items(AlignItems::START), children![__col_3, __col_4, __col_5])?
                                 };
@@ -208,7 +208,7 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         );
                         MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
                     }
-                    MarkupCall::call(__m, CodeLineProps::props().code("img src:gradient fit:cover width:150 height:80").build(), code_line)?;
+                    MarkupCall::call(__m, CodeLineProps::props().code("image src:gradient alt:'' fit:cover width:150 height:80").build(), code_line)?;
                     Ok(())
                 }
                 }
@@ -222,24 +222,25 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         let __recipe_children = markup(
                             move |__m| {
                                 let __row_2 = {
-                                    let __img_6 = {
+                                    let __image_6 = {
                                         Image::new(
                                             LayoutStyle::new().width(64.0).height(64.0),
-                                            move || crate::__rsx_assets::ASSET_A2C18B25.get(),
+                                            move || ImageSource::Ready(crate::__rsx_assets::ASSET_A2C18B25.get()),
+                                            || "A baked dot",
                                             move || Raster::Smooth,
                                             move || ObjectFit::Contain,
                                         )?.with_priority()
                                     };
-                                    let __img_6 = __img_6.a11y_label(|| "A baked dot");
-                                    let __img_7 = {
+                                    let __image_7 = {
                                         Image::new(
                                             LayoutStyle::new().width(96.0).height(96.0),
-                                            move || crate::__rsx_assets::ASSET_A2C18B25.get(),
+                                            move || ImageSource::Ready(crate::__rsx_assets::ASSET_A2C18B25.get()),
+                                            || "",
                                             move || Raster::Pixel,
                                             move || ObjectFit::Contain,
                                         )?
                                     };
-                                    Container::new(LayoutStyle::new().flex_row().gap(20.0).align_items(AlignItems::CENTER), children![__img_6, __img_7])?
+                                    Container::new(LayoutStyle::new().flex_row().gap(20.0).align_items(AlignItems::CENTER), children![__image_6, __image_7])?
                                 };
                                 MarkupNode::node(__m, __row_2);
                                 Ok(())
@@ -247,7 +248,7 @@ pub fn images(props: ImagesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         );
                         MarkupCall::call(__m, CardProps::props().children(__recipe_children).build(), card)?;
                     }
-                    MarkupCall::call(__m, CodeLineProps::props().code("img src:'assets/dot.png'   (decoded + baked, no runtime loader)").build(), code_line)?;
+                    MarkupCall::call(__m, CodeLineProps::props().code("image src:'assets/dot.png' alt:'…'   (decoded + baked, no runtime loader)").build(), code_line)?;
                     MarkupCall::call(__m, CodeLineProps::props().code("on the web: a file beside the page, fetched first with priority").build(), code_line)?;
                     Ok(())
                 }

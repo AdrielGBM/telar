@@ -3,7 +3,6 @@
 //! An application depends on it beside `telar`. Every widget is in every build, and an application links only the ones it calls; a feature brings in a dependency, and none is on by default:
 //!
 //! - `icons`: draws `icon:"set:name"` ids through `telar-icons`, baked with the application. Without it, icon buttons and icon tabs take the same ids, a [`telar::IconName`] in every build, and draw a Unicode stand-in read from the icon's name. The icons a theme maps marks to ([`MarkTokens`]) are drawn through it too; without it, those marks stay drawn.
-//! - `async-assets`: lets an [`image`] follow an `AssetLoader`, whose load state converts into what the image shows.
 //!
 //! ```toml
 //! # Cargo.toml
@@ -180,7 +179,6 @@ pub use display::data_table::data_table::{
     CellAlign, CellBuilder, Column, ColumnWidth, ColumnWidths, Comparator, DataTableProps,
     DataTableTokens, TableRow, TableSort, data_table,
 };
-pub use display::image::image::{ImageProps, ImageSource, ImageTokens, image};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
 pub use feedback::progress::progress::{ProgressProps, ProgressTokens, progress};

@@ -18,7 +18,7 @@ fn package_with_problems() -> tempfile::TempDir {
     write(".telar/icons.json", "{ not json");
     write(
         "src/app.rsx",
-        "[logic]\nlet which = signal(String::from(\"demo:home\"));\n\n[view]\ncol\n    img src:\"missing.png\"\n    icon name:$which\n",
+        "[logic]\nlet which = signal(String::from(\"demo:home\"));\n\n[view]\ncol\n    image src:\"missing.png\" alt:\"\"\n    icon name:$which\n",
     );
     root
 }

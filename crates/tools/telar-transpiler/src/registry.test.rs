@@ -28,7 +28,7 @@ fn tag_attr_keys_layer_layout_and_tag_specific() {
         "btn is a component, so the registry describes nothing for it"
     );
     assert!(
-        tag_attr_keys("img").contains(&"src"),
+        tag_attr_keys("image").contains(&"src"),
         "an image takes its source"
     );
     let svg = tag_attr_keys("svg");
@@ -83,8 +83,7 @@ fn color_keys_cover_every_attribute_that_paints() {
 #[test]
 fn every_meaningful_tag_takes_the_accessibility_attributes() {
     for tag in [
-        "text", "col", "row", "grid", "box", "img", "image", "svg", "path", "canvas", "scroll",
-        "input",
+        "text", "col", "row", "grid", "box", "svg", "path", "canvas", "scroll", "input",
     ] {
         for key in ["a11y_label", "lang", "a11y"] {
             assert!(
@@ -93,6 +92,15 @@ fn every_meaningful_tag_takes_the_accessibility_attributes() {
             );
         }
     }
+    let image = tag_attr_keys("image");
+    assert!(
+        image.contains(&"alt") && image.contains(&"lang") && image.contains(&"a11y"),
+        "an image is named by its `alt` and takes the rest"
+    );
+    assert!(
+        !image.contains(&"a11y_label"),
+        "an image has one name, its `alt`"
+    );
     assert!(
         matches!(value_kind("text", "a11y"), Some(ValueKind::Keywords(table)) if keyword(table, "hidden") == Some("a11y_hidden"))
     );

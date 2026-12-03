@@ -18,7 +18,6 @@ pub fn builtin_tags() -> &'static [(&'static str, &'static str)] {
         ("row", "Container::new"),
         ("grid", "Container::new"),
         ("box", "StyledContainer::new"),
-        ("img", "Image::new"),
         ("image", "Image::new"),
         ("input", "Input::new"),
         ("svg", "Svg::new"),
@@ -139,7 +138,7 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
 /// What any built-in tag may say about itself: to assistive technology (see [`A11Y_VALUES`]), and as a place on the page a link reaches.
 const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
     AttrSpec::free(A11Y_LABEL_ATTR).doc(
-        "The name assistive technology reads for the box: a quoted string (interpolating `{…}` as text does), `t!(…)`, or an expression reading `$state`. On a box with no role of its own it replaces what the box draws, so a counter showing \"3\" named \"3 unread comments\" is read as its name alone, while a control inside keeps its own name and stays reachable; a box with a role of its own (a dialog, a list) holds what it draws under the name. An `img` or `svg` needs one, or `a11y:hidden` where it only decorates: the accessibility check reports one with neither as an unnamed picture. `label` is always a component's visible text, never this.",
+        "The name assistive technology reads for the box: a quoted string (interpolating `{…}` as text does), `t!(…)`, or an expression reading `$state`. On a box with no role of its own it replaces what the box draws, so a counter showing \"3\" named \"3 unread comments\" is read as its name alone, while a control inside keeps its own name and stays reachable; a box with a role of its own (a dialog, a list) holds what it draws under the name. An `svg` needs one, or `a11y:hidden` where it only decorates: the accessibility check reports one with neither as an unnamed picture. An `image` is named by its `alt:` instead. `label` is always a component's visible text, never this.",
     ),
     AttrSpec::free(LANG_ATTR).doc(
         "The language of the box and everything under it, as a BCP 47 tag (`\"ja\"`, `\"es-CL\"`); the nearest one wins. It decides how the text is shaped, broken and cased, and what language a reader speaks it in.",
@@ -626,7 +625,7 @@ pub const WRAP_VALUES: &[(&str, &str)] = &[("", "flex_wrap")];
 /// `:true` and `:false` were exact synonyms of a shorter spelling and of no spelling at all, so a value here is a mistake now rather than a third way of saying one of two things.
 pub const FLAG_VALUES: &[(&str, &str)] = &[("", "true")];
 
-/// `fit:` on `img`/`svg` (CSS `object-fit`): how the picture is scaled into the box it was given.
+/// `fit:` on `image`/`svg` (CSS `object-fit`): how the picture is scaled into the box it was given.
 pub const FIT_VALUES: &[(&str, &str)] = &[
     ("contain", "ObjectFit::Contain"),
     ("fill", "ObjectFit::Fill"),
@@ -686,7 +685,7 @@ pub fn cursor_keyword(value: &str) -> Option<&'static str> {
 
 /// `raster:` — how samples meet the pixel grid, for a glyph and for a picture alike.
 ///
-/// One key now, where `text` said `raster:` and `img` said `filter:` for the same decision in two vocabularies. `linear`/`nearest` remain as the picture's own words for the two ends.
+/// One key for a glyph and a picture alike; `linear`/`nearest` are the picture's own words for the two ends.
 pub const RASTER_VALUES: &[(&str, &str)] = &[
     ("smooth", "Raster::Smooth"),
     ("subpixel", "Raster::Smooth"),
@@ -1057,10 +1056,15 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             ));
             specs
         }
-        // `radius` rounds the picture itself; a leaf takes no other paint key.
-        "img" | "image" => {
+        // `radius` rounds the picture itself; a leaf takes no other paint key. Its `alt` names it, in place of `a11y_label`.
+        "image" => {
             let mut specs = with(&[
-                AttrSpec::free("src"),
+                AttrSpec::free("src").doc(
+                    "The picture: a quoted path to a file the build bakes, a decoded `ImageData`, or where a load of one stands (an `ImageSource`, or an asset loader's state), in which case a quiet box of the picture's size stands in while it loads and shows `alt` where it cannot be had.",
+                ),
+                AttrSpec::free("alt").doc(
+                    "What the picture shows, in words: the name a reader hears it by, and what stands in for it where it cannot be had. Required, because only the author knows it: `alt:\"\"` says the picture only decorates, and a reader steps over it.",
+                ),
                 AttrSpec::keywords("fit", FIT_VALUES),
                 AttrSpec::keywords("raster", RASTER_VALUES),
                 AttrSpec::edges("radius"),
@@ -1071,6 +1075,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     .iter()
                     .filter(|spec| spec.key.starts_with("radius_")),
             );
+            specs.retain(|spec| spec.key != A11Y_LABEL_ATTR);
             specs
         }
         // `keep` names the kept scroll position, so a remounted tree reopens where it was.

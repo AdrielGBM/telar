@@ -175,7 +175,7 @@ installed; it never selects or installs anything.
 
 ## Where the build happens
 
-`svg src:"…"` and `img src:"…"` become Rust source at build time, and **`cargo telar` produces it, not the
+`svg src:"…"` and `image src:"…"` become Rust source at build time, and **`cargo telar` produces it, not the
 compiler**. The baker — usvg, resvg, `image`, about 66 crates — lives in the CLI, so it compiles once per
 machine instead of once per project: no build of yours carries it, on any target, whether or not you bake
 an asset. That is the largest single cut available to a cold build, and it needs no feature to claim.

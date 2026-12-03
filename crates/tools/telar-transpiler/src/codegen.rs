@@ -268,7 +268,7 @@ pub(crate) struct TranspileInput<'a> {
     pub component_name: &'a str,
     /// Concrete theme type path (e.g. `SandboxTheme`). When set, the generated view binds `theme` as a `telar::Theme<Type>` handle, which `$theme.field` reads.
     pub theme_type: Option<&'a str>,
-    /// The package's baked asset artifact, which static `svg`/`img` paths (`src:"path"`) resolve against. `None` when no package anchors this transpile (e.g. some analyzer/test paths), in which case a static asset yields a `compile_error!`.
+    /// The package's baked asset artifact, which static `svg`/`image` paths (`src:"path"`) resolve against. `None` when no package anchors this transpile (e.g. some analyzer/test paths), in which case a static asset yields a `compile_error!`.
     pub assets: Option<&'a AssetContext>,
     /// The package's `[telar] prelude`: each entry is glob-imported between `telar`'s glob and the crate's own, so its items can be named as tags.
     pub prelude: &'a [PreludeEntry],
@@ -295,7 +295,7 @@ pub struct TranspiledSource {
     pub shadows: Vec<ShadowBinding>,
 }
 
-/// Parses `source` and generates Rust for `component_name`, resolving `[style]` colors through `theme_type` when provided so theme switching at runtime takes effect. `assets` is the package's baked artifact, against which static `svg`/`img` `src:"path"` references are resolved.
+/// Parses `source` and generates Rust for `component_name`, resolving `[style]` colors through `theme_type` when provided so theme switching at runtime takes effect. `assets` is the package's baked artifact, against which static `svg`/`image` `src:"path"` references are resolved.
 ///
 /// Against no `[telar] prelude`: a file that belongs to a package is transpiled through [`crate::transpile_buffer`], which reads everything the package declares.
 ///

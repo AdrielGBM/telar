@@ -36,9 +36,6 @@ default = []
 ## Draws `icon:"set:name"` ids through `telar-icons`, baked with the application. Without it, icon buttons and icon tabs take the same ids and draw a Unicode stand-in read from the icon's name.
 icons = ["dep:telar-icons"]
 
-## Lets an `image` follow an `AssetLoader`: the state a load hands out converts into the picture an image shows.
-async-assets = ["telar/async-assets"]
-
 [dependencies]
 telar = { workspace = true, features = ["runtime", "svg"] }
 telar-icons = { workspace = true, optional = true }
