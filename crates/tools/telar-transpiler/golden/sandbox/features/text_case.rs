@@ -20,7 +20,7 @@ pub fn text_case(props: TextCaseProps) -> Result<Box<dyn LayoutItem>, LayoutErro
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let hovered = signal(false);
+    let hovered = telar::signal_auto!(false);
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Case & underline").desc("text_case shows a text in capitals, small letters or capitalized words without rewriting it: every target measures the string it shows, and a reader still reads what was written. underline draws a line under the glyphs, placed from the font unless its offset, thickness and color say otherwise.").build())?;

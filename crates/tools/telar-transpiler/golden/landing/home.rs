@@ -20,7 +20,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<theme::LandingTheme>::default();
-    let signups = signal(0i32);
+    let signups = telar::signal_auto!(0i32);
     let signups_rsx_mv = signups.clone();
     let spots_left = memo(move || (200 - signups_rsx_mv.get()).max(0));
     let gradient_img = Arc::new(make_gradient(640, 400));

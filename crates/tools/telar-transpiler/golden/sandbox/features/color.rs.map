@@ -419,7 +419,7 @@
 418	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-4157..4162	26148	`ghost`
-4173..4190	26198	`|| night.toggle()`
-4470..4475	27787	`theme`
-4568..4647	28464	`use_context::<ThemedPanelContext>().map(|panel| panel.mode).unwrap_or_default()`
+4157..4162	26161	`ghost`
+4173..4190	26211	`|| night.toggle()`
+4470..4475	27800	`theme`
+4568..4647	28477	`use_context::<ThemedPanelContext>().map(|panel| panel.mode).unwrap_or_default()`

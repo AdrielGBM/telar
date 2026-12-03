@@ -126,8 +126,8 @@
 125	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1272..1292	3134	`|| running.set(true)`
-1338..1343	3283	`ghost`
-1354..1375	3337	`|| running.set(false)`
-1401..1408	3582	`seconds`
-1598..1603	5231	`state`
+1272..1292	3147	`|| running.set(true)`
+1338..1343	3296	`ghost`
+1354..1375	3350	`|| running.set(false)`
+1401..1408	3595	`seconds`
+1598..1603	5244	`state`

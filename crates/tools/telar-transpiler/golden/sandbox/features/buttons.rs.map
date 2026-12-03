@@ -261,13 +261,13 @@
 260	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-903..910	2190	`outline`
-955..959	2324	`soft`
-1005..1010	2456	`ghost`
-1332..1338	4416	`clicks`
-1563..1568	5331	`ghost`
-1579..1595	5383	`|| clicks.set(0)`
-1964..1970	7110	`clicks`
-3285..3293	14583	`hovering`
-3217..3236	15229	`|h| hovering.set(h)`
-3414..3418	15626	`keys`
+903..910	2229	`outline`
+955..959	2363	`soft`
+1005..1010	2495	`ghost`
+1332..1338	4455	`clicks`
+1563..1568	5370	`ghost`
+1579..1595	5422	`|| clicks.set(0)`
+1964..1970	7149	`clicks`
+3285..3293	14622	`hovering`
+3217..3236	15268	`|h| hovering.set(h)`
+3414..3418	15665	`keys`

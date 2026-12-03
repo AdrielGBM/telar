@@ -261,11 +261,11 @@
 260	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-3734..3804	6226	`|| { big.toggle(); scale.retarget(if big.get() { 1.3 } else { 0.6 }) }`
-4040..4049	7725	`equalizer`
-4342..4354	9217	`progress_bar`
-4399..4407	9446	`progress`
-4499..4524	9933	`|| { progress.restart() }`
-4879..4884	12204	`scrub`
-4892..4903	12235	`0.0..=100.0`
-4985..4990	12732	`scrub`
+3734..3804	6252	`|| { big.toggle(); scale.retarget(if big.get() { 1.3 } else { 0.6 }) }`
+4040..4049	7751	`equalizer`
+4342..4354	9243	`progress_bar`
+4399..4407	9472	`progress`
+4499..4524	9959	`|| { progress.restart() }`
+4879..4884	12230	`scrub`
+4892..4903	12261	`0.0..=100.0`
+4985..4990	12758	`scrub`

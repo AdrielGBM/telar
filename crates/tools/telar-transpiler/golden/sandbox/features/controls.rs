@@ -20,10 +20,10 @@ pub fn controls(props: ControlsProps) -> Result<Box<dyn LayoutItem>, LayoutError
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let presses = signal(0i32);
-    let calm = signal(false);
-    let bold = signal(true);
-    let italic = signal(false);
+    let presses = telar::signal_auto!(0i32);
+    let calm = telar::signal_auto!(false);
+    let bold = telar::signal_auto!(true);
+    let italic = telar::signal_auto!(false);
     let calm_rsx_mv = calm.clone();
     let calm_reading = memo(move || if calm_rsx_mv.get() { "on" } else { "off" }.to_string());
     let bold_rsx_mv = bold.clone();

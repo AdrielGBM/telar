@@ -28,7 +28,7 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let count = signal(0i32);
+    let count = telar::signal_auto!(0i32);
     let count_rsx_mv = count.clone();
     let doubled = memo(move || count_rsx_mv.get() * 2);
     let count_rsx_mv = count.clone();
@@ -37,7 +37,7 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let count_rsx_mv = count.clone();
     let level = memo(move || (count_rsx_mv.get() as f32 / 10.0).clamp(0.18, 1.0));
 
-    let todos = signal(vec![
+    let todos = telar::signal_auto!(vec![
         Todo {
             id: 1,
             label: "Slots & optional props",
@@ -53,26 +53,26 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
     ]);
 
     // A reactive conditional: `if $show { … } else { … }` swaps the visible branch when this flips.
-    let show = signal(true);
+    let show = telar::signal_auto!(true);
 
     // Drives a `lazy` block: its subtree is not built until this first turns true, and is kept from then on.
-    let show_panel = signal(false);
+    let show_panel = telar::signal_auto!(false);
     // Typed into the panel below — still there after closing and reopening it, which is the whole difference.
-    let panel_note = signal(String::new());
+    let panel_note = telar::signal_auto!(String::new());
     // Bumped by a `let` inside the lazy block, which runs when that subtree is CONSTRUCTED. Read only from inside the panel, so it counts builds of exactly that subtree: it must reach 1 and stay there.
-    let panel_builds = signal(0i32);
+    let panel_builds = telar::signal_auto!(0i32);
 
     // Text signals driven by `input` primitives (Tab moves focus between the two fields).
-    let name = signal(String::new());
-    let email = signal(String::new());
+    let name = telar::signal_auto!(String::new());
+    let email = telar::signal_auto!(String::new());
     // Whether the focusable box below currently holds focus (driven by its on_focus callback).
-    let box_focused = signal(false);
+    let box_focused = telar::signal_auto!(false);
 
     // Toggles a modal rendered in an `overlay` (a top-layer portal).
-    let show_modal = signal(false);
+    let show_modal = telar::signal_auto!(false);
 
     // The drag primitive: a 0..1 value with a derived thumb offset (px) and percentage.
-    let slider = signal(0.4f32);
+    let slider = telar::signal_auto!(0.4f32);
     let slider_rsx_mv = slider.clone();
     let thumb_x = memo(move || slider_rsx_mv.get() * 266.0);
     let slider_rsx_mv = slider.clone();

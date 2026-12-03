@@ -23,7 +23,7 @@ pub fn accessibility(props: AccessibilityProps) -> Result<Box<dyn LayoutItem>, L
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let demo_icon = make_icon();
     let letters: Vec<String> = "TELAR".chars().map(String::from).collect();
-    let mood = signal(String::from("calm"));
+    let mood = telar::signal_auto!(String::from("calm"));
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("ACCESSIBILITY").title("Names, languages and hiding").desc("a11y_label, lang and a11y:hidden say what a box is called, what language it is in, and whether a screen reader skips it. Every target reads the same words: a document writes aria-label, lang and aria-hidden, the desktop hands them to AccessKit, and a terminal writes them into its plain-text reading.").build())?;

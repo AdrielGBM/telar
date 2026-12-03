@@ -20,7 +20,7 @@ pub fn frame_clock(props: FrameClockProps) -> Result<Box<dyn LayoutItem>, Layout
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let running = signal(false);
+    let running = telar::signal_auto!(false);
     let running_rsx_mv = running.clone();
     let time = motion::use_frame_time_while(move || running_rsx_mv.get());
     let swing = memo(move || (time.get().as_secs_f32() * std::f32::consts::TAU / 1.6).sin() * 90.0);

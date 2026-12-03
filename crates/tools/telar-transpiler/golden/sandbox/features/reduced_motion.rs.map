@@ -178,13 +178,13 @@
 177	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1267..1273	3040	`system`
-1346..1352	3634	`chosen`
-1418..1427	4227	`effective`
-1548..1553	4788	`ghost`
-1564..1607	4809	`|| telar::set_reduced_motion_override(None)`
-1660..1665	4986	`ghost`
-1676..1725	5007	`|| telar::set_reduced_motion_override(Some(true))`
-1778..1783	5190	`ghost`
-1794..1844	5211	`|| telar::set_reduced_motion_override(Some(false))`
-2311..2366	7501	`|| pulse.set(if pulse.get() < 0.5 { 1.0 } else { 0.0 })`
+1267..1273	3053	`system`
+1346..1352	3647	`chosen`
+1418..1427	4240	`effective`
+1548..1553	4801	`ghost`
+1564..1607	4822	`|| telar::set_reduced_motion_override(None)`
+1660..1665	4999	`ghost`
+1676..1725	5020	`|| telar::set_reduced_motion_override(Some(true))`
+1778..1783	5203	`ghost`
+1794..1844	5224	`|| telar::set_reduced_motion_override(Some(false))`
+2311..2366	7514	`|| pulse.set(if pulse.get() < 0.5 { 1.0 } else { 0.0 })`

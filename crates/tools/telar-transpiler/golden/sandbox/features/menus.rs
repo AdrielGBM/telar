@@ -19,12 +19,12 @@ pub fn menus(props: MenusProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let picked = signal(Some("small"));
-    let action = signal(String::from("none yet"));
+    let picked = telar::signal_auto!(Some("small"));
+    let action = telar::signal_auto!(String::from("none yet"));
     // Driven from the switches below, so the disabled row and the ticked one can be seen changing.
-    let cant_redo = signal(false);
-    let ruler = signal(true);
-    let shade = signal(0usize);
+    let cant_redo = telar::signal_auto!(false);
+    let ruler = telar::signal_auto!(true);
+    let shade = telar::signal_auto!(0usize);
     let shade_rsx_mv = shade.clone();
     let shade_name = Reactive::of(move || ["System", "Light", "Dark"][shade_rsx_mv.get()].to_string());
 

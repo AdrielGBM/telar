@@ -19,7 +19,7 @@ pub fn links(props: LinksProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let page = signal(1u32);
+    let page = telar::signal_auto!(1u32);
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("NAVIGATION").title("Links").desc("to: makes a box a link: somewhere in the app, somewhere on the page, or somewhere outside it. It joins the tab order, follows on a tap or Enter, and is announced with where it goes. Each target goes there its own way: a real <a href> in a document, a new tab from a canvas, the system browser on the desktop, an ACTION_VIEW intent on Android, OSC 8 in a terminal.").build())?;

@@ -3,8 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use reactive_core::RwSignal;
+use serde::Deserialize;
 use serde::Serialize;
-use serde::de::DeserializeOwned;
 
 #[cfg(any(feature = "dev", feature = "prerender"))]
 type HotReader = Box<dyn Fn() -> Option<String>>;
@@ -59,12 +59,14 @@ fn encode<T: Serialize>(key: &str, value: &T) -> Option<String> {
 /// As [`reactive_core::signal`], but keyed: the value is captured in the hot-reload snapshot and restored across dylib swaps in `cargo telar dev`. If two instances share a key, the last one mounted wins the snapshot and both restore to the same value. The signal belongs to the component that made it and is freed with it; its last value is kept for the snapshot when that owner is disposed.
 pub fn hot_signal<T>(key: &str, init: T) -> RwSignal<T>
 where
-    T: Clone + Serialize + DeserializeOwned + 'static,
+    T: Clone + Serialize + Deserialize<'static> + 'static,
 {
     let restored = PENDING
         .with(|p| p.borrow_mut().remove(key))
         .and_then(|raw| {
-            serde_json::from_str::<T>(&raw)
+            // Leaked so a value may borrow from it (`&'static str`): one restore's bytes, on a path that already leaks per reload.
+            let raw: &'static str = Box::leak(raw.into_boxed_str());
+            serde_json::from_str::<T>(raw)
                 .inspect_err(|error| warn_once(Side::Deserialize, key, error))
                 .ok()
         });
@@ -200,81 +202,6 @@ pub(crate) fn restore(map: impl IntoIterator<Item = (String, String)>) {
         }
     }
     PENDING.with(|p| p.borrow_mut().extend(map));
-}
-
-// Autoref specialization, so generated code can key every `signal()` without knowing whether `T` is serde-able: serializable types get `hot_signal`, everything else a plain signal.
-#[doc(hidden)]
-pub mod probe {
-    use super::*;
-
-    pub struct Probe<'a, T>(pub &'a T);
-    pub struct SerdeTag;
-    pub struct PlainTag;
-
-    pub trait SignalValue {
-        type Value;
-    }
-    impl<T> SignalValue for RwSignal<T> {
-        type Value = T;
-    }
-
-    pub trait SerdeKind {
-        fn kind(&self) -> SerdeTag;
-    }
-    // Receiver `&Probe` matches this impl directly, so it wins over the autoref fallback whenever the bounds hold.
-    impl<'a, T: Clone + Serialize + DeserializeOwned + 'static> SerdeKind for Probe<'a, T> {
-        fn kind(&self) -> SerdeTag {
-            SerdeTag
-        }
-    }
-
-    pub trait PlainKind {
-        fn kind(&self) -> PlainTag;
-    }
-    impl<'a, T> PlainKind for &Probe<'a, T> {
-        fn kind(&self) -> PlainTag {
-            PlainTag
-        }
-    }
-
-    impl SerdeTag {
-        pub fn make<T: Clone + Serialize + DeserializeOwned + 'static>(
-            self,
-            key: &str,
-            init: T,
-        ) -> RwSignal<T> {
-            hot_signal(key, init)
-        }
-    }
-    impl PlainTag {
-        pub fn make<T: 'static>(self, key: &str, init: T) -> RwSignal<T> {
-            let _ = key;
-            reactive_core::signal(init)
-        }
-    }
-}
-
-/// Creates a hot-preserved signal when the value type is serde-able, else a plain signal. Emitted by the rsx transpiler for `[logic]` signal bindings in hot-reload builds.
-///
-/// `type RwSignal<T>,` before the value fixes `T` before the probe looks at it; without it a value whose type is only settled later (`None` for an `Option<NotSerde>`) is probed as `Option<_>`, which picks serde and then fails its bounds.
-#[macro_export]
-macro_rules! hot_signal_auto {
-    ($key:expr, type $signal:ty, $init:expr $(,)?) => {{
-        #[allow(unused_imports)]
-        use $crate::probe::{PlainKind as _, SerdeKind as _};
-        let __rsx_hot_init: <$signal as $crate::probe::SignalValue>::Value = $init;
-        (&$crate::probe::Probe(&__rsx_hot_init))
-            .kind()
-            .make($key, __rsx_hot_init)
-    }};
-    ($key:expr, $init:expr $(,)?) => {{
-        #[allow(unused_imports)]
-        use $crate::probe::{PlainKind as _, SerdeKind as _};
-        let __rsx_hot_init = $init;
-        (&$crate::probe::Probe(&__rsx_hot_init))
-            .kind()
-            .make($key, __rsx_hot_init)
-    }};
 }
 
 #[cfg(test)]

@@ -3444,15 +3444,15 @@ fn a_typed_signal_keeps_its_type_in_the_hot_form_on_its_own_line() {
         true,
     );
     assert!(
-        code.contains("    let open: RwSignal<Option<Open>> = telar::hot_signal_auto!(\"demo::open\", type RwSignal<Option<Open>>, None);\n"),
+        code.contains("    let open: RwSignal<Option<Open>> = telar::signal_auto!(@key \"demo::open\", type RwSignal<Option<Open>>, None);\n"),
         "{code}"
     );
     assert!(
-        code.contains("    let count = telar::hot_signal_auto!(\"demo::count\", type telar::RwSignal<u8>, \n        0,\n    );\n"),
+        code.contains("    let count = telar::signal_auto!(@key \"demo::count\", type telar::RwSignal<u8>, \n        0,\n    );\n"),
         "{code}"
     );
     assert!(
-        code.contains("    let plain = telar::hot_signal_auto!(\"demo::plain\", 1);\n"),
+        code.contains("    let plain = telar::signal_auto!(@key \"demo::plain\", 1);\n"),
         "{code}"
     );
 }

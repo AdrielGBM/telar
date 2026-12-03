@@ -19,9 +19,9 @@ pub fn forms(props: FormsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let agree = signal(false);
-    let notify = signal(true);
-    let choice = signal(Some("small"));
+    let agree = telar::signal_auto!(false);
+    let notify = telar::signal_auto!(true);
+    let choice = telar::signal_auto!(Some("small"));
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Form controls").desc("checkbox, switch, and radio_group are components (from the components feature, not base tags). Each binds a signal two-way: the widget renders from it and a tap or a key writes it back. A radio group is one Tab stop; the arrows move between its options and choose them.").build())?;

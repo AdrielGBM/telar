@@ -234,5 +234,5 @@
 233	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1051..1055	2391	`page`
-1204..1231	4376	`|| page.set(page.get() + 1)`
+1051..1055	2404	`page`
+1204..1231	4389	`|| page.set(page.get() + 1)`

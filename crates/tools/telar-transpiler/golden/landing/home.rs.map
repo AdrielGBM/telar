@@ -553,25 +553,25 @@
 552	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1533..1540	3441	`PRIMARY`
-1551..1581	3497	`|| signups.update(|n| *n += 1)`
-2108..2115	5573	`PRIMARY`
-2126..2156	5629	`|| signups.update(|n| *n += 1)`
-2219..2226	5789	`outline`
-2232..2239	5813	`PRIMARY`
-2268..2278	6198	`spots_left`
-2414..2426	6860	`gradient_img`
-2834..2841	8953	`PRIMARY`
-3093..3100	10244	`PRIMARY`
-3350..3357	11536	`PRIMARY`
-3608..3615	12829	`PRIMARY`
-5230..5242	20765	`gradient_img`
-5445..5456	22011	`checker_img`
-5660..5670	23216	`radial_img`
-5978..5989	25221	`checker_img`
-6478..6485	27071	`PRIMARY`
-6557..6564	27427	`PRIMARY`
-6728..6738	29139	`spots_left`
-6917..6947	29641	`|| signups.update(|n| *n += 1)`
-6973..6980	29868	`signups`
-6584..6591	30749	`PRIMARY`
+1533..1540	3454	`PRIMARY`
+1551..1581	3510	`|| signups.update(|n| *n += 1)`
+2108..2115	5586	`PRIMARY`
+2126..2156	5642	`|| signups.update(|n| *n += 1)`
+2219..2226	5802	`outline`
+2232..2239	5826	`PRIMARY`
+2268..2278	6211	`spots_left`
+2414..2426	6873	`gradient_img`
+2834..2841	8966	`PRIMARY`
+3093..3100	10257	`PRIMARY`
+3350..3357	11549	`PRIMARY`
+3608..3615	12842	`PRIMARY`
+5230..5242	20778	`gradient_img`
+5445..5456	22024	`checker_img`
+5660..5670	23229	`radial_img`
+5978..5989	25234	`checker_img`
+6478..6485	27084	`PRIMARY`
+6557..6564	27440	`PRIMARY`
+6728..6738	29152	`spots_left`
+6917..6947	29654	`|| signups.update(|n| *n += 1)`
+6973..6980	29881	`signups`
+6584..6591	30762	`PRIMARY`

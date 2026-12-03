@@ -27,7 +27,7 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let notes = signal(
+    let notes = telar::signal_auto!(
         (0..400u32)
             .map(|id| Note {
                 id,
@@ -36,7 +36,7 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
             })
             .collect::<Vec<_>>(),
     );
-    let rows = signal(None::<VirtualRows>);
+    let rows = telar::signal_auto!(None::<VirtualRows>);
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Virtual lists").desc("A for loop marked virtual builds only the rows its scroll shows. row_height: says every row is the same height and finds the window by division. estimated_height: lets rows differ: unbuilt rows stand at the estimate, built ones are measured, and the first row on screen holds still while estimates are corrected.").build())?;

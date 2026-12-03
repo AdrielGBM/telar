@@ -245,14 +245,14 @@
 244	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1363..1373	3758	`note.title`
-1453..1462	4395	`note.body`
-1753..1811	7309	`|| if let Some(rows) = rows.get() { rows.reveal(40, 8.0) }`
-1863..1922	7521	`|| if let Some(rows) = rows.get() { rows.reveal(250, 8.0) }`
-1972..1979	7714	`outline`
-1990..2049	7764	`|| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) }`
-2300..2310	9452	`note.title`
-2390..2399	10089	`note.body`
-2753..2760	12911	`outline`
-2771..2803	12963	`|| notes.update(|v| v.reverse())`
-2991..2995	14222	`note`
+1363..1373	3784	`note.title`
+1453..1462	4421	`note.body`
+1753..1811	7335	`|| if let Some(rows) = rows.get() { rows.reveal(40, 8.0) }`
+1863..1922	7547	`|| if let Some(rows) = rows.get() { rows.reveal(250, 8.0) }`
+1972..1979	7740	`outline`
+1990..2049	7790	`|| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) }`
+2300..2310	9478	`note.title`
+2390..2399	10115	`note.body`
+2753..2760	12937	`outline`
+2771..2803	12989	`|| notes.update(|v| v.reverse())`
+2991..2995	14248	`note`

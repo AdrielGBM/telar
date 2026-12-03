@@ -292,7 +292,7 @@
 291	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1124..1130	3349	`letter`
-1416..1425	6814	`demo_icon`
-1481..1490	7486	`demo_icon`
-2415..2492	13650	`|| mood.set(if mood.get() == "calm" { "busy".into() } else { "calm".into() })`
+1124..1130	3362	`letter`
+1416..1425	6827	`demo_icon`
+1481..1490	7499	`demo_icon`
+2415..2492	13663	`|| mood.set(if mood.get() == "calm" { "busy".into() } else { "calm".into() })`

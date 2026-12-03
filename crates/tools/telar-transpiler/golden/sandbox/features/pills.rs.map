@@ -120,12 +120,12 @@
 119	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-855..862	2565	`success`
-871..875	2595	`soft`
-936..943	2793	`outline`
-1236..1240	4539	`rust`
-1352..1357	5060	`small`
-1366..1371	5088	`ghost`
-1377..1380	5113	`ink`
-1391..1436	5159	`|| { tags.update(|n| if *n > 0 { *n -= 1 }) }`
-1480..1484	6036	`tags`
+855..862	2591	`success`
+871..875	2621	`soft`
+936..943	2819	`outline`
+1236..1240	4565	`rust`
+1352..1357	5086	`small`
+1366..1371	5114	`ghost`
+1377..1380	5139	`ink`
+1391..1436	5185	`|| { tags.update(|n| if *n > 0 { *n -= 1 }) }`
+1480..1484	6062	`tags`

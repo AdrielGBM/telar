@@ -19,7 +19,7 @@ pub enum BuildFlavor {
     /// What `cargo build`, `cargo telar build`, `check` and `test` produce, and what the editor's mirror writes.
     #[default]
     Plain,
-    /// What `cargo telar dev` and `cargo telar preview` produce: signal declarations become keyed `hot_signal_auto!` bindings, so the dev host can carry their values across a dylib swap.
+    /// What `cargo telar dev` and `cargo telar preview` produce: signal declarations are keyed (`signal_auto!(@key …)`), so the dev host can carry their values across a dylib swap.
     Hot,
 }
 

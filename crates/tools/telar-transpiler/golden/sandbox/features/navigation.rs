@@ -56,8 +56,8 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let page = signal("overview");
-    let open = signal(true);
+    let page = telar::signal_auto!("overview");
+    let open = telar::signal_auto!(true);
 
     // Following the address makes this stack the app's history: the browser's back and forward, a `--location` argument and an Android link all land on a pane.
     let panes = Navigator::new(Pane::Overview).follow_location();

@@ -19,8 +19,8 @@ pub fn sliders(props: SlidersProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let volume = signal(40.0f32);
-    let temp = signal(65.0f32);
+    let volume = telar::signal_auto!(40.0f32);
+    let temp = telar::signal_auto!(65.0f32);
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Slider").desc("A drag-driven control built on the on_drag primitive — track, fill, and thumb are wired up for you. Set its range to read the value back in your own range (no memo needed), step to quantize it, and label to caption it.").build())?;

@@ -19,7 +19,7 @@ pub fn motion(props: MotionProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let big = signal(false);
+    let big = telar::signal_auto!(false);
 
     // No Canvas needed for a box that only scales: `scale:` accepts a `$signal`, and `Animated` is signal-backed.
     let scale = motion::Animated::<f32>::new(1.0, motion::spring(170.0, 12.0));
@@ -74,7 +74,7 @@ pub fn motion(props: MotionProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             motion::Easing::Linear,
         )
         .build();
-    let scrub = signal(0.0f32);
+    let scrub = telar::signal_auto!(0.0f32);
     let scrub_rsx_mv = scrub.clone();
     let scrub_color = memo(move || stops.sample(scrub_rsx_mv.get() / 100.0));
 

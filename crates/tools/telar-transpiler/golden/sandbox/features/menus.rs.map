@@ -266,21 +266,21 @@
 265	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1075..1081	3187	`picked`
-1266..1272	3481	`picked`
-1625..1630	5305	`ghost`
-1657..1679	5690	`String::from("rename")`
-1722..1747	5853	`String::from("duplicate")`
-1802..1808	6513	`action`
-2167..2174	8374	`outline`
-2292..2301	9152	`cant_redo`
-2475..2480	9931	`ruler`
-2549..2558	10911	`cant_redo`
-2612..2617	11084	`ruler`
-2958..2963	13122	`ghost`
-3068..3079	14162	`shade.is(0)`
-3136..3147	14373	`shade.is(1)`
-3203..3214	14583	`shade.is(2)`
-3007..3017	15000	`shade_name`
-3271..3276	15260	`ruler`
-3306..3316	15853	`shade_name`
+1075..1081	3252	`picked`
+1266..1272	3546	`picked`
+1625..1630	5370	`ghost`
+1657..1679	5755	`String::from("rename")`
+1722..1747	5918	`String::from("duplicate")`
+1802..1808	6578	`action`
+2167..2174	8439	`outline`
+2292..2301	9217	`cant_redo`
+2475..2480	9996	`ruler`
+2549..2558	10976	`cant_redo`
+2612..2617	11149	`ruler`
+2958..2963	13187	`ghost`
+3068..3079	14227	`shade.is(0)`
+3136..3147	14438	`shade.is(1)`
+3203..3214	14648	`shade.is(2)`
+3007..3017	15065	`shade_name`
+3271..3276	15325	`ruler`
+3306..3316	15918	`shade_name`

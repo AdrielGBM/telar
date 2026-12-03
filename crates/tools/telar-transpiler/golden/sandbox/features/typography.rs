@@ -20,7 +20,7 @@ pub fn typography(props: TypographyProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let heavy = signal(false);
+    let heavy = telar::signal_auto!(false);
     let heavy_rsx_mv = heavy.clone();
     let weight = move || if heavy_rsx_mv.get() { 850.0f32 } else { 250.0 };
 

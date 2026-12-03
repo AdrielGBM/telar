@@ -19,8 +19,8 @@ pub fn text_inputs(props: TextInputsProps) -> Result<Box<dyn LayoutItem>, Layout
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let name = signal(String::new());
-    let query = signal(String::new());
+    let name = telar::signal_auto!(String::new());
+    let query = telar::signal_auto!(String::new());
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Text input").desc("text_input wraps the input primitive in a bordered, padded box (from the components catalog, not a base tag): an optional label stacks above it, and a muted placeholder shows while the bound value is empty.").build())?;

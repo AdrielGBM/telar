@@ -108,10 +108,10 @@
 107	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-917..920	2281	`qty`
-928..938	2310	`0.0..=10.0`
-997..1000	2585	`qty`
-1323..1328	4600	`seats`
-1336..1345	4631	`1.0..=8.0`
-1381..1430	4739	`|v| last_change.set(format!("changed to {v:.0}"))`
-1456..1467	5020	`last_change`
+917..920	2320	`qty`
+928..938	2349	`0.0..=10.0`
+997..1000	2624	`qty`
+1323..1328	4639	`seats`
+1336..1345	4670	`1.0..=8.0`
+1381..1430	4778	`|v| last_change.set(format!("changed to {v:.0}"))`
+1456..1467	5059	`last_change`

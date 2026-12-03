@@ -19,7 +19,7 @@ pub fn indicators(props: IndicatorsProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let p = signal(0.35f32);
+    let p = telar::signal_auto!(0.35f32);
     let p_rsx_mv = p.clone();
     let pct = memo(move || (p_rsx_mv.get() * 100.0) as i32);
 

@@ -119,10 +119,10 @@ pub fn scan_signals(logic_source: &str) -> Vec<SignalInfo> {
     signals
 }
 
-/// Rewrites a `let NAME = signal(EXPR)` logic line into the keyed hot-reload form `let NAME = telar::hot_signal_auto!("<fn_name>::<NAME>", EXPR)` so `cargo telar dev` can snapshot and restore the value across dylib swaps. Returns `None` when the line is not a signal binding (memos are derived state and recompute from their sources, so they are left untouched).
+/// Rewrites a `let NAME = signal(EXPR)` logic line into `let NAME = telar::signal_auto!(EXPR)`, which every build emits so a signal compiles alike in each. With `keyed_in`, the component fn's name in hot-reload builds, it is `telar::signal_auto!(@key "<keyed_in>::<NAME>", EXPR)`, which `cargo telar dev` snapshots and restores across dylib swaps. Returns `None` when the line is not a signal binding (memos are derived state and recompute from their sources, so they are left untouched).
 ///
 /// A type the author wrote — `let open: RwSignal<Option<Open>> = signal(None)` or `signal::<Option<Open>>(None)` — goes into the macro as `type …`. The macro chooses between a serde-backed and a plain signal by probing the initial value's type, and `None` alone is an `Option<_>` that the probe resolves to serde before the annotation ever reaches it.
-pub fn hot_rewrite_signal_decl(line: &str, fn_name: &str) -> Option<String> {
+pub fn rewrite_signal_decl(line: &str, keyed_in: Option<&str>) -> Option<String> {
     let indent_len = line.len() - line.trim_start().len();
     let (indent, trimmed) = line.split_at(indent_len);
     let rest = trimmed.strip_prefix("let ")?;
@@ -140,9 +140,12 @@ pub fn hot_rewrite_signal_decl(line: &str, fn_name: &str) -> Option<String> {
     let signal_type = annotation
         .map(str::to_string)
         .or_else(|| value_type.map(|value| format!("telar::RwSignal<{value}>")));
+    let keyed = keyed_in.map_or(String::new(), |fn_name| {
+        format!("@key \"{fn_name}::{name}\", ")
+    });
     let typed = signal_type.map_or(String::new(), |ty| format!("type {ty}, "));
     Some(format!(
-        "{indent}let {binding} = telar::hot_signal_auto!(\"{fn_name}::{name}\", {typed}{args}"
+        "{indent}let {binding} = telar::signal_auto!({keyed}{typed}{args}"
     ))
 }
 

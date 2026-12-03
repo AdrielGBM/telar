@@ -20,7 +20,7 @@ pub fn ruby(props: RubyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let shown = signal(true);
+    let shown = telar::signal_auto!(true);
     let shown_rsx_mv = shown.clone();
     let reading = move || shown_rsx_mv.get().then(|| String::from("よ"));
 

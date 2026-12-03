@@ -19,9 +19,9 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let clicks = signal(0i32);
-    let hovering = signal(false);
-    let keys = signal(0i32);
+    let clicks = telar::signal_auto!(0i32);
+    let hovering = telar::signal_auto!(false);
+    let keys = telar::signal_auto!(0i32);
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Buttons").desc("button is a component (from the components feature, not a base tag): it takes a label, a variant, a color and an on_press closure. The variant says how the color is carried (Solid, Outline, Soft or Ghost); the color defaults to the theme's primary.").build())?;

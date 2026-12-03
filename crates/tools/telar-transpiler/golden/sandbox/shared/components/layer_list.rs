@@ -23,7 +23,7 @@ pub fn layer_list(props: LayerListProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
 
-    let layers = signal(vec![String::from("Logo")]);
+    let layers = telar::signal_auto!(vec![String::from("Logo")]);
 
     let __col_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();

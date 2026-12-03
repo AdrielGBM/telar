@@ -19,8 +19,8 @@ pub fn scroll_timeline(props: ScrollTimelineProps) -> Result<Box<dyn LayoutItem>
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let scene = signal(0.0f32);
-    let arrival = signal(0.0f32);
+    let scene = telar::signal_auto!(0.0f32);
+    let arrival = telar::signal_auto!(0.0f32);
 
     let colors = motion::Timeline::<Color>::builder(theme.get().primary)
         .then(

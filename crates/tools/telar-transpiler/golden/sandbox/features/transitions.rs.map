@@ -187,5 +187,5 @@
 186	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1897..1967	8142	`|| { let v = fade.peek(); fade.set(if v > 0.5 { 0.15 } else { 1.0 }) }`
-2374..2397	10656	`|| { stepped.toggle() }`
+1897..1967	8194	`|| { let v = fade.peek(); fade.set(if v > 0.5 { 0.15 } else { 1.0 }) }`
+2374..2397	10708	`|| { stepped.toggle() }`

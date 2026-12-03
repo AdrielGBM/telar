@@ -35,7 +35,7 @@ pub fn reduced_motion(props: ReducedMotionProps) -> Result<Box<dyn LayoutItem>, 
         forced => reading(forced),
     });
     let effective = memo(|| reading(telar::use_reduced_motion()));
-    let pulse = signal(0.0f32);
+    let pulse = telar::signal_auto!(0.0f32);
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("FOUNDATIONS").title("Reduced motion").desc("Less motion is the system's to say until the person says otherwise in the app. An override wins over the system while it is set, holds through every change the system reports, and is kept between runs; clearing it hands the choice back.").build())?;

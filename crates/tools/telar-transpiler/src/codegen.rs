@@ -477,12 +477,10 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
         .flat_map(|item| item.start..item.end)
         .collect();
     let logic_lines: Vec<&str> = logic_source.lines().collect();
+    let signal_key = input.hot_reload.then_some(fn_name.as_str());
     let push_logic_line = |code: &mut Code, j: usize| {
         let src = Some(logic_line_src(j));
-        let line = input
-            .hot_reload
-            .then(|| crate::signal_scan::hot_rewrite_signal_decl(logic_lines[j], &fn_name))
-            .flatten()
+        let line = crate::signal_scan::rewrite_signal_decl(logic_lines[j], signal_key)
             .unwrap_or_else(|| logic_lines[j].to_string());
         code.push(&line, src);
         code.push("\n", src);
@@ -623,10 +621,7 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
                 .iter()
                 .map(|&k| {
                     let line = logic_lines[k];
-                    input
-                        .hot_reload
-                        .then(|| crate::signal_scan::hot_rewrite_signal_decl(line, &fn_name))
-                        .flatten()
+                    crate::signal_scan::rewrite_signal_decl(line, signal_key)
                         .unwrap_or_else(|| line.to_string())
                 })
                 .collect::<Vec<_>>()

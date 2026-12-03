@@ -19,8 +19,8 @@ pub fn pills(props: PillsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let tags = signal(3u32);
-    let rust = signal(true);
+    let tags = telar::signal_auto!(3u32);
+    let rust = telar::signal_auto!(true);
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("PRESENTATION").title("Tags").desc("tag is a short label: a status, a category, a value the user removes or a filter they select. What it does follows from the props it is handed, and how it looks is a variant and a tone. A component.").build())?;

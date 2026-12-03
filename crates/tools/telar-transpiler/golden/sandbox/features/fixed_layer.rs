@@ -19,8 +19,8 @@ pub fn fixed_layer(props: FixedLayerProps) -> Result<Box<dyn LayoutItem>, Layout
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let shown = signal(false);
-    let taps = signal(0u32);
+    let shown = telar::signal_auto!(false);
+    let taps = telar::signal_auto!(0u32);
     let primary = memo(|| match use_primary_scroll() {
         Some(page) => format!(
             "{}% of the page",

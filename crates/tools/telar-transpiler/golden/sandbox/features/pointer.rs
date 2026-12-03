@@ -21,19 +21,19 @@ pub fn pointer(props: PointerProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     // The marker is positioned from this, so neither box has to know the other's size — a sliding indicator.
-    let handle = signal(Rect::default());
+    let handle = telar::signal_auto!(Rect::default());
     let handle_rsx_mv = handle.clone();
     let marker_x = memo(move || handle_rsx_mv.get().x);
     let handle_rsx_mv = handle.clone();
     let marker_w = memo(move || handle_rsx_mv.get().width);
-    let tab = signal(0i32);
+    let tab = telar::signal_auto!(0i32);
 
-    let at_x = signal(0.0f32);
-    let at_y = signal(0.0f32);
+    let at_x = telar::signal_auto!(0.0f32);
+    let at_y = telar::signal_auto!(0.0f32);
 
-    let settled = signal("nothing yet".to_string());
-    let wheel = signal(0.0f32);
-    let alt = signal("no alt-click yet".to_string());
+    let settled = telar::signal_auto!("nothing yet".to_string());
+    let wheel = telar::signal_auto!(0.0f32);
+    let alt = telar::signal_auto!("no alt-click yet".to_string());
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Pointer & drag").desc("The pointer attributes a box can carry: which cursor it claims, which buttons start a drag, and the callbacks for moving, finishing, scrolling and alt-clicking. track_rect mirrors a laid-out rect back into a signal, which is how one box follows another.").build())?;

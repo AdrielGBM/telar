@@ -8,7 +8,7 @@ use crate::layout::joined::joined::JoinedContext;
 use crate::layout::toolbar::toolbar::ToolbarContext;
 use crate::{LabelPlacement, shared};
 use telar::{
-    Axis, Binding, ControlSize, Handler, Membership, Variant, focus::Role, on_cleanup,
+    Axis, Binding, ControlSize, Handler, Membership, NodeId, Variant, focus::Role, on_cleanup,
     use_membership,
 };
 
@@ -187,7 +187,7 @@ let context = ToggleGroupContext(Rc::new(Group {
     disabled: Rc::clone(&unavailable),
     on_toggle: props.on_toggle.clone(),
 }));
-let node = signal(None);
+let node: RwSignal<Option<NodeId>> = signal(None);
 let set = {
     let (children, field, unavailable, label) = (
         props.children.clone(),

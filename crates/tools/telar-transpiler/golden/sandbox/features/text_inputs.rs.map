@@ -67,6 +67,6 @@
 66	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-775..779	2158	`name`
-851..856	2355	`query`
-908..912	2609	`name`
+775..779	2184	`name`
+851..856	2381	`query`
+908..912	2635	`name`

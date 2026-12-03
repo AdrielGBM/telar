@@ -310,15 +310,15 @@
 309	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1921..1925	8310	`page`
-2387..2391	8613	`page`
-2715..2719	11959	`open`
-2987..2991	14117	`open`
-3306..3339	16082	`|| { panes.push(Pane::Overview) }`
-3390..3422	16270	`|| { panes.push(Pane::Pricing) }`
-3470..3499	16454	`|| { panes.push(Pane::Team) }`
-3545..3550	16613	`ghost`
-3561..3584	16634	`|| { navigate_back(); }`
-3606..3613	17163	`address`
-3620..3625	17178	`depth`
-3713..3720	17843	`address`
+1921..1925	8336	`page`
+2387..2391	8639	`page`
+2715..2719	11985	`open`
+2987..2991	14143	`open`
+3306..3339	16108	`|| { panes.push(Pane::Overview) }`
+3390..3422	16296	`|| { panes.push(Pane::Pricing) }`
+3470..3499	16480	`|| { panes.push(Pane::Team) }`
+3545..3550	16639	`ghost`
+3561..3584	16660	`|| { navigate_back(); }`
+3606..3613	17189	`address`
+3620..3625	17204	`depth`
+3713..3720	17869	`address`

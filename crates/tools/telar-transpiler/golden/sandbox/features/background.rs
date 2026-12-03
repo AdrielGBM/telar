@@ -81,11 +81,11 @@ pub fn background(props: BackgroundProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let busy = signal(false);
-    let total = signal(String::from("—"));
+    let busy = telar::signal_auto!(false);
+    let total = telar::signal_auto!(String::from("—"));
 
-    let scanning = signal(false);
-    let found = signal(Vec::<String>::new());
+    let scanning = telar::signal_auto!(false);
+    let found = telar::signal_auto!(Vec::<String>::new());
     // The handle outlives the press that made it so Cancel has something to cancel, and `Task` is `!Send` and not `Clone`, so both handlers share it through an `Rc<RefCell<_>>`.
     let scan = Rc::new(RefCell::new(None::<Task>));
 

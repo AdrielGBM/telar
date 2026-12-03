@@ -20,10 +20,10 @@ pub fn transitions(props: TransitionsProps) -> Result<Box<dyn LayoutItem>, Layou
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let accent = signal(theme.get().primary);
-    let alt = signal(false);
-    let fade = signal(1.0f32);
-    let stepped = signal(false);
+    let accent = telar::signal_auto!(theme.get().primary);
+    let alt = telar::signal_auto!(false);
+    let fade = telar::signal_auto!(1.0f32);
+    let stepped = telar::signal_auto!(false);
     let stepped_rsx_mv = stepped.clone();
     let stepped_x = memo(move || if stepped_rsx_mv.get() { 176.0 } else { 0.0 });
 

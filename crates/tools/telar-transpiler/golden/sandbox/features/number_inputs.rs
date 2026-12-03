@@ -19,10 +19,10 @@ pub fn number_inputs(props: NumberInputsProps) -> Result<Box<dyn LayoutItem>, La
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let qty = signal(1.0f32);
-    let seats = signal(2.0f32);
+    let qty = telar::signal_auto!(1.0f32);
+    let seats = telar::signal_auto!(2.0f32);
     // Written by `on_change` rather than read from the bound signal, so the callback is what proves it fired.
-    let last_change = signal("no change yet".to_string());
+    let last_change = telar::signal_auto!("no change yet".to_string());
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Number input").desc("number_input is one numeric control: typed in place, stepped by its − / + buttons, the arrow keys, a drag across it and a reader, within its range. Name it with label.").build())?;

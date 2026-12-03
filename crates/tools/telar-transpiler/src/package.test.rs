@@ -57,12 +57,15 @@ fn the_hot_flavor_keys_signals_and_the_plain_one_does_not() {
     let hot = transpile_package(&options(&src_dir, BuildFlavor::Hot)).unwrap();
 
     assert!(
-        !plain[0].source.rust_code.contains("hot_signal_auto!"),
+        plain[0].source.rust_code.contains("telar::signal_auto!(0)"),
         "{}",
         plain[0].source.rust_code
     );
     assert!(
-        hot[0].source.rust_code.contains("hot_signal_auto!"),
+        hot[0]
+            .source
+            .rust_code
+            .contains("telar::signal_auto!(@key \"counter::count\", 0)"),
         "{}",
         hot[0].source.rust_code
     );

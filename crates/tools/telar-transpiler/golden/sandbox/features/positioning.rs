@@ -29,16 +29,16 @@ pub fn positioning(props: PositioningProps) -> Result<Box<dyn LayoutItem>, Layou
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     // Which corner the pinned badge sits in. The badge never moves in the tree — only which insets name it does.
-    let corner = signal(0i32);
+    let corner = telar::signal_auto!(0i32);
     let corner_rsx_mv = corner.clone();
     let badge_top = memo(move || if corner_rsx_mv.get() < 2 { 12.0 } else { 76.0 });
     let corner_rsx_mv = corner.clone();
     let badge_start = memo(move || if corner_rsx_mv.get() % 2 == 0 { 12.0 } else { 140.0 });
 
-    let slot = signal(Slot::Empty);
+    let slot = telar::signal_auto!(Slot::Empty);
 
-    let pinned = signal(true);
-    let cut = signal(true);
+    let pinned = telar::signal_auto!(true);
+    let cut = telar::signal_auto!(true);
 
     // Matched once at construction: no `$` in the scrutinee, so this is an ordinary Rust `match`.
     let caption: Option<&'static str> = Some("read from a plain Option, decided once");

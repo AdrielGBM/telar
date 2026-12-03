@@ -16,6 +16,21 @@ fn snapshot_and_restore_roundtrip() {
 }
 
 #[test]
+fn a_borrowed_static_string_is_kept_like_an_owned_one() {
+    let page = crate::signal_auto!(@key "t6::page", "overview");
+    let picked = crate::signal_auto!(@key "t6::picked", Some("small"));
+    page.set("settings");
+    picked.set(None);
+    let blob = hot_snapshot_json();
+
+    hot_restore_json(&blob);
+    let page = crate::signal_auto!(@key "t6::page", "overview");
+    let picked = crate::signal_auto!(@key "t6::picked", Some("small"));
+    assert_eq!(page.peek(), "settings");
+    assert_eq!(picked.peek(), None);
+}
+
+#[test]
 fn missing_or_corrupt_values_fall_back_to_init() {
     hot_restore_json("{\"t2::x\": \"not-an-int\"}");
     let x = hot_signal("t2::x", 7i32);
@@ -47,11 +62,11 @@ fn a_snapshot_naming_a_mode_the_new_library_dropped_keeps_the_mode_setup_chose()
 #[test]
 fn auto_macro_falls_back_for_non_serde_types() {
     struct NotSerde(i32);
-    let plain = crate::hot_signal_auto!("t3::plain", NotSerde(5));
+    let plain = crate::signal_auto!(@key "t3::plain", NotSerde(5));
     plain.update(|v| v.0 += 1);
     assert_eq!(plain.with(|v| v.0), 6);
 
-    let kept = crate::hot_signal_auto!("t3::kept", 9i32);
+    let kept = crate::signal_auto!(@key "t3::kept", 9i32);
     assert_eq!(kept.peek(), 9);
     assert!(
         hot_snapshot_json().contains("t3::kept"),
@@ -102,8 +117,17 @@ fn following_the_system_adds_nothing_to_the_snapshot() {
 /// The transpiler swaps `signal(` for this macro and keeps the author's arguments as written, so a formatter's trailing comma has to be as welcome here as in the call it replaced.
 #[test]
 fn a_trailing_comma_is_accepted_like_the_call_it_replaces() {
-    let s = crate::hot_signal_auto!("t4::trailing", 1i32 + 1,);
+    let s = crate::signal_auto!(@key "t4::trailing", 1i32 + 1,);
     assert_eq!(s.peek(), 2);
+}
+
+#[test]
+fn an_unkeyed_signal_takes_an_expression_starting_with_any_name() {
+    let key = 4i32;
+    let unkeyed = crate::signal_auto!(key + 1);
+    assert_eq!(unkeyed.peek(), 5);
+    let typed = crate::signal_auto!(type RwSignal<Option<u8>>, None);
+    assert_eq!(typed.peek(), None);
 }
 
 /// `None` alone is an `Option<_>`, and the probe settles on serde before the annotation can say what fills it; written in, the type picks the plain signal a non-serde value needs.
@@ -114,19 +138,19 @@ fn a_named_signal_type_decides_serde_before_the_value_is_probed() {
         A,
     }
     let open: RwSignal<Option<NotSerde>> =
-        crate::hot_signal_auto!("t5::open", type RwSignal<Option<NotSerde>>, None);
+        crate::signal_auto!(@key "t5::open", type RwSignal<Option<NotSerde>>, None);
     open.set(Some(NotSerde::A));
     assert_eq!(open.peek(), Some(NotSerde::A));
 
-    let nested = crate::hot_signal_auto!(
-        "t5::nested",
+    let nested = crate::signal_auto!(
+        @key "t5::nested",
         type reactive_core::RwSignal<Vec<(u8, Option<String>)>>,
         Vec::new(),
     );
     assert!(nested.peek().is_empty());
     assert!(hot_snapshot_json().contains("t5::nested"));
 
-    let inferred: RwSignal<u8> = crate::hot_signal_auto!("t5::inferred", type RwSignal<_>, 3);
+    let inferred: RwSignal<u8> = crate::signal_auto!(@key "t5::inferred", type RwSignal<_>, 3);
     assert_eq!(inferred.peek(), 3);
 }
 

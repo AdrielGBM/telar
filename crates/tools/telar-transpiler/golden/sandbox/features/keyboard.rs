@@ -20,9 +20,9 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let level = signal(5i32);
-    let focused = signal(false);
-    let pressed = signal(0i32);
+    let level = telar::signal_auto!(5i32);
+    let focused = telar::signal_auto!(false);
+    let pressed = telar::signal_auto!(0i32);
 
     let __col_0 = {
         let __node_0 = doc_header(DocHeaderProps::props().kicker("INTERACTION").title("Keyboard").desc("Each focusable control says which keys it keeps while it holds focus. On a web page the rest go back to the browser: Tab moves through the page's own focus order, and the arrows and Space scroll it. A custom control declares its keys with consumes_keys.").build())?;
