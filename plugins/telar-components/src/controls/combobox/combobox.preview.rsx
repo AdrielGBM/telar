@@ -46,7 +46,7 @@ canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_toggled(by_role(Role::Option).named("Tally Mono"), true)?;
 canvas.expect_accessible()?;
 
-[preview "Multiple" values(tags:signal(HashSet::from(["hero", "draft"]))) tags:[stateful] matrix:themes]
+[preview "Multiple" values(tags:signal(HashSet::from(["hero", "draft", "locked"]))) tags:[stateful] matrix:themes]
 combobox label:"Layer tags" selection:(Selection::Many { rows: tags, active: None }) placeholder:"Add a tag"
     option value:"hero" label:"Hero"
     option value:"draft" label:"Draft"
@@ -58,6 +58,7 @@ combobox label:"Layer tags" selection:(Selection::Many { rows: tags, active: Non
 let layer_tags = by_role(Role::EditableComboBox).named("Layer tags");
 canvas.expect(by_role(Role::Button).named("Remove Hero"))?;
 canvas.expect(by_role(Role::Button).named("Remove Draft"))?;
+canvas.expect(by_role(Role::Button).named("Remove Locked"))?;
 canvas.type_text(layer_tags.clone(), "exp")?;
 canvas.expect_cursor(by_role(Role::Option).named("Export"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
@@ -72,7 +73,17 @@ canvas.click_outside(layer_tags.clone())?;
 canvas.expect_expanded(layer_tags.clone(), false)?;
 canvas.click(layer_tags.clone())?;
 canvas.expect_toggled(by_role(Role::Option).named("Draft"), true)?;
+canvas.expect_toggled(by_role(Role::Option).named("Locked"), true)?;
+canvas.expect_toggled(by_role(Role::Option).named("Hero"), false)?;
 canvas.expect_accessible()?;
+
+[preview "Many chosen" values(tags:signal(HashSet::from(["hero", "draft", "locked", "export", "review"]))) tags:[stateful] matrix:themes]
+combobox label:"Layer tags" selection:(Selection::Many { rows: tags, active: None }) placeholder:"Add a tag"
+    option value:"hero" label:"Hero"
+    option value:"draft" label:"Draft"
+    option value:"locked" label:"Locked"
+    option value:"export" label:"Export"
+    option value:"review" label:"Needs review"
 
 [preview "Creatable" values(swatches:signal(vec![String::from("Ember"), String::from("Harbor Blue"), String::from("Moss")]), swatch:signal(Some(String::from("Moss")))) tags:[stateful] matrix:themes props:(ComboboxProps<String>)]
 combobox label:"Swatch" selection:(Selection::One(swatch)) on_create:(move |name: String| { swatches.update(|swatches| swatches.push(name.clone())); swatch.set(Some(name)); })

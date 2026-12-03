@@ -72,7 +72,7 @@ fn painted_radius(corner: f32, style: &Option<SurfaceAmendment>) -> f32 {
 }
 
 /// How tall the tag's body stands at `size`: half a control and a spacing unit, so a tag moves half as far between sizes as a control does, and never below the smallest pointer target where it is a filter.
-fn body_height(size: ControlSize, filter: bool) -> f32 {
+pub(crate) fn body_height(size: ControlSize, filter: bool) -> f32 {
     let height =
         (shared::control_height(size) / 2.0 + shared::spacing(ControlSize::Regular)).round();
     match filter {

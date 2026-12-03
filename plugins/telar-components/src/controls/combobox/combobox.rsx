@@ -7,6 +7,7 @@ use telar::{
     untrack, use_membership,
 };
 
+use crate::display::tag::tag;
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::control_part::control_part::ControlPartContext;
@@ -232,6 +233,10 @@ let selection = props
 let many = match selection {
     Selection::Many { rows, .. } => Some(rows),
     Selection::One(_) => None,
+};
+let line_height = match many {
+    Some(_) => tag::body_height(size, false),
+    None => shared::control_height(size),
 };
 let declared = props.children.declared(Mode::Choosing);
 untrack(|| declared.get())?;
@@ -480,7 +485,7 @@ let input = Input::declaring(
     text,
     Lines::One,
     LayoutStyle::new()
-        .height(shared::control_height(size))
+        .height(line_height)
         .flex_grow(1.0)
         .min_width(shared::icon_size(size) * 3.0),
     move |inherited: TextStyle| {
@@ -631,6 +636,8 @@ let frame = telar::Children::one(move || {
             .flex_wrap()
             .align_items(AlignItems::CENTER)
             .gap(shared::gap_md(size))
+            .gap_y(shared::gap_xs(size))
+            .padding_vertical((shared::control_height(size) - line_height) / 2.0)
             .flex_grow(1.0)
             .min_width(0.0),
         chips.into_iter().chain([box_item(input)]).collect(),
