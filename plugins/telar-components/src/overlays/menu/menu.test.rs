@@ -1320,3 +1320,64 @@ fn a_menu_torn_down_while_open_leaves_the_next_one_free_to_open() {
     route(&mut second, &named(NamedKey::Enter));
     assert_eq!(seen.get().as_deref(), Some("Duplicate"));
 }
+
+/// Rows from a loop over `labels` in a menu opened from the keyboard, its cursor walked `down` rows from the first, with `remove` then taken out of the list while it stays open: the key Enter then commits.
+fn committed_after_removing(down: usize, remove: &'static str) -> Option<String> {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let labels = signal(vec!["Rename", "Duplicate", "Delete"]);
+    let seen = signal(None::<String>);
+    let structured = markup(move |rows| {
+        telar::MarkupEach::each(
+            rows,
+            move || labels.get(),
+            |label| label.to_string(),
+            |rows, label| MarkupCall::call(rows, row(label, false), item),
+            0.0,
+        )
+    });
+    let mut tree = telar::testing::scoped(|| ComponentList::new(reporting(structured, seen)));
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    for _ in 0..down {
+        route(&mut tree, &named(NamedKey::ArrowDown));
+    }
+    labels.update(|labels| labels.retain(|label| *label != remove));
+    settle(&tree);
+    assert_eq!(shown_rows(), 2, "the row is gone from the open menu");
+    let list = exposed(telar::focus::Role::Menu).expect("the menu stays open");
+    assert!(
+        telar::focus::active_descendant_state(list).is_some(),
+        "a reader is still pointed at a row"
+    );
+    route(&mut tree, &named(NamedKey::Enter));
+    seen.get()
+}
+
+/// The row under the cursor taken away while the menu is open hands the cursor to the row that took its place, so Enter still acts and a reader still hears a row.
+#[test]
+fn the_cursor_moves_to_the_next_row_when_its_row_is_taken_away() {
+    assert_eq!(
+        committed_after_removing(1, "Duplicate").as_deref(),
+        Some("Delete")
+    );
+}
+
+/// The last row taken away leaves the cursor on the one before it, as no row follows.
+#[test]
+fn the_cursor_moves_back_when_the_last_row_is_taken_away() {
+    assert_eq!(
+        committed_after_removing(2, "Delete").as_deref(),
+        Some("Duplicate")
+    );
+}
+
+/// A row taken away elsewhere leaves the cursor where it was.
+#[test]
+fn the_cursor_stays_when_another_row_is_taken_away() {
+    assert_eq!(
+        committed_after_removing(1, "Rename").as_deref(),
+        Some("Duplicate")
+    );
+}

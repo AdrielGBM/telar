@@ -374,7 +374,7 @@ fn home_and_end_across_the_rows_reach_the_head_and_the_last_row() {
 }
 
 #[test]
-fn a_cell_whose_row_is_gone_is_seeded_again_at_the_start_of_a_row_or_on_the_head() {
+fn a_cell_whose_row_is_gone_moves_to_the_row_that_took_its_place_or_the_head() {
     crate::test_support::fresh_layout_runtime();
     let shown = signal(fruit(&["apple", "banana", "cherry"]));
     let (state, _) = grid_over(shown, Rc::default());
@@ -391,7 +391,11 @@ fn a_cell_whose_row_is_gone_is_seeded_again_at_the_start_of_a_row_or_on_the_head
 
     shown.set(fruit(&["apple", "banana"]));
     state.seed_cursor();
-    assert_eq!(state.cursor(), Some(cell("apple", 0)));
+    assert_eq!(
+        state.cursor(),
+        Some(cell("banana", 2)),
+        "the last row gone, the one before it, in the same column"
+    );
 
     state.put_cursor(&head(2));
     shown.set(fruit(&["banana"]));

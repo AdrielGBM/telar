@@ -5,7 +5,7 @@ use std::ops::Deref;
 use std::rc::Rc;
 
 use telar::{
-    Color, FocusRing, Handler, Memo, Reactive, RwSignal,
+    Color, FocusRing, Handler, Memo, Reactive, RwSignal, effect,
     focus::{self, FocusId},
     memo, signal,
 };
@@ -210,6 +210,29 @@ impl<E: Entry> Collection<E> {
         self[index].is_stop()
     }
 
+    /// Where the cursor goes in `now` when the entry it rested on in `self`, `gone`, is no longer listed: on the first entry that followed it under the same parent and still stands, else the last that preceded it, else the first of that parent's now.
+    fn successor(&self, now: &Self, gone: &E::Key) -> Option<usize> {
+        let was = self.position(gone)?;
+        let parent = self[was].parent();
+        let sibling = |entry: &E| entry.parent() == parent;
+        let standing = |entry: &E| now.position(entry.key()).filter(|&at| now.reachable(at));
+        self[was + 1..]
+            .iter()
+            .filter(|entry| sibling(entry))
+            .find_map(standing)
+            .or_else(|| {
+                self[..was]
+                    .iter()
+                    .rev()
+                    .filter(|entry| sibling(entry))
+                    .find_map(standing)
+            })
+            .or_else(|| {
+                now.iter()
+                    .position(|entry| sibling(entry) && entry.is_stop())
+            })
+    }
+
     /// The first entry the cursor may stop on, which Home takes it to.
     pub(crate) fn first(&self) -> Option<usize> {
         self.nearest(0, true)
@@ -319,9 +342,12 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         places: RowPlaces,
         on_activate: Option<Handler<fn(E::Bound)>>,
     ) -> Self {
+        let entries: Rc<dyn Fn() -> Collection<E>> = Rc::new(entries);
+        let cursor = signal(None);
+        follow_a_removed_cursor(Rc::clone(&entries), cursor);
         Self {
-            entries: Rc::new(entries),
-            cursor: signal(None),
+            entries,
+            cursor,
             selection,
             choosable: Box::new(choosable),
             activation: Activation::new(on_activate),
@@ -732,6 +758,32 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     pub(crate) fn close_all(&self) {
         self.open.set_if_changed(Vec::new());
     }
+}
+
+/// Keeps the cursor on a row while the entries change under it: when the entry it rests on is no longer listed, it moves to the one that took its place ([`Collection::successor`]), where it was across, so Enter still acts and a reader is still pointed at a row.
+fn follow_a_removed_cursor<E: Entry + 'static, C: Stop<E::Key>>(
+    entries: Rc<dyn Fn() -> Collection<E>>,
+    cursor: RwSignal<Option<C>>,
+) {
+    let previous: RefCell<Option<Collection<E>>> = RefCell::new(None);
+    effect(move || {
+        let now = entries();
+        let Some(before) = previous.replace(Some(now.clone())) else {
+            return;
+        };
+        let Some(stop) = cursor.peek() else {
+            return;
+        };
+        let Line::Entry(gone) = stop.line() else {
+            return;
+        };
+        if now.position(gone).is_some() {
+            return;
+        }
+        if let Some(at) = before.successor(&now, gone) {
+            cursor.set(Some(C::on(now[at].key(), stop.across())));
+        }
+    });
 }
 
 #[cfg(test)]
