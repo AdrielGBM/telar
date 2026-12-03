@@ -1476,8 +1476,16 @@ impl StyledContainer {
     }
 
     /// Fires when a transacted drag is canceled, after its transaction has reverted. See [`drag_transaction`](Self::drag_transaction).
-    pub fn on_drag_cancel(mut self, on_cancel: impl Into<Handler>) -> Self {
-        self.drag.set_cancel(on_cancel.into());
+    pub fn on_drag_cancel(self, on_cancel: impl Into<Handler>) -> Self {
+        self.maybe_on_drag_cancel(Some(on_cancel.into()))
+    }
+
+    /// [`on_drag_cancel`](Self::on_drag_cancel) for a handler the caller may not have supplied.
+    pub fn maybe_on_drag_cancel(mut self, on_cancel: Option<Handler>) -> Self {
+        let Some(on_cancel) = on_cancel else {
+            return self;
+        };
+        self.drag.set_cancel(on_cancel);
         self
     }
 
@@ -1575,7 +1583,16 @@ impl StyledContainer {
     }
 
     /// [`on_key`](Self::on_key) for a control rather than a shortcut table: `f` hears keys only while this box holds focus, so two sliders on one screen do not both answer the arrows. The box must be focusable — see [`control`](Self::control); one that is not never hears a key through this.
-    pub fn on_focused_key<A: KeyAnswer>(mut self, f: impl Fn(&Key) -> A + 'static) -> Self {
+    pub fn on_focused_key<A: KeyAnswer>(self, f: impl Fn(&Key) -> A + 'static) -> Self {
+        self.maybe_on_focused_key(Some(f))
+    }
+
+    /// [`on_focused_key`](Self::on_focused_key) for a handler the caller may not have supplied.
+    pub fn maybe_on_focused_key<A: KeyAnswer>(
+        mut self,
+        f: Option<impl Fn(&Key) -> A + 'static>,
+    ) -> Self {
+        let Some(f) = f else { return self };
         self.focusable.keys_need_focus = true;
         self.maybe_on_key(Some(f))
     }

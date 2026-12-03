@@ -18,8 +18,10 @@ const POINTER_HANDLERS: &[&str] = &[
     "on_long_press",
     "on_hover",
     "on_pointer_move",
+    "on_double_press",
     "on_drag",
     "on_drag_end",
+    "on_drag_cancel",
     "on_scroll",
     "on_focus",
     "hover_style",
@@ -193,19 +195,20 @@ fn role_contradictions(
     errors
 }
 
-/// `oriented:` as `.oriented(…)`, the axis read once, when the box is built: a spelled axis, or an expression yielding an `Axis`. Empty without the attribute.
-fn oriented_call(el: &Element, theme: ThemeAccess, errors: &mut Vec<String>) -> String {
-    let Some(attr) = el.attributes.iter().find(|a| a.key == "oriented") else {
+/// `key:` as `.key(…)`, read once, when the box is built: a word of `values`, or an expression yielding what the word stands for. Empty without the attribute.
+fn axis_call(
+    el: &Element,
+    key: &str,
+    values: &'static [(&'static str, &'static str)],
+    theme: ThemeAccess,
+    errors: &mut Vec<String>,
+) -> String {
+    let Some(attr) = el.attributes.iter().find(|a| a.key == key) else {
         return String::new();
     };
-    match crate::style::keyword_or_expression(
-        "oriented",
-        attr.value.text(),
-        crate::registry::ORIENTED_VALUES,
-        theme,
-    ) {
-        Ok(crate::style::Spelled::Keyword(axis)) => format!(".oriented({axis})"),
-        Ok(crate::style::Spelled::Expression(axis)) => format!(".oriented({axis})"),
+    match crate::style::keyword_or_expression(key, attr.value.text(), values, theme) {
+        Ok(crate::style::Spelled::Keyword(axis)) => format!(".{key}({axis})"),
+        Ok(crate::style::Spelled::Expression(axis)) => format!(".{key}({axis})"),
         Err(message) => {
             errors.push(message);
             String::new()
@@ -460,7 +463,13 @@ impl ViewGen<'_> {
             &mut errors,
         );
         let invalid = self.predicate_call(el, "invalid");
-        let oriented = oriented_call(el, self.theme_access, &mut errors);
+        let oriented = axis_call(
+            el,
+            "oriented",
+            crate::registry::ORIENTED_VALUES,
+            self.theme_access,
+            &mut errors,
+        );
         let required = self.predicate_call(el, "required");
         let help = format!("{described}{invalid}{required}{oriented}");
         let focus_target = written_id_target(el, "focus_id", &mut errors);
@@ -497,8 +506,20 @@ impl ViewGen<'_> {
         let on_hover = self.event_call(el, "on_hover");
         let on_pointer_move = self.event_call(el, "on_pointer_move");
         let on_key = self.hook_call(el, "on_key");
+        let on_focused_key = self.hook_call(el, "on_focused_key");
+        let on_double_press = self.event_call(el, "on_double_press");
         let on_drag = self.event_call(el, "on_drag");
         let on_drag_end = self.event_call(el, "on_drag_end");
+        let on_drag_cancel = self.event_call(el, "on_drag_cancel");
+        let drag_axis = axis_call(
+            el,
+            "drag_axis",
+            crate::registry::DRAG_AXIS_VALUES,
+            self.theme_access,
+            &mut errors,
+        );
+        let drag_transaction = self.passed_call(el, "drag_transaction");
+        let stepped = self.passed_call(el, "stepped");
         let on_scroll = self.event_call(el, "on_scroll");
         let on_focus = self.event_call(el, "on_focus");
         let on_long_press = self.event_call(el, "on_long_press");
@@ -523,7 +544,7 @@ impl ViewGen<'_> {
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, `takes_focus`, a role worked out and `reach` make a box that takes focus or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{help}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_focused_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{stepped}{help}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -590,10 +611,10 @@ impl ViewGen<'_> {
         match pieces {
             Some((closure, layer_calls)) => {
                 let built = format!(
-                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_drag}{on_drag_end}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_focused_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
                 );
                 let states = format!(
-                    "{toggled}{roving}{busy}{keyboard_shortcut}{controls}{valued}{help}{to}{current}{styled_by}{declaring}"
+                    "{toggled}{roving}{busy}{keyboard_shortcut}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
                 );
                 match reach {
                     None if let Some(computed_role) = split_role => {
@@ -928,6 +949,17 @@ impl ViewGen<'_> {
             ".maybe_{event}(::telar::IntoHandler::into_handler({}))",
             self.forwarded_handler(attr)
         )
+    }
+
+    /// `key:` as `.key(…)`, handed what it is written as: a closure, or the value an expression yields. Empty without the attribute.
+    fn passed_call(&self, el: &Element, key: &str) -> String {
+        let Some(attr) = el.attributes.iter().find(|a| a.key == key) else {
+            return String::new();
+        };
+        match attr.value.is_closure() {
+            true => format!(".{key}({})", self.emit_closure_value(attr)),
+            false => format!(".{key}({})", self.forwarded_handler(attr)),
+        }
     }
 
     /// A hook `key:` as `.key(move …)` for a closure, and for anything else as `.maybe_key(…)`: a hook answers something, whether it took a key or what becomes of a paste, so it is no [`Handler`](telar::Handler), and what is forwarded is the `Option` of one.

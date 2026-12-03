@@ -410,8 +410,26 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("consumes_keys").doc(
         "Keys this box keeps while it holds focus, in place of what its role keeps: names such as `arrows`, `up`, `space`, `tab` separated by commas or spaces, or a `$`-reading expression that yields a `ConsumedKeys`, or an `Option` of one whose `None` keeps what the role keeps. A document target hands every other key back to the page, so Tab and scrolling keep working.",
     ),
+    AttrSpec::free("on_focused_key").doc(
+        "`on_key:` for a control rather than a shortcut table: the box hears keys only while it holds focus, so two splitters on one screen do not both answer the arrows. A closure taking a `&Key` and answering whether it took it, or an `Option` of one. Needs a box that takes focus, such as a role a person operates.",
+    ),
+    AttrSpec::free("on_double_press").doc(
+        "Runs on the second primary press of a run on the box, after `on_press:`: a splitter folding its pane away on a double-click. The keyboard never runs it.",
+    ),
     AttrSpec::free("on_drag"),
     AttrSpec::free("on_drag_end"),
+    AttrSpec::free("on_drag_cancel").doc(
+        "Runs when Escape, or another button mid-stroke, cancels a drag run as a `drag_transaction:`, after the transaction has put back what the drag changed.",
+    ),
+    AttrSpec::keywords_or_expression("drag_axis", DRAG_AXIS_VALUES).doc(
+        "Holds the drag to one axis, the other coordinate reported as it stood when the press landed: `horizontal` or `vertical`, or an expression yielding a `DragAxis`, decided when the box is built. A slider or a splitter takes one number and throws the other away.",
+    ),
+    AttrSpec::free("drag_transaction").doc(
+        "Runs each drag as this `Transaction`: begun as the drag starts, previewed into by `on_drag:`, committed on release after `on_drag_end:`, and reverted by Escape or another button mid-stroke, which then runs `on_drag_cancel:`.",
+    ),
+    AttrSpec::free("stepped").doc(
+        "How the control's value moves one step up or down when a reader asks it to, answering whether it moved: a closure taking a `Step`, the same code its arrow keys run, so the two cannot disagree on what a step is. Needs a role a person operates that carries a value, such as `role:slider` or `role:splitter`.",
+    ),
     AttrSpec::free("on_scroll"),
     AttrSpec::free("on_focus"),
     AttrSpec::free("cursor"),
@@ -581,6 +599,11 @@ pub const AXIS_VALUES: &[(&str, &str)] = &[
 ];
 
 /// `oriented:` — the axis a box runs along, as a reader is told it.
+pub const DRAG_AXIS_VALUES: &[(&str, &str)] = &[
+    ("horizontal", "::telar::DragAxis::Horizontal"),
+    ("vertical", "::telar::DragAxis::Vertical"),
+];
+
 pub const ORIENTED_VALUES: &[(&str, &str)] = &[
     ("horizontal", "::telar::Axis::Horizontal"),
     ("vertical", "::telar::Axis::Vertical"),

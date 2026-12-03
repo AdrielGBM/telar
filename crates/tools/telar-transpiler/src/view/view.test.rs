@@ -981,6 +981,29 @@ fn drag_threshold_emits_the_slop_distance() {
 }
 
 #[test]
+fn a_splitter_s_gestures_and_steps_reach_the_widget() {
+    let src = "[logic]\nlet size = signal(0.0f32);\nlet transaction = Transaction::new(size);\n[view]\ncol\n    box role:splitter drag_axis:horizontal drag_transaction:transaction on_drag:(|_x, _y| ()) on_drag_cancel:(|| ()) on_double_press:(|| ()) on_focused_key:(|_k: &Key| false) stepped:(|_s| true)\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    for call in [
+        ".drag_axis(::telar::DragAxis::Horizontal)",
+        ".drag_transaction(",
+        ".on_drag_cancel(",
+        ".on_double_press(",
+        ".on_focused_key(",
+    ] {
+        assert!(code.contains(call), "emits {call}:\n{code}");
+    }
+    let control = code.find(".control(").expect("a splitter is a control");
+    let stepped = code.find(".stepped(").expect("emits .stepped(");
+    assert!(
+        control < stepped,
+        "steps are declared on the control, after its role:\n{code}"
+    );
+}
+
+#[test]
 fn drag_button_emits_the_extra_buttons() {
     let src = "[view]\ncol\n    box drag_button:secondary,auxiliary on_drag:(|_x, _y| ())\n        text \"x\"\n";
     let code = crate::transpile_source(src, "demo", None, None)
