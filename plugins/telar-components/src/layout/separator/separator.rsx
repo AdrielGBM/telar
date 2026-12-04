@@ -2,11 +2,11 @@
 use crate::ListTokens;
 use crate::shared;
 use crate::shared::declared_rows::AmongRows;
-use telar::{Axis, ControlSize, use_context};
+use telar::{Axis, ControlSize, ItemCursor, use_context, use_membership};
 
 /// A rule dividing what is shown into parts: the groups of a menu, the sections of a panel, two ways to do one thing.
 ///
-/// Drawn in the theme's hairline at its width, the rule runs across what holds it, or down a row with `orientation:vertical`, the whole way whatever the row or column holding it aligns its parts to, and stands the smallest step clear of the parts either side. A reader is told a part ends there, as a separator that runs the way it does, and never stops on it.
+/// Drawn in the theme's hairline at its width, the rule runs across what holds it, down a row with `orientation:vertical`, and across the way the items of a toolbar or another group walked by a cursor run, as tall as the controls beside it, the whole way whatever the row or column holding it aligns its parts to, and stands the smallest step clear of the parts either side. A reader is told a part ends there, as a separator that runs the way it does, and never stops on it.
 ///
 /// With content, the words stand in the rule's middle, as "Or continue with" between two ways to sign in, in the quieter ink of a caption, and the rule runs on either side of them; a reader reads the words as they are, rather than being told of a rule.
 ///
@@ -15,9 +15,9 @@ pub struct Props {
     /// What stands in the rule's middle: words, or an icon beside them. With none, the rule is drawn whole.
     #[props(default)]
     pub children: Children,
-    /// Which way the rule runs: across (`horizontal`, the default), between parts stacked one over the other, or down (`vertical`), between parts side by side, as tall as the row holding it.
-    #[props(default = Axis::Horizontal)]
-    pub orientation: Axis,
+    /// Which way the rule runs: across (`horizontal`), between parts stacked one over the other, or down (`vertical`), between parts side by side, as tall as the row holding it. `None` (the default) runs it across the items of the toolbar or group it is written in, and across otherwise.
+    #[props(some, default)]
+    pub orientation: Option<Axis>,
     /// How far the rule stands from the parts either side, and how large its words are drawn, as [`ControlSize`] works them out: the size of what it divides.
     #[props(default)]
     pub size: ControlSize,
@@ -33,7 +33,9 @@ fn across(along: Axis, wanted: Axis, value: f32) -> f32 {
 
 let in_list = use_context::<AmongRows>().is_some();
 let size = props.size;
-let along = props.orientation;
+let along = props.orientation.unwrap_or_else(|| {
+    use_membership::<ItemCursor>().map_or(Axis::Horizontal, |group| group.axis().across())
+});
 let caption = size.text_scale() * shared::CAPTION_RATIO;
 let clearance = match in_list {
     true => shared::panel_pad(size),

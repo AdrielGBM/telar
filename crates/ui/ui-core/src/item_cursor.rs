@@ -61,6 +61,11 @@ impl ItemCursor {
         }))
     }
 
+    /// The axis the items run along, whose arrows walk them.
+    pub fn axis(&self) -> Axis {
+        self.0.axis
+    }
+
     /// Makes the item being built the control whose focus id is written into `focus_id`, available while `enabled` reads true: a reader is pointed at it while the cursor rests on it, and the walking box's keys press it through its own activation, so a link is followed as a tap on it follows it. A control the item builds again writes its new id there. The item leaves when the owner it was claimed under is cleaned up.
     pub fn claim(
         &self,

@@ -19,5 +19,6 @@ pub struct Props {
 let bar = ItemCursor::new(props.orientation);
 
 [view]
-box role:toolbar walks:bar a11y_label:$props.label axis:(props.orientation) gap:(shared::gap_xs(ControlSize::Regular)) align:center
-    children props.children member_of:bar
+box role:toolbar walks:bar a11y_label:$props.label axis:(props.orientation) align:center
+    row axis:(props.orientation) gap:(shared::gap_xs(ControlSize::Regular)) align:center
+        children props.children member_of:bar

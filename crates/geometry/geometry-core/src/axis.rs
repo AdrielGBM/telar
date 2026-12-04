@@ -28,6 +28,14 @@ impl Axis {
         }
     }
 
+    /// The axis across this one: what a rule dividing items laid out along this axis runs along.
+    pub fn across(self) -> Self {
+        match self {
+            Self::Horizontal => Self::Vertical,
+            Self::Vertical => Self::Horizontal,
+        }
+    }
+
     /// The word the axis is written as, in markup and to a document's reader: `horizontal` or `vertical`.
     pub fn as_str(self) -> &'static str {
         match self {

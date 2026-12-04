@@ -519,3 +519,46 @@ fn a_press_on_an_item_brings_the_keyboard_to_the_toolbar_without_a_ring() {
     let held = focus::current().expect("the press brings the keyboard to the toolbar");
     assert!(!focus::is_focus_visible(held));
 }
+
+/// A rule between groups of tools runs across the toolbar, as tall as the controls beside it, is told to a reader as a separator, and is no item the arrows stop on.
+#[test]
+fn a_separator_parts_the_tools_across_the_toolbar_and_the_arrows_pass_it() {
+    let fired: Rc<[Cell<u32>]> = (0..2).map(|_| Cell::new(0)).collect();
+    let items = fired.clone();
+    let children = Children::new(move || {
+        let tool = |index: usize| {
+            let sink = items.clone();
+            button(
+                crate::test_support::ghost_ink_button()
+                    .icon("lucide:search")
+                    .label(format!("Item {index}"))
+                    .on_press(move || sink[index].set(sink[index].get() + 1))
+                    .build(),
+            )
+        };
+        Ok(vec![
+            tool(0)?,
+            crate::separator(crate::SeparatorProps::props().build())?,
+            tool(1)?,
+        ])
+    });
+    let mut bar = bar(fired, children);
+    focus::focus_next();
+    bar.press(NamedKey::ArrowRight);
+    assert_eq!(bar.pointed().as_deref(), Some("Item 1"));
+
+    let nodes = telar::inspect::snapshot(&bar.tree.commands());
+    let rule = nodes
+        .iter()
+        .find(|node| node.role == Role::Separator)
+        .expect("a reader is told of the rule");
+    assert_eq!(rule.orientation, Some(Axis::Vertical));
+    let item = nodes
+        .iter()
+        .find(|node| node.role == Role::Button)
+        .expect("an item");
+    assert_eq!(
+        rule.rect.height, item.rect.height,
+        "as tall as the controls beside it"
+    );
+}

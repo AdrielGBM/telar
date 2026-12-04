@@ -255,7 +255,8 @@ The owner of items that join it as members, rather than rows declared to a list,
 on a `box`, `row` or `col` makes the box the one stop, under the `role:` it is written with, and gives the cursor
 its keys, its active descendant and its presses as above; the items join with `member_of:` on the children
 that build them and claim their place through the cursor (`ItemCursor::claim`, `reach`, `select`,
-`shows_cursor_at`), as every `button` does on its own.
+`shows_cursor_at`), as every `button` does on its own. A `separator` written among them runs across the way
+they run.
 
 ```text
 box role:toolbar walks:bar a11y_label:"Formatting"
