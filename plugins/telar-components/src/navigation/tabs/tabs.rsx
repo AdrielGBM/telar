@@ -3,7 +3,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::navigation::tabs::strip::{TabStripProps, Walked, tab_strip};
-use crate::shared::{self, members::Members};
+use crate::shared;
+use telar::Members;
 use telar::focus::{self, FocusId};
 use telar::{
     Axis, ControlSize, Membership, NodeId, RovingAxis, RovingGroup, effect, on_cleanup,

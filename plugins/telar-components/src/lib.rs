@@ -145,6 +145,9 @@ mod toast_test;
 #[path = "controls/toggle_group/toggle_group.test.rs"]
 mod toggle_group_test;
 #[cfg(test)]
+#[path = "layout/toolbar/toolbar.test.rs"]
+mod toolbar_test;
+#[cfg(test)]
 #[path = "overlays/tooltip/tooltip.test.rs"]
 mod tooltip_test;
 

@@ -4,20 +4,20 @@ use std::cell::{Cell, RefCell};
 use std::cmp::Ordering;
 use std::rc::Rc;
 
-use telar::focus::{self, FocusId};
-use telar::{
-    Memo, NodeId, RwSignal, memo, on_cleanup, signal, track_document_order, track_hidden,
-    track_inside,
-};
+use layout_core::NodeId;
+use reactive_core::{Memo, RwSignal, memo, on_cleanup, signal};
+
+use crate::focus::{self, FocusId};
+use crate::input_region::{track_document_order, track_hidden, track_inside};
 
 /// One member of a [`Members`], for as long as it is claimed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) struct MemberId(u64);
+pub struct MemberId(u64);
 
 /// The members of a group, each claimed where it is built and holding a `T` the group reads back, read in the order a reader meets them on the surface.
 ///
 /// A member counts while its box is drawn inside the group's own box: one not hung there yet, or hung somewhere else, does not. The order is where each member is drawn rather than when it was claimed, so a member an `if` or a `for` builds again in the middle of the group is still in the middle. It is worked out once each time a member joins, leaves, moves, or is hidden or shown, for every reader alike.
-pub(crate) struct Members<T> {
+pub struct Members<T> {
     claimed: Rc<RefCell<Vec<Claim<T>>>>,
     next_id: Rc<Cell<u64>>,
     changed: RwSignal<u64>,
@@ -48,7 +48,7 @@ fn drawn_at(focus_id: RwSignal<Option<FocusId>>) -> Option<NodeId> {
 
 impl<T: Clone + 'static> Members<T> {
     /// A group with no members yet, whose own box is where `group` reads, `None` while it has none built, read reactively so a box built after the members is followed. Its order lives as long as the owner it is made under.
-    pub(crate) fn new(group: impl Fn() -> Option<NodeId> + 'static) -> Self {
+    pub fn new(group: impl Fn() -> Option<NodeId> + 'static) -> Self {
         let claimed: Rc<RefCell<Vec<Claim<T>>>> = Rc::new(RefCell::new(Vec::new()));
         let changed = signal(0u64);
         let drawn = {
@@ -84,7 +84,7 @@ impl<T: Clone + 'static> Members<T> {
     /// Makes the member being built one of the group's, holding `value`, and standing where the control whose focus id is written into `focus_id` stands, `None` until one is. A control the member builds again writes its new id there, and the member is followed to it.
     ///
     /// The member is given up when the owner it was claimed under is cleaned up, as one a rebuilt branch drops is.
-    pub(crate) fn claim(&self, focus_id: RwSignal<Option<FocusId>>, value: T) -> MemberId {
+    pub fn claim(&self, focus_id: RwSignal<Option<FocusId>>, value: T) -> MemberId {
         let id = MemberId(self.next_id.get());
         self.next_id.set(id.0 + 1);
         self.claimed.borrow_mut().push(Claim {
@@ -102,12 +102,12 @@ impl<T: Clone + 'static> Members<T> {
     }
 
     /// The members drawn now inside the group's box, in the order a reader meets them, read reactively. A member with no box built, one whose box is outside the group's, and one whose box is hidden are left out.
-    pub(crate) fn drawn(&self) -> Vec<MemberId> {
+    pub fn drawn(&self) -> Vec<MemberId> {
         self.drawn.get()
     }
 
     /// What `id` holds, `None` once it has been given up.
-    pub(crate) fn get(&self, id: MemberId) -> Option<T> {
+    pub fn get(&self, id: MemberId) -> Option<T> {
         self.claimed
             .borrow()
             .iter()

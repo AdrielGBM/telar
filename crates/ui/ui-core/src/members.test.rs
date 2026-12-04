@@ -1,12 +1,13 @@
-use telar::focus::{self, FocusKind};
-use telar::{LayoutStyle, new_container, new_leaf, signal};
+use layout_core::LayoutStyle;
+use reactive_core::signal;
 
 use super::*;
-use crate::test_support::fresh_layout_runtime;
+use crate::context::{new_container, new_leaf, reset_layout_runtime};
+use crate::focus::FocusKind;
 
 #[test]
 fn a_member_is_drawn_once_its_control_is_registered_on_a_node_inside_the_group() {
-    fresh_layout_runtime();
+    reset_layout_runtime();
     let (early, _) = new_leaf(LayoutStyle::new()).unwrap();
     let (late, _) = new_leaf(LayoutStyle::new()).unwrap();
     let group = new_container(LayoutStyle::row(), &[early, late]).unwrap();

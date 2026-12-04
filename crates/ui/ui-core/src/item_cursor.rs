@@ -1,0 +1,211 @@
+//! [`ItemCursor`]: a cursor a box walks over the controls it holds while it keeps the keyboard itself, one stop in the tab order however many items it has, as a toolbar's items are walked.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use i18n_core::Direction;
+use layout_core::NodeId;
+use platform_core::{Axis, ConsumedKeys, Key, NamedKey};
+use reactive_core::{RwSignal, signal};
+use renderer_core::RectStyle;
+
+use crate::children::Membership;
+use crate::context::current_direction;
+use crate::focus::{self, FocusId};
+use crate::layout_item::LayoutItem;
+use crate::members::{MemberId, Members};
+use crate::styled_container::StyledContainer;
+
+/// The cursor a box walks over its items while it keeps the keyboard, which a box takes with [`StyledContainer::walks`] and its items join as members ([`Children::build_with_membership`](crate::Children::build_with_membership), `member_of:` in a view).
+///
+/// The box is the focus stop and the items are what the cursor rests on: each item draws the cursor where it rests and is reached through it ([`StyledContainer::presented`]), so the tab order holds one entry however many items there are. The arrows of the cursor's axis walk the items in the order they are drawn, past those hidden or disabled, wrapping at either end; Home and End jump to the first and the last; Enter presses the item under the cursor, and Space one whose role keeps it, so a link is followed on Enter alone.
+#[derive(Clone)]
+pub struct ItemCursor(Rc<State>);
+
+impl Membership for ItemCursor {}
+
+struct State {
+    axis: Axis,
+    items: Members<Item>,
+    cursor: RwSignal<Option<MemberId>>,
+    focused: RwSignal<bool>,
+    focus_id: Cell<Option<FocusId>>,
+    node: RwSignal<Option<NodeId>>,
+}
+
+#[derive(Clone)]
+struct Item {
+    enabled: Rc<dyn Fn() -> bool>,
+    focus_id: RwSignal<Option<FocusId>>,
+}
+
+/// The activation keys that press `item`: Enter presses every item, and Space only one whose role keeps it, so a link is followed on Enter alone.
+fn keys_pressing(item: FocusId) -> ConsumedKeys {
+    match focus::keeps(item, ConsumedKeys::SPACE) {
+        true => ConsumedKeys::ACTIVATION,
+        false => ConsumedKeys::ENTER,
+    }
+}
+
+impl ItemCursor {
+    /// A cursor walked by the arrows along `axis`, with no items yet.
+    pub fn new(axis: Axis) -> Self {
+        let node = signal(None);
+        Self(Rc::new(State {
+            axis,
+            items: Members::new(move || node.get()),
+            cursor: signal(None),
+            focused: signal(false),
+            focus_id: Cell::new(None),
+            node,
+        }))
+    }
+
+    /// Makes the item being built the control whose focus id is written into `focus_id`, available while `enabled` reads true: a reader is pointed at it while the cursor rests on it, and the walking box's keys press it through its own activation, so a link is followed as a tap on it follows it. A control the item builds again writes its new id there. The item leaves when the owner it was claimed under is cleaned up.
+    pub fn claim(
+        &self,
+        enabled: impl Fn() -> bool + 'static,
+        focus_id: RwSignal<Option<FocusId>>,
+    ) -> MemberId {
+        self.0.items.claim(
+            focus_id,
+            Item {
+                enabled: Rc::new(enabled),
+                focus_id,
+            },
+        )
+    }
+
+    /// Whether `item` draws the cursor now: it rests there, the walking box holds the keyboard, and the keyboard brought it.
+    pub fn shows_cursor_at(&self, item: MemberId) -> bool {
+        self.0.focused.get()
+            && self.resolved_cursor() == Some(item)
+            && self.0.focus_id.get().is_some_and(focus::is_focus_visible)
+    }
+
+    /// Puts the cursor on `item` for a press on it, bringing the keyboard to the walking box without a ring.
+    pub fn select(&self, item: MemberId) {
+        self.move_cursor(item, focus::request_from_pointer);
+    }
+
+    /// Puts the cursor on `item` and the keyboard on the walking box, as a reader moving to that item asks.
+    pub fn reach(&self, item: MemberId) {
+        self.move_cursor(item, focus::request);
+    }
+
+    fn move_cursor(&self, item: MemberId, request: fn(FocusId)) {
+        self.0.cursor.set(Some(item));
+        if self.0.focused.peek() {
+            return;
+        }
+        if let Some(id) = self.0.focus_id.get() {
+            request(id);
+        }
+    }
+
+    fn enabled(&self, item: MemberId) -> bool {
+        self.0.items.get(item).is_some_and(|item| (item.enabled)())
+    }
+
+    /// The items the keys can rest on, in the order they are drawn.
+    fn reachable(&self) -> Vec<MemberId> {
+        self.0
+            .items
+            .drawn()
+            .into_iter()
+            .filter(|&item| self.enabled(item))
+            .collect()
+    }
+
+    fn cursor_item(&self) -> Option<FocusId> {
+        let at = self.resolved_cursor()?;
+        self.0.items.get(at)?.focus_id.get()
+    }
+
+    /// The item the cursor rests on: the one it was put on while the keys can still reach it, otherwise the first they can.
+    fn resolved_cursor(&self) -> Option<MemberId> {
+        let reachable = self.reachable();
+        self.0
+            .cursor
+            .get()
+            .filter(|cursor| reachable.contains(cursor))
+            .or_else(|| reachable.first().copied())
+    }
+
+    fn move_to(&self, item: Option<MemberId>) -> bool {
+        let Some(item) = item else { return false };
+        self.0.cursor.set(Some(item));
+        true
+    }
+
+    fn step(&self, direction: isize) -> bool {
+        let reachable = self.reachable();
+        let from = self
+            .resolved_cursor()
+            .and_then(|cursor| reachable.iter().position(|&item| item == cursor));
+        let Some(from) = from else { return false };
+        let target = (from as isize + direction).rem_euclid(reachable.len() as isize) as usize;
+        target != from && self.move_to(Some(reachable[target]))
+    }
+
+    fn pressing_keys(&self) -> ConsumedKeys {
+        self.cursor_item()
+            .map_or(ConsumedKeys::ENTER, keys_pressing)
+    }
+
+    fn press(&self, key: ConsumedKeys) -> bool {
+        let Some(id) = self.cursor_item() else {
+            return false;
+        };
+        keys_pressing(id).contains(key) && focus::perform(id, focus::AccessAction::Activate)
+    }
+
+    fn on_key(&self, key: &Key) -> bool {
+        let (back, forward) = match (self.0.axis, current_direction()) {
+            (Axis::Vertical, _) => (NamedKey::ArrowUp, NamedKey::ArrowDown),
+            (Axis::Horizontal, Direction::Rtl) => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
+            (Axis::Horizontal, _) => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
+        };
+        let Key::Named(named) = key else { return false };
+        match named {
+            named if *named == forward => self.step(1),
+            named if *named == back => self.step(-1),
+            NamedKey::Home => self.move_to(self.reachable().first().copied()),
+            NamedKey::End => self.move_to(self.reachable().last().copied()),
+            NamedKey::Enter => self.press(ConsumedKeys::ENTER),
+            NamedKey::Space => self.press(ConsumedKeys::SPACE),
+            _ => false,
+        }
+    }
+}
+
+impl StyledContainer {
+    /// Makes this control, which keeps the keyboard, walk `cursor` over the items it holds: the arrows of the cursor's axis, Home, End, Enter and Space go to the cursor, a reader is pointed at the item it rests on, and the box draws no ring of its own, its items drawing the cursor. Declare it once the box is a control with its role.
+    pub fn walks(self, cursor: ItemCursor) -> Self {
+        let keys = match cursor.0.axis {
+            Axis::Vertical => ConsumedKeys::VERTICAL_ARROWS,
+            Axis::Horizontal => ConsumedKeys::HORIZONTAL_ARROWS,
+        }
+        .with(ConsumedKeys::EDGES);
+        // Known from the start, so a press before the box was ever focused asks for focus as a press, which shows no ring.
+        cursor.0.focus_id.set(self.focus_id());
+        cursor.0.node.set(Some(self.layout_node()));
+        let (keys_cursor, key_cursor, focus_cursor, read_cursor) = (
+            cursor.clone(),
+            cursor.clone(),
+            cursor.clone(),
+            cursor.clone(),
+        );
+        self.oriented(cursor.0.axis)
+            .focus_style(|_| RectStyle::default())
+            .consumes_keys(move || keys.with(keys_cursor.pressing_keys()))
+            .active_descendant(move || read_cursor.cursor_item())
+            .on_focused_key(move |key| key_cursor.on_key(key))
+            .on_focus(move |focused| {
+                if focused {
+                    focus_cursor.0.focus_id.set(focus::current());
+                }
+                focus_cursor.0.focused.set(focused);
+            })
+    }
+}

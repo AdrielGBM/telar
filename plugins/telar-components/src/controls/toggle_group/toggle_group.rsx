@@ -5,11 +5,10 @@ use std::rc::Rc;
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::joined::joined::JoinedContext;
-use crate::layout::toolbar::toolbar::ToolbarContext;
 use crate::{LabelPlacement, shared};
 use telar::{
-    Axis, Binding, ControlSize, Handler, Membership, NodeId, Variant, focus::Role, on_cleanup,
-    use_membership,
+    Axis, Binding, ControlSize, Handler, ItemCursor, Membership, NodeId, RectStyle,
+    StyledContainer, Variant, focus::Role, on_cleanup, use_membership,
 };
 
 /// What a [`toggle_group`] holds pressed: one of its items or none, or any number of them.
@@ -196,7 +195,7 @@ let set = {
         props.label.clone(),
     );
     Children::one(move || {
-        let bar = ToolbarContext::new();
+        let bar = ItemCursor::new(orientation);
         let items = {
             let (children, context) = (children.clone(), context.clone());
             Children::new(move || children.build_with_membership(context.clone()))
@@ -238,8 +237,10 @@ let set = {
             field.clone(),
             Rc::clone(&unavailable),
         );
-        let stop = bar
-            .stop(Role::Group, orientation, layout, items)?
+        let stop = StyledContainer::new(layout(), |_| RectStyle::default(), items)?
+            .styled_by(layout)
+            .control(Role::Group)
+            .walks(bar)
             .disabled(move || unavailable())
             .described(move || described.as_ref().and_then(FieldContext::description))
             .invalid(move || invalid.as_ref().is_some_and(FieldContext::invalid))

@@ -10,7 +10,7 @@ use telar::{
     logical_border_radius, logical_border_widths,
 };
 
-use crate::shared::members::{MemberId, Members};
+use telar::{MemberId, Members};
 
 /// The membership a group gives the controls it joins into one shape, laid side by side along `axis` with no gap between them, through which each control claims its place and reads which of its sides meet a neighbor.
 ///

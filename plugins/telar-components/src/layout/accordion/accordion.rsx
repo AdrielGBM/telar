@@ -2,7 +2,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::shared::members::{MemberId, Members};
+use telar::{MemberId, Members};
 use telar::focus::FocusId;
 use telar::{ControlSize, Membership, NodeId, RovingAxis, RovingGroup};
 

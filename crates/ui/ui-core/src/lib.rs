@@ -41,6 +41,7 @@ mod image;
 mod inherit;
 mod input;
 mod input_region;
+mod item_cursor;
 mod kept;
 mod keyboard;
 mod keyed_values;
@@ -53,6 +54,7 @@ mod link;
 mod look;
 mod markup;
 mod mask;
+mod members;
 mod movable;
 mod named_overlay;
 pub mod overlay;
@@ -156,6 +158,7 @@ pub use input_region::{
     MIN_TARGET, control_height, interactive_rects, is_hidden, track_document_order, track_hidden,
     track_inside, visible_rect,
 };
+pub use item_cursor::ItemCursor;
 pub use kept::kept;
 pub use keyboard::{
     chord_pressed, end_frame as end_keyboard_frame, key_held, key_pressed, modifiers,
@@ -179,6 +182,7 @@ pub use markup::{
     MarkupPositional, MarkupVirtual, markup,
 };
 pub use mask::Mask;
+pub use members::{MemberId, Members};
 pub use movable::{Movable, MovableOutlet};
 pub use named_overlay::{
     OverlayControl, OverlayName, close as close_overlay, open as open_overlay,

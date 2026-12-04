@@ -217,6 +217,19 @@ fn axis_call(
 }
 
 /// The `.maybe_roving(…)` call `roving:` makes, decided when the box is built: an expression yielding an `Option` of the group the control is an item of and its place in it.
+/// `.walks(…)` for a box that walks an `ItemCursor` over its items, the cursor handed by value.
+fn walks_call(el: &Element) -> String {
+    el.attributes
+        .iter()
+        .find(|a| a.key == "walks")
+        .map(|attr| {
+            let written = attr.value.text().trim();
+            let cursor = crate::view::redundant_parens(written).unwrap_or(written);
+            format!(".walks(::core::clone::Clone::clone(&{cursor}))")
+        })
+        .unwrap_or_default()
+}
+
 fn roving_call(el: &Element) -> String {
     el.attributes
         .iter()
@@ -383,6 +396,7 @@ impl ViewGen<'_> {
         let inert = self.predicate_call(el, "inert");
         let ringed = self.predicate_call(el, "ringed_by_frame");
         let roving = roving_call(el);
+        let walks = walks_call(el);
         let to = self.destination_call(el, &mut errors);
         let current = self.predicate_call(el, "current");
         if !current.is_empty() && to.is_empty() {
@@ -398,8 +412,16 @@ impl ViewGen<'_> {
             computed.is_some(),
             self.hands_target(el),
         ));
-        let operated = role.as_ref().is_some_and(|(_, role)| role.is_control());
+        // A box that walks a cursor is the stop its items are reached from, whatever its role says of itself: a toolbar, or a group of toggles.
+        let operated = role
+            .as_ref()
+            .is_some_and(|(_, role)| role.is_control() || !walks.is_empty());
         let takes_focus = el.attributes.iter().any(|a| a.key == "takes_focus");
+        if !walks.is_empty() && role.is_none() {
+            errors.push(
+                "`walks:` makes the box the one stop its items are reached from, so it needs the `role:` a reader hears it by, such as `toolbar` or `group`".to_string(),
+            );
+        }
         // A described role is emitted on a plain `Container` too, so calling a `col` the navigation does not turn it into a styled box.
         let (role_value, role_call) = match role {
             Some((variant, _)) => {
@@ -544,7 +566,7 @@ impl ViewGen<'_> {
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, `takes_focus`, a role worked out and `reach` make a box that takes focus or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_focused_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{stepped}{help}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_focused_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{stepped}{help}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -613,7 +635,7 @@ impl ViewGen<'_> {
                     "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_focused_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
                 );
                 let states = format!(
-                    "{toggled}{roving}{busy}{keyboard_shortcut}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
+                    "{toggled}{roving}{walks}{busy}{keyboard_shortcut}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
                 );
                 match reach {
                     None if let Some(computed_role) = split_role => {

@@ -515,6 +515,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("roving").doc(
         "Makes the control an item of a roving group, decided when the box is built: an expression yielding an `Option<(RovingGroup, usize)>`, the group and the item's place in it, `None` for a control standing alone. The group is one Tab stop and its arrows move focus from item to item, as a set of radios is walked.",
     ),
+    AttrSpec::free("walks").doc(
+        "Makes the control walk an `ItemCursor` over the items it holds while it keeps the keyboard, decided when the box is built: the cursor, which the items join as members (`children … member_of:cursor`). The box is one Tab stop; the arrows of the cursor's axis, Home and End move the cursor, Enter presses the item under it and Space one that keeps it, and a reader is pointed at that item. Needs the `role:` a reader hears it by, such as `toolbar` or `group`, and makes the box a control whatever that role is.",
+    ),
     AttrSpec::free("ringed_by_frame").doc(
         "Leaves the control without a focus ring of its own while it reads true, for a control set in a frame that draws its ring with `frames_focus_of:`, re-read as the box is drawn: a radio inside a card that rings the whole card. It still takes focus; the frame shows it, so there is one ring and not two.",
     ),

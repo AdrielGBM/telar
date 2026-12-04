@@ -1282,6 +1282,43 @@ fn an_image_is_named_by_its_alt_alone() {
     );
 }
 
+/// A box that walks a cursor is the stop its items are reached from, so it becomes a control with the role it is written with, even one that only describes, and walks the cursor once it is one.
+#[test]
+fn a_box_that_walks_a_cursor_is_a_control_of_its_role() {
+    let out = crate::transpile_source(
+        "[view]\nbox role:group walks:bar\n    text \"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap();
+    let code = out.rust_code;
+    let control = code.find(".control(::telar::Role::Group)").expect(&code);
+    let walks = code.find(".walks(").expect(&code);
+    assert!(
+        control < walks,
+        "the cursor is walked once the box is a control:\n{code}"
+    );
+}
+
+/// A box with no role would be a stop a reader cannot name, so `walks:` asks for one.
+#[test]
+fn a_box_that_walks_a_cursor_needs_a_role() {
+    let out = crate::transpile_source(
+        "[view]\nbox walks:bar\n    text \"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap();
+    assert!(
+        out.rust_code
+            .contains("`walks:` makes the box the one stop"),
+        "{}",
+        out.rust_code
+    );
+}
+
 /// `image` is the one spelling of the picture: `img` is no built-in, so it is somebody's component.
 #[test]
 fn img_is_no_built_in() {

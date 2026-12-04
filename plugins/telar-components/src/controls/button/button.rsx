@@ -2,14 +2,14 @@
 use crate::layout::control_part::control_part::ControlPartContext;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
-use crate::layout::toolbar::toolbar::ToolbarContext;
 use crate::look::ToneLook;
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{
-    Binding, ControlSize, Handler, Key, KeySequence, LinkTarget, Tone, Variant, use_membership,
+    Binding, ControlSize, Handler, ItemCursor, Key, KeySequence, LinkTarget, Tone, Variant,
+    use_membership,
 };
 
 /// A button's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -124,7 +124,7 @@ let unavailable = {
     let (own, opener) = (props.disabled.clone(), opener.clone());
     move || own.get() || opener.as_ref().is_some_and(TriggerContext::disabled)
 };
-let item = use_membership::<ToolbarContext>().map(|toolbar| {
+let item = use_membership::<ItemCursor>().map(|toolbar| {
     let unavailable = unavailable.clone();
     let member = toolbar.claim(move || !unavailable(), held);
     (toolbar, member)
