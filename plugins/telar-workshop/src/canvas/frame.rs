@@ -278,7 +278,7 @@ impl SizeLabel {
             |_| RectStyle::default(),
             children![text],
         )?
-        .control(Role::Button)
+        .stop(Role::Button)
         .a11y_label(|| strings::text(VIEWPORT_RESET))
         .on_press(move || {
             settings.update(|settings| {

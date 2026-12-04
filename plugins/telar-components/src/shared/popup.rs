@@ -117,7 +117,7 @@ pub(crate) fn popup(
             let resting = pointed.clone();
             // The cursor's row wears the ring while there is one, so the menu wears it only while its cursor rests on no row.
             scroll
-                .control(Role::Menu)
+                .stop(Role::Menu)
                 .focus_ring(move || resting().is_none().then(crate::shared::focus_ring))
                 .active_descendant(move || pointed())
         }

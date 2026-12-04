@@ -101,7 +101,7 @@ fn mount() {
     )
     .expect("the control builds")
     .on_press(|| ())
-    .control(Role::Button);
+    .stop(Role::Button);
     let control_node = control.layout_node();
     let target = panel(120.0, 60).page_anchor(|| TARGET);
     let target_node = target.layout_node();

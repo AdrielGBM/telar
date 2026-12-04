@@ -478,7 +478,7 @@ fn listening(log: &Rc<RefCell<Vec<String>>>, name: &'static str) -> StyledContai
             }
         })
         .on_scroll(move |_dx, _dy| scrolled())
-        .on_key(move |_key| keyed())
+        .on_any_key(move |_key| keyed())
         .on_focus(move |gained| {
             if gained {
                 focused();
@@ -558,10 +558,10 @@ fn a_shortcut_table_in_a_hidden_subtree_hears_no_keys() {
     focus::clear();
     let (hidden_keys, hidden_key) = counter();
     let (live_keys, live_key) = counter();
-    let table = boxed(placed(0.0, 0.0, 100.0), vec![]).on_key(move |_key| hidden_key());
+    let table = boxed(placed(0.0, 0.0, 100.0), vec![]).on_any_key(move |_key| hidden_key());
     let pane = boxed(pane_style(), vec![Box::new(table)]);
     let pane_node = pane.layout_node();
-    let live = boxed(placed(200.0, 0.0, 100.0), vec![]).on_key(move |_key| live_key());
+    let live = boxed(placed(200.0, 0.0, 100.0), vec![]).on_any_key(move |_key| live_key());
     let mut root = Container::new(full(), vec![Box::new(pane), Box::new(live)]).unwrap();
     lay_out(&root);
     let key = Event::KeyPressed {
@@ -604,7 +604,7 @@ fn a_shortcut_table_in_a_hidden_scroll_area_hears_no_keys() {
     let mut table_node = None;
     let scroll = LayoutScrollArea::new_with(LayoutStyle::new().width(300.0).height(200.0), |_| {
         let table = boxed(LayoutStyle::new().width(300.0).height(100.0), vec![])
-            .on_key(move |_key| on_key());
+            .on_any_key(move |_key| on_key());
         table_node = Some(table.layout_node());
         Ok(Box::new(table) as Box<dyn LayoutItem>)
     })
@@ -726,7 +726,7 @@ fn an_overlay_opened_from_an_inert_subtree_receives_nothing_claims_nothing_and_t
     let locked = signal(true);
     let (taps, on_tap) = counter();
     let button = boxed(LayoutStyle::new().width(80.0).height(40.0), vec![])
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .on_press(on_tap);
     let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(button)])).unwrap();
     let content = overlay.content_node();

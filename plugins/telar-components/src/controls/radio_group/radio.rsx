@@ -77,7 +77,6 @@ let tone = group
     .as_ref()
     .map(|group| group.0.tone.clone())
     .unwrap_or_default();
-let roving = group.as_ref().map(|group| group.join(&props.value));
 let own = signal(false);
 let chosen: Rc<dyn Fn() -> bool> = match &group {
     Some(group) => {
@@ -121,6 +120,7 @@ let described = {
 let held = card
     .as_ref()
     .map_or_else(|| signal(None), ControlCardContext::focus);
+let roving = group.as_ref().map(|group| group.join(held, &props.value));
 let carded = card.is_some();
 let is_chosen = Rc::clone(&chosen);
 let is_chosen = move || is_chosen();

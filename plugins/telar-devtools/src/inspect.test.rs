@@ -145,7 +145,7 @@ fn canvas() -> Rc<SurfaceCanvas> {
             |_| RectStyle::default().with_fill(Color::WHITE),
             Vec::new(),
         )?
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(|| {});
         Ok(box_item(Container::new(
             LayoutStyle::new()

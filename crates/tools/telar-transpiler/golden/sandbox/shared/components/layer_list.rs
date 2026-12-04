@@ -35,7 +35,7 @@ pub fn layer_list(props: LayerListProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_all(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(6.0)) }, children![__text_0])?.on_press({ let layers = layers.clone(); move || layers.update(|layers| layers.push(String::from("Frame 1"))) }).control(::telar::Role::Button)
+            StyledContainer::new(LayoutStyle::new().flex_column().padding_all(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(6.0)) }, children![__text_0])?.on_press({ let layers = layers.clone(); move || layers.update(|layers| layers.push(String::from("Frame 1"))) }).stop(::telar::Role::Button)
         };
         let __sbox_0 = __sbox_0.a11y_label(|| "Add layer");
         __slots.push(ChildSlot::stat(box_item(__sbox_0)));

@@ -52,9 +52,8 @@ let size = group
 let level = HeadingLevel::nearest(group.as_ref().map_or(3, |group| group.0.heading_level));
 let open = props.open.unwrap_or_else(|| signal(false));
 let header = signal(None::<FocusId>);
-let joined = group.as_ref().map(|group| group.join(header, open));
-let roving = joined.as_ref().map(|(_, roving)| roving.clone());
-let member = joined.map(|(member, _)| member);
+let roving = group.as_ref().map(|group| group.join(header, open));
+let member = roving.as_ref().map(|(_, member)| *member);
 let ruled = {
     let group = group.clone();
     Reactive::of(move || {

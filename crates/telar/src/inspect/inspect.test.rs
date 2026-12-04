@@ -35,7 +35,7 @@ fn button(label: Option<&'static str>) -> Result<Box<dyn LayoutItem>, LayoutErro
             |_| RectStyle::default().with_fill(Color::WHITE),
             children,
         )?
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(|| {}),
     ))
 }

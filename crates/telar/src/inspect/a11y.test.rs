@@ -38,7 +38,7 @@ fn button(text: Option<&'static str>, width: f32, height: f32) -> Box<dyn Layout
             children,
         )
         .unwrap()
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(|| {}),
     )
 }
@@ -122,7 +122,7 @@ fn a_picture_needs_a_name_or_to_be_hidden() {
                 |_| RectStyle::default(),
                 vec![box_item(square()), label("Save", 12.0, INK)],
             )?
-            .control(Role::Button)
+            .stop(Role::Button)
             .on_press(|| {}),
         )])
     }
@@ -132,7 +132,7 @@ fn a_picture_needs_a_name_or_to_be_hidden() {
             |_| RectStyle::default(),
             vec![box_item(square()), label("Save", 12.0, INK)],
         )?
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(|| {});
         let dialog = crate::Overlay::new(LayoutStyle::new().flex_column(), || {
             Ok(vec![button(Some("Close"), 48.0, 48.0)])
@@ -573,7 +573,7 @@ fn tab_list() -> StyledContainer {
         vec![label("Overview", 12.0, INK)],
     )
     .unwrap()
-    .control(Role::Tab)
+    .stop(Role::Tab)
     .on_press(|| {});
     StyledContainer::new(
         LayoutStyle::new().flex_row(),
@@ -613,7 +613,7 @@ fn field(paint: fn() -> RectStyle) -> Box<dyn LayoutItem> {
             vec![],
         )
         .unwrap()
-        .control(Role::TextInput)
+        .stop(Role::TextInput)
         .a11y_label(|| "Name"),
     )
 }
@@ -741,7 +741,7 @@ fn ringed(ring: fn(Rect) -> RectStyle) -> Box<dyn LayoutItem> {
             vec![label("Save", 12.0, INK)],
         )
         .unwrap()
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(|| {})
         .focus_style(ring),
     )

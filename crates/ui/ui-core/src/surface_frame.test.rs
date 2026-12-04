@@ -1260,7 +1260,7 @@ fn a_reader_hears_a_frames_controls_by_their_own_names_where_the_frame_shows_the
                     LayoutStyle::new().width(40.0).height(16.0),
                 ))],
             )?
-            .control(focus::Role::Button)
+            .stop(focus::Role::Button)
             .on_press(|| {});
             built.set(Some(button.layout_node()));
             let secret = StyledContainer::new(
@@ -1442,7 +1442,7 @@ fn a_readers_action_on_a_control_in_a_frame_reaches_it_in_the_frames_world() {
                     LayoutStyle::new().width(40.0).height(16.0),
                 ))],
             )?
-            .control(focus::Role::Button)
+            .stop(focus::Role::Button)
             .on_press(move || pressed.set(pressed.get() + 1));
             Ok(boxed(Container::new(fill(), vec![boxed(button)])?))
         })

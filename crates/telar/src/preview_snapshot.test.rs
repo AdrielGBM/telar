@@ -340,7 +340,7 @@ fn counter(p: &PreviewCtx) -> Built {
             |_| RectStyle::filled(Color::from_rgb_u8(0x22, 0x55, 0xaa), 4.0),
             vec![box_item(label)],
         )?
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(move || presses.update(|count| *count += 1)),
     ))
 }

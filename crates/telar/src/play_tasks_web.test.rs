@@ -19,7 +19,7 @@ fn fetching(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
         |_| RectStyle::default(),
         vec![],
     )?
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(move || {
         said.set(String::from("Fetching"));
         spawn_task(|| 3, move |count: i32| said.set(format!("{count} fetched")));

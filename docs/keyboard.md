@@ -39,7 +39,7 @@ State adjusts it (`ui_core::focus::focusable_of`):
   rests on an item whose role keeps it (`focus::keeps`), so on an item that is a link Space scrolls the page. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on.
 
 A control that answers a key it did not declare fights the host for that key on web-dom. That is the rule to
-remember when writing a custom control with `on_focused_key`. Telar keeps to it for the press: a control is
+remember when writing a custom control with `on_key`. Telar keeps to it for the press: a control is
 pressed only by the Space or Enter it keeps, so a `role:slider` with `on_press` leaves both to the host, and a
 button declaring `consumes_keys:enter` is pressed by Enter alone. A link keeps neither and is still followed
 on Enter where no document does it.
@@ -99,8 +99,9 @@ that item focus directly. On web-dom only the stop has `tabindex="0"` and the ot
 browser's own Tab walk enters and leaves the set the same way.
 
 A group of one's own is a `RovingGroup` (re-exported as `telar::RovingGroup`), made with the `RovingAxis` its
-arrows walk, a closure reading which item is chosen and one choosing an item, and joined by each item with
-`StyledContainer::roving(&group, index)` after `control`. The item keeps the axis's arrows, Home and End on top
+arrows walk and where the group's box is. Each item claims its place where it is built, `group.claim(focus_id,
+chosen, choose, value)`, saying whether it is the item chosen and how to choose it, and its control joins with
+`StyledContainer::roving(&group, member)`, before or after `stop`; the arrows walk the items in the order they are drawn. The item keeps the axis's arrows, Home and End on top
 of the keys it declares.
 
 ## Scroll areas
@@ -121,7 +122,7 @@ It keeps only the keys for the axes its content overflows, so a block that only 
 Down, the paging keys and Space to the page around it, and a key held with Ctrl, Alt or Command is left to the
 app's shortcuts. A press inside it focuses it as a tap does, without a ring, which is also what a browser does
 with the element, and Tab or the app focusing it shows the ring. A control scroll area (a tree, a list box)
-keeps its role's keys, answers them with `on_focused_key` first, and scrolls with the keys it leaves.
+keeps its role's keys, answers them with `on_key` first, and scrolls with the keys it leaves.
 
 ## Per target
 
@@ -182,7 +183,7 @@ Every element that can hold focus shows it, on every target:
 
 | Target | Indicator |
 | --- | --- |
-| desktop, Android, web (canvas) | Telar's ring: the focused control's `focus_style`, or for a `control`/`to:` box that named none the theme's ring, a band in `focus_ring` (the text color, 2 px) with a hairline in `focus_ring_inner` (the surface color, half as wide) just inside it, so the ring shows on a filled control as well as on the surface around one. A list, a tree or a toolbar draws the same ring on the item its cursor rests on, and a list or a tree with no such item on its own box. It shows when the keyboard (Tab, an arrow, the app focusing something) reached the control, not after a tap, the way `:focus-visible` does. A text entry shows it however it was reached, since a tap on a field is the start of typing. |
+| desktop, Android, web (canvas) | Telar's ring: the focused control's `focus_style`, or for a `stop`/`to:` box that named none the theme's ring, a band in `focus_ring` (the text color, 2 px) with a hairline in `focus_ring_inner` (the surface color, half as wide) just inside it, so the ring shows on a filled control as well as on the surface around one. A list, a tree or a toolbar draws the same ring on the item its cursor rests on, and a list or a tree with no such item on its own box. It shows when the keyboard (Tab, an arrow, the app focusing something) reached the control, not after a tap, the way `:focus-visible` does. A text entry shows it however it was reached, since a tap on a field is the start of typing. |
 | web-dom | The same ring, both bands painted as outlines: the band on the focused box, the hairline on a frame just inside it. The document's own outline is removed only from the boxes Telar rings (`data-telar-focus`), so there is one ring and not two. Anything else the browser focuses inside the app (a link inside a paragraph, a scroll area Firefox makes focusable) keeps the browser's `:focus-visible` outline. In forced-colors mode both bands are `Highlight`. |
 | TUI | The ring becomes a box-drawing frame in the cells around the content. A cell has one color behind one glyph, so there is no room for a hairline beside the band: the frame is drawn in whichever of the two ring colors stands out more from the box's fill. A box one row tall keeps only the uprights, and a box a cell or two wide recolors its mark. A box its content fills, such as a link with no padding, has no such cells and its words are drawn over the frame, so the theme's ring also tints the background of a box that has no fill of its own; a cell keeps its background under a glyph. The plain-text reading (`TELAR_TUI_READING`, see [accessibility.md](accessibility.md)) ends the focused line with `, focused`. |
 | headless | Nothing is shown. The snapshot's `AccessNode::focused` still says which node holds focus. |

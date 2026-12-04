@@ -1,19 +1,15 @@
 [logic]
-use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::{MemberId, Members};
 use telar::focus::FocusId;
-use telar::{ControlSize, Membership, NodeId, RovingAxis, RovingGroup};
+use telar::{ControlSize, MemberId, Membership, NodeId, RovingAxis, RovingGroup};
 
 /// What an [`accordion_item`](crate::accordion_item) learns from the [`accordion`] it is built in: how its header is drawn and heard, where it stands among the others, and which others close as it opens.
 pub(crate) struct Group {
     pub(crate) size: ControlSize,
     pub(crate) heading_level: u8,
     multiple: bool,
-    items: Members<RwSignal<bool>>,
-    roving: RovingGroup,
-    joined: Cell<usize>,
+    items: RovingGroup<RwSignal<bool>>,
 }
 
 /// The membership an [`accordion`] gives its items.
@@ -23,11 +19,14 @@ pub(crate) struct AccordionContext(pub(crate) Rc<Group>);
 impl Membership for AccordionContext {}
 
 impl AccordionContext {
-    /// Counts in the item whose header writes its focus id into `header` and whose body is open while `open` reads true, answering who it is among the items and its place among the headers the arrows walk.
-    pub(crate) fn join(&self, header: RwSignal<Option<FocusId>>, open: RwSignal<bool>) -> (MemberId, (RovingGroup, usize)) {
-        let at = self.0.joined.get();
-        self.0.joined.set(at + 1);
-        (self.0.items.claim(header, open), (self.0.roving.clone(), at))
+    /// Counts in the item whose header writes its focus id into `header` and whose body is open while `open` reads true, answering the group its header is walked in and the member it is there.
+    pub(crate) fn join(
+        &self,
+        header: RwSignal<Option<FocusId>>,
+        open: RwSignal<bool>,
+    ) -> (RovingGroup<RwSignal<bool>>, MemberId) {
+        let member = self.0.items.claim(header, || false, || {}, open);
+        (self.0.items.clone(), member)
     }
 
     /// Whether `item` is the first drawn, which no rule stands above.
@@ -74,9 +73,7 @@ let context = AccordionContext(Rc::new(Group {
     size: props.size,
     heading_level: props.heading_level,
     multiple: props.multiple,
-    items: Members::new(move || node.get()),
-    roving: RovingGroup::each_a_stop(RovingAxis::Vertical),
-    joined: Cell::new(0),
+    items: RovingGroup::each_a_stop(RovingAxis::Vertical, move || node.get()),
 }));
 
 [view]

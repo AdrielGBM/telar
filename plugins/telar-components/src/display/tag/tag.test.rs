@@ -143,7 +143,7 @@ fn acting(name: &'static str, run: impl Into<telar::Handler>) -> telar::Children
             |_| RectStyle::default(),
             vec![],
         )?
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(run.clone())
         .a11y_label(move || name);
         Ok(telar::box_item(button))

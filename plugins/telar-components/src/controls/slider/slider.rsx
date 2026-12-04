@@ -566,7 +566,7 @@ for index in 0..T::THUMBS {
         vec![],
     )?
     .styled_by(placed)
-    .control(Role::Slider)
+    .stop(Role::Slider)
     .oriented(orientation);
     let thumb = telar::Accessible::a11y_label(thumb, name)
         .valued({
@@ -588,7 +588,7 @@ for index in 0..T::THUMBS {
                     .is_some_and(|reading| commit(index, snap(reading.now() as f32)))
             }
         })
-        .on_focused_key({
+        .on_key({
             let commit = Rc::clone(&commit);
             move |key: &telar::Key| {
                 use telar::NamedKey::*;

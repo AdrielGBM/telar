@@ -589,7 +589,7 @@ fn hosted(open: RwSignal<bool>, lines: Vec<Line>) -> (ComponentList, FocusId) {
     )
     .unwrap()
     .on_press(|| {})
-    .control(Role::Button);
+    .stop(Role::Button);
     let button_id = button.focus_id().expect("a control");
     let menu = telar::ReactiveList::new(
         move || vec![open.get()],

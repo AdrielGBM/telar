@@ -239,7 +239,7 @@ let set = {
         );
         let stop = StyledContainer::new(layout(), |_| RectStyle::default(), items)?
             .styled_by(layout)
-            .control(Role::Group)
+            .stop(Role::Group)
             .walks(bar)
             .disabled(move || unavailable())
             .described(move || described.as_ref().and_then(FieldContext::description))

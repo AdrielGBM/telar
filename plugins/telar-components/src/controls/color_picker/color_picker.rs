@@ -388,7 +388,7 @@ impl Axis {
         }
     }
 
-    /// Its place in the area's roving group, and among the area's sliders.
+    /// Its place among the area's sliders, the first being the one Tab lands on.
     fn index(self) -> usize {
         match self {
             Self::Saturation => 0,
@@ -431,10 +431,12 @@ fn axis_control(
 ) -> StyledContainer {
     let (announced, stepped) = (picker.clone(), picker.clone());
     let disabled = Rc::clone(&picker.disabled);
-    layer
-        .control(Role::Slider)
+    let held = telar::signal(None);
+    let member = group.claim(held, move || axis.index() == 0, || {}, ());
+    let layer = layer
+        .stop(Role::Slider)
         .disabled(move || disabled())
-        .roving(group, axis.index())
+        .roving(group, member)
         .a11y_label(move || strings::text(axis.name()))
         .oriented(axis.orientation())
         .valued(move || {
@@ -454,7 +456,9 @@ fn axis_control(
             let next = axis.set(hsv, before + by);
             stepped.set_hsv(next);
             axis.of(next) != before
-        })
+        });
+    held.set(layer.focus_id());
+    layer
 }
 
 /// What a key does on the slider for `own`: the arrows move the axis they point along and hand focus to its slider, so a reader hears the value that moved; Home and End take `own` to its ends.
@@ -489,7 +493,8 @@ fn area(
     style: Option<SurfaceAmendment>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let hsv = picker.hsv;
-    let group = RovingGroup::new(RovingAxis::Both, || Some(0), |_| {});
+    let area_node = telar::signal(None::<telar::NodeId>);
+    let group = RovingGroup::new(RovingAxis::Both, move || area_node.get());
     let whiten = StyledContainer::new(
         LayoutStyle::new().absolute_fill(),
         |r: Rect| {
@@ -524,11 +529,11 @@ fn area(
     let sliders = [whiten.focus_id(), darken.focus_id()];
     let whiten = {
         let keys = picker.clone();
-        whiten.on_focused_key(move |key: &Key| area_key(&keys, Axis::Saturation, sliders, key))
+        whiten.on_key(move |key: &Key| area_key(&keys, Axis::Saturation, sliders, key))
     };
     let darken = {
         let keys = picker.clone();
-        darken.on_focused_key(move |key: &Key| area_key(&keys, Axis::Brightness, sliders, key))
+        darken.on_key(move |key: &Key| area_key(&keys, Axis::Brightness, sliders, key))
     };
     let size = thumb_size(picker.size);
     let thumb = StyledContainer::new(
@@ -592,6 +597,7 @@ fn area(
             v: (1.0 - y / area.height).clamp(0.0, 1.0),
         });
     });
+    area_node.set(Some(area.layout_node()));
     Ok(box_item(area))
 }
 

@@ -211,7 +211,7 @@ let panel = {
 
 [view]
 col
-    col node_id:area grow:1 min_width:0 min_height:0 on_alt_press:asks_at_pointer on_key:(move |key: &Key| asks_from_keyboard(key))
+    col node_id:area grow:1 min_width:0 min_height:0 on_alt_press:asks_at_pointer on_any_key:(move |key: &Key| asks_from_keyboard(key))
         children props.target member_of:context
     if $asked.is_some()
         overlay on_dismiss:close owned_by:area

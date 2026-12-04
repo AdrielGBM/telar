@@ -1004,7 +1004,7 @@ impl platform_core::PrimaryScroll for ScrollViewport {
 
 /// Taffy-layout viewport; always valid as a `LayoutItem`, so no panic is possible.
 ///
-/// A Tab stop of its own, which the keyboard scrolls, while its content overflows and nothing inside it is a stop: see [`stop_label`](Self::stop_label) for what a reader hears there, and [`control`](Self::control) for a scroller that is the control itself.
+/// A Tab stop of its own, which the keyboard scrolls, while its content overflows and nothing inside it is a stop: see [`stop_label`](Self::stop_label) for what a reader hears there, and [`stop`](Self::stop) for a scroller that is the control itself.
 pub struct LayoutScrollArea {
     leaf: LayoutLeaf,
     home: HomeSurface,
@@ -1187,8 +1187,8 @@ impl LayoutScrollArea {
 
     /// Makes this scroll area the control `role` itself: the box that holds focus, carries the role and scrolls are one, so a reader and the keyboard meet a single element where a control wrapped around a scroll area gave them two.
     ///
-    /// For the composite widget whose items are reached by a cursor while focus stays on the widget (a tree, a listbox): its rows are no Tab stops, so a plain scroller around them would be a stop of its own only while they overflow, and a second element beside the control that holds the cursor. It is a stop whether or not its content overflows, keeps the keys [`on_focused_key`](Self::on_focused_key) takes, and scrolls with the rest. Call it first: the other methods of the control act on what it declares.
-    pub fn control(mut self, role: focus::Role) -> Self {
+    /// For the composite widget whose items are reached by a cursor while focus stays on the widget (a tree, a listbox): its rows are no Tab stops, so a plain scroller around them would be a stop of its own only while they overflow, and a second element beside the control that holds the cursor. It is a stop whether or not its content overflows, keeps the keys [`on_key`](Self::on_key) takes, and scrolls with the rest. Call it first: the other methods of the control act on what it declares.
+    pub fn stop(mut self, role: focus::Role) -> Self {
         if let Some(id) = self.focus {
             focus::host_scroller(id, role.clone());
             self.host = Some(Host {
@@ -1201,9 +1201,9 @@ impl LayoutScrollArea {
         self
     }
 
-    /// Makes this scroll area the control `role` itself, as [`control`](Self::control) does, for a control that is announced and never takes focus: the list a combobox opens, whose keyboard stays on the combobox that [controls](crate::StyledContainer::controls) it and points into it. It is no Tab stop and a press does not focus it.
+    /// Makes this scroll area the control `role` itself, as [`stop`](Self::stop) does, for a control that is announced and never takes focus: the list a combobox opens, whose keyboard stays on the combobox that [controls](crate::StyledContainer::controls) it and points into it. It is no Tab stop and a press does not focus it.
     pub fn presented(self, role: focus::Role) -> Self {
-        let mut this = self.control(role.clone());
+        let mut this = self.stop(role.clone());
         if let (Some(host), Some(id)) = (&mut this.host, this.focus) {
             focus::present_scroller(id, role);
             host.presented = true;
@@ -1213,7 +1213,7 @@ impl LayoutScrollArea {
 
     /// The name a reader hears for this area while it is a stop of its own: while its content overflows and nothing inside it is a stop. Re-read when what `label` reads changes.
     ///
-    /// Only then, because only then is the area something a reader lands on: a region that fits, or is scrolled by moving through the controls in it, is part of whatever names the box around it, and a name of its own would be said a second time on the way in. A [`control`](Self::control) is named the way any box is, with [`a11y_label`](crate::Accessible::a11y_label). It takes the place of an `a11y_label` on the same area.
+    /// Only then, because only then is the area something a reader lands on: a region that fits, or is scrolled by moving through the controls in it, is part of whatever names the box around it, and a name of its own would be said a second time on the way in. A [`stop`](Self::stop) is named the way any box is, with [`a11y_label`](crate::Accessible::a11y_label). It takes the place of an `a11y_label` on the same area.
     pub fn stop_label<S: Into<Arc<str>>>(self, label: impl Fn() -> S + 'static) -> Self {
         let (None, Some(id)) = (&self.host, self.focus) else {
             return self;
@@ -1227,7 +1227,7 @@ impl LayoutScrollArea {
         self
     }
 
-    /// The focus id this control holds focus by, or is announced by when it is [`presented`](Self::presented); `None` unless it is a [`control`](Self::control).
+    /// The focus id this control holds focus by, or is announced by when it is [`presented`](Self::presented); `None` unless it is a [`stop`](Self::stop).
     pub fn focus_id(&self) -> Option<FocusId> {
         self.host.as_ref().and(self.focus)
     }
@@ -1242,8 +1242,8 @@ impl LayoutScrollArea {
         self
     }
 
-    /// Fire `f(&key)` for keys pressed while this control holds focus; a key it answers `true` for does not also scroll. See [`StyledContainer::on_focused_key`](crate::StyledContainer::on_focused_key).
-    pub fn on_focused_key(mut self, keys: impl Fn(&Key) -> bool + 'static) -> Self {
+    /// Fire `f(&key)` for keys pressed while this control holds focus; a key it answers `true` for does not also scroll. See [`StyledContainer::on_key`](crate::StyledContainer::on_key).
+    pub fn on_key(mut self, keys: impl Fn(&Key) -> bool + 'static) -> Self {
         if let Some(host) = &mut self.host {
             host.keys = Some(Box::new(keys));
         }

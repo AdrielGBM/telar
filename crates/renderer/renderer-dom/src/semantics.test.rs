@@ -267,7 +267,7 @@ fn a_role_said_from_outside_is_the_element_a_group_becomes_and_never_a_controls(
         vec![box_item(words("Save"))],
     )
     .expect("the button builds")
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {})
     .a11y_role(Role::Navigation);
     let column = Container::new(
@@ -559,7 +559,7 @@ fn button(caption: &'static str) -> ui_core::StyledContainer {
         vec![ui_core::box_item(words(caption))],
     )
     .expect("the button builds")
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {})
 }
 

@@ -1,18 +1,17 @@
 [logic]
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::forms::field::context::{FieldContext, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::{LabelPlacement, shared, strings};
 use telar::{
-    Axis, ControlSize, Handler, Membership, RovingAxis, RovingGroup, on_cleanup, use_membership,
+    Axis, ControlSize, Handler, MemberId, Membership, NodeId, RovingAxis, RovingGroup,
+    focus::FocusId, use_membership,
 };
 
 /// What a [`radio`](crate::radio) learns from the [`radio_group`] it is built in: whether its value is the one chosen, how to choose it, its place among the group's keys, and how the group draws its radios.
 pub(crate) struct Group<T: 'static> {
     value: RwSignal<Option<T>>,
-    values: Rc<RefCell<Vec<Option<T>>>>,
     roving: RovingGroup,
     on_select: Option<Handler<fn(T)>>,
     pub(crate) size: ControlSize,
@@ -33,20 +32,21 @@ impl<T> Clone for RadioGroupContext<T> {
 impl<T: 'static> Membership for RadioGroupContext<T> {}
 
 impl<T: Clone + PartialEq + 'static> RadioGroupContext<T> {
-    /// Counts `value` among the radios until the radio is cleaned up, and answers the group the radio joins for the keys and its place in it.
-    pub(crate) fn join(&self, value: &T) -> (RovingGroup, usize) {
-        let at = {
-            let mut values = self.0.values.borrow_mut();
-            values.push(Some(value.clone()));
-            values.len() - 1
-        };
-        let values = Rc::clone(&self.0.values);
-        on_cleanup(move || {
-            if let Some(slot) = values.borrow_mut().get_mut(at) {
-                *slot = None;
-            }
-        });
-        (self.0.roving.clone(), at)
+    /// Counts the radio standing for `value`, whose control writes its focus id into `focus`, among the group's until it is cleaned up, answering the group it joins for the keys and the member it is there.
+    pub(crate) fn join(
+        &self,
+        focus: RwSignal<Option<FocusId>>,
+        value: &T,
+    ) -> (RovingGroup, MemberId) {
+        let (group, chosen) = (self.clone(), value.clone());
+        let (choosing, reached) = (self.clone(), value.clone());
+        let member = self.0.roving.claim(
+            focus,
+            move || group.chosen(&chosen),
+            move || choosing.choose(reached.clone()),
+            (),
+        );
+        (self.0.roving.clone(), member)
     }
 
     /// Whether `value` is the one chosen now.
@@ -149,32 +149,11 @@ let described = {
 };
 let wrong = Rc::clone(&invalid);
 let value = props.value.unwrap_or_else(|| signal(None));
-let values: Rc<RefCell<Vec<Option<T>>>> = Rc::default();
 let on_select = props.on_select.clone();
-let roving = {
-    let (chosen_in, chosen_values) = (value, Rc::clone(&values));
-    let (choosing_values, on_select) = (Rc::clone(&values), on_select.clone());
-    RovingGroup::new(
-        RovingAxis::Both,
-        move || {
-            let chosen = chosen_in.get()?;
-            chosen_values
-                .borrow()
-                .iter()
-                .position(|held| held.as_ref() == Some(&chosen))
-        },
-        move |at| {
-            // Read out before choosing, which may build radios again and count them in.
-            let reached = choosing_values.borrow().get(at).cloned().flatten();
-            if let Some(reached) = reached {
-                choose(value, on_select.as_ref(), reached);
-            }
-        },
-    )
-};
+let node = signal(None::<NodeId>);
+let roving = RovingGroup::new(RovingAxis::Both, move || node.get());
 let context = RadioGroupContext(Rc::new(Group {
     value,
-    values,
     roving,
     on_select,
     size,
@@ -193,8 +172,8 @@ let orientation = props.orientation;
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) required:caption_mark
     // Only a horizontal group wraps: lines of wrapped radios are as wide as their widest radio, where one column of them is as wide as the group, so a description wraps in the group's width.
     if orientation == Axis::Horizontal
-        row role:radiogroup a11y_label:$props.label described:(described()) invalid:(wrong()) gap:(radio_gap(orientation, size)) wrap
+        row role:radiogroup node_id:node a11y_label:$props.label described:(described()) invalid:(wrong()) gap:(radio_gap(orientation, size)) wrap
             children props.children member_of:context
     else
-        col role:radiogroup a11y_label:$props.label described:(described()) invalid:(wrong()) gap:(radio_gap(orientation, size))
+        col role:radiogroup node_id:node a11y_label:$props.label described:(described()) invalid:(wrong()) gap:(radio_gap(orientation, size))
             children props.children member_of:context

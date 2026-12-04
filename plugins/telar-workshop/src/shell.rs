@@ -57,7 +57,7 @@ pub(crate) fn shell_in(
         |_| RectStyle::default().with_fill(use_workbench_tokens().backdrop),
         regions,
     )?
-    .on_key(move |key: &Key| keymap.on_key(key));
+    .on_any_key(move |key: &Key| keymap.on_key(key));
     Ok(box_item(root))
 }
 

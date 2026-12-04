@@ -357,14 +357,14 @@ fn line(
     let interactions = rows.interactions.clone();
     let keys = Rc::clone(rows);
     let line = line
-        .control(Role::Button)
+        .stop(Role::Button)
         .toggled(picked.clone())
         .a11y_label(label)
         .on_press(move || match picked() {
             true => interactions.back_to_live(),
             false => interactions.pick(Some(index)),
         })
-        .on_focused_key(move |key: &Key| keys.on_key(index, key));
+        .on_key(move |key: &Key| keys.on_key(index, key));
     rows.built(index, line.focus_id());
     Ok(box_item(line))
 }

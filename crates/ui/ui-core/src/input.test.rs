@@ -701,8 +701,8 @@ fn a_key_that_moves_focus_to_a_field_is_not_typed_into_it() {
         vec![],
     )
     .unwrap()
-    .control(focus::Role::Tree)
-    .on_focused_key(move |key: &Key| {
+    .stop(focus::Role::Tree)
+    .on_key(move |key: &Key| {
         if matches!(key, Key::Char('/')) {
             focus::request(field_focus);
         }

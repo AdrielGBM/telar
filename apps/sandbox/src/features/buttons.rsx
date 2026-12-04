@@ -52,7 +52,7 @@ col gap:20
         card gap:10
             box fill:$theme.surface_alt radius:10 pad:16 on_hover:(|h| hovering.set(h))
                 text "hover me — hovering: {$hovering}" font_size:14 color:$theme.ink
-            col on_key:(|_k| $keys += 1)
+            col on_any_key:(|_k| $keys += 1)
                 text "keys pressed anywhere: {$keys}" font_size:14 color:$theme.muted
             text "on_hover fires with true/false; on_key has no per-widget focus, so it fires for every key." font_size:12 color:$theme.muted
         code_line code:"box on_hover(|h| hovering.set(h))   ·   col on_key(|k| …)"

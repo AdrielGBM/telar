@@ -119,14 +119,14 @@ let frame = {
         )?
         .styled_by(face_box)
         .on_press(move || open.update(|shown| *shown = !*shown))
-        .on_key(move |key: &Key| {
+        .on_any_key(move |key: &Key| {
             let opens = matches!(key, Key::Named(NamedKey::ArrowDown));
             if opens {
                 open.set(true);
             }
             opens
         })
-        .control(Role::ComboBox)
+        .stop(Role::ComboBox)
         .ringed_by_frame(|| true);
         let face = telar::Accessible::a11y_label(face, move || named.get())
             .valued(move || Some(telar::Value::Text(hex_of(value.get(), alpha).into())))

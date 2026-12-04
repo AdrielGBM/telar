@@ -54,7 +54,7 @@ impl EmbeddedApp for Form {
             vec![],
         )
         .expect("the button builds")
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(move || presses.update(|presses| *presses += 1));
         let form = Container::new(
             LayoutStyle::new()

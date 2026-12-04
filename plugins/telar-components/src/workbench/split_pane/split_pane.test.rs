@@ -634,7 +634,7 @@ fn a_collapsed_pane_takes_its_controls_out_of_the_tab_order() {
         Children::one(|| {
             let control =
                 StyledContainer::new(LayoutStyle::new(), |_| RectStyle::default(), vec![])?
-                    .control(Role::Button);
+                    .stop(Role::Button);
             Ok(box_item(control))
         })
     };
@@ -808,7 +808,7 @@ fn buttons() -> [Children; 2] {
                 |_| RectStyle::default(),
                 vec![],
             )?
-            .control(Role::Button)
+            .stop(Role::Button)
             .on_press(|| {})
             .a11y_label(move || name);
             Ok(box_item(button))

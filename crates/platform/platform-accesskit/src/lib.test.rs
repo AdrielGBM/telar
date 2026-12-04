@@ -639,7 +639,7 @@ mod from_a_screen {
             vec![box_item(words(glyph)?)],
         )?
         .on_press(move || state.set(!state.get()))
-        .control(role)
+        .stop(role)
         .toggled(move || read.get())
         .a11y_label(move || name);
         Ok(box_item(control))
@@ -652,7 +652,7 @@ mod from_a_screen {
             |_| RectStyle::default(),
             vec![box_item(words(label)?)],
         )?
-        .control(platform_core::Role::Button)
+        .stop(platform_core::Role::Button)
         .on_press(|| {});
         Ok(box_item(control))
     }
@@ -693,7 +693,7 @@ mod from_a_screen {
             |_| RectStyle::default(),
             vec![box_item(mark), box_item(words(label)?)],
         )?
-        .control(platform_core::Role::CheckBox)
+        .stop(platform_core::Role::CheckBox)
         .toggled(move || read.get())
         .on_press(move || checked.set(!checked.get()));
         Ok(box_item(row))

@@ -456,7 +456,7 @@ fn build_source_link(
             .with_fill(theme().border)
             .with_radius(BorderRadius::all(8.0))
     })
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(move || nav.push(SectionRoute::Source));
     Ok(Box::new(Container::new(
         LayoutStyle::new().flex_row(),
@@ -631,7 +631,7 @@ fn build_back(stacks: TabStacks<usize, SectionRoute>) -> Result<Box<dyn LayoutIt
             theme().surface_alt
         })
     })
-    .control(Role::Button)
+    .stop(Role::Button)
     .disabled(move || !live(&on_disabled))
     .on_press(move || {
         on_press.back();
@@ -672,7 +672,7 @@ fn build_nav(stacks: TabStacks<usize, SectionRoute>) -> Result<Box<dyn LayoutIte
             vec![Box::new(label)],
         )?
         .hover_style(move |_r| nav_rect_hover(on_hover.active() == i))
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(move || on_press.select(i));
         // A `list` is a role with a content model: every child of one has to be a `listitem`, exactly as under a `<ul>`. The button is the control inside the item, not the item — without the wrapper the rail is a list of twenty-four things a reader is told are not list items, and the count it would have announced goes with them.
         buttons.push(Box::new(
@@ -744,7 +744,7 @@ fn build_topbar(menu_open: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, Layout
             .with_fill(theme().border)
             .with_radius(BorderRadius::all(8.0))
     })
-    .control(Role::Button)
+    .stop(Role::Button)
     .expanded(move || menu_open.get())
     .on_press(move || {
         let open = toggle.peek();

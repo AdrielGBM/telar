@@ -982,7 +982,7 @@ fn drag_threshold_emits_the_slop_distance() {
 
 #[test]
 fn a_splitter_s_gestures_and_steps_reach_the_widget() {
-    let src = "[logic]\nlet size = signal(0.0f32);\nlet transaction = Transaction::new(size);\n[view]\ncol\n    box role:splitter drag_axis:horizontal drag_transaction:transaction on_drag:(|_x, _y| ()) on_drag_cancel:(|| ()) on_double_press:(|| ()) on_focused_key:(|_k: &Key| false) stepped:(|_s| true)\n";
+    let src = "[logic]\nlet size = signal(0.0f32);\nlet transaction = Transaction::new(size);\n[view]\ncol\n    box role:splitter drag_axis:horizontal drag_transaction:transaction on_drag:(|_x, _y| ()) on_drag_cancel:(|| ()) on_double_press:(|| ()) on_key:(|_k: &Key| false) stepped:(|_s| true)\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
@@ -991,11 +991,11 @@ fn a_splitter_s_gestures_and_steps_reach_the_widget() {
         ".drag_transaction(",
         ".on_drag_cancel(",
         ".on_double_press(",
-        ".on_focused_key(",
+        ".on_key(",
     ] {
         assert!(code.contains(call), "emits {call}:\n{code}");
     }
-    let control = code.find(".control(").expect("a splitter is a control");
+    let control = code.find(".stop(").expect("a splitter is a control");
     let stepped = code.find(".stepped(").expect("emits .stepped(");
     assert!(
         control < stepped,
@@ -1293,7 +1293,7 @@ fn a_box_that_walks_a_cursor_is_a_control_of_its_role() {
     )
     .unwrap();
     let code = out.rust_code;
-    let control = code.find(".control(::telar::Role::Group)").expect(&code);
+    let control = code.find(".stop(::telar::Role::Group)").expect(&code);
     let walks = code.find(".walks(").expect(&code);
     assert!(
         control < walks,

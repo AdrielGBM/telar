@@ -258,7 +258,7 @@ fn a_reader_and_the_input_region_are_told_the_grown_area() {
         vec![],
     )
     .unwrap()
-    .control(focus::Role::Splitter)
+    .stop(focus::Role::Splitter)
     .on_drag(|_, _| {})
     .hit_outset(Insets::new(0.0, REACH, 0.0, REACH));
     let root = Container::new(
@@ -293,7 +293,7 @@ fn a_reader_meets_a_grown_control_where_it_is_drawn() {
             vec![],
         )
         .unwrap()
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .on_press(|| {})
         .hit_outset(Insets::all(outset))
     };

@@ -59,7 +59,7 @@ fn button(focused: RwSignal<bool>) -> StyledContainer {
         vec![],
     )
     .expect("the button builds")
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {})
     .on_focus(move |now| focused.set(now))
 }

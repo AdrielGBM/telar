@@ -1,13 +1,12 @@
 [logic]
-use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::navigation::tabs::strip::{TabStripProps, Walked, tab_strip};
 use crate::shared;
-use telar::Members;
 use telar::focus::{self, FocusId};
 use telar::{
-    Axis, ControlSize, Membership, NodeId, RovingAxis, RovingGroup, effect, on_cleanup,
+    Axis, ControlSize, MemberId, Membership, NodeId, RovingAxis, RovingGroup, effect,
+    on_cleanup,
 };
 
 /// The tabs' own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -48,8 +47,7 @@ pub(crate) enum Pass {
 
 /// A tab of the bar, as the arrows and the strip read it.
 #[derive(Clone)]
-struct Joined<T> {
-    at: usize,
+pub(crate) struct Joined<T> {
     value: T,
     focus: RwSignal<Option<FocusId>>,
     disabled: Reactive<bool>,
@@ -61,9 +59,7 @@ pub(crate) struct Group<T: 'static> {
     pub(crate) size: ControlSize,
     pub(crate) variant: TabsVariant,
     pub(crate) orientation: Axis,
-    tabs: Members<Joined<T>>,
-    roving: RovingGroup,
-    joined: Cell<usize>,
+    tabs: RovingGroup<Joined<T>>,
     panels: RwSignal<Vec<(T, FocusId)>>,
 }
 
@@ -112,7 +108,7 @@ impl<T: Clone + PartialEq + 'static> Walked for Group<T> {
     }
 }
 
-fn drawn<T: Clone + 'static>(tabs: &Members<Joined<T>>) -> Vec<Joined<T>> {
+fn drawn<T: Clone + 'static>(tabs: &RovingGroup<Joined<T>>) -> Vec<Joined<T>> {
     tabs.drawn()
         .into_iter()
         .filter_map(|id| tabs.get(id))
@@ -137,25 +133,30 @@ impl<T> Clone for TabsContext<T> {
 impl<T: 'static> Membership for TabsContext<T> {}
 
 impl<T: Clone + PartialEq + 'static> TabsContext<T> {
-    /// Counts in the tab standing for `value` whose control writes its focus id into `focus`, until the tab is cleaned up, answering its place among the tabs the arrows walk.
+    /// Counts in the tab standing for `value` whose control writes its focus id into `focus`, until the tab is cleaned up, answering the group the arrows walk it in and the member it is there.
     pub(crate) fn join(
         &self,
         focus: RwSignal<Option<FocusId>>,
         value: T,
         disabled: Reactive<bool>,
-    ) -> (RovingGroup, usize) {
-        let at = self.group.joined.get();
-        self.group.joined.set(at + 1);
-        self.group.tabs.claim(
+    ) -> (RovingGroup<Joined<T>>, MemberId) {
+        let (chosen_in, chosen) = (self.group.value, value.clone());
+        let (choosing_in, reached) = (self.group.value, value.clone());
+        let member = self.group.tabs.claim(
             focus,
+            move || chosen_in.with(|now| *now == chosen),
+            move || {
+                if choosing_in.with(|now| *now != reached) {
+                    choosing_in.set(reached.clone());
+                }
+            },
             Joined {
-                at,
                 value,
                 focus,
                 disabled,
             },
         );
-        (self.group.roving.clone(), at)
+        (self.group.tabs.clone(), member)
     }
 
     /// Whether `value` is the one chosen now.
@@ -241,40 +242,19 @@ let variant = props.variant;
 let orientation = props.orientation;
 let value = props.value;
 let list = signal(None::<NodeId>);
-let tabs: Members<Joined<T>> = Members::new(move || list.get());
-let roving = {
-    let (chosen_in, choosing_in) = (tabs.clone(), tabs.clone());
-    let axis = match orientation {
+let tabs = RovingGroup::new(
+    match orientation {
         Axis::Horizontal => RovingAxis::Horizontal,
         Axis::Vertical => RovingAxis::Vertical,
-    };
-    RovingGroup::new(
-        axis,
-        move || {
-            drawn(&chosen_in)
-                .into_iter()
-                .find(|tab| value.with(|chosen| *chosen == tab.value))
-                .map(|tab| tab.at)
-        },
-        move |at| {
-            // Read out before choosing, which may build tabs again and count them in.
-            let reached = drawn(&choosing_in).into_iter().find(|tab| tab.at == at);
-            if let Some(reached) =
-                reached.filter(|tab| value.with(|chosen| *chosen != tab.value))
-            {
-                value.set(reached.value);
-            }
-        },
-    )
-};
+    },
+    move || list.get(),
+);
 let group = Rc::new(Group {
     value,
     size,
     variant,
     orientation,
     tabs,
-    roving,
-    joined: Cell::new(0),
     panels: signal(Vec::new()),
 });
 let walked: Rc<dyn Walked> = group.clone();

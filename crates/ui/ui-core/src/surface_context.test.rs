@@ -384,7 +384,7 @@ fn widgets() -> Widgets {
         vec![],
     )
     .unwrap()
-    .control(crate::focus::Role::Button)
+    .stop(crate::focus::Role::Button)
     .on_press(|| {});
     let panel = crate::StyledContainer::new(
         LayoutStyle::new().width(50.0).height(20.0),

@@ -162,7 +162,7 @@ impl ControlButton {
             amend_surface(RectStyle::default().with_fill(fill), &over)
         })
         .on_hover(move |over| hovered.set(over))
-        .control(Role::Button)
+        .stop(Role::Button)
         .a11y_label(move || name.get())
         .on_press(press)
         .holds_stroke();

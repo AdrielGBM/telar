@@ -353,7 +353,7 @@ let style = props.style.clone();
 
 [view]
 if let Some(orientation) = edge.orientation()
-    box role:splitter oriented:(orientation) a11y_label:(name()) valued:(reading()) stepped:(move |direction| stepped(direction)) on_focused_key:(move |key: &Key| keys(key))
+    box role:splitter oriented:(orientation) a11y_label:(name()) valued:(reading()) stepped:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
             width:(edge.width(thickness.unwrap_or($tokens.thickness()))) height:(edge.height(thickness.unwrap_or($tokens.thickness()))) grow:(edge.grow()) shrink:(edge.shrink()) min_width:0
             fill:(handle_fill($hovered || $dragging, edge, &$tokens)) surface:(style.clone()) track_rect:own
             cursor:(Reactive::of(move || edge.cursor())) drag_threshold:(DRAG_THRESHOLD) drag_transaction:transaction

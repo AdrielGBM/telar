@@ -16,7 +16,7 @@ fn control() -> StyledContainer {
         vec![],
     )
     .unwrap()
-    .control(Role::TextInput)
+    .stop(Role::TextInput)
 }
 
 fn mounted(item: Box<dyn LayoutItem>) -> ComponentList {

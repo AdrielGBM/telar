@@ -833,7 +833,7 @@ fn scroll_into_view_brings_a_control_below_the_view_into_it() {
                 |_r| renderer_core::RectStyle::default(),
                 vec![],
             )?
-            .control(Role::Button);
+            .stop(Role::Button);
             sink.set(Some((
                 control.focus_id().expect("a control holds focus"),
                 control.layout_node(),
@@ -891,7 +891,7 @@ fn scrolled_controls(
                         |_r| renderer_core::RectStyle::default(),
                         vec![],
                     )?
-                    .control(Role::Button);
+                    .stop(Role::Button);
                     ids.push(control.focus_id().expect("a control takes focus"));
                     Ok(box_item(control))
                 })

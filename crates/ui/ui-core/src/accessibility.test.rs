@@ -45,7 +45,7 @@ fn a_control_is_named_by_the_text_it_draws() {
         vec![box_item(label)],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {});
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(button)]).unwrap();
     compute_layout(
@@ -114,7 +114,7 @@ fn a_valued_control_reports_where_it_stands() {
         vec![],
     )
     .unwrap()
-    .control(Role::Slider)
+    .stop(Role::Slider)
     .valued(|| platform_core::NumericValue::new(0.0..=1.0, 0.25).ok());
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(track)]).unwrap();
     compute_layout(
@@ -146,7 +146,7 @@ fn a_control_that_carries_a_state_reports_it() {
         vec![],
     )
     .unwrap()
-    .control(Role::Tab)
+    .stop(Role::Tab)
     .toggled(|| true);
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(tab)]).unwrap();
     compute_layout(
@@ -171,7 +171,7 @@ fn a_tree_row_reports_its_check_beside_its_selection() {
         vec![],
     )
     .unwrap()
-    .control(Role::TreeItem)
+    .stop(Role::TreeItem)
     .toggled(|| true)
     .checked(|| Toggle::Mixed);
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(row)]).unwrap();
@@ -306,7 +306,7 @@ fn a_named_control_is_not_renamed_by_its_icon() {
         vec![],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {})
     .a11y_label(|| "Close");
     let node = close.layout_node();
@@ -344,7 +344,7 @@ fn a_hidden_box_takes_its_controls_with_it() {
         vec![],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {});
     let button_node = button.layout_node();
     let decoration = Container::new(LayoutStyle::new(), vec![box_item(button)])
@@ -449,7 +449,7 @@ fn a_label_moved_into_place_by_a_matrix_names_its_control() {
         vec![],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {});
     let root = Container::new(
         LayoutStyle::new().flex_column(),
@@ -504,7 +504,7 @@ fn a_focused_tree_names_the_row_its_cursor_rests_on() {
         vec![box_item(first), box_item(second)],
     )
     .unwrap()
-    .control(Role::Tree)
+    .stop(Role::Tree)
     .active_descendant(move || Some(cursor.get()));
     let tree_id = tree.focus_id().unwrap();
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(tree)]).unwrap();
@@ -559,7 +559,7 @@ fn a_combobox_names_the_list_it_controls() {
         vec![],
     )
     .unwrap()
-    .control(Role::ComboBox)
+    .stop(Role::ComboBox)
     .controls(move || Some(target.get()));
     let combobox_id = combobox.focus_id().unwrap();
     let root = Container::new(
@@ -619,7 +619,7 @@ fn a_list_with_no_name_of_its_own_is_called_what_the_combobox_controlling_it_is(
             vec![],
         )
         .unwrap()
-        .control(Role::ComboBox)
+        .stop(Role::ComboBox)
         .controls(move || Some(controlled))
         .a11y_label(|| "Size")
     };
@@ -658,7 +658,7 @@ fn a_control_inside_a_scrolled_area_is_named_where_it_is_drawn() {
         vec![box_item(label)],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {});
     let spacer = Container::new(LayoutStyle::new().height(300.0), vec![]).unwrap();
     let content = Container::new(
@@ -713,7 +713,7 @@ fn drawn_tab(caption: &'static str) -> StyledContainer {
         vec![box_item(words)],
     )
     .unwrap()
-    .control(Role::Tab)
+    .stop(Role::Tab)
 }
 
 fn snapshot_of(root: Container) -> Vec<AccessNode> {
@@ -948,7 +948,7 @@ fn a_frame_reading_says_which_pictures_are_read_and_by_what_name() {
         vec![],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {})
     .a11y_label(|| "Close");
     let button_node = button.layout_node();
@@ -1012,7 +1012,7 @@ fn text_a_control_is_drawn_over_is_not_part_of_its_name() {
         vec![],
     )
     .unwrap()
-    .control(Role::MenuItem)
+    .stop(Role::MenuItem)
     .on_press(|| {});
     let node = item.layout_node();
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(item)]).unwrap();
@@ -1058,7 +1058,7 @@ fn a_named_box_under_an_overlay_control_is_not_part_of_its_name() {
         vec![],
     )
     .unwrap()
-    .control(Role::MenuItem)
+    .stop(Role::MenuItem)
     .on_press(|| {});
     let node = overlay.layout_node();
     let status = StyledContainer::new(
@@ -1206,7 +1206,7 @@ fn a_modal_layer_holding(role: Role) {
         vec![words("Choose")],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {});
     let opener_node = opener.layout_node();
     let dialog_role = role.clone();
@@ -1289,7 +1289,7 @@ fn a_live_region_behind_a_modal_layer_is_still_read() {
             vec![words("Undo")],
         )
         .unwrap()
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(|| {});
         let region = StyledContainer::new(
             LayoutStyle::new().flex_column(),
@@ -1352,7 +1352,7 @@ fn a_control_is_named_by_its_text_wherever_scrolling_put_it() {
             vec![],
         )
         .unwrap()
-        .control(role)
+        .stop(role)
         .on_press(|| {})
     };
     let item = control(Role::Option, 120.0, 30.0);
@@ -1417,7 +1417,7 @@ fn header_cell(caption: &'static str) -> StyledContainer {
         vec![box_item(letter(caption))],
     )
     .unwrap()
-    .control(Role::ColumnHeader)
+    .stop(Role::ColumnHeader)
     .on_press(|| {})
 }
 
@@ -1613,7 +1613,7 @@ fn a_grid_holds_its_rows_and_each_row_its_cells() {
         vec![box_item(header), box_item(rows)],
     )
     .unwrap()
-    .control(Role::Grid)
+    .stop(Role::Grid)
     .a11y_label(|| "Files");
     let root = Container::new(
         LayoutStyle::new().flex_column(),
@@ -1674,7 +1674,7 @@ fn a_list_box_holds_its_options() {
         options,
     )
     .unwrap()
-    .control(Role::ListBox);
+    .stop(Role::ListBox);
     let root = Container::new(
         LayoutStyle::new().flex_column(),
         vec![box_item(words("Fruit")), box_item(list)],
@@ -1725,7 +1725,7 @@ fn a_tree_row_holds_the_rows_nested_under_it() {
         vec![box_item(inputs), box_item(about)],
     )
     .unwrap()
-    .control(Role::Tree);
+    .stop(Role::Tree);
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(tree)]).unwrap();
 
     let nodes = snapshot_of(root);
@@ -1753,7 +1753,7 @@ fn a_dialog_holds_its_content() {
         vec![box_item(words("OK"))],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {});
     let dialog = StyledContainer::new(
         LayoutStyle::new().flex_column(),
@@ -1800,7 +1800,7 @@ fn a_dialog_taking_focus(role: Role) {
         vec![box_item(words("OK"))],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {});
     let dialog = StyledContainer::new(
         LayoutStyle::new().flex_column(),
@@ -1904,7 +1904,7 @@ fn a_menu_in_a_modal_layer_holds_its_items() {
         vec![box_item(words("Edit"))],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {});
     let opener_node = opener.layout_node();
     let item = |name| {
@@ -1914,7 +1914,7 @@ fn a_menu_in_a_modal_layer_holds_its_items() {
             vec![box_item(words(name))],
         )
         .unwrap()
-        .control(Role::MenuItem)
+        .stop(Role::MenuItem)
         .on_press(|| {})
     };
     let menu = StyledContainer::new(
@@ -1923,7 +1923,7 @@ fn a_menu_in_a_modal_layer_holds_its_items() {
         vec![box_item(item("Cut")), box_item(item("Copy"))],
     )
     .unwrap()
-    .control(Role::Menu);
+    .stop(Role::Menu);
     let layer = Overlay::new(LayoutStyle::new(), || Ok(vec![box_item(menu)]))
         .unwrap()
         .owned_by(opener_node);
@@ -2081,7 +2081,7 @@ fn pressable(caption: &'static str) -> StyledContainer {
         vec![box_item(words(caption))],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {})
 }
 
@@ -2431,7 +2431,7 @@ fn a_role_said_from_outside_is_read_over_a_group_and_never_over_a_control() {
         vec![box_item(words("Save"))],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {})
     .a11y_role(Role::Status);
     let root = Container::new(
@@ -2594,7 +2594,7 @@ fn a_focusable_list_item_is_named_by_its_words_and_keeps_what_it_holds() {
             children,
         )
         .unwrap()
-        .control(Role::ListItem)
+        .stop(Role::ListItem)
     };
     let fold = StyledContainer::new(
         LayoutStyle::new(),
@@ -2602,7 +2602,7 @@ fn a_focusable_list_item_is_named_by_its_words_and_keeps_what_it_holds() {
         vec![box_item(words("Fold"))],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {});
     let heading = item(vec![
         box_item(fold),
@@ -2647,7 +2647,7 @@ fn an_operated_structure_is_not_named_by_what_it_shows() {
         vec![box_item(words("No results"))],
     )
     .unwrap()
-    .control(Role::ListBox);
+    .stop(Role::ListBox);
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(options)]).unwrap();
 
     let nodes = snapshot_of(root);
@@ -2662,7 +2662,7 @@ fn drawn_checkbox(caption: &'static str) -> StyledContainer {
         vec![box_item(words(caption))],
     )
     .unwrap()
-    .control(Role::CheckBox)
+    .stop(Role::CheckBox)
 }
 
 /// A set of controls under one name is a node of its own that holds them, named even where it draws a legend of its own, said with what describes it and whether it is invalid, and never lending its name to a control inside it.
@@ -2789,7 +2789,7 @@ fn a_dialog_drawn_over_its_opener_is_read_as_the_dialog() {
         vec![box_item(words("Choose"))],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {});
     let opener_node = opener.layout_node();
     let dialog = StyledContainer::new(

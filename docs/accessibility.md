@@ -125,7 +125,7 @@ AccessKit, Android, the canvas tree and the terminal's reading all take that tex
 `role:` on a `box`, `col`, `row` or `grid` says what the box is. A region or a heading (`role:navigation`,
 `role:h2`) only describes it. A role a person operates — `button`, `switch`, `checkbox`,
 `radio`, `tab`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `option`, `slider`, `spinbutton`, `link` —
-also makes the box a control, as `StyledContainer::control` does from Rust: a Tab stop that wears the
+also makes the box a control, as `StyledContainer::stop` does from Rust: a Tab stop that wears the
 theme's focus ring when the keyboard reaches it, pressed by the Enter and Space its role keeps the way a tap
 presses it (Enter only for a link, neither for a slider), and announced with that role. A plain `col` or `row`
 with such a role becomes a styled box, since only a styled box can be one.
@@ -189,7 +189,7 @@ box with a destination is a link whatever else it said. `busy:` and `keyboard_sh
 Enter or Space the handler takes is the handler's, and one it leaves presses the box. A box with
 `consumes_keys:` is pressed only by the Enter or Space it declares.
 
-From Rust, the same box is `StyledContainer::control(role)` followed by `.toggled(|| …)`. A disclosure's flag is
+From Rust, the same box is `StyledContainer::stop(role)` followed by `.toggled(|| …)`. A disclosure's flag is
 whether it is expanded, so `focus::set_expanded` on one sets that flag rather than a second state: the header of
 the catalog's accordion, the trigger of a `collapsible`, is said expanded the way a button opening a menu is, and
 read as a disclosure's own state.

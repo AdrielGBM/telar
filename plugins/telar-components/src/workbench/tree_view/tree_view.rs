@@ -410,7 +410,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
 
     let (seeding, keys, cursor, ringed) = (tree.clone(), tree.clone(), tree.clone(), tree.clone());
     let scroll = scroll
-        .control(Role::Tree)
+        .stop(Role::Tree)
         .reserve_bar()
         .focus_ring(move || ringed.state.own_ring(&None))
         .on_focus(move |now| {
@@ -419,7 +419,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             }
         })
         .active_descendant(move || cursor.state.cursor_control())
-        .on_focused_key(move |key: &Key| keys.on_key(key));
+        .on_key(move |key: &Key| keys.on_key(key));
     let scroll = match tree.state.selection().is_multiple() {
         true => scroll.multiselectable(),
         false => scroll,

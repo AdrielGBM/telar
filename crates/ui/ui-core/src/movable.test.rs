@@ -48,7 +48,7 @@ impl Probe {
                 |_| RectStyle::default(),
                 vec![],
             )?
-            .control(Role::Button)
+            .stop(Role::Button)
             .on_press(move || presses.update(|count| *count += 1));
             let id = button.focus_id().expect("a control has a focus id");
             probe.control.set(Some((id, button.layout_node())));
@@ -232,7 +232,7 @@ fn tab_reaches_the_subtree_where_it_stands_now() {
         vec![],
     )
     .unwrap()
-    .control(Role::Button);
+    .stop(Role::Button);
     let before_id = before.focus_id();
     let (first, second) = (
         movable.outlet(fill()).unwrap(),

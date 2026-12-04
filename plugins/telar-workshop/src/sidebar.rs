@@ -222,7 +222,7 @@ fn empty(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
             |_| RectStyle::default().with_radius(BorderRadius::all(WORKBENCH_RADIUS)),
             children![label],
         )?
-        .control(Role::Button)
+        .stop(Role::Button)
         .a11y_label(|| strings::text(CLEAR_SEARCH))
         .on_press(move || search.set(String::new()));
         children.push(box_item(clear));

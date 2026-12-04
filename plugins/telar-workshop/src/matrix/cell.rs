@@ -290,7 +290,7 @@ fn focus_toggle(
         |_| RectStyle::default().with_radius(BorderRadius::all(WORKBENCH_RADIUS)),
         children![text],
     )?
-    .control(Role::Button)
+    .stop(Role::Button)
     .toggled(move || focused.get())
     .a11y_label(move || strings::text_with(FOCUS_CELL, &label))
     .on_press(focus);

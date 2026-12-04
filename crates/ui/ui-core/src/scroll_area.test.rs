@@ -1213,7 +1213,7 @@ fn ring_bands(ring: Option<crate::FocusRing>) -> Vec<renderer_core::Paint> {
         Box::new(content),
     )
     .unwrap()
-    .control(crate::focus::Role::ListBox)
+    .stop(crate::focus::Role::ListBox)
     .focus_ring(move || ring);
     compute_layout(
         scroll.layout_node(),

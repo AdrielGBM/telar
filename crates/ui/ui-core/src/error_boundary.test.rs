@@ -116,7 +116,7 @@ fn a_child_that_panics_mid_build_leaves_its_siblings_and_no_registrations() {
                     vec![],
                 )?
                 .on_press(|| {})
-                .control(focus::Role::Button);
+                .stop(focus::Role::Button);
                 focus::focus_next();
                 assert!(focus::current().is_some(), "the button took focus");
                 let content = DropFlag {

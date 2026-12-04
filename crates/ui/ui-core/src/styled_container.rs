@@ -73,7 +73,7 @@ pub fn style_follows(node: NodeId, style: impl Fn() -> LayoutStyle + 'static) {
     });
 }
 
-/// What markup hands `role:` when it is an expression, `role:(Role::Heading(level))` or `role:(props.filter.then_some(Role::Button))`: a role, or an `Option` of one whose `None` leaves the box with no role at all, for [`StyledContainer::maybe_role`].
+/// What markup hands `role:` when it is an expression, `role:(Role::Heading(level))` or `role:(props.filter.then_some(Role::Button))`: a role, or an `Option` of one whose `None` leaves the box with no role at all: markup makes the box a Tab stop with [`StyledContainer::stop`] for a role a person operates, and describes it with [`StyledContainer::maybe_described_role`] otherwise.
 pub trait IntoRole {
     /// The role to give, `None` for a box with none.
     fn into_role(self) -> Option<renderer_core::Role>;
@@ -268,14 +268,16 @@ struct Focusable {
     activates: bool,
     // Registered when the box is given a `disabled` source; withdrawn on drop.
     scope: Option<focus::ScopeId>,
-    // Set by `on_focused_key`: the key handler answers only while this box holds focus.
+    // Set by `on_key`: the key handler answers only while this box holds focus.
     keys_need_focus: bool,
     // Set by `consumes_keys`; `None` keeps what the role keeps.
     consumes: Option<Box<dyn Fn() -> Option<ConsumedKeys>>>,
     // Set by `presented`: something else holds the keyboard for this box, so a tap leaves focus where it is.
     presented: bool,
-    roving: Option<(crate::RovingGroup, usize)>,
+    roving: Option<(Rc<dyn crate::roving::Roving>, crate::MemberId)>,
     start: bool,
+    // What was declared about the control before the box was registered as one, run with its id once it is, so a declaration does not depend on coming after the role.
+    pending: Vec<Box<dyn FnOnce(FocusId)>>,
 }
 
 /// The painted box every interactive widget is built on: state styles, gestures, focus and transforms.
@@ -815,11 +817,12 @@ impl StyledContainer {
     /// Deliberately not implied by [`on_press`](Self::on_press): a scrim, a click-away backdrop and a drag surface all take presses and none of them is a place the keyboard should stop.
     ///
     /// A box with a destination stays a link whatever role it is declared after [`to`](Self::to).
-    pub fn control(mut self, role: focus::Role) -> Self {
+    pub fn stop(mut self, role: focus::Role) -> Self {
         let role = self.announced(role);
         self.role = Some(role.clone());
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_with_role(id, focus::FocusKind::Widget, self.node, role);
+        self.registered(id);
         focus::set_activation(id, self.press.activation(ActivatedFrom::OwnElement));
         self.focusable.activates = true;
         self.ring_by_default();
@@ -858,7 +861,7 @@ impl StyledContainer {
                 self.mark_interactive(Answering::Operated);
                 self
             }
-            None => self.control(link),
+            None => self.stop(link),
         }
     }
 
@@ -888,22 +891,21 @@ impl StyledContainer {
 
     /// What this box *is*, beyond a box: a region of the screen, a list, an article.
     ///
-    /// Description only — it does not join the tab order, because a region is not a place the keyboard stops. [`control`](Self::control) is the one that declares a role *and* makes it focusable.
+    /// Description only — it does not join the tab order, because a region is not a place the keyboard stops. [`stop`](Self::stop) is the one that declares a role *and* makes it focusable.
     pub fn role(mut self, role: renderer_core::Role) -> Self {
         self.role = Some(role);
         self
     }
 
-    /// [`control`](Self::control) or [`role`](Self::role), by what the role is, for a role the caller works out when the box is built: a role a person operates makes the box a control, any other describes it, and `None` leaves the box with no role, so a box that is a control only for some callers is written once. See [`IntoRole`].
-    pub fn maybe_role(self, role: impl IntoRole) -> Self {
+    /// [`role`](Self::role) for a role worked out when the box is built: `None` leaves the box with no role. It only describes, whatever the role; [`stop`](Self::stop) is what makes a box a Tab stop. See [`IntoRole`].
+    pub fn maybe_described_role(self, role: impl IntoRole) -> Self {
         match role.into_role() {
-            Some(role) if role.is_control() => self.control(role),
             Some(role) => self.role(role),
             None => self,
         }
     }
 
-    /// The role given by [`role`](Self::role), [`control`](Self::control) or [`presented`](Self::presented); `None` while the box has none and its role is still derived from what it answers.
+    /// The role given by [`role`](Self::role), [`stop`](Self::stop) or [`presented`](Self::presented); `None` while the box has none and its role is still derived from what it answers.
     pub fn declared_role(&self) -> Option<&renderer_core::Role> {
         self.role.as_ref()
     }
@@ -918,26 +920,32 @@ impl StyledContainer {
         self.role = Some(role.clone());
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_presented(id, self.node, role, reach);
+        self.registered(id);
         focus::set_activation(id, self.press.activation(ActivatedFrom::Owner));
         self.focusable.presented = true;
         self
     }
 
-    /// Makes this control the item at `index` of `group`: a Tab stop only while it is the group's, and walked to and from with the arrows of the group's axis, Home and End, which it keeps on top of the keys it declares. The keys reach its own [`on_key`](Self::on_key) first.
+    /// Makes this control the item `member` of `group`, which claimed it ([`RovingGroup::claim`](crate::RovingGroup::claim)): a Tab stop only while it is the group's, and walked to and from with the arrows of the group's axis, Home and End, which it keeps on top of the keys it declares. The keys reach its own [`on_key`](Self::on_key) first.
     ///
-    /// Only meaningful after [`control`](Self::control). A box built again for the same place, as a tooltip may build what it wraps, takes that place over.
-    pub fn roving(mut self, group: &crate::RovingGroup, index: usize) -> Self {
-        if let Some(id) = self.focusable.id {
-            group.join(index, id);
-            self.focusable.roving = Some((group.clone(), index));
-        }
-        self
+    /// Takes effect once the box is a control, written before or after [`stop`](Self::stop). A box built again for the same member, as a tooltip may build what it wraps, is that member's control once it writes its focus id where the member reads it.
+    pub fn roving<T: Clone + 'static>(
+        mut self,
+        group: &crate::RovingGroup<T>,
+        member: crate::MemberId,
+    ) -> Self {
+        let group: Rc<dyn crate::roving::Roving> = Rc::new(group.clone());
+        self.focusable.roving = Some((Rc::clone(&group), member));
+        self.once_registered(move |id| group.rove(id))
     }
 
-    /// [`roving`](Self::roving) for a control that may stand alone: the group and its place in it, or `None` for no group.
-    pub fn maybe_roving(self, item: Option<(crate::RovingGroup, usize)>) -> Self {
+    /// [`roving`](Self::roving) for a control that may stand alone: the group and the member it is, or `None` for no group.
+    pub fn maybe_roving<T: Clone + 'static>(
+        self,
+        item: Option<(crate::RovingGroup<T>, crate::MemberId)>,
+    ) -> Self {
         match item {
-            Some((group, index)) => self.roving(&group, index),
+            Some((group, member)) => self.roving(&group, member),
             None => self,
         }
     }
@@ -947,14 +955,27 @@ impl StyledContainer {
         self.focusable.id
     }
 
-    /// Declares that this control carries an on/off state, and how to read it: checked on a checkbox, radio or switch, pressed on a button (a toggle button), selected on a tab and expanded on a disclosure, as [`Role::toggle_kind`](renderer_core::Role::toggle_kind) says.
-    ///
-    /// Only meaningful after [`control`](Self::control), and only for the roles that have one; any other role ignores it. Without it a reader announces "checkbox" and stops — and a default of "unticked" would be worse, since it would be confidently wrong for half of them.
-    pub fn toggled<S: Into<Toggle>>(self, state: impl Fn() -> S + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_toggled(id, state);
+    /// Declares something about the control: at once when the box is registered as one, otherwise as soon as it is, so a declaration made before its role works as one made after.
+    pub(crate) fn once_registered(mut self, declare: impl FnOnce(FocusId) + 'static) -> Self {
+        match self.focusable.id {
+            Some(id) => declare(id),
+            None => self.focusable.pending.push(Box::new(declare)),
         }
         self
+    }
+
+    /// Runs what was declared about the control before it was registered as `id`.
+    fn registered(&mut self, id: FocusId) {
+        for declare in std::mem::take(&mut self.focusable.pending) {
+            declare(id);
+        }
+    }
+
+    /// Declares that this control carries an on/off state, and how to read it: checked on a checkbox, radio or switch, pressed on a button (a toggle button), selected on a tab and expanded on a disclosure, as [`Role::toggle_kind`](renderer_core::Role::toggle_kind) says.
+    ///
+    /// Takes effect once the box is a control, written before or after [`stop`](Self::stop), and only for the roles that have one; any other role ignores it. Without it a reader announces "checkbox" and stops — and a default of "unticked" would be worse, since it would be confidently wrong for half of them.
+    pub fn toggled<S: Into<Toggle>>(self, state: impl Fn() -> S + 'static) -> Self {
+        self.once_registered(move |id| focus::set_toggled(id, state))
     }
 
     /// [`toggled`](Self::toggled) for a state the caller may not have, decided when the box is built: `Some` is followed as `toggled` follows it, and `None` leaves the box with no on/off state at all, so a control that toggles only when handed a state is written once. See [`IntoToggled`].
@@ -998,42 +1019,27 @@ impl StyledContainer {
 
     /// Declares how to read whether this control must be filled in before what it belongs to can be submitted. Only a control says it, as only a control is filled in: a box that is none, such as a group one of whose controls must be chosen, says so in its description. See [`focus::set_required`].
     pub fn required(self, read: impl Fn() -> bool + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_required(id, read);
-        }
-        self
+        self.once_registered(move |id| focus::set_required(id, read))
     }
 
     /// Declares how to read whether this field's value can be read, selected and copied but not changed. See [`focus::set_readonly`].
     pub fn readonly(self, read: impl Fn() -> bool + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_readonly(id, read);
-        }
-        self
+        self.once_registered(move |id| focus::set_readonly(id, read))
     }
 
     /// Declares how to read whether this control is at work on what it was last asked. See [`focus::set_busy`].
     pub fn busy(self, read: impl Fn() -> bool + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_busy(id, read);
-        }
-        self
+        self.once_registered(move |id| focus::set_busy(id, read))
     }
 
     /// Declares how this value control moves one step up or down when a reader asks it to, reporting whether the value could move: the same code its arrow keys run, so the two cannot disagree on what a step is. See [`focus::set_stepping`].
     pub fn stepped(self, step: impl Fn(focus::Step) -> bool + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_stepping(id, step);
-        }
-        self
+        self.once_registered(move |id| focus::set_stepping(id, step))
     }
 
     /// Declares how this control takes a value a reader hands it whole, reporting whether it took it: the reading a slider is to stand at. See [`focus::set_assignment`].
     pub fn assigned(self, assign: impl Fn(&Value) -> bool + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_assignment(id, assign);
-        }
-        self
+        self.once_registered(move |id| focus::set_assignment(id, assign))
     }
 
     /// Declares the axis this box runs along, so a reader hears a splitter's direction or a separator's. Meaningful for [`Role::Splitter`](renderer_core::Role::Splitter), [`Role::Separator`](renderer_core::Role::Separator) and the other roles with an axis. A control keeps it in the focus order, so declare it once the box is a control; a box that is none keeps it itself.
@@ -1047,26 +1053,17 @@ impl StyledContainer {
 
     /// Declares that this control has rows under it, and how to read whether it shows them: a branch of a tree. A leaf leaves it out, which is how a reader knows there is nothing to open.
     pub fn expanded(self, state: impl Fn() -> bool + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_expanded(id, state);
-        }
-        self
+        self.once_registered(move |id| focus::set_expanded(id, state))
     }
 
     /// Declares that this control carries a check apart from its own on/off state, and how to read whether it is ticked, unticked or partly ticked: a tree row that is selected and, at once, checked, as a row with a checkbox drawn in it is. A row without a check leaves it out, and a checkbox says its own with [`toggled`](Self::toggled). See [`focus::set_checked`].
     pub fn checked<S: Into<Toggle>>(self, state: impl Fn() -> S + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_checked(id, state);
-        }
-        self
+        self.once_registered(move |id| focus::set_checked(id, state))
     }
 
     /// Declares what this control opens, so a reader names it before the control is pressed: a menu for a menu button or a submenu row, a list box for a select's combobox. Whether it is open now is [`expanded`](Self::expanded)'s to say. See [`focus::set_has_popup`].
     pub fn has_popup(self, popup: focus::HasPopup) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_has_popup(id, popup);
-        }
-        self
+        self.once_registered(move |id| focus::set_has_popup(id, popup))
     }
 
     /// Declares the chord that runs this control's command without the control, re-read whenever what it reads changes; `None` while no chord runs it. A reader is told the keys in the form its platform takes (`aria-keyshortcuts`, an accessibility tree's keyboard shortcut) and the keys follow the convention in force. See [`focus::set_keyboard_shortcut`].
@@ -1074,10 +1071,7 @@ impl StyledContainer {
         self,
         chord: impl Fn() -> Option<platform_core::Chord> + 'static,
     ) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_keyboard_shortcut(id, chord);
-        }
-        self
+        self.once_registered(move |id| focus::set_keyboard_shortcut(id, chord))
     }
 
     /// Declares where this box sits in its hierarchy and among its siblings, for a reader that cannot count them: a row of a virtualized tree, whose neighbors may not be built, or the header row of a table whose rows are not all built. A target says only the numbers the box's role takes ([`Role::positioning`](renderer_core::Role::positioning)).
@@ -1097,42 +1091,27 @@ impl StyledContainer {
 
     /// Declares which way the rows of the grid this column header heads are sorted by its column, re-read whenever what it reads changes: `None` while they are sorted by another column, or not at all. See [`focus::set_sort`].
     pub fn sorted(self, read: impl Fn() -> Option<focus::SortDirection> + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_sort(id, read);
-        }
-        self
+        self.once_registered(move |id| focus::set_sort(id, read))
     }
 
     /// Declares that this control, a list box, a grid or a tree, lets more than one of its items be chosen at once, which each says with [`toggled`](Self::toggled). See [`focus::set_multiselectable`].
     pub fn multiselectable(self) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_multiselectable(id);
-        }
-        self
+        self.once_registered(focus::set_multiselectable)
     }
 
     /// Declares that this control keeps focus while a cursor walks the [`presented`](Self::presented) controls inside it, and how to read which one the cursor is on: the row of a tree, the item of a toolbar. A reader announces that one as the arrows reach it; `None` names none.
     pub fn active_descendant(self, read: impl Fn() -> Option<FocusId> + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_active_descendant(id, read);
-        }
-        self
+        self.once_registered(move |id| focus::set_active_descendant(id, read))
     }
 
     /// Declares the control whose content this one decides, and how to read which one it is now: the list a combobox opens, the menu a button drops. `None` names none. The cursor [`active_descendant`](Self::active_descendant) reads may then rest on a row of that list. See [`focus::set_controls`].
     pub fn controls(self, read: impl Fn() -> Option<FocusId> + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_controls(id, read);
-        }
-        self
+        self.once_registered(move |id| focus::set_controls(id, read))
     }
 
-    /// Declares the box whose words a reader hears after this control's own description, and how to read which box that is now: a note drawn beside a field's label. Declare it once the box is a control. See [`focus::set_described_by`].
+    /// Declares the box whose words a reader hears after this control's own description, and how to read which box that is now: a note drawn beside a field's label. See [`focus::set_described_by`].
     pub fn described_by(self, read: impl Fn() -> Option<NodeId> + 'static) -> Self {
-        if let Some(id) = self.focusable.id {
-            focus::set_described_by(id, read);
-        }
-        self
+        self.once_registered(move |id| focus::set_described_by(id, read))
     }
 
     /// Draws the focus ring while the focusable inside this box that `inner` reads shows focus, for a box that frames a control without being one: a field's border around the line it types into. Read as the box is drawn, so the control may be built after the box names it; `None` frames none.
@@ -1188,6 +1167,7 @@ impl StyledContainer {
         // Declaring a ring declares the box focusable, or it would join no tab order and nothing could satisfy the style.
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_at(id, focus::FocusKind::Widget, self.node);
+        self.registered(id);
         self.state.focus = Some(FocusPaint::Drawn(Box::new(f)));
         self.mark_interactive(Answering::Operated);
         self
@@ -1247,6 +1227,7 @@ impl StyledContainer {
         self.role = Some(role.clone());
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_given(id, self.node, role);
+        self.registered(id);
         self.mark_interactive(Answering::Watches);
         self
     }
@@ -1263,7 +1244,7 @@ impl StyledContainer {
 
     /// Grows the area the pointer finds this box in by `outset` past each edge of its laid-out box, without moving anything or drawing anything there: a grab area deliberately larger than the box, such as a splitter's reaching over the panes beside it, or a slider's track as tall as the thumb it carries.
     ///
-    /// Not for the minimum target size: a box a person operates with the pointer — a [`control`](Self::control), a link, a box with a press or a drag — is already found across at least [`MIN_TARGET`](crate::MIN_TARGET) each way, centered on its laid-out box, and an outset only adds to that, edge by edge.
+    /// Not for the minimum target size: a box a person operates with the pointer — a [`stop`](Self::stop), a link, a box with a press or a drag — is already found across at least [`MIN_TARGET`](crate::MIN_TARGET) each way, centered on its laid-out box, and an outset only adds to that, edge by edge.
     ///
     /// **A grown area gives way to every box that takes the point with its own laid-out rect.** A point inside the laid-out rect of a box a person operates, or of an `input_opaque` one, is that box's, in the order boxes are stacked; only a point in no such rect falls to the grown areas that hold it, and the box drawn nearest the point wins, the topmost first where two are as near. A grown area still takes a point inside the boxes this one is drawn in, as it is drawn in front of them, and inside a box that only watches the pointer, as a hover, the wheel or a scroll area does. There a press, a drag, the hover and the cursor are this box's. The wheel is the exception: it hit-tests laid-out boxes alone, so the pane an outset lies over still scrolls under it. A viewport around the box clips the outset as it clips the box, and a box that takes no input grows nothing.
     ///
@@ -1566,11 +1547,26 @@ impl StyledContainer {
         self
     }
 
-    /// Fire `f(&key)` on every key press. This is a GLOBAL handler (key events reach every widget; there is no per-widget focus), so it suits app-level shortcuts, not focused text entry.
+    /// Fire `f(&key)` on every key press, whether or not this box holds focus: a shortcut table for the whole view. A control hears its keys with [`on_key`](Self::on_key) instead.
     ///
     /// It stands aside while a text entry holds focus and the press is text it would take ([`focus::text_entry_takes_key`]) — so a shortcut on `3` does not also fire when the user types `3` into a field, while `⌘S` still reaches it. Read the modifiers with [`crate::modifiers`]: key events carry them, but pointer events do not, so the state registry is the one answer that works everywhere.
     ///
-    /// Return `bool` from `f` rather than `()` to say whether the shortcut took the key — see [`KeyAnswer`]. That is what a table binding a key the runtime also uses needs: `Tab` enters the focus order when nothing claims it, so a handler that answers `()` gets both its own action and the focus move.
+    /// Return `bool` from `f` rather than `()` to say whether it took the key — see [`KeyAnswer`]. That is what a table binding a key the runtime also uses needs: `Tab` enters the focus order when nothing claims it, so a handler that answers `()` gets both its own action and the focus move.
+    pub fn on_any_key<A: KeyAnswer>(self, f: impl Fn(&Key) -> A + 'static) -> Self {
+        self.maybe_on_any_key(Some(f))
+    }
+
+    /// [`on_any_key`](Self::on_any_key) for a handler the caller may not have supplied.
+    pub fn maybe_on_any_key<A: KeyAnswer>(
+        mut self,
+        f: Option<impl Fn(&Key) -> A + 'static>,
+    ) -> Self {
+        let Some(f) = f else { return self };
+        self.on_key = Some(Box::new(move |key| f(key).took()));
+        self
+    }
+
+    /// Fire `f(&key)` on the keys pressed while this box holds focus, for a control: `f` hears keys only while this box holds focus, so two sliders on one screen do not both answer the arrows. The box must be focusable — see [`stop`](Self::stop); one that is not never hears a key through this.
     pub fn on_key<A: KeyAnswer>(self, f: impl Fn(&Key) -> A + 'static) -> Self {
         self.maybe_on_key(Some(f))
     }
@@ -1578,26 +1574,11 @@ impl StyledContainer {
     /// [`on_key`](Self::on_key) for a handler the caller may not have supplied.
     pub fn maybe_on_key<A: KeyAnswer>(mut self, f: Option<impl Fn(&Key) -> A + 'static>) -> Self {
         let Some(f) = f else { return self };
-        self.on_key = Some(Box::new(move |key| f(key).took()));
-        self
-    }
-
-    /// [`on_key`](Self::on_key) for a control rather than a shortcut table: `f` hears keys only while this box holds focus, so two sliders on one screen do not both answer the arrows. The box must be focusable — see [`control`](Self::control); one that is not never hears a key through this.
-    pub fn on_focused_key<A: KeyAnswer>(self, f: impl Fn(&Key) -> A + 'static) -> Self {
-        self.maybe_on_focused_key(Some(f))
-    }
-
-    /// [`on_focused_key`](Self::on_focused_key) for a handler the caller may not have supplied.
-    pub fn maybe_on_focused_key<A: KeyAnswer>(
-        mut self,
-        f: Option<impl Fn(&Key) -> A + 'static>,
-    ) -> Self {
-        let Some(f) = f else { return self };
         self.focusable.keys_need_focus = true;
-        self.maybe_on_key(Some(f))
+        self.maybe_on_any_key(Some(f))
     }
 
-    /// Declares which keys this box keeps while it holds focus, in place of what its [`control`](Self::control) role keeps, or `None` to keep what the role keeps. Re-read every render, so the answer may follow state: a dropdown walks rows with the arrows only while it is open.
+    /// Declares which keys this box keeps while it holds focus, in place of what its [`stop`](Self::stop) role keeps, or `None` to keep what the role keeps. Re-read every render, so the answer may follow state: a dropdown walks rows with the arrows only while it is open.
     ///
     /// A target that shares the keyboard with its host lets the host act on every key the focused box does not keep — Tab moves focus, the arrows scroll — so a box that answers a key it did not declare fights the host for it there.
     pub fn consumes_keys<K: Into<Option<ConsumedKeys>>>(
@@ -1618,6 +1599,7 @@ impl StyledContainer {
         let Some(f) = f else { return self };
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_at(id, focus::FocusKind::Widget, self.node);
+        self.registered(id);
         // The first run seeds `last` and does not fire, so the callback sees only real transitions.
         let last = std::rc::Rc::new(std::cell::Cell::new(focus::is_focused(id)));
         effect(move || {
@@ -1648,6 +1630,10 @@ impl LayoutItem for StyledContainer {
 
 impl Component for StyledContainer {
     fn view(&self) -> RenderNode {
+        debug_assert!(
+            self.focusable.pending.is_empty(),
+            "a box was told what a control says of itself (toggled, expanded, busy, a cursor or a shortcut) and was never made one: give it a role a person operates, or let it say nothing"
+        );
         let r = self.rect.get();
         let style = self.paint();
         let framed = self.frames_focus_of.as_ref().and_then(|inner| inner());
@@ -1914,10 +1900,10 @@ impl StyledContainer {
                     }
                     return EventResult::Handled;
                 }
-                if let Some((group, index)) = &self.focusable.roving
+                if let Some((group, member)) = &self.focusable.roving
                     && self.focusable.id.is_some_and(focus::is_key_target)
                     && input_region::receives_input(self.node)
-                    && group.key(*index, key)
+                    && group.key(*member, key)
                 {
                     return EventResult::Handled;
                 }
@@ -1944,9 +1930,6 @@ impl Drop for StyledContainer {
         }
         self.home.with_entered(|| {
             if let Some(id) = self.focusable.id {
-                if let Some((group, index)) = &self.focusable.roving {
-                    group.leave(*index, id);
-                }
                 focus::unregister(id);
             }
             if let Some(scope) = self.focusable.scope {

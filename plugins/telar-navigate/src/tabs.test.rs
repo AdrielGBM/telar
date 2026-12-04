@@ -421,7 +421,7 @@ fn rail_beside_host() -> telar::ComponentList {
                 Vec::new(),
             )
             .unwrap()
-            .control(telar::Role::Button)
+            .stop(telar::Role::Button)
             .on_press(move || stacks.select(tab))
             .a11y_label(move || TAB_NAMES[usize::from(tab)])
         })

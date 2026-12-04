@@ -325,7 +325,7 @@ fn a_switch_in_a_layer_is_reached_by_tab_and_flipped_by_the_keyboard() {
         vec![],
     )
     .unwrap()
-    .control(focus::Role::Switch)
+    .stop(focus::Role::Switch)
     .toggled(move || on.get())
     .on_press(move || on.set(!on.peek()));
     let mut layer = FixedLayer::new(LayoutStyle::new(), || Ok(vec![Box::new(switch)])).unwrap();

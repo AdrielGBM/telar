@@ -75,7 +75,7 @@ fn stateful(
         vec![box_item(text)],
     )?
     .on_press(move || on.set(!on.get()))
-    .control(role)
+    .stop(role)
     .toggled(move || on.get())
     .a11y_label(move || name);
     Ok(box_item(control))
@@ -85,7 +85,7 @@ fn stateful(
 fn scrolling_tree(name: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let rows = Container::new(LayoutStyle::new().width(80.0).height(400.0), vec![])?;
     let tree = LayoutScrollArea::new(LayoutStyle::new().width(120.0).height(60.0), box_item(rows))?
-        .control(Role::Tree)
+        .stop(Role::Tree)
         .a11y_label(move || name);
     Ok(box_item(tree))
 }
@@ -98,7 +98,7 @@ fn disabled_wrapper(name: &'static str) -> Result<Box<dyn LayoutItem>, LayoutErr
         vec![],
     )?
     .on_press(|| {})
-    .control(Role::Button)
+    .stop(Role::Button)
     .a11y_label(move || name);
     let wrapper = StyledContainer::new(
         LayoutStyle::new().flex_row(),

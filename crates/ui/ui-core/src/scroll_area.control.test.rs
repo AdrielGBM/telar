@@ -81,7 +81,7 @@ fn elements(tree: &ui_tree::ComponentList) -> Vec<Arc<renderer_core::Element>> {
 fn a_control_is_a_stop_whose_rows_do_not_take_the_stop_away() {
     reset_layout_runtime();
     focus::clear();
-    let area = scroll(1000.0).control(Role::Tree);
+    let area = scroll(1000.0).stop(Role::Tree);
     let id = area.focus_id().expect("a control holds focus by an id");
     let _tree = mounted(area);
 
@@ -100,7 +100,7 @@ fn a_control_is_a_stop_whose_rows_do_not_take_the_stop_away() {
 fn a_control_is_a_stop_when_its_content_fits() {
     reset_layout_runtime();
     focus::clear();
-    let area = scroll(40.0).control(Role::Tree);
+    let area = scroll(40.0).stop(Role::Tree);
     let id = area.focus_id();
     let _tree = mounted(area);
 
@@ -120,7 +120,7 @@ fn a_control_is_one_element_that_has_the_role_scrolls_and_is_a_tab_stop() {
     reset_layout_runtime();
     focus::clear();
     let _document = AsADocument::new();
-    let tree = mounted(scroll(1000.0).control(Role::Tree));
+    let tree = mounted(scroll(1000.0).stop(Role::Tree));
 
     let all = elements(&tree);
     let roles: Vec<Role> = all.iter().map(|e| e.semantics.role.clone()).collect();
@@ -147,7 +147,7 @@ fn a_plain_scroll_area_holding_a_stop_stays_a_scroll_area_without_a_stop_of_its_
         vec![],
     )
     .unwrap()
-    .control(Role::Button);
+    .stop(Role::Button);
     let rows = Container::new(LayoutStyle::new().flex_column(), vec![box_item(button)]).unwrap();
     let tree = mounted(
         LayoutScrollArea::new(
@@ -178,7 +178,7 @@ fn the_cursor_a_control_points_at_reaches_the_element() {
         box_item(rows),
     )
     .unwrap()
-    .control(Role::Tree)
+    .stop(Role::Tree)
     .active_descendant(move || target_id);
     let tree = mounted(area);
 
@@ -211,7 +211,7 @@ fn a_key_the_control_answers_does_not_also_scroll_and_one_it_does_not_scrolls() 
     let heard = Rc::new(RefCell::new(Vec::new()));
     let sink = heard.clone();
     let (area, viewport) = viewed(1000.0);
-    let area = area.control(Role::Tree).on_focused_key(move |key: &Key| {
+    let area = area.stop(Role::Tree).on_key(move |key: &Key| {
         sink.borrow_mut().push(key.clone());
         matches!(key, Key::Named(NamedKey::ArrowDown))
     });
@@ -249,7 +249,7 @@ fn a_control_tells_when_it_gains_and_loses_focus() {
     let changes = Rc::new(RefCell::new(Vec::new()));
     let sink = changes.clone();
     let area = scroll(1000.0)
-        .control(Role::Tree)
+        .stop(Role::Tree)
         .on_focus(move |now| sink.borrow_mut().push(now));
     let id = area.focus_id().unwrap();
     let _tree = mounted(area);
@@ -270,7 +270,7 @@ fn a_press_in_a_control_focuses_it_and_a_press_in_a_presented_one_does_not() {
         source: PointerSource::Mouse,
         count: None,
     };
-    let area = scroll(1000.0).control(Role::Tree);
+    let area = scroll(1000.0).stop(Role::Tree);
     let id = area.focus_id();
     let mut tree = mounted(area);
     tree.on_event(&pressed);
@@ -286,7 +286,7 @@ fn a_press_in_a_control_focuses_it_and_a_press_in_a_presented_one_does_not() {
 fn a_primary_scroll_cannot_be_a_control() {
     reset_layout_runtime();
     focus::clear();
-    let area = scroll(1000.0).into_primary().control(Role::Tree);
+    let area = scroll(1000.0).into_primary().stop(Role::Tree);
     assert_eq!(area.focus_id(), None);
 }
 
@@ -348,7 +348,7 @@ fn a_control_names_the_list_it_controls_and_points_into_it() {
         vec![],
     )
     .unwrap()
-    .control(Role::ComboBox)
+    .stop(Role::ComboBox)
     .controls(move || open.get().then_some(list_id).flatten())
     .active_descendant(move || open.get().then_some(row_id).flatten());
     let root = Container::new(

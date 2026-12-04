@@ -10,7 +10,7 @@ pub(super) fn panel_with_a_button(
         vec![],
     )
     .expect("a box builds")
-    .control(ui_core::focus::Role::Button)
+    .stop(ui_core::focus::Role::Button)
     .on_press(|| {});
     id.set(button.focus_id());
     Box::new(

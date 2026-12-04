@@ -69,9 +69,9 @@ fn focused_list() -> Listed {
         built,
     )
     .unwrap()
-    .control(Role::ListBox)
+    .stop(Role::ListBox)
     .active_descendant(move || pointed.get(cursor.get()).copied())
-    .on_focused_key(move |key: &Key| match key {
+    .on_key(move |key: &Key| match key {
         Key::Named(NamedKey::ArrowDown) => {
             cursor.set((cursor.peek() + 1).min(2));
             true
@@ -166,7 +166,7 @@ fn counted_button(disabled: bool) -> (StyledContainer, Rc<Cell<u32>>) {
         vec![],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .disabled(move || disabled)
     .on_press(move || sink.set(sink.get() + 1));
     laid_out(&button);
@@ -219,7 +219,7 @@ fn button_in_a_disabled_box() -> Fieldset {
         vec![],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(move || sink.set(sink.get() + 1));
     let save = button.focus_id().expect("a control has an id");
     let wrapper = StyledContainer::new(

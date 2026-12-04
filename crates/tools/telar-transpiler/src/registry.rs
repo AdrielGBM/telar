@@ -405,12 +405,14 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("on_long_press"),
     AttrSpec::free("on_hover"),
     AttrSpec::free("on_pointer_move"),
-    AttrSpec::free("on_key"),
+    AttrSpec::free("on_any_key").doc(
+        "Hears every key pressed, whether or not the box holds focus: a shortcut table for the whole view. It stands aside while a field takes the press as text. A closure taking a `&Key` and answering whether it took it, or an `Option` of one a component may not have been handed. For a control, `on_key:` hears keys only while the box holds focus.",
+    ),
     AttrSpec::free("consumes_keys").doc(
         "Keys this box keeps while it holds focus, in place of what its role keeps: names such as `arrows`, `up`, `space`, `tab` separated by commas or spaces, or a `$`-reading expression that yields a `ConsumedKeys`, or an `Option` of one whose `None` keeps what the role keeps. A document target hands every other key back to the page, so Tab and scrolling keep working.",
     ),
-    AttrSpec::free("on_focused_key").doc(
-        "`on_key:` for a control rather than a shortcut table: the box hears keys only while it holds focus, so two splitters on one screen do not both answer the arrows. A closure taking a `&Key` and answering whether it took it, or an `Option` of one. Needs a box that takes focus, such as a role a person operates.",
+    AttrSpec::free("on_key").doc(
+        "Hears the keys pressed while the box holds focus, for a control: the box hears keys only while it holds focus, so two splitters on one screen do not both answer the arrows. A closure taking a `&Key` and answering whether it took it, or an `Option` of one. Needs a box that takes focus, such as a role a person operates.",
     ),
     AttrSpec::free("on_double_press").doc(
         "Runs on the second primary press of a run on the box, after `on_press:`: a splitter folding its pane away on a double-click. The keyboard never runs it.",
@@ -513,7 +515,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::edges("hit_outset_x"),
     AttrSpec::edges("hit_outset_y"),
     AttrSpec::free("roving").doc(
-        "Makes the control an item of a roving group, decided when the box is built: an expression yielding an `Option<(RovingGroup, usize)>`, the group and the item's place in it, `None` for a control standing alone. The group is one Tab stop and its arrows move focus from item to item, as a set of radios is walked.",
+        "Makes the control an item of a roving group, decided when the box is built: an expression yielding an `Option<(RovingGroup, MemberId)>`, the group and the member the item claimed in it (`RovingGroup::claim`), `None` for a control standing alone. The group is one Tab stop and its arrows move focus from item to item, as a set of radios is walked.",
     ),
     AttrSpec::free("walks").doc(
         "Makes the control walk an `ItemCursor` over the items it holds while it keeps the keyboard, decided when the box is built: the cursor, which the items join as members (`children … member_of:cursor`). The box is one Tab stop; the arrows of the cursor's axis, Home and End move the cursor, Enter presses the item under it and Space one that keeps it, and a reader is pointed at that item. Needs the `role:` a reader hears it by, such as `toolbar` or `group`, and makes the box a control whatever that role is.",

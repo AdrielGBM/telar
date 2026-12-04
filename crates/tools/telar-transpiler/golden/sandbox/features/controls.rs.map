@@ -222,10 +222,10 @@
 221	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1532..1539	4292	`presses`
-2090..2102	6543	`calm_reading`
-2032..2056	7607	`|| calm.set(!calm.get())`
-2242..2254	8141	`calm_reading`
-2765..2789	11571	`|| bold.set(!bold.get())`
-3144..3172	13251	`|| italic.set(!italic.get())`
-3318..3324	13749	`styles`
+1532..1539	4289	`presses`
+2090..2102	6540	`calm_reading`
+2032..2056	7604	`|| calm.set(!calm.get())`
+2242..2254	8135	`calm_reading`
+2765..2789	11565	`|| bold.set(!bold.get())`
+3144..3172	13242	`|| italic.set(!italic.get())`
+3318..3324	13737	`styles`

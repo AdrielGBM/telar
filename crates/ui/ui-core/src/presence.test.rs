@@ -38,7 +38,7 @@ fn button(presses: Rc<Cell<u32>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
             vec![],
         )?
         .on_press(move || presses.set(presses.get() + 1))
-        .control(focus::Role::Button),
+        .stop(focus::Role::Button),
     ))
 }
 

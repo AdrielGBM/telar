@@ -81,7 +81,7 @@ fn fps_badge(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?
     .hover_style(|_| workbench_card().with_fill(use_theme_tokens().surface_alt()))
     .input_opaque()
-    .control(Role::Button)
+    .stop(Role::Button)
     .toggled(move || model.panel_open.get())
     .a11y_label(|| strings::text(TOGGLE_PANEL))
     .on_press(move || model.panel_open.toggle());

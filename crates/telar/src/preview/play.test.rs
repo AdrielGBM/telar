@@ -26,7 +26,7 @@ fn button(
             vec![label(text)],
         )
         .unwrap()
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(on_press),
     )
 }
@@ -121,7 +121,7 @@ fn doubled(p: &PreviewCtx) -> Built {
             vec![label(|| String::from("Open"))],
         )
         .unwrap()
-        .control(Role::Button)
+        .stop(Role::Button)
         .on_press(|| {})
         .on_double_press(move || actions.log("on_double_press", Vec::new())),
     ))
@@ -330,7 +330,7 @@ fn volume(_: &PreviewCtx) -> Built {
         |_| RectStyle::default(),
         vec![label(|| String::from("Volume"))],
     )?
-    .control(Role::Slider)
+    .stop(Role::Slider)
     .valued(move || crate::NumericValue::new(0.0..=1.0, level.get()).ok())
     .on_press(move || level.set(0.75));
     let more = StyledContainer::new(
@@ -338,7 +338,7 @@ fn volume(_: &PreviewCtx) -> Built {
         |_| RectStyle::default(),
         vec![label(|| String::from("More"))],
     )?
-    .control(Role::Button)
+    .stop(Role::Button)
     .expanded(move || open.get())
     .on_press(move || open.update(|open| *open = !*open));
     Ok(box_item(Container::new(
@@ -372,7 +372,7 @@ fn ticked_rows(_: &PreviewCtx) -> Built {
         |_| RectStyle::default(),
         vec![label(|| String::from("src"))],
     )?
-    .control(Role::TreeItem)
+    .stop(Role::TreeItem)
     .toggled(|| true)
     .checked(move || ticked.get())
     .on_press(move || ticked.set(Toggle::On));
@@ -381,14 +381,14 @@ fn ticked_rows(_: &PreviewCtx) -> Built {
         |_| RectStyle::default(),
         vec![label(|| String::from("Select all"))],
     )?
-    .control(Role::CheckBox)
+    .stop(Role::CheckBox)
     .toggled(|| false);
     let plain = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("README.md"))],
     )?
-    .control(Role::TreeItem)
+    .stop(Role::TreeItem)
     .toggled(|| false);
     Ok(box_item(Container::new(
         LayoutStyle::new().flex_column(),
@@ -421,7 +421,7 @@ fn licensed(_: &PreviewCtx) -> Built {
         |_| RectStyle::default(),
         vec![label(|| String::from("Accept the license"))],
     )?
-    .control(Role::CheckBox)
+    .stop(Role::CheckBox)
     .toggled(move || accepted.get())
     .on_press(move || accepted.update(|on| *on = !*on))
     .described(move || (!accepted.get()).then(|| String::from("Accept it to export")))
@@ -432,7 +432,7 @@ fn licensed(_: &PreviewCtx) -> Built {
         |_| RectStyle::default(),
         vec![label(|| String::from("Locked"))],
     )?
-    .control(Role::Button)
+    .stop(Role::Button)
     .disabled(|| true);
     Ok(box_item(Container::new(
         LayoutStyle::new().flex_column(),
@@ -465,7 +465,7 @@ fn grip(_: &PreviewCtx) -> Built {
         |_| RectStyle::default(),
         vec![label(|| String::from("Grip"))],
     )?
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_drag_end(move |x, y| traveled.set(Some((x, y))));
     Ok(box_item(Container::new(
         LayoutStyle::new().flex_column().gap(8.0),
@@ -586,7 +586,7 @@ fn hover_reader(_: &PreviewCtx) -> Built {
         |_| RectStyle::default(),
         vec![label(|| String::from("Target"))],
     )?
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_hover(move |now| over.set(now));
     Ok(box_item(Container::new(
         LayoutStyle::new().flex_column(),
@@ -902,7 +902,7 @@ fn working(_: &PreviewCtx) -> Built {
         |_| RectStyle::default(),
         vec![label(|| String::from("Export"))],
     )?
-    .control(Role::Button)
+    .stop(Role::Button)
     .busy(|| true);
     Ok(box_item(busy))
 }

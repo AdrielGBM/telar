@@ -500,11 +500,11 @@ pub(crate) fn list_box<T: RowKey>(
         trigger
             .on_press(toggle)
             // A control, which is what makes every key above addressable; Enter and Space on a shut list fall through to the press, which opens it.
-            .control(Role::ComboBox)
+            .stop(Role::ComboBox)
             .has_popup(HasPopup::ListBox)
             .expanded(move || open.get())
             .on_focus(move |now| trigger_focused.set(now))
-            .on_key(move |key: &Key| on_key(key))
+            .on_any_key(move |key: &Key| on_key(key))
             .consumes_keys(|| {
                 ConsumedKeys::VERTICAL_ARROWS | ConsumedKeys::EDGES | ConsumedKeys::ACTIVATION
             })

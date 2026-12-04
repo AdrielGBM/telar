@@ -91,7 +91,7 @@ fn stateful_control(
         vec![box_item(words(glyph)?)],
     )?
     .on_press(|| {})
-    .control(role)
+    .stop(role)
     .toggled(move || on)
     .a11y_label(move || name);
     Ok(box_item(control))

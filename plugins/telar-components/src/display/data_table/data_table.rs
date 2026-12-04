@@ -354,7 +354,7 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
 
     let (seeding, keys, cursor) = (table.clone(), table.clone(), table.clone());
     let scroll = scroll
-        .control(Role::Grid)
+        .stop(Role::Grid)
         .reserve_bar()
         .focus_ring(|| None)
         .on_focus(move |now| {
@@ -363,7 +363,7 @@ pub fn data_table<K: RowKey>(props: DataTableProps<K>) -> Result<Box<dyn LayoutI
             }
         })
         .active_descendant(move || cursor.state.cursor_control())
-        .on_focused_key(move |key: &Key| keys.on_key(key));
+        .on_key(move |key: &Key| keys.on_key(key));
     let scroll = match table.state.selection().is_multiple() {
         true => scroll.multiselectable(),
         false => scroll,

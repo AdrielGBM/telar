@@ -185,17 +185,16 @@ impl ItemCursor {
 }
 
 impl StyledContainer {
-    /// Makes this control, which keeps the keyboard, walk `cursor` over the items it holds: the arrows of the cursor's axis, Home, End, Enter and Space go to the cursor, a reader is pointed at the item it rests on, and the box draws no ring of its own, its items drawing the cursor. Declare it once the box is a control with its role.
+    /// Makes this control, which keeps the keyboard, walk `cursor` over the items it holds: the arrows of the cursor's axis, Home, End, Enter and Space go to the cursor, a reader is pointed at the item it rests on, and the box draws no ring of its own, its items drawing the cursor. Written before or after the box is made a control alike.
     pub fn walks(self, cursor: ItemCursor) -> Self {
         let keys = match cursor.0.axis {
             Axis::Vertical => ConsumedKeys::VERTICAL_ARROWS,
             Axis::Horizontal => ConsumedKeys::HORIZONTAL_ARROWS,
         }
         .with(ConsumedKeys::EDGES);
-        // Known from the start, so a press before the box was ever focused asks for focus as a press, which shows no ring.
-        cursor.0.focus_id.set(self.focus_id());
         cursor.0.node.set(Some(self.layout_node()));
-        let (keys_cursor, key_cursor, focus_cursor, read_cursor) = (
+        let (keys_cursor, key_cursor, focus_cursor, read_cursor, known_cursor) = (
+            cursor.clone(),
             cursor.clone(),
             cursor.clone(),
             cursor.clone(),
@@ -205,12 +204,14 @@ impl StyledContainer {
             .focus_style(|_| RectStyle::default())
             .consumes_keys(move || keys.with(keys_cursor.pressing_keys()))
             .active_descendant(move || read_cursor.cursor_item())
-            .on_focused_key(move |key| key_cursor.on_key(key))
+            .on_key(move |key| key_cursor.on_key(key))
             .on_focus(move |focused| {
                 if focused {
                     focus_cursor.0.focus_id.set(focus::current());
                 }
                 focus_cursor.0.focused.set(focused);
             })
+            // Known from the start, so a press before the box was ever focused asks for focus as a press, which shows no ring.
+            .once_registered(move |id| known_cursor.0.focus_id.set(Some(id)))
     }
 }

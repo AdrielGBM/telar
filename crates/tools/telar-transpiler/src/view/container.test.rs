@@ -152,7 +152,7 @@ fn a_link_cannot_let_the_pointer_through() {
 #[test]
 fn a_role_a_person_operates_makes_the_box_a_control() {
     let code = transpiled("box role:button on_press:(|| ())\n    text \"x\"\n");
-    assert!(code.contains(".control(::telar::Role::Button)"), "{code}");
+    assert!(code.contains(".stop(::telar::Role::Button)"), "{code}");
     assert!(!code.contains(".role("), "{code}");
     assert!(!code.contains("compile_error!"), "{code}");
 }
@@ -163,14 +163,14 @@ fn a_region_is_described_and_not_made_a_tab_stop() {
     assert!(code.contains("Container::new("), "{code}");
     assert!(!code.contains("StyledContainer::new("), "{code}");
     assert!(code.contains(".role(::telar::Role::Navigation)"), "{code}");
-    assert!(!code.contains(".control("), "{code}");
+    assert!(!code.contains(".stop("), "{code}");
 }
 
 #[test]
 fn a_control_role_makes_a_plain_row_a_styled_container() {
     let code = transpiled("row role:switch on_press:(|| ())\n    text \"x\"\n");
     assert!(code.contains("StyledContainer::new("), "{code}");
-    assert!(code.contains(".control(::telar::Role::Switch)"), "{code}");
+    assert!(code.contains(".stop(::telar::Role::Switch)"), "{code}");
 }
 
 #[test]
@@ -185,7 +185,7 @@ fn a_state_is_read_after_the_box_became_the_control_that_carries_it() {
         "box role:switch toggled:$open a11y_label:\"Open\" on_press:(|| open.set(!open.get()))\n    text \"x\"\n",
     );
     let control = code
-        .find(".control(::telar::Role::Switch)")
+        .find(".stop(::telar::Role::Switch)")
         .unwrap_or_else(|| panic!("a control: {code}"));
     let toggled = code
         .find(".toggled(")
@@ -202,7 +202,7 @@ fn a_state_is_read_after_the_box_became_the_control_that_carries_it() {
 #[test]
 fn a_toggle_button_is_a_button_with_a_state() {
     let code = transpiled("box role:button toggled:$open on_press:(|| ())\n    text \"B\"\n");
-    assert!(code.contains(".control(::telar::Role::Button)"), "{code}");
+    assert!(code.contains(".stop(::telar::Role::Button)"), "{code}");
     assert!(code.contains(".toggled("), "{code}");
     assert!(!code.contains("compile_error!"), "{code}");
 }
@@ -232,7 +232,7 @@ fn a_state_on_a_role_without_one_is_a_build_error() {
 fn a_busy_control_says_so_once_it_is_a_control() {
     let code = transpiled("box role:button busy:$saving on_press:(|| ())\n    text \"Save\"\n");
     let control = code
-        .find(".control(::telar::Role::Button)")
+        .find(".stop(::telar::Role::Button)")
         .unwrap_or_else(|| panic!("a control: {code}"));
     let busy = code
         .find(".busy(")
@@ -450,7 +450,7 @@ fn a_shortcut_is_declared_once_the_box_is_a_control_and_follows_what_it_reads() 
     let code = transpiled(
         "box role:button keyboard_shortcut:(if $open { None } else { Some(Chord::ctrl('s')) }) on_press:(|| ())\n    text \"Save\"\n",
     );
-    let control = position(&code, ".control(::telar::Role::Button)");
+    let control = position(&code, ".stop(::telar::Role::Button)");
     let shortcut = position(&code, ".keyboard_shortcut(");
     assert!(
         control < shortcut,
@@ -479,7 +479,7 @@ fn a_control_names_the_box_it_decides_once_it_is_a_control_and_follows_what_it_r
     let code = transpiled(
         "row role:tab controls:(if $shown { panel.get() } else { None })\n    text \"Fill\"\n",
     );
-    let control = position(&code, ".control(::telar::Role::Tab)");
+    let control = position(&code, ".stop(::telar::Role::Tab)");
     let controls = position(&code, ".controls(");
     assert!(
         control < controls,
@@ -537,7 +537,7 @@ fn a_box_with_a_reach_is_presented_and_one_without_stays_a_control() {
     );
     let control = position(
         &code,
-        "::core::option::Option::None => __presented.control(::telar::Role::Button),",
+        "::core::option::Option::None => __presented.stop(::telar::Role::Button),",
     );
     let disabled = position(&code, ".disabled(");
     assert!(disabled < presented, "{code}");
@@ -580,7 +580,7 @@ fn a_described_box_with_a_reach_is_presented_or_stays_described() {
 
 /// The two cases of a box whose role is worked out: what is built when the role is a control, then what is built when it is not.
 fn role_arms(code: &str) -> (&str, &str) {
-    code.split_once("false => {")
+    code.split_once("__role => {")
         .expect("a box with a computed role is built for each case")
 }
 
@@ -605,7 +605,11 @@ fn a_box_role_given_as_an_expression_is_decided_when_the_box_is_built() {
         assert!(controlled.contains(state), "{state}: {code}");
         assert!(!uncontrolled.contains(state), "{state}: {code}");
     }
-    assert!(!code.contains(".control("), "{code}");
+    assert!(controlled.contains(".stop(__role)"), "{code}");
+    assert!(
+        uncontrolled.contains(".maybe_described_role(__role)"),
+        "{code}"
+    );
 }
 
 #[test]
@@ -636,7 +640,7 @@ fn what_a_box_declares_to_paint_applies_whether_or_not_its_role_is_a_control() {
 #[test]
 fn what_is_not_the_pointer_s_applies_whether_or_not_the_role_is_a_control() {
     let code = transpiled(
-        "col role:(props.filter.then_some(Role::Button)) valued:(value()) inert:$away disabled:$off consumes_keys:(keys()) on_key:(|_| true) on_focus:(|_| ()) keyboard_cursor:(ring()) input_opaque on_hover:(|_| ()) hit_outset:2\n    text \"x\"\n",
+        "col role:(props.filter.then_some(Role::Button)) valued:(value()) inert:$away disabled:$off consumes_keys:(keys()) on_any_key:(|_| true) on_focus:(|_| ()) keyboard_cursor:(ring()) input_opaque on_hover:(|_| ()) hit_outset:2\n    text \"x\"\n",
     );
     assert!(!code.contains("compile_error!"), "{code}");
     let (controlled, uncontrolled) = role_arms(&code);
@@ -645,7 +649,7 @@ fn what_is_not_the_pointer_s_applies_whether_or_not_the_role_is_a_control() {
         ".inert(",
         ".disabled(",
         ".consumes_keys(",
-        ".on_key(",
+        ".on_any_key(",
         ".on_focus(",
         ".keyboard_cursor(",
         ".input_opaque()",
@@ -672,7 +676,7 @@ fn a_box_with_nothing_to_paint_stays_a_plain_container_whatever_its_role() {
 #[test]
 fn a_role_written_by_name_and_one_worked_out_share_one_attribute() {
     let named = transpiled("box role:button\n    text \"x\"\n");
-    assert!(named.contains(".control(::telar::Role::Button)"), "{named}");
+    assert!(named.contains(".stop(::telar::Role::Button)"), "{named}");
     assert!(!named.contains("IntoRole"), "{named}");
     let computed = transpiled("box role:(Role::Heading(level))\n    text \"x\"\n");
     assert!(
@@ -801,7 +805,7 @@ fn a_bare_target_handle_is_a_destination_the_box_may_lack() {
     let code = transpiled("box role:button to:props.to on_press:(|| ())\n    text \"B\"\n");
     assert!(!code.contains("compile_error!"), "{code}");
     assert!(
-        code.contains(".control(::telar::Role::Button).maybe_to(props.to)"),
+        code.contains(".stop(::telar::Role::Button).maybe_to(props.to)"),
         "{code}"
     );
     let code = transpiled_with_target("row to:target\n    text \"B\"\n");
@@ -851,7 +855,7 @@ fn a_control_handed_a_target_keeps_its_states() {
     assert!(!code.contains("compile_error!"), "{code}");
     let to = position(&code, ".maybe_to(props.to)");
     assert!(
-        position(&code, ".control(::telar::Role::Button)") < to,
+        position(&code, ".stop(::telar::Role::Button)") < to,
         "{code}"
     );
     assert!(to < position(&code, ".current("), "{code}");
@@ -930,7 +934,7 @@ fn a_focus_id_the_box_cannot_have_or_one_read_with_a_dollar_is_a_build_error() {
 fn a_bare_toggled_handle_is_a_state_the_box_may_lack() {
     let code = transpiled("box role:button toggled:open on_press:(|| ())\n    text \"B\"\n");
     assert!(
-        code.contains(".control(::telar::Role::Button).maybe_toggled(open)"),
+        code.contains(".stop(::telar::Role::Button).maybe_toggled(open)"),
         "{code}"
     );
     let code = transpiled("box role:button toggled:$open on_press:(|| ())\n    text \"B\"\n");
@@ -956,7 +960,7 @@ fn a_control_is_described_invalid_and_required_once_it_is_a_control() {
         "box role:checkbox toggled:$open described:(Some(String::from(\"Hint\"))) invalid:$open required on_press:(|| ())\n    text \"x\"\n",
     );
     let control = code
-        .find(".control(::telar::Role::CheckBox)")
+        .find(".stop(::telar::Role::CheckBox)")
         .unwrap_or_else(|| panic!("a control: {code}"));
     for call in [".described(", ".invalid(", ".required(|| true)"] {
         let said = code.find(call).unwrap_or_else(|| panic!("{call}: {code}"));

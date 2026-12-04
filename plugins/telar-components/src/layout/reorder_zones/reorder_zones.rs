@@ -586,8 +586,8 @@ impl<P: Clone + 'static> Group<P> {
                     ))
                 }
             })
-            .control(Role::ListItem)
-            .on_focused_key({
+            .stop(Role::ListItem)
+            .on_key({
                 let group = Rc::clone(self);
                 move |key: &Key| -> bool { group.step_key(slot, key) }
             });

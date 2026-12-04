@@ -1,4 +1,5 @@
 use i18n_core::Direction;
+use layout_core::NodeId;
 use layout_core::{AvailableSpace, LayoutStyle};
 use platform_core::{Event, Key, ModifiersState, NamedKey};
 use reactive_core::{RwSignal, signal};
@@ -44,32 +45,52 @@ impl Page {
     ) -> Self {
         reset_layout_runtime();
         clear();
-        let group = RovingGroup::new(axis, move || chosen.get(), move |at| chosen.set(Some(at)));
-        Self::of(&group, disabled)
+        let row = signal(None::<NodeId>);
+        let group = RovingGroup::new(axis, move || row.get());
+        Self::of(&group, row, Some(chosen), disabled)
     }
 
-    /// The page, its row of three items joining `group`, the one at `disabled` unavailable.
-    fn of(group: &RovingGroup, disabled: Option<usize>) -> Self {
+    /// The page, its row of three items joining `group` drawn in the box `row` names, the item chosen read from and written to `chosen` where there is one, and the one at `disabled` unavailable.
+    fn of(
+        group: &RovingGroup,
+        row: RwSignal<Option<NodeId>>,
+        chosen: Option<RwSignal<Option<usize>>>,
+        disabled: Option<usize>,
+    ) -> Self {
         let items: Vec<StyledContainer> = (0..3)
             .map(|at| {
-                control()
-                    .control(Role::Radio)
+                let held = signal(None);
+                let member = group.claim(
+                    held,
+                    move || chosen.is_some_and(|chosen| chosen.get() == Some(at)),
+                    move || {
+                        if let Some(chosen) = chosen {
+                            chosen.set(Some(at));
+                        }
+                    },
+                    (),
+                );
+                let item = control()
+                    .stop(Role::Radio)
                     .disabled(move || disabled == Some(at))
-                    .roving(group, at)
+                    .roving(group, member);
+                held.set(item.focus_id());
+                item
             })
             .collect();
         let ids = items.iter().filter_map(StyledContainer::focus_id).collect();
-        let before = control().control(Role::Button);
-        let after = control().control(Role::Button);
+        let before = control().stop(Role::Button);
+        let after = control().stop(Role::Button);
         let (before_id, after_id) = (before.focus_id().unwrap(), after.focus_id().unwrap());
-        let row = Container::new(
+        let row_box = Container::new(
             LayoutStyle::row(),
             items.into_iter().map(box_item).collect(),
         )
         .unwrap();
+        row.set(Some(row_box.layout_node()));
         let page = Container::new(
             LayoutStyle::new().flex_column(),
-            vec![box_item(before), box_item(row), box_item(after)],
+            vec![box_item(before), box_item(row_box), box_item(after)],
         )
         .unwrap();
         compute_layout(
@@ -222,24 +243,26 @@ fn only_the_stop_is_a_tab_stop_to_a_host() {
     clear();
 }
 
-/// An item built again for its place, as a tooltip may build what it wraps, takes that place over.
+/// A member whose control is built again, as a tooltip may build what it wraps, is walked to that control once it writes its focus id where the member reads it.
 #[test]
-fn an_item_built_again_takes_its_place_over() {
+fn a_member_built_again_is_its_new_control() {
     reset_layout_runtime();
     clear();
-    let chosen = signal(Some(0));
-    let group = RovingGroup::new(
-        RovingAxis::Horizontal,
-        move || chosen.get(),
-        move |at| chosen.set(Some(at)),
-    );
-    let first = control().control(Role::Radio).roving(&group, 0);
-    let again = control().control(Role::Radio).roving(&group, 0);
+    let row = signal(None::<NodeId>);
+    let group = RovingGroup::new(RovingAxis::Horizontal, move || row.get());
+    let (held, other) = (signal(None), signal(None));
+    let member = group.claim(held, || true, || {}, ());
+    let first = control().stop(Role::Radio).roving(&group, member);
+    held.set(first.focus_id());
+    let again = control().stop(Role::Radio).roving(&group, member);
+    held.set(again.focus_id());
     drop(first);
-    let second = control().control(Role::Radio).roving(&group, 1);
+    let next = group.claim(other, || false, || {}, ());
+    let second = control().stop(Role::Radio).roving(&group, next);
+    other.set(second.focus_id());
     let ids = [again.focus_id(), second.focus_id()];
-    let _page =
-        Container::new(LayoutStyle::row(), vec![box_item(again), box_item(second)]).unwrap();
+    let page = Container::new(LayoutStyle::row(), vec![box_item(again), box_item(second)]).unwrap();
+    row.set(Some(page.layout_node()));
     focus_next();
     assert_eq!(current(), ids[0]);
     clear();
@@ -267,7 +290,9 @@ fn a_disabled_item_is_passed_over_by_the_arrows_and_by_tab() {
 fn items_that_each_stay_a_stop_are_walked_by_tab_and_by_the_arrows_alike() {
     reset_layout_runtime();
     clear();
-    let mut page = Page::of(&RovingGroup::each_a_stop(RovingAxis::Horizontal), Some(1));
+    let row = signal(None::<NodeId>);
+    let group = RovingGroup::each_a_stop(RovingAxis::Horizontal, move || row.get());
+    let mut page = Page::of(&group, row, None, Some(1));
     focus_next();
     focus_next();
     assert_eq!(current(), Some(page.items[0]));

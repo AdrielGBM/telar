@@ -89,7 +89,7 @@ fn mount() {
         vec![box_item(label)],
     )
     .expect("the trigger builds")
-    .control(Role::Button);
+    .stop(Role::Button);
     let bar = Container::new(
         LayoutStyle::new()
             .flex_row()

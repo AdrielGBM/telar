@@ -70,7 +70,7 @@ fn a_control_filled_with_the_accent_is_framed_in_the_ring_s_inner_color() {
         vec![],
     )
     .unwrap()
-    .control(focus::Role::Button);
+    .stop(focus::Role::Button);
     let mut tree = ComponentList::new(WindowRoot::new(box_item(filled)));
     tree.on_event(&Event::WindowResized {
         width: 160,

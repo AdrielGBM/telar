@@ -52,7 +52,7 @@ fn button(width: f32, height: f32, presses: &Rc<Cell<u32>>) -> StyledContainer {
     let presses = presses.clone();
     StyledContainer::new(sized(width, height), |_| RectStyle::default(), vec![])
         .unwrap()
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .on_press(move || presses.set(presses.get() + 1))
 }
 
@@ -203,7 +203,7 @@ fn a_mark_is_pressed_around_itself_inside_the_row_it_is_drawn_in() {
             vec![box_item(button(SMALL, SMALL, &mark_presses))],
         )
         .unwrap()
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .on_press(move || row_presses.set(row_presses.get() + 1));
         vec![box_item(pressed_row)]
     });

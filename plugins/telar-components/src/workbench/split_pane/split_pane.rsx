@@ -576,7 +576,7 @@ box axis:(orientation) grow:1 min_width:0 min_height:0
                 hit_outset_y:(along_split(orientation, Axis::Vertical, $tokens.thickness() / 2.0).unwrap_or(0.0))
                 cursor:(resize_cursor) drag_threshold:(DRAG_THRESHOLD) drag_axis:(held_to) drag_transaction:transaction
                 on_drag:(move |x, y| drag(x, y)) on_drag_end:(move |_x, _y| let_go()) on_drag_cancel:(move || cancel())
-                on_double_press:(move || toggle()) stepped:(move |direction| stepped(direction)) on_focused_key:(move |key: &Key| keys(key))
+                on_double_press:(move || toggle()) stepped:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
             box a11y:hidden shrink:0 axis:(splitter_axis) justify:center align:center
                     width:(along_split(orientation, Axis::Horizontal, rule_width($tokens.thickness()))) height:(along_split(orientation, Axis::Vertical, rule_width($tokens.thickness())))
                     fill:(rule_fill($dragging, divider)) radius:($tokens.radius.unwrap_or(BorderRadius::FULL)) surface:(props.style.clone())

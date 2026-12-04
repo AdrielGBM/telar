@@ -210,7 +210,7 @@ fn a_select_carries_its_chosen_label_as_its_value() {
             vec![box_item(chosen)],
         )
         .unwrap()
-        .control(Role::ComboBox);
+        .stop(Role::ComboBox);
         match name {
             Some(name) => box_item(control.a11y_label(move || name)),
             None => box_item(control),
@@ -245,7 +245,7 @@ fn increment_on_a_slider_raises_its_value_by_one_step() {
         vec![],
     )
     .unwrap()
-    .control(Role::Slider)
+    .stop(Role::Slider)
     .a11y_label(|| "Volume")
     .valued(move || NumericValue::new(0.0..=1.0, level.get()).ok())
     .stepped({
@@ -369,7 +369,7 @@ fn slider(label: &'static str, said: Option<&'static str>) -> StyledContainer {
         vec![],
     )
     .unwrap()
-    .control(Role::Slider)
+    .stop(Role::Slider)
     .a11y_label(move || label)
     .valued(move || {
         let reading = NumericValue::new(0.0..=100.0, 30.0).ok()?;

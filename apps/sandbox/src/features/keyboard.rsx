@@ -15,11 +15,11 @@ col gap:20
         card gap:12
             row gap:12 wrap align:center
                 button label:"Before" on_press:(|| $pressed += 1)
-                box role:slider fill:$theme.surface_alt stroke:$theme.border radius:8 pad_x:16 pad_y:10 focus_style(stroke:$theme.primary) on_focus:(|now| focused.set(now)) on_press:(|| ()) consumes_keys:arrows on_key:(|key: &Key| -> bool { if !focused.get() { return false; } match key { Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => { level.set((level.get() + 1).min(10)); true } Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => { level.set((level.get() - 1).max(0)); true } _ => false } })
+                box role:slider fill:$theme.surface_alt stroke:$theme.border radius:8 pad_x:16 pad_y:10 focus_style(stroke:$theme.primary) on_focus:(|now| focused.set(now)) on_press:(|| ()) consumes_keys:arrows on_any_key:(|key: &Key| -> bool { if !focused.get() { return false; } match key { Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => { level.set((level.get() + 1).min(10)); true } Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => { level.set((level.get() - 1).max(0)); true } _ => false } })
                     text "level {$level} / 10" font_size:13 color:$theme.ink
                 button label:"After" variant:outline on_press:(|| $pressed += 1)
             text "Tab moves between all three. With the level focused, the arrows change it and the page does not scroll; on a button, the arrows scroll the page. Buttons pressed · {$pressed}" font_size:12 color:$theme.muted
-        code_line code:"box role:slider focus_style(…) consumes_keys:arrows on_key:(|key| …)"
+        code_line code:"box role:slider focus_style(…) consumes_keys:arrows on_any_key:(|key| …)"
     example title:"Attributes"
         col gap:6
             prop_row name:"consumes_keys" values:"arrows · up · down · left · right · space · enter · tab · pageup · pagedown · home · end · activation · paging · edges · scrolling · none" about:"The keys this box keeps while focused, in place of what its role keeps. Names are comma- or space-separated; a $-reading expression that yields a ConsumedKeys is re-read every render."

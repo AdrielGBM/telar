@@ -3731,7 +3731,7 @@ fn a_control_joins_the_roving_group_it_names() {
     let src = "[view]\nrow role:radio on_press:(|| ()) roving:(group.clone())\n    text \"x\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     let control = code
-        .find(".control(")
+        .find(".stop(")
         .or_else(|| code.find("Role::Radio"))
         .expect("a control");
     let roving = code.find(".maybe_roving(group.clone())").expect(&code);

@@ -108,7 +108,7 @@ impl Container {
         self
     }
 
-    /// [`role`](Self::role) for a role worked out when the box is built: `None` leaves the box with no role. It only describes, whatever the role: a plain box is never a control, which is what [`StyledContainer::maybe_role`](crate::StyledContainer::maybe_role) makes of a role a person operates. See [`IntoRole`](crate::IntoRole).
+    /// [`role`](Self::role) for a role worked out when the box is built: `None` leaves the box with no role. It only describes, whatever the role, as [`StyledContainer::maybe_described_role`](crate::StyledContainer::maybe_described_role) does. See [`IntoRole`](crate::IntoRole).
     pub fn maybe_described_role(mut self, role: impl crate::IntoRole) -> Self {
         if let Some(role) = role.into_role() {
             self.role = Some(role);

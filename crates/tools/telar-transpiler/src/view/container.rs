@@ -427,7 +427,7 @@ impl ViewGen<'_> {
             Some((variant, _)) => {
                 let value = format!("::telar::Role::{variant}");
                 let call = match (operated, takes_focus) {
-                    (true, _) => format!(".control({value})"),
+                    (true, _) => format!(".stop({value})"),
                     (false, true) => format!(".takes_focus({value})"),
                     (false, false) => format!(".role({value})"),
                 };
@@ -527,8 +527,8 @@ impl ViewGen<'_> {
         let focus_ring = self.state_style_call(el, "focus_style", &[], None);
         let on_hover = self.event_call(el, "on_hover");
         let on_pointer_move = self.event_call(el, "on_pointer_move");
+        let on_any_key = self.hook_call(el, "on_any_key");
         let on_key = self.hook_call(el, "on_key");
-        let on_focused_key = self.hook_call(el, "on_focused_key");
         let on_double_press = self.event_call(el, "on_double_press");
         let on_drag = self.event_call(el, "on_drag");
         let on_drag_end = self.event_call(el, "on_drag_end");
@@ -566,7 +566,7 @@ impl ViewGen<'_> {
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, `takes_focus`, a role worked out and `reach` make a box that takes focus or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_focused_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{stepped}{help}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{stepped}{help}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -632,7 +632,7 @@ impl ViewGen<'_> {
         match pieces {
             Some((closure, layer_calls)) => {
                 let built = format!(
-                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_key}{on_focused_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
                 );
                 let states = format!(
                     "{toggled}{roving}{walks}{busy}{keyboard_shortcut}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
@@ -640,12 +640,12 @@ impl ViewGen<'_> {
                 match reach {
                     None if let Some(computed_role) = split_role => {
                         let kept = format!(
-                            "{keyboard_cursor}{frames_focus_of}{disabled}{on_key}{on_focus}{input}{inert}{consumes_keys}"
+                            "{keyboard_cursor}{frames_focus_of}{disabled}{on_any_key}{on_focus}{input}{inert}{consumes_keys}"
                         );
                         let styled_kept = [
                             &keyboard_cursor,
                             &disabled,
-                            &on_key,
+                            &on_any_key,
                             &on_focus,
                             &input,
                             &inert,
@@ -659,7 +659,7 @@ impl ViewGen<'_> {
                         .any(|call| !call.is_empty());
                         let uncontrolled = match painted || styled_kept {
                             true => format!(
-                                "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{transform_call}{kept}{holds_stroke}{on_press}{presses}.maybe_role(__role)"
+                                "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{transform_call}{kept}{holds_stroke}{on_press}{presses}.maybe_described_role(__role)"
                             ),
                             false => format!(
                                 "Container::{ctor}({style}, {children})?{on_press}.maybe_described_role(__role)"
@@ -668,12 +668,12 @@ impl ViewGen<'_> {
                         let _ = writeln!(
                             code,
                             "{inner_pad}let __role = ::telar::IntoRole::into_role({computed_role});\n\
-                             {inner_pad}match __role.as_ref().is_some_and(|__role| __role.is_control()) {{\n\
-                             {inner_pad}    true => {{\n\
-                             {inner_pad}        let __built = {built}.maybe_role(__role){states};\n\
+                             {inner_pad}match __role {{\n\
+                             {inner_pad}    ::core::option::Option::Some(__role) if __role.is_control() => {{\n\
+                             {inner_pad}        let __built = {built}.stop(__role){states};\n\
                              {tail}{inner_pad}        box_item(__built)\n\
                              {inner_pad}    }}\n\
-                             {inner_pad}    false => {{\n\
+                             {inner_pad}    __role => {{\n\
                              {inner_pad}        let __built = {uncontrolled}{valued}{help}{styled_by}{declaring};\n\
                              {rect_tail}{inner_pad}        box_item(__built)\n\
                              {inner_pad}    }}\n\

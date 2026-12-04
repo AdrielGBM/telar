@@ -58,7 +58,7 @@ fn button() -> StyledContainer {
     )
     .expect("the button builds")
     .on_press(|| ())
-    .control(Role::Button)
+    .stop(Role::Button)
 }
 
 /// The host the built-in page gives the app: first in the body, the viewport's size, and a margin-less body around it.

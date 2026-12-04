@@ -1209,7 +1209,7 @@ fn layer(
 ) -> Result<StyledContainer, LayoutError> {
     let held = StyledContainer::new(style, |_| RectStyle::default(), panels)?;
     Ok(match keys {
-        KeysAnswered::ByOverlay => held.on_key(move |key: &Key| panel_keys(key)),
+        KeysAnswered::ByOverlay => held.on_any_key(move |key: &Key| panel_keys(key)),
         KeysAnswered::ByOpener => held,
     })
 }

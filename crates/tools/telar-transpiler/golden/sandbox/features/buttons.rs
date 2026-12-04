@@ -230,7 +230,7 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                         )?
                                     };
-                                    StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_7])?.on_key({ let keys = keys.clone(); move |_k| keys.update(|__v| *__v += 1) })
+                                    StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_7])?.on_any_key({ let keys = keys.clone(); move |_k| keys.update(|__v| *__v += 1) })
                                 };
                                 MarkupNode::node(__m, __col_1);
                                 let __text_8 = {

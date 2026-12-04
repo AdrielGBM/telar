@@ -71,7 +71,7 @@ fn a_control_joins_the_tab_order_answers_enter_and_says_what_it_is() {
         vec![],
     )
     .unwrap()
-    .control(focus::Role::CheckBox)
+    .stop(focus::Role::CheckBox)
     .on_press(move || sink.set(sink.get() + 1));
     compute_layout(
         card.layout_node(),
@@ -139,14 +139,13 @@ fn a_control_s_own_key_handler_goes_first_and_what_it_leaves_still_presses_it() 
     let heard: Rc<std::cell::RefCell<Vec<NamedKey>>> = Rc::default();
     let log = heard.clone();
     let (mut card, fired) = pressable_control(|card| {
-        card.control(focus::Role::Tab)
-            .on_focused_key(move |key: &Key| {
-                let Key::Named(named) = key else {
-                    return false;
-                };
-                log.borrow_mut().push(named.clone());
-                *named == NamedKey::ArrowRight
-            })
+        card.stop(focus::Role::Tab).on_key(move |key: &Key| {
+            let Key::Named(named) = key else {
+                return false;
+            };
+            log.borrow_mut().push(named.clone());
+            *named == NamedKey::ArrowRight
+        })
     });
 
     assert_eq!(
@@ -178,8 +177,8 @@ fn a_control_s_own_key_handler_goes_first_and_what_it_leaves_still_presses_it() 
 #[test]
 fn an_activation_key_the_control_s_handler_takes_does_not_also_press_it() {
     let (mut card, fired) = pressable_control(|card| {
-        card.control(focus::Role::ComboBox)
-            .on_focused_key(|key: &Key| matches!(key, Key::Named(NamedKey::Enter)))
+        card.stop(focus::Role::ComboBox)
+            .on_key(|key: &Key| matches!(key, Key::Named(NamedKey::Enter)))
     });
     assert_eq!(
         card.on_event(&key_event(NamedKey::Enter)),
@@ -191,7 +190,7 @@ fn an_activation_key_the_control_s_handler_takes_does_not_also_press_it() {
 /// Only an activation key the control keeps presses it, so one it hands back to its host is never taken here too.
 #[test]
 fn a_control_is_pressed_only_by_the_activation_keys_it_keeps() {
-    let (mut slider, fired) = pressable_control(|card| card.control(focus::Role::Slider));
+    let (mut slider, fired) = pressable_control(|card| card.stop(focus::Role::Slider));
     assert_eq!(
         slider.on_event(&key_event(NamedKey::Enter)),
         EventResult::Ignored
@@ -203,7 +202,7 @@ fn a_control_is_pressed_only_by_the_activation_keys_it_keeps() {
     assert_eq!(fired.get(), 0, "a slider keeps neither");
 
     let (mut button, fired) = pressable_control(|card| {
-        card.control(focus::Role::Button)
+        card.stop(focus::Role::Button)
             .consumes_keys(|| ConsumedKeys::ENTER)
     });
     assert_eq!(
@@ -500,7 +499,7 @@ fn on_key_fires_on_key_press() {
         vec![Box::new(inner)],
     )
     .unwrap()
-    .on_key(move |_k| sink.set(sink.get() + 1));
+    .on_any_key(move |_k| sink.set(sink.get() + 1));
     card.on_event(&Event::KeyPressed {
         key: Key::Char('a'),
         modifiers: platform_core::ModifiersState::default(),
@@ -524,7 +523,7 @@ fn a_key_handler_that_took_the_key_leaves_nothing_behind() {
         vec![],
     )
     .unwrap()
-    .on_key(move |key| {
+    .on_any_key(move |key| {
         sink.set(sink.get() + 1);
         matches!(key, Key::Named(NamedKey::Tab))
     });
@@ -560,7 +559,7 @@ fn a_global_key_handler_stands_aside_while_a_field_has_the_caret() {
         vec![],
     )
     .unwrap()
-    .on_key(move |_k| sink.set(sink.get() + 1));
+    .on_any_key(move |_k| sink.set(sink.get() + 1));
     let press = |key, modifiers| Event::KeyPressed {
         key,
         modifiers,
@@ -603,7 +602,7 @@ fn a_focused_button_does_not_swallow_shortcuts() {
         vec![],
     )
     .unwrap()
-    .on_key(move |_k| sink.set(sink.get() + 1));
+    .on_any_key(move |_k| sink.set(sink.get() + 1));
     let button = focus::next_id();
     focus::register_as(button, focus::FocusKind::Widget);
     focus::request(button);
@@ -2475,7 +2474,7 @@ fn keyboard_of(card: &StyledContainer) -> Option<renderer_core::Focusable> {
 
 #[test]
 fn a_control_s_element_says_how_the_keyboard_reaches_it() {
-    let mut card = laid_out_box().control(focus::Role::Slider);
+    let mut card = laid_out_box().stop(focus::Role::Slider);
     settle(&mut card);
     assert_eq!(
         keyboard_of(&card),
@@ -2495,9 +2494,7 @@ fn a_box_that_cannot_hold_focus_says_nothing_about_keys() {
 
 #[test]
 fn a_disabled_control_is_no_stop_and_hands_every_key_back() {
-    let mut card = laid_out_box()
-        .control(focus::Role::Slider)
-        .disabled(|| true);
+    let mut card = laid_out_box().stop(focus::Role::Slider).disabled(|| true);
     settle(&mut card);
     assert_eq!(
         keyboard_of(&card),
@@ -2509,7 +2506,7 @@ fn a_disabled_control_is_no_stop_and_hands_every_key_back() {
 fn declared_keys_follow_the_state_they_are_read_from() {
     let open = signal(false);
     let mut card = laid_out_box()
-        .control(focus::Role::ComboBox)
+        .stop(focus::Role::ComboBox)
         .consumes_keys(move || {
             if open.get() {
                 ConsumedKeys::VERTICAL_ARROWS | ConsumedKeys::ACTIVATION
@@ -2642,7 +2639,7 @@ fn a_control_says_what_it_opens() {
     focus::clear();
     let open = reactive_core::signal(false);
     let mut button = laid_out_box()
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .has_popup(focus::HasPopup::Menu)
         .expanded(move || open.get());
     settle(&mut button);
@@ -2669,17 +2666,9 @@ fn a_control_says_what_it_opens() {
     assert_eq!(semantics_of(&row).has_popup, Some(focus::HasPopup::Menu));
 
     focus::clear();
-    let mut plain = laid_out_box().control(focus::Role::Button);
+    let mut plain = laid_out_box().stop(focus::Role::Button);
     settle(&mut plain);
     assert_eq!(semantics_of(&plain).has_popup, None);
-
-    let mut unfocusable = laid_out_box().has_popup(focus::HasPopup::ListBox);
-    settle(&mut unfocusable);
-    assert_eq!(
-        semantics_of(&unfocusable).has_popup,
-        None,
-        "a box with no focus id has no control to say it of"
-    );
 }
 
 /// A tree keeps focus while its cursor walks the rows: the box says which row the cursor is on, by the row's element, and stops saying it once that row is gone.
@@ -2710,7 +2699,7 @@ fn a_control_names_the_presented_box_its_cursor_rests_on() {
         vec![crate::box_item(first), crate::box_item(second)],
     )
     .unwrap()
-    .control(focus::Role::Tree)
+    .stop(focus::Role::Tree)
     .active_descendant(move || match on_gone.get() {
         true => Some(gone),
         false => cursor.get().map(|at| rows[at].0),
@@ -2740,7 +2729,7 @@ fn the_document_focusing_a_presented_box_does_not_move_focus_to_it() {
     )));
     assert_eq!(focus::current(), None);
 
-    let button = laid_out_box().control(focus::Role::Button);
+    let button = laid_out_box().stop(focus::Role::Button);
     assert!(focus::follow_box(renderer_core::ElementId(
         button.layout_node().into()
     )));
@@ -2801,7 +2790,7 @@ fn laid_out(control: StyledContainer) -> StyledContainer {
 }
 
 fn focused_control() -> (StyledContainer, FocusId) {
-    let control = laid_out(framed_box().control(focus::Role::Button));
+    let control = laid_out(framed_box().stop(focus::Role::Button));
     let id = control.focus_id().expect("a control is focusable");
     focus::request(id);
     (control, id)
@@ -2937,7 +2926,7 @@ fn a_control_says_the_keys_that_run_its_command() {
     focus::clear();
     let chord = reactive_core::signal(Some(parsed("Mod+Shift+Z")));
     let mut button = laid_out_box()
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .keyboard_shortcut(move || chord.get());
     settle(&mut button);
 
@@ -2966,17 +2955,9 @@ fn a_control_says_the_keys_that_run_its_command() {
     assert_eq!(semantics_of(&button).keyboard_shortcut, None);
 
     focus::clear();
-    let mut plain = laid_out_box().control(focus::Role::Button);
+    let mut plain = laid_out_box().stop(focus::Role::Button);
     settle(&mut plain);
     assert_eq!(semantics_of(&plain).keyboard_shortcut, None);
-
-    let mut unfocusable = laid_out_box().keyboard_shortcut(move || Some(parsed("Mod+K")));
-    settle(&mut unfocusable);
-    assert_eq!(
-        semantics_of(&unfocusable).keyboard_shortcut,
-        None,
-        "a box with no focus id has no control to say it of"
-    );
 }
 
 /// The header of a grid's column says which way the rows are sorted by it, to the element and to the reader alike, and follows the sort as it moves.
@@ -3005,9 +2986,7 @@ fn a_column_header_says_which_way_its_column_sorts_the_rows() {
 #[test]
 fn a_control_that_lets_several_items_be_chosen_says_so() {
     focus::clear();
-    let mut several = laid_out_box()
-        .control(focus::Role::ListBox)
-        .multiselectable();
+    let mut several = laid_out_box().stop(focus::Role::ListBox).multiselectable();
     settle(&mut several);
     assert!(semantics_of(&several).multiselectable);
     let exposed = focus::exposed();
@@ -3015,7 +2994,7 @@ fn a_control_that_lets_several_items_be_chosen_says_so() {
     assert!(exposed[0].multiselectable);
 
     focus::clear();
-    let mut one = laid_out_box().control(focus::Role::ListBox);
+    let mut one = laid_out_box().stop(focus::Role::ListBox);
     settle(&mut one);
     assert!(!semantics_of(&one).multiselectable);
     assert!(!focus::exposed()[0].multiselectable);
@@ -3093,14 +3072,14 @@ fn a_box_is_hidden_while_either_it_or_its_caller_hides_it() {
 fn a_box_handed_no_toggle_state_has_none_and_one_handed_a_state_follows_it() {
     focus::clear();
     let mut plain = laid_out_box()
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .maybe_toggled(None::<RwSignal<bool>>);
     settle(&mut plain);
     assert_eq!(semantics_of(&plain).toggled, None);
 
     let on = reactive_core::signal(false);
     let mut toggle = laid_out_box()
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .maybe_toggled(Some(on));
     settle(&mut toggle);
     assert_eq!(semantics_of(&toggle).toggled, Some(Toggle::Off));
@@ -3108,29 +3087,22 @@ fn a_box_handed_no_toggle_state_has_none_and_one_handed_a_state_follows_it() {
     assert_eq!(semantics_of(&toggle).toggled, Some(Toggle::On));
 }
 
-/// A role handed as an `Option` decides when the box is built what it is: a role a person operates makes it a control, any other describes it, and `None` leaves it with no role and no Tab stop.
+/// A role handed as an `Option` only describes the box, whatever the role, and `None` leaves it with no role: making a box a Tab stop is [`StyledContainer::stop`]'s, said where it is meant.
 #[test]
-fn a_box_handed_a_role_is_a_control_only_for_a_role_a_person_operates() {
+fn a_role_handed_as_an_option_only_describes_the_box() {
     focus::clear();
-    let mut none = laid_out_box().maybe_role(None::<renderer_core::Role>);
+    let mut none = laid_out_box().maybe_described_role(None::<renderer_core::Role>);
     settle(&mut none);
     assert_eq!(none.focus_id(), None);
     assert_eq!(none.declared_role(), None);
 
-    let mut region = laid_out_box().maybe_role(Some(renderer_core::Role::Navigation));
+    let mut region = laid_out_box().maybe_described_role(Some(renderer_core::Role::Navigation));
     settle(&mut region);
     assert_eq!(region.focus_id(), None);
     assert_eq!(
         region.declared_role(),
         Some(&renderer_core::Role::Navigation)
     );
-
-    let mut button = laid_out_box()
-        .maybe_role(Some(focus::Role::Button))
-        .maybe_toggled(Some(reactive_core::signal(true)));
-    settle(&mut button);
-    assert!(button.focus_id().is_some());
-    assert_eq!(semantics_of(&button).toggled, Some(Toggle::On));
 }
 
 fn own_element(node: &RenderNode) -> std::sync::Arc<renderer_core::Element> {
@@ -3211,13 +3183,13 @@ fn shown_from_the_root() {
 fn a_control_handed_no_target_stays_one_and_one_handed_a_target_is_a_link() {
     shown_from_the_root();
     let mut button = laid_out_box()
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .maybe_to(None::<LinkTarget>);
     settle(&mut button);
     assert_eq!(semantics_of(&button).role, focus::Role::Button);
 
     let mut link = laid_out_box()
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .maybe_to(LinkTarget::from(projects()));
     settle(&mut link);
     assert_eq!(semantics_of(&link).role, link_to_projects());
@@ -3237,7 +3209,7 @@ fn a_control_handed_no_target_stays_one_and_one_handed_a_target_is_a_link() {
 fn a_target_with_nowhere_to_go_is_a_link_that_cannot_be_followed() {
     shown_from_the_root();
     let mut link = laid_out_box()
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .maybe_to(Some(LinkTarget::of(|| None::<platform_core::Location>)));
     settle(&mut link);
     let said = semantics_of(&link);
@@ -3253,7 +3225,7 @@ fn a_box_with_a_destination_stays_a_link_whatever_role_it_is_declared_after() {
     shown_from_the_root();
     let mut link = laid_out_box()
         .to(|| Destination::Route(projects()))
-        .control(focus::Role::Button);
+        .stop(focus::Role::Button);
     settle(&mut link);
     assert_eq!(semantics_of(&link).role, link_to_projects());
     assert_eq!(
@@ -3333,7 +3305,7 @@ fn a_frame_passes_a_tap_on_its_padding_to_the_control_it_frames() {
     )
     .unwrap()
     .on_press(move || sink.set(sink.get() + 1))
-    .control(focus::Role::Button);
+    .stop(focus::Role::Button);
     let inner = control.focus_id().expect("a control");
     let mut frame = StyledContainer::new(
         LayoutStyle::new()
@@ -3377,7 +3349,7 @@ fn a_control_ringed_by_its_frame_draws_no_ring_of_its_own() {
     )
     .unwrap()
     .on_press(|| ())
-    .control(focus::Role::ComboBox)
+    .stop(focus::Role::ComboBox)
     .ringed_by_frame(|| true);
     let inner = control.focus_id().expect("a control");
     focus::request(inner);

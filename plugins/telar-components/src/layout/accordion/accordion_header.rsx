@@ -3,7 +3,7 @@ use crate::layout::accordion::accordion_item::AccordionTokens;
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, GlyphProps, Mark, glyph};
 use telar::focus::FocusId;
-use telar::{ControlSize, Handler, HeadingLevel, Role, RovingGroup, use_membership};
+use telar::{ControlSize, Handler, HeadingLevel, MemberId, Role, RovingGroup, use_membership};
 
 /// The header of an [`accordion_item`](crate::accordion_item), the trigger of the collapsible the item is built on: a heading holding the disclosure that opens and shuts the item.
 ///
@@ -25,7 +25,7 @@ pub(crate) struct Props {
     /// The signal it writes its focus id into, which the accordion walks with the arrows.
     pub held: RwSignal<Option<FocusId>>,
     /// Its place among the headers the arrows walk, `None` outside an accordion.
-    pub roving: Option<(RovingGroup, usize)>,
+    pub roving: Option<(RovingGroup<RwSignal<bool>>, MemberId)>,
     /// Runs as a press opens the item, before it opens. Nothing by default.
     #[props(default = Handler::from(|| {}))]
     pub on_open: Handler,

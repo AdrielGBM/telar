@@ -16,7 +16,7 @@ fn control(height: f32) -> StyledContainer {
         vec![],
     )
     .unwrap()
-    .control(Role::Button)
+    .stop(Role::Button)
     .on_press(|| {})
 }
 

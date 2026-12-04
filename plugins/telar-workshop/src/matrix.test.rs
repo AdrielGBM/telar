@@ -106,7 +106,7 @@ fn focus_counting(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
         |_| telar::RectStyle::filled(Color::BLACK, 0.0),
         Vec::new(),
     )?
-    .control(Role::Button)
+    .stop(Role::Button)
     .a11y_label(|| "Probe")
     .on_focus(move |now| {
         if now {
