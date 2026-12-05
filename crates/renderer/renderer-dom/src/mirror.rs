@@ -125,10 +125,11 @@ impl AccessMirror {
             self.release_focus_from(&shown.element);
             shown.element.remove();
         }
+        let (top, held) = nesting(nodes);
         let pointed_at = pointed_at(nodes);
         let row_counts = row_counts(nodes);
         for (index, (node, shown)) in nodes.iter().zip(&elements).enumerate() {
-            let mut described = describe_access_node(node);
+            let mut described = describe_access_node(node, !held[index].is_empty());
             described.is_active_descendant = node.id.is_some_and(|id| pointed_at.0.contains(&id));
             described.is_controlled = node.id.is_some_and(|id| pointed_at.1.contains(&id));
             described.row_count = row_counts[index];
@@ -142,11 +143,10 @@ impl AccessMirror {
             patch_attribute(&shown.element, "style", Some(&placement(node, around)));
         }
         let mut elements = elements;
-        for (node, shown) in nodes.iter().zip(&mut elements) {
-            write_text(document, shown, text_of_access_node(node));
+        for ((node, shown), held) in nodes.iter().zip(&mut elements).zip(&held) {
+            write_text(document, shown, text_of_access_node(node, !held.is_empty()));
         }
 
-        let (top, held) = nesting(nodes);
         let elements_of = |indices: &[usize]| -> Vec<&web_sys::Element> {
             indices
                 .iter()

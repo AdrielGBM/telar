@@ -2545,6 +2545,18 @@ fn a_progress_bar_with_no_name_and_no_reading_is_still_read_as_one() {
     assert_eq!(held(&nodes, None), [(Role::ProgressBar, "")]);
 }
 
+/// A reader hears only what changes in a live region it already knows, so a status that has said nothing yet is still in the tree, ready for what it says next.
+#[test]
+fn a_live_region_that_has_said_nothing_yet_is_still_read() {
+    reset_layout_runtime();
+    focus::clear();
+    let square = || LayoutStyle::new().width(24.0).height(24.0);
+    let status = Container::new(square(), vec![]).unwrap().role(Role::Status);
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(status)]).unwrap();
+    let nodes = snapshot_of(root);
+    assert_eq!(held(&nodes, None), [(Role::Status, "")]);
+}
+
 /// A reading set above its base is heard after it, in the paragraph and in the name of a link it sits on.
 #[test]
 fn a_reader_hears_each_base_with_its_reading() {

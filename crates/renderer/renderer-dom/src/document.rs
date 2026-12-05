@@ -1605,6 +1605,10 @@ fn speak_names_in_place(nodes: &mut [Node]) {
         if let Content::Children { children, .. } = &mut node.content {
             speak_names_in_place(children);
         }
+        if says_its_name_inside(node) {
+            node.spoken = node.described.label.take();
+            continue;
+        }
         if !reads_as_its_name(node) {
             continue;
         }
@@ -1613,6 +1617,13 @@ fn speak_names_in_place(nodes: &mut [Node]) {
         let surface = node.key.surface;
         mute(node, surface);
     }
+}
+
+/// Whether `node` is a named live region that holds nothing, whose name is then the text a reader is told as it changes: a reader announces what changes in a region's text and not in its `aria-label`.
+fn says_its_name_inside(node: &BoxNode) -> bool {
+    node.role.live().is_some()
+        && node.described.label.is_some()
+        && matches!(&node.content, Content::Children { children, pieces } if children.is_empty() && pieces.is_empty())
 }
 
 fn reads_as_its_name(node: &BoxNode) -> bool {
@@ -1872,11 +1883,11 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
 
 /// What a node of an accessibility snapshot is, as the attributes that say so, for an element that stands in for the node rather than draws it: the words [`describe`] gives a box of the same role and state.
 ///
-/// Its name is the element's `aria-label`, except on static text, whose name is the text the element holds ([`text_of_access_node`]). What points at another node points at the `id` that node's element takes once it is pointed at; whether a node is pointed at, and how many rows a grid has, the caller reads off the rest of the snapshot.
-pub(crate) fn describe_access_node(node: &AccessNode) -> Described {
+/// Its name is the element's `aria-label`, except on static text and on a live region that `holds` no other node, whose name is the text the element holds ([`text_of_access_node`]). What points at another node points at the `id` that node's element takes once it is pointed at; whether a node is pointed at, and how many rows a grid has, the caller reads off the rest of the snapshot.
+pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described {
     let tag = tag_of(&node.role);
     let label = Some(node.name.as_str())
-        .filter(|name| !name.is_empty() && !names_with_its_text(&node.role));
+        .filter(|name| !name.is_empty() && !says_its_name_as_text(node, holds));
     let link = node.role.link().filter(|_| node.enabled);
     let pointed_at = |id: AccessId| format!("{BOX_ID_PREFIX}{}", BoxKey::from(id.to_bits()));
     Described {
@@ -1940,8 +1951,8 @@ pub(crate) fn describe_access_node(node: &AccessNode) -> Described {
 }
 
 /// The words an element standing for a node holds as its own text rather than in an attribute: static text is named by what it says, and a field or a select is read by the text inside it as its value, as a document reads one.
-pub(crate) fn text_of_access_node(node: &AccessNode) -> Option<&str> {
-    match names_with_its_text(&node.role) {
+pub(crate) fn text_of_access_node(node: &AccessNode, holds: bool) -> Option<&str> {
+    match says_its_name_as_text(node, holds) {
         true => Some(node.name.as_str()),
         false => node
             .value
@@ -1950,6 +1961,11 @@ pub(crate) fn text_of_access_node(node: &AccessNode) -> Option<&str> {
             .filter(|_| !node.role.is_range()),
     }
     .filter(|text| !text.is_empty())
+}
+
+/// Whether `node`, which `holds` other nodes or not, says its name as the text its element holds: static text, and a live region that holds nothing else, since a reader announces what changes in a region's text and not in its `aria-label`.
+fn says_its_name_as_text(node: &AccessNode, holds: bool) -> bool {
+    names_with_its_text(&node.role) || (node.role.live().is_some() && !holds)
 }
 
 /// Whether a node of this role is static text: a reader drops an `aria-label` on an element with no role, and one given a role to carry it would announce that role.

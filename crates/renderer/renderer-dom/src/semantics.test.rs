@@ -447,6 +447,28 @@ fn an_alert_is_an_assertive_live_region() {
     assert_eq!(attribute(&alert, "aria-live").as_deref(), Some("assertive"));
 }
 
+/// A reader announces what changes in a live region's text and not in its `aria-label`, so a named status that draws nothing says its name as its text; one that draws words keeps its name as a name.
+#[wasm_bindgen_test]
+fn a_status_drawing_nothing_says_its_name_as_its_text() {
+    let quiet = rendered(&[
+        open(1, Semantics::of(Role::Status).with_label("Position 2 of 4")),
+        DrawCommand::PopElement,
+    ]);
+    assert_eq!(attribute(&quiet, "role").as_deref(), Some("status"));
+    assert_eq!(attribute(&quiet, "aria-label"), None);
+    assert_eq!(quiet.text_content().as_deref(), Some("Position 2 of 4"));
+
+    let drawn = rendered(&[
+        open(2, Semantics::of(Role::Status).with_label("Notifications")),
+        text("Saved"),
+        DrawCommand::PopElement,
+    ]);
+    assert_eq!(
+        attribute(&drawn, "aria-label").as_deref(),
+        Some("Notifications")
+    );
+}
+
 /// The name a document gives `node` from what it holds, by the steps a browser was seen to take over the elements a frame writes: an element hidden from readers says nothing, a range with a reading says it, one given an `aria-label` says that in place of what it holds, one a browser does not look into while naming from content says nothing more, and a text says its words, each piece joined by a space.
 fn named_from_content(node: &web_sys::Node, name: &mut String) {
     if let Some(element) = node.dyn_ref::<web_sys::Element>() {

@@ -597,9 +597,9 @@ fn said_by_a_range(value: Option<&Value>) -> String {
     }
 }
 
-/// Whether a box given no name and no reading still tells a reader something by its role alone, as the element a document makes of it does: a progress bar with no reading says work is under way, and a rule that one part ends there.
+/// Whether a box given no name and no reading still tells a reader something by its role alone, as the element a document makes of it does: a progress bar with no reading says work is under way, and a rule that one part ends there. A live region is there before it says anything, since a reader hears only what changes in a region it already knows.
 fn speaks_by_role(role: &Role) -> bool {
-    matches!(role, Role::ProgressBar | Role::Separator)
+    matches!(role, Role::ProgressBar | Role::Separator) || role.live().is_some()
 }
 
 /// A node on its way into the tree: the box it was read for, if it holds what is inside that box, where in the frame's nesting it sits, and where it falls in reading order.

@@ -227,6 +227,27 @@ fn each_node_of_a_snapshot_says_its_role_name_value_and_state_on_its_element() {
     host.remove();
 }
 
+/// A reader announces what changes in a live region's text and not in its `aria-label`, so a status that holds nothing else says its name as its text, and holds that text before it changes.
+#[wasm_bindgen_test]
+fn a_status_holding_nothing_else_says_its_name_as_its_text() {
+    let (host, drawing) = host_with_drawing();
+    let mut mirror = AccessMirror::before(&drawing).expect("a mirror beside the canvas");
+    let status = |name: &str| vec![node(Role::Status, name, None)];
+    let read = |host: &web_sys::HtmlElement| {
+        let element = host
+            .query_selector("[role=\"status\"]")
+            .expect("a valid selector")
+            .expect("the status has an element");
+        (element.get_attribute("aria-label"), element.text_content())
+    };
+    mirror.show(&status(""));
+    assert_eq!(read(&host), (None, Some(String::new())));
+    mirror.show(&status("Position 2 of 4"));
+    assert_eq!(read(&host), (None, Some("Position 2 of 4".to_string())));
+    drop(mirror);
+    host.remove();
+}
+
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
 }
