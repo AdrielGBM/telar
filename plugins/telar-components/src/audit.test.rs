@@ -13,10 +13,9 @@ use telar::{
     markup,
 };
 use telar_components::{
-    ButtonProps, CheckboxProps, GlyphProps, ImageProps, ImageSource, ItemProps, LinkProps, Mark,
-    NumberInputProps, OptionProps, SelectProps, TabProps, TabsProps, TextInputProps, button,
-    checkbox, glyph, image, item, link as text_link, number_input, option, select, tab, tabs,
-    text_input,
+    ButtonProps, CheckboxProps, GlyphProps, ItemProps, LinkProps, Mark, NumberInputProps,
+    OptionProps, SelectProps, TabProps, TabsProps, TextInputProps, button, checkbox, glyph, item,
+    link as text_link, number_input, option, select, tab, tabs, text_input,
 };
 use telar_components::{
     CommandMenuProps, DialogProps, GroupProps, MenuProps, Rows, SubmenuProps, command_menu, dialog,
@@ -1273,36 +1272,34 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             )?,
         ],
     )?;
+    let picture = |source: telar::ImageSource, alt: &'static str, style: LayoutStyle| {
+        telar::Image::new(
+            style,
+            move || source.clone(),
+            move || alt,
+            || telar::Raster::Smooth,
+            || telar::ObjectFit::Contain,
+        )
+        .map(box_item)
+    };
     let pictures = Container::new(
         LayoutStyle::new().flex_row().gap(16.0),
         vec![
-            placed(
-                image(
-                    ImageProps::props()
-                        .source(ImageSource::Ready(swatch_picture()))
-                        .alt("A blue gradient")
-                        .build(),
-                )?,
-                |style| style.width(48.0),
-            ),
-            placed(
-                image(
-                    ImageProps::props()
-                        .source(ImageSource::Ready(swatch_picture()))
-                        .alt("")
-                        .build(),
-                )?,
-                |style| style.width(24.0),
-            ),
-            placed(
-                image(
-                    ImageProps::props()
-                        .source(ImageSource::Failed)
-                        .alt("Team photo")
-                        .build(),
-                )?,
-                |style| style.width(96.0).height(32.0),
-            ),
+            picture(
+                telar::ImageSource::Ready(swatch_picture()),
+                "A blue gradient",
+                LayoutStyle::new().width(48.0),
+            )?,
+            picture(
+                telar::ImageSource::Ready(swatch_picture()),
+                "",
+                LayoutStyle::new().width(24.0),
+            )?,
+            picture(
+                telar::ImageSource::Failed,
+                "Team photo",
+                LayoutStyle::new().width(96.0).height(32.0),
+            )?,
         ],
     )?;
     let notes = text_input(
