@@ -137,12 +137,16 @@ pub enum Role {
     ProgressBar,
     /// A hierarchy of rows that expand and collapse, such as a file or component tree. Its rows are [`TreeItem`](Self::TreeItem)s.
     Tree,
-    /// Rows of cells read across as well as down and walked with all four arrows: a data table. Its rows are [`Row`](Self::Row)s.
+    /// Rows of cells read across as well as down and walked with all four arrows, one Tab stop whose cursor goes from cell to cell: data whose rows are chosen or acted on. Its rows are [`Row`](Self::Row)s holding [`GridCell`](Self::GridCell)s.
     Grid,
-    /// A row of a [`Grid`](Self::Grid), holding its [`ColumnHeader`](Self::ColumnHeader)s or its [`GridCell`](Self::GridCell)s; selected when the grid selects rows.
+    /// Rows of cells read across as well as down, which a reader walks with its own table commands: data shown, no control. Its rows are [`Row`](Self::Row)s holding [`Cell`](Self::Cell)s.
+    Table,
+    /// A row of a [`Grid`](Self::Grid) or a [`Table`](Self::Table), holding its [`ColumnHeader`](Self::ColumnHeader)s or its cells; selected when the grid selects rows.
     Row,
-    /// One cell of a [`Row`](Self::Row), read with the header of its column.
+    /// One cell of a [`Grid`](Self::Grid)'s [`Row`](Self::Row), read with the header of its column, which the grid's cursor rests on.
     GridCell,
+    /// One cell of a [`Table`](Self::Table)'s [`Row`](Self::Row), read with the header of its column.
+    Cell,
     /// The cell that names a column, and says which way the rows are sorted by it.
     ColumnHeader,
     /// A row of a [`Tree`](Self::Tree): chosen, and expanded or collapsed when it has children.
@@ -250,9 +254,12 @@ impl Role {
         *self == Self::Group && !drew_beside_controls && controls_inside == 1
     }
 
-    /// Whether a named box with this role is read as its name in place of the words drawn inside it: a box with no role of its own, such as a counter showing "3" and named "3 unread comments", or keys shown as a hint, named "Ctrl+K, then S" over caps drawing each key, is one thing said once, so a run of text inside it that no control owns is not read on its own. The controls inside it keep their own names and stay reachable. A box with a role, such as a dialog or a list, holds what it draws under its name instead. Every target applies this one rule, so the same item is announced the same wherever it is read.
+    /// Whether a named box with this role is read as its name in place of the words drawn inside it: a box with no role of its own, such as a counter showing "3" and named "3 unread comments", or keys shown as a hint, named "Ctrl+K, then S" over caps drawing each key, is one thing said once, so a run of text inside it that no control owns is not read on its own, and so is a cell of a table, or a column's header that is no control, named for what a reader should hear of it: a header named by its column alone though it holds the splitter that resizes it. The controls inside it keep their own names and stay reachable. A box with a role, such as a dialog or a list, holds what it draws under its name instead. Every target applies this one rule, so the same item is announced the same wherever it is read.
     pub fn name_replaces_content(&self) -> bool {
-        matches!(self, Self::Group | Self::KeyboardInput)
+        matches!(
+            self,
+            Self::Group | Self::KeyboardInput | Self::Cell | Self::ColumnHeader
+        )
     }
 
     /// Whether the words drawn inside a control of this role say what it holds: a field's text, the choice a select shows. A reader is told them as the control's value, as a document reads the text inside such an element.
@@ -329,8 +336,10 @@ impl Role {
             Self::Tree => "tree",
             Self::TreeItem => "treeitem",
             Self::Grid => "grid",
+            Self::Table => "table",
             Self::Row => "row",
             Self::GridCell => "gridcell",
+            Self::Cell => "cell",
             Self::ColumnHeader => "columnheader",
             Self::Toolbar => "toolbar",
             Self::Splitter => "splitter",
@@ -462,9 +471,11 @@ impl Role {
             "progressbar" | "progress" => Self::ProgressBar,
             "tree" => Self::Tree,
             "treeitem" => Self::TreeItem,
-            "grid" | "table" => Self::Grid,
+            "grid" => Self::Grid,
+            "table" => Self::Table,
             "row" => Self::Row,
-            "gridcell" | "cell" => Self::GridCell,
+            "gridcell" => Self::GridCell,
+            "cell" => Self::Cell,
             "columnheader" => Self::ColumnHeader,
             "toolbar" => Self::Toolbar,
             "splitter" => Self::Splitter,

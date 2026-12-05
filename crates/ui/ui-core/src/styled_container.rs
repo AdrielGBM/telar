@@ -328,6 +328,8 @@ pub struct StyledContainer {
     current: Option<Rc<dyn Fn() -> bool>>,
     // Where a box that is no control sits; a control keeps it in the focus order with the rest of its state.
     position: Option<Rc<dyn Fn() -> focus::SetPosition>>,
+    // Which way the rows a column header heads are sorted; a control also hands it to the focus order with the rest of its state.
+    sort: Option<Rc<dyn Fn() -> Option<focus::SortDirection>>>,
     // What a box that is no control shows, such as how far a bar has filled; a control keeps it in the focus order.
     value: Option<Rc<dyn Fn() -> Option<Value>>>,
     help: BoxHelp,
@@ -407,6 +409,7 @@ impl StyledContainer {
             link_token: None,
             current: None,
             position: None,
+            sort: None,
             value: None,
             help: BoxHelp::default(),
             orientation: None,
@@ -452,6 +455,9 @@ impl StyledContainer {
         semantics.position = semantics
             .position
             .or_else(|| self.position.as_ref().map(|read| read()));
+        semantics.sort = semantics
+            .sort
+            .or_else(|| self.sort.as_ref().and_then(|read| read()));
         semantics.value = semantics
             .value
             .or_else(|| self.value.as_ref().and_then(|read| read()));
@@ -969,6 +975,9 @@ impl StyledContainer {
 
     /// Runs what was declared about the control before it was registered as `id`.
     fn registered(&mut self, id: FocusId) {
+        if let Some(read) = self.sort.clone() {
+            focus::set_sort(id, move || read());
+        }
         for declare in std::mem::take(&mut self.focusable.pending) {
             declare(id);
         }
@@ -1092,9 +1101,15 @@ impl StyledContainer {
         self
     }
 
-    /// Declares which way the rows of the grid this column header heads are sorted by its column, re-read whenever what it reads changes: `None` while they are sorted by another column, or not at all. See [`focus::set_sort`].
-    pub fn sorted(self, read: impl Fn() -> Option<focus::SortDirection> + 'static) -> Self {
-        self.once_registered(move |id| focus::set_sort(id, read))
+    /// Declares which way the rows of the grid or the table this column header heads are sorted by its column, re-read whenever what it reads changes: `None` while they are sorted by another column, or not at all. A header that is a control, one a grid's cursor rests on, says it as the rest of its state ([`focus::set_sort`]); one of a table a reader walks with its own commands is no control and says it all the same.
+    pub fn sorted(mut self, read: impl Fn() -> Option<focus::SortDirection> + 'static) -> Self {
+        let read: Rc<dyn Fn() -> Option<focus::SortDirection>> = Rc::new(read);
+        if let Some(id) = self.focusable.id {
+            let read = read.clone();
+            focus::set_sort(id, move || read());
+        }
+        self.sort = Some(read);
+        self
     }
 
     /// Declares that this control, a list box, a grid or a tree, lets more than one of its items be chosen at once, which each says with [`toggled`](Self::toggled). See [`focus::set_multiselectable`].
@@ -1726,6 +1741,7 @@ impl StyledContainer {
                 |semantics| {
                     self.help.said_on(renderer_core::Semantics {
                         position: self.position.as_ref().map(|read| read()),
+                        sort: self.sort.as_ref().and_then(|read| read()),
                         value: self.value.as_ref().and_then(|read| read()),
                         orientation: self.orientation,
                         ..semantics

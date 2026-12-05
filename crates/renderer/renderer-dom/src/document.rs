@@ -1392,7 +1392,7 @@ impl Walk<'_> {
         owner.described.active_descendant = node.described.element_id(node.key);
     }
 
-    /// Gives the grid `row` is in the count of rows the row says it is one of: a grid that builds only the rows on screen holds fewer than it has.
+    /// Gives the grid or table `row` is in the count of rows the row says it is one of: a grid that builds only the rows on screen holds fewer than it has.
     fn count_rows_of_grid(&mut self, row: &BoxNode) {
         let Some((Positioning::GridRow, position)) = row.described.position else {
             return;
@@ -1402,7 +1402,9 @@ impl Walk<'_> {
             .iter_mut()
             .rev()
             .filter_map(|open| open.node.as_mut())
-            .find(|grid| grid.key.surface == row.key.surface && grid.role == Role::Grid)
+            .find(|grid| {
+                grid.key.surface == row.key.surface && matches!(grid.role, Role::Grid | Role::Table)
+            })
         {
             grid.described.row_count = Some(position.size);
         }

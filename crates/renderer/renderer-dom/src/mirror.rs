@@ -348,7 +348,7 @@ fn row_counts(nodes: &[AccessNode]) -> Vec<Option<NonZeroU32>> {
         };
         let mut above = node.parent;
         while let Some(at) = above {
-            if nodes[at].role == Role::Grid {
+            if matches!(nodes[at].role, Role::Grid | Role::Table) {
                 counts[at] = Some(place.size);
                 break;
             }

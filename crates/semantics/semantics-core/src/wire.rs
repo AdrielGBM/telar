@@ -71,6 +71,8 @@ wire_enum!(Role {
     Separator = 52,
     AlertDialog = 53,
     EditableComboBox = 54,
+    Table = 55,
+    Cell = 56,
 });
 wire_enum!(HeadingLevel {
     One = 1,

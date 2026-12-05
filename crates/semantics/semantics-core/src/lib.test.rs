@@ -411,8 +411,8 @@ fn a_grid_s_rows_and_cells_are_chosen_and_its_headers_say_the_sort() {
     assert_eq!(Role::GridCell.toggle_kind(), Some(ToggleKind::Selected));
     assert_eq!(Role::Grid.toggle_kind(), None);
     assert_eq!(Role::ColumnHeader.toggle_kind(), None);
-    assert_eq!(Role::parse("table"), Some(Role::Grid));
-    assert_eq!(Role::parse("cell"), Some(Role::GridCell));
+    assert_eq!(Role::parse("grid"), Some(Role::Grid));
+    assert_eq!(Role::parse("gridcell"), Some(Role::GridCell));
     let header = |sort: Option<SortDirection>| Semantics {
         sort,
         ..Semantics::of(Role::ColumnHeader)
@@ -634,4 +634,14 @@ fn a_field_says_its_description_and_validity_apart_from_its_name() {
     let plain = Semantics::of(Role::TextInput);
     assert_eq!(plain.description, None);
     assert!(!plain.invalid && !plain.required && !plain.readonly);
+}
+
+#[test]
+fn a_table_is_read_rather_than_operated_and_its_cells_are_never_chosen() {
+    assert_eq!(Role::parse("table"), Some(Role::Table));
+    assert_eq!(Role::parse("cell"), Some(Role::Cell));
+    assert_eq!(Role::Table.toggle_kind(), None);
+    assert_eq!(Role::Cell.toggle_kind(), None);
+    assert!(Role::Table.consumed_keys() == ConsumedKeys::EMPTY);
+    assert!(Role::Cell.consumed_keys() == ConsumedKeys::EMPTY);
 }

@@ -184,6 +184,8 @@ impl Role {
             | Self::Alert
             | Self::Label
             | Self::Separator
+            | Self::Table
+            | Self::Cell
             | Self::KeyboardInput => K::EMPTY,
             // A document activates a link on Enter by itself and scrolls on Space, and a link keeping either would take that from it.
             Self::Link(_) => K::EMPTY,

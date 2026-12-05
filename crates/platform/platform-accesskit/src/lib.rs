@@ -274,7 +274,7 @@ fn say_what_it_holds(ak: &mut Node, nodes: &[AccessNode], children: &[Vec<usize>
     let node = &nodes[index];
     let held = &children[index];
     match &node.role {
-        Role::Grid => {
+        Role::Grid | Role::Table => {
             let rows = || {
                 held.iter()
                     .copied()
@@ -296,7 +296,7 @@ fn say_what_it_holds(ak: &mut Node, nodes: &[AccessNode], children: &[Vec<usize>
                 ak.set_row_index(row);
             }
         }
-        Role::GridCell | Role::ColumnHeader => {
+        Role::GridCell | Role::Cell | Role::ColumnHeader => {
             if let Some(row) = node.parent {
                 if let Some(column) = cells_of(nodes, children, row).position(|cell| cell == index)
                 {
@@ -331,10 +331,12 @@ fn cells_of<'a>(
     children: &'a [Vec<usize>],
     row: usize,
 ) -> impl Iterator<Item = usize> + 'a {
-    children[row]
-        .iter()
-        .copied()
-        .filter(|&cell| matches!(nodes[cell].role, Role::GridCell | Role::ColumnHeader))
+    children[row].iter().copied().filter(|&cell| {
+        matches!(
+            nodes[cell].role,
+            Role::GridCell | Role::Cell | Role::ColumnHeader
+        )
+    })
 }
 
 /// Where the row at `row` sits among its grid's rows, counted from zero: the place it says, or failing that its place among the rows built.
@@ -443,8 +445,10 @@ fn role_of(role: &Role) -> AkRole {
         Role::Tree => AkRole::Tree,
         Role::TreeItem => AkRole::TreeItem,
         Role::Grid => AkRole::Grid,
+        Role::Table => AkRole::Table,
         Role::Row => AkRole::Row,
         Role::GridCell => AkRole::GridCell,
+        Role::Cell => AkRole::Cell,
         Role::ColumnHeader => AkRole::ColumnHeader,
         Role::Toolbar => AkRole::Toolbar,
         Role::Splitter => AkRole::Splitter,

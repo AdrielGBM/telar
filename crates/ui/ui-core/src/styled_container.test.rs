@@ -2982,6 +2982,25 @@ fn a_column_header_says_which_way_its_column_sorts_the_rows() {
     assert_eq!(exposed[0].sort, Some(focus::SortDirection::Ascending));
 }
 
+/// The header of a table's column, read with a reader's own commands rather than walked by a cursor, is no control and still says which way its column sorts the rows.
+#[test]
+fn a_column_header_that_is_no_control_says_which_way_its_column_sorts_the_rows() {
+    focus::clear();
+    let sort = reactive_core::signal(Some(focus::SortDirection::Descending));
+    let mut header = laid_out_box()
+        .role(focus::Role::ColumnHeader)
+        .sorted(move || sort.get());
+    settle(&mut header);
+
+    assert_eq!(
+        semantics_of(&header).sort,
+        Some(focus::SortDirection::Descending)
+    );
+    sort.set(None);
+    assert_eq!(semantics_of(&header).sort, None);
+    assert!(focus::exposed().is_empty(), "no control was registered");
+}
+
 /// A list box that lets several of its options be chosen says so to the element and to the reader alike; one that did not say so does not.
 #[test]
 fn a_control_that_lets_several_items_be_chosen_says_so() {

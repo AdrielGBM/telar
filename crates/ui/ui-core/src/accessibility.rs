@@ -375,10 +375,10 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             .filter(|(titled, _)| !shut_out(titled.node))
             .filter_map(|(titled, name)| {
                 let rect = visible_rect(titled.node).filter(|rect| area(*rect) > 0.0)?;
-                let node = AccessNode {
+                let node = titled.help.clone().said_on(AccessNode {
                     lang: titled.lang.clone(),
                     ..unaddressed(titled.role.clone(), name, rect)
-                };
+                });
                 Some(Found::holding(node, titled.node, &reading))
             }),
     );
@@ -453,7 +453,7 @@ enum Drawn {
     Names,
     /// The control holds it as content read inside it, a heading still a heading and each run of text a node of its own, and is named by its words too unless the application named it: an item of a list a person moves through, whose words are what a reader hears as it takes focus.
     NamesAndHolds,
-    /// The control holds it as content read inside it and is not named by it: a structure a person operates (a list box, a tree, a grid, a menu, a toolbar) would otherwise be called by everything it shows, a tab panel is named by its tab, and a scroll area that is a stop and was given a name says what it scrolls without saying it all.
+    /// The control holds it as content read inside it and is not named by it: a structure a person operates (a list box, a tree, a grid, a menu, a toolbar), or a table a reader walks, would otherwise be called by everything it shows, a tab panel is named by its tab, and a scroll area that is a stop and was given a name says what it scrolls without saying it all.
     Holds,
 }
 
@@ -465,6 +465,7 @@ impl Drawn {
             | Role::ListBox
             | Role::Tree
             | Role::Grid
+            | Role::Table
             | Role::Menu
             | Role::Toolbar
             | Role::TabList
@@ -504,6 +505,7 @@ fn holds_structure(role: &Role) -> bool {
             | Role::ListBox
             | Role::Tree
             | Role::Grid
+            | Role::Table
             | Role::Row
             | Role::Toolbar
             | Role::List
@@ -535,9 +537,9 @@ fn described(own: Option<String>, by: Option<String>) -> Option<String> {
     }
 }
 
-/// Whether a box given no name is named by what it holds, as a document's `<h2>` is by its content: a heading, read as one node of its role and level rather than as the plain text it holds. Its name is what a browser reads in the element a document makes of it, each thing in draw order: the words drawn outside every control; a control's own name, or the value of a control a reader is told as one ([`said_inside_a_name`]); a heading inside it by that heading's name; and a named box by its name, or a progress bar by its value, in place of what it holds. A box with no role of its own read as its name in place of the words it draws ([`Role::name_replaces_content`]) still lets through the controls and the named boxes inside it, as a document says its name as text there and keeps its controls; a box that only wraps one control is that control's name; and a box given no name that a browser does not look into ([`closes_a_name`]) adds nothing of what it holds. A control stays a node of its own inside it, with its own role and name.
+/// Whether a box given no name is named by what it holds, as a document's `<h2>` or `<td>` is by its content: a heading, read as one node of its role and level rather than as the plain text it holds, and a cell of a table or a column's header that is no control, read as the words it shows. Its name is what a browser reads in the element a document makes of it, each thing in draw order: the words drawn outside every control; a control's own name, or the value of a control a reader is told as one ([`said_inside_a_name`]); a heading inside it by that heading's name; and a named box by its name, or a progress bar by its value, in place of what it holds. A box with no role of its own read as its name in place of the words it draws ([`Role::name_replaces_content`]) still lets through the controls and the named boxes inside it, as a document says its name as text there and keeps its controls; a box that only wraps one control is that control's name; and a box given no name that a browser does not look into ([`closes_a_name`]) adds nothing of what it holds. A control stays a node of its own inside it, with its own role and name.
 fn is_named_by_content(role: &Role) -> bool {
-    matches!(role, Role::Heading(_))
+    matches!(role, Role::Heading(_) | Role::Cell | Role::ColumnHeader)
 }
 
 /// Whether a box of this role given no name keeps what it holds out of the name of a box [named by its content](is_named_by_content), as a browser does not look inside the element a document makes of it there: a landmark, a form, an article, a group of controls under one name, a structure a person steps into, a row, a live region, a progress bar or a rule. A browser does look inside the closing landmark, which a document writes as `<footer>`, a section with no name, a list and its items.
@@ -561,6 +563,7 @@ fn closes_a_name(role: &Role) -> bool {
             | Role::ListBox
             | Role::Tree
             | Role::Grid
+            | Role::Table
             | Role::Row
             | Role::Toolbar
             | Role::Status
@@ -926,6 +929,7 @@ struct Titled {
     node: NodeId,
     role: Role,
     lang: Option<LocaleTag>,
+    help: Help,
     /// What each thing in it says in its name, in draw order.
     said: Vec<Said>,
 }
@@ -957,12 +961,13 @@ struct Structure {
     help: Help,
 }
 
-/// What a box that is no control says beside its name: the text that describes it and whether what it holds fails its checks, as a group of controls under one name says them, and the axis it runs along, as a rule says it. A control's is kept in the focus order with the rest of its state.
+/// What a box that is no control says beside its name: the text that describes it and whether what it holds fails its checks, as a group of controls under one name says them, the axis it runs along, as a rule says it, and which way the rows are sorted by the column it heads, as the header of a table read rather than walked says it. A control's is kept in the focus order with the rest of its state.
 #[derive(Clone, Debug, Default)]
 struct Help {
     description: Option<String>,
     invalid: bool,
     orientation: Option<platform_core::Axis>,
+    sort: Option<platform_core::SortDirection>,
 }
 
 impl Help {
@@ -971,6 +976,7 @@ impl Help {
             description: semantics.description.as_deref().map(str::to_string),
             invalid: semantics.invalid,
             orientation: semantics.orientation,
+            sort: semantics.sort,
         }
     }
 
@@ -979,6 +985,7 @@ impl Help {
             description: self.description,
             invalid: self.invalid,
             orientation: self.orientation,
+            sort: self.sort,
             ..node
         }
     }
@@ -1281,6 +1288,7 @@ impl Reading {
                                     node,
                                     role: role.clone(),
                                     lang: inner.lang.clone(),
+                                    help: help.clone(),
                                     said: Vec::new(),
                                 });
                                 let heading = reading.titled.len() - 1;
