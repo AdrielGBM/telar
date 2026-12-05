@@ -28,6 +28,9 @@ pub(crate) enum Placement {
 /// The smallest a box a person operates with the pointer is found across on each axis, however small it is laid out: 24 px, the minimum target size of WCAG 2.5.8 at level AA.
 pub const MIN_TARGET: f32 = 24.0;
 
+/// How far the pointer travels from a press before the press is a drag rather than a click, for every drag a person starts with the pointer: one that resizes, reorders or moves the window. A hand never presses and lets go at quite the same point, so less than this is a click that wobbled.
+pub const DRAG_THRESHOLD: f32 = 4.0;
+
 /// The height every single-line control of `size` is drawn at — a button, a field, a select or menu trigger, a tab, a number input — so any of them stand in one row edge to edge: the theme's icon with a spacing unit either side, in whole pixels so every control snaps to the same edge, and never below [`MIN_TARGET`].
 pub fn control_height(size: theme_core::ControlSize) -> f32 {
     let tokens = theme_core::use_theme_tokens();

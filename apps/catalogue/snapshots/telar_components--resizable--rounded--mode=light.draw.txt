@@ -1,0 +1,34 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              clip 16,16 240x160
+                element group
+                  rect 16,16 240x160 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=12
+                  element group
+                    matrix 1,0,0,1,28,28
+                      text 0,0 216x16.8 "Rounded panel" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+              end
+            end
+            element splitter
+              element group
+              end
+            end
+          end
+          element splitter
+            element group
+            end
+          end
+        end
+      end
+    end
+  end
+end

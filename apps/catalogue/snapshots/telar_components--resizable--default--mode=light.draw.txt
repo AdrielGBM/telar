@@ -19,13 +19,12 @@ element group
               end
             end
             element splitter
+              element group
+              end
             end
           end
-          element group
-            element splitter
-            end
+          element splitter
             element group
-              rect 176,192 8x8 fill=#dbdeedff
             end
           end
         end

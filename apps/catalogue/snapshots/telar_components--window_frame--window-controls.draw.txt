@@ -55,8 +55,12 @@ element group
           end
           element group
             element group
-              matrix 1,0,0,1,232,307
-                text 0,0 336x33.6 "A frame drawn round a window of its own also offers minimize and maximize." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              element group
+                element group
+                  matrix 1,0,0,1,232,307
+                    text 0,0 336x33.6 "A frame drawn round a window of its own also offers minimize and maximize." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
               end
             end
           end

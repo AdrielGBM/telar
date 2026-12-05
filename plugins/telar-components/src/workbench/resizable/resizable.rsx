@@ -2,7 +2,7 @@
 use telar::{Binding, Rect, Size, SurfaceAmendment};
 
 use crate::workbench::resizable::resize_handle::{
-    ResizableTokens, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
+    ResizeCorner, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
 };
 
 const DEFAULT_SIZE: Size = Size::new(240.0, 160.0);
@@ -15,7 +15,7 @@ pub enum ResizeEdges {
     End,
     /// The bottom edge alone: the height.
     Bottom,
-    /// Both edges, and the corner between them.
+    /// Both edges, sharing the corner they meet at: a drag from either taken past the content's other edge, or from the corner, resizes both ways.
     #[default]
     All,
 }
@@ -30,7 +30,7 @@ impl ResizeEdges {
     }
 }
 
-/// Content in a box of the size the user gives it, with handles on its inline-end edge, its bottom edge and the corner between them: dragged, or stepped with the arrow keys, Home and End once an edge handle has focus. Every drag is a [`Transaction`](telar::Transaction) on the size, so Escape puts it back, and every key step is one of its own.
+/// Content in a box of the size the user gives it, with handles on its inline-end edge and its bottom edge: dragged, or stepped with the arrow keys, Home and End once one has focus. The end handle runs on past the bottom, over the corner the two meet at, where a drag resizes both ways at once; a drag from either edge taken further than the content's other edge resizes that way too, and while it does, or while the pointer rests on the corner, both handles light, once the pointer has rested there. Every drag is a [`Transaction`](telar::Transaction) on the size, so Escape puts it back, and every key step is one of its own.
 pub struct Props {
     /// Size of the content in px, bound to a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)). `None` (the default) is a resizable that keeps its own size, starting at 240 × 160.
     #[props(some, into, default)]
@@ -59,7 +59,10 @@ pub struct Props {
     /// What a reader calls the height handle. `None` (the default) uses the localized `telar_components.resize_height` message.
     #[props(some, into, default)]
     pub height_label: Option<Reactive<String>>,
-    /// Amends the paint of every handle, the resizable's **principal surface**, at rest, under the pointer and while dragged. See [`telar::SurfaceStyle`] for when a theme token or [`ResizableTokens`] is the right instrument instead.
+    /// The radius of the content's corners, in px, for content drawn rounded: the handles' rules run along the straight of each edge, short of the curves. 0 (the default) for square content.
+    #[props(into, default)]
+    pub radius: Reactive<f32>,
+    /// Amends the paint of every handle, the resizable's **principal surface**, at rest, under the pointer and while dragged. See [`telar::SurfaceStyle`] for when a theme token or [`ResizableTokens`](crate::ResizableTokens) is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
     /// The content, laid out in a column of that size that clips what overflows it.
@@ -101,21 +104,14 @@ let allowed = move || -> Size {
         None => max,
     }
 };
-let beside = move |tokens: &ResizableTokens| match edges.has_end() {
-    true => tokens.thickness(),
-    false => 0.0,
-};
-let tokens = memo(ResizableTokens::current);
+let corner = (edges == ResizeEdges::All).then(ResizeCorner::new);
 
 [view]
-col width:($shown.width + beside(&$tokens)) shrink:0
-    row
+row shrink:0
+    col shrink:0
         col clip width:($shown.width) height:($shown.height) shrink:0 track_rect:laid
             children props.children
-        if edges.has_end()
-            resize_handle edge:(ResizeEdge::End) size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed.clone())) growth:(props.growth) step:(props.step) label:props.width_label style:props.style
-    if edges.has_bottom()
-        row
-            resize_handle edge:(ResizeEdge::Bottom) size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed.clone())) growth:(props.growth) step:(props.step) label:props.height_label style:props.style
-            if edges == ResizeEdges::All
-                resize_handle edge:(ResizeEdge::Corner) size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed.clone())) growth:(props.growth) step:(props.step) style:props.style
+        if edges.has_bottom()
+            resize_handle edge:(ResizeEdge::Bottom) size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed.clone())) growth:(props.growth) step:(props.step) corner:corner radius:(props.radius.clone()) label:props.height_label style:props.style
+    if edges.has_end()
+        resize_handle edge:(ResizeEdge::End) size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed.clone())) growth:(props.growth) step:(props.step) corner:corner radius:(props.radius.clone()) label:props.width_label style:props.style

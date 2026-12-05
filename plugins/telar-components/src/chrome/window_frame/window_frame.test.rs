@@ -1,14 +1,14 @@
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::testing::{center, moved, press, release, route};
 use telar::{
-    AvailableSpace, Children, Color, Component, ComponentList, ControlSize, Event, Handler,
-    LayoutItem, LayoutStyle, PointerSource, Rect, RectStyle, Role, RwSignal, ShapeStyle,
-    SizeDimension, StyledContainer, WindowCommand, box_item, compute_layout,
+    AvailableSpace, Children, Color, ComponentList, ControlSize, Handler, LayoutItem, LayoutStyle,
+    Rect, RectStyle, Role, RwSignal, ShapeStyle, Size, SizeDimension, StyledContainer,
+    WindowCommand, box_item, compute_layout,
 };
 
-use crate::chrome::window_frame::window_frame::{WindowFrameProps, window_frame};
+use crate::chrome::window_frame::window_frame::{MIN_FRAME_SIZE, WindowFrameProps, window_frame};
 
 fn panel() -> Children {
     Children::one(|| {
@@ -20,7 +20,7 @@ fn panel() -> Children {
     })
 }
 
-/// A frame titled `title` round [`panel`], whose close does nothing and that draws no grip.
+/// A frame titled `title` round [`panel`], whose close does nothing and that lays no handles of its own.
 fn framing(title: &'static str) -> WindowFrameProps {
     WindowFrameProps::props()
         .title(title)
@@ -41,54 +41,58 @@ fn laid_out(props: WindowFrameProps, (width, height): (f32, f32)) -> Box<dyn Lay
     frame
 }
 
-fn resizing(asked: &Rc<RefCell<Vec<(f32, f32)>>>) -> Option<Handler<fn(f32, f32)>> {
-    let sink = asked.clone();
-    Some(Handler::from(move |w, h| sink.borrow_mut().push((w, h))))
+/// Where a press lands on the corner of a frame laid out `width` by `height` whose body's edges resize it: the corner of the card, where the two edge handles meet.
+fn corner_at(width: f32, height: f32) -> (f64, f64) {
+    let reach = crate::ResizableTokens::current().thickness() / 2.0;
+    ((width - reach) as f64, (height - reach) as f64)
 }
 
-/// The grip's whole job is arithmetic, and every part of it is invisible until it is wrong.
-///
-/// `on_drag` reports a position *local to the grip*, so a grip that forgot to add its own origin back would resize the window to about the size of the grip the moment it was touched. And the grab offset, the distance from the pointer to the corner when the drag began, is what stops the corner jumping to the cursor on the first event: press the middle of the grip and the window must not change size at all.
+/// A frame of [`framing`] whose edge handles write into `surface`.
+fn sized(surface: RwSignal<Size>) -> WindowFrameProps {
+    WindowFrameProps::props()
+        .title("Settings")
+        .on_close(|| {})
+        .children(panel())
+        .surface_size(surface)
+        .build()
+}
+
+/// The corner grows the surface by how far the pointer traveled from where it took hold, never jumping the corner to the pointer, and never below the smallest a frame asks to become.
 #[test]
-fn the_grip_resizes_by_the_distance_dragged_not_to_the_pointer() {
+fn the_corner_resizes_by_the_distance_dragged_not_to_the_pointer() {
     crate::test_support::fresh_layout_runtime();
-    let asked = Rc::new(RefCell::new(Vec::new()));
-    let mut frame = laid_out(
-        WindowFrameProps {
-            on_resize: resizing(&asked),
-            ..framing("Settings")
-        },
-        (400.0, 300.0),
-    );
-
-    let (side, inset) = (
-        crate::shared::icon_size(ControlSize::Regular),
-        crate::shared::gap_sm(ControlSize::Regular),
-    );
-    let (start_x, start_y) = (400.0 - inset - side / 2.0, 300.0 - inset - side / 2.0);
-    frame.on_event(&press(start_x as f64, start_y as f64));
-    frame.on_event(&Event::PointerMoved {
-        x: (start_x + 60.0) as f64,
-        y: (start_y + 40.0) as f64,
-        source: PointerSource::Mouse,
-    });
-
-    let asked = asked.borrow();
+    let surface = telar::signal(Size::new(400.0, 300.0));
+    let mut tree = ComponentList::new(laid_out(sized(surface), (400.0, 300.0)));
+    let (x, y) = corner_at(400.0, 300.0);
+    route(&mut tree, &press(x, y));
+    route(&mut tree, &moved(x + 60.0, y + 40.0));
+    assert_eq!(surface.get(), Size::new(460.0, 340.0));
+    route(&mut tree, &moved(x - 1_000.0, y - 1_000.0));
     assert_eq!(
-        asked.first().copied(),
-        Some((400.0, 300.0)),
-        "grabbing the grip without moving must ask for the size the window already is"
+        surface.get(),
+        Size::new(MIN_FRAME_SIZE.0, MIN_FRAME_SIZE.1),
+        "a frame is never dragged to nothing"
     );
-    assert_eq!(
-        asked.last().copied(),
-        Some((460.0, 340.0)),
-        "the window grows by what the pointer traveled, not to where the pointer is"
-    );
+    route(&mut tree, &release(x - 1_000.0, y - 1_000.0));
 }
 
-/// A body sized to fill the window, which will not shrink below its content, would push the grip row past the bottom edge, where it lays out and is never seen.
+/// Escape during a drag of the corner puts the surface back at the size it had before the drag, as every resize handle does.
 #[test]
-fn the_grip_stays_inside_a_window_whose_body_wants_all_of_it() {
+fn escape_puts_the_surface_back_as_it_was_before_the_drag() {
+    crate::test_support::fresh_layout_runtime();
+    let surface = telar::signal(Size::new(400.0, 300.0));
+    let mut tree = ComponentList::new(laid_out(sized(surface), (400.0, 300.0)));
+    let (x, y) = corner_at(400.0, 300.0);
+    route(&mut tree, &press(x, y));
+    route(&mut tree, &moved(x + 30.0, y + 30.0));
+    assert_eq!(surface.get(), Size::new(430.0, 330.0));
+    route(&mut tree, &telar::testing::named(telar::NamedKey::Escape));
+    assert_eq!(surface.get(), Size::new(400.0, 300.0));
+}
+
+/// A body sized to fill the window, which will not shrink below its content, still leaves the corner where the surface's is, where a pointer finds it.
+#[test]
+fn the_corner_stays_inside_a_window_whose_body_wants_all_of_it() {
     crate::test_support::fresh_layout_runtime();
     const SURFACE: (f32, f32) = (920.0, 680.0);
     let hungry = Children::one(|| {
@@ -98,65 +102,44 @@ fn the_grip_stays_inside_a_window_whose_body_wants_all_of_it() {
             vec![],
         )?))
     });
-    let asked = Rc::new(RefCell::new(Vec::new()));
-    let mut frame = laid_out(
-        WindowFrameProps {
-            children: hungry,
-            on_resize: resizing(&asked),
-            ..framing("Settings")
-        },
-        SURFACE,
-    );
-
-    let reach = crate::shared::gap_sm(ControlSize::Regular)
-        + crate::shared::icon_size(ControlSize::Regular) / 2.0;
-    let (x, y) = (SURFACE.0 - reach, SURFACE.1 - reach);
-    frame.on_event(&press(x as f64, y as f64));
-    frame.on_event(&Event::PointerMoved {
-        x: (x + 40.0) as f64,
-        y: (y + 30.0) as f64,
-        source: PointerSource::Mouse,
-    });
-
+    let surface = telar::signal(Size::new(SURFACE.0, SURFACE.1));
+    let props = WindowFrameProps {
+        children: hungry,
+        ..sized(surface)
+    };
+    let mut tree = ComponentList::new(laid_out(props, SURFACE));
+    let (x, y) = corner_at(SURFACE.0, SURFACE.1);
+    route(&mut tree, &press(x, y));
+    route(&mut tree, &moved(x + 40.0, y + 30.0));
     assert_eq!(
-        asked.borrow().last().copied(),
-        Some((SURFACE.0 + 40.0, SURFACE.1 + 30.0)),
+        surface.get(),
+        Size::new(SURFACE.0 + 40.0, SURFACE.1 + 30.0),
         "nothing at the window's bottom-right corner answered a drag"
     );
 }
 
 #[test]
-fn a_grip_is_drawn_only_for_a_frame_that_can_be_resized() {
-    let paths = |props: WindowFrameProps| {
-        tree_of(props)
-            .commands()
-            .iter()
-            .filter(|command| matches!(command, telar::DrawCommand::Path { .. }))
+fn edge_handles_are_laid_only_for_a_frame_that_can_be_resized() {
+    let splitters = |props: WindowFrameProps| {
+        let tree = tree_of(props);
+        let read = telar::inspect::snapshot(&tree.commands());
+        read.iter()
+            .filter(|node| node.role == Role::Splitter)
             .count()
     };
-    let fixed = paths(framing("Clock"));
-    let resizable = paths(WindowFrameProps {
-        on_resize: Some(Handler::from(|_: f32, _: f32| {})),
-        ..framing("Clock")
-    });
-    assert_eq!(resizable, fixed + 1, "the grip is one mark more");
-}
-
-/// The corner of a resizable frame, where its grip stands.
-fn corner() -> (f64, f64) {
-    let reach = crate::shared::gap_sm(ControlSize::Regular)
-        + crate::shared::icon_size(ControlSize::Regular) / 2.0;
-    ((300.0 - reach) as f64, (200.0 - reach) as f64)
+    assert_eq!(splitters(framing("Clock")), 0);
+    assert_eq!(
+        splitters(sized(telar::signal(Size::new(300.0, 200.0)))),
+        2,
+        "the body's inline-end and bottom edges"
+    );
 }
 
 #[test]
-fn the_pointer_over_the_grip_says_it_resizes() {
-    let mut tree = tree_of(WindowFrameProps {
-        on_resize: Some(Handler::from(|_: f32, _: f32| {})),
-        ..framing("Clock")
-    });
+fn the_pointer_over_the_corner_says_it_resizes_both_ways() {
+    let mut tree = tree_of(sized(telar::signal(Size::new(300.0, 200.0))));
     telar::take_window_commands();
-    let (x, y) = corner();
+    let (x, y) = corner_at(300.0, 200.0);
     route(&mut tree, &moved(x, y));
     assert!(
         telar::take_window_commands()
@@ -164,7 +147,7 @@ fn the_pointer_over_the_grip_says_it_resizes() {
     );
 }
 
-/// A frame that is its window's own leaves resizing to the window system, from its edges and corners, and draws no grip of its own.
+/// A frame that is its window's own leaves resizing to the window system, from its edges and corners, and lays no handles of its own.
 #[test]
 fn a_window_s_own_frame_is_resized_by_the_window_system_from_its_edges() {
     let mut tree = window(true, true);

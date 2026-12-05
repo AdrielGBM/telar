@@ -155,8 +155,8 @@ pub use inherit::{
 };
 pub use input::Input;
 pub use input_region::{
-    MIN_TARGET, control_height, interactive_rects, is_hidden, track_document_order, track_hidden,
-    track_inside, visible_rect,
+    DRAG_THRESHOLD, MIN_TARGET, control_height, interactive_rects, is_hidden, track_document_order,
+    track_hidden, track_inside, visible_rect,
 };
 pub use item_cursor::ItemCursor;
 pub use kept::kept;

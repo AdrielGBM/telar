@@ -113,8 +113,7 @@ pub struct WorkbenchTheme {
 
 fn resizable(workbench: &WorkbenchTokens) -> ResizableTokens {
     ResizableTokens {
-        grip: Some(workbench.border_subtle),
-        active: Some(workbench.selection),
+        rule: Some(workbench.border_subtle),
         ..ResizableTokens::default()
     }
 }

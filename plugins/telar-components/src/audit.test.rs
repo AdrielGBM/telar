@@ -1328,8 +1328,8 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
 fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     use telar::MarkupEach;
     use telar_components::{
-        CellAlign, Column, DataTableProps, ItemProps, ListProps, Selection, TableRow, data_table,
-        item, list,
+        CellAlign, CellProps, ItemProps, ListProps, Selection, TableColumnProps, TableContent,
+        TableProps, TableRowProps, cell, item, list, table, table_column, table_row,
     };
     let rows = markup(|rows| {
         MarkupEach::each(
@@ -1356,32 +1356,57 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             .label("Contacts")
             .build(),
     )?;
-    let files: Vec<TableRow<String>> = (0..40)
-        .map(|i| {
-            TableRow::new(
-                format!("f{i}"),
-                [format!("file_{i}.rs"), format!("{}", i * 3)],
-            )
-        })
-        .collect();
-    let table = data_table(
-        DataTableProps::props()
-            .columns(vec![
-                Column::new("name", "Name").sortable(true).resizable(true),
-                Column::new("size", "Size")
-                    .fixed(80.0)
-                    .align(CellAlign::End)
-                    .sortable(true)
-                    .resizable(true),
-            ])
-            .rows(files)
+    let files: TableContent<String> = markup(|table| {
+        let name = TableColumnProps::props()
+            .id("name")
+            .label("Name")
+            .sortable(true)
+            .resizable(true)
+            .build();
+        MarkupCall::call(table, name, table_column)?;
+        let size = TableColumnProps::props()
+            .id("size")
+            .label("Size")
+            .fixed(80.0)
+            .align(CellAlign::End)
+            .sortable(true)
+            .resizable(true)
+            .build();
+        MarkupCall::call(table, size, table_column)?;
+        MarkupEach::each(
+            table,
+            || (0..40).collect::<Vec<usize>>(),
+            |i| format!("f{i}"),
+            |rows, i| {
+                let cells = markup(move |cells| {
+                    let name = CellProps::props().text(format!("file_{i}.rs")).build();
+                    MarkupCall::call(cells, name, cell)?;
+                    let size = CellProps::props().text(format!("{}", i * 3)).build();
+                    MarkupCall::call(cells, size, cell)
+                });
+                MarkupCall::call(
+                    rows,
+                    TableRowProps::props().children(cells).build(),
+                    table_row,
+                )
+            },
+            0.0,
+        )
+    });
+    let grid = table(
+        TableProps::props()
+            .children(files)
             .selection(Selection::One(telar::signal(Some("f2".to_string()))))
             .label("Files")
             .build(),
     )?;
-    let downloads = data_table(
-        DataTableProps::<String>::props()
-            .columns(vec![Column::new("name", "Name")])
+    let names: TableContent<String> = markup(|table| {
+        let name = TableColumnProps::props().id("name").label("Name").build();
+        MarkupCall::call(table, name, table_column)
+    });
+    let downloads = table(
+        TableProps::props()
+            .children(names)
             .label("Downloads")
             .build(),
     )?;
@@ -1392,7 +1417,7 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
         )?),
         box_item(Container::new(
             LayoutStyle::new().flex_column().height(200.0),
-            vec![table],
+            vec![grid],
         )?),
         box_item(Container::new(
             LayoutStyle::new().flex_column().height(96.0),
@@ -1535,7 +1560,7 @@ async fn a_focused_list_points_a_reader_at_its_cursor_option() {
 
 /// A focused table points a reader at the cell its cursor is on, the header of the column it is sorted by says which way, and the chosen row says it is chosen.
 #[wasm_bindgen_test]
-async fn a_focused_data_table_points_a_reader_at_its_cursor_cell() {
+async fn a_focused_grid_points_a_reader_at_its_cursor_cell() {
     focus::request(focusable(Role::Grid).id);
     let host = render();
     let cell = pointed_at(&host, "grid");
@@ -1594,7 +1619,7 @@ async fn a_focused_data_table_points_a_reader_at_its_cursor_cell() {
 
 /// Each resizable column's header holds a named separator that reads the column's width and its narrowest, and the header is named by its column alone.
 #[wasm_bindgen_test]
-async fn a_data_table_s_resizable_columns_hold_named_separators() {
+async fn a_grid_s_resizable_columns_hold_named_separators() {
     focus::clear();
     let host = render();
     let separator = host
@@ -1634,16 +1659,16 @@ async fn a_data_table_s_resizable_columns_hold_named_separators() {
     focus::clear();
 }
 
-/// A table with no rows keeps its grid and its header, and says so in a status beside the grid rather than inside it.
+/// A table with no rows, read rather than walked, keeps its header, and says so in a status beside the table rather than inside it.
 #[wasm_bindgen_test]
-async fn an_empty_data_table_says_so_in_a_status_beside_its_grid() {
+async fn an_empty_table_says_so_in_a_status_beside_it() {
     focus::clear();
     let host = render();
-    let grid = host
-        .query_selector(r#"[role="grid"][aria-label="Downloads"]"#)
+    let table = host
+        .query_selector(r#"[role="table"][aria-label="Downloads"]"#)
         .expect("a valid selector")
-        .expect("the empty table's grid is in the document");
-    assert_eq!(grid.get_attribute("aria-rowcount").as_deref(), Some("1"));
+        .expect("the empty table is in the document");
+    assert_eq!(table.get_attribute("aria-rowcount").as_deref(), Some("1"));
     let statuses = host
         .query_selector_all(r#"[role="status"]"#)
         .expect("a valid selector");
@@ -1658,10 +1683,10 @@ async fn an_empty_data_table_says_so_in_a_status_beside_its_grid() {
         .expect("the empty table says so in a status");
     assert!(
         status
-            .closest(r#"[role="grid"]"#)
+            .closest(r#"[role="table"]"#)
             .expect("a valid selector")
             .is_none(),
-        "the message is no part of the grid"
+        "the message is no part of the table"
     );
     assert_clean(&host, "with an empty table").await;
 }

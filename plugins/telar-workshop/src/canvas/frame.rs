@@ -10,7 +10,9 @@ use telar::{
     StyledContainer, SurfaceFrame, Text, TextWrap, box_item, children, effect, memo, signal,
     track_layout,
 };
-use telar_components::{ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle};
+use telar_components::{
+    ResizeCorner, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
+};
 use telar_devtools::{
     WORKBENCH_GRID, inspection_marks, use_workbench_tokens, workbench_mono, workbench_muted,
 };
@@ -126,25 +128,30 @@ fn framed(
         room: custom_room,
         scale,
     };
-    let top = row(
+    let corner = ResizeCorner::new();
+    let sized = row(
         move || match viewport.get() {
-            Some(_) => LayoutStyle::row(),
-            None => LayoutStyle::row().flex_grow(1.0).min_height(0.0),
+            Some(_) => LayoutStyle::column(),
+            None => growing(),
         },
-        vec![box_item(viewport_box), handle(ResizeEdge::End, &resize)?],
-    )?;
-    let bottom = row(
-        || LayoutStyle::row().height(HANDLE).flex_shrink(0.0),
         vec![
-            handle(ResizeEdge::Bottom, &resize)?,
-            handle(ResizeEdge::Corner, &resize)?,
+            box_item(viewport_box),
+            handle(ResizeEdge::Bottom, &resize, corner, device)?,
         ],
     )?;
     let column_style = move || match viewport.get() {
-        Some(_) => LayoutStyle::column().flex_shrink(0.0),
-        None => growing().width(SizeDimension::Percent(1.0)),
+        Some(_) => LayoutStyle::row().flex_shrink(0.0),
+        None => LayoutStyle::row()
+            .flex_grow(1.0)
+            .min_width(0.0)
+            .min_height(0.0)
+            .width(SizeDimension::Percent(1.0)),
     };
-    let column = Container::new(column_style(), children![top, bottom])?.styled_by(column_style);
+    let column = Container::new(
+        column_style(),
+        children![sized, handle(ResizeEdge::End, &resize, corner, device)?],
+    )?
+    .styled_by(column_style);
     let stage = Container::new(
         growing()
             .padding_all(STAGE_MARGIN)
@@ -324,7 +331,12 @@ impl Resize {
 }
 
 /// A handle on `edge` of the centered frame, in the canvas's logical px whatever the zoom. A canceled drag puts back the settings it started from, a preset or the preview's own size included.
-fn handle(edge: ResizeEdge, resize: &Resize) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn handle(
+    edge: ResizeEdge,
+    resize: &Resize,
+    corner: ResizeCorner,
+    device: Memo<bool>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let (measured, bounded, resized) = (resize.clone(), resize.clone(), resize.clone());
     let mut props = ResizeHandleProps::props()
         .edge(edge)
@@ -338,12 +350,15 @@ fn handle(edge: ResizeEdge, resize: &Resize) -> Result<Box<dyn LayoutItem>, Layo
         .scale(resize.scale)
         .step(KEY_STEP)
         .thickness(HANDLE)
+        .corner(corner)
+        .radius(Reactive::of(move || {
+            frame_paint(device.get()).radius.bottom_right
+        }))
         .build();
-    props.label = match edge {
-        ResizeEdge::End => Some(Reactive::of(|| strings::text(VIEWPORT_WIDTH))),
-        ResizeEdge::Bottom => Some(Reactive::of(|| strings::text(VIEWPORT_HEIGHT))),
-        ResizeEdge::Corner => None,
-    };
+    props.label = Some(match edge {
+        ResizeEdge::End => Reactive::of(|| strings::text(VIEWPORT_WIDTH)),
+        ResizeEdge::Bottom => Reactive::of(|| strings::text(VIEWPORT_HEIGHT)),
+    });
     resize_handle(props)
 }
 

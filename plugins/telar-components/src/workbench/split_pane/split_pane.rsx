@@ -1,19 +1,20 @@
 [logic]
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use telar::{
     Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, DragAxis, Key,
     NamedKey, NumericValue, Rect, SizeDimension, SurfaceAmendment, Transaction,
-    current_direction, drag_start,
+    Timer, current_direction, drag_start, run_after,
     focus::{Role, Step},
     step_factor,
 };
 
 use crate::shared;
 use crate::shared::edit::write_through;
-use crate::shared::resize::DRAG_THRESHOLD;
 use crate::strings;
+use crate::workbench::resizable::resize_handle::{ResizableTokens, rule_fill};
 
 const DEFAULT_SIZE: f32 = 240.0;
 const DEFAULT_STEP: f32 = 16.0;
@@ -26,8 +27,6 @@ pub struct SplitPaneTokens {
     /// Width of the gap between the panes. The splitter is grabbed from a strip reaching half a gap over each pane, and further where a narrow gap needs it to be [`MIN_TARGET`](telar::MIN_TARGET) across, as every control is, so a pointer target the size of any other control stands around the thin rule drawn in the gap; a control in a pane keeps its own rect, and what a pane keeps at its edge past the strip, such as a scrollbar, stays its own. `None` is [`metrics::gap_sm`](crate::metrics::gap_sm) at the regular size.
     #[token(or = || shared::gap_sm(ControlSize::Regular))]
     pub thickness: Option<f32>,
-    /// Corner radius of the rule drawn in the gap. `None` is a pill.
-    pub radius: Option<f32>,
 }
 
 /// Which pane [`SplitPaneProps::size`], the limits and the collapse belong to; the other pane takes the rest.
@@ -271,24 +270,11 @@ pub(crate) fn bar_thickness() -> f32 {
     SplitPaneTokens::current().thickness()
 }
 
-/// Half the gap, so it sits on whole pixels in the middle of it, and never thinner than a pixel.
-pub(crate) fn rule_width(thickness: f32) -> f32 {
-    (thickness / 2.0).max(1.0)
-}
-
-fn rule_fill(dragging: bool, divider: bool) -> Option<Color> {
-    match (dragging, divider) {
-        (true, _) => Some(shared::muted()),
-        (false, true) => Some(shared::border()),
-        (false, false) => None,
-    }
-}
-
-/// The grip's extent along `axis`: the whole gap along the split, so a pane painted after it never covers it, and six gaps across it.
-fn grip_extent(orientation: Axis, axis: Axis, thickness: f32) -> f32 {
+/// The space the splitter keeps along `axis` at each end of the gap: the panes' corner `radius` along the gap, which runs across the split, and none across it.
+fn short_of_curves(orientation: Axis, axis: Axis, radius: f32) -> f32 {
     match axis == orientation {
-        true => thickness,
-        false => thickness * 6.0,
+        true => 0.0,
+        false => radius,
     }
 }
 
@@ -321,9 +307,9 @@ pub struct Props {
     /// Whether a quiet rule shows in the gap at rest. On by default, for panes that do not set themselves apart; an application whose panes are framed surfaces turns it off, and the gap is only the background between them. A drag shows the rule either way.
     #[props(default = true)]
     pub divider: bool,
-    /// Whether a grip sits in the middle of the gap, telling at a glance where the panes can be pulled apart. Off by default.
-    #[props(default)]
-    pub grip: bool,
+    /// The radius of the panes' corners, in px, for panes drawn rounded: the rule keeps that far from each end of the gap, so it runs between the straights of the panes' edges rather than past their curves. 0 (the default) for square panes.
+    #[props(into, default)]
+    pub radius: Reactive<f32>,
     /// One unscaled arrow-key step in px, 16 by default; Shift makes it larger. A step that is not above zero is an error when the split is built.
     #[props(default = DEFAULT_STEP)]
     pub step: f32,
@@ -350,7 +336,6 @@ let orientation = props.orientation;
 let sized = props.sized;
 let collapsible = props.collapsible;
 let divider = props.divider;
-let grip = props.grip;
 let pane_size = props
     .size
     .clone()
@@ -372,6 +357,17 @@ let tokens = memo(SplitPaneTokens::current);
 let sized_rect = signal(Rect::default());
 let rest_rect = signal(Rect::default());
 let dragging = signal(false);
+let handles = memo(ResizableTokens::current);
+let (hovered, rested) = (signal(false), signal(false));
+let resting: Rc<Cell<Option<Timer>>> = Rc::default();
+let rest = move |now: bool| {
+    hovered.set(now);
+    rested.set(false);
+    resting.set(now.then(|| {
+        let delay = Duration::from_secs_f32(handles.get().hover_delay() / 1_000.0);
+        run_after(delay, move || rested.set(true))
+    }));
+};
 
 let applied: Rc<dyn Fn() -> f32> = {
     let collapsed = collapsed.clone();
@@ -571,18 +567,17 @@ box axis:(orientation) grow:1 min_width:0 min_height:0
                 children props.first
         box role:splitter oriented:(splitter_axis) a11y_label:(name()) valued:(reading())
                 axis:(orientation) justify:center shrink:0
+                pad_x:(short_of_curves(orientation, Axis::Horizontal, props.radius.get())) pad_y:(short_of_curves(orientation, Axis::Vertical, props.radius.get()))
                 width:(along_split(orientation, Axis::Horizontal, $tokens.thickness())) height:(along_split(orientation, Axis::Vertical, $tokens.thickness()))
                 hit_outset_x:(along_split(orientation, Axis::Horizontal, $tokens.thickness() / 2.0).unwrap_or(0.0))
                 hit_outset_y:(along_split(orientation, Axis::Vertical, $tokens.thickness() / 2.0).unwrap_or(0.0))
-                cursor:(resize_cursor) drag_threshold:(DRAG_THRESHOLD) drag_axis:(held_to) drag_transaction:transaction
+                cursor:(resize_cursor) drag_threshold:(telar::DRAG_THRESHOLD) drag_axis:(held_to) drag_transaction:transaction
                 on_drag:(move |x, y| drag(x, y)) on_drag_end:(move |_x, _y| let_go()) on_drag_cancel:(move || cancel())
                 on_double_press:(move || toggle()) stepped:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
+                on_hover:(move |now| rest(now))
             box a11y:hidden shrink:0 axis:(splitter_axis) justify:center align:center
-                    width:(along_split(orientation, Axis::Horizontal, rule_width($tokens.thickness()))) height:(along_split(orientation, Axis::Vertical, rule_width($tokens.thickness())))
-                    fill:(rule_fill($dragging, divider)) radius:($tokens.radius.unwrap_or(BorderRadius::FULL)) surface:(props.style.clone())
-                if grip
-                    box shrink:0 width:(grip_extent(orientation, Axis::Horizontal, $tokens.thickness())) height:(grip_extent(orientation, Axis::Vertical, $tokens.thickness()))
-                            fill:(Some(shared::muted())) radius:($tokens.radius.unwrap_or(BorderRadius::FULL))
+                    width:(along_split(orientation, Axis::Horizontal, $handles.rule_width().min($tokens.thickness()))) height:(along_split(orientation, Axis::Vertical, $handles.rule_width().min($tokens.thickness())))
+                    fill:(rule_fill(($hovered && $rested) || $dragging, divider, &$handles)) radius:(BorderRadius::FULL) surface:(props.style.clone())
         if sized == SizedPane::First
             col clip grow:1 shrink:1 min_width:0 min_height:0 track_rect:rest_rect
                 children props.second

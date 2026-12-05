@@ -3,6 +3,7 @@ use telar::testing::{hold, key_with, moved, named, press, release};
 use telar::{ComponentList, Direction, DrawCommand, Event, Rect, focus, relayout_if_dirty};
 
 use std::rc::Rc;
+use std::time::Duration;
 
 use telar::{
     Axis, Color, Container, Key, LayoutItem, LayoutStyle, NamedKey, RectStyle, Role, RwSignal,
@@ -71,9 +72,15 @@ fn center(rect: Rect) -> (f64, f64) {
     )
 }
 
+/// The corner the two edges meet at: the end handle's last stretch, past the content's bottom.
 fn corner() -> (f64, f64) {
     let end = width_handle();
-    center(Rect::new(end.x, end.y + end.height, end.width, end.width))
+    center(Rect::new(
+        end.x,
+        end.y + end.height - end.width,
+        end.width,
+        end.width,
+    ))
 }
 
 fn drag(tree: &mut ComponentList, from: (f64, f64), by: (f64, f64)) {
@@ -166,7 +173,10 @@ fn the_corner_resizes_both_sides_and_is_not_focusable() {
         .iter()
         .filter(|e| e.role == Role::Splitter)
         .count();
-    assert_eq!(focusable, 2, "the corner is a pointer's shortcut");
+    assert_eq!(
+        focusable, 2,
+        "the two edges are the splitters, the corner no third"
+    );
 }
 
 #[test]
@@ -235,7 +245,7 @@ fn escape_during_a_drag_restores_the_size() {
 fn arrows_step_the_focused_edge_and_shift_steps_further() {
     let size = signal(Size::new(300.0, 200.0));
     let mut tree = mount(ResizableProps::props().size(size).step(10.0).build());
-    focus::focus_next();
+    focus::request(splitter(Axis::Vertical).id);
     key(&mut tree, NamedKey::ArrowRight);
     assert_eq!(size.get(), Size::new(310.0, 200.0));
     key(&mut tree, NamedKey::ArrowDown);
@@ -245,7 +255,7 @@ fn arrows_step_the_focused_edge_and_shift_steps_further() {
         "the width edge leaves the height alone"
     );
 
-    focus::focus_next();
+    focus::request(splitter(Axis::Horizontal).id);
     key(&mut tree, NamedKey::ArrowUp);
     assert_eq!(size.get(), Size::new(310.0, 190.0));
     send(
@@ -268,13 +278,13 @@ fn home_and_end_take_the_focused_edge_to_its_limits() {
             .max(Size::new(400.0, f32::INFINITY))
             .build(),
     );
-    focus::focus_next();
+    focus::request(splitter(Axis::Vertical).id);
     key(&mut tree, NamedKey::End);
     assert_eq!(size.get(), Size::new(400.0, 200.0));
     key(&mut tree, NamedKey::Home);
     assert_eq!(size.get(), Size::new(120.0, 200.0));
 
-    focus::focus_next();
+    focus::request(splitter(Axis::Horizontal).id);
     key(&mut tree, NamedKey::End);
     assert_eq!(
         size.get(),
@@ -294,7 +304,7 @@ fn right_to_left_puts_the_width_edge_on_the_left_and_mirrors_it() {
         width_handle().x + width_handle().width <= height_handle().x,
         "the width edge sits at the inline end, left of the content the height edge spans"
     );
-    focus::focus_next();
+    focus::request(splitter(Axis::Vertical).id);
     key(&mut tree, NamedKey::ArrowLeft);
     assert_eq!(size.get(), Size::new(310.0, 200.0));
     drag(&mut tree, center(width_handle()), (-30.0, 0.0));
@@ -477,33 +487,97 @@ fn a_handle_is_a_spacing_step_thick_until_the_tokens_say_otherwise() {
 }
 
 #[test]
-fn the_corner_shows_the_grip_and_a_handle_under_the_pointer_lights_up() {
-    let (grip, active) = (Color::rgb(0.2, 0.6, 0.2), Color::rgb(0.8, 0.1, 0.1));
+fn a_handle_lights_once_the_pointer_rests_on_it_and_the_corner_lights_both() {
+    let active = Color::rgb(0.8, 0.1, 0.1);
     telar::set_theme(Plain {
         resizables: Some(ResizableTokens {
-            grip: Some(grip),
             active: Some(active),
-            thickness: None,
+            ..ResizableTokens::default()
         }),
     });
+    let rest = || telar::testing::advance_time(Duration::from_millis(300));
     let mut tree = mount(ResizableProps::props().build());
-    let end = width_handle();
+    let (end, bottom) = (width_handle(), height_handle());
+    let lit = |tree: &ComponentList| -> Vec<Rect> {
+        fills(tree)
+            .into_iter()
+            .filter(|(_, fill)| *fill == active)
+            .map(|(rect, _)| rect)
+            .collect()
+    };
+    assert!(fills(&tree).is_empty(), "an edge shows nothing at rest");
+
+    send(&mut tree, moved(center(end).0, f64::from(end.y + 10.0)));
+    assert!(
+        lit(&tree).is_empty(),
+        "a pointer crossing the edge lights nothing yet"
+    );
+    rest();
+    send(&mut tree, moved(center(end).0, f64::from(end.y + 11.0)));
+    let one = lit(&tree);
+    assert_eq!(one.len(), 1, "the edge the pointer rests on lights alone");
+    assert!(one[0].height > one[0].width);
+
+    let (x, y) = corner();
+    send(&mut tree, moved(x, y));
+    let both = lit(&tree);
+    assert_eq!(both.len(), 2, "the corner lights both edges");
+    let down = both.iter().find(|rule| rule.height > rule.width).unwrap();
+    let across = both.iter().find(|rule| rule.width > rule.height).unwrap();
     assert_eq!(
-        fills(&tree)
-            .iter()
-            .map(|(_, fill)| *fill)
-            .collect::<Vec<_>>(),
-        [grip],
-        "only the corner is drawn at rest"
+        (down.y + down.height, across.x + across.width),
+        (bottom.y, bottom.x + bottom.width),
+        "each rule ends where the content does, the corner drawn by neither"
     );
 
-    let (x, y) = center(end);
-    send(&mut tree, moved(x, y));
+    send(&mut tree, moved(center(bottom).0, center(bottom).1));
     assert!(
-        fills(&tree).contains(&(end, active)),
-        "the edge under the pointer takes the active color"
+        lit(&tree).is_empty(),
+        "a new edge waits for the pointer to rest"
     );
+    rest();
+    send(&mut tree, moved(center(bottom).0 + 1.0, center(bottom).1));
+    assert_eq!(lit(&tree).len(), 1);
     telar::set_theme(Plain::default());
+}
+
+/// A drag from one edge taken further than the content's other edge resizes that way too, as far as the pointer goes past it, and both edges light while it does.
+#[test]
+fn a_drag_from_an_edge_past_the_other_edge_resizes_both_ways() {
+    let size = signal(Size::new(300.0, 200.0));
+    let mut tree = mount(bound(size));
+    let end = width_handle();
+    let from = (center(end).0, f64::from(end.y + 50.0));
+    send(&mut tree, press(from.0, from.1));
+    send(&mut tree, moved(from.0 + 20.0, from.1 + 100.0));
+    assert_eq!(
+        size.get(),
+        Size::new(320.0, 200.0),
+        "still above the bottom, the height stays"
+    );
+    send(
+        &mut tree,
+        moved(from.0 + 20.0, f64::from(end.y) + 200.0 + 30.0),
+    );
+    assert_eq!(
+        size.get(),
+        Size::new(320.0, 230.0),
+        "past it, the height follows"
+    );
+    send(&mut tree, release(from.0 + 20.0, f64::from(end.y) + 230.0));
+
+    let bottom = height_handle();
+    let from = center(bottom);
+    send(&mut tree, press(from.0, from.1));
+    send(
+        &mut tree,
+        moved(f64::from(bottom.x + bottom.width) + 15.0, from.1 + 10.0),
+    );
+    assert_eq!(size.get(), Size::new(335.0, 240.0));
+    send(
+        &mut tree,
+        release(f64::from(bottom.x + bottom.width) + 15.0, from.1 + 10.0),
+    );
 }
 
 #[test]
@@ -516,6 +590,78 @@ fn a_style_amendment_reshapes_every_handle() {
             .build(),
     );
     let painted = fills(&tree);
-    assert_eq!(painted.len(), 3);
+    assert_eq!(painted.len(), 2);
     assert!(painted.iter().all(|(_, fill)| *fill == tint));
+}
+
+/// Rounded content's rules run along the straight of each edge, short of its curves.
+#[test]
+fn rounded_content_s_rules_stop_at_its_curves() {
+    let active = Color::rgb(0.8, 0.1, 0.1);
+    telar::set_theme(Plain {
+        resizables: Some(ResizableTokens {
+            active: Some(active),
+            ..ResizableTokens::default()
+        }),
+    });
+    let radius = 12.0;
+    let mut tree = mount(
+        ResizableProps::props()
+            .size(signal(Size::new(240.0, 160.0)))
+            .radius(radius)
+            .build(),
+    );
+    let (x, y) = corner();
+    send(&mut tree, moved(x, y));
+    telar::testing::advance_time(Duration::from_millis(300));
+    send(&mut tree, moved(x, y - 1.0));
+    let rules: Vec<Rect> = fills(&tree)
+        .into_iter()
+        .filter(|(_, fill)| *fill == active)
+        .map(|(rect, _)| rect)
+        .collect();
+    let down = rules
+        .iter()
+        .find(|rect| rect.height > rect.width)
+        .expect("the end rule");
+    let across = rules
+        .iter()
+        .find(|rect| rect.width > rect.height)
+        .expect("the bottom rule");
+    assert_eq!((down.y, down.y + down.height), (radius, 160.0 - radius));
+    assert_eq!(
+        (across.x, across.x + across.width),
+        (radius, 240.0 - radius)
+    );
+    telar::set_theme(Plain::default());
+}
+
+/// The corner is caught from either edge within a reach along it, as a window's corner is: a press on the bottom edge near its end, or on the end edge near the bottom, resizes both ways from the start.
+#[test]
+fn the_corner_is_caught_from_either_edge_within_its_reach() {
+    let size = signal(Size::new(300.0, 200.0));
+    let mut tree = mount(bound(size));
+    let bottom = height_handle();
+    let near_end = (
+        f64::from(bottom.x + bottom.width - 2.0),
+        f64::from(bottom.y + bottom.height / 2.0),
+    );
+    drag(&mut tree, near_end, (20.0, 10.0));
+    assert_eq!(size.get(), Size::new(320.0, 210.0));
+
+    let end = width_handle();
+    let near_bottom = (
+        f64::from(end.x + end.width / 2.0),
+        f64::from(end.y + end.height - 10.0),
+    );
+    drag(&mut tree, near_bottom, (10.0, 10.0));
+    assert_eq!(size.get(), Size::new(330.0, 220.0));
+
+    let middle = center(width_handle());
+    drag(&mut tree, middle, (10.0, 10.0));
+    assert_eq!(
+        size.get(),
+        Size::new(340.0, 220.0),
+        "away from the corner, one way"
+    );
 }

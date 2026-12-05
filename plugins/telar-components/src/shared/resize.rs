@@ -4,12 +4,16 @@ use std::cell::Cell;
 
 use telar::{Point, Rect, Size, drag_start};
 
-pub(crate) const DRAG_THRESHOLD: f32 = 3.0;
+/// How far from a corner where two resizing edges meet a press still takes hold of both, along each edge, so a corner is easier to catch than the edges either side of it.
+pub(crate) const CORNER_REACH: f32 = 12.0;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Grab {
     pub(crate) from: Size,
-    origin: Point,
+    /// Where the drag was pressed, in the coordinates of [`rect`](Self::rect).
+    pub(crate) origin: Point,
+    /// Where the handle was laid out when the drag took hold.
+    pub(crate) rect: Rect,
 }
 
 impl Grab {
@@ -36,6 +40,7 @@ impl Latch {
             let held = Grab {
                 from: from(),
                 origin: Point::new(rect.x + x, rect.y + y),
+                rect,
             };
             self.0.set(Some(held));
             held

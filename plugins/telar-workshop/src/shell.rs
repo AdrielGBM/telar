@@ -122,6 +122,7 @@ fn beside_sidebar(
             .max(PaneLimit::Px(SIDEBAR_MAX_WIDTH))
             .collapsed(state.sidebar_collapsed())
             .divider(false)
+            .radius(Reactive::of(|| use_theme_tokens().radius_control()))
             .label(Reactive::of(|| strings::text(RESIZE_SIDEBAR)))
             .region(SplitRegion::new(Role::Main, strings::reactive(WORKSPACE)))
             .first(Children::one({
@@ -211,6 +212,7 @@ fn split_workspace(
             .collapsed(state.panel_collapsed())
             .collapsed_size(folded_to)
             .divider(false)
+            .radius(Reactive::of(|| use_theme_tokens().radius_control()))
             .label(Reactive::of(|| strings::text(RESIZE_PANELS)))
             .first(Children::one({
                 let regions = regions.clone();

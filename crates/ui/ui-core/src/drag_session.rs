@@ -20,7 +20,9 @@ use web_time::Instant;
 use crate::Axis;
 use crate::context::track_layout;
 use crate::drag::{Held, HeldStroke, drag_start, hold_stroke};
-use crate::input_region::{from_surface, placed_in, placement_depth, to_surface, visible_rect};
+use crate::input_region::{
+    DRAG_THRESHOLD, from_surface, placed_in, placement_depth, to_surface, visible_rect,
+};
 use crate::layout_item::LayoutItem;
 use crate::reorder::insertion_index;
 use crate::scroll_area::ScrollViewport;
@@ -41,9 +43,6 @@ const SCROLL_TICK: Duration = Duration::from_millis(16);
 
 /// The most time one scroll step makes up for, so a loop that stalled does not jump the content by what the stall would have scrolled.
 const MAX_SCROLL_STEP: Duration = Duration::from_millis(100);
-
-/// How far the pointer travels from a press on an item before the press is a drag rather than a click.
-const DRAG_THRESHOLD: f32 = 4.0;
 
 /// Where in a [`DropArea`] a drop lands: between two of its items, or onto one of them.
 ///

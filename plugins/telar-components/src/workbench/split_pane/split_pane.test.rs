@@ -12,7 +12,7 @@ use telar::{
 use crate::shared;
 use crate::workbench::split_pane::split_pane::{
     PaneLimit, PaneSize, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, bar_thickness,
-    rule_width, split_pane,
+    split_pane,
 };
 
 fn main(orientation: Axis, rect: Rect) -> f32 {
@@ -228,28 +228,6 @@ fn keys_move_a_pane_bound_as_a_share_in_px_and_write_its_share() {
     assert_eq!(share.get(), 0.75);
     split.key(NamedKey::Home);
     assert_eq!(share.get(), 0.25);
-}
-
-#[test]
-fn a_grip_marks_the_gap_only_when_asked() {
-    for grip in [false, true] {
-        let split = Split::build(
-            SplitPaneProps::props()
-                .size(PaneSize::Px(signal(200.0).into()))
-                .divider(false)
-                .grip(grip)
-                .build(),
-        );
-        let (x, y) = split.bar_center();
-        let tree = telar::ComponentList::new(split.item);
-        let thickness = bar_thickness();
-        let marked = tree.commands().iter().any(|command| {
-            matches!(command, telar::DrawCommand::Rect { rect, style }
-                if rect.width == thickness && rect.height == thickness * 6.0 && style.fill.is_some()
-                    && f64::from(rect.x + rect.width / 2.0) == x && f64::from(rect.y + rect.height / 2.0) == y)
-        });
-        assert_eq!(marked, grip);
-    }
 }
 
 #[test]
@@ -843,7 +821,7 @@ fn a_splitter_boxed_in_by_buttons_filling_the_panes_is_reported_too_small() {
 }
 
 #[test]
-fn a_drag_lights_a_rule_in_the_middle_of_the_gap() {
+fn a_drag_lights_a_rule_in_the_middle_of_the_gap_as_every_resize_handle_does() {
     for divider in [true, false] {
         let split = Split::build(
             SplitPaneProps::props()
@@ -859,7 +837,7 @@ fn a_drag_lights_a_rule_in_the_middle_of_the_gap() {
         telar::testing::route(&mut tree, &moved(x + 20.0, y));
         assert_eq!(
             rule_fill(&tree),
-            Some(shared::muted().into()),
+            Some(shared::ink().into()),
             "while dragged"
         );
         telar::testing::route(&mut tree, &release(x + 20.0, y));
@@ -869,7 +847,9 @@ fn a_drag_lights_a_rule_in_the_middle_of_the_gap() {
 
 fn rule_fill(tree: &telar::ComponentList) -> Option<telar::Paint> {
     tree.commands().iter().find_map(|command| match command {
-        telar::DrawCommand::Rect { rect, style } if rect.width == rule_width(bar_thickness()) => {
+        telar::DrawCommand::Rect { rect, style }
+            if rect.width == crate::ResizableTokens::current().rule_width() =>
+        {
             style.fill
         }
         _ => None,
@@ -1162,7 +1142,7 @@ fn bar_paint(style: Option<SurfaceAmendment>) -> (Rect, RectStyle) {
 }
 
 #[test]
-fn the_rule_is_a_pill_half_a_step_wide_until_the_tokens_say_otherwise() {
+fn the_rule_is_a_pill_as_wide_as_every_handle_s_and_never_wider_than_its_gap() {
     telar::set_theme(Plain::default());
     let (bar, style) = bar_paint(None);
     assert_eq!(
@@ -1174,12 +1154,15 @@ fn the_rule_is_a_pill_half_a_step_wide_until_the_tokens_say_otherwise() {
     telar::set_theme(Plain {
         splits: Some(SplitPaneTokens {
             thickness: Some(1.0),
-            radius: Some(0.0),
         }),
     });
     let (bar, style) = bar_paint(None);
     assert_eq!(bar.width, 1.0);
-    assert_eq!(style.radius, BorderRadius::all(0.0));
+    assert_eq!(
+        style.radius,
+        BorderRadius::all(bar.width / 2.0),
+        "a pill however thin"
+    );
 }
 
 #[test]
@@ -1187,7 +1170,6 @@ fn a_hairline_gap_is_still_grabbed_beside_it() {
     telar::set_theme(Plain {
         splits: Some(SplitPaneTokens {
             thickness: Some(1.0),
-            radius: None,
         }),
     });
     let size = signal(200.0f32);
@@ -1237,5 +1219,41 @@ fn toward_end(sized: SizedPane) -> f32 {
     match sized {
         SizedPane::First => 1.0,
         SizedPane::Second => -1.0,
+    }
+}
+
+/// Between rounded panes the rule keeps the panes' corner radius from each end of the gap, so it runs along the straights of their edges rather than past their curves.
+#[test]
+fn the_rule_between_rounded_panes_stops_short_of_their_curves() {
+    let radius = 10.0;
+    for direction in [Axis::Horizontal, Axis::Vertical] {
+        let split = Split::build(
+            SplitPaneProps::props()
+                .orientation(direction)
+                .size(PaneSize::Px(signal(200.0).into()))
+                .divider(true)
+                .radius(radius)
+                .build(),
+        );
+        let tree = telar::ComponentList::new(split.item);
+        let root = split.root.get();
+        let rule = tree
+            .commands()
+            .iter()
+            .find_map(|command| match command {
+                telar::DrawCommand::Rect { rect, style }
+                    if style.fill == Some(crate::ResizableTokens::current().rule().into()) =>
+                {
+                    Some(*rect)
+                }
+                _ => None,
+            })
+            .expect("the rule is drawn");
+        let (from, length, span) = match direction {
+            Axis::Horizontal => (rule.y - root.y, rule.height, root.height),
+            Axis::Vertical => (rule.x - root.x, rule.width, root.width),
+        };
+        assert_eq!(from, radius, "{direction:?}");
+        assert_eq!(length, span - 2.0 * radius, "{direction:?}");
     }
 }

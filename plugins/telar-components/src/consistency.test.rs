@@ -554,12 +554,28 @@ fn row_probes() -> Vec<Rows> {
             row: Surface::First(Role::Option),
         },
         Rows {
-            name: "data table",
+            name: "table",
             build: |size| {
-                crate::data_table(
-                    crate::DataTableProps::props()
-                        .columns(vec![crate::Column::new("name", "Name").fixed(120.0)])
-                        .rows(vec![crate::TableRow::new("a", ["lib.rs"])])
+                crate::table(
+                    crate::TableProps::props()
+                        .children(telar::markup(|table| {
+                            let name = crate::TableColumnProps::props()
+                                .id("name")
+                                .label("Name")
+                                .fixed(120.0)
+                                .build();
+                            telar::MarkupCall::call(table, name, crate::table_column)?;
+                            let cells = telar::markup(|cells| {
+                                let file = crate::CellProps::props().text("lib.rs").build();
+                                telar::MarkupCall::call(cells, file, crate::cell)
+                            });
+                            let row = crate::TableRowProps::props()
+                                .key("a")
+                                .children(cells)
+                                .build();
+                            telar::MarkupCall::call(table, row, crate::table_row)
+                        }))
+                        .on_activate(|_| {})
                         .label("Files")
                         .size(size)
                         .build(),

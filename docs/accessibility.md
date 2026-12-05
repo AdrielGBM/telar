@@ -524,9 +524,9 @@ changes, such as the header row of a table. A target says only the numbers the r
 | --- | --- | --- | --- |
 | `treeitem`, `listitem` | `aria-level`, `aria-posinset`, `aria-setsize` | AccessKit level and position in set, from zero | `level 2, 3 of 7` |
 | `option`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `radio`, `tab`, `article` | `aria-posinset`, `aria-setsize` | Position in set, and the set's size on the node holding it | `3 of 7` |
-| `row` | `aria-rowindex`, and the `grid` it is in `aria-rowcount`: the row's `size`, its header row included | Row index, and the grid it is in its row count | `1 of 501` |
+| `row` | `aria-rowindex`, and the `grid` or `table` it is in `aria-rowcount`: the row's `size`, its header row included | Row index, and the grid or table it is in its row count | `1 of 501` |
 
-Any other role says none of them. `tree_view` says it for its rows, `list` for its options and `data_table`
+Any other role says none of them. `tree_view` says it for its rows, `list` for its options and `table`
 for its rows, its header row first.
 
 A box that says where it sits is a node of the desktop tree and the terminal's reading even when it is no control
@@ -540,7 +540,7 @@ the box's element beside its role, as the snapshot reads both along the frame's 
 
 ## Lists that take several rows
 
-A `list`, a `tree_view` or a `data_table` bound to `selection: Selection::Many { rows, active }` takes any
+A `list`, a `tree_view` or a `table` bound to `selection: Selection::Many { rows, active }` takes any
 number of rows and says so, from Rust `StyledContainer::multiselectable()` or `LayoutScrollArea::multiselectable()` on
 the list box, tree or grid. Every option or row still says whether it is chosen with `toggled`, the ones left out
 included.
@@ -571,10 +571,26 @@ A menu, a select's list and the command menu mark the row their cursor is on wit
 the pointer's wash while the keyboard shows focus there; a menu a press opened shows no ring, as a press that hands
 focus on shows none, and the list a select opens is called what the select is called.
 
-A `data_table` column that is `resizable` holds a splitter on its header's inline-end edge, the catalog's
+A `table` column that is `resizable` holds a splitter on its header's inline-end edge, the catalog's
 `resize_handle`, named for the column ("Resize Name column") and reading its width and its narrowest: a Tab stop
 after the table's own, stepped with the arrow keys and taken to its narrowest with Home. The header is named by its
 column alone, so a document does not read the splitter's name into it.
+
+## Tables read and tables walked
+
+A `table` is one of two things to a reader, decided by what its caller hands it. Handed a `selection` or an
+`on_activate`, its rows are things a person chooses or acts on, so it is a `grid`: one Tab stop whose cursor walks
+from cell to cell, each a `gridcell`, building only the rows on screen and the cursor's. Handed neither, it is a
+`table` a reader walks with its own table commands: no Tab stop of its own, each cell a `cell` read as the words it
+shows, and every row built, since those commands reach only rows that exist and a reader moving through a table
+tells the application nothing. A sortable column's header there holds a button named by the column, a Tab stop of
+its own, and the header says which way the rows are sorted (`aria-sort`) though it is no control.
+
+| Target | A table read rather than walked |
+| --- | --- |
+| Browser, document (`web-dom`) | `role="table"` holding `row`s of `columnheader`s and `cell`s, with `aria-rowcount` and each row's `aria-rowindex`. |
+| Desktop | AccessKit `Table`, its rows and `Cell`s, with the row and column counts and indexes a grid has. |
+| Terminal | `Plans, table`, then each row's cells by their words. |
 
 ## Regions that scroll
 
@@ -774,12 +790,12 @@ tree listed in reading order: each `AccessNode` names the node it sits in by `pa
 before that node's next sibling, so reading the list in order is reading the tree depth first. A node sits in the
 nearest box around it, along the frame's element nesting, that is a node itself: a control, a box the application
 named, a box that says where it sits, or a box given no name whose role is a structure — a `tablist`, `tabpanel`, `radiogroup`,
-`menu`, `listbox`, `tree`, `grid`, `row`, `toolbar`, `list`, `dialog`, `alertdialog`, `status`, `log`, `alert`, `article` or a landmark
+`menu`, `listbox`, `tree`, `grid`, `table`, `row`, `toolbar`, `list`, `dialog`, `alertdialog`, `status`, `log`, `alert`, `article` or a landmark
 (`banner`, `navigation`, `main`, `complementary`, `contentinfo`, `search`) — as long as it holds a node; holding
 none, it is left out. A box whose role an application said with `role:` on a call (`a11y_role`) is such a node for any role a call may say but `group` — a `listitem`, an unnamed `section` or `form` included — since a role said on purpose is never scaffolding; one a widget gave its own wrapper is a node only as above. The boxes between them, plain groups and scroll areas, are not nodes. AccessKit gets each landmark as its own role (`search` as `Search`), `status` and `log` as polite live regions and `alert` as an assertive one. A box named as a group
 reads as a label beside what it groups rather than around it. A heading given no name is a node too, as the
 document's `<h2>` is: a heading of its level named by what it holds, in draw order, as a browser names the element
-a document makes of it. Its words count as they are; a control counts by its own name, its words or the name it was
+a document makes of it, and so is a table's `cell` or `columnheader` that is no control, as a `<td>` is. Its words count as they are; a control counts by its own name, its words or the name it was
 given, except a field, a select or a range, which counts by its value, as a document reads a control inside a name;
 and a heading inside it counts by that heading's name. A box named inside it counts by its name in place of
 everything inside that box, a progress bar by its reading instead, and a box that only wraps one control counts by
@@ -788,7 +804,7 @@ words, though, and the controls and named boxes inside it still count after its 
 as text there and keeps the controls. A box given no name that a browser does not look into while naming a heading
 adds nothing of what it holds: a `banner`, `navigation`, `main`, `complementary`, `search`, `form`, `article`,
 `fieldgroup`, `dialog`, `alertdialog`, `tablist`, `tabpanel`, `radiogroup`, `menu`, `listbox`, `tree`, `grid`,
-`row`, `toolbar`, `status`, `log`, `alert`, `progressbar` or `separator` (a progress bar with a reading still
+`table`, `row`, `toolbar`, `status`, `log`, `alert`, `progressbar` or `separator` (a progress bar with a reading still
 says it), while a `contentinfo`, which a document writes as `<footer>`, an unnamed `section`, a `list` and its items
 are looked into. Such a box is still a node inside the heading, with what it holds. The heading holds the link runs,
 the controls and the named boxes with a role among them, each under its own name and role; its words, and the names
@@ -800,7 +816,7 @@ where the control holds them as content: a heading inside it stays a heading at 
 node of its own, and the controls inside it keep their own names. A list item a person focuses, such as an item
 of a `ReorderGroup`, does both: it holds what it draws and is named by the words drawn outside the controls
 inside it, which is what a reader hears as it takes focus, unless `a11y_label:` names it. A structure a person
-operates (`listbox`, `tree`, `grid`, `menu`, `toolbar`, `tablist`, `radiogroup`, `list`, `dialog`, `alertdialog`) and a
+operates (`listbox`, `tree`, `grid`, `menu`, `toolbar`, `tablist`, `radiogroup`, `list`, `dialog`, `alertdialog`), a `table` and a
 `tabpanel` hold what they draw and are never named by it, and so does a scroll area that is a stop and was
 given a name.
 

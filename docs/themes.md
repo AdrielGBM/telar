@@ -255,7 +255,7 @@ box radius:$tokens.radius() { … }
 | `CodeViewTokens` | `radius` → `radius_surface`; `pad` → `gap_md` |
 | `ColorPickerTokens` | `width` → `measure(16)`; `radius` → `radius_control`; `ring` → `border_width_strong` |
 | `CommandMenuTokens` | `width` → `measure(40)`; `radius` → `radius_dialog`; `inset_top` → six `gap_xl`; its rows are a menu's, drawn with `MenuTokens` |
-| `DataTableTokens` | `row_height` (the header's too) → `row_height`; `pad_x` → `gap_md`; `radius` (a row's wash and the cursor's ring) → `radius_item` |
+| `TableTokens` | `row_height` (the header's too) → `row_height`; `pad_x` → `gap_md`; `radius` (a row's wash and the cursor's ring) → `radius_item` |
 | `DialogTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `min_width` → `measure(24)`; `max_width` → `measure(32)`; `badge` (the disc its `icon` is drawn on) → `control_height` |
 | `DrawerTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `extent` (its width at the start or the end; above or below it is as tall as what it holds) → `measure(20)`; `peek` (the page left in view past its far edge) → `measure(4)`; `inset` (space off the window's edges, floating it rounded on every corner) → none |
 | `HandleTokens` | `size` → a slider's thumb less `gap_sm`; `ring` → `border_width_strong` |
@@ -268,10 +268,10 @@ box radius:$tokens.radius() { … }
 | `PopoverTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `offset` (from its trigger) → `popup_offset` |
 | `ProgressTokens` | `radius` → a pill; `width` (where what holds it leaves the room) → `measure(16)`; `height` → `gap_md` |
 | `RadioTokens` | `size` → `icon_size`; `border_width` → `border_width_strong` |
-| `ResizableTokens` | a `resizable`'s and a `resize_handle`'s handles, a `data_table`'s column splitters among them: `thickness` → `spacing`; `grip` (the corner at rest) → `border`; `active` (under the pointer or dragged) → the accent |
+| `ResizableTokens` | every handle that resizes: a `resizable`'s and a `resize_handle`'s, a `table`'s column splitters and a `window_frame`'s edges among them, and the colors of a `split_pane`'s splitter: `thickness` → `spacing`; `rule` (the rule an edge or a splitter draws at rest where it also divides) → `border`; `rule_width` (that rule's width, at rest and lit) → half of `gap_sm`; `hover_delay` (how long the pointer rests before a rule lights, in ms) → 300; `active` (under the pointer or dragged) → `ink` |
 | `SelectTokens` | its frame is a text input's (`TextInputTokens`): `width` → `measure(13)`, the least its list takes too; `offset` → `popup_offset` |
 | `SliderTokens` | `width` → `measure(16)`; `track` → `spacing`; `thumb` → `icon_size`; `ring` → `border_width_strong` |
-| `SplitPaneTokens` | `thickness` → `gap_sm`; `radius` → a pill |
+| `SplitPaneTokens` | `thickness` (the gap between the panes) → `gap_sm`; the rule drawn in it is a pill in `ResizableTokens`' colors and width |
 | `TabsTokens` | `radius` (a segmented bar's tabs, its track rounded to match) → `radius_control`; `pad_x` → `control_pad_x`; `inset` (between a segmented track and its tabs) → `gap_xs`; `line_width` (the line under a line bar's chosen tab) → `border_width_strong` |
 | `TagTokens` | `radius` → `radius_item` (a pill is `radius:full` in a class); `pad_x` → `gap_md`; `border_width` (an outline's frame, and an unselected filter's) → `border_width` |
 | `TextInputTokens` | a `text_input`'s frame, of one line or several, and every `input_frame`'s, a `number_input`'s and a `select`'s included: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(21.5)` |

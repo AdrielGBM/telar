@@ -34,23 +34,26 @@ element group
             element group
               element group
                 element group
-                  matrix 1,0,0,1,268,292
-                    text 0,0 264x16.8 "Drag the corner grip to resize the panel." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  element group
+                    element group
+                      matrix 1,0,0,1,241,293
+                        text 0,0 310x16.8 "Drag an edge or the corner to resize the panel." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,241,318
+                        text 0,0 310x16.8 "It never gets smaller than 180 by 120." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
                   end
                 end
-                element group
-                  matrix 1,0,0,1,268,317
-                    text 0,0 264x16.8 "It never gets smaller than 180 by 120." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                element splitter
+                  element group
                   end
                 end
               end
-            end
-            element group
-              element group
+              element splitter
                 element group
-                  matrix 1,0,0,1,569,399
-                    path M8,0 L0,8 M8,4 L4,8 stroke=1.5 stroke-color=#616680ff
-                  end
                 end
               end
             end

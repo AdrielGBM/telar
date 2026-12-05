@@ -103,6 +103,10 @@ pub(crate) fn accent() -> Color {
 pub(crate) fn muted() -> Color {
     use_theme_tokens().muted()
 }
+/// The ink of text on the theme's surfaces, which stands out against any of them: what a handle being pulled is drawn in.
+pub(crate) fn ink() -> Color {
+    use_theme_tokens().ink()
+}
 /// The scrim laid over the page behind a dialog, a drawer or the command menu.
 pub(crate) fn overlay() -> Color {
     use_theme_tokens().overlay()

@@ -46,8 +46,6 @@ pub enum Mark {
     Warning,
     /// A ring round a cross: what failed.
     Error,
-    /// Two strokes across the bottom corner at the end of the line: what resizes what it sits in from that corner. Turns round in a right-to-left region.
-    Grip,
 }
 
 impl Mark {
@@ -65,8 +63,7 @@ impl Mark {
             | Self::Restore
             | Self::Ring
             | Self::Search
-            | Self::External
-            | Self::Grip => SQUARE_RATIO,
+            | Self::External => SQUARE_RATIO,
             Self::Arc | Self::Info | Self::Success | Self::Warning | Self::Error => ARC_RATIO,
         }
     }
@@ -83,7 +80,7 @@ impl Mark {
     fn follows_the_line(self) -> bool {
         matches!(
             self,
-            Self::ChevronForward | Self::ChevronBack | Self::External | Self::Grip
+            Self::ChevronForward | Self::ChevronBack | Self::External
         )
     }
 }
@@ -108,7 +105,7 @@ impl Mark {
 ///
 /// Name each icon with `telar::icon!`, so `cargo telar bake` finds it in the theme's source and bakes it with the application; an id handed over any other way is left to a runtime source. An icon is drawn through `telar-icons`, so only under this crate's `icons` feature: without it, and until a runtime source answers for an id the bake did not take, the mark draws itself.
 ///
-/// A mapped icon stands where its mark is laid out, at the size the mark's own drawing would span, so mapping a mark moves nothing around it; it is inked as the mark is, a silhouette in the color the component works out for it, whatever colors its set gives it. Name it as it reads left to right: the marks that turn round in a right-to-left region ([`Mark::ChevronForward`], [`Mark::ChevronBack`], [`Mark::External`], [`Mark::Grip`]) draw it mirrored there. It turns with a spinner as its arc does, and a reader hears no more of it than of the mark: the control it sits in has the name.
+/// A mapped icon stands where its mark is laid out, at the size the mark's own drawing would span, so mapping a mark moves nothing around it; it is inked as the mark is, a silhouette in the color the component works out for it, whatever colors its set gives it. Name it as it reads left to right: the marks that turn round in a right-to-left region ([`Mark::ChevronForward`], [`Mark::ChevronBack`], [`Mark::External`]) draw it mirrored there. It turns with a spinner as its arc does, and a reader hears no more of it than of the mark: the control it sits in has the name.
 #[derive(Clone, Default, telar::ComponentTokens)]
 pub struct MarkTokens {
     icons: Rc<BTreeMap<Mark, IconName>>,
@@ -244,12 +241,6 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
                 .move_to(at((reach, reach)))
                 .line_to(at((w, h)))
         }
-        (Mark::Grip, Direction::Rtl) => stroke(&[(0.0, 0.0), (w, h)])
-            .move_to(at((0.0, h / 2.0)))
-            .line_to(at((w / 2.0, h))),
-        (Mark::Grip, _) => stroke(&[(w, 0.0), (0.0, h)])
-            .move_to(at((w, h / 2.0)))
-            .line_to(at((w / 2.0, h))),
         (Mark::External, Direction::Rtl) => {
             let (head_x, head_y) = (w * EXTERNAL_HEAD, h * EXTERNAL_HEAD);
             stroke(&[(head_x, 0.0), (0.0, 0.0), (0.0, head_y)])

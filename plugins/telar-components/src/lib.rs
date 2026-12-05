@@ -180,11 +180,13 @@ pub use controls::text_input::text_input::{
 };
 pub use controls::toggle_group::toggle_group::{Pressed, ToggleGroupProps, toggle_group};
 pub use controls::toggle_group::toggle_item::{ToggleItemProps, toggle_item};
-pub use display::data_table::data_table::{
-    CellAlign, CellBuilder, Column, ColumnWidth, ColumnWidths, Comparator, DataTableProps,
-    DataTableTokens, TableRow, TableSort, data_table,
-};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
+pub use display::table::content::{
+    CellAlign, CellProps, Cells, CellsSink, ColumnWidth, LoopPart, LoopRows, MIN_COLUMN_WIDTH,
+    SortKey, TableColumnProps, TableContent, TablePart, TableRowProps, TableSink, cell,
+    table_column, table_row,
+};
+pub use display::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
 pub use feedback::progress::progress::{ProgressProps, ProgressTokens, progress};
 pub use feedback::spinner::spinner::{SpinnerProps, spinner};
@@ -243,7 +245,8 @@ pub use workbench::code_view::listing::{CodeMark, CodeSpan, LineMark, TokenKind,
 pub use workbench::line_gutter::line_gutter::LineGutter;
 pub use workbench::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
 pub use workbench::resizable::resize_handle::{
-    ResizableTokens, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
+    ResizableTokens, ResizeCorner, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit,
+    resize_handle,
 };
 pub use workbench::split_pane::split_pane::{
     PaneLimit, PaneSize, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, split_pane,

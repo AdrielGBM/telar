@@ -1,5 +1,6 @@
 //! [`window_edges`]: the handles a window drawn without decorations is resized by.
 
+use crate::shared::resize::CORNER_REACH;
 use telar::{
     Container, Direction, LayoutError, LayoutItem, LayoutStyle, Reactive, RectStyle, ResizeEdge,
     StyledContainer, box_item, current_direction,
@@ -7,8 +8,6 @@ use telar::{
 
 /// How far in from the window's border an edge handle reaches.
 const REACH: f32 = 4.0;
-/// How far a corner handle reaches along each side it joins, so a corner is easier to catch than the edges either side of it.
-const CORNER: f32 = 12.0;
 
 /// Handles along every edge and corner of the window, each asking the platform for an interactive resize from where it is pressed, with the pointer shape that says which way it pulls.
 ///
@@ -39,17 +38,17 @@ fn placed(edge: ResizeEdge) -> LayoutStyle {
         ResizeEdge::South | ResizeEdge::SouthWest | ResizeEdge::SouthEast => {
             style.inset_bottom(0.0)
         }
-        ResizeEdge::West | ResizeEdge::East => style.inset_top(CORNER).inset_bottom(CORNER),
+        ResizeEdge::West | ResizeEdge::East => style.inset_top(CORNER_REACH).inset_bottom(CORNER_REACH),
     };
     let style = match edge {
         ResizeEdge::West | ResizeEdge::NorthWest | ResizeEdge::SouthWest => style.inset_start(0.0),
         ResizeEdge::East | ResizeEdge::NorthEast | ResizeEdge::SouthEast => style.inset_end(0.0),
-        ResizeEdge::North | ResizeEdge::South => style.inset_start(CORNER).inset_end(CORNER),
+        ResizeEdge::North | ResizeEdge::South => style.inset_start(CORNER_REACH).inset_end(CORNER_REACH),
     };
     match edge {
         ResizeEdge::North | ResizeEdge::South => style.height(REACH),
         ResizeEdge::West | ResizeEdge::East => style.width(REACH),
-        _ => style.width(CORNER).height(CORNER),
+        _ => style.width(CORNER_REACH).height(CORNER_REACH),
     }
 }
 

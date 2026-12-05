@@ -179,9 +179,6 @@ pub fn place_item(node: NodeId, place: impl Fn(LayoutStyle) -> LayoutStyle + 'st
     });
 }
 
-/// How far a press on a box that [moves the window](StyledContainer::moves_window) travels before it moves it rather than counting toward a double press.
-const MOVES_WINDOW_AFTER: f32 = 4.0;
-
 /// The states a box paints differently in, **in precedence order**: the first one engaged wins.
 ///
 /// A list rather than a chain of `else if`, so a new state is added by putting it at the right place here instead of at the right place inside `view()` — where the order was a comment and nothing held the code to it.
@@ -1454,7 +1451,7 @@ impl StyledContainer {
         if !moves {
             return self;
         }
-        self.drag_threshold(MOVES_WINDOW_AFTER)
+        self.drag_threshold(crate::input_region::DRAG_THRESHOLD)
             .on_drag(|_, _| platform_core::push_window_command(WindowCommand::Drag))
     }
 

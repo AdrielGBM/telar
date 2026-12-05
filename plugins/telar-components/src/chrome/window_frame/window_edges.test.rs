@@ -57,7 +57,7 @@ fn a_press_on_each_border_pulls_that_edge_of_the_window() {
         (right, 1.0, ResizeEdge::NorthEast),
         (1.0, bottom, ResizeEdge::SouthWest),
         (right, bottom, ResizeEdge::SouthEast),
-        (CORNER - 1.0, 1.0, ResizeEdge::NorthWest),
+        (CORNER_REACH - 1.0, 1.0, ResizeEdge::NorthWest),
     ] {
         assert_eq!(resized_by(x, y), vec![edge], "a press at ({x}, {y})");
     }

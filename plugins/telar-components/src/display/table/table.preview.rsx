@@ -1,0 +1,240 @@
+[logic]
+use std::collections::HashSet;
+
+use crate::{CellAlign, Selection, TableProps};
+use telar::preview::by_role;
+use telar::{ControlSize, Key, NamedKey, Role};
+
+/// A file of the project, by its key.
+#[derive(Clone)]
+struct File {
+    id: String,
+    name: String,
+    kind: &'static str,
+    bytes: u32,
+}
+
+/// Five hundred files of the project, in no order of their own.
+fn files() -> Vec<File> {
+    const KINDS: [(&str, &str); 5] = [
+        ("rs", "Rust"),
+        ("toml", "Manifest"),
+        ("md", "Markdown"),
+        ("png", "Image"),
+        ("rsx", "View"),
+    ];
+    (0..500)
+        .map(|i| {
+            let (extension, kind) = KINDS[i % KINDS.len()];
+            File {
+                id: format!("file-{i}"),
+                name: format!("file_{:03}.{extension}", (i * 37) % 500),
+                kind,
+                bytes: ((i * 7919) % 90_000 + 120) as u32,
+            }
+        })
+        .collect()
+}
+
+/// The files whose name holds `query`.
+fn matching(query: &str) -> Vec<File> {
+    files().into_iter().filter(|file| file.name.contains(query)).collect()
+}
+
+/// `bytes` as a reader would say the size of a file.
+fn size_text(bytes: u32) -> String {
+    match bytes {
+        0..1_000 => format!("{bytes} B"),
+        _ => format!("{:.1} KB", bytes as f32 / 1_000.0),
+    }
+}
+
+/// A task on the team's board.
+#[derive(Clone)]
+struct Task {
+    id: String,
+    task: &'static str,
+    owner: &'static str,
+    due: &'static str,
+}
+
+/// Sixty tasks, some of them long enough to run onto more lines than one.
+fn tasks() -> Vec<Task> {
+    const TASKS: [(&str, &str, &str); 6] = [
+        ("Ship the release notes", "Ada", "Mon"),
+        (
+            "Rewrite the onboarding guide so each step says what it is for before what to type",
+            "Grace",
+            "Tue",
+        ),
+        ("Fix the flaky test", "Alan", "Wed"),
+        (
+            "Check keyboard paging in the tree, the table and the list against rows of different heights",
+            "Barbara",
+            "Thu",
+        ),
+        ("Order more coffee", "Ken", "Fri"),
+        (
+            "Move the nightly build to the new runners, keeping the old ones for a week",
+            "Edsger",
+            "Mon",
+        ),
+    ];
+    (0..60)
+        .map(|i| {
+            let (task, owner, due) = TASKS[i % TASKS.len()];
+            Task {
+                id: format!("task-{i}"),
+                task,
+                owner,
+                due,
+            }
+        })
+        .collect()
+}
+
+/// A plan the service is sold on.
+#[derive(Clone)]
+struct Plan {
+    name: &'static str,
+    storage: &'static str,
+    gigabytes: u32,
+    price: u32,
+}
+
+/// The plans, cheapest first.
+fn plans() -> Vec<Plan> {
+    vec![
+        Plan { name: "Starter", storage: "10 GB", gigabytes: 10, price: 0 },
+        Plan { name: "Team", storage: "1 TB", gigabytes: 1_000, price: 12 },
+        Plan { name: "Studio", storage: "200 GB", gigabytes: 200, price: 6 },
+    ]
+}
+
+[previews "Display/Table" layout:centered props:(TableProps<String>)]
+Rows of data under a header of columns, declared in the markup: `table_column`s, then `table_row`s written by hand or in a `for … key` loop, each holding a `cell` per column. A sortable column's header sorts the rows by it, and again the other way; a resizable one is resized from its edge. Handed a `selection` or an `on_activate`, the table is a grid: one Tab stop whose cursor walks cell by cell, building only the rows on screen. Without either it is a table a reader walks with its own commands, every row built.
+
+[preview "Files" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
+table on_sort:(|_| {}) on_activate:(|_| {}) label:"Files" size:size width:420 height:320
+    table_column id:"name" label:"Name" flex:2.0 sortable resizable narrowest:120.0
+    table_column id:"kind" label:"Kind" sortable resizable
+    table_column id:"size" label:"Size" fixed:88.0 align:(CellAlign::End) sortable resizable
+    for file in files() key file.id.clone()
+        table_row
+            cell text:(file.name.clone())
+            cell text:(file.kind)
+            cell text:(size_text(file.bytes)) sort:(file.bytes)
+
+[play]
+canvas.expect(by_role(Role::Grid).named("Files"))?;
+canvas.click(by_role(Role::ColumnHeader).named("Name"))?;
+canvas.expect_action("on_sort", 1)?;
+canvas.expect(by_role(Role::GridCell).named("file_000.rs"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_action("on_activate", 1)?;
+canvas.double_click(by_role(Role::GridCell).named("file_000.rs"))?;
+canvas.expect_action("on_activate", 2)?;
+canvas.expect_value(by_role(Role::Splitter).named("Resize Size column"), 88.0)?;
+canvas.drag(by_role(Role::Splitter).named("Resize Size column"), 24.0, 0.0)?;
+canvas.expect_value(by_role(Role::Splitter).named("Resize Size column"), 112.0)?;
+canvas.tab_back()?;
+canvas.expect_focused(by_role(Role::Splitter).named("Resize Kind column"))?;
+canvas.tab_back()?;
+canvas.expect_focused(by_role(Role::Splitter).named("Resize Name column"))?;
+canvas.press(Key::Named(NamedKey::Home))?;
+canvas.expect_value(by_role(Role::Splitter).named("Resize Name column"), 120.0)?;
+canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.expect_value(by_role(Role::Splitter).named("Resize Name column"), 136.0)?;
+canvas.expect_action("on_sort", 1)?;
+canvas.expect_accessible()?;
+
+[preview "Several rows at once" values(chosen:signal(HashSet::from(["file-1".to_string()]))) tags:[stateful] matrix:themes]
+table selection:(Selection::Many { rows: chosen, active: None }) label:"Files" width:420 height:320
+    table_column id:"name" label:"Name" flex:2.0 sortable
+    table_column id:"kind" label:"Kind" sortable
+    table_column id:"size" label:"Size" fixed:88.0 align:(CellAlign::End) sortable
+    for file in files() key file.id.clone()
+        table_row
+            cell text:(file.name.clone())
+            cell text:(file.kind)
+            cell text:(size_text(file.bytes)) sort:(file.bytes)
+
+[play]
+let row = |n: usize| by_role(Role::Row).nth(n);
+canvas.expect(by_role(Role::Grid).named("Files"))?;
+canvas.click(by_role(Role::GridCell).named("file_074.md"))?;
+canvas.expect_toggled(row(3), true)?;
+canvas.expect_toggled(row(2), false)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_toggled(row(5), true)?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_toggled(row(5), false)?;
+canvas.expect_toggled(row(4), true)?;
+canvas.expect_accessible()?;
+
+[preview "Wrapped cells" tags:[stateful] matrix:themes]
+table on_activate:(|_| {}) label:"Tasks" width:420 height:320
+    table_column id:"task" label:"Task" flex:3.0 wrap sortable
+    table_column id:"owner" label:"Owner" sortable
+    table_column id:"due" label:"Due" fixed:64.0 align:(CellAlign::End)
+    for task in tasks() key task.id.clone()
+        table_row
+            cell text:(task.task)
+            cell text:(task.owner)
+            cell text:(task.due)
+
+[play]
+canvas.expect(by_role(Role::GridCell).named("Ship the release notes").nth(0))?;
+canvas.click(by_role(Role::GridCell).named("Fix the flaky test").nth(0))?;
+canvas.expect_action("on_activate", 0)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_action("on_activate", 1)?;
+canvas.expect_accessible()?;
+
+[preview "Read as a table" tags:[stateful] matrix:themes]
+table label:"Plans" width:360 height:160
+    table_column id:"plan" label:"Plan" sortable
+    table_column id:"storage" label:"Storage" sortable
+    table_column id:"price" label:"Price" fixed:96.0 align:(CellAlign::End) sortable
+    for plan in plans() key plan.name.to_string()
+        table_row
+            cell text:(plan.name)
+            cell text:(plan.storage) sort:(plan.gigabytes)
+            cell text:(format!("${} a month", plan.price)) sort:(plan.price)
+
+[play]
+canvas.expect(by_role(Role::Table).named("Plans"))?;
+canvas.expect_absent(by_role(Role::Grid))?;
+canvas.click(by_role(Role::Button).named("Storage"))?;
+let first = |canvas: &mut telar::preview::Play| canvas.find_all(&by_role(Role::Cell)).into_iter().map(|cell| cell.name).step_by(3).collect::<Vec<_>>();
+if first(canvas) != ["Starter", "Studio", "Team"] {
+    return Err(telar::preview::PlayError::new(format!("sorted by storage, the plans read {:?}", first(canvas))));
+}
+canvas.click(by_role(Role::Button).named("Price"))?;
+canvas.click(by_role(Role::Button).named("Price"))?;
+if first(canvas) != ["Team", "Studio", "Starter"] {
+    return Err(telar::preview::PlayError::new(format!("sorted by price the other way, the plans read {:?}", first(canvas))));
+}
+canvas.expect_accessible()?;
+
+[preview "Empty" matrix:themes]
+table label:"Files" empty_label:"No files match" width:420 height:320
+    table_column id:"name" label:"Name"
+    table_column id:"kind" label:"Kind"
+    table_column id:"size" label:"Size" fixed:88.0 align:(CellAlign::End)
+    for file in matching("readme") key file.id.clone()
+        table_row
+            cell text:(file.name.clone())
+            cell text:(file.kind)
+            cell text:(size_text(file.bytes)) sort:(file.bytes)
+
+[play]
+canvas.expect(by_role(Role::ColumnHeader).named("Name"))?;
+canvas.expect_text("No files match")?;
+canvas.expect_absent(by_role(Role::Cell))?;
+canvas.expect_accessible()?;

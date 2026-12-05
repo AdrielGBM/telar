@@ -1,7 +1,5 @@
 //! The catalog's previews written in Rust, compiled only under `telar/previews`.
 
-#[path = "../display/data_table/data_table.preview.rs"]
-mod data_table;
 #[path = "../workbench/line_gutter/line_gutter.preview.rs"]
 mod line_gutter;
 #[path = "../layout/list/list.preview.rs"]
@@ -23,7 +21,6 @@ use telar::preview::PreviewEntry;
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
     entries.extend(list::previews());
-    entries.extend(data_table::previews());
     entries.extend(reorderable::previews());
     entries.extend(reorder_zones::previews());
     entries.extend(line_gutter::previews());

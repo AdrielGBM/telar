@@ -46,8 +46,8 @@ canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_value(splitter, 180.0)?;
 canvas.expect(by_text("Opacity 100%"))?;
 
-[preview "Two artboards sharing the canvas, with a grip" tags:[stateful]]
-split_pane size:(PaneSize::Fraction(signal(0.5).into())) min:(PaneLimit::Fraction(0.25)) max:(PaneLimit::Fraction(0.75)) collapsible:false grip:true
+[preview "Two artboards sharing the canvas" tags:[stateful]]
+split_pane size:(PaneSize::Fraction(signal(0.5).into())) min:(PaneLimit::Fraction(0.25)) max:(PaneLimit::Fraction(0.75)) collapsible:false
     col slot:"first" pad:16 gap:8
         text "Desktop" font_weight:semibold
         text "1440 × 900"

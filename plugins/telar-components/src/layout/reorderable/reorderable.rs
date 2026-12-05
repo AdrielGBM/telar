@@ -27,8 +27,8 @@ pub struct ReorderableProps {
     pub row: bool,
     #[props(default)]
     pub gap: f32,
-    /// How far the pointer must travel before a press counts as a drag rather than a click on the item.
-    #[props(default = 4.0)]
+    /// How far the pointer must travel before a press counts as a drag rather than a click on the item. [`telar::DRAG_THRESHOLD`] by default, as every drag a person starts.
+    #[props(default = telar::DRAG_THRESHOLD)]
     pub drag_threshold: f32,
     /// How the slot the item in hand would land in is shown.
     #[props(default = DropPreview::Gap)]

@@ -7,7 +7,7 @@ use telar::{ModifiersState, RwSignal, signal};
 
 use crate::shared::rows::RowKey;
 
-/// The rows of a [`list`](crate::list), a [`tree_view`](crate::tree_view) or a [`data_table`](crate::data_table) that are chosen, by the caller's own key, and the signals they are kept in. Which variant is bound decides how many rows can be chosen at once.
+/// The rows of a [`list`](crate::list), a [`tree_view`](crate::tree_view) or a [`table`](crate::table) that are chosen, by the caller's own key, and the signals they are kept in. Which variant is bound decides how many rows can be chosen at once.
 pub enum Selection<K: 'static> {
     /// One row, or none: a press, Enter or Space chooses the row in place of the one chosen before.
     One(RwSignal<Option<K>>),
