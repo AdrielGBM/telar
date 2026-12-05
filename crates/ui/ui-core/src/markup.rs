@@ -214,7 +214,7 @@ impl ChildrenSink {
     }
 
     /// The one item a loop's row or a reading `match`'s arm is: the item itself where its markup wrote a lone call or tag, so whatever holds the row lays out that item; otherwise a column holding everything it built, which reconciles any region written in it.
-    fn cell(
+    pub fn row_item(
         recipe: impl FnOnce(&mut Self) -> Result<(), LayoutError>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let mut sink = Self::new(Held::Cell(Vec::new()));
@@ -316,7 +316,7 @@ impl<Key: Hash + 'static> MarkupEach<Key> for ChildrenSink {
         gap: f32,
     ) -> Result<(), LayoutError> {
         self.written.regions = true;
-        let row = move |item: T| Self::cell(|sink| row(sink, item));
+        let row = move |item: T| Self::row_item(|sink| row(sink, item));
         match &mut self.held {
             Held::Placed(items) => items.push(box_item(ReactiveList::new(source, key, row, gap)?)),
             Held::Cell(slots) => slots.push(fragment(source, key, row, gap)),
@@ -333,7 +333,7 @@ impl MarkupPositional for ChildrenSink {
         gap: f32,
     ) -> Result<(), LayoutError> {
         self.written.regions = true;
-        let row = move |item: ReadSignal<T>| Self::cell(|sink| row(sink, item));
+        let row = move |item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
         match &mut self.held {
             Held::Placed(items) => {
                 items.push(box_item(ReactiveList::positional(source, row, gap)?));
@@ -396,7 +396,7 @@ impl MarkupFlow for ChildrenSink {
         let source = move || vec![source()];
         match &mut self.held {
             Held::Placed(items) => {
-                let arm = move |value: T| Self::cell(|sink| arm(sink, value));
+                let arm = move |value: T| Self::row_item(|sink| arm(sink, value));
                 items.push(box_item(ReactiveList::new(source, key, arm, 0.0)?));
             }
             Held::Cell(slots) => {

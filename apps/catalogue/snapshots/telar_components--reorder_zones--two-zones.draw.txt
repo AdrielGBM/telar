@@ -5,66 +5,60 @@ element group
     element group
       element group
         element group
-          element list
-            element group
-              element listitem
-                element group
-                  rect 317,230 72x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
+          element group
+            element list
+              element group
+                element listitem
                   element group
-                    matrix 1,0,0,1,329,236
-                      text 0,0 48x16.8 "Review" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    matrix 1,0,0,1,333,216
+                      text 0,10 48x16.8 "Review" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                     end
                   end
                 end
               end
+              element group
+              end
             end
-            element group
+            element status
             end
           end
-          element list
-            element group
-              element listitem
-                element group
-                  rect 413,230 70x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
+          element group
+            element list
+              element group
+                element listitem
                   element group
-                    matrix 1,0,0,1,425,236
-                      text 0,0 46x16.8 "Build" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    matrix 1,0,0,1,421,216
+                      text 0,10 33x16.8 "Build" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+                element listitem
+                  element group
+                    matrix 1,0,0,1,421,260
+                      text 0,10 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+                element listitem
+                  rect 413,304 62x36 fill=#0000000a radius=6
+                  element group
+                    matrix 1,0,0,1,421,304
+                      text 0,10 28.08x16.8 "Test" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+                element listitem
+                  element group
+                    matrix 1,0,0,1,421,348
+                      text 0,10 29.23x16.8 "Ship" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                     end
                   end
                 end
               end
-              element listitem
-                element group
-                  rect 413,267 70x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
-                  element group
-                    matrix 1,0,0,1,425,273
-                      text 0,0 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                    end
-                  end
-                end
-              end
-              element listitem
-                element group
-                  rect 413,304 70x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
-                  element group
-                    matrix 1,0,0,1,425,310
-                      text 0,0 46x16.8 "Test" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                    end
-                  end
-                end
-              end
-              element listitem
-                element group
-                  rect 413,341 70x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
-                  element group
-                    matrix 1,0,0,1,425,347
-                      text 0,0 46x16.8 "Ship" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                    end
-                  end
-                end
+              element group
               end
             end
-            element group
+            element status
             end
           end
         end

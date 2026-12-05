@@ -26,9 +26,14 @@ struct Board {
     session: DragSession<Slot>,
 }
 
+/// How wide what an item holds is drawn, so the item it stands in, padded as a list's row, is `ITEM` wide.
+fn held_width() -> f32 {
+    ITEM - 2.0 * crate::ListTokens::current().pad_x(telar::ControlSize::Regular)
+}
+
 fn pill() -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(StyledContainer::new(
-        LayoutStyle::new().width(ITEM).height(ROW),
+        LayoutStyle::new().width(held_width()).height(ROW),
         |_| RectStyle::default(),
         vec![],
     )?))
@@ -82,7 +87,7 @@ fn board_with(
             .zone(
                 ReorderZoneProps::props()
                     .zone(index)
-                    .count(Reactive::of(move || items.get()[index].len()))
+                    .items(Reactive::of(move || items.get()[index].clone()))
                     .item(Rc::new(|_| pill()))
                     .row(true)
                     .build(),
@@ -408,23 +413,23 @@ fn an_area_hears_once_that_the_pointer_was_held_over_an_item() {
 }
 
 #[test]
-fn alt_and_the_arrows_step_the_focused_item_through_the_gaps() {
+fn alt_and_the_arrows_along_a_row_step_the_focused_item_through_the_gaps() {
     let mut board = board(false, 4.0);
     board.click((110.0, 20.0));
 
-    board.step(NamedKey::ArrowDown);
+    board.step(NamedKey::ArrowRight);
     assert_eq!(
         board.items.peek(),
         vec![vec!['a', 'c', 'b'], vec!['x', 'y']],
         "past `c`, skipping the gap it already fills"
     );
-    board.step(NamedKey::ArrowDown);
+    board.step(NamedKey::ArrowRight);
     assert_eq!(
         board.items.peek(),
         vec![vec!['a', 'c'], vec!['b', 'x', 'y']],
         "into the next container, focus having gone with it"
     );
-    board.step(NamedKey::ArrowUp);
+    board.step(NamedKey::ArrowLeft);
     assert_eq!(
         board.items.peek(),
         vec![vec!['a', 'c', 'b'], vec!['x', 'y']]
@@ -516,7 +521,7 @@ fn long_list() -> LongList {
             viewport = Some(handed);
             group.zone(
                 ReorderZoneProps::props()
-                    .count(Reactive::of(move || items.get()[0].len()))
+                    .items(Reactive::of(move || items.get()[0].clone()))
                     .item(Rc::new(|_| pill()))
                     .build(),
             )
@@ -721,10 +726,10 @@ fn mount_virtual(
             let zone = group.virtual_zone(
                 VirtualZoneProps::props()
                     .items(items)
-                    .item(Rc::new(move |_, key| {
+                    .item(Rc::new(move |key| {
                         counted.set(counted.get() + 1);
                         Ok(box_item(StyledContainer::new(
-                            LayoutStyle::new().width(ITEM).height(height(key)),
+                            LayoutStyle::new().width(held_width()).height(height(key)),
                             |_| RectStyle::default(),
                             vec![],
                         )?))

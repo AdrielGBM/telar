@@ -1,0 +1,48 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element list
+            element group
+              element listitem
+                element group
+                  matrix 1,0,0,1,292,287
+                    text 0,6 40x16.8 "Drafts" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
+              end
+              element listitem
+                element group
+                  matrix 1,0,0,1,352,287
+                    text 0,6 36.33x16.8 "Inbox" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
+              end
+              element listitem
+                element group
+                  matrix 1,0,0,1,408,287
+                    text 0,6 50.13x16.8 "Archive" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
+              end
+              element listitem
+                element group
+                  matrix 1,0,0,1,478,287
+                    text 0,6 30x16.8 "Sent" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
+              end
+            end
+            element group
+            end
+          end
+          element status
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use telar::preview::{Play, PlayError, PlayResult, Query};
-use telar::{Border, BorderRadius, Children, ImageData, RectStyle, ShapeStyle, StyledContainer};
+use telar::{Children, ImageData};
 use telar::{LayoutError, LayoutItem, LayoutStyle, Reactive, Text, box_item};
 
 /// A sunset in bands, worked out rather than loaded, so a preview needs no file.
@@ -37,24 +37,6 @@ pub(super) fn paragraph(content: &'static str) -> Children {
 pub(super) fn text_of(content: Reactive<String>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let text = Text::declaring(move || content.get(), LayoutStyle::new(), |t| t)?;
     Ok(box_item(text))
-}
-
-pub(super) fn tile(label: Reactive<String>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let text = text_of(label)?;
-    let tile = StyledContainer::new(
-        LayoutStyle::new()
-            .padding_horizontal(12.0)
-            .padding_vertical(6.0),
-        |_| {
-            let tokens = telar::use_theme_tokens();
-            RectStyle::default()
-                .with_fill(tokens.surface_alt())
-                .with_border(Border::uniform(tokens.border(), 1.0))
-                .with_radius(BorderRadius::all(tokens.radius()))
-        },
-        vec![text],
-    )?;
-    Ok(box_item(tile))
 }
 
 /// That the nodes `query` matches are named `names`, in reading order: the order a reader meets a list in after it was rearranged.

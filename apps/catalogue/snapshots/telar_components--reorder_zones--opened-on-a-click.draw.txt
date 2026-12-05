@@ -5,46 +5,42 @@ element group
     element group
       element group
         element group
-          element list
-            element group
-              element listitem
-                element group
-                  rect 329,228 142x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
+          element group
+            element list
+              element group
+                element listitem
+                  rect 329,218 142x36 fill=#0000000a radius=6
                   element group
-                    matrix 1,0,0,1,341,234
-                      text 0,0 118x16.8 "Contents" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    matrix 1,0,0,1,337,218
+                      text 0,10 60x16.8 "Contents" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+                element listitem
+                  rect 329,262 142x36 border=2 border-color=#171a2eff radius=6
+                  rect 331,264 138x32 border=1 border-color=#ffffffff radius=4
+                  element group
+                    matrix 1,0,0,1,337,262
+                      text 0,10 82x16.8 "Chapter one" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+                element listitem
+                  element group
+                    matrix 1,0,0,1,337,306
+                      text 0,10 39.38x16.8 "Cover" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                     end
                   end
                 end
               end
-              element listitem
-                rect 329,265 142x29 border=2 border-color=#171a2eff
-                rect 331,267 138x25 border=1 border-color=#ffffffff
-                element group
-                  rect 329,265 142x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
-                  element group
-                    matrix 1,0,0,1,341,271
-                      text 0,0 118x16.8 "Chapter one" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                    end
-                  end
-                end
-              end
-              element listitem
-                element group
-                  rect 329,302 142x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
-                  element group
-                    matrix 1,0,0,1,341,308
-                      text 0,0 118x16.8 "Cover" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                    end
-                  end
-                end
+              element group
               end
             end
-            element group
+            element status
             end
           end
           element group
-            matrix 1,0,0,1,329,355
+            matrix 1,0,0,1,329,366
               text 0,0 142x16.8 "Opened: Chapter one" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
             end
           end

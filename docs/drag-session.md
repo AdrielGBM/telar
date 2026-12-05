@@ -171,7 +171,8 @@ opens and is dropped into like any other, and one whose children are not loaded 
 
 ## A long list
 
-`ReorderGroup::zone` builds every item it holds. A list of thousands, such as the sentences of a long text, is
+`ReorderGroup::zone` builds every item it holds, once per key, and keeps it under that key while it moves, so an
+item keeps what it holds of its own across a reorder. A list of thousands, such as the sentences of a long text, is
 one `virtual_zone` instead: it builds only the items its scroll shows, and a margin past each edge, and places
 the rest where its `VirtualRows` says they stand, so the page costs what a screenful does whatever its length.
 
@@ -221,7 +222,7 @@ let page = LayoutScrollArea::new_with(LayoutStyle::column().flex_grow(1.0), move
     let zone = group.virtual_zone(
         VirtualZoneProps::props()
             .items(lines)
-            .item(Rc::new(move |_, line| match line {
+            .item(Rc::new(move |line| match line {
                 Line::Heading(id) => section_heading(id),
                 Line::Sentence(id) => sentence_row(id),
             }))
@@ -237,7 +238,7 @@ the same zone, told apart by the key the caller gives each. That is what lets on
 screen across every section, and it is all a sectioned list needs:
 
 - **Headings stay where they are.** The group's `payload` answers `None` for a heading, so the pointer does not
-  pick it up and Alt+↑ and Alt+↓ pass over it.
+  pick it up and the keyboard's steps pass over it.
 - **Where a drop lands is the caller's to read.** A gap is counted in the list as it was shown when the item was
   let go, and the line before it says where it goes: after a sentence, or first in the section whose heading it
   follows. `accepts` refuses the gap before the first heading, and takes a sentence onto a heading, which is how a
@@ -286,7 +287,10 @@ traveled past its item's threshold, is a click on the item.
 
 A session is the pointer's. A widget moves its items with keys of its own and reports the move the way a drop
 is reported, so the app has one place to act on either. `ReorderGroup` steps the focused item one gap earlier or
-later with Alt+↑ and Alt+↓. Its `on_activate(f)` is told which item a click or Enter opened; without it the group
+later with Alt and an arrow along its container (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓
+in a column), and to its container's first or last gap with Alt+Home and Alt+End; while the pointer carries an
+item, the keyboard leaves it alone. A step is announced through a status beside the container, "Position 3 of 4",
+since the item keeps focus where it goes. Its `on_activate(f)` is told which item a click or Enter opened; without it the group
 takes no other key, so Enter, Space and the bare arrows stay the app's. A tree walks only on bare arrows, Home,
 End, Page Up and Page Down, and asks its `on_key` about every key first, so Alt+↑ and Alt+↓ moving a node are the
 app's to write and report as a drop would be.

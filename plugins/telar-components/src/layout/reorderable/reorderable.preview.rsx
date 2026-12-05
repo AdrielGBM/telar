@@ -1,0 +1,66 @@
+[logic]
+use crate::DropPreview;
+use telar::preview::by_role;
+use telar::{ControlSize, Key, NamedKey, Role, apply_move};
+
+/// That the items are named `names`, in the order a reader meets them.
+fn reads(canvas: &mut telar::preview::Play, names: &[&str]) -> telar::preview::PlayResult {
+    let read: Vec<String> = canvas
+        .find_all(&by_role(Role::ListItem))
+        .into_iter()
+        .map(|node| node.name)
+        .collect();
+    match read == names {
+        true => Ok(()),
+        false => Err(telar::preview::PlayError::new(format!("expected the items to read {names:?}, but they read {read:?}"))),
+    }
+}
+
+[previews "Layout/Reorderable" layout:centered props:(ReorderableProps<&'static str>)]
+A list whose items are dragged into a different order, along its axis and never past its ends, Escape putting a drag back. The items are the rows of a `for … key` loop, each kept under its key while it moves. From the keyboard, Alt with an arrow along the list moves the focused item one place earlier or later, and Alt+Home and Alt+End to the first or last place. The list writes nothing itself: `on_move` is told the two places, which `apply_move` reads.
+
+[preview "Strip" values(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"]), size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
+reorderable label:"Folders" row gap:8 size:size drop_preview:(DropPreview::Gap) on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
+    for folder in folders.get() key *folder
+        text "{folder}"
+
+[play]
+let item = |name: &str| by_role(Role::ListItem).named(name);
+canvas.expect(by_role(Role::List).named("Folders"))?;
+canvas.drag(item("Inbox"), 90.0, 0.0)?;
+reads(canvas, &["Drafts", "Inbox", "Sent", "Archive"])?;
+canvas.expect_action("on_move", 1)?;
+let archive = canvas.find(&item("Archive"))?.rect;
+let sent = canvas.find(&item("Sent"))?.rect;
+let before_sent = sent.x + sent.width / 4.0 - (archive.x + archive.width / 2.0);
+canvas.drag(item("Archive"), before_sent, 0.0)?;
+reads(canvas, &["Drafts", "Inbox", "Archive", "Sent"])?;
+canvas.expect_action("on_move", 2)?;
+canvas.expect_accessible()?;
+
+[preview "Stepped from the keyboard" values(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"])) tags:[stateful] matrix:themes]
+reorderable label:"Folders" gap:4 on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
+    for folder in folders.get() key *folder
+        text "{folder}"
+
+[play]
+let item = |name: &str| by_role(Role::ListItem).named(name);
+canvas.click(item("Inbox"))?;
+canvas.press_with(Key::Named(NamedKey::ArrowDown), "Alt")?;
+reads(canvas, &["Drafts", "Inbox", "Sent", "Archive"])?;
+canvas.expect_focused(item("Inbox"))?;
+canvas.expect(by_role(Role::Status).named("Position 2 of 4"))?;
+canvas.press_with(Key::Named(NamedKey::End), "Alt")?;
+reads(canvas, &["Drafts", "Sent", "Archive", "Inbox"])?;
+canvas.expect_focused(item("Inbox"))?;
+canvas.expect(by_role(Role::Status).named("Position 4 of 4"))?;
+canvas.press_with(Key::Named(NamedKey::ArrowDown), "Alt")?;
+reads(canvas, &["Drafts", "Sent", "Archive", "Inbox"])?;
+canvas.press_with(Key::Named(NamedKey::Home), "Alt")?;
+reads(canvas, &["Inbox", "Drafts", "Sent", "Archive"])?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.press(Key::Named(NamedKey::Space))?;
+reads(canvas, &["Inbox", "Drafts", "Sent", "Archive"])?;
+canvas.expect_action("on_move", 3)?;
+canvas.expect_accessible()?;

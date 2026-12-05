@@ -208,10 +208,12 @@ pub use layout::joined::joined::{JoinedContext, JoinedPlace, JoinedSides};
 pub use layout::list::list::{GroupProps, ItemProps, ListTokens, group, item};
 pub use layout::list::list_box::{ListProps, list};
 pub use layout::reorder_zones::reorder_zones::{
-    DropPreview, ItemBuilder, KeyedItemBuilder, Reach, ReorderGroup, ReorderZoneProps, Slot,
-    VirtualZoneProps, apply_zone_move,
+    DropPreview, ItemBuilder, Reach, ReorderGroup, ReorderZoneProps, Slot, VirtualZoneProps,
+    apply_zone_move,
 };
-pub use layout::reorderable::reorderable::{ReorderableProps, reorderable};
+pub use layout::reorderable::reorderable::{
+    ReorderItems, ReorderPart, ReorderSink, ReorderableProps, reorderable,
+};
 pub use layout::separator::separator::{SeparatorProps, separator};
 pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
 pub use navigation::link::link::{LinkProps, LinkTokens, link};

@@ -1,11 +1,11 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use telar::preview::{Play, PreviewCtx, PreviewEntry, by_role};
-use telar::testing::{hold, lay_out_row, moved, press, release, route};
+use telar::testing::{lay_out_row, moved, press, release, route};
 use telar::{
-    Key, LayoutItem, LayoutStyle, NamedKey, RectStyle, RwSignal, StyledContainer, Text, box_item,
-    focus::Role, signal,
+    Direction, Key, LayoutItem, LayoutStyle, MarkupCall, MarkupEach, NamedKey, RectStyle,
+    RwSignal, StyledContainer, Text, box_item, focus::Role, markup, signal,
 };
 
 use super::*;
@@ -20,29 +20,54 @@ type Strip = (
     Rc<RefCell<Vec<(usize, usize)>>>,
 );
 
+/// How wide what an item holds is drawn, so the item it stands in, padded as a list's row, is `ITEM` wide.
+fn held_width() -> f32 {
+    ITEM - 2.0 * crate::ListTokens::current().pad_x(telar::ControlSize::Regular)
+}
+
+fn pill() -> Result<Box<dyn LayoutItem>, LayoutError> {
+    Ok(box_item(StyledContainer::new(
+        LayoutStyle::new().width(held_width()).height(40.0),
+        |_| RectStyle::filled(telar::Color::BLACK, 0.0),
+        vec![],
+    )?))
+}
+
+/// One item per element of `items`, each built by `build` from its element.
+fn looped<K: RowKey>(
+    items: RwSignal<Vec<K>>,
+    build: impl Fn(K) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+) -> ReorderItems<K> {
+    let build = Rc::new(build);
+    markup(move |list| {
+        let build = Rc::clone(&build);
+        MarkupEach::each(
+            list,
+            move || items.get(),
+            |key: &K| key.clone(),
+            move |row, key| {
+                let build = Rc::clone(&build);
+                MarkupCall::call(row, key, move |key| build(key))
+            },
+            0.0,
+        )
+    })
+}
+
 /// A strip of four fixed-width pills over a caller-owned `Vec`, plus the moves it was told to make.
 fn strip() -> Strip {
     let items = signal(vec!['a', 'b', 'c', 'd']);
     let moves = Rc::new(RefCell::new(Vec::new()));
-
-    let count_items = items;
     let recorded = moves.clone();
-    let moved_items = items;
     let widget = reorderable(
         ReorderableProps::props()
-            .count(Reactive::of(move || count_items.get().len()))
-            .item(Rc::new(|_| {
-                Ok(box_item(StyledContainer::new(
-                    LayoutStyle::new().width(ITEM).height(40.0),
-                    |_| RectStyle::filled(telar::Color::BLACK, 0.0),
-                    vec![],
-                )?))
-            }))
+            .label("Letters")
+            .children(looped(items, |_| pill()))
             .on_move(move |from, to| {
                 recorded.borrow_mut().push((from, to));
-                let mut current = moved_items.peek();
-                telar::apply_move(&mut current, from, to);
-                moved_items.set(current);
+                items.update(|items| {
+                    telar::apply_move(items, from, to);
+                });
             })
             .row(true)
             .gap(0.0)
@@ -62,15 +87,11 @@ fn named_strip(
     let actions = ctx.actions();
     reorderable(
         ReorderableProps::props()
-            .count(Reactive::of(move || items.get().len()))
-            .item(Rc::new(move |index| {
-                let label = Text::declaring(
-                    move || items.get()[index].to_string(),
-                    LayoutStyle::new(),
-                    |text| text,
-                )?;
+            .label("Folders")
+            .children(looped(items, |name: &'static str| {
+                let label = Text::declaring(move || name.to_string(), LayoutStyle::new(), |text| text)?;
                 Ok(box_item(StyledContainer::new(
-                    LayoutStyle::new().width(ITEM).height(40.0),
+                    LayoutStyle::new().width(held_width()).height(40.0),
                     |_| RectStyle::default(),
                     vec![box_item(label)],
                 )?))
@@ -112,25 +133,6 @@ fn item(name: &str) -> telar::preview::Query {
     by_role(Role::ListItem).named(name)
 }
 
-fn key(play: &mut Play, key: NamedKey) {
-    play.press(Key::Named(key)).unwrap();
-}
-
-/// `key` pressed with Alt held.
-fn step(play: &mut Play, key: NamedKey) {
-    hold(false, true);
-    play.press(Key::Named(key)).unwrap();
-    hold(false, false);
-}
-
-/// The items' names in the order a reader meets them.
-fn read_order(play: &Play) -> Vec<String> {
-    play.find_all(&by_role(Role::ListItem))
-        .into_iter()
-        .map(|node| node.name)
-        .collect()
-}
-
 /// The items' names in the order they are drawn along the row, which mid-stroke is not the order they are stored in.
 fn drawn_order(play: &Play) -> Vec<String> {
     let mut items = play.find_all(&by_role(Role::ListItem));
@@ -155,69 +157,69 @@ fn draws_an_insertion_line(play: &Play) -> bool {
     })
 }
 
+/// In a row, the arrows that step an item follow the way the row is read: right to left, Alt+← moves it later.
 #[test]
-fn the_list_and_its_items_are_announced_as_such() {
-    let play = played(gap_strip);
-    assert_eq!(play.find_all(&by_role(Role::List)).len(), 1);
-    assert_eq!(read_order(&play), NAMES);
-}
-
-#[test]
-fn alt_down_steps_the_focused_item_one_place_later() {
+fn right_to_left_the_horizontal_arrows_are_mirrored() {
+    telar::set_direction(Direction::Rtl);
     let mut play = played(gap_strip);
     play.click(item("Inbox")).unwrap();
-    play.expect_focused(item("Inbox")).unwrap();
-
-    step(&mut play, NamedKey::ArrowDown);
-
-    assert_eq!(
-        moves(&play),
-        [["0", "2"]],
-        "past `Drafts`, skipping the slot it already fills"
-    );
-    assert_eq!(read_order(&play), ["Drafts", "Inbox", "Sent", "Archive"]);
-    play.expect_focused(item("Inbox")).unwrap();
+    play.press_with(Key::Named(NamedKey::ArrowLeft), "Alt").unwrap();
+    play.press_with(Key::Named(NamedKey::ArrowRight), "Alt").unwrap();
+    telar::set_direction(Direction::Ltr);
+    assert_eq!(moves(&play), [["0", "2"], ["1", "0"]], "later, then back");
 }
 
+/// A row is stepped along itself, so the vertical arrows leave it alone.
 #[test]
-fn enter_and_space_are_left_to_the_caller() {
-    let mut play = played(gap_strip);
-    play.click(item("Drafts")).unwrap();
-
-    key(&mut play, NamedKey::Enter);
-    key(&mut play, NamedKey::ArrowRight);
-    key(&mut play, NamedKey::Space);
-    key(&mut play, NamedKey::ArrowLeft);
-
-    assert!(moves(&play).is_empty());
-    assert_eq!(read_order(&play), NAMES);
-    assert_eq!(drawn_order(&play), NAMES, "nothing was picked up");
-}
-
-#[test]
-fn the_keyboard_stops_at_the_ends_of_the_list() {
+fn a_row_is_not_stepped_with_the_vertical_arrows() {
     let mut play = played(gap_strip);
     play.click(item("Inbox")).unwrap();
-
-    step(&mut play, NamedKey::ArrowUp);
-    assert!(
-        moves(&play).is_empty(),
-        "before the first slot is still the first slot"
-    );
-
-    for _ in 0..8 {
-        step(&mut play, NamedKey::ArrowDown);
-    }
-    assert_eq!(moves(&play), [["0", "2"], ["1", "3"], ["2", "4"]]);
-    assert_eq!(read_order(&play), ["Drafts", "Sent", "Archive", "Inbox"]);
+    play.press_with(Key::Named(NamedKey::ArrowDown), "Alt").unwrap();
+    play.press_with(Key::Named(NamedKey::ArrowRight), "Alt").unwrap();
+    assert_eq!(moves(&play), [["0", "2"]]);
 }
 
+/// The keyboard leaves an item the pointer is carrying alone: a step mid-stroke would move it under the pointer's own drop.
 #[test]
-fn a_pointer_drag_reports_where_the_item_came_from_and_where_it_lands() {
+fn the_keyboard_does_not_move_an_item_the_pointer_carries() {
     let mut play = played(gap_strip);
-    play.drag(item("Inbox"), 2.5 * ITEM, 0.0).unwrap();
-    assert_eq!(moves(&play), [["0", "3"]]);
-    assert_eq!(read_order(&play), ["Drafts", "Sent", "Inbox", "Archive"]);
+    play.click(item("Inbox")).unwrap();
+    carry(&mut play, "Inbox", 0.5 * ITEM);
+    play.press_with(Key::Named(NamedKey::ArrowRight), "Alt").unwrap();
+    play.press_with(Key::Named(NamedKey::End), "Alt").unwrap();
+    assert!(moves(&play).is_empty(), "{:?}", moves(&play));
+}
+
+/// An item is built once and kept under its key while it moves, so whatever it holds of its own goes with it.
+#[test]
+fn an_item_is_built_once_and_kept_while_it_moves() {
+    fresh_layout_runtime();
+    let items = signal(vec!['a', 'b', 'c', 'd']);
+    let built = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&built);
+    let widget = reorderable(
+        ReorderableProps::props()
+            .label("Letters")
+            .children(looped(items, move |_| {
+                counted.set(counted.get() + 1);
+                pill()
+            }))
+            .row(true)
+            .build(),
+    )
+    .unwrap();
+    let node = widget.layout_node();
+    let _tree = telar::ComponentList::new(widget);
+    lay_out_row(node, 400.0, 40.0);
+
+    items.update(|items| {
+        telar::apply_move(items, 0, 3);
+    });
+    telar::relayout_if_dirty();
+    items.update(|items| items.push('e'));
+    telar::relayout_if_dirty();
+
+    assert_eq!(built.get(), 5, "only the new item was built");
 }
 
 #[test]
@@ -305,7 +307,7 @@ fn drawn_at(tree: &telar::ComponentList) -> Vec<f32> {
     let mut found = Vec::new();
     telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Rect { rect, .. } = command
-            && rect.width == ITEM
+            && rect.width == held_width()
         {
             found.push(matrix.a * rect.x + matrix.c * rect.y + matrix.e);
         }
@@ -452,7 +454,7 @@ fn a_pill_does_not_leave_the_line_the_strip_is_on() {
     let mut down = Vec::new();
     telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Rect { rect, .. } = command
-            && rect.width == ITEM
+            && rect.width == held_width()
         {
             down.push(matrix.b * rect.x + matrix.d * rect.y + matrix.f);
         }

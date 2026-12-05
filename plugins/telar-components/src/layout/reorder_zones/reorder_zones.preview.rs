@@ -34,6 +34,12 @@ enum Entry {
 }
 
 impl Entry {
+    fn key(&self) -> &'static str {
+        match self {
+            Entry::Folder(name, _) | Entry::File(name) => name,
+        }
+    }
+
     fn name(&self) -> String {
         match self {
             Entry::Folder(name, held) => format!("{name} ({held})"),
@@ -64,17 +70,9 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                     group.zone(
                         ReorderZoneProps::props()
                             .zone(zone)
-                            .count(Reactive::of(move || zones.get()[zone].len()))
-                            .item(Rc::new(move |index| {
-                                sample::tile(Reactive::of(move || {
-                                    zones.with(|zones| {
-                                        zones[zone]
-                                            .get(index)
-                                            .copied()
-                                            .unwrap_or_default()
-                                            .to_string()
-                                    })
-                                }))
+                            .items(Reactive::of(move || zones.get()[zone].clone()))
+                            .item(Rc::new(|name: &'static str| {
+                                sample::text_of(Reactive::of(move || name.to_string()))
                             }))
                             .gap(gap)
                             .min_extent(p.arg("min_extent", 24.0f32))
@@ -84,7 +82,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                 .collect::<Result<Vec<_>, _>>()?;
             Ok::<_, LayoutError>(Container::new(LayoutStyle::row().gap(24.0), columns)?)
         })
-        .props(<ReorderZoneProps as telar::preview::HasPropsSchema>::schema)
+        .props(<ReorderZoneProps<&'static str> as telar::preview::HasPropsSchema>::schema)
         .title("Layout/Reorder zones")
         .layout(Layout::Centered)
         .matrix(Matrix::Named("themes"))
@@ -129,11 +127,15 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                 });
             group.zone(
                 ReorderZoneProps::props()
-                    .count(Reactive::of(move || entries.get().len()))
-                    .item(Rc::new(move |index| {
-                        sample::tile(Reactive::of(move || {
+                    .items(Reactive::of(move || entries.get().iter().map(Entry::key).collect()))
+                    .item(Rc::new(move |key: &'static str| {
+                        sample::text_of(Reactive::of(move || {
                             entries.with(|entries| {
-                                entries.get(index).map(Entry::name).unwrap_or_default()
+                                entries
+                                    .iter()
+                                    .find(|entry| entry.key() == key)
+                                    .map(Entry::name)
+                                    .unwrap_or_default()
                             })
                         }))
                     }))
@@ -141,7 +143,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                     .build(),
             )
         })
-        .props(<ReorderZoneProps as telar::preview::HasPropsSchema>::schema)
+        .props(<ReorderZoneProps<&'static str> as telar::preview::HasPropsSchema>::schema)
         .title("Layout/Reorder zones")
         .layout(Layout::Centered)
         .tags(&["stateful"])
@@ -168,13 +170,9 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                 })
                 .zone(
                     ReorderZoneProps::props()
-                        .count(Reactive::of(move || tags.get().len()))
-                        .item(Rc::new(move |index| {
-                            sample::tile(Reactive::of(move || {
-                                tags.with(|tags| {
-                                    tags.get(index).copied().unwrap_or_default().to_string()
-                                })
-                            }))
+                        .items(Reactive::of(move || tags.get()))
+                        .item(Rc::new(|tag: &'static str| {
+                            sample::text_of(Reactive::of(move || tag.to_string()))
                         }))
                         .row(true)
                         .gap(8.0)
@@ -185,7 +183,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                 vec![strip, bin(&session, tags, binned)?],
             )?)
         })
-        .props(<ReorderZoneProps as telar::preview::HasPropsSchema>::schema)
+        .props(<ReorderZoneProps<&'static str> as telar::preview::HasPropsSchema>::schema)
         .title("Layout/Reorder zones")
         .layout(Layout::Centered)
         .tags(&["stateful"])
@@ -215,13 +213,9 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                 })
                 .zone(
                     ReorderZoneProps::props()
-                        .count(Reactive::of(move || pages.get().len()))
-                        .item(Rc::new(move |index| {
-                            sample::tile(Reactive::of(move || {
-                                pages.with(|pages| {
-                                    pages.get(index).copied().unwrap_or_default().to_string()
-                                })
-                            }))
+                        .items(Reactive::of(move || pages.get()))
+                        .item(Rc::new(|page: &'static str| {
+                            sample::text_of(Reactive::of(move || page.to_string()))
                         }))
                         .gap(8.0)
                         .build(),
@@ -235,7 +229,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                 vec![list, shown],
             )?)
         })
-        .props(<ReorderZoneProps as telar::preview::HasPropsSchema>::schema)
+        .props(<ReorderZoneProps<&'static str> as telar::preview::HasPropsSchema>::schema)
         .title("Layout/Reorder zones")
         .layout(Layout::Centered)
         .tags(&["stateful"])
@@ -302,10 +296,10 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
                     let zone = group.virtual_zone(
                         VirtualZoneProps::props()
                             .items(Reactive::of(move || lines.get()))
-                            .item(Rc::new(move |_, line| match line {
+                            .item(Rc::new(move |line| match line {
                                 Line::Heading(section) => heading(section, folded),
                                 Line::Sentence(id) => {
-                                    sample::tile(Reactive::of(move || format!("Sentence {id}")))
+                                    sample::text_of(Reactive::of(move || format!("Sentence {id}")))
                                 }
                             }))
                             .rows(rows)

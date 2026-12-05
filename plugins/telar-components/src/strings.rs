@@ -37,6 +37,7 @@ pub(crate) const NOTHING_TO_SHOW: &str = "nothing_to_show";
 pub(crate) const NOTICE: &str = "notice";
 pub(crate) const NOTIFICATIONS: &str = "notifications";
 pub(crate) const OPACITY: &str = "opacity";
+pub(crate) const POSITION_OF: &str = "position_of";
 pub(crate) const RED: &str = "red";
 pub(crate) const REMOVE: &str = "remove";
 pub(crate) const REQUIRED: &str = "required";
@@ -379,6 +380,38 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("العتامة")),
                 (locale_tag!("en"), Message::Plain("Opacity")),
                 (locale_tag!("es"), Message::Plain("Opacidad")),
+            ],
+        },
+        Entry {
+            key: POSITION_OF,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("الموضع "),
+                        Part::Arg("position"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Position "),
+                        Part::Arg("position"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Posición "),
+                        Part::Arg("position"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
+                    ]),
+                ),
             ],
         },
         Entry {

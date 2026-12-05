@@ -4,52 +4,47 @@ element group
   element group
     element group
       element group
-        element list
-          element group
-            element listitem
-              element group
-                rect 358,249 84x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
+        element group
+          element list
+            element group
+              element listitem
                 element group
-                  matrix 1,0,0,1,370,255
-                    text 0,0 60x16.8 "Drafts (1)" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  matrix 1,0,0,1,370,238
+                    text 0,10 60x16.8 "Drafts (1)" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+                element group
+                  element group
                   end
                 end
               end
-              element group
+              element listitem
                 element group
+                  matrix 1,0,0,1,370,282
+                    text 0,10 60x16.8 "Inbox (0)" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+                element group
+                  element group
+                  end
+                end
+              end
+              element listitem
+                element group
+                  matrix 1,0,0,1,370,326
+                    text 0,10 58x16.8 "notes.txt" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+                element group
+                  element group
+                  end
                 end
               end
             end
-            element listitem
-              element group
-                rect 358,286 84x28 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
-                element group
-                  matrix 1,0,0,1,370,292
-                    text 0,0 60x16.8 "Inbox (0)" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                  end
-                end
-              end
-              element group
-                element group
-                end
-              end
-            end
-            element listitem
-              element group
-                rect 358,322 84x29 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=10
-                element group
-                  matrix 1,0,0,1,370,328
-                    text 0,0 60x16.8 "notes.txt" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                  end
-                end
-              end
-              element group
-                element group
-                end
-              end
+            element group
             end
           end
-          element group
+          element status
           end
         end
       end
