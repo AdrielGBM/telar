@@ -525,6 +525,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     ),
     AttrSpec::flag("holds_stroke")
         .doc("A control inside something draggable, claiming the stroke that starts on it."),
+    AttrSpec::keywords_or_expression("moves_window", FLAG_VALUES).doc(
+        "Makes the box, written bare or with an expression yielding `true` when it is built, the band the window is moved by, as a title bar is: a stroke from it that travels a few pixels moves the window, and a shorter one is a press, so `on_double_press:window::toggle_maximize` can still maximize it. A control inside keeps its press, and a stroke started on one that `holds_stroke`. Inert on a surface with no window to move.",
+    ),
     AttrSpec::free("hover_style"),
     AttrSpec::free("active_style"),
     AttrSpec::free("disabled").doc(

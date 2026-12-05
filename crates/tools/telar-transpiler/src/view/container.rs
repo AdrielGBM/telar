@@ -22,6 +22,7 @@ const POINTER_HANDLERS: &[&str] = &[
     "on_drag",
     "on_drag_end",
     "on_drag_cancel",
+    "moves_window",
     "on_scroll",
     "on_focus",
     "hover_style",
@@ -503,6 +504,13 @@ impl ViewGen<'_> {
             .find(|a| a.key == "holds_stroke")
             .map(|_| ".holds_stroke()".to_string())
             .unwrap_or_default();
+        let moves_window = axis_call(
+            el,
+            "moves_window",
+            crate::registry::FLAG_VALUES,
+            self.theme_access,
+            &mut errors,
+        );
         let on_press = self.event_call(el, "on_press");
         let presses = self.reading_call(
             el,
@@ -566,7 +574,7 @@ impl ViewGen<'_> {
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, `takes_focus`, a role worked out and `reach` make a box that takes focus or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{to}{valued}{stepped}{help}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{moves_window}{to}{valued}{stepped}{help}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -632,7 +640,7 @@ impl ViewGen<'_> {
         match pieces {
             Some((closure, layer_calls)) => {
                 let built = format!(
-                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
                 );
                 let states = format!(
                     "{toggled}{roving}{walks}{busy}{keyboard_shortcut}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
@@ -651,6 +659,7 @@ impl ViewGen<'_> {
                             &inert,
                             &consumes_keys,
                             &holds_stroke,
+                            &moves_window,
                             &presses,
                             &valued,
                             &help,
@@ -659,7 +668,7 @@ impl ViewGen<'_> {
                         .any(|call| !call.is_empty());
                         let uncontrolled = match painted || styled_kept {
                             true => format!(
-                                "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{transform_call}{kept}{holds_stroke}{on_press}{presses}.maybe_described_role(__role)"
+                                "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{transform_call}{kept}{holds_stroke}{moves_window}{on_press}{presses}.maybe_described_role(__role)"
                             ),
                             false => format!(
                                 "Container::{ctor}({style}, {children})?{on_press}.maybe_described_role(__role)"

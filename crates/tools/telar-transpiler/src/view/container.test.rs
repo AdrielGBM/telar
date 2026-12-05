@@ -1205,3 +1205,31 @@ fn takes_focus_with_a_role_worked_out_takes_focus_as_that_role_on_the_whole_styl
     assert!(!code.contains("__role"), "{code}");
     assert!(!code.contains("compile_error!"), "{code}");
 }
+
+#[test]
+fn a_box_that_moves_the_window_is_built_as_one() {
+    let code = transpiled("row moves_window\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::"), "{code}");
+    assert!(code.contains(".moves_window(true)"), "{code}");
+}
+
+#[test]
+fn a_box_that_only_holds_the_stroke_still_holds_it() {
+    let code = transpiled("row holds_stroke\n    text \"x\"\n");
+    assert!(code.contains(".holds_stroke()"), "{code}");
+}
+
+#[test]
+fn a_transparent_box_cannot_move_the_window() {
+    let code = transpiled("row moves_window input_transparent\n    text \"x\"\n");
+    assert!(code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn a_box_moves_the_window_as_an_expression_decides_when_it_is_built() {
+    let code = transpiled("row moves_window:(open.get_untracked())\n    text \"x\"\n");
+    assert!(
+        code.contains(".moves_window(open.get_untracked())"),
+        "{code}"
+    );
+}

@@ -7,7 +7,7 @@ use geometry_core::{BorderRadius, Insets, Rect, Transform};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{
     Axis, ConsumedKeys, Cursor, Destination, DragOutcome, DroppedData, Event, IntoDestination, Key,
-    NamedKey, OutgoingDrag, PointerButton, PointerSource, Toggle, Value,
+    NamedKey, OutgoingDrag, PointerButton, PointerSource, Toggle, Value, WindowCommand,
 };
 use reactive_core::{IntoReading, Reactive, RwSignal, effect, signal};
 use renderer_core::{BackdropBlur, BlendMode, Border, Declared, RectStyle};
@@ -178,6 +178,9 @@ pub fn place_item(node: NodeId, place: impl Fn(LayoutStyle) -> LayoutStyle + 'st
         let _ = layout_reactive::place_layout(node, std::rc::Rc::clone(&place));
     });
 }
+
+/// How far a press on a box that [moves the window](StyledContainer::moves_window) travels before it moves it rather than counting toward a double press.
+const MOVES_WINDOW_AFTER: f32 = 4.0;
 
 /// The states a box paints differently in, **in precedence order**: the first one engaged wins.
 ///
@@ -1431,6 +1434,15 @@ impl StyledContainer {
         self
     }
 
+    /// Makes this box, when `moves` is true, the band the window is moved by, as a title bar is: a stroke from it that travels a few pixels asks the platform to move the window, and a shorter one is a press, so a double press can still maximize it ([`on_double_press`](Self::on_double_press)). A control inside keeps its press, and a stroke started on one that [holds it](Self::holds_stroke). Inert on a surface with no window to move.
+    pub fn moves_window(self, moves: bool) -> Self {
+        if !moves {
+            return self;
+        }
+        self.drag_threshold(MOVES_WINDOW_AFTER)
+            .on_drag(|_, _| platform_core::push_window_command(WindowCommand::Drag))
+    }
+
     /// Holds the drag to one axis: the other coordinate is reported as it stood when the press landed.
     ///
     /// What a gesture with one meaning owes its reader. A strip reordered along its own axis, a slider, a splitter — each takes one number and throws the other away, and the ones that forget let what they are dragging wander off the line it lives on.
@@ -2015,3 +2027,7 @@ mod transaction_tests;
 #[cfg(test)]
 #[path = "styled_container.hit_outset.test.rs"]
 mod hit_outset_tests;
+
+#[cfg(test)]
+#[path = "styled_container.moves_window.test.rs"]
+mod moves_window_tests;
