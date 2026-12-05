@@ -5,13 +5,13 @@ element group
     element group
       element group
         element group
-          rect 228,178 344x244 fill=#ffffffff radius=16
+          rect 220,200 360x200 fill=#ffffffff
           element group
-            rect 228,178 344x40 fill=#f5f7fcff
+            rect 220,200 360x48 fill=#f5f7fcff
             element group
               element group
-                matrix 1,0,0,1,240,190
-                  text 0,0 54x16.8 "Settings" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                matrix 1,0,0,1,232,216
+                  text 0,0 39x16.8 "Editor" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                 end
               end
             end
@@ -20,7 +20,7 @@ element group
                 element group
                   element button
                     element group
-                      matrix 1,0,0,1,490,193
+                      matrix 1,0,0,1,487,219
                         path M0,5 L10,5 stroke=1.5 stroke-color=#171a2eff
                       end
                     end
@@ -31,8 +31,10 @@ element group
                 element group
                   element button
                     element group
-                      matrix 1,0,0,1,516,193
-                        path M0,0 L10,0 L10,10 L0,10 Z stroke=1.5 stroke-color=#171a2eff
+                      element group
+                        matrix 1,0,0,1,519,219
+                          path M0,0 L10,0 L10,10 L0,10 Z stroke=1.5 stroke-color=#171a2eff
+                        end
                       end
                     end
                   end
@@ -41,10 +43,9 @@ element group
               element group
                 element group
                   element button
-                    rect 534,186 26x24 fill=#cc3342ff
                     element group
-                      matrix 1,0,0,1,542,193
-                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ffffffff
+                      matrix 1,0,0,1,551,219
+                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
                       end
                     end
                   end
@@ -54,21 +55,9 @@ element group
           end
           element group
             element group
-              element group
-                matrix 1,0,0,1,240,230
-                  text 0,0 320x16.8 "Telar can draw its own window chrome." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
+              matrix 1,0,0,1,232,307
+                text 0,0 336x33.6 "A frame drawn round a window of its own also offers minimize and maximize." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
               end
-              element group
-                matrix 1,0,0,1,240,255
-                  text 0,0 320x16.8 "Drag the corner grip to resize." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-            end
-          end
-          element group
-            element group
-              rect 552,402 16x16 fill=#616680ff radius=6
             end
           end
         end

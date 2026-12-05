@@ -13,10 +13,6 @@ mod reorder_zones;
 #[path = "../layout/reorderable/reorderable.preview.rs"]
 mod reorderable;
 pub(crate) mod sample;
-#[path = "../chrome/title_bar/window_controls.preview.rs"]
-mod window_controls;
-#[path = "../chrome/window_frame/window_frame.preview.rs"]
-mod window_frame;
 
 #[cfg(test)]
 #[path = "previews.test.rs"]
@@ -31,8 +27,6 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
     entries.extend(reorderable::previews());
     entries.extend(reorder_zones::previews());
     entries.extend(line_gutter::previews());
-    entries.extend(window_controls::previews());
-    entries.extend(window_frame::previews());
     entries.extend(marks::previews());
     entries
 }

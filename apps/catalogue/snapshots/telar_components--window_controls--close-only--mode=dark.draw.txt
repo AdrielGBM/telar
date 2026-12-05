@@ -1,0 +1,23 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element button
+                element group
+                  matrix 1,0,0,1,395,295
+                    path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

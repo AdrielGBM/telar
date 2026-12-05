@@ -59,26 +59,27 @@ telar::set_title_format(|parts| match parts.page {
 
 ## A title bar of your own
 
-A desktop app that draws its own title bar reads the title with `telar::window::title()` and builds the rest
-from `telar-components`: the window's controls, and the behavior that makes a box
-the app owns the window's title bar.
+A desktop app that draws its own title bar reads the title with `telar::window::title()`, makes a box of its own
+the band the window is moved by, and takes the window's controls from `telar-components`. An app that opens its
+window with decorations takes them off while its bar is shown with `telar::window::set_decorations`.
 
-```rust
-use telar_components::{TitleBarOptions, WindowControlsProps, title_bar, window_controls, window_edges};
+```rsx
+[logic]
+telar::window::set_decorations(false);
+on_cleanup(|| telar::window::set_decorations(true));
 
-let title = Text::declaring(telar::window::title, LayoutStyle::new(), |text| text)?;
-let controls = window_controls(WindowControlsProps::props().build())?;
-let bar = StyledContainer::new(bar_style(), |_| RectStyle::default(), vec![box_item(title), controls])?
-    .role(Role::Banner);
-let bar = title_bar(bar, TitleBarOptions { replace_decorations: true, ..TitleBarOptions::default() });
+[view]
+row role:banner align:center justify:between moves_window on_double_press:telar::window::toggle_maximize
+    text "{telar::window::title()}"
+    window_controls
 ```
 
 | Item | What it is |
 | --- | --- |
-| `window_controls` | Minimize, maximize and close, in a group a reader hears as the window's. Maximize is drawn as two squares and named Restore while the window is maximized. Close runs `on_close`, `telar::window::close` unless the app passes its own. Each button holds the strokes started on it, so a press on one never moves the window. |
-| `title_bar(bar, options)` | Makes `bar` the window's title bar while it is shown: a drag from its empty space moves the window, a double-click there maximizes or restores it (`maximize`), and with `replace_decorations` the window system's own title bar and borders are off until the bar is gone. A bar without a role is made a group; give it `Role::Banner` for an application's top bar. |
+| `moves_window` | A box attribute: a stroke from the box that travels a few pixels moves the window, and a shorter one is a press, so `on_double_press:` can maximize or restore it. A control inside keeps its press, and a stroke started on one that `holds_stroke`. Written bare, or as an expression yielding a `bool` decided when the box is built. Inert on a surface with no window to move. |
+| `window_controls` | Minimize, maximize and close, as ghost buttons in the ink of the bar, in a group a reader hears as the window's. Maximize is drawn as two squares and named Restore while the window is maximized. Close runs `on_close`, `telar::window::close` unless the app passes its own. The group holds the strokes started on it, so a press on a button never moves the window. |
 | `window_edges` | Handles along the window's edges and corners that resize a window opened without decorations. Place it last among the root's children. |
-| `window_frame` | A whole frame built from `window_controls` and `title_bar`, with a title strip, a body and a resize grip, for a backend that draws a surface's chrome itself. |
+| `window_frame` | A whole frame with a title strip, its window controls and a body, for a backend that draws a surface's chrome itself. With `moves_window` it is the window's own: its strip moves the window and the window system resizes it from `window_edges` laid over the frame. A surface the window system does not resize, such as a layer-shell panel, takes `on_resize` instead, which draws a grip in the bottom corner at the end of the line and hands the size the surface should take. |
 
 ## Per target
 

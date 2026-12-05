@@ -8,12 +8,12 @@ use std::rc::Rc;
 
 use telar::ControlSize;
 use telar::{
-    AlignItems, BorderRadius, Container, JustifyContent, LayoutError, LayoutItem, LayoutStyle,
-    Memo, NodeId, Reactive, ReactiveList, Rect, RectStyle, Role, RwSignal, StyledContainer, Text,
-    TextWrap, box_item, children, memo, signal, style_follows, track_layout,
+    AlignItems, Container, JustifyContent, LayoutError, LayoutItem, LayoutStyle, Memo, NodeId,
+    Reactive, ReactiveList, Rect, RectStyle, Role, RwSignal, StyledContainer, Text, TextWrap,
+    box_item, children, memo, on_cleanup, signal, style_follows, track_layout,
 };
-use telar_components::metrics::{control_height, control_pad_x, radius_control};
-use telar_components::{ButtonProps, TitleBarOptions, WindowControlsProps, title_bar};
+use telar_components::metrics::{control_height, control_pad_x};
+use telar_components::{ButtonProps, WindowControlsProps, window_controls};
 use telar_devtools::WORKBENCH_GRID;
 
 use crate::arrangement::FindPlacement;
@@ -79,13 +79,12 @@ pub(crate) fn top_bar(
     .role(Role::Banner);
     laid_out.set(track_layout(bar.layout_node()));
     Ok(box_item(match frame {
-        Frame::Own => title_bar(
-            bar,
-            TitleBarOptions {
-                replace_decorations: true,
-                ..TitleBarOptions::default()
-            },
-        ),
+        Frame::Own => {
+            telar::window::set_decorations(false);
+            on_cleanup(|| telar::window::set_decorations(true));
+            bar.moves_window(true)
+                .on_double_press(telar::window::toggle_maximize)
+        }
         Frame::Host => bar,
     }))
 }
@@ -281,7 +280,7 @@ fn end(
             held(match part {
                 End::Find => find_button(&keymap, Rc::clone(&project))?,
                 End::Views => view_switch::view_switch(&state)?,
-                End::Controls => window_controls()?,
+                End::Controls => window_controls(WindowControlsProps::props().build())?,
             })
         },
     )?;
@@ -302,18 +301,6 @@ fn find_button(
             }))
             .shortcut(Action::Find.chords()[0])
             .on_press(move || keymap.run(Action::Find))
-            .build(),
-    )
-}
-
-/// The window's minimize, maximize and close, as tall as the other controls of the bar and rounded as they are under the pointer.
-fn window_controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
-    telar_components::window_controls(
-        WindowControlsProps::props()
-            .min_size(Reactive::of(|| control_height(ControlSize::Regular)))
-            .style(Rc::new(|paint: RectStyle| {
-                paint.with_radius(BorderRadius::all(radius_control()))
-            }))
             .build(),
     )
 }

@@ -150,14 +150,16 @@ mod toolbar_test;
 #[cfg(test)]
 #[path = "overlays/tooltip/tooltip.test.rs"]
 mod tooltip_test;
+#[cfg(test)]
+#[path = "chrome/window_controls/window_controls.test.rs"]
+mod window_controls_test;
+#[cfg(test)]
+#[path = "chrome/window_frame/window_frame.test.rs"]
+mod window_frame_test;
 
-pub use chrome::title_bar::title_bar::{
-    TitleBarOptions, WindowControlsProps, title_bar, window_controls,
-};
+pub use chrome::window_controls::window_controls::{WindowControlsProps, window_controls};
 pub use chrome::window_frame::window_edges::window_edges;
-pub use chrome::window_frame::window_frame::{
-    MIN_FRAME_SIZE, SurfaceFrameStyle, WindowControls, WindowFrameProps, window_frame,
-};
+pub use chrome::window_frame::window_frame::{MIN_FRAME_SIZE, WindowFrameProps, window_frame};
 pub use controls::button::button::{ButtonProps, ButtonTokens, button};
 pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
 pub use controls::color_input::color_input::{ColorInputProps, color_input};

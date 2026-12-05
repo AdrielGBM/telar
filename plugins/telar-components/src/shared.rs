@@ -395,8 +395,9 @@ pub(crate) fn error_ink() -> Color {
 /// What [`glyph`] draws.
 #[derive(telar::Props)]
 pub struct GlyphProps {
-    /// Which of the catalog's marks it draws.
-    pub shape: Mark,
+    /// Which of the catalog's marks it draws, redrawn in place when what it reads changes: maximize's square, two offset squares once the window is maximized.
+    #[props(into)]
+    pub shape: Reactive<Mark>,
     /// How large it is drawn: an icon of this size, as [`ControlSize`] works it out.
     #[props(default)]
     pub size: ControlSize,
@@ -405,7 +406,7 @@ pub struct GlyphProps {
 /// One of the catalog's marks as a component, at its `size`, in the ink of the text around it: the magnifying glass a text input for a query takes as its `leading`, a chevron, a check. Drawn as the icon the theme maps the mark to where [`MarkTokens`] names one.
 pub fn glyph(props: GlyphProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let GlyphProps { shape, size } = props;
-    mark(size, move || shape, |text| text.color)
+    mark(size, move || shape.get(), |text| text.color)
 }
 
 /// What a control shows in place of its words: an icon named `set:name`, one of the catalog's own marks, drawn as the theme maps it ([`MarkTokens`]), or content of the caller's. Converts from an [`IconName`] and from anything one is written as (`"lucide:search"`), and from a [`Mark`] (`Mark::Close`); content is [`Picture::drawn`].
@@ -579,24 +580,6 @@ pub(crate) fn shown_while(
         move |()| build(),
     )?;
     Ok(box_item(list))
-}
-
-/// What `build` makes, under a tooltip of `size` showing `text` and `shortcut`, and as it is built where neither is given: `text` is the name of a control that is only a picture, which a reader already calls it by, and `shortcut` the binding worth showing on any control. A recipe because the tooltip builds its trigger where it places it, and again whenever it places it again, so whatever `build` draws from has to outlive one build: a `#[derive(Clone)]` struct of the parts with a `build(&self)`, moved in as `move || parts.build()`.
-pub(crate) fn hinted(
-    build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-    size: ControlSize,
-    text: Option<Reactive<String>>,
-    shortcut: Option<KeySequence>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    crate::tooltip(
-        crate::TooltipProps::props()
-            .size(size)
-            .names_trigger(true)
-            .maybe_text(text)
-            .maybe_shortcut(shortcut)
-            .children(telar::Children::one(build))
-            .build(),
-    )
 }
 
 /// `sequence` the way the platform writes it, `⇧⌘Z` on a Mac and `Ctrl+Shift+Z` elsewhere, step after step (`Ctrl+K, then S`): what a hint shows and a reader hears.
