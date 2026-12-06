@@ -68,7 +68,7 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
     // Whether the focusable box below currently holds focus (driven by its on_focus callback).
     let box_focused = telar::signal_auto!(false);
 
-    // Toggles a modal rendered in an `overlay` (a top-layer portal).
+    // Toggles a modal rendered in an `overlay` (a top layer).
     let show_modal = telar::signal_auto!(false);
 
     // The drag primitive: a 0..1 value with a derived thumb offset (px) and percentage.
@@ -616,7 +616,7 @@ move || show_modal.get()
                 }
                 }
             );
-            example(ExampleProps::props().title("overlay — a top-layer portal (modal/dropdown/toast): draws above everything, escapes clipping").children(__recipe_children).build())?
+            example(ExampleProps::props().title("overlay — a top layer (modal/dropdown/toast): draws above everything, escapes clipping").children(__recipe_children).build())?
         };
         let __node_41 = {
             let __recipe_children = markup(

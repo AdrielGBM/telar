@@ -47,7 +47,7 @@ let email = signal(String::new());
 // Whether the focusable box below currently holds focus (driven by its on_focus callback).
 let box_focused = signal(false);
 
-// Toggles a modal rendered in an `overlay` (a top-layer portal).
+// Toggles a modal rendered in an `overlay` (a top layer).
 let show_modal = signal(false);
 
 // The drag primitive: a 0..1 value with a derived thumb offset (px) and percentage.
@@ -130,7 +130,7 @@ col gap:20
                 box fill:$theme.primary radius:7 width:14 height:14 translate_x:$thumb_x
             text "value · {$pct}%" font_size:14 color:$theme.muted
         code_line code:"box on_drag(|px, _| slider.set(px / 280))      (keeps tracking even off the track)"
-    example title:"overlay — a top-layer portal (modal/dropdown/toast): draws above everything, escapes clipping"
+    example title:"overlay — a top layer (modal/dropdown/toast): draws above everything, escapes clipping"
         card gap:10
             button label:"Open modal" on_press:(|| show_modal.set(true))
         if $show_modal

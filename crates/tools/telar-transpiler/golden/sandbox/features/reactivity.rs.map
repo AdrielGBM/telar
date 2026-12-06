@@ -641,34 +641,34 @@
 640	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-2629..2634	4873	`count`
-2703..2710	5464	`doubled`
-2765..2774	6062	`remaining`
-2892..2899	6609	`outline`
-2910..2951	6661	`|| count.update(|n| *n = (*n - 1).max(0))`
-2996..3038	6850	`|| count.update(|n| *n = (*n + 1).min(10))`
-3085..3090	7022	`ghost`
-3101..3116	7072	`|| count.set(0)`
-3897..4017	11473	`|| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); })`
-4066..4073	11726	`outline`
-4084..4116	11778	`|| todos.update(|v| v.reverse())`
-4170..4175	11948	`ghost`
-4186..4244	11998	`|| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
-4433..4443	13357	`todo.label`
-4764..4768	15969	`todo`
-5054..5070	18031	`|| show.toggle()`
-5280..5285	19544	`count`
-5911..5933	23369	`|| show_panel.toggle()`
-5985..6025	24208	`let _ = panel_builds.update(|n| *n += 1)`
-6108..6120	24615	`panel_builds`
-7026..7030	29880	`name`
-7036..7041	29892	`email`
-7465..7476	31817	`box_focused`
-7394..7416	32472	`|f| box_focused.set(f)`
-7821..7871	34842	`|px, _py| slider.set((px / 280.0).clamp(0.0, 1.0))`
-7991..7994	35196	`pct`
-8322..8345	36889	`|| show_modal.set(true)`
-8874..8881	39393	`outline`
-8892..8916	39455	`|| show_modal.set(false)`
-8595..8600	39914	`|| ()`
-8470..8494	40372	`|| show_modal.set(false)`
+2622..2627	4866	`count`
+2696..2703	5457	`doubled`
+2758..2767	6055	`remaining`
+2885..2892	6602	`outline`
+2903..2944	6654	`|| count.update(|n| *n = (*n - 1).max(0))`
+2989..3031	6843	`|| count.update(|n| *n = (*n + 1).min(10))`
+3078..3083	7015	`ghost`
+3094..3109	7065	`|| count.set(0)`
+3890..4010	11466	`|| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); })`
+4059..4066	11719	`outline`
+4077..4109	11771	`|| todos.update(|v| v.reverse())`
+4163..4168	11941	`ghost`
+4179..4237	11991	`|| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
+4426..4436	13350	`todo.label`
+4757..4761	15962	`todo`
+5047..5063	18024	`|| show.toggle()`
+5273..5278	19537	`count`
+5904..5926	23362	`|| show_panel.toggle()`
+5978..6018	24201	`let _ = panel_builds.update(|n| *n += 1)`
+6101..6113	24608	`panel_builds`
+7019..7023	29873	`name`
+7029..7034	29885	`email`
+7458..7469	31810	`box_focused`
+7387..7409	32465	`|f| box_focused.set(f)`
+7814..7864	34835	`|px, _py| slider.set((px / 280.0).clamp(0.0, 1.0))`
+7984..7987	35189	`pct`
+8308..8331	36882	`|| show_modal.set(true)`
+8860..8867	39386	`outline`
+8878..8902	39448	`|| show_modal.set(false)`
+8581..8586	39907	`|| ()`
+8456..8480	40365	`|| show_modal.set(false)`

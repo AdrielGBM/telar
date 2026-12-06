@@ -104,7 +104,7 @@ pub enum RenderNode {
         /// The commands inside the element.
         children: NodeVec,
     },
-    /// A portal: its subtree is hoisted to the top layer at compose time, drawn last and escaping any ancestor clip, transform or layer. Positioning is the caller's job.
+    /// An overlay: its subtree is hoisted to the top layer at compose time, drawn last and escaping any ancestor clip, transform or layer. Positioning is the caller's job.
     Overlay {
         /// The hoisted nodes.
         children: NodeVec,
@@ -259,7 +259,7 @@ impl RenderNode {
         }
     }
 
-    /// A portal whose subtree is hoisted to the top layer at compose time (see [`RenderNode::Overlay`]).
+    /// An overlay whose subtree is hoisted to the top layer at compose time (see [`RenderNode::Overlay`]).
     pub fn overlay(children: impl IntoIterator<Item = RenderNode>) -> Self {
         Self::Overlay {
             children: NodeVec::collect(children),

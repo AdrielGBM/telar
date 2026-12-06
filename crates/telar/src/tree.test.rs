@@ -64,7 +64,7 @@ fn resize(tree: &mut dyn UiTree) {
     ui_core::relayout_if_dirty();
 }
 
-/// The runner drops a tree before it builds the next. One that took only its owner with it left its nodes behind and its root the overlay host, so the next tree's overlay portaled onto a dead root and the next layout pass read rect signals its owner had freed — whether or not the first tree had an overlay of its own.
+/// The runner drops a tree before it builds the next. One that took only its owner with it left its nodes behind and its root the overlay host, so the next tree's overlay attached to a dead root and the next layout pass read rect signals its owner had freed — whether or not the first tree had an overlay of its own.
 #[test]
 fn a_remounted_tree_portals_onto_its_own_root_and_leaves_no_node_of_the_last_one() {
     ui_core::reset_layout_runtime();

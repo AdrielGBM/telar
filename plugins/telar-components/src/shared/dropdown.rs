@@ -39,7 +39,7 @@ pub(crate) fn offset(size: ControlSize, token: Option<f32>) -> f32 {
     )
 }
 
-/// Builds `build`'s overlay while `open` holds, and nothing while it does not: modeled exactly like a reactive `if $open`. Building it lazily is what lets it portal correctly, since the page has been laid out by then.
+/// Builds `build`'s overlay while `open` holds, and nothing while it does not: modeled exactly like a reactive `if $open`. Building it lazily is what lets it attach to the layout root, since the page has been laid out by then.
 pub(crate) fn while_open(
     open: RwSignal<bool>,
     build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,

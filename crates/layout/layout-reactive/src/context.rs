@@ -478,7 +478,7 @@ pub fn track_layout(node: NodeId) -> Option<RwSignal<Rect>> {
     with_runtime(|rt| rt.track_layout(node))
 }
 
-/// The node's WINDOW-absolute rect (top-left from the top-level walk, size from its layout), or `None` if it has not been laid out under a window root yet. Unlike `track_layout`, this is correct even for a node in a sub-root computed separately (whose rect signal is root-local) — use it to anchor a portaled overlay to a trigger, since the portal hoists out of ancestor transforms and needs absolute coordinates.
+/// The node's WINDOW-absolute rect (top-left from the top-level walk, size from its layout), or `None` if it has not been laid out under a window root yet. Unlike `track_layout`, this is correct even for a node in a sub-root computed separately (whose rect signal is root-local) — use it to anchor a hoisted overlay to a trigger, since the overlay hoists out of ancestor transforms and needs absolute coordinates.
 ///
 /// This is the trigger's *laid-out* position. Scrolling moves content by a render transform, not by relaying it out, so a node inside a scrolled viewport appears somewhere else on screen — `ui_core::visible_rect` applies the offsets on top of this, which is what an anchored overlay wants.
 pub fn absolute_rect(node: NodeId) -> Option<Rect> {
@@ -515,7 +515,7 @@ pub fn unrounded_height(node: NodeId) -> Option<f32> {
 
 /// The node `node` hangs from, or `None` at a root.
 ///
-/// The **layout-tree** parent, which is not always the visual one: a portalled overlay is recorded against the host it attached to, so anything walking up from inside one arrives where the markup put it rather than where the compositor draws it. That is the link a cascade has to follow — CSS inherits through the document, not through the stacking context — and it is the same one [`is_hidden`] already climbs.
+/// The **layout-tree** parent, which is not always the visual one: a hoisted overlay is recorded against the host it attached to, so anything walking up from inside one arrives where the markup put it rather than where the compositor draws it. That is the link a cascade has to follow — CSS inherits through the document, not through the stacking context — and it is the same one [`is_hidden`] already climbs.
 pub fn parent(node: NodeId) -> Option<NodeId> {
     with_parents_ref(|p| p.get(&node).copied())
 }
@@ -555,7 +555,7 @@ fn announce_relinks() {
     }
 }
 
-/// The nodes `node` holds, in layout order, a portalled overlay's content last among its host's; empty for a leaf or a freed node.
+/// The nodes `node` holds, in layout order, a hoisted overlay's content last among its host's; empty for a leaf or a freed node.
 pub fn children(node: NodeId) -> Vec<NodeId> {
     with_runtime_ref(|rt| rt.engine.children(node))
 }
@@ -634,14 +634,14 @@ fn unlink_parent(rt: &mut LayoutRuntime, child: NodeId) -> Option<NodeId> {
 
 /// Whether `node` is `ancestor` or sits anywhere beneath it.
 ///
-/// Follows the parent links the runtime records, which is exactly as far as the layout tree reaches: a portaled overlay is linked to the host it attached to, so the climb crosses into one — but a scroll's content is a root of its own with no link to its viewport at all, so nothing inside one is a descendant of the scroll area that shows it. What bridges that gap is the input registry, which records its own link from the content to the viewport and climbs that instead.
+/// Follows the parent links the runtime records, which is exactly as far as the layout tree reaches: a hoisted overlay is linked to the host it attached to, so the climb crosses into one — but a scroll's content is a root of its own with no link to its viewport at all, so nothing inside one is a descendant of the scroll area that shows it. What bridges that gap is the input registry, which records its own link from the content to the viewport and climbs that instead.
 pub fn is_descendant_of(node: NodeId, ancestor: NodeId) -> bool {
     with_runtime(|rt| rt.is_in_subtree(node, ancestor))
 }
 
 /// Whether `node` is out of layout flow, by its own `display:none` or any ancestor's.
 ///
-/// The climb is the point: taffy stops laying out under a hidden node, so a descendant keeps the size it had when it was last shown and looks perfectly ordinary to anyone reading its rect. Only the chain says it is gone. Follows the same parent links as [`is_descendant_of`], so it crosses into a portaled sub-root.
+/// The climb is the point: taffy stops laying out under a hidden node, so a descendant keeps the size it had when it was last shown and looks perfectly ordinary to anyone reading its rect. Only the chain says it is gone. Follows the same parent links as [`is_descendant_of`], so it crosses into a hoisted overlay.
 pub fn is_hidden(node: NodeId) -> bool {
     with_runtime(|rt| rt.is_hidden_by_display(node))
 }
@@ -867,7 +867,7 @@ pub fn set_overlay_host(node: NodeId) {
     });
 }
 
-/// Attaches `node` (an overlay's out-of-flow content) as an extra child of the current layout host — the top-level root computed against the window — so it fills the viewport regardless of where the `overlay` was declared in the tree. The host is marked dirty so the next frame lays the portal out.
+/// Attaches `node` (an overlay's out-of-flow content) as an extra child of the current layout host — the top-level root computed against the window — so it fills the viewport regardless of where the `overlay` was declared in the tree. The host is marked dirty so the next frame lays the overlay out.
 ///
 /// With no host yet — an overlay open while its tree is still being built, before the surface's first layout pass — the content waits and is attached as soon as a host is detected or pinned. Returns `false` only when the content is refused, because the host sits inside it.
 pub fn attach_overlay(node: NodeId) -> bool {
@@ -892,7 +892,7 @@ pub fn detach_overlay(node: NodeId) {
     });
 }
 
-/// The layout root overlays attach their out-of-flow content to, so a portal fills the viewport regardless of where it is declared.
+/// The layout root overlays attach their out-of-flow content to, so an overlay fills the viewport regardless of where it is declared.
 ///
 /// One type rather than a node beside a flag, because the two are one rule: who the host is, and when auto-detection is still allowed to say. Split apart, the rule lived in [`Self::offer`]'s caller and nothing tied it to the flag it reads.
 #[derive(Default)]
@@ -900,7 +900,7 @@ struct OverlayHost {
     node: Option<NodeId>,
     /// Pinned by the app, so auto-detection must not override it. An app with several independent roots needs this: the window-spanning root is the host, not whichever root happened to be computed last.
     pinned: bool,
-    /// Content attached while there was no host, in the order it arrived. A tree is built before its surface's first layout pass, so an overlay open from the start would otherwise have nowhere to portal to.
+    /// Content attached while there was no host, in the order it arrived. A tree is built before its surface's first layout pass, so an overlay open from the start would otherwise have nowhere to attach to.
     waiting: Vec<NodeId>,
     /// Content hanging from a host, whichever host it was. The host's own children are set by whoever built it, and a list set there knows nothing of these: a root with an `if` in it is the host of what that `if` opens, and its next list would drop it.
     carried: FxHashSet<NodeId>,
@@ -920,7 +920,7 @@ impl OverlayHost {
 
     /// Offers `root` as the host for the compute about to run, taking it only when the rule allows.
     ///
-    /// A top-level root computed against the window is the overlay host, refreshed each compute so it stays current across a hot-reload rebuild. A definite height marks the surface root; a sub-root laid out for its intrinsic height must not become the host, or a portal declared inside it would attach to that root and be torn down with it.
+    /// A top-level root computed against the window is the overlay host, refreshed each compute so it stays current across a hot-reload rebuild. A definite height marks the surface root; a sub-root laid out for its intrinsic height must not become the host, or an overlay declared inside it would attach to that root and be torn down with it.
     ///
     /// `is_top_level` is a closure so the parent map is only borrowed once the cheaper terms have already agreed.
     fn offer(&mut self, root: NodeId, height: AvailableSpace, is_top_level: impl FnOnce() -> bool) {
@@ -972,11 +972,11 @@ struct LayoutRuntime {
     // Whether each compute-root was authored with an auto width and height, captured on its first compute, before filling the space pins them.
     root_auto: FxHashMap<NodeId, (bool, bool)>,
     overlay_host: OverlayHost,
-    // Captured during the top-level root's walk, which runs from the window origin. Node rect signals stay root-local, so this map is the one place with window-absolute positions — which is what lets `absolute_rect` anchor a portaled overlay to a trigger in a sub-root.
+    // Captured during the top-level root's walk, which runs from the window origin. Node rect signals stay root-local, so this map is the one place with window-absolute positions — which is what lets `absolute_rect` anchor a hoisted overlay to a trigger in a sub-root.
     abs_pos: FxHashMap<NodeId, (f32, f32)>,
     /// The observable half of `abs_pos`, minted on first `absolute_rect` and never eagerly.
     ///
-    /// Lazy is a constraint, not a preference: `new_leaf` already creates a rect signal per node, so minting a second one per node would double the reactive arena and its subscription bookkeeping for a value almost nothing reads. Absolute position is what a portalled overlay anchors to — a handful of nodes.
+    /// Lazy is a constraint, not a preference: `new_leaf` already creates a rect signal per node, so minting a second one per node would double the reactive arena and its subscription bookkeeping for a value almost nothing reads. Absolute position is what a hoisted overlay anchors to — a handful of nodes.
     abs_pos_signals: FxHashMap<NodeId, RwSignal<(f32, f32)>>,
     /// How many times the engine has laid anything out, for [`layout_passes`].
     passes: u64,

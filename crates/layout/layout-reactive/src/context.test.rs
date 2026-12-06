@@ -762,7 +762,7 @@ fn attached_overlay_fills_host_viewport_not_its_small_parent() {
     let r = inner_rect.get();
     assert!(
         (r.width - 800.0).abs() < 0.5 && (r.height - 600.0).abs() < 0.5,
-        "portal fills the viewport, not its 50px parent: {r:?}"
+        "an overlay fills the viewport, not its 50px parent: {r:?}"
     );
 
     detach_overlay(content);
@@ -890,7 +890,7 @@ fn a_freed_host_is_forgotten_so_the_next_tree_hosts_its_own_overlays() {
     assert_eq!(parent(content), Some(root));
 }
 
-// Reproduces the sandbox shell's coordinate trap: a `[sidebar | content]` window root, then the `content` computed AGAIN as its own root (for scroll-height measurement) — which rewrites the content subtree's rect signals to content-local coords. `absolute_rect` must still report a trigger's WINDOW-absolute position (past the sidebar), so a portaled dropdown anchors correctly instead of landing over the sidebar.
+// Reproduces the sandbox shell's coordinate trap: a `[sidebar | content]` window root, then the `content` computed AGAIN as its own root (for scroll-height measurement) — which rewrites the content subtree's rect signals to content-local coords. `absolute_rect` must still report a trigger's WINDOW-absolute position (past the sidebar), so a hoisted dropdown anchors correctly instead of landing over the sidebar.
 #[test]
 fn absolute_rect_stays_window_absolute_across_a_separate_content_root() {
     reset_layout_runtime();
@@ -1260,10 +1260,10 @@ fn a_root_against_the_surface_is_laid_out_at_its_size_and_never_hosts_overlays()
         "its positions are the surface's, as the main root's are"
     );
 
-    let (portal, _) = new_leaf(LayoutStyle::new()).unwrap();
-    assert!(attach_overlay(portal));
+    let (content, _) = new_leaf(LayoutStyle::new()).unwrap();
+    assert!(attach_overlay(content));
     assert_eq!(
-        parent(portal),
+        parent(content),
         Some(page),
         "overlays still attach to the page, though the layer was laid out after it"
     );

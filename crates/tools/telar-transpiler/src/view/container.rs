@@ -723,7 +723,7 @@ impl ViewGen<'_> {
         ChildEmit::Simple { name: var, code }
     }
 
-    /// Emits an `overlay` as an `Overlay` widget: a top-layer, out-of-flow portal (see `ui_core::Overlay`). Children are collected like a container; layout attrs (`align`/`justify`/`pad`) position the content within the viewport-filling layer.
+    /// Emits an `overlay` as an `Overlay` widget: a top-layer, out-of-flow layer (see `ui_core::Overlay`). Children are collected like a container; layout attrs (`align`/`justify`/`pad`) position the content within the viewport-filling layer.
     pub(super) fn emit_overlay(&mut self, el: &Element) -> ChildEmit {
         self.emit_hoisted(el, "overlay", "Overlay")
     }

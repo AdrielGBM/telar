@@ -1,4 +1,4 @@
-//! Priority pointer routing for overlays (portals: modals, dropdowns, toasts).
+//! Priority pointer routing for overlays: modals, dropdowns, toasts.
 //!
 //! Overlays paint on top (their draw commands are hoisted to the end at compose time, see `segment.rs`), but event dispatch is an in-tree, document-order `on_event` walk. An overlay declared deep in the tree would therefore be reached *late* in the walk — background content earlier in document order would hit-test the same point first and steal the click, and nothing would stop a press from reaching the content *behind* a modal.
 //!

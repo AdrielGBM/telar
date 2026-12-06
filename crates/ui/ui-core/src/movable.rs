@@ -21,7 +21,7 @@ use crate::surface_context::HomeSurface;
 ///
 /// [`new`](Self::new) builds the subtree under an owner of its own, and [`outlet`](Self::outlet) makes the box it is shown in. The newest outlet still alive shows it; when that outlet goes, the one before it takes the subtree back, and with none left the subtree is *parked*: kept, but not laid out, drawn, offered the pointer or reached by Tab, and focus inside it is let go. A layer or an overlay open inside it is hidden with it, as under any hidden box, rather than closed, and is back when an outlet shows the subtree again. An arrangement rebuilt around the subtree builds its new outlet before the old one is disposed, so the subtree goes straight from one to the other.
 ///
-/// What the subtree reads from its surroundings comes from two places, as it does for a portal in a document:
+/// What the subtree reads from its surroundings comes from two places:
 /// - what an owner provides — the theme tokens, the locale, a [`provide_context`](reactive_core::provide_context) value — is read from where `new` was called, for the subtree's whole life, wherever it is shown;
 /// - what the layout tree carries — text styles declared on the boxes above it, a theme a [`provide_theme`](crate::provide_theme) put on one of them, being hidden, disabled, clipped or scrolled — follows the outlet showing it, and is resolved again when it moves.
 ///

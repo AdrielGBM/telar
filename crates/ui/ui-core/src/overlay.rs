@@ -1,4 +1,4 @@
-//! [`Overlay`]: a portal layer — content laid out out-of-flow, hoisted to the top at compose time, and hit-tested ahead of the tree.
+//! [`Overlay`]: a top layer — content laid out out-of-flow, hoisted to the top at compose time, and hit-tested ahead of the tree.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -407,22 +407,22 @@ fn backdrop(
     })
 }
 
-/// A portal layer: its content is laid out out-of-flow, filling the viewport, and hoisted to the top at compose time — drawn above everything and free of any ancestor clip/transform. A base primitive: unstyled; wrap content in a `box` for a scrim/panel, and position it with normal flex (`align`/`justify`).
+/// A top layer: its content is laid out out-of-flow, filling the viewport, and hoisted to the top at compose time — drawn above everything and free of any ancestor clip/transform. A base primitive: unstyled; wrap content in a `box` for a scrim/panel, and position it with normal flex (`align`/`justify`).
 ///
-/// The content is a separate layout node **attached to the layout root** (the overlay host), not to the widget's DOM parent — so a portal declared deep in the tree (e.g. inside a reactive `if`) still covers the whole window instead of collapsing to its parent's box. The widget hands its DOM parent only an empty placeholder, which takes no room in the flow, so it never affects sibling layout. A portal open before its surface has been laid out — built open, with its tree — waits for the host and is attached on the first layout pass.
+/// The content is a separate layout node **attached to the layout root** (the overlay host), not to the box it is declared in — so an overlay declared deep in the tree (e.g. inside a reactive `if`) still covers the whole window instead of collapsing to its parent's box. The widget hands that box only an empty placeholder, which takes no room in the flow, so it never affects sibling layout. An overlay open before its surface has been laid out — built open, with its tree — waits for the host and is attached on the first layout pass.
 ///
 /// Every constructor takes the content as a builder the overlay runs once, where no [`Membership`](crate::Membership) is in force: a menu opened from a toolbar button holds items that are not members of that toolbar, while the theme and every ordinary context reach them as they would inline.
 ///
 /// Positioned pointer events reach the content with priority via a thread-local overlay registry (see `ui_tree::overlay_dispatch`): a click on the overlay is routed here before the main tree walk and does not fall through to the content behind it, so a scrim that fills the viewport reads as a modal.
 ///
-/// Variants (all portal the same way, they differ in how they route clicks and where the content sits):
+/// Variants (all are hoisted the same way, they differ in how they route clicks and where the content sits):
 /// - [`Overlay::new`] — modal: blocks every click inside its content rect (a full-viewport scrim), holds the keyboard inside itself, and marks its top boxes [`Modal`](renderer_core::Modal), so a document makes the rest of the surface inert while it shows.
 /// - [`Overlay::click_through`] — fills the viewport like a modal and takes no pointer, so whatever its content places anywhere on the surface leaves the tree behind it usable.
 pub struct Overlay {
-    // Handed to the DOM parent: an empty placeholder when portaled, the content itself otherwise.
+    // Handed to the box it is declared in: an empty placeholder when hoisted, the content itself otherwise.
     layout_node: NodeId,
-    // The viewport-filling content node; `Some` and attached to the host only when portaled.
-    portaled_content: Option<NodeId>,
+    // The viewport-filling content node; `Some` and attached to the host only when hoisted.
+    hoisted_content: Option<NodeId>,
     children: TrackedChildren,
     // Registry id for priority pointer routing; removed on drop.
     overlay_id: u64,
@@ -450,7 +450,7 @@ impl Dismissal {
 }
 
 impl Overlay {
-    /// A modal portal: the content fills the viewport and blocks every click behind it.
+    /// A modal overlay: the content fills the viewport and blocks every click behind it.
     pub fn new(
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
@@ -458,7 +458,7 @@ impl Overlay {
         Self::build(layout_style, content, true, None)
     }
 
-    /// A modal portal that something asks to close: Escape and Back run `dismiss`, which closes it by taking it out, and so does a stroke on the overlay away from what it holds when `press_away` [dismisses](PressAway::Dismisses) it — the moment a button goes down there, since a hand that presses away and keeps moving never releases over it. It takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, so one opened with a press shows no ring; and as it goes it gives the keyboard back to where it was, unless the keyboard went somewhere else while it was open.
+    /// A modal overlay that something asks to close: Escape and Back run `dismiss`, which closes it by taking it out, and so does a stroke on the overlay away from what it holds when `press_away` [dismisses](PressAway::Dismisses) it — the moment a button goes down there, since a hand that presses away and keeps moving never releases over it. It takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, so one opened with a press shows no ring; and as it goes it gives the keyboard back to where it was, unless the keyboard went somewhere else while it was open.
     pub fn dismissable(
         layout_style: LayoutStyle,
         dismiss: impl Into<Handler>,
@@ -473,7 +473,7 @@ impl Overlay {
         )
     }
 
-    /// A portal whose content fills the viewport, as a modal's does, but takes no pointer of its own: an event reaches what is behind it unless a child of the content handles it. For something drawn over the whole surface that only follows what the user does, such as the label carried with a drag, or for a box set beside its trigger with [`anchored`](crate::StyledContainer::anchored) that shows because the pointer is near, such as a tooltip's bubble.
+    /// An overlay whose content fills the viewport, as a modal's does, but takes no pointer of its own: an event reaches what is behind it unless a child of the content handles it. For something drawn over the whole surface that only follows what the user does, such as the label carried with a drag, or for a box set beside its trigger with [`anchored`](crate::StyledContainer::anchored) that shows because the pointer is near, such as a tooltip's bubble.
     pub fn click_through(
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
@@ -556,7 +556,7 @@ impl Overlay {
             });
         }
         if attached {
-            // An empty leaf takes no room in the flow, and left auto-sized it fills the space it is laid out in when the overlay is the root itself, which then hosts the portal.
+            // An empty leaf takes no room in the flow, and left auto-sized it fills the space it is laid out in when the overlay is the root itself, which then hosts the overlay.
             let (placeholder, _r) = crate::context::new_leaf(LayoutStyle::new())?;
             layout_reactive::free_with(content, placeholder);
             let home = HomeSurface::here();
@@ -569,7 +569,7 @@ impl Overlay {
             input.link(content, placeholder, true);
             Ok(Overlay {
                 layout_node: placeholder,
-                portaled_content: Some(content),
+                hoisted_content: Some(content),
                 children,
                 overlay_id,
                 focus_scope,
@@ -581,7 +581,7 @@ impl Overlay {
             // Refused by a host that sits inside the content, so the content covers its parent rather than the viewport.
             Ok(Overlay {
                 layout_node: content,
-                portaled_content: None,
+                hoisted_content: None,
                 children,
                 overlay_id,
                 focus_scope,
@@ -609,9 +609,9 @@ impl Overlay {
         self
     }
 
-    /// The node its content actually hangs from, which is the portaled one unless the host refused it. What a caller asks for to reason about the content by ancestry — autofocusing what is inside it, say — since [`layout_node`](LayoutItem::layout_node) is an empty placeholder once portaled.
+    /// The node its content actually hangs from, which is the hoisted one unless the host refused it. What a caller asks for to reason about the content by ancestry — autofocusing what is inside it, say — since [`layout_node`](LayoutItem::layout_node) is an empty placeholder once hoisted.
     pub fn content_node(&self) -> NodeId {
-        self.portaled_content.unwrap_or(self.layout_node)
+        self.hoisted_content.unwrap_or(self.layout_node)
     }
 }
 

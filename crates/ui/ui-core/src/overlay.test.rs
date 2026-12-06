@@ -371,9 +371,9 @@ fn overlay_receives_tap_and_blocks_background() {
     );
 }
 
-// The portaled path, where `content_rect` is driven to the viewport by a later relayout: the page is laid out first (registering the host), and only then does the modal open. The test above covers an overlay built before any host exists, which waits and is attached on the first layout pass.
+// The hoisted path, where `content_rect` is driven to the viewport by a later relayout: the page is laid out first (registering the host), and only then does the modal open. The test above covers an overlay built before any host exists, which waits and is attached on the first layout pass.
 #[test]
-fn portaled_overlay_blocks_background() {
+fn hoisted_overlay_blocks_background() {
     use crate::context::relayout_if_dirty;
 
     reset_layout_runtime();
@@ -410,11 +410,11 @@ fn portaled_overlay_blocks_background() {
 
     assert!(
         overlay_clicked.get(),
-        "the tap must reach the portaled overlay content"
+        "the tap must reach the hoisted overlay content"
     );
     assert!(
         !bg_clicked.get(),
-        "the portaled overlay must block the tap from the page behind it"
+        "the hoisted overlay must block the tap from the page behind it"
     );
 }
 
@@ -590,7 +590,7 @@ fn a_modal_open_from_the_start_covers_the_window_above_the_tree() {
 }
 
 #[test]
-fn dropping_a_portaled_overlay_leaves_its_content_for_the_placeholder_that_holds_it() {
+fn dropping_a_hoisted_overlay_leaves_its_content_for_the_placeholder_that_holds_it() {
     use crate::context::{live_node_count, relayout_if_dirty, remove_node, track_layout};
 
     reset_layout_runtime();
@@ -605,7 +605,7 @@ fn dropping_a_portaled_overlay_leaves_its_content_for_the_placeholder_that_holds
     let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![])).unwrap();
     let content = overlay.content_node();
     let placeholder = overlay.layout_node();
-    assert_ne!(content, placeholder, "the content is portaled");
+    assert_ne!(content, placeholder, "the content is hoisted");
     relayout_if_dirty();
 
     drop(overlay);
@@ -624,7 +624,7 @@ fn dropping_a_portaled_overlay_leaves_its_content_for_the_placeholder_that_holds
 
 /// The host is not the overlay's, and outlives the tree the overlay was declared in: still hanging from it, the content was laid out on the next pass with its rect signals freed by the owner, and the pass panicked.
 #[test]
-fn disposing_its_owner_takes_a_portaled_overlays_content_off_a_host_that_outlives_it() {
+fn disposing_its_owner_takes_a_hoisted_overlays_content_off_a_host_that_outlives_it() {
     use crate::context::relayout_if_dirty;
     use layout_reactive::children;
 
@@ -649,7 +649,7 @@ fn disposing_its_owner_takes_a_portaled_overlays_content_off_a_host_that_outlive
     relayout_if_dirty();
     assert!(
         children(host_node).contains(&content),
-        "portaled to the host"
+        "hoisted to the host"
     );
 
     drop(tree);

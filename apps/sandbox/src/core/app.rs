@@ -926,7 +926,7 @@ impl ShellPage {
             AvailableSpace::Definite(height),
         )
         .ok();
-        // Pin the window-spanning root as the overlay host: the sidebar is computed as its own parent-less root below, and auto-detection would otherwise make that 248px sidebar the host, portaling modals over it.
+        // Pin the window-spanning root as the overlay host: the sidebar is computed as its own parent-less root below, and auto-detection would otherwise make that 248px sidebar the host, hoisting modals over it.
         set_overlay_host(self.root);
         compute_layout(
             self.rail_root,
