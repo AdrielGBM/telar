@@ -14,7 +14,8 @@ fn every_section_bakes_the_source_of_its_own_feature() {
     }
 }
 
-fn shell_stacks() -> (TabHost<usize, SectionRoute>, TabStacks<usize, SectionRoute>) {
+/// The content pane as the shell builds it, laid out in a window, with its stacks.
+fn shell_stacks() -> (telar::ComponentList, TabStacks<usize, SectionRoute>) {
     reset_layout_runtime();
     telar::set_theme(crate::core::theme::SandboxTheme::modern());
     let sections: Vec<usize> = (0..SECTIONS.len()).collect();
@@ -22,30 +23,45 @@ fn shell_stacks() -> (TabHost<usize, SectionRoute>, TabStacks<usize, SectionRout
         Navigator::new(SectionRoute::Overview)
     });
     let factory = stacks.clone();
-    let host = TabHost::new(
-        stacks.clone(),
-        move |section: &usize, route: &SectionRoute| build_page(&factory, *section, *route),
+    let host = tab_host(
+        TabHostProps::props()
+            .stacks(stacks.clone())
+            .page(Template::one(move |(section, route)| {
+                build_page(&factory, section, route)
+            }))
+            .policy(PagePolicy::Transient)
+            .build(),
     )
-    .unwrap()
-    .with_policy(PagePolicy::Transient);
-    (host, stacks)
+    .unwrap();
+    let mut tree = telar::ComponentList::new(host);
+    tree.on_event(&Event::WindowResized {
+        width: 900,
+        height: 700,
+    });
+    (tree, stacks)
+}
+
+/// Whether the page on screen is a section's source listing rather than its overview, whose footer links to it.
+fn shows_source(tree: &telar::ComponentList) -> bool {
+    !tree.commands().iter().any(|command| {
+        matches!(command, telar::DrawCommand::Text { text, .. } if &**text == "View source")
+    })
 }
 
 #[test]
 fn source_detail_pushes_a_page_and_back_returns_to_the_section() {
-    let (host, stacks) = shell_stacks();
+    let (tree, stacks) = shell_stacks();
+    assert!(!shows_source(&tree));
 
     stacks.push(SectionRoute::Source);
-    host.sync();
-    assert_eq!(host.current_route(), Some(SectionRoute::Source));
+    assert!(shows_source(&tree));
     assert_eq!(stacks.depth(), 2);
 
     assert!(
         stacks.back(),
         "the pushed detail page is what back walks off"
     );
-    host.sync();
-    assert_eq!(host.current_route(), Some(SectionRoute::Overview));
+    assert!(!shows_source(&tree));
     assert!(
         !stacks.back(),
         "at a section's root with nothing open there is nothing to go back to"
@@ -54,37 +70,30 @@ fn source_detail_pushes_a_page_and_back_returns_to_the_section() {
 
 #[test]
 fn a_section_keeps_its_own_depth_while_you_read_another() {
-    let (host, stacks) = shell_stacks();
+    let (tree, stacks) = shell_stacks();
     stacks.push(SectionRoute::Source);
-    host.sync();
 
     stacks.select(9);
-    host.sync();
-    assert_eq!(host.current_tab(), 9);
-    assert_eq!(
-        host.current_route(),
-        Some(SectionRoute::Overview),
+    assert!(
+        !shows_source(&tree),
         "arriving at a section lands on its overview, not the depth of the one you left"
     );
 
     stacks.select(5);
-    host.sync();
-    assert_eq!(
-        host.current_route(),
-        Some(SectionRoute::Source),
+    assert!(
+        shows_source(&tree),
         "the section you left is still showing its source listing"
     );
 }
 
 #[test]
 fn reselecting_the_current_section_returns_to_its_overview() {
-    let (host, stacks) = shell_stacks();
+    let (tree, stacks) = shell_stacks();
     stacks.push(SectionRoute::Source);
-    host.sync();
+    assert!(shows_source(&tree));
 
     stacks.select(5);
-    host.sync();
-    assert_eq!(host.current_route(), Some(SectionRoute::Overview));
+    assert!(!shows_source(&tree));
     assert_eq!(stacks.depth(), 1);
 }
 

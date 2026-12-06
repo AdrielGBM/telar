@@ -36,8 +36,8 @@ It also declares the app's pages: the ones its route type lists in `Route::pages
 `cargo telar build --prerender` writes one per location and locale. See
 [docs/prerender.md](https://github.com/AdrielGBM/telar/blob/main/docs/prerender.md).
 
-`NavHost` renders the top of a stack as a page, built once and swapped with an optional `NavTransition`;
-`TabStacks` and `TabHost` keep one stack per tab, and `TabHost::with_frame` shows a tab's pages inside UI of the
+`nav_host` shows the top of a `Navigator` stack as a page, built once and swapped with an optional `NavTransition`;
+`tab_host` keeps one `TabStacks` stack per tab, and its `frame` template shows a tab's pages inside UI of the
 app's own that lives as long as the tab. See
 [docs/navigation.md](https://github.com/AdrielGBM/telar/blob/main/docs/navigation.md).
 

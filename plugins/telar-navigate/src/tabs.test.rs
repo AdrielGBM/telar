@@ -2,7 +2,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use telar::{
-    AvailableSpace, absolute_rect, compute_layout, new_leaf, reset_layout_runtime, signal,
+    AvailableSpace, LayoutStyle, SizeDimension, absolute_rect, compute_layout, new_leaf,
+    reset_layout_runtime, signal,
 };
 
 use super::*;
@@ -37,8 +38,6 @@ impl LayoutItem for TestPage {
     }
 }
 
-impl NavPage for TestPage {}
-
 struct Harness {
     built: PageLog,
     dropped: PageLog,
@@ -47,6 +46,11 @@ struct Harness {
 
 /// Three tabs (`0`, `1`, `2`), each rooted at the route equal to its own index.
 fn build() -> (TabHost<u8, u8>, TabStacks<u8, u8>, Harness) {
+    build_framed(None)
+}
+
+/// The three tabs of [`build`], each shown inside what `frame` builds around its pages.
+fn build_framed(frame: Option<Rc<TabFrame<u8>>>) -> (TabHost<u8, u8>, TabStacks<u8, u8>, Harness) {
     reset_layout_runtime();
     let built = Rc::new(RefCell::new(Vec::new()));
     let dropped = Rc::new(RefCell::new(Vec::new()));
@@ -67,12 +71,19 @@ fn build() -> (TabHost<u8, u8>, TabStacks<u8, u8>, Harness) {
                 id,
                 node,
                 dropped: dropped.clone(),
-            }) as Box<dyn NavPage>)
+            }) as Box<dyn LayoutItem>)
         }
     };
-    let host = TabHost::new(stacks.clone(), factory)
-        .unwrap()
-        .with_policy(PagePolicy::Transient);
+    let host = TabHost::new(
+        stacks.clone(),
+        factory,
+        TabSettings {
+            frame,
+            policy: PagePolicy::Transient,
+            ..TabSettings::default()
+        },
+    )
+    .unwrap();
     (
         host,
         stacks,
@@ -169,14 +180,18 @@ fn tab_history_lets_back_walk_out_to_the_previous_tab() {
     reset_layout_runtime();
     let stacks =
         TabStacks::new(signal(0u8), &[0, 1, 2], |tab| Navigator::new(*tab)).with_tab_history();
-    let mut host = TabHost::new(stacks.clone(), |_: &u8, route: &u8| {
-        let (node, _rect) = new_leaf(LayoutStyle::new())?;
-        Ok(Box::new(TestPage {
-            id: (0, *route),
-            node,
-            dropped: Rc::new(RefCell::new(Vec::new())),
-        }) as Box<dyn NavPage>)
-    })
+    let mut host = TabHost::new(
+        stacks.clone(),
+        |_: &u8, route: &u8| {
+            let (node, _rect) = new_leaf(LayoutStyle::new())?;
+            Ok(Box::new(TestPage {
+                id: (0, *route),
+                node,
+                dropped: Rc::new(RefCell::new(Vec::new())),
+            }) as Box<dyn LayoutItem>)
+        },
+        TabSettings::default(),
+    )
     .unwrap();
 
     stacks.select(1);
@@ -348,10 +363,10 @@ fn build_with_a_broken_tab() -> BrokenTabs {
                 id: (*tab, 0),
                 node,
                 dropped: Rc::new(RefCell::new(Vec::new())),
-            }) as Box<dyn NavPage>)
+            }) as Box<dyn LayoutItem>)
         }
     };
-    let host = TabHost::new(stacks.clone(), factory).unwrap();
+    let host = TabHost::new(stacks.clone(), factory, TabSettings::default()).unwrap();
     (host, stacks, attempts)
 }
 
@@ -401,17 +416,17 @@ impl Component for RailBesideHost {
 
 const TAB_NAMES: [&str; 3] = ["Home", "Search", "Profile"];
 
-fn titled_page(tab: &u8, _route: &u8) -> Result<Box<dyn NavPage>, LayoutError> {
+fn titled_page(tab: &u8, _route: &u8) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let title = format!("{} page", TAB_NAMES[usize::from(*tab)]);
     let text = telar::Text::declaring(move || title.clone(), LayoutStyle::new(), |t| t)?;
-    Ok(Box::new(crate::SimplePage::new(text)))
+    Ok(telar::box_item(text))
 }
 
 fn rail_beside_host() -> telar::ComponentList {
     use telar::Accessible;
     reset_layout_runtime();
     let stacks = TabStacks::new(signal(0u8), &[0, 1, 2], |tab| Navigator::new(*tab));
-    let host = TabHost::new(stacks.clone(), titled_page).unwrap();
+    let host = TabHost::new(stacks.clone(), titled_page, TabSettings::default()).unwrap();
     let rail = (0u8..3)
         .map(|tab| {
             let stacks = stacks.clone();
@@ -473,12 +488,16 @@ struct FrameLog {
     pages: Rc<RefCell<Option<telar::Children>>>,
 }
 
-fn framing(
-    tab: u8,
-    log: &FrameLog,
-) -> impl Fn(telar::Children) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static {
+/// Frames `framed` alone: every other tab shows its pages bare.
+fn framing(framed: u8, log: &FrameLog) -> Option<Rc<TabFrame<u8>>> {
     let (builds, kept) = (log.builds.clone(), log.pages.clone());
-    move |pages: telar::Children| {
+    Some(Rc::new(move |&tab: &u8, pages: telar::Children| {
+        if tab != framed {
+            return Ok(telar::box_item(telar::Container::new(
+                LayoutStyle::new().flex_column().flex_grow(1.0),
+                pages.build()?,
+            )?));
+        }
         builds.borrow_mut().push(tab);
         *kept.borrow_mut() = Some(pages.clone());
         let panel = telar::Text::declaring(|| "Explorer".to_string(), LayoutStyle::new(), |t| t)?;
@@ -488,7 +507,7 @@ fn framing(
             LayoutStyle::new().flex_row().flex_grow(1.0),
             items,
         )?))
-    }
+    }))
 }
 
 fn frame_log() -> FrameLog {
@@ -500,9 +519,8 @@ fn frame_log() -> FrameLog {
 
 #[test]
 fn a_frame_is_built_once_and_outlives_navigation_inside_its_tab() {
-    let (host, stacks, h) = build();
     let log = frame_log();
-    let mut host = host.with_frame(1, framing(1, &log)).unwrap();
+    let (mut host, stacks, h) = build_framed(framing(1, &log));
     assert!(log.builds.borrow().is_empty(), "tab 1 is not visited yet");
 
     stacks.select(1);
@@ -525,10 +543,9 @@ fn a_frame_is_built_once_and_outlives_navigation_inside_its_tab() {
 }
 
 #[test]
-fn a_frame_for_the_tab_already_on_screen_wraps_its_pages_at_once() {
-    let (host, _stacks, h) = build();
+fn the_tab_on_screen_is_framed_as_the_host_is_built() {
     let log = frame_log();
-    let host = host.with_frame(0, framing(0, &log)).unwrap();
+    let (host, _stacks, h) = build_framed(framing(0, &log));
     assert_eq!(*log.builds.borrow(), vec![0]);
     assert_eq!(
         *h.built.borrow(),
@@ -549,9 +566,8 @@ fn a_frame_for_the_tab_already_on_screen_wraps_its_pages_at_once() {
 
 #[test]
 fn pages_a_frame_places_again_move_there_without_being_rebuilt() {
-    let (host, stacks, h) = build();
     let log = frame_log();
-    let mut host = host.with_frame(0, framing(0, &log)).unwrap();
+    let (mut host, stacks, h) = build_framed(framing(0, &log));
     stacks.push(10);
     tick(&mut host);
     let pages = log
@@ -586,28 +602,25 @@ fn pages_a_frame_places_again_move_there_without_being_rebuilt() {
 }
 
 #[test]
-fn a_frame_for_a_tab_the_stacks_do_not_declare_is_refused() {
-    let (host, _stacks, _h) = build();
-    let log = frame_log();
-    assert!(host.with_frame(7, framing(7, &log)).is_err());
-}
-
-#[test]
 fn tall_pages_leave_the_host_the_height_it_is_given() {
     reset_layout_runtime();
     let stacks = TabStacks::new(signal(0u8), &[0, 1], |tab| Navigator::new(*tab));
-    let host = TabHost::new(stacks, |_tab: &u8, _route: &u8| {
-        let (node, _rect) = new_leaf(
-            LayoutStyle::new()
-                .width(SizeDimension::Percent(1.0))
-                .height(2000.0),
-        )?;
-        Ok(Box::new(TestPage {
-            id: (0, 0),
-            node,
-            dropped: Rc::new(RefCell::new(Vec::new())),
-        }) as Box<dyn NavPage>)
-    })
+    let host = TabHost::new(
+        stacks,
+        |_tab: &u8, _route: &u8| {
+            let (node, _rect) = new_leaf(
+                LayoutStyle::new()
+                    .width(SizeDimension::Percent(1.0))
+                    .height(2000.0),
+            )?;
+            Ok(Box::new(TestPage {
+                id: (0, 0),
+                node,
+                dropped: Rc::new(RefCell::new(Vec::new())),
+            }) as Box<dyn LayoutItem>)
+        },
+        TabSettings::default(),
+    )
     .unwrap();
     let host_node = host.layout_node();
     let column = telar::Container::new(

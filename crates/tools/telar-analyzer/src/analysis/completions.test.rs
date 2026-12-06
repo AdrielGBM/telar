@@ -123,7 +123,7 @@ fn a_component_is_a_function_exported_beside_its_props() {
 #[test]
 fn a_crate_with_no_components_contributes_no_tags() {
     let items = [
-        ra_item("NavHost", CompletionItemKind::STRUCT),
+        ra_item("TabStacks", CompletionItemKind::STRUCT),
         ra_item("Navigator", CompletionItemKind::STRUCT),
         ra_item("transition", CompletionItemKind::MODULE),
     ];

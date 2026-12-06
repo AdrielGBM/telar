@@ -4,7 +4,7 @@ use crate::core::theme::theme;
 use telar::focus::{ScopeId, register_scope, unregister_scope};
 use telar::{
     Accessible, AlignItems, App, AvailableSpace, BorderRadius, Color, Component, Container, Event,
-    EventResult, Insets, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
+    EventResult, Template, Insets, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
     NodeId, NodeVec, Reactive, Rect, RectStyle, RenderNode, Role, RwSignal, ShapeStyle,
     SizeDimension, StyledContainer, Text, TextStyle, Transform, compute_layout, hot_signal,
     mark_dirty, new_container, new_leaf, reset_layout_runtime, set_display, set_overlay_host,
@@ -12,7 +12,9 @@ use telar::{
     use_safe_area_insets,
 };
 use telar_icons::{IconProps, icon};
-use telar_navigate::{NavPage, NavTransition, Navigator, PagePolicy, TabHost, TabStacks};
+use telar_navigate::{
+    NavTransition, Navigator, PagePolicy, TabHostProps, TabStacks, tab_host,
+};
 
 /// Width of the navigation rail / drawer, in px. Kept in sync with the `width:` on `sidebar.rsx`'s root.
 const SIDEBAR_W: f32 = 248.0;
@@ -401,12 +403,6 @@ impl LayoutItem for SectionPage {
     }
 }
 
-impl NavPage for SectionPage {
-    fn on_relayout(&mut self) {
-        self.scroll.clamp_scroll();
-    }
-}
-
 /// Footer of a section page: pushes that section's `.rsx` source as a detail page. A push rather than an overlay because the listing is long — its scroll position is state the stack should remember, and Back is the way out.
 fn build_source_link(
     nav: Navigator<SectionRoute>,
@@ -534,24 +530,18 @@ impl LayoutItem for SourcePage {
     }
 }
 
-impl NavPage for SourcePage {
-    fn on_relayout(&mut self) {
-        self.scroll.clamp_scroll();
-    }
-}
-
-/// Builds whichever page a route names inside `section` — the [`TabHost`]'s factory, called on a route's first visit to that section's own stack. The stack handed to the overview is that section's, so its source link pushes onto the section it belongs to rather than onto whatever tab happens to be active.
+/// Builds whichever page a route names inside `section` — the content pane's page template, built on a route's first visit to that section's own stack. The stack handed to the overview is that section's, so its source link pushes onto the section it belongs to rather than onto whatever tab happens to be active.
 fn build_page(
     stacks: &TabStacks<usize, SectionRoute>,
     section: usize,
     route: SectionRoute,
-) -> Result<Box<dyn NavPage>, LayoutError> {
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(match route {
         SectionRoute::Overview => {
             let nav = stacks
                 .navigator_for(&section)
                 .expect("every section declares a stack");
-            Box::new(SectionPage::new(nav, section)?) as Box<dyn NavPage>
+            Box::new(SectionPage::new(nav, section)?) as Box<dyn LayoutItem>
         }
         SectionRoute::Source => Box::new(SourcePage::new(section)?),
     })
@@ -802,7 +792,7 @@ fn rail_style(insets: Insets) -> LayoutStyle {
 
 /// Responsive application shell. Desktop (≥ breakpoint): the sidebar is a fixed rail whose width is reserved by an empty `spacer` and painted as an always-on overlay at the window's left edge. Mobile (< breakpoint): the rail collapses — a top bar appears, and the sidebar becomes a drawer that slides over a dimming scrim when `menu_open` is set. The sidebar is laid out on its own so it can overlay content in either mode.
 ///
-/// The content pane is a [`TabHost`]: every rail item is a tab with its own page stack, built the first time it is visited, so opening the app costs one section rather than all 26.
+/// The content pane is a [`tab_host`]: every rail item is a tab with its own page stack, built the first time it is visited, so opening the app costs one section rather than all 26.
 struct ShellPage {
     root: NodeId,
     spacer: NodeId,
@@ -811,7 +801,7 @@ struct ShellPage {
     sidebar_scroll: LayoutScrollArea,
     /// The rail, laid out on its own so it can overlay the content.
     rail_root: NodeId,
-    nav_host: TabHost<usize, SectionRoute>,
+    nav_host: Box<dyn LayoutItem>,
     menu_open: RwSignal<bool>,
     mobile: RwSignal<bool>,
     /// Keeps the rail's controls out of reach while the shell does not draw it, as a shut drawer.
@@ -825,14 +815,27 @@ impl ShellPage {
         sidebar: Box<dyn LayoutItem>,
         stacks: TabStacks<usize, SectionRoute>,
     ) -> Result<Self, LayoutError> {
+        let menu_open = signal(false);
+        let mobile = signal(false);
         let factory_stacks = stacks.clone();
-        let nav_host = TabHost::new(stacks, move |section: &usize, route: &SectionRoute| {
-            build_page(&factory_stacks, *section, *route)
-        })?
         // Every page is a stack entry: a section survives being left because its stack stays alive, not because the host pins it by route. So a source listing is fresh on each push and two visits never share a scroll.
-        .with_policy(PagePolicy::Transient)
-        .with_transition(NavTransition::Fade)
-        .with_tab_transition(NavTransition::Fade);
+        let nav_host = tab_host(
+            TabHostProps::props()
+                .stacks(stacks)
+                .page(Template::one(move |(section, route)| {
+                    build_page(&factory_stacks, section, route)
+                }))
+                .policy(PagePolicy::Transient)
+                .transition(NavTransition::Fade)
+                .tab_transition(NavTransition::Fade)
+                // Only a section chosen in the rail moves the user, which leaves the theme switcher, also in the rail, free to keep the drawer open.
+                .on_navigate(move || {
+                    if mobile.peek() {
+                        menu_open.set(false);
+                    }
+                })
+                .build(),
+        )?;
         let sidebar_scroll = LayoutScrollArea::new(
             LayoutStyle::new()
                 .width(SIDEBAR_W)
@@ -842,8 +845,6 @@ impl ShellPage {
         let sidebar_scroll_node = sidebar_scroll.layout_node();
         let rail_root = new_container(LayoutStyle::new(), &[sidebar_scroll_node])?;
         style_follows(rail_root, || rail_style(use_safe_area_insets()));
-        let menu_open = signal(false);
-        let mobile = signal(false);
         let topbar = build_topbar(menu_open)?;
         let rail_scope = register_scope(
             sidebar_scroll_node,
@@ -908,13 +909,6 @@ impl ShellPage {
         }
     }
 
-    /// Reconciles the content pane, closing the mobile drawer when that moved the user: only a section chosen in the rail does, leaving the theme switcher (also in the rail) free to keep it open. Called from the view, which is where a section a reader activates arrives, since that sends no event; and after a press on the rail, so a tapped section lands on the frame it was tapped in.
-    fn settle_content(&self) {
-        if self.nav_host.sync() && self.mobile.peek() {
-            self.menu_open.set(false);
-        }
-    }
-
     fn relayout(&mut self, width: f32, height: f32) {
         self.win_w = width;
         self.win_h = height;
@@ -936,7 +930,6 @@ impl ShellPage {
         .ok();
         // Pin the window-spanning root as the overlay host: the sidebar is computed as its own parent-less root below, and auto-detection would otherwise make that 248px sidebar the host, portaling modals over it.
         set_overlay_host(self.root);
-        self.nav_host.relayout();
         compute_layout(
             self.rail_root,
             AvailableSpace::Definite(SIDEBAR_W),
@@ -961,11 +954,11 @@ impl LayoutItem for ShellPage {
 
 impl Component for ShellPage {
     fn view(&self) -> RenderNode {
-        // Before the host's own view, which settles too and would leave nothing to report.
-        self.settle_content();
+        // The content first: settling it may close the drawer, which the rest of this view reads.
+        let content = self.nav_host.view();
         let open = self.menu_open.get();
         let mobile = self.mobile.get();
-        let mut nodes = vec![self.nav_host.view()];
+        let mut nodes = vec![content];
         if mobile {
             nodes.push(self.topbar.view());
         }
@@ -1036,7 +1029,6 @@ impl Component for ShellPage {
                     return EventResult::Handled;
                 }
                 if self.sidebar_on_event(event) == EventResult::Handled {
-                    self.settle_content();
                     return EventResult::Handled;
                 }
                 if let Event::PointerPressed { x, .. } = event
@@ -1059,7 +1051,6 @@ impl Component for ShellPage {
             };
         }
         if self.sidebar_on_event(event) == EventResult::Handled {
-            self.settle_content();
             return EventResult::Handled;
         }
         self.nav_host.on_event(event)

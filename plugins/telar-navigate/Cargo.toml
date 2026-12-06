@@ -3,12 +3,25 @@ name = "telar-navigate"
 version = { workspace = true }
 edition = { workspace = true }
 rust-version = { workspace = true }
-description = "Page-stack navigation for Telar: a reactive navigator and an animated navigation host."
+description = "Page-stack navigation for Telar: a reactive navigator, and components that show its pages with animated transitions."
 keywords = ["telar", "navigation", "router", "ui", "gui"]
 categories = ["gui"]
 readme = "README.md"
 license = { workspace = true }
 repository = { workspace = true }
+# A `[telar] library`: its transpiled `.rsx` ships in `.telar/`, which cargo leaves out of a package unless it is listed.
+include = [
+    "/README.md",
+    "/telar.toml",
+    "/src/**",
+    "!/src/**/.telar/modules-hot.rs",
+    "/.telar/build/**",
+    "/.telar/build.json",
+    "/.telar/i18n.rs",
+    "/.telar/i18n.json",
+    "/.telar/assets.rs",
+    "/.telar/assets.json",
+]
 
 [dependencies]
 telar = { workspace = true, features = ["runtime"] }

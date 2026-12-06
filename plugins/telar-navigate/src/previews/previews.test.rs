@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use telar::preview::a11y::Severity;
 use telar::preview::{Play, PreviewEntry};
 
-use super::previews;
+use crate::telar_all_previews as previews;
 
 fn mount(entry: &PreviewEntry) -> Play {
     Play::mount(&entry.locale(const { &telar::locale_tag!("en") }))
@@ -28,22 +28,6 @@ fn every_preview_mounts_and_breaks_no_accessibility_rule_that_is_an_error() {
             entry.id
         );
     }
-}
-
-#[test]
-fn the_stack_follows_its_screen_arg() {
-    let entry = previews()
-        .into_iter()
-        .find(|entry| entry.component == "nav_host")
-        .expect("a nav host preview");
-    let mut play = mount(&entry);
-    play.expect_text("Inbox").unwrap();
-    play.ctx()
-        .signal("screen", super::nav_host::Screen::Inbox)
-        .set(super::nav_host::Screen::Reply);
-    play.settle().unwrap();
-    play.expect_text("Friday works for me.").unwrap();
-    play.expect_no_text("Three unread messages.").unwrap();
 }
 
 #[test]

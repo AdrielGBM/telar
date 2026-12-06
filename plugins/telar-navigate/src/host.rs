@@ -6,17 +6,18 @@ use std::rc::Rc;
 
 use telar::motion::Animated;
 use telar::{
-    Component, Event, EventResult, LayoutError, LayoutItem, LayoutStyle, NodeId, OwnerId,
-    RenderNode, SizeDimension, absolute_rect, dispose_owner, mark_dirty, new_container,
-    owner_scope, remove_node, set_children, set_display, with_owner,
+    Component, Container, Event, EventResult, Handler, LayoutError, LayoutItem, LayoutStyle,
+    NodeId, OwnerId, Props, RenderNode, SizeDimension, Template, absolute_rect, box_item,
+    dispose_owner, mark_dirty, new_container, owner_scope, remove_node, set_children, set_display,
+    with_owner,
 };
 
 use crate::navigator::Navigator;
-use crate::page::{NavPage, PagePolicy};
+use crate::page::PagePolicy;
 use crate::transition::NavTransition;
 
-/// Builds a page for a route on its first visit — returns any [`NavPage`], or a [`LayoutError`] if the page's widgets fail to construct.
-type PageFactory<R> = dyn Fn(&R) -> Result<Box<dyn NavPage>, LayoutError>;
+/// Builds a page for a route on its first visit, or a [`LayoutError`] if the page's widgets fail to construct.
+type PageFactory<R> = dyn Fn(&R) -> Result<Box<dyn LayoutItem>, LayoutError>;
 
 /// What a built page is filed under — the runtime form of [`PagePolicy`].
 ///
@@ -48,7 +49,7 @@ impl<R: Clone + Eq> PageKey<R> {
 struct BuiltPage<R> {
     key: PageKey<R>,
     /// Its own cell, so a page is dispatched to while the host's own state is not borrowed — see [`Seen`].
-    page: Rc<RefCell<Box<dyn NavPage>>>,
+    page: Rc<RefCell<Box<dyn LayoutItem>>>,
     node: NodeId,
     /// Everything the page's build created. A pruned page frees its layout node, so whatever it registered against that node has to go first — and its effects have to stop before they fire at a node that is gone.
     owner: OwnerId,
@@ -81,16 +82,73 @@ struct Seen<R> {
     failed_key: Option<PageKey<R>>,
 }
 
-/// A container that renders the top of a [`Navigator`]'s stack as a page.
+/// What a [`nav_host`] is handed.
+#[derive(Props)]
+pub struct NavHostProps<R: Clone + Debug + Eq + 'static> {
+    /// The stack whose top the host shows. Navigating is done on it, from anywhere that holds a copy.
+    pub nav: Navigator<R>,
+    /// What a route's page holds, built from the route on its first visit, and again only as [`policy`](Self::policy) says. Every page fills the host.
+    #[props(default)]
+    pub page: Template<R>,
+    /// How the incoming page arrives when the top of the stack changes. [`NavTransition::None`] by default.
+    #[props(default)]
+    pub transition: NavTransition,
+    /// How long a built page is kept: one per route for the life of the host ([`PagePolicy::KeepAlive`], the default), or one per stack entry, released when it is popped ([`PagePolicy::Transient`]).
+    #[props(default)]
+    pub policy: PagePolicy,
+    /// Runs when the page on screen changes, however the stack was moved: what closes a drawer once a destination in it is chosen.
+    #[props(default = Handler::from(|| {}))]
+    pub on_navigate: Handler,
+}
+
+/// Shows the top of a [`Navigator`]'s stack as a page.
 ///
-/// Pages are built lazily from a factory on first visit; what happens to one afterwards is the destination's [`PagePolicy`], set with [`set_policy_for`](Self::set_policy_for). A persistent destination is filed under its route and reused forever (a rail item, a tab); a stack destination is filed under its stack entry, so pushing builds and popping releases, and the same route pushed twice is two screens. All built pages live in one layout container; only the active one is [`set_display`]ed, so the rest take no space. A navigation change is reconciled against the navigator whenever the host is asked for either half of itself — an event or a view — and drives the optional [`NavTransition`] on the incoming page. See `Seen` for why one of those was not enough.
-pub struct NavHost<R: Clone + Debug + Eq + 'static> {
+/// Pages are built lazily on first visit, and kept as [`policy`](NavHostProps::policy) says. All built pages live in one container; only the active one is displayed, so the rest take no space, and a page left and come back to is as it was left.
+pub fn nav_host<R: Clone + Debug + Eq + 'static>(
+    props: NavHostProps<R>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let NavHostProps {
+        nav,
+        page,
+        transition,
+        policy,
+        on_navigate,
+    } = props;
+    let host = NavHost::new(
+        nav,
+        move |route: &R| filled(page.build(route.clone())?),
+        policy,
+    )?
+    .with_transition(transition)
+    .on_navigate(on_navigate);
+    Ok(box_item(host))
+}
+
+/// What a template built, in one box that fills the host as a page does.
+pub(crate) fn filled(items: Vec<Box<dyn LayoutItem>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    Ok(box_item(Container::new(filling(), items)?))
+}
+
+/// The box a host fills, and each page and tab fills inside it.
+pub(crate) fn filling() -> LayoutStyle {
+    LayoutStyle::new()
+        .flex_column()
+        .flex_grow(1.0)
+        .min_height(0.0)
+        .width(SizeDimension::Percent(1.0))
+}
+
+/// The host [`nav_host`] builds: the stack's pages, and the reconcile that keeps the one on screen the one the stack names.
+///
+/// What happens to a page once built is the host's [`PagePolicy`]. A persistent page is filed under its route and reused forever; a stack page is filed under its stack entry, so pushing builds and popping releases, and the same route pushed twice is two screens. A navigation change is reconciled against the navigator whenever the host is asked for either half of itself — an event or a view — and drives the optional [`NavTransition`] on the incoming page. See `Seen` for why one of those was not enough.
+pub(crate) struct NavHost<R: Clone + Debug + Eq + 'static> {
     nav: Navigator<R>,
     factory: Box<PageFactory<R>>,
     content_area: NodeId,
     seen: RefCell<Seen<R>>,
     transition: NavTransition,
-    policy: Box<dyn Fn(&R) -> PagePolicy>,
+    policy: PagePolicy,
+    on_navigate: Option<Handler>,
     /// The owner every page is built under: one the host mints for itself, parented to whatever built the host.
     ///
     /// **Not whichever owner happens to be running when a page is wanted.** A page is built during a reconcile, and a reconcile can be reached from inside the page being left — so an ambient parent makes the incoming page a *child* of the outgoing one. [`prune`](Self::prune) then uproots the outgoing owner and every descendant with it, taking the new page's signals, effects and contexts while its layout nodes stay in the tree. What that leaves on screen is a page that draws and composes at full rate, and whose handlers still report events as handled, while nothing they set is read by anybody — a window that looks frozen with no error anywhere.
@@ -103,18 +161,12 @@ pub struct NavHost<R: Clone + Debug + Eq + 'static> {
 
 impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
     /// Starts a host over `nav`, building the page for its current route at once, so a factory error surfaces here rather than on the first navigation.
-    pub fn new(
+    pub(crate) fn new(
         nav: Navigator<R>,
-        factory: impl Fn(&R) -> Result<Box<dyn NavPage>, LayoutError> + 'static,
+        factory: impl Fn(&R) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+        policy: PagePolicy,
     ) -> Result<Self, LayoutError> {
-        let content_area = new_container(
-            LayoutStyle::new()
-                .flex_column()
-                .flex_grow(1.0)
-                .min_height(0.0)
-                .width(SizeDimension::Percent(1.0)),
-            &[],
-        )?;
+        let content_area = new_container(filling(), &[])?;
         let root = nav.current();
         let prev_depth = nav.depth();
         let host = Self {
@@ -130,7 +182,8 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
                 failed_key: None,
             }),
             transition: NavTransition::None,
-            policy: Box::new(|_| PagePolicy::default()),
+            policy,
+            on_navigate: None,
             // Minted here, not read off the ambient scope: mounting an app root runs outside every owner, so a host that only captured one would find `None` and go on parenting pages to the caller of the moment.
             owner: Some({
                 let scope = owner_scope();
@@ -150,39 +203,20 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
     }
 
     /// Sets the animation played on the incoming page when navigation changes the current route.
-    ///
-    /// Takes `&mut self` rather than `self`: a [`TabHost`](crate::TabHost) mints one of these per tab and cannot take it by value, so a by-value builder would have been the second spelling of one setter.
-    pub fn set_transition(&mut self, transition: NavTransition) {
+    pub(crate) fn with_transition(mut self, transition: NavTransition) -> Self {
         self.transition = transition;
+        self
     }
 
-    /// Chooses the policy per destination, for the common host that serves both a fixed set of persistent destinations and screens pushed as a stack over them:
-    ///
-    /// ```ignore
-    /// host.set_policy_for(|route| match route {
-    ///     Route::Section(_) => PagePolicy::KeepAlive, // a rail item, kept as the reader left it
-    ///     Route::Source(_) => PagePolicy::Transient,  // pushed detail: fresh per push, released on pop
-    /// })
-    /// ```
-    pub fn set_policy_for(&mut self, policy: impl Fn(&R) -> PagePolicy + 'static) {
-        self.policy = Box::new(policy);
-        self.reseat_current_key();
+    /// Sets what runs when the page on screen changes. A tab's host has none: its [`TabHost`](crate::tabs::TabHost) says so for every tab.
+    pub(crate) fn on_navigate(mut self, on_navigate: Handler) -> Self {
+        self.on_navigate = Some(on_navigate);
+        self
     }
 
-    /// Re-files the already-built root page under the key the new policy gives it, so a builder call after construction cannot leave the root unreachable.
-    fn reseat_current_key(&mut self) {
-        let key = self.key_for(&self.seen.borrow().current.clone());
-        let mut seen = self.seen.borrow_mut();
-        let was = seen.current_key.clone();
-        if let Some(p) = seen.pages.iter_mut().find(|p| p.key == was) {
-            p.key = key.clone();
-        }
-        seen.current_key = key;
-    }
-
-    /// The key a route's page is filed under right now: its stack slot when the destination is transient, the route itself when it is persistent. Only the top of the stack is ever displayed, so the slot is the current depth minus one.
+    /// The key a route's page is filed under right now: its stack slot when pages are transient, the route itself when they are kept. Only the top of the stack is ever displayed, so the slot is the current depth minus one.
     fn key_for(&self, route: &R) -> PageKey<R> {
-        match (self.policy)(route) {
+        match self.policy {
             PagePolicy::KeepAlive => PageKey::Route(route.clone()),
             PagePolicy::Transient => PageKey::Entry {
                 slot: self.nav.peek_stack(|s| s.len().saturating_sub(1)),
@@ -194,7 +228,7 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
     /// The page filed under `key`, or nothing when it has not been built.
     ///
     /// Handed back as its own handle rather than an index into [`Seen::pages`], because what the caller does with it is call into it — and a page's own handler may navigate, which comes straight back here.
-    fn page_at(&self, key: &PageKey<R>) -> Option<Rc<RefCell<Box<dyn NavPage>>>> {
+    fn page_at(&self, key: &PageKey<R>) -> Option<Rc<RefCell<Box<dyn LayoutItem>>>> {
         let seen = self.seen.borrow();
         let found = seen.pages.iter().find(|p| &p.key == key)?;
         Some(found.page.clone())
@@ -241,7 +275,7 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
         }
     }
 
-    /// Makes `route` the displayed page: build it if needed, toggle visibility, mark the container dirty (the runner's `relayout_if_dirty` re-lays the host-owned root — never `compute_layout` here), start the entrance animation, and run the page's enter/relayout hooks.
+    /// Makes `route` the displayed page: build it if needed, toggle visibility, mark the container dirty (the runner's `relayout_if_dirty` re-lays the host-owned root — never `compute_layout` here), start the entrance animation, and say the page changed.
     ///
     /// Reports whether the page was built and shown. A build error is logged once and remembered, and leaves the previous page on screen.
     fn apply(&self, route: R) -> bool {
@@ -272,13 +306,10 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
             });
         }
 
-        // Called with nothing of this host borrowed: a page's hooks are the caller's code, and `on_enter` moving the keyboard is exactly the sort of thing that comes back around.
-        if let Some(page) = self.page_at(&key) {
-            page.borrow_mut().on_relayout();
-            page.borrow_mut().on_enter();
-        }
-
         self.prune();
+        if let Some(on_navigate) = &self.on_navigate {
+            on_navigate.run();
+        }
         true
     }
 
@@ -307,10 +338,10 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
 
     /// Reconciles the displayed page against the navigator's current route, building and animating in the new page when they diverge.
     ///
-    /// Both halves of [`Component`] call this — [`on_event`](Component::on_event) for a press dispatched through the tree, [`view`](Component::view) for every other way the navigator can move, an overlay's own handler among them (see `Seen`). It stays public for an owner that wants to know *whether* a press it handled itself moved the user — closing a mobile drawer on the ones that did — rather than because the reconcile needs asking for.
+    /// Both halves of [`Component`] call this — [`on_event`](Component::on_event) for a press dispatched through the tree, [`view`](Component::view) for every other way the navigator can move, an overlay's own handler among them (see `Seen`).
     ///
-    /// Reports whether it actually navigated. Takes `&self` so a view can settle before it renders, this host's own and a [`TabHost`](crate::TabHost)'s around it.
-    pub fn sync(&self) -> bool {
+    /// Reports whether it actually navigated. Takes `&self` so a view can settle before it renders, this host's own and a [`TabHost`](crate::tabs::TabHost)'s around it.
+    pub(crate) fn sync(&self) -> bool {
         let top = self.nav.current();
         // Compared by key, not by route: pushing the route already on screen is still a new stack entry, and under [`PagePolicy::Transient`] that entry gets its own page.
         let key = self.key_for(&top);
@@ -326,27 +357,14 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
         self.apply(top)
     }
 
-    fn current_page(&self) -> Option<Rc<RefCell<Box<dyn NavPage>>>> {
+    fn current_page(&self) -> Option<Rc<RefCell<Box<dyn LayoutItem>>>> {
         let key = self.seen.borrow().current_key.clone();
         self.page_at(&key)
     }
 
-    /// Re-clamp the active page's scroll viewport(s) after a relayout. Forward this from the container's relayout.
-    pub fn relayout(&self) {
-        if let Some(page) = self.current_page() {
-            page.borrow_mut().on_relayout();
-        }
-    }
-
-    /// Run the active page's enter hook (autofocus). Forward this when the host first becomes visible.
-    pub fn activate(&self) {
-        if let Some(page) = self.current_page() {
-            page.borrow_mut().on_enter();
-        }
-    }
-
     /// The current (top) route being displayed.
-    pub fn current(&self) -> R {
+    #[cfg(test)]
+    pub(crate) fn current(&self) -> R {
         self.seen.borrow().current.clone()
     }
 
@@ -356,7 +374,7 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
         std::cell::Ref::map(self.seen.borrow(), |seen| &seen.pages)
     }
 
-    /// Hands `event` to the page on screen, then settles: what [`on_event`](Component::on_event) does, through a shared reference so a [`TabHost`](crate::TabHost) can reach a tab's host without holding it.
+    /// Hands `event` to the page on screen, then settles: what [`on_event`](Component::on_event) does, through a shared reference so a [`TabHost`](crate::tabs::TabHost) can reach a tab's host without holding it.
     pub(crate) fn dispatch(&self, event: &Event) -> EventResult {
         // Nothing of the host is borrowed while the page answers: a handler that navigates comes straight back through `sync`, and on an unbatched runtime it does so before this call has returned.
         let handled = match self.current_page() {

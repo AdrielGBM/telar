@@ -141,7 +141,7 @@ Notes on the less obvious cases:
 - **Web scroll.** The browser's own scroll restoration is turned off (`history.scrollRestoration =
   "manual"`), because it would run before the app has drawn the page. Each entry stores the page's
   scroll position (the surface's primary scroll, see [docs/primary-scroll.md](primary-scroll.md)) when it is left (on push, back and `pagehide`), and that position is restored over the
-  next frames when the entry comes back. In-app scroll areas keep their own offsets while `NavHost` keeps
+  next frames when the entry comes back. In-app scroll areas keep their own offsets while `nav_host` keeps
   their pages.
 - **Web popping.** A pop becomes `history.go(-n)`, which the browser completes asynchronously. A push made
   before that traversal lands is overtaken by it.
