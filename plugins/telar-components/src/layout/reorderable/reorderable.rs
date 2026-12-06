@@ -42,7 +42,7 @@ pub struct ReorderableProps<K: RowKey> {
 
 /// A list whose items are reordered in place: a [`ReorderGroup`] of one container in a session of its own, whose moves are reported as positions in that container.
 ///
-/// The list is announced as a list under its [`label`](ReorderableProps::label) and each item as a list item that takes focus. An item is dragged along the list's axis, never past its ends, and Escape mid-drag puts it back. From the keyboard, Alt with an arrow along the list moves the focused item one place earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to the first or last place.
+/// The list is announced as a list under its [`label`](ReorderableProps::label) and each item as a list item that takes focus. An item is dragged along the list's axis, never past its ends, and Escape mid-drag puts it back. From the keyboard, Alt with an arrow along the list moves the focused item one place earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to the first or last place. Each step tells a reader the place the item lands in, and a step at an end of the list, with nowhere to go, the place it still stands in.
 pub fn reorderable<K: RowKey>(
     props: ReorderableProps<K>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {

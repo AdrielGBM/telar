@@ -6,7 +6,7 @@ use std::num::NonZeroU32;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, AreaLayout, Axis, Border, BorderRadius, ChildrenSink, Chord, Color,
+    Accessible, AlignItems, Announcement, AreaLayout, Axis, Border, BorderRadius, ChildrenSink, Chord, Color,
     ConsumedKeys, Container, ControlSize, Direction, DragItem, DragSession, DropArea, DropAreaId,
     DropPlace, Key, LayoutError, LayoutItem, LayoutStyle, Markup, MarkupCall, MarkupEach,
     MarkupVirtual, NamedKey, NodeId, Props, Reactive, ReactiveList, Rect, RectStyle, RowWindow,
@@ -113,8 +113,8 @@ struct Zone {
     keys: Rc<dyn Fn() -> Vec<u64>>,
     count: Reactive<usize>,
     axis: Axis,
-    /// What the container last told a reader, through a status of its own: where an item the keyboard stepped landed.
-    said: RwSignal<String>,
+    /// What the container last told a reader, through a status of its own: where an item the keyboard stepped landed, or still stands when the step had nowhere to go.
+    said: RwSignal<Announcement>,
 }
 
 impl Zone {
@@ -201,7 +201,7 @@ struct Group<P: Clone + 'static> {
 
 /// A set of containers, each a [`reorder_zone`] naming the group, whose items are dragged within and between them, and to and from the other areas of the same [`DragSession`].
 ///
-/// An item carries what `payload` makes of its [`Slot`]. A container takes a payload between two of its items, or onto one where [`accepts`](Self::accepts) allows it, and the group reports the drop through [`on_drop`](Self::on_drop) and writes nothing itself. Alt with an arrow along a container moves the focused item one gap earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to its container's first or last gap, reported the same way; while the pointer carries an item, they do nothing. A click or Enter on an item is the caller's through [`on_activate`](Self::on_activate); the group takes no other key, so Space and the bare arrows stay the caller's, and Enter too without it.
+/// An item carries what `payload` makes of its [`Slot`]. A container takes a payload between two of its items, or onto one where [`accepts`](Self::accepts) allows it, and the group reports the drop through [`on_drop`](Self::on_drop) and writes nothing itself. Alt with an arrow along a container moves the focused item one gap earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to its container's first or last gap, reported the same way, and each step tells a reader the place the item lands in through its container's status, or the place it still stands in when the step has nowhere to go; while the pointer carries an item, they do nothing. A click or Enter on an item is the caller's through [`on_activate`](Self::on_activate); the group takes no other key, so Space and the bare arrows stay the caller's, and Enter too without it.
 ///
 /// The options are read as each container is built, so they are set before the first container.
 pub struct ReorderGroup<P: Clone + 'static>(Rc<Group<P>>);
@@ -440,7 +440,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             gap,
             min_extent,
         } = lane;
-        let said = signal(String::new());
+        let said = signal(Announcement::default());
         let mut container = Container::new(
             LayoutStyle::column()
                 .min_width(min_extent)
@@ -476,7 +476,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         let status = Container::new(over_the_list, Vec::new())?
             .input_transparent()
             .role(Role::Status)
-            .a11y_label(move || said.get());
+            .announces(move || said.get());
         Ok(box_item(Container::new(
             LayoutStyle::column(),
             vec![box_item(container), box_item(status)],
@@ -771,10 +771,11 @@ impl<P: Clone + 'static> Group<P> {
         };
         let position = (slot.index + 1).to_string();
         let count = zone.count.get().to_string();
-        zone.said.set(strings::text_with(
+        let words = strings::text_with(
             strings::POSITION_OF,
             &[("position", &position), ("count", &count)],
-        ));
+        );
+        zone.said.update(|said| said.say(words));
     }
 
     /// Where the item whose key hashes to `key` stands now among the containers of keyed items, looked for in container `first` before the others.
@@ -875,7 +876,7 @@ impl<P: Clone + 'static> Group<P> {
         }
     }
 
-    /// Moves the item at `slot` of a container running along `axis` as `key` asks, if it asks for a step: Alt with an arrow along the axis one gap earlier or later, the horizontal arrows mirrored right to left, and Alt with Home or End to its container's first or last gap. An item in the pointer's hand is left to the pointer.
+    /// Moves the item at `slot` of a container running along `axis` as `key` asks, if it asks for a step: Alt with an arrow along the axis one gap earlier or later, the horizontal arrows mirrored right to left, and Alt with Home or End to its container's first or last gap. A step with nowhere to go, at an end of the list, tells a reader again where the item stands, so the key is heard to have arrived. An item in the pointer's hand is left to the pointer.
     fn step_key(self: &Rc<Self>, slot: Slot, axis: Axis, key: &Key) -> bool {
         let Some(step) = Step::asked(axis, key) else {
             return false;
@@ -896,6 +897,8 @@ impl<P: Clone + 'static> Group<P> {
                 false => to,
             };
             self.follow_step(key, landed);
+        } else {
+            self.say_where(slot);
         }
         true
     }

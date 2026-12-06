@@ -18,8 +18,23 @@ fn reads(canvas: &mut telar::preview::Play, names: &[&str]) -> telar::preview::P
     }
 }
 
+/// That the status says `words` as a saying after `before`, which a reader is told though they may be the very words it said then.
+fn says_anew(
+    canvas: &mut telar::preview::Play,
+    words: &str,
+    before: Option<telar::Utterance>,
+) -> telar::preview::PlayResult {
+    let now = canvas.find(&by_role(Role::Status).named(words))?.utterance;
+    match now.is_some() && now != before {
+        true => Ok(()),
+        false => Err(telar::preview::PlayError::new(format!(
+            "expected the status to say {words:?} anew, but it is still at {now:?}"
+        ))),
+    }
+}
+
 [previews "Layout/Reorderable" layout:centered props:(ReorderableProps<&'static str>)]
-A list whose items are dragged into a different order, along its axis and never past its ends, Escape putting a drag back. The items are the rows of a `for … key` loop, each kept under its key while it moves. From the keyboard, Alt with an arrow along the list moves the focused item one place earlier or later, and Alt+Home and Alt+End to the first or last place. The list writes nothing itself: `on_move` is told the two places, which `apply_move` reads.
+A list whose items are dragged into a different order, along its axis and never past its ends, Escape putting a drag back. The items are the rows of a `for … key` loop, each kept under its key while it moves. From the keyboard, Alt with an arrow along the list moves the focused item one place earlier or later, and Alt+Home and Alt+End to the first or last place; a reader is told the place it lands in, and a step at an end of the list, with nowhere to go, says the place it still stands in again. The list writes nothing itself: `on_move` is told the two places, which `apply_move` reads.
 
 [preview "Strip" values(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"]), size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
 reorderable label:"Folders" orientation:horizontal gap:8 size:size drop_preview:(DropPreview::Gap) on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
@@ -56,10 +71,21 @@ canvas.press_with(Key::Named(NamedKey::End), "Alt")?;
 reads(canvas, &["Drafts", "Sent", "Archive", "Inbox"])?;
 canvas.expect_focused(item("Inbox"))?;
 canvas.expect(by_role(Role::Status).named("Position 4 of 4"))?;
+let at_end = canvas.find(&by_role(Role::Status))?.utterance;
 canvas.press_with(Key::Named(NamedKey::ArrowDown), "Alt")?;
 reads(canvas, &["Drafts", "Sent", "Archive", "Inbox"])?;
+says_anew(canvas, "Position 4 of 4", at_end)?;
+let refused = canvas.find(&by_role(Role::Status))?.utterance;
+canvas.press_with(Key::Named(NamedKey::End), "Alt")?;
+reads(canvas, &["Drafts", "Sent", "Archive", "Inbox"])?;
+says_anew(canvas, "Position 4 of 4", refused)?;
 canvas.press_with(Key::Named(NamedKey::Home), "Alt")?;
 reads(canvas, &["Inbox", "Drafts", "Sent", "Archive"])?;
+canvas.expect(by_role(Role::Status).named("Position 1 of 4"))?;
+let at_start = canvas.find(&by_role(Role::Status))?.utterance;
+canvas.press_with(Key::Named(NamedKey::ArrowUp), "Alt")?;
+reads(canvas, &["Inbox", "Drafts", "Sent", "Archive"])?;
+says_anew(canvas, "Position 1 of 4", at_start)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.press(Key::Named(NamedKey::Space))?;
