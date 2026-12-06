@@ -41,8 +41,10 @@ pub enum IconMode {
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum UnlistedLicense {
+    /// Report the set and carry on.
     #[default]
     Warn,
+    /// Fail the bake.
     Fail,
 }
 
@@ -63,6 +65,7 @@ pub struct IconLicensesSection {
 #[derive(Deserialize, Debug, Clone, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct IconsSection {
+    /// When icon ids are resolved, [`IconMode::Baked`] when unset.
     pub mode: Option<IconMode>,
     /// A directory of Iconify JSON sets, joined onto the package root: a `node_modules`, the `@iconify/json` package, or a folder of `<set>.json` files.
     pub iconify: Option<String>,
@@ -72,23 +75,28 @@ pub struct IconsSection {
     pub provider: Option<String>,
     /// The set a bare name is read in, so `icon name:"home"` draws `mdi:home` where this is `"mdi"`. Unset, every id names its set.
     pub default_set: Option<String>,
+    /// The `[telar.icons.licenses]` table.
     #[serde(default)]
     pub licenses: IconLicensesSection,
 }
 
 impl IconsSection {
+    /// The resolved mode, with the default applied.
     pub fn mode(&self) -> IconMode {
         self.mode.unwrap_or_default()
     }
 
+    /// The Iconify sets directory under `package_root`, when one is named.
     pub fn iconify_dir(&self, package_root: &Path) -> Option<PathBuf> {
         self.iconify.as_deref().map(|dir| package_root.join(dir))
     }
 
+    /// The own-SVG folder under `package_root`, when one is named.
     pub fn svg_dir(&self, package_root: &Path) -> Option<PathBuf> {
         self.svg.as_deref().map(|dir| package_root.join(dir))
     }
 
+    /// The resolved policy for an unlisted license, with the default applied.
     pub fn unlisted_license(&self) -> UnlistedLicense {
         self.licenses.unlisted.unwrap_or_default()
     }

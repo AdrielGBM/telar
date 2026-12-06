@@ -10,7 +10,9 @@ use crate::CargoManifest;
 /// One entry of a `telar.toml` list, and where it is written.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeclaredEntry<T> {
+    /// The value the entry holds.
     pub entry: T,
+    /// The `telar.toml` the entry is written in.
     pub file: PathBuf,
     /// 1-based.
     pub line: usize,
@@ -21,8 +23,11 @@ pub struct DeclaredEntry<T> {
 /// An entry the package cannot use, said about the line that declares it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EntryProblem<T> {
+    /// The entry the problem is about.
     pub declaration: DeclaredEntry<T>,
+    /// What is wrong with it.
     pub message: String,
+    /// What to write instead.
     pub help: String,
 }
 

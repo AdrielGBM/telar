@@ -5,10 +5,15 @@ use std::fmt;
 /// The type of a value, which the checker settles for every expression before it is ever evaluated.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Type {
+    /// A finite floating-point number.
     Number,
+    /// A text.
     Text,
+    /// A boolean.
     Bool,
+    /// A color.
     Color,
+    /// A list whose items all have the inner type.
     List(Box<Type>),
     /// The type of something that never yields a value: the element of an empty list, or a part of an expression that already failed to check.
     ///
@@ -17,6 +22,7 @@ pub enum Type {
 }
 
 impl Type {
+    /// A list of `element`.
     pub fn list(element: Type) -> Self {
         Self::List(Box::new(element))
     }
@@ -54,6 +60,7 @@ impl fmt::Display for Type {
 /// One parameter, or the result, of a [`Signature`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Pattern {
+    /// Exactly this type, though a [`Type::Never`] fits too.
     Exact(Type),
     /// Any type at all. Not allowed as a result, which must be known.
     Any,
@@ -64,6 +71,7 @@ pub enum Pattern {
 }
 
 impl Pattern {
+    /// A list whose element matches `element`.
     pub fn list(element: Pattern) -> Self {
         Self::List(Box::new(element))
     }
@@ -141,9 +149,11 @@ impl fmt::Display for Pattern {
 /// What a function takes and what it gives back, checked against the argument types at compile time.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Signature {
+    /// The patterns of the leading arguments, in order.
     pub parameters: Vec<Pattern>,
     /// What any further arguments must match, when the function takes a variable number of them.
     pub rest: Option<Pattern>,
+    /// What a call gives back; never [`Pattern::Any`].
     pub returns: Pattern,
 }
 

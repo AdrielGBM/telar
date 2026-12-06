@@ -20,12 +20,16 @@ pub enum ErrorKind {
 /// The evaluator returns these rather than panicking, so a host can show one beside the expression that caused it and go on drawing everything else.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Error {
+    /// Which stage refused the expression.
     pub kind: ErrorKind,
+    /// The bytes of the source the error is about.
     pub span: Span,
+    /// What went wrong, with the values its wording is built from.
     pub code: ErrorCode,
 }
 
 impl Error {
+    /// An error of `kind` at `span`.
     pub fn new(kind: ErrorKind, span: Span, code: ErrorCode) -> Self {
         Self { kind, span, code }
     }
@@ -128,6 +132,7 @@ impl Errors {
         &self.errors[0]
     }
 
+    /// The error earliest in the source, by value.
     pub fn into_first(self) -> Error {
         self.errors
             .into_iter()
@@ -135,6 +140,7 @@ impl Errors {
             .expect("Errors is never empty")
     }
 
+    /// Iterates the errors in source order.
     pub fn iter(&self) -> std::slice::Iter<'_, Error> {
         self.errors.iter()
     }

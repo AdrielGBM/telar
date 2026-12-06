@@ -78,10 +78,12 @@ pub struct AssetIndex {
     /// version). `format` covers the index's own shape; this covers the emitted Rust calling into
     /// `telar`'s own signatures (`SvgData::from_baked_vector`, …), which can change independently of it.
     pub telar_version: String,
+    /// The resources the artifact bakes.
     pub entries: Vec<AssetEntry>,
 }
 
 impl AssetIndex {
+    /// The index as pretty-printed JSON, the form `.telar/assets.json` holds.
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(self).expect("AssetIndex holds only strings and a Vec of them")
     }
@@ -115,7 +117,9 @@ pub struct BakedAsset {
 /// a caller can never write one without the other.
 #[derive(Debug, Clone)]
 pub struct GeneratedAssets {
+    /// The index to write to `.telar/assets.json`.
     pub index: AssetIndex,
+    /// The Rust source of the generated `assets.rs` module.
     pub source: String,
 }
 
@@ -259,12 +263,22 @@ pub enum ArtifactHandshake {
     /// `index.format` doesn't match [`ASSET_ARTIFACT_FORMAT`]. Checked before `telar_version`, and reported
     /// instead of it, because a format this binary doesn't recognize makes no promise about what
     /// `telar_version` even means in that shape.
-    FormatMismatch { found: u32, expected: u32 },
+    FormatMismatch {
+        /// The `format` the index on disk records.
+        found: u32,
+        /// The format this binary reads, [`ASSET_ARTIFACT_FORMAT`].
+        expected: u32,
+    },
     /// `index.format` matches, but `index.telar_version` doesn't match the `current_telar_version` the
     /// caller passed in. The index's own shape is fine, but the generated `assets.rs` may call `telar` APIs
     /// (`SvgData::from_baked_vector`, `ImageData::new`, …) whose signatures moved since this was baked —
     /// see [`AssetIndex::telar_version`] for why this check exists independently of `format`.
-    VersionMismatch { found: String, expected: String },
+    VersionMismatch {
+        /// The `telar_version` the index on disk records.
+        found: String,
+        /// The version the caller passed in.
+        expected: String,
+    },
     /// Both checks passed. Holds the parsed index so a caller that reached this variant never has to call
     /// [`read_index`] again to get at the entries.
     UpToDate(AssetIndex),

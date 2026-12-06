@@ -17,10 +17,15 @@ pub struct CargoManifest {
 /// The kinds of target a manifest declares with a table of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TargetKind {
+    /// The `[lib]` target.
     Lib,
+    /// A `[[bin]]` target.
     Bin,
+    /// A `[[test]]` target.
     Test,
+    /// An `[[example]]` target.
     Example,
+    /// A `[[bench]]` target.
     Bench,
 }
 

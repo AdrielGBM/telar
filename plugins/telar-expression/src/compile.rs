@@ -91,6 +91,7 @@ struct Inner {
 }
 
 impl Compiled {
+    /// The expression as it was written.
     pub fn source(&self) -> &str {
         &self.0.source
     }

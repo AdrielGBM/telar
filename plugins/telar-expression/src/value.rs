@@ -12,18 +12,25 @@ use crate::Type;
 /// A number is always finite: the evaluator turns an infinity or a NaN into an error at the operation that produced it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
+    /// A finite number.
     Number(f64),
+    /// A text.
     Text(Arc<str>),
+    /// A boolean.
     Bool(bool),
+    /// A color.
     Color(Color),
+    /// A list of values.
     List(Arc<[Value]>),
 }
 
 impl Value {
+    /// A text value.
     pub fn text(text: impl Into<Arc<str>>) -> Self {
         Self::Text(text.into())
     }
 
+    /// A list value of `items`.
     pub fn list(items: impl IntoIterator<Item = Value>) -> Self {
         Self::List(items.into_iter().collect())
     }
@@ -65,6 +72,7 @@ impl Value {
         }
     }
 
+    /// The number, or `None` when this is not one.
     pub fn as_number(&self) -> Option<f64> {
         match self {
             Value::Number(n) => Some(*n),
@@ -72,6 +80,7 @@ impl Value {
         }
     }
 
+    /// The text, or `None` when this is not one.
     pub fn as_text(&self) -> Option<&str> {
         match self {
             Value::Text(text) => Some(text),
@@ -79,6 +88,7 @@ impl Value {
         }
     }
 
+    /// The boolean, or `None` when this is not one.
     pub fn as_bool(&self) -> Option<bool> {
         match self {
             Value::Bool(b) => Some(*b),
@@ -86,6 +96,7 @@ impl Value {
         }
     }
 
+    /// The color, or `None` when this is not one.
     pub fn as_color(&self) -> Option<Color> {
         match self {
             Value::Color(color) => Some(*color),
@@ -93,6 +104,7 @@ impl Value {
         }
     }
 
+    /// The items, or `None` when this is not a list.
     pub fn as_list(&self) -> Option<&[Value]> {
         match self {
             Value::List(items) => Some(items),

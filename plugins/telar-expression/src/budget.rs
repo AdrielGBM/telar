@@ -68,12 +68,14 @@ pub struct TextWriter<'a> {
 }
 
 impl TextWriter<'_> {
+    /// Appends `text`, or fails when that would overspend the budget.
     pub fn push_str(&mut self, text: &str) -> Result<(), CallError> {
         self.budget.charge(text.len())?;
         self.out.push_str(text);
         Ok(())
     }
 
+    /// Appends `c`, or fails when that would overspend the budget.
     pub fn push(&mut self, c: char) -> Result<(), CallError> {
         self.push_str(c.encode_utf8(&mut [0; 4]))
     }
@@ -90,6 +92,7 @@ impl TextWriter<'_> {
         write!(Bounded(self), "{value}").map_err(|_| exhausted())
     }
 
+    /// The text written so far.
     pub fn finish(self) -> Value {
         Value::text(self.out)
     }

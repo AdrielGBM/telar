@@ -48,9 +48,11 @@ pub enum MatrixAxis {
     Mode(Vec<String>),
     /// Every mode registered when the matrix expands.
     RegisteredModes,
+    /// Locale tags.
     Locale(Vec<LocaleTag>),
     /// Every locale the application's catalog has.
     CatalogLocales,
+    /// Text directions.
     Dir(Vec<MatrixDirection>),
     /// Each a size like `"390x844"` or a name in `[telar.previews.viewports]`.
     Viewport(Vec<String>),
@@ -58,11 +60,14 @@ pub enum MatrixAxis {
     ProjectViewports,
     /// An arg, by name, and each value in the text form a preview's arg values are written in: a bool, a number, `#ff8800`, a choice such as `Primary`, or text in quotes, `'"Save"'`.
     Arg {
+        /// The arg the axis varies.
         name: String,
+        /// The values, each in the text form a preview writes an arg value in.
         values: Vec<String>,
     },
     /// An arg, by name, across every value its control picks among: its prop's variants, or `false` and `true`.
     ArgValues {
+        /// The arg the axis varies.
         name: String,
     },
 }
@@ -83,7 +88,9 @@ impl MatrixAxis {
 /// A value of a matrix's `dir` axis.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MatrixDirection {
+    /// Left to right.
     Ltr,
+    /// Right to left.
     Rtl,
 }
 
@@ -103,9 +110,13 @@ impl MatrixDirection {
 #[derive(Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum MatrixValue {
+    /// A bool.
     Bool(bool),
+    /// A whole number.
     Int(i64),
+    /// A fractional number.
     Float(f64),
+    /// Text.
     Text(String),
 }
 
@@ -139,6 +150,7 @@ impl PreviewsInclude {
         Ok(Self(name))
     }
 
+    /// The crate name as Rust sees it, with `_` where the package name has `-`.
     pub fn crate_name(&self) -> &str {
         &self.0
     }
@@ -162,7 +174,9 @@ impl std::fmt::Display for PreviewsInclude {
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(try_from = "String")]
 pub struct Viewport {
+    /// The width in logical pixels.
     pub width: u32,
+    /// The height in logical pixels.
     pub height: u32,
 }
 

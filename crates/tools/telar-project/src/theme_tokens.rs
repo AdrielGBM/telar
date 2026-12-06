@@ -86,6 +86,7 @@ const LENGTHS: &[&str] = &[
 /// What a token's method returns.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TokenType {
+    /// A color.
     Color,
     /// An `f32` in logical pixels.
     Length,

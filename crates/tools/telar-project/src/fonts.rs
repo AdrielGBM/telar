@@ -18,6 +18,7 @@ pub struct FontDeclaration {
     pub src: String,
     /// One weight, or `[min, max]` for a variable face. Defaults to the `wght` axis when one is declared, else 400.
     pub weight: Option<WeightDeclaration>,
+    /// The slant of the face, `normal` when unset.
     #[serde(default)]
     pub style: FontStyleDeclaration,
     /// Each variation axis the face offers, by tag: `{ wght = [100, 900], opsz = [14, 32] }`.
@@ -30,23 +31,31 @@ pub struct FontDeclaration {
     pub size_adjust: Option<f32>,
 }
 
+/// A face's weight: one weight, or the range of a variable face.
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(untagged)]
 pub enum WeightDeclaration {
+    /// A single weight, such as `400`.
     Fixed(u16),
+    /// A `[min, max]` range, for a variable face.
     Range([u16; 2]),
 }
 
+/// The slant of a face, as CSS `font-style` names it.
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum FontStyleDeclaration {
+    /// No slant.
     #[default]
     Normal,
+    /// A slanted version drawn as its own face.
     Italic,
+    /// A synthesized slant of an upright face.
     Oblique,
 }
 
 impl FontStyleDeclaration {
+    /// The CSS keyword the style is written as.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Normal => "normal",
@@ -60,15 +69,21 @@ impl FontStyleDeclaration {
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum FontDisplay {
+    /// The browser's default behavior.
     Auto,
+    /// Text stays invisible until the face loads.
     Block,
+    /// Text shows in the fallback at once and changes face when this one lands.
     #[default]
     Swap,
+    /// A very short invisible period, then the fallback, and the face is swapped in only if it loads soon.
     Fallback,
+    /// As `fallback`, but the browser may skip the face altogether, on a slow connection for instance.
     Optional,
 }
 
 impl FontDisplay {
+    /// The CSS keyword the value is written as.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Auto => "auto",
@@ -83,9 +98,13 @@ impl FontDisplay {
 /// The container a face file is in, read off its extension.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FontFormat {
+    /// A `.ttf` file.
     TrueType,
+    /// An `.otf` file.
     OpenType,
+    /// A `.woff` file.
     Woff,
+    /// A `.woff2` file.
     Woff2,
 }
 
@@ -118,10 +137,12 @@ impl FontFormat {
 }
 
 impl FontDeclaration {
+    /// The face file's path, `src` joined onto `package_root`.
     pub fn path(&self, package_root: &Path) -> PathBuf {
         package_root.join(&self.src)
     }
 
+    /// The container of the face file.
     pub fn format(&self) -> FontFormat {
         FontFormat::of(&self.src).expect("checked when the manifest was read")
     }

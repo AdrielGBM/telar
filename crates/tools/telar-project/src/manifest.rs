@@ -24,8 +24,10 @@ pub const MANIFEST_FILENAME: &str = "telar.toml";
 #[derive(Deserialize, Debug, Clone, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DevSection {
+    /// The window the dev session opens.
     #[serde(default)]
     pub window: Option<WindowSection>,
+    /// Whether the dev session draws the devtools overlay.
     #[serde(default)]
     pub devtools: Option<bool>,
     /// The command a dev session opens a place in a source file with, as one line of arguments with `{file}`, `{line}` and `{column}` in them: `"zed {file}:{line}:{column}"`. Run without a shell. `TELAR_EDITOR` overrides it, and with neither it is `code --goto {file}:{line}:{column}`.
@@ -37,13 +39,21 @@ pub struct DevSection {
 #[derive(Deserialize, Debug, Clone, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct WindowSection {
+    /// The window title.
     pub title: Option<String>,
+    /// The inner width in logical pixels.
     pub width: Option<u32>,
+    /// The inner height in logical pixels.
     pub height: Option<u32>,
+    /// Whether the window has its native frame.
     pub decorations: Option<bool>,
+    /// Whether the user may resize the window.
     pub resizable: Option<bool>,
+    /// Whether the window background may be transparent.
     pub transparent: Option<bool>,
+    /// Whether, and how, the window opens fullscreen.
     pub fullscreen: Option<FullscreenMode>,
+    /// Where the window opens on screen.
     pub position: Option<WindowPosition>,
 }
 
@@ -79,8 +89,11 @@ impl WindowSection {
 #[derive(Deserialize, Debug, Clone, PartialEq)]
 #[serde(try_from = "RawCatalogDir")]
 pub enum CatalogDir {
+    /// The source is off.
     Disabled,
+    /// The source is read from its default directory.
     Default,
+    /// The source is read from this directory, relative to the package root.
     Named(String),
 }
 
@@ -184,8 +197,11 @@ pub struct PrerenderSection {
     pub width: Option<u32>,
     /// The surface height in CSS pixels. Default 800.
     pub height: Option<u32>,
+    /// The color scheme the reader prefers; unset leaves it unknown.
     pub color_scheme: Option<platform_core::ColorScheme>,
+    /// Whether the reader asks for reduced motion; unset leaves it unknown.
     pub reduced_motion: Option<bool>,
+    /// Whether the reader asks for higher contrast; unset leaves it unknown.
     pub high_contrast: Option<bool>,
     /// The system locales assumed, most preferred first.
     #[serde(default)]
@@ -232,6 +248,7 @@ impl PrerenderSection {
 #[derive(Deserialize, Debug, Clone, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TelarSection {
+    /// The renderer backend this package builds for.
     pub backend: Option<RendererBackend>,
     /// The directory a baked `src:"…"` resolves against, joined onto the package root. Default `"assets"`.
     pub assets: Option<String>,
@@ -244,10 +261,13 @@ pub struct TelarSection {
     /// Never inherited: a workspace sharing one `telar.toml` holds applications too, and what a package is cannot be a default. Nor does a library inherit anything else; see [`TelarManifest::load`].
     #[serde(default)]
     pub library: bool,
+    /// The `[telar.dev]` table.
     #[serde(default)]
     pub dev: DevSection,
+    /// The `[telar.i18n]` table.
     #[serde(default)]
     pub i18n: I18nSection,
+    /// The `[telar.web]` table.
     #[serde(default)]
     pub web: WebSection,
     /// The faces this project ships, one entry per file. See [`FontDeclaration`].
@@ -264,6 +284,7 @@ pub struct TelarSection {
 #[derive(Deserialize, Debug, Clone, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TelarManifest {
+    /// The `[telar]` table.
     #[serde(default)]
     pub telar: TelarSection,
 }
@@ -272,10 +293,17 @@ pub struct TelarManifest {
 #[derive(Debug)]
 pub enum ManifestError {
     /// The file is there and does not parse, or names something the schema has no place for. The message is serde's, which names the key and the line.
-    Invalid { path: PathBuf, message: String },
+    Invalid {
+        /// The `telar.toml` that failed.
+        path: PathBuf,
+        /// What serde said about it.
+        message: String,
+    },
     /// The file exists and could not be read as text: a directory, a file that is not UTF-8, one the process may not open.
     Unreadable {
+        /// The `telar.toml` that could not be read.
         path: PathBuf,
+        /// The I/O error that stopped the read.
         source: std::io::Error,
     },
 }

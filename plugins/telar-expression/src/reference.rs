@@ -7,11 +7,14 @@ use crate::{HostError, Type, Value};
 /// A `$name` or `$name.path.to.field` an expression reads. What it names is entirely the host's business.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Reference {
+    /// The first segment, which names what the host exposes.
     pub name: String,
+    /// The segments after it: the fields to descend through, in order.
     pub path: Vec<String>,
 }
 
 impl Reference {
+    /// A reference to `name`, descending through `path`.
     pub fn new(name: impl Into<String>, path: impl IntoIterator<Item = impl Into<String>>) -> Self {
         Self {
             name: name.into(),
@@ -40,6 +43,7 @@ impl fmt::Display for Reference {
 ///
 /// A closure `Fn(&Reference) -> Result<Type, HostError>` is one. The `Err` is shown at the reference as [`crate::ErrorCode::Host`], so a host can say more than "unknown" — that a source has no such field, say, and which ones it has — and translate it from the key and arguments of its [`HostError`].
 pub trait Environment {
+    /// The type of `reference`, or why the host does not know it.
     fn reference(&self, reference: &Reference) -> Result<Type, HostError>;
 }
 
@@ -55,6 +59,7 @@ impl<F: Fn(&Reference) -> Result<Type, HostError>> Environment for F {
 ///
 /// A closure `Fn(&Reference) -> Result<Value, HostError>` is one; the `Err` is shown at the reference, for a reading that has no value yet.
 pub trait Resolver {
+    /// The current value of `reference`, or why it has none yet.
     fn read(&self, reference: &Reference) -> Result<Value, HostError>;
 }
 

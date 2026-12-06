@@ -26,6 +26,7 @@ pub const CATALOG_SOURCE_FILENAME: &str = "i18n.rs";
 /// One translatable key and the placeholders its message expects, which is the whole of what `t!` validates.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CatalogEntry {
+    /// The translation key, as `t!` writes it.
     pub key: String,
     /// Sorted, so a message rewritten with its placeholders in another order does not rewrite the index.
     pub args: Vec<String>,
@@ -36,13 +37,16 @@ pub struct CatalogEntry {
 pub struct CatalogSourceFile {
     /// Path relative to the package root, `/`-separated so a project baked on Windows and on Linux agree.
     pub path: String,
+    /// Content hash of the file, how a stale catalog is detected.
     pub hash: String,
 }
 
 /// The index `.telar/i18n.json` holds.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CatalogIndex {
+    /// [`CATALOG_ARTIFACT_FORMAT`] at the time this was written.
     pub format: u32,
+    /// What produced this file, for diagnostics, such as `"cargo-telar 0.1.8"`.
     pub producer: String,
     /// The `telar` version the generated source was written against — see [`crate::AssetIndex::telar_version`], which this mirrors exactly.
     pub telar_version: String,
@@ -53,11 +57,13 @@ pub struct CatalogIndex {
 }
 
 impl CatalogIndex {
+    /// The index as pretty-printed JSON, the form `.telar/i18n.json` holds.
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(self)
             .expect("CatalogIndex holds only strings and Vecs of them")
     }
 
+    /// `Err` describes a malformed index; a version mismatch is not decided here.
     pub fn from_json(text: &str) -> Result<Self, String> {
         serde_json::from_str(text).map_err(|e| format!("malformed catalog index: {e}"))
     }

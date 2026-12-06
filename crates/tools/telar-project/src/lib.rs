@@ -4,6 +4,7 @@
 //!
 //! Split out of `telar-transpiler` because every application compiled this: `telar` depends on `telar-macros`, which reads these — the walk over `src/`, the output paths, the handshakes that say whether an artifact still answers — and got a fifteen-thousand-line transpiler in the build graph to do it. The transpiler proper now depends on this crate, and nothing that only places output depends on the transpiler.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 mod assets;

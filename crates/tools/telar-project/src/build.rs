@@ -70,6 +70,7 @@ impl BuildFlavor {
         }
     }
 
+    /// Whether this is [`BuildFlavor::Hot`].
     pub fn is_hot(self) -> bool {
         matches!(self, Self::Hot)
     }

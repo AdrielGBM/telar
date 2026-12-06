@@ -11,6 +11,7 @@ use crate::{PageLocation, WindowSection};
 /// A value no spelling of its kind matches.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnknownValue {
+    /// The text that was refused.
     pub value: String,
     /// The values that are accepted, as a sentence names them.
     pub expected: String,
@@ -71,13 +72,17 @@ pub enum RendererBackend {
     /// Hardware, falling back to software where there is no adapter.
     #[default]
     Auto,
+    /// Always the hardware adapter.
     Hardware,
+    /// Always the software renderer.
     Software,
 }
 
 impl RendererBackend {
+    /// Every backend, in a fixed order.
     pub const ALL: [Self; 3] = [Self::Auto, Self::Hardware, Self::Software];
 
+    /// The word `telar.toml` and the environment spell the backend as.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Auto => "auto",
@@ -98,6 +103,7 @@ impl RendererBackend {
         None
     }
 
+    /// The backend spelled `word`.
     pub fn parse(word: &str) -> Result<Self, UnknownValue> {
         Self::named(word).ok_or_else(|| unknown_word(&Self::ALL, Self::as_str, word))
     }
@@ -164,8 +170,10 @@ pub enum Frontend {
 }
 
 impl Frontend {
+    /// Every frontend, in a fixed order.
     pub const ALL: [Self; 2] = [Self::Desktop, Self::Tui];
 
+    /// The word `--target` and [`TARGET_VAR`] spell the frontend as.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Desktop => "desktop",
@@ -173,27 +181,38 @@ impl Frontend {
         }
     }
 
+    /// The frontend spelled `word`.
     pub fn parse(word: &str) -> Result<Self, UnknownValue> {
         parse_word(&Self::ALL, Self::as_str, word)
     }
 }
 
+/// The env var carrying the dev window's title.
 pub const DEV_WINDOW_TITLE_VAR: &str = "TELAR_DEV_WINDOW_TITLE";
+/// The env var carrying the dev window's width, in pixels.
 pub const DEV_WINDOW_WIDTH_VAR: &str = "TELAR_DEV_WINDOW_WIDTH";
+/// The env var carrying the dev window's height, in pixels.
 pub const DEV_WINDOW_HEIGHT_VAR: &str = "TELAR_DEV_WINDOW_HEIGHT";
+/// The env var carrying whether the dev window has its native frame, as [`encode_flag`] writes it.
 pub const DEV_WINDOW_DECORATIONS_VAR: &str = "TELAR_DEV_WINDOW_DECORATIONS";
+/// The env var carrying whether the dev window is resizable, as [`encode_flag`] writes it.
 pub const DEV_WINDOW_RESIZABLE_VAR: &str = "TELAR_DEV_WINDOW_RESIZABLE";
+/// The env var carrying whether the dev window is transparent, as [`encode_flag`] writes it.
 pub const DEV_WINDOW_TRANSPARENT_VAR: &str = "TELAR_DEV_WINDOW_TRANSPARENT";
+/// The env var carrying the dev window's fullscreen mode.
 pub const DEV_WINDOW_FULLSCREEN_VAR: &str = "TELAR_DEV_WINDOW_FULLSCREEN";
+/// The env var carrying the dev window's position.
 pub const DEV_WINDOW_POSITION_VAR: &str = "TELAR_DEV_WINDOW_POSITION";
 
 const FLAG_ON: &str = "1";
 const FLAG_OFF: &str = "0";
 
+/// The text an env var carries a flag as.
 pub fn encode_flag(on: bool) -> &'static str {
     if on { FLAG_ON } else { FLAG_OFF }
 }
 
+/// The flag `text` carries, as [`encode_flag`] writes it.
 pub fn decode_flag(text: &str) -> Result<bool, UnknownValue> {
     match text {
         FLAG_ON => Ok(true),
@@ -215,7 +234,9 @@ fn decode_pixels(text: &str) -> Result<u32, UnknownValue> {
 /// An env var `cargo telar` sets whose value the app could not read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnvError {
+    /// The env var that carried the value.
     pub var: &'static str,
+    /// Why its value was refused.
     pub error: UnknownValue,
 }
 
@@ -393,6 +414,7 @@ pub enum HotRequest {
 }
 
 impl HotRequest {
+    /// The line that carries the request, without its line break.
     pub fn line(&self) -> String {
         match self {
             Self::Open(spot) => format!(
@@ -414,23 +436,31 @@ impl HotRequest {
 /// The line the app sends right after its token when it answers each [`HotEvent::Reload`] line with one [`HotReply`]; a `cargo telar` that does not know this version treats the app as one that does not answer.
 pub const HOT_REPLIES_LINE: &str = "replies:3";
 
+/// Starts the line that answers a reload the host loaded.
 pub const HOT_LOADED_PREFIX: &str = "loaded:";
 
+/// Starts the line that answers a reload whose build panicked.
 pub const HOT_PANICKED_PREFIX: &str = "panicked:";
 
+/// Starts the line that answers a reload the host refused.
 pub const HOT_REFUSED_PREFIX: &str = "refused:";
 
+/// Starts the line that answers a reload whose answers the host could not read.
 pub const HOT_UNREADABLE_PREFIX: &str = "unreadable:";
 
+/// A host's answer to one [`HotEvent::Reload`] line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HotReply {
     /// The path exactly as the reload line named it, so `cargo telar` can tell which reload this answers.
     pub library: String,
+    /// What the host did with the build.
     pub outcome: HotOutcome,
 }
 
+/// What a host did with a reloaded build.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HotOutcome {
+    /// The build is running.
     Loaded,
     /// The panic's report: nothing of the app runs until a later build loads.
     Panicked(String),
@@ -458,6 +488,7 @@ impl HotReply {
         }
     }
 
+    /// The reply one line carries, or `None` for a line that is none.
     pub fn parse(line: &str) -> Option<Self> {
         let (library, outcome) = if let Some(library) = line.strip_prefix(HOT_LOADED_PREFIX) {
             (library, HotOutcome::Loaded)
@@ -600,7 +631,10 @@ pub const SERVER_STARTING_PREFIX: &str = "starting ";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServerFile {
     /// Still building, as the process `pid`.
-    Starting { pid: u32 },
+    Starting {
+        /// The process id of the session.
+        pid: u32,
+    },
     /// Serving the workshop at this address.
     Serving(String),
 }
@@ -630,7 +664,9 @@ fn workshop_dir(workspace_root: &Path) -> PathBuf {
 /// Where the workshops `cargo telar preview` runs for one package can be reached: the window's channel and the page's server.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkshopFiles {
+    /// The file the window's channel is reached through.
     pub channel: PathBuf,
+    /// The file holding the address the page's server answers at.
     pub server: PathBuf,
 }
 
@@ -668,6 +704,7 @@ pub const PREVIEW_LIST_FILE_VAR: &str = "TELAR_PREVIEW_LIST_FILE";
 /// A preview as a listing written to [`PREVIEW_LIST_FILE_VAR`] names it.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct ListedPreview {
+    /// The preview's id.
     pub id: String,
     /// The package the preview is written in, `None` when unknown.
     #[serde(default)]
@@ -693,6 +730,7 @@ pub fn docs_path<'a>(package: Option<&'a str>, title: &'a str) -> Vec<&'a str> {
     package.into_iter().chain(title).collect()
 }
 
+/// The key a title's docs are stored under: the segments of [`docs_path`] joined by `/`.
 pub fn docs_key(package: Option<&str>, title: &str) -> String {
     docs_path(package, title).join("/")
 }

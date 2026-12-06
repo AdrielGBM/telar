@@ -19,8 +19,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum AssetKind {
+    /// A vector graphic named by path through `svg`'s `src:`.
     Svg,
+    /// A raster image named by path through `image`'s `src:`.
     Image,
+    /// An icon named by id through the `icon` component's `name:`.
     Icon,
 }
 
@@ -43,6 +46,7 @@ impl std::fmt::Display for UnknownAssetKind {
 impl std::error::Error for UnknownAssetKind {}
 
 impl AssetKind {
+    /// Every kind, in a fixed order.
     pub const ALL: [AssetKind; 3] = [AssetKind::Svg, AssetKind::Image, AssetKind::Icon];
 
     /// The kind `id` names, as [`Self::id`] spells it.
@@ -194,6 +198,7 @@ impl AssetKind {
 /// The general half of this is the protocol — a tag, a prop, a section, and the pair the prop receives. What cannot be general is the resolver: it runs inside the CLI at bake time, and the CLI does not load plugin code, so each kind is an entry here plus a resolver in `telar-baker`, the same as a path kind is an entry plus a `Baker`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ComponentAsset {
+    /// The component the id is given to.
     pub tag: &'static str,
     /// The `[telar.<section>]` table that configures this kind, as a message names it.
     pub section: &'static str,
@@ -206,7 +211,9 @@ pub struct ComponentAsset {
 /// A component's prop that takes an id of a component-named kind.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IdProp {
+    /// The component carrying the id prop.
     pub tag: &'static str,
+    /// The prop that takes the id.
     pub prop: &'static str,
 }
 

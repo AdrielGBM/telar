@@ -5,7 +5,9 @@
 /// One axis of the vocabulary: the prop name every component that has it uses, and its words in the order a control lists them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VocabularyAxis {
+    /// The prop name every component that has the axis uses.
     pub name: &'static str,
+    /// The axis's words, in the order a control lists them.
     pub words: &'static [&'static str],
 }
 

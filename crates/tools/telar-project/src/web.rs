@@ -22,7 +22,9 @@ pub enum WebHost {
 #[derive(Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum OgImage {
+    /// One picture for every locale.
     Shared(String),
+    /// A picture for each locale, by its tag.
     PerLocale(BTreeMap<LocaleTag, String>),
 }
 
@@ -50,14 +52,19 @@ impl OgImage {
 #[derive(Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum ThemeColor {
+    /// One color for every scheme.
     One(String),
+    /// A color for each scheme.
     Schemes(SchemeColors),
 }
 
+/// The colors of the two color schemes.
 #[derive(Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SchemeColors {
+    /// The color in a light scheme.
     pub light: String,
+    /// The color in a dark scheme.
     pub dark: String,
 }
 
@@ -84,6 +91,7 @@ impl WebSection {
             .map(|origin| origin.trim().trim_end_matches('/'))
     }
 
+    /// The hosting target, [`WebHost::Static`] when unset.
     pub fn host(&self) -> WebHost {
         self.host.unwrap_or_default()
     }

@@ -25,8 +25,10 @@ pub enum PageRenderer {
 }
 
 impl PageRenderer {
+    /// Every renderer, in a fixed order.
     pub const ALL: [Self; 2] = [Self::Canvas, Self::Dom];
 
+    /// The word the page setting spells the renderer as.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Canvas => "canvas",
@@ -34,10 +36,12 @@ impl PageRenderer {
         }
     }
 
+    /// The renderer `word` names, as [`Self::as_str`] spells it.
     pub fn parse(word: &str) -> Result<Self, UnknownValue> {
         parse_word(&Self::ALL, Self::as_str, word)
     }
 
+    /// The renderer a page setting names; an absent or blank setting is the default.
     pub fn from_setting(setting: Option<&str>) -> Result<Self, UnknownValue> {
         match setting.map(str::trim) {
             None | Some("") => Ok(Self::default()),

@@ -16,10 +16,12 @@ use crate::{Budget, ErrorCode, Signature, Value, ValueKind, families, is_identif
 pub struct CallError {
     /// The argument at fault, counted from zero, so the error points at it rather than at the whole call.
     pub argument: Option<usize>,
+    /// The error itself, which a host can localize from its variant.
     pub code: ErrorCode,
 }
 
 impl CallError {
+    /// A failure of the call as a whole.
     pub fn new(code: ErrorCode) -> Self {
         Self {
             argument: None,
@@ -27,6 +29,7 @@ impl CallError {
         }
     }
 
+    /// A failure of the argument at `index`, which the error then points at.
     pub fn argument(index: usize, code: ErrorCode) -> Self {
         Self {
             argument: Some(index),
@@ -45,14 +48,17 @@ pub struct Arguments<'a> {
 }
 
 impl<'a> Arguments<'a> {
+    /// Arguments over `values`, drawing on `budget`.
     pub fn new(values: &'a [Value], budget: &'a Budget) -> Self {
         Self { values, budget }
     }
 
+    /// How many arguments were passed.
     pub fn len(&self) -> usize {
         self.values.len()
     }
 
+    /// Whether no argument was passed.
     pub fn is_empty(&self) -> bool {
         self.values.is_empty()
     }
@@ -62,6 +68,7 @@ impl<'a> Arguments<'a> {
         self.budget
     }
 
+    /// The argument at `index`, whatever its kind.
     pub fn value(&self, index: usize) -> Result<&'a Value, CallError> {
         self.values
             .get(index)
@@ -78,22 +85,27 @@ impl<'a> Arguments<'a> {
             .ok_or_else(|| CallError::argument(index, ErrorCode::ExpectedArgument { expected }))
     }
 
+    /// The argument at `index` as a number.
     pub fn number(&self, index: usize) -> Result<f64, CallError> {
         self.typed(index, ValueKind::Number, Value::as_number)
     }
 
+    /// The argument at `index` as a text.
     pub fn text(&self, index: usize) -> Result<&'a str, CallError> {
         self.typed(index, ValueKind::Text, Value::as_text)
     }
 
+    /// The argument at `index` as a bool.
     pub fn bool(&self, index: usize) -> Result<bool, CallError> {
         self.typed(index, ValueKind::Bool, Value::as_bool)
     }
 
+    /// The argument at `index` as a color.
     pub fn color(&self, index: usize) -> Result<Color, CallError> {
         self.typed(index, ValueKind::Color, Value::as_color)
     }
 
+    /// The argument at `index` as a list.
     pub fn list(&self, index: usize) -> Result<&'a [Value], CallError> {
         self.typed(index, ValueKind::List, Value::as_list)
     }
@@ -117,10 +129,12 @@ pub struct Function {
 }
 
 impl Function {
+    /// The name, in the lowercase it is matched by.
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    /// What the form takes and returns.
     pub fn signature(&self) -> &Signature {
         &self.signature
     }
@@ -144,8 +158,11 @@ impl fmt::Debug for Function {
 /// A named value: `pi`, `e`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Constant {
+    /// The name, in the lowercase it is matched by.
     pub name: String,
+    /// The value.
     pub value: Value,
+    /// One line on what the constant is, for an editor's autocomplete.
     pub summary: String,
 }
 
@@ -223,6 +240,7 @@ impl Registry {
         self.functions.values().flatten()
     }
 
+    /// Every constant, by name.
     pub fn constants(&self) -> impl Iterator<Item = &Constant> {
         self.constants.values()
     }

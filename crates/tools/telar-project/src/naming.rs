@@ -83,7 +83,10 @@ pub fn preview_slug(name: &str) -> String {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PreviewIdError {
     /// The name slugs to nothing.
-    NoLetterOrDigit { name: String },
+    NoLetterOrDigit {
+        /// The preview name as written.
+        name: String,
+    },
 }
 
 impl std::fmt::Display for PreviewIdError {

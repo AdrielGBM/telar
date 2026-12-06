@@ -23,6 +23,7 @@
     feature = "document-features",
     doc = document_features::document_features!()
 )]
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 #![cfg_attr(docsrs, feature(doc_auto_cfg))]
 

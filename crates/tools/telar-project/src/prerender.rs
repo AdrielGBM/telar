@@ -57,7 +57,10 @@ fn root_path() -> String {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PageRequest {
     /// The page at `location`. A location naming no locale opens in whichever one the app settles on, as it does in a browser.
-    At { location: PageLocation },
+    At {
+        /// The page to build.
+        location: PageLocation,
+    },
     /// What the app shows at an address it has no page for.
     NotFound,
 }
@@ -65,12 +68,15 @@ pub enum PageRequest {
 /// A location as a page is addressed by: its path, and the locale it is shown in. Nothing a static file cannot stand for: no query, no anchor.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct PageLocation {
+    /// The path segments below the site's root, in order; empty for the root page.
     pub segments: Vec<String>,
+    /// The locale the page is shown in, when its address carries one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub locale: Option<LocaleTag>,
 }
 
 impl PageLocation {
+    /// The page at the site's root, in no locale.
     pub fn root() -> Self {
         Self::default()
     }
@@ -106,7 +112,9 @@ impl PageLocation {
 /// The size of the surface a page is laid out on.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Surface {
+    /// The width in CSS pixels.
     pub width: u32,
+    /// The height in CSS pixels.
     pub height: u32,
 }
 
@@ -122,10 +130,13 @@ impl Default for Surface {
 /// The system preferences a page is built under: the ones a reader nobody has asked yet is assumed to have. `None` is a preference left unknown, which is what a browser reports before the app has read it.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]
 pub struct Preferences {
+    /// The color scheme the reader prefers.
     #[serde(default)]
     pub color_scheme: Option<platform_core::ColorScheme>,
+    /// Whether the reader asks for reduced motion.
     #[serde(default)]
     pub reduced_motion: Option<bool>,
+    /// Whether the reader asks for higher contrast.
     #[serde(default)]
     pub high_contrast: Option<bool>,
     /// Most preferred first.

@@ -3,20 +3,26 @@
 #[derive(Debug, Clone)]
 /// A parsed `.rsx`: its logic zone, its style classes, its view tree and its previews.
 pub struct RsxDocument {
+    /// The leading Rust zone, before any section header.
     pub logic: LogicZone,
+    /// The `[style]` section.
     pub style: StyleSection,
+    /// The `[view]` section; empty in a `*.preview.rsx`, which holds only previews.
     pub view: ViewSection,
     /// The `[view "name"]` sections after it, each placed with `view name` wherever a node may stand.
     pub named_views: Vec<NamedView>,
     /// The `[previews …]` meta section: at most one, before the first `[preview]`.
     pub previews_meta: Option<PreviewsMeta>,
+    /// The `[preview "Name" …]` sections, in source order.
     pub previews: Vec<Preview>,
 }
 
 /// A `[view "name"]` section: a subtree of the component's view that shares its `[logic]` scope, placed with `view name` wherever a node may stand, each placement building its own. It takes no props and is handed nothing: it is how one subtree stands in several branches without being written twice.
 #[derive(Debug, Clone)]
 pub struct NamedView {
+    /// The name `view name` places it by.
     pub name: String,
+    /// The nodes the section holds, in source order.
     pub body: Vec<ViewNode>,
     /// 1-based `.rsx` line of the `[view "name"]` header.
     pub line: usize,
@@ -38,6 +44,7 @@ pub struct PreviewsMeta {
 /// A `[preview "Name" …]` section: a named, standalone view rendered by `cargo telar preview`. Its `body` is ordinary `[view]` markup (typically a single component call with literal props), so any component — including prop-taking ones — can be previewed.
 #[derive(Debug, Clone)]
 pub struct Preview {
+    /// The name the explorer lists the preview under.
     pub name: String,
     /// Header options (`width:360`, `bg:surface`, `args:none`, `dark`), kept raw: their meaning belongs to the transpiler. A bare flag carries an empty value.
     pub options: Vec<StyleProp>,
@@ -45,6 +52,7 @@ pub struct Preview {
     pub args: Vec<ArgDecl>,
     /// The `controls(name:refinement …)` declarations: how the control of each named arg differs from the one its type gets.
     pub controls: Vec<ControlDecl>,
+    /// The preview's view markup, rendered standalone.
     pub body: Vec<ViewNode>,
     /// The `[play]` zone written after the body.
     pub play: Option<PlayZone>,
@@ -55,15 +63,20 @@ pub struct Preview {
 /// One `name:refinement` declaration of a preview's `controls(…)`: the arg it refines, and the chain written for it, `range(0, 1).step(0.01)`, in the vocabulary of `#[props(control = …)]`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ControlDecl {
+    /// The arg the refinement applies to.
     pub name: String,
+    /// The refinement chain as written, such as `range(0, 1).step(0.01)`, kept raw.
     pub refinement: String,
 }
 
 /// One `name:default` declaration of a preview's `args(…)` or `values(…)`. The default is read exactly like an attribute value: a quoted one is a string, anything else a Rust expression.
 #[derive(Debug, Clone)]
 pub struct ArgDecl {
+    /// The arg's name, which the body reads as `$name`.
     pub name: String,
+    /// Whether the arg is a live signal or a plain value.
     pub kind: ArgKind,
+    /// The default as written, read like an attribute value.
     pub default: Value,
     /// Byte offset in the source where the default's text begins, so a rustc error on it maps back to the header.
     pub default_start: usize,
@@ -81,6 +94,7 @@ pub enum ArgKind {
 /// A `[play]` zone: verbatim Rust run against the preview it follows.
 #[derive(Debug, Clone)]
 pub struct PlayZone {
+    /// The Rust source of the zone, verbatim.
     pub source: String,
     /// 1-based `.rsx` line of the `[play]` header.
     pub line: usize,
@@ -91,6 +105,7 @@ pub struct PlayZone {
 /// The leading Rust verbatim zone, captured untouched up to the first section header.
 #[derive(Debug, Clone, Default)]
 pub struct LogicZone {
+    /// The Rust source of the zone, verbatim and untouched.
     pub source: String,
     /// 1-based `.rsx` line of the first content line in `source` (0 when the zone is empty). Lets the transpiler map positions in the generated Rust back to the original `.rsx`.
     pub start_line: usize,
@@ -99,7 +114,9 @@ pub struct LogicZone {
 /// The `[style]` section: the named property bundles a view reuses, and the ones it brings in from other `.rsx` modules.
 #[derive(Debug, Clone, Default)]
 pub struct StyleSection {
+    /// The `use` lines that bring in classes from other `.rsx` modules.
     pub imports: Vec<StyleImport>,
+    /// The classes the section declares, in source order.
     pub classes: Vec<StyleClass>,
 }
 
@@ -108,21 +125,27 @@ pub struct StyleSection {
 pub struct StyleImport {
     /// The module's path as written: `crate`, `super` or `self` first, then each module name.
     pub module: Vec<String>,
+    /// Which classes the `use` brings in.
     pub items: StyleImportItems,
     /// 1-based `.rsx` line of the `use`.
     pub line: usize,
 }
 
 #[derive(Debug, Clone, PartialEq)]
+/// What a `use` line of `[style]` names from its module.
 pub enum StyleImportItems {
     /// `*`: every class the module makes `pub`.
     Glob,
+    /// Specific classes, each optionally renamed.
     Names(Vec<StyleImportName>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
+/// One `name` or `name as alias` entry of a `use` line.
 pub struct StyleImportName {
+    /// The class's name in the module it comes from.
     pub name: String,
+    /// The `as` rename, when the file writes the class under another name.
     pub alias: Option<String>,
 }
 
@@ -136,8 +159,11 @@ impl StyleImportName {
 /// A style class, e.g. `@card` followed by indented property pairs, or an inline `@badge: ...`.
 #[derive(Debug, Clone)]
 pub struct StyleClass {
+    /// The class name, without the `@`.
     pub name: String,
+    /// The `key: value` pairs of the class, in source order.
     pub props: Vec<StyleProp>,
+    /// 1-based `.rsx` line of the class header.
     pub line: usize,
     /// Written `pub @name`: other `.rsx` modules may `use` it.
     pub public: bool,
@@ -146,13 +172,16 @@ pub struct StyleClass {
 /// A single `key: value` property within a style class.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StyleProp {
+    /// The property name.
     pub key: String,
+    /// The value as written, kept raw.
     pub value: String,
 }
 
 /// The `[view]` section: the root list of nodes of the view tree.
 #[derive(Debug, Clone, Default)]
 pub struct ViewSection {
+    /// The root nodes, in source order.
     pub nodes: Vec<ViewNode>,
 }
 
@@ -161,10 +190,13 @@ pub struct ViewSection {
 /// A `$`-prefixed scrutinee marks it reactive (the shown arm swaps when the value changes); a plain one chooses its arm once at construction. `binding` names the matched value so `key_expr` can reach it — without a key a reactive match reconciles on the variant alone, so it rebuilds when the shape changes but not when the payload does.
 #[derive(Debug, Clone)]
 pub struct MatchBlock {
+    /// The expression matched on, trimmed; a leading `$` marks it reactive.
     pub scrutinee: String,
     /// The `as <name>` clause, in scope for `key_expr` only.
     pub binding: Option<String>,
+    /// The `key <expr>` clause that gives the matched value a stable identity, when written.
     pub key_expr: Option<String>,
+    /// The arms in source order; the first whose pattern matches renders.
     pub arms: Vec<MatchArm>,
     /// 1-based `.rsx` line of the `match` header.
     pub line: usize,
@@ -177,8 +209,11 @@ pub struct MatchBlock {
 pub struct MatchArm {
     /// The `//` notes written on their own lines above the pattern, kept so the formatter puts them back. They build nothing.
     pub notes: Vec<String>,
+    /// The Rust pattern as written, guard included.
     pub pattern: String,
+    /// The nodes the arm renders when its pattern matches.
     pub body: Vec<ViewNode>,
+    /// 1-based `.rsx` line of the arm's pattern.
     pub line: usize,
     /// Byte offset where `pattern` begins, so a rustc error on it maps back to this line.
     pub pattern_start: usize,
@@ -187,10 +222,15 @@ pub struct MatchArm {
 #[derive(Debug, Clone)]
 /// One node of the view tree: an element, a control-flow block, a `let`, or a note.
 pub enum ViewNode {
+    /// An element: a layout container or a leaf widget.
     Element(Element),
+    /// An `if` block.
     IfBlock(IfBlock),
+    /// A `for` loop.
     ForBlock(ForBlock),
+    /// A `match` block.
     MatchBlock(MatchBlock),
+    /// A verbatim `let` binding.
     LetStmt(LetStmt),
     /// A `//` note. Kept in the tree rather than discarded at the lexer, so the formatter puts it back where its author left it. Builds nothing.
     Comment(String),
@@ -199,6 +239,7 @@ pub enum ViewNode {
 /// A verbatim `let` binding in the view, captured as raw Rust source.
 #[derive(Debug, Clone)]
 pub struct LetStmt {
+    /// The Rust `let` statement, verbatim.
     pub source: String,
     /// Byte offset in the source where `source` begins (verbatim Rust `let` statement).
     pub source_start: usize,
@@ -207,12 +248,17 @@ pub struct LetStmt {
 /// A view element: a layout container or a leaf widget.
 #[derive(Debug, Clone)]
 pub struct Element {
+    /// The element's tag, such as `row` or `text`.
     pub tag: String,
+    /// The `.class` names written after the tag, without the dot.
     pub classes: Vec<String>,
+    /// The `key:value` attributes, in source order.
     pub attributes: Vec<Attr>,
     /// Indices into `attributes` of those that open a continuation line, so the formatter keeps the header split where its author split it.
     pub continued_at: Vec<usize>,
+    /// The quoted text after the tag, de-quoted, when the element has any.
     pub content: Option<String>,
+    /// The nested nodes, written indented beneath the header.
     pub children: Vec<ViewNode>,
     /// 1-based `.rsx` line the header begins on; an attribute on a continuation line sits below it.
     pub line: usize,
@@ -265,7 +311,9 @@ impl Value {
 /// A `key:value` attribute on an element. The text is kept raw (closures included) and the [`Value`] variant records which spelling delimited it.
 #[derive(Debug, Clone)]
 pub struct Attr {
+    /// The attribute name.
     pub key: String,
+    /// The value in the form it was written, which decides how it reaches the output.
     pub value: Value,
     /// Byte offset in the source where the value's text begins. Lets the transpiler map a closure / pass-through attribute value back to source; excluded from `PartialEq` so it stays positional metadata.
     pub value_start: usize,
@@ -281,8 +329,11 @@ impl PartialEq for Attr {
 #[derive(Debug, Clone)]
 /// An `if` in the view: its condition, its body, and the else-branch if it has one.
 pub struct IfBlock {
+    /// The Rust condition, trimmed.
     pub condition: String,
+    /// The nodes rendered while the condition holds.
     pub then_branch: Vec<ViewNode>,
+    /// The nodes of the `else`, when one is written.
     pub else_branch: Option<Vec<ViewNode>>,
     /// 1-based `.rsx` line of the `if` header, used to map generated code back to source.
     pub line: usize,
@@ -293,12 +344,17 @@ pub struct IfBlock {
 /// A `for ... in ...` loop block in the view. A `$`-prefixed `iterable`, or any `iterable` with a `key_expr`, marks a reconciled list (re-run + keyed reconciliation); a plain iterable without one is a construction loop, built again as a whole whenever what it read changes. `key_expr` is the optional `key <expr>` clause giving each item a stable identity for reconciliation; without it, a reactive list keys each row on its index and binds the pattern, a single name, to a signal of the item now at that index. `gap_expr` is the optional trailing `gap:<expr>` clause (space between reconciled items), reconciled lists only.
 #[derive(Debug, Clone)]
 pub struct ForBlock {
+    /// The loop pattern bound to each item, such as `item` or `(i, x)`.
     pub pattern: String,
+    /// The Rust expression iterated over; a leading `$` marks a reactive list.
     pub iterable: String,
+    /// The `key <expr>` clause that gives each item a stable identity.
     pub key_expr: Option<String>,
+    /// The trailing `gap:<expr>` clause: the space between reconciled items.
     pub gap_expr: Option<String>,
     /// The `virtual` clause: build only the rows the enclosing scroll viewport shows, instead of every row up front. Opt-in and explicit, because virtualizing needs an enclosing `scroll` and a statement of how tall the rows are — neither is something to infer from a loop that did not ask.
     pub virtual_clause: Option<VirtualClause>,
+    /// The nodes built for each item.
     pub body: Vec<ViewNode>,
     /// 1-based `.rsx` line of the `for` header, used to map generated code back to source.
     pub line: usize,
@@ -307,7 +363,9 @@ pub struct ForBlock {
 /// What a `virtual` loop says about its rows. Exactly one of `row_height` (every row the same height, the fast path) and `estimated_height` (rows of different heights, measured as they are built) is set; `overscan` and `rows` belong to the second.
 #[derive(Debug, Clone, Default)]
 pub struct VirtualClause {
+    /// The height every row shares, for the fast path.
     pub row_height: Option<String>,
+    /// The height assumed for a row before it is measured.
     pub estimated_height: Option<String>,
     /// How many px beyond each edge of the viewport to build, for `estimated_height:`.
     pub overscan: Option<String>,

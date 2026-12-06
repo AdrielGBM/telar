@@ -8,9 +8,13 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 /// Which zone of a `.rsx` a line belongs to.
 pub enum Section {
+    /// Before any header: the leading Rust zone, kept verbatim.
     Unknown,
+    /// The zone an explicit `[logic]` header opens, kept verbatim.
     Logic,
+    /// The `[style]` section.
     Style,
+    /// The `[view]` section.
     View,
     /// A `[preview "Name" …]` header line. Its body is lexed as [`Section::View`] (the preview body is view markup), so the parser reuses the whole view machinery for it.
     Preview,

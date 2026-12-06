@@ -44,10 +44,12 @@ pub struct BuildIndex {
     pub prelude: Vec<String>,
     /// Whether any generated file reaches into the baked asset module. Wiring that module is the reader's decision, not this one's, and it declines when the asset artifact is unusable — so output that references it has to be re-produced instead, or the reference resolves to nothing and rustc reports it against generated code rather than against the `.rsx` line that named the asset.
     pub uses_assets: bool,
+    /// One entry per `.rsx` the transpile covered.
     pub entries: Vec<BuildEntry>,
 }
 
 impl BuildIndex {
+    /// The index as pretty-printed JSON, the form `.telar/build.json` holds.
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(self).expect("BuildIndex holds only strings, bools and a Vec")
     }
@@ -174,6 +176,7 @@ pub fn read_build_failure(package_dir: &Path, flavor: BuildFlavor) -> Option<Bui
     serde_json::from_str(&content).ok()
 }
 
+/// Records why the last transpile of `flavor` failed, beside the index it could not write.
 pub fn write_build_failure(
     package_dir: &Path,
     flavor: BuildFlavor,

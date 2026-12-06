@@ -9,8 +9,11 @@ use crate::{Pattern, Reference, Signature, Type};
 /// The crate cannot know what a host's sources or functions may fail with, so the host describes it: a `key` naming the entry in its own message catalog, the `args` that entry interpolates, and the English `message` that [`fmt::Display`] and [`crate::render`] print. A host that does not localize passes only the message; one that does maps `key` and `args` to its catalog and ignores `message`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostError {
+    /// The id of the host's catalog entry.
     pub key: String,
+    /// The values the catalog entry interpolates, already formatted.
     pub args: Vec<String>,
+    /// The English wording.
     pub message: String,
 }
 
@@ -115,10 +118,15 @@ impl fmt::Display for Context {
 /// The type of value a function's implementation asked for from its [`crate::Arguments`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ValueKind {
+    /// A number.
     Number,
+    /// A text.
     Text,
+    /// A bool.
     Bool,
+    /// A color.
     Color,
+    /// A list.
     List,
 }
 
@@ -143,38 +151,67 @@ impl fmt::Display for ValueKind {
 #[non_exhaustive]
 pub enum ErrorCode {
     /// A number literal that does not parse: `1e`.
-    InvalidNumber { written: String },
+    InvalidNumber {
+        /// The literal as written.
+        written: String,
+    },
     /// A number literal beyond what a number can hold.
-    NumberTooLarge { written: String },
+    NumberTooLarge {
+        /// The literal as written.
+        written: String,
+    },
     /// A `$` with no name after it.
     ReferenceNeedsName,
     /// A text literal that runs to the end of the source.
-    UnclosedText { quote: char },
+    UnclosedText {
+        /// The quote character that opened the text.
+        quote: char,
+    },
     /// A backslash followed by something that is not an escape.
     UnknownEscape,
     /// A `#` literal that is not a color.
-    InvalidColor { written: String },
+    InvalidColor {
+        /// The literal as written, `#` included.
+        written: String,
+    },
     /// `=`, `&` or `|` alone, with the operator that was probably meant.
     LoneOperator {
+        /// The character that was written.
         found: char,
+        /// The two-character operator that was probably meant.
         suggestion: &'static str,
     },
     /// A character the language gives no meaning.
-    UnexpectedCharacter { found: char },
+    UnexpectedCharacter {
+        /// The character.
+        found: char,
+    },
     /// A source with nothing in it.
     EmptyExpression,
     /// A source longer than [`crate::MAX_SOURCE_BYTES`]; `limit` is that bound.
-    SourceTooLong { limit: usize },
+    SourceTooLong {
+        /// The longest source accepted, in bytes.
+        limit: usize,
+    },
     /// A complete expression followed by more.
-    TrailingToken { found: Found },
+    TrailingToken {
+        /// What follows the complete expression.
+        found: Found,
+    },
     /// A closing symbol was needed; `expected` is the symbol.
     ExpectedClosing {
+        /// The closing symbol that was needed.
         expected: &'static str,
+        /// The bracket the symbol would close.
         closing: Closing,
+        /// What stands there instead.
         found: Found,
     },
     /// An operand was needed.
-    ExpectedValue { found: Found },
+    ExpectedValue {
+        /// What stands where the operand should be.
+        found: Found,
+    },
     /// Nesting deeper than [`crate::MAX_DEPTH`].
     TooDeep,
     /// `if` without its brackets.
@@ -182,72 +219,132 @@ pub enum ErrorCode {
     /// `if` with other than three arguments.
     IfArity,
     /// A whole expression whose type is not the one required of it.
-    ExpectedType { expected: Type, found: Type },
+    ExpectedType {
+        /// The type required of the expression.
+        expected: Type,
+        /// The type the expression has.
+        found: Type,
+    },
     /// An operand of the wrong type.
     OperandType {
+        /// The operator or construct the operand belongs to.
         context: Context,
+        /// The type the context requires.
         expected: Type,
+        /// The type the operand has.
         found: Type,
     },
     /// The two branches of an `if` give different types.
-    BranchMismatch { first: Type, second: Type },
+    BranchMismatch {
+        /// The type of the `then` branch.
+        first: Type,
+        /// The type of the `else` branch.
+        second: Type,
+    },
     /// A list item that does not share the type of the ones before it.
-    ListItemMismatch { item: Type, list: Type },
+    ListItemMismatch {
+        /// The type of the offending item.
+        item: Type,
+        /// The type the items before it share.
+        list: Type,
+    },
     /// A function named without calling it.
-    NameIsFunction { name: String },
+    NameIsFunction {
+        /// The name as written.
+        name: String,
+    },
     /// A name that is no constant, function or keyword.
-    UnknownName { name: String },
+    UnknownName {
+        /// The name as written.
+        name: String,
+    },
     /// A constant called with brackets.
-    NameIsConstant { name: String },
+    NameIsConstant {
+        /// The name as written.
+        name: String,
+    },
     /// A call to a function nobody registered.
-    UnknownFunction { name: String },
+    UnknownFunction {
+        /// The name as written.
+        name: String,
+    },
     /// `==`, `<` and the like between types that cannot meet.
     CompareMismatch {
+        /// The comparison operator, as written.
         operator: &'static str,
+        /// The type of the left operand.
         left: Type,
+        /// The type of the right operand.
         right: Type,
     },
     /// An ordering operator on a type that has no order.
-    NotOrderable { operator: &'static str, found: Type },
+    NotOrderable {
+        /// The ordering operator, as written.
+        operator: &'static str,
+        /// The type of the operands.
+        found: Type,
+    },
     /// A function with several forms, none of which fits: `given` are the argument types, `forms` the signatures it has.
     NoMatchingForm {
+        /// The function name as written.
         name: String,
+        /// The types of the arguments passed.
         given: Vec<Type>,
+        /// The signatures the function has.
         forms: Vec<Signature>,
     },
     /// An argument of the wrong type; `index` counts from zero.
     ArgumentType {
+        /// The function name as written.
         name: String,
+        /// The position of the argument, counted from zero.
         index: usize,
+        /// The pattern the parameter requires.
         expected: Pattern,
+        /// The type of the argument passed.
         found: Type,
     },
     /// The wrong number of arguments: the function takes `takes` (at least that many when `at_least`).
     ArgumentCount {
+        /// The function name as written.
         name: String,
+        /// How many arguments the function takes.
         takes: usize,
+        /// Whether `takes` is a minimum rather than an exact count.
         at_least: bool,
+        /// How many arguments were passed.
         given: usize,
     },
     /// A reference whose reading is of another type than its declaration.
     ReferenceType {
+        /// The reference that was read.
         reference: Reference,
+        /// The type the environment declared for it.
         declared: Type,
+        /// The type of the value that was read.
         found: Type,
     },
     /// A reference that read a number that is not finite where `declared` was declared.
     ReferenceNotFinite {
+        /// The reference that was read.
         reference: Reference,
+        /// The type the environment declared for it.
         declared: Type,
     },
     /// A function's result is not of the type its signature declares.
     ResultType {
+        /// The function name.
         name: String,
+        /// The type its signature returns.
         declared: Type,
+        /// The type of the value it returned.
         found: Type,
     },
     /// A function whose number result is not finite.
-    NoFiniteResult { name: String },
+    NoFiniteResult {
+        /// The function name.
+        name: String,
+    },
     /// A division whose divisor is zero.
     DivisionByZero,
     /// An arithmetic result that is not a real number.
@@ -255,23 +352,42 @@ pub enum ErrorCode {
     /// An arithmetic result beyond what a number can hold.
     ResultTooLarge,
     /// The evaluation would build more than [`crate::MEMORY_BUDGET`] bytes of texts and lists; `budget` is that bound.
-    TooMuchMemory { budget: usize },
+    TooMuchMemory {
+        /// The most the evaluation may build, in bytes.
+        budget: usize,
+    },
     /// A value of another type reached an operation the checker had approved: a host's reading or function contradicting its declaration.
     MistypedValue,
     /// A function's argument that is not there.
-    MissingArgument { index: usize },
+    MissingArgument {
+        /// The position of the argument, counted from zero.
+        index: usize,
+    },
     /// A function's argument that is not of the kind its implementation reads.
-    ExpectedArgument { expected: ValueKind },
+    ExpectedArgument {
+        /// The kind of value the implementation read.
+        expected: ValueKind,
+    },
     /// A `fmt` template with a placeholder that is not `{}`, `{N}` or `{{`.
     MalformedFormat,
     /// A `fmt` placeholder with no value to fill it.
-    FormatMissingValue { index: usize, given: usize },
+    FormatMissingValue {
+        /// The value the placeholder asks for, counted from zero after the template.
+        index: usize,
+        /// How many values follow the template.
+        given: usize,
+    },
     /// `round` with a fractional number of decimals.
     DecimalsNotWhole,
     /// `at` with a fractional position.
     PositionNotWhole,
     /// `at` with a position outside the list.
-    PositionOutside { position: i64, len: usize },
+    PositionOutside {
+        /// The position asked for, which may be negative to count from the end.
+        position: i64,
+        /// The length of the list.
+        len: usize,
+    },
     /// A failure the host reported.
     Host(HostError),
 }
