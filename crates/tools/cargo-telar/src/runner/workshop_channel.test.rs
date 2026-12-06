@@ -12,12 +12,26 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-fn free_port() -> u16 {
-    TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
+/// A loopback port bound by a socket that never listens: while it is held nothing else can listen there, so a connection to it is refused.
+struct UnansweredPort(socket2::Socket);
+
+impl UnansweredPort {
+    fn hold() -> Self {
+        let socket = socket2::Socket::new(
+            socket2::Domain::IPV4,
+            socket2::Type::STREAM,
+            Some(socket2::Protocol::TCP),
+        )
+        .unwrap();
+        socket
+            .bind(&SocketAddr::from((Ipv4Addr::LOCALHOST, 0)).into())
+            .unwrap();
+        Self(socket)
+    }
+
+    fn port(&self) -> u16 {
+        self.0.local_addr().unwrap().as_socket().unwrap().port()
+    }
 }
 
 #[test]
@@ -106,8 +120,9 @@ fn no_file_means_no_session() {
 fn a_file_left_by_a_session_that_is_gone_is_removed() {
     let dir = scratch("stale");
     let file = workshop_channel_file(&dir, "demo");
+    let gone = UnansweredPort::hold();
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-    std::fs::write(&file, format!("{}\n", free_port())).unwrap();
+    std::fs::write(&file, format!("{}\n", gone.port())).unwrap();
     assert!(!focus(&file));
     assert!(!file.exists());
 }
@@ -188,7 +203,8 @@ fn an_address_the_holder_has_not_overwritten_yet_reads_as_starting() {
     let dir = scratch("held-stale-address");
     let file = workshop_server_file(&dir, "demo");
     let first = ServerClaim::claim(&file).expect("an unclaimed file");
-    std::fs::write(&file, format!("http://localhost:{}/\n", free_port())).unwrap();
+    let unserved = UnansweredPort::hold();
+    std::fs::write(&file, format!("http://localhost:{}/\n", unserved.port())).unwrap();
     assert_eq!(
         ServerClaim::claim(&file).err(),
         Some(ServedElsewhere::Starting { pid: None })
@@ -200,8 +216,9 @@ fn an_address_the_holder_has_not_overwritten_yet_reads_as_starting() {
 fn a_file_left_by_a_session_that_is_gone_is_claimed_over() {
     let dir = scratch("unserved");
     let file = workshop_server_file(&dir, "demo");
+    let gone = UnansweredPort::hold();
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-    std::fs::write(&file, format!("http://localhost:{}/\n", free_port())).unwrap();
+    std::fs::write(&file, format!("http://localhost:{}/\n", gone.port())).unwrap();
     let _claim = ServerClaim::claim(&file).expect("no live session holds it");
     assert_eq!(
         std::fs::read_to_string(&file).unwrap(),

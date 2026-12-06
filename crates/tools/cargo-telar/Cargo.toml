@@ -38,6 +38,7 @@ geometry-core = { workspace = true }
 test-process = { workspace = true }
 theme-core = { workspace = true }
 
+socket2 = "0.6.5"
 ureq = { workspace = true }
 
 [[test]]
