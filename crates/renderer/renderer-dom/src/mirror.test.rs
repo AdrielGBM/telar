@@ -8,7 +8,7 @@ use geometry_core::{Rect, Size};
 use layout_core::LayoutStyle;
 use platform_core::{
     AccessNode, ActionSupport, Event, EventHandler, HeadingLevel, NumericValue, Platform, Role,
-    Toggle, Value, WindowConfig,
+    Toggle, Utterance, Value, WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
@@ -75,6 +75,7 @@ fn node(role: Role, name: &str, parent: Option<usize>) -> AccessNode {
         selection: None,
         line_starts: Vec::new(),
         supports: ActionSupport::default(),
+        utterance: None,
     }
 }
 
@@ -417,4 +418,34 @@ async fn focus_landing_on_an_element_moves_the_apps_focus_and_the_apps_moves_the
         Some(host().as_ref()),
         "focus no control holds stays with the surface"
     );
+}
+
+/// A reader is told of words added to a live region, so a status saying its words again holds them in a new text in place of the one it had, and a snapshot read again at the same saying keeps it.
+#[wasm_bindgen_test]
+fn a_status_saying_its_words_again_holds_them_in_a_new_text() {
+    let (host, drawing) = host_with_drawing();
+    let mut mirror = AccessMirror::before(&drawing).expect("a mirror beside the canvas");
+    let mut said = |count: u32| {
+        mirror.show(&[AccessNode {
+            utterance: Some(Utterance::from_count(count)),
+            ..node(Role::Status, "Position 4 of 4", None)
+        }]);
+        let status = host
+            .query_selector("[role=\"status\"]")
+            .expect("a valid selector")
+            .expect("the status has an element");
+        let words = status.first_child().expect("the status holds its words");
+        (status, words)
+    };
+
+    let (status, first) = said(0);
+    let (_, read_again) = said(0);
+    let (_, again) = said(1);
+
+    assert!(read_again.is_same_node(Some(&first)));
+    assert!(!again.is_same_node(Some(&first)));
+    assert_eq!(again.text_content().as_deref(), Some("Position 4 of 4"));
+    assert_eq!(status.child_nodes().length(), 1);
+    drop(mirror);
+    host.remove();
 }

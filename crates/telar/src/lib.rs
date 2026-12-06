@@ -154,7 +154,7 @@ pub use app_config::AppConfig;
 #[cfg(feature = "runtime")]
 pub use platform_core::{
     AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation, AppCtx,
-    ElementId, FocusId, RedrawWaker, SurfaceKey,
+    ElementId, FocusId, RedrawWaker, SurfaceKey, Utterance,
 };
 // For a backend author driving a handler by hand. An application implements `App` and names neither.
 #[cfg(feature = "runtime")]
@@ -414,14 +414,14 @@ pub use ui_core::{open_surface_font_family, set_font_family, use_font_family};
 // The seam and nothing behind it: `telar-dynamic` carries the decoders and transports that plug in here, and an application's own plug in exactly the same way.
 #[cfg(feature = "runtime")]
 pub use ui_core::{
-    Accessible, AnchorAlign, AnchorTarget, Anchored, Anchoring, AreaLayout, AuthoredText, Axis,
-    BoxText, BuildFailure, COARSE_STEP, Canvas, Caret, ChildSlot, Children, ChildrenSink, Clip,
-    ClipAxis, ClipRadius, ClippedItem, Component, ComponentList, Container, DRAG_THRESHOLD,
-    DismissRegistration, DragAxis, DragItem, DragSession, DragStart, DropArea, DropAreaId,
-    DropPlace, DropTarget, Edge, ErrorBoundary, EventResult, FINE_STEP, FixedLayer, FocusRing,
-    Handler, HandlerSignature, HeightIndex, Image, ImageSource, Inherited, Input, IntoAnchorTarget,
-    IntoClip, IntoHandler, IntoLinkTarget, IntoOverlayOwner, IntoReachedBy, IntoRole,
-    IntoRubyReading, IntoToggled, ItemCursor, KeyAnswer, KeyNav, KeyNavMove, LayoutItem,
+    Accessible, AnchorAlign, AnchorTarget, Anchored, Anchoring, Announcement, AreaLayout,
+    AuthoredText, Axis, BoxText, BuildFailure, COARSE_STEP, Canvas, Caret, ChildSlot, Children,
+    ChildrenSink, Clip, ClipAxis, ClipRadius, ClippedItem, Component, ComponentList, Container,
+    DRAG_THRESHOLD, DismissRegistration, DragAxis, DragItem, DragSession, DragStart, DropArea,
+    DropAreaId, DropPlace, DropTarget, Edge, ErrorBoundary, EventResult, FINE_STEP, FixedLayer,
+    FocusRing, Handler, HandlerSignature, HeightIndex, Image, ImageSource, Inherited, Input,
+    IntoAnchorTarget, IntoClip, IntoHandler, IntoLinkTarget, IntoOverlayOwner, IntoReachedBy,
+    IntoRole, IntoRubyReading, IntoToggled, ItemCursor, KeyAnswer, KeyNav, KeyNavMove, LayoutItem,
     LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy, Lines, LinkTarget, Look, MIN_TARGET,
     Markup, MarkupCall, MarkupCallKeys, MarkupEach, MarkupFlow, MarkupNode, MarkupPositional,
     MarkupVirtual, MarkupVirtualBeside, MarkupVirtualPositional, Mask, MemberId, Members,

@@ -12,7 +12,7 @@ use wire_core::{
 use crate::{
     ConsumedKeys, CurrentKind, Destination, ElementId, Focusable, ForcedColors, HasPopup,
     HeadingLevel, Link, LocaleTag, Location, Modal, NumericValue, Role, RouteAddress, Semantics,
-    SetPosition, SortDirection, SurfaceKey, Toggle, Uri, UriSchemes, Value,
+    SetPosition, SortDirection, SurfaceKey, Toggle, Uri, UriSchemes, Utterance, Value,
 };
 
 wire_enum!(Role {
@@ -321,6 +321,19 @@ pub fn take_link(r: &mut Reader<'_>) -> Result<Option<Destination>, WireError> {
     })
 }
 
+impl Shaped for Utterance {
+    const SHAPE: u64 = fold_shape(shape_named("Utterance"), u32::SHAPE);
+}
+
+impl Wire for Utterance {
+    fn put(&self, w: &mut Writer) {
+        self.count().put(w);
+    }
+    fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
+        u32::take(r).map(Utterance::from_count)
+    }
+}
+
 impl Shaped for ElementId {
     const SHAPE: u64 = fold_shape(shape_named("ElementId"), u64::SHAPE);
 }
@@ -400,6 +413,7 @@ wire_struct!(Semantics {
     sort,
     multiselectable,
     modal,
+    utterance,
 });
 
 #[cfg(test)]

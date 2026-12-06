@@ -8,7 +8,7 @@ use std::sync::Arc;
 use geometry_core::Rect;
 use renderer_core::{
     Color, DrawCommand, Element, ElementId, RenderBackend, Role, Semantics, TextStyle, Toggle,
-    Value,
+    Utterance, Value,
 };
 use telar_renderer_dom::DomRenderer;
 use wasm_bindgen::JsCast;
@@ -799,4 +799,45 @@ fn a_heading_holding_named_boxes_and_toolbars_is_named_in_the_document_as_on_eve
             .collect::<Vec<_>>(),
         heading_names
     );
+}
+
+/// A reader is told of words added to a live region, so a status saying its words again holds them in a new element in place of the one it had, and a frame drawn again at the same saying keeps it.
+#[wasm_bindgen_test]
+fn a_status_saying_its_words_again_holds_them_in_a_new_element() {
+    let host: web_sys::HtmlElement = document()
+        .create_element("div")
+        .expect("a host element")
+        .dyn_into()
+        .expect("a div is an HTML element");
+    document()
+        .body()
+        .expect("a body")
+        .append_child(host.as_ref())
+        .expect("the host went into the page");
+    let mut renderer = DomRenderer::new(host.clone()).expect("a renderer on the host");
+    let mut said = |count: u32| {
+        let mut status = Semantics::of(Role::Status).with_label("Position 4 of 4");
+        status.utterance = Some(Utterance::from_count(count));
+        renderer
+            .render_frame(&[open(1, status), DrawCommand::PopElement], None)
+            .expect("the frame reconciled");
+        let status = host
+            .first_element_child()
+            .expect("the status has an element");
+        let words = status
+            .first_element_child()
+            .expect("the status holds its words");
+        (status, words)
+    };
+
+    let (status, first) = said(0);
+    let (_, drawn_again) = said(0);
+    let (_, again) = said(1);
+
+    assert!(drawn_again.is_same_node(Some(&first)));
+    assert!(!again.is_same_node(Some(&first)));
+    assert_eq!(again.text_content().as_deref(), Some("Position 4 of 4"));
+    assert_eq!(status.text_content().as_deref(), Some("Position 4 of 4"));
+    assert_eq!(status.child_element_count(), 1);
+    host.remove();
 }

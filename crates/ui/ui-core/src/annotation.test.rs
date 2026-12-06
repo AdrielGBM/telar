@@ -162,3 +162,39 @@ fn a_box_said_to_be_color_content_reaches_a_document_as_one_and_another_does_not
         renderer_core::ForcedColors::Adjust
     );
 }
+
+/// A live region that announces what it says is named by the words, and saying them again moves it to a new saying, which every target announces; a box that is no live region is told of no saying.
+#[test]
+fn a_live_region_saying_its_words_again_reaches_a_document_at_a_new_saying() {
+    reset_layout_runtime();
+    let said = signal(Announcement::default());
+    let status = Container::new(LayoutStyle::new(), vec![])
+        .unwrap()
+        .role(Role::Status)
+        .announces(move || said.get());
+    let read = || {
+        let element = as_document(|| captured(&status.view())).remove(0);
+        (element.semantics.label, element.semantics.utterance)
+    };
+    assert_eq!(
+        read(),
+        (None, None),
+        "nothing is said before the first saying"
+    );
+
+    said.update(|said| said.say("Position 4 of 4"));
+    let (words, first) = read();
+    said.update(|said| said.say("Position 4 of 4"));
+    let (again, second) = read();
+
+    assert_eq!(words.as_deref(), Some("Position 4 of 4"));
+    assert_eq!(again, words);
+    assert!(first.is_some() && second.is_some() && first != second);
+
+    let group = Container::new(LayoutStyle::new(), vec![])
+        .unwrap()
+        .announces(move || said.get());
+    let group = as_document(|| captured(&group.view())).remove(0);
+    assert_eq!(group.semantics.label.as_deref(), Some("Position 4 of 4"));
+    assert_eq!(group.semantics.utterance, None);
+}

@@ -4,7 +4,7 @@ use std::cell::Cell;
 use std::num::NonZeroU32;
 use std::rc::Rc;
 
-use platform_core::{AccessAction, AccessId, AccessNode, Event, Role};
+use platform_core::{AccessAction, AccessId, AccessNode, Event, Role, Utterance};
 use rustc_hash::FxHashMap;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
@@ -42,6 +42,8 @@ struct Shown {
     tag: &'static str,
     id: Option<AccessId>,
     text: Option<web_sys::Text>,
+    /// Which saying of its text the live region the element stands for is at: a new one is a new text node, which a reader is told of as words added to the region.
+    utterance: Option<Utterance>,
 }
 
 impl AccessMirror {
@@ -144,7 +146,12 @@ impl AccessMirror {
         }
         let mut elements = elements;
         for ((node, shown), held) in nodes.iter().zip(&mut elements).zip(&held) {
-            write_text(document, shown, text_of_access_node(node, !held.is_empty()));
+            write_text(
+                document,
+                shown,
+                text_of_access_node(node, !held.is_empty()),
+                node.utterance,
+            );
         }
 
         let elements_of = |indices: &[usize]| -> Vec<&web_sys::Element> {
@@ -283,20 +290,28 @@ impl Shown {
             tag,
             id: node.id,
             text: None,
+            utterance: None,
         }
     }
 }
 
-/// Writes `text` as the element's own text, in the node it already has where it has one.
-fn write_text(document: &web_sys::Document, shown: &mut Shown, text: Option<&str>) {
+/// Writes `text` as the element's own text, in the node it already has where it has one and its live region says nothing anew at `utterance`; the arrangement after it puts a new node in and takes the old one out.
+fn write_text(
+    document: &web_sys::Document,
+    shown: &mut Shown,
+    text: Option<&str>,
+    utterance: Option<Utterance>,
+) {
+    let said_anew = shown.utterance != utterance;
+    shown.utterance = utterance;
     match (text, &shown.text) {
         (None, _) => shown.text = None,
-        (Some(text), Some(node)) => {
+        (Some(text), Some(node)) if !said_anew => {
             if node.data() != text {
                 node.set_data(text);
             }
         }
-        (Some(text), None) => shown.text = Some(document.create_text_node(text)),
+        (Some(text), _) => shown.text = Some(document.create_text_node(text)),
     }
 }
 

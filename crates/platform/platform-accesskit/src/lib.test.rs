@@ -82,6 +82,7 @@ fn node(id: Option<u64>, role: Role, name: &str) -> AccessNode {
         selection: None,
         line_starts: Vec::new(),
         supports: Default::default(),
+        utterance: None,
     }
 }
 
@@ -1902,4 +1903,90 @@ fn a_window_a_reader_is_attached_to_publishes_after_each_frame() {
         tree.requested_action(&press).map(|(id, _)| id),
         Some(own(7))
     );
+}
+
+/// What every AccessKit adapter announces as `updates` are applied one after another: the name of each live node added with one, and of each live node whose name changed.
+fn announced(updates: Vec<TreeUpdate>) -> Vec<String> {
+    struct Heard(Vec<String>);
+    impl accesskit_consumer::TreeChangeHandler for Heard {
+        fn node_added(&mut self, node: &accesskit_consumer::NodeRef) {
+            if node.live() != AkLive::Off
+                && let Some(name) = node.label()
+            {
+                self.0.push(name);
+            }
+        }
+        fn node_updated(
+            &mut self,
+            old: &accesskit_consumer::NodeRef,
+            new: &accesskit_consumer::NodeRef,
+        ) {
+            if new.live() != AkLive::Off
+                && new.label() != old.label()
+                && let Some(name) = new.label()
+            {
+                self.0.push(name);
+            }
+        }
+        fn focus_moved(
+            &mut self,
+            _: Option<&accesskit_consumer::NodeRef>,
+            _: Option<&accesskit_consumer::NodeRef>,
+        ) {
+        }
+        fn node_removed(&mut self, _: &accesskit_consumer::NodeRef) {}
+    }
+    let mut updates = updates.into_iter();
+    let mut tree = accesskit_consumer::Tree::new(updates.next().expect("a first tree"), true);
+    let mut heard = Heard(Vec::new());
+    for update in updates {
+        tree.update_and_process_changes(update, &mut heard);
+    }
+    heard.0
+}
+
+fn status_at(words: &str, utterance: Option<Utterance>) -> TreeUpdate {
+    let list = node(None, Role::List, "Folders");
+    let status = AccessNode {
+        utterance,
+        ..node(None, Role::Status, words)
+    };
+    tree_update(&[list, status], window("Folders"), None)
+}
+
+/// A step refused at the end of a list says "Position 4 of 4" again, as a saying of its own: every adapter announces it, though the words are the ones the status held.
+#[test]
+fn a_live_region_saying_the_same_words_again_is_announced_again() {
+    let first = Utterance::FIRST;
+    let heard = announced(vec![
+        status_at("Position 3 of 4", Some(first)),
+        status_at("Position 4 of 4", Some(first.next())),
+        status_at("Position 4 of 4", Some(first.next().next())),
+    ]);
+
+    assert_eq!(heard, ["Position 4 of 4", "Position 4 of 4"]);
+}
+
+/// A frame drawn again with nothing said anew announces nothing: only a new saying is heard.
+#[test]
+fn a_live_region_drawn_again_at_the_same_saying_is_not_announced() {
+    let said = Some(Utterance::FIRST.next());
+    let heard = announced(vec![
+        status_at("Position 4 of 4", said),
+        status_at("Position 4 of 4", said),
+    ]);
+
+    assert!(heard.is_empty(), "announced {heard:?}");
+}
+
+/// A region that counts no sayings is announced as its words change, and only then.
+#[test]
+fn a_live_region_counting_no_sayings_is_announced_as_its_words_change() {
+    let heard = announced(vec![
+        status_at("Saving", None),
+        status_at("Saved", None),
+        status_at("Saved", None),
+    ]);
+
+    assert_eq!(heard, ["Saved"]);
 }

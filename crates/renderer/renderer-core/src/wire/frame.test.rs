@@ -169,6 +169,7 @@ fn semantics() -> Semantics {
             layer: ElementId(3),
             opened_from: Some(ElementId(8)),
         }),
+        utterance: Some(semantics_core::Utterance::from_count(2)),
     }
 }
 

@@ -45,6 +45,7 @@ impl ReportsSurface for Field {
             selection: None,
             line_starts: Vec::new(),
             supports: Default::default(),
+            utterance: None,
         }]
     }
 

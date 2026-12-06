@@ -22,7 +22,7 @@ use geometry_core::Size;
 use platform_core::{
     AccessAction, AccessId, AccessNode, ActionSupport, Axis, CurrentKind, HasPopup, Live,
     LocaleTag, NumericValue, Positioning, Role, SortDirection, TextSelection, Toggle, ToggleKind,
-    Value, Window,
+    Utterance, Value, Window,
 };
 
 /// The window itself, which every other node hangs from. A fixed id because there is exactly one and the platform needs to name it before any of its children exist.
@@ -80,15 +80,21 @@ pub fn tree_update(
         root.set_language(lang.to_string());
     }
 
-    // Positional ids for the labels, which nothing addresses; a control keeps its focus id, so the same button stays the same node across frames and a reader is not told it appeared anew.
+    // Positional ids for the labels, which nothing addresses, a live region that counts its sayings taking a new one with each; a control keeps its focus id, so the same button stays the same node across frames and a reader is not told it appeared anew.
     let controls: Vec<Option<NodeId>> = nodes
         .iter()
         .map(|node| node.id.filter(|&id| is_control_id(id)).map(control_id))
         .collect();
     let ids: Vec<NodeId> = controls
         .iter()
+        .zip(nodes)
         .enumerate()
-        .map(|(index, control)| control.unwrap_or_else(|| label_id(index)))
+        .map(|(index, (control, node))| {
+            control.unwrap_or_else(|| match node.utterance {
+                Some(utterance) => saying_id(index, utterance),
+                None => label_id(index),
+            })
+        })
         .collect();
     let control_named = |id: AccessId| {
         nodes
@@ -374,6 +380,17 @@ fn is_control_id(id: AccessId) -> bool {
 fn label_id(index: usize) -> NodeId {
     NodeId(OWN | (index as u64 + 1))
 }
+
+/// The node of the live region read at `index` in the snapshot while it is at `utterance`: a new saying is a new node, and every AccessKit adapter announces a live node as it is added, where a node kept under its id is announced only when its name changes.
+fn saying_id(index: usize, utterance: Utterance) -> NodeId {
+    let saying = u64::from(utterance.count() & SAYING_MASK) << SAYING_SHIFT;
+    NodeId(label_id(index).0 | saying)
+}
+
+/// The bits of an [`Utterance`]'s count a [`saying_id`] keeps, between the place of the label below them and [`OWN`] above.
+const SAYING_MASK: u32 = (1 << 31) - 1;
+
+const SAYING_SHIFT: u32 = 32;
 
 /// The value as numbers where it is one, and as the words a reader says for it where it has any: a field's text, a select's choice, a slider's "Medium".
 fn set_value(ak: &mut Node, value: &Value) {

@@ -21,7 +21,7 @@ use platform_core::{
 use renderer_core::{
     BlendMode, Color, CurrentKind, DrawCommand, Editing, Element, ElementId, Focusable,
     ForcedColors, ImageData, Link, Modal, Picture, Role, SurfaceKey, SurfaceLinks, TextStyle,
-    Toggle, ToggleKind, Value,
+    Toggle, ToggleKind, Utterance, Value,
 };
 
 use crate::box_key::BoxKey;
@@ -174,6 +174,8 @@ pub(crate) struct BoxNode {
     pub described: Described,
     /// The name the box is read by in place of what it draws, written as its first child: see [`speak_names_in_place`].
     pub spoken: Option<String>,
+    /// Which saying of its [`spoken`](Self::spoken) name a live region is at: a new one is written as a new child, which a reader is told of as words added to the region even when they are the words it held.
+    pub utterance: Option<Utterance>,
     /// The picture an `<img>` shows, and the width it is laid out at.
     pub picture: Option<(Arc<Picture>, f32)>,
     pub scroll_to: Option<(f32, f32)>,
@@ -1348,6 +1350,7 @@ impl Walk<'_> {
             style: String::new(),
             described: describe(element, tag, self.links()),
             spoken: None,
+            utterance: element.semantics.utterance,
             picture: element
                 .picture
                 .as_ref()

@@ -194,6 +194,7 @@ fn an_annotation_names_a_box_over_what_the_widget_derived() {
         anchor: Some("logo".into()),
         modal: None,
         forced_colors: Default::default(),
+        utterance: None,
     };
     let said = derived.annotated(&annotation);
     assert_eq!(said.role, Role::Drawing, "the role is still the widget's");
@@ -646,4 +647,34 @@ fn a_table_is_read_rather_than_operated_and_its_cells_are_never_chosen() {
     assert_eq!(Role::Cell.toggle_kind(), None);
     assert!(Role::Table.consumed_keys() == ConsumedKeys::EMPTY);
     assert!(Role::Cell.consumed_keys() == ConsumedKeys::EMPTY);
+}
+
+/// A saying is taken by a live region, where a reader is told of it, and by no other box, where it would mean nothing.
+#[test]
+fn an_annotations_utterance_is_taken_by_a_live_region_alone() {
+    let annotation = Annotation {
+        label: Some("Position 4 of 4".into()),
+        utterance: Some(Utterance::FIRST.next()),
+        ..Annotation::default()
+    };
+    let live = |role: Role| Semantics {
+        role,
+        ..Semantics::default()
+    };
+
+    for role in [Role::Status, Role::Log, Role::Alert] {
+        assert_eq!(
+            live(role).annotated(&annotation).utterance,
+            annotation.utterance
+        );
+    }
+    assert_eq!(live(Role::Group).annotated(&annotation).utterance, None);
+}
+
+/// Each saying is one apart from the one before it, even past the last a count holds.
+#[test]
+fn every_saying_differs_from_the_one_before_it() {
+    let last = Utterance::from_count(u32::MAX);
+    assert_ne!(last.next(), last);
+    assert_ne!(Utterance::FIRST.next(), Utterance::FIRST);
 }

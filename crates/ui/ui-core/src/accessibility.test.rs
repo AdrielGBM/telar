@@ -1309,6 +1309,7 @@ fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
         selection: None,
         line_starts: Vec::new(),
         supports: Default::default(),
+        utterance: None,
     };
     let nested = |surface| NestedSurface {
         surface,
@@ -2990,4 +2991,43 @@ fn a_dialog_drawn_over_its_opener_is_read_as_the_dialog() {
     assert_eq!(names_of(&nodes, Role::Dialog), ["Terms"], "{nodes:#?}");
     assert_eq!(names_of(&nodes, Role::Button), ["Choose"]);
     assert!(read_on_its_own(&nodes, "Accept the terms"));
+}
+
+/// A status that says the same words again is read at a new saying, the one thing that changed, which a platform announces as a saying of its own.
+#[test]
+fn a_status_saying_its_words_again_is_read_at_a_new_saying() {
+    use crate::annotation::{Accessible, Announcement};
+    reset_layout_runtime();
+    focus::clear();
+    let said = reactive_core::signal(Announcement::default());
+    let status = Container::new(LayoutStyle::new().width(200.0).height(20.0), vec![])
+        .unwrap()
+        .role(Role::Status)
+        .announces(move || said.get());
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(status)]).unwrap();
+    compute_layout(
+        root.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    let list = ui_tree::ComponentList::new(root);
+    let read = || {
+        let nodes = snapshot(&list.commands());
+        let status = node_of(&nodes, Role::Status);
+        (status.name.clone(), status.utterance)
+    };
+
+    said.update(|said| said.say("Position 4 of 4"));
+    let (words, first) = read();
+    said.update(|said| said.say("Position 4 of 4"));
+    let (again, second) = read();
+
+    assert_eq!(words, "Position 4 of 4");
+    assert_eq!(again, words);
+    assert!(
+        first.is_some() && second.is_some() && first != second,
+        "{first:?} {second:?}"
+    );
+    assert_eq!(read().1, second, "a frame drawn again says nothing anew");
 }

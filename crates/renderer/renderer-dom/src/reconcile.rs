@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use geometry_core::Rect;
 use platform_core::consumed_keys::{CONSUMED_KEYS_ATTRIBUTE, FOCUS_BOX_ATTRIBUTE};
-use renderer_core::{Color, DrawCommand, ImageData, Role, TextStyle};
+use renderer_core::{Color, DrawCommand, ImageData, Role, TextStyle, Utterance};
 use rustc_hash::FxHashMap;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
@@ -95,6 +95,7 @@ pub(crate) fn set_or_clear(node: &web_sys::Element, name: &str, value: Option<&s
 struct Spoken {
     node: web_sys::Element,
     text: String,
+    utterance: Option<Utterance>,
 }
 
 /// What an element holding text is written with: the name it is read by in place of the text, then the text, which a reader skips when it is muted.
@@ -476,15 +477,24 @@ impl Reconciler {
         Some(show_paint(&self.document, &mut live.paint[index], paint))
     }
 
-    /// The child of box `key` that says `name`, the name it is read by in place of the boxes it holds: taken over from the served box, made the first frame it has one, and removed once it has none.
-    fn speak(&mut self, key: BoxKey, name: Option<&str>) -> Option<web_sys::Element> {
+    /// The child of box `key` that says `name`, the name it is read by in place of the boxes it holds: taken over from the served box, made the first frame it has one, made anew for each new `utterance` of a live region, and removed once it has none.
+    fn speak(
+        &mut self,
+        key: BoxKey,
+        name: Option<&str>,
+        utterance: Option<Utterance>,
+    ) -> Option<web_sys::Element> {
         let live = self.live.get_mut(&key)?;
-        let Some(name) = name else {
+        let said_anew = live
+            .spoken
+            .as_ref()
+            .is_some_and(|spoken| spoken.utterance != utterance);
+        if name.is_none() || said_anew {
             if let Some(gone) = live.spoken.take() {
                 gone.node.remove();
             }
-            return None;
-        };
+        }
+        let name = name?;
         if live.spoken.is_none() {
             let served = live
                 .node
@@ -494,6 +504,7 @@ impl Reconciler {
             live.spoken = Some(Spoken {
                 text: node.text_content().unwrap_or_default(),
                 node,
+                utterance,
             });
         }
         let spoken = live.spoken.as_mut()?;
@@ -530,7 +541,7 @@ impl Reconciler {
         let own: web_sys::Node = element.clone().into();
         let mut placed = 0u32;
         if let Content::Children { children, .. } = &node.content {
-            if let Some(spoken) = self.speak(node.key, node.spoken.as_deref()) {
+            if let Some(spoken) = self.speak(node.key, node.spoken.as_deref(), node.utterance) {
                 place(&own, placed, &spoken);
                 placed += 1;
             }

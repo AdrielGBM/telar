@@ -42,7 +42,7 @@ pub use access_audit::{AccessAudit, AccessRule, AccessSeverity, AccessViolation}
 pub use accessibility::{
     AccessAction, AccessId, AccessNode, ActionSupport, Axis, CurrentKind, FocusId, HasPopup,
     HeadingLevel, Link, Live, Modal, NumericValue, NumericValueError, Positioning, Role,
-    SetPosition, SortDirection, TextSelection, Toggle, ToggleKind, Value,
+    SetPosition, SortDirection, TextSelection, Toggle, ToggleKind, Utterance, Value,
 };
 pub use app_ctx::{AppCtx, RedrawWaker};
 pub use asset_base::{asset_base, asset_url, set_asset_base};

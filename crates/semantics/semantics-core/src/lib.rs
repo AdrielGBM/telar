@@ -582,6 +582,32 @@ impl Live {
     }
 }
 
+/// Which saying of its words a live region is at, counted by the region: every target announces a region whose saying moves on, even when the words are the ones it said last, as a list says "Position 4 of 4" again when a step past its end is refused.
+///
+/// The words alone cannot say it: a reader is told of a change, and the same words said twice are no change.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct Utterance(u32);
+
+impl Utterance {
+    /// The first thing a region says.
+    pub const FIRST: Self = Self(0);
+
+    /// The saying after this one, wrapping after the last a `u32` counts, which is still a saying unlike the one before it.
+    pub fn next(self) -> Self {
+        Self(self.0.wrapping_add(1))
+    }
+
+    /// How many sayings came before this one, wrapped as [`next`](Self::next) wraps: what a target that names each saying apart builds its name from.
+    pub fn count(self) -> u32 {
+        self.0
+    }
+
+    /// The saying [`count`](Self::count) gave as `count`.
+    pub fn from_count(count: u32) -> Self {
+        Self(count)
+    }
+}
+
 /// What a control opens, as ARIA's `aria-haspopup` says it: a reader names the kind before the control is pressed, so the user knows what Enter is about to put in front of them.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum HasPopup {
@@ -673,6 +699,8 @@ pub struct Semantics {
     pub multiselectable: bool,
     /// Set on the box a modal layer is made of. `None` on every other box, those inside it included.
     pub modal: Option<Modal>,
+    /// Which saying of its name a live region is at, where the region [counts its sayings](Annotation::utterance): a new one is announced even when the name is the same. `None` on a region announced only as its words change, and on every other box.
+    pub utterance: Option<Utterance>,
 }
 
 /// What an application said about a box, laid over what the widget derived.
@@ -698,6 +726,8 @@ pub struct Annotation {
     pub modal: Option<Modal>,
     /// Said of a box that is color content, whatever the widget that made it is.
     pub forced_colors: ForcedColors,
+    /// Which saying of its [`label`](Self::label) a live region is at, as [`Semantics::utterance`] says it. `None` leaves the region announced only as its words change.
+    pub utterance: Option<Utterance>,
 }
 
 impl Annotation {
@@ -712,11 +742,17 @@ impl Annotation {
             && self.anchor.is_none()
             && self.modal.is_none()
             && self.forced_colors == ForcedColors::Adjust
+            && self.utterance.is_none()
     }
 
     /// Whether a reader skips the box and everything under it: hidden outright, or decorative and named by nothing.
     pub fn hides(&self) -> bool {
         self.hidden || (self.decorative && self.label.is_none() && self.fallback_label.is_none())
+    }
+
+    /// The saying a box of `role` is at by this annotation: its [`utterance`](Self::utterance) on a live region ([`Role::live`]), where a reader is told of it, and none on any other box, where it would mean nothing.
+    pub fn utterance_of(&self, role: &Role) -> Option<Utterance> {
+        self.utterance.filter(|_| role.live().is_some())
     }
 }
 
@@ -780,7 +816,7 @@ impl Semantics {
         self
     }
 
-    /// What the widget derived, with what the application said on top: its label, fallback label and language win, hiding can only be added, and its role is taken only where [`Role::annotated`] allows and the keyboard does not reach the box, which keeps the role the widget made it as.
+    /// What the widget derived, with what the application said on top: its label, fallback label and language win, hiding can only be added, its role is taken only where [`Role::annotated`] allows and the keyboard does not reach the box, which keeps the role the widget made it as, and its utterance only by a live region, as [`Annotation::utterance_of`] says.
     pub fn annotated(mut self, annotation: &Annotation) -> Self {
         if let Some(label) = &annotation.label {
             self.label = Some(label.clone());
@@ -800,6 +836,9 @@ impl Semantics {
         }
         if annotation.modal.is_some() {
             self.modal = annotation.modal;
+        }
+        if let Some(utterance) = annotation.utterance_of(&self.role) {
+            self.utterance = Some(utterance);
         }
         self
     }

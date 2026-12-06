@@ -445,6 +445,7 @@ fn the_accessibility_tab_asks_for_the_windows_audit_and_shows_it() {
         selection: None,
         line_starts: Vec::new(),
         supports: Default::default(),
+        utterance: None,
     }]);
     dev.on_violations(&[telar::AccessViolation::new(
         telar::AccessRule::UnnamedControl,

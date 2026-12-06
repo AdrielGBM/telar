@@ -10,7 +10,7 @@ use semantics_core::{LocaleTag, SurfaceKey};
 /// The vocabulary itself lives a layer down, where a renderer can reach it too: the desktop announcing a checkbox and a document drawing one have to be describing the same box.
 pub use semantics_core::{
     Axis, CurrentKind, HasPopup, HeadingLevel, Link, Live, Modal, NumericValue, NumericValueError,
-    Positioning, Role, SetPosition, SortDirection, Toggle, ToggleKind, Value,
+    Positioning, Role, SetPosition, SortDirection, Toggle, ToggleKind, Utterance, Value,
 };
 
 /// An opaque focus identity, one per focusable widget, as the surface that registered the widget numbers it.
@@ -121,6 +121,8 @@ pub struct AccessNode {
     pub line_starts: Vec<usize>,
     /// The actions with a value or a selection in them that the control answers, so a platform offers a reader those and no others.
     pub supports: ActionSupport,
+    /// Which saying of its [`name`](Self::name) a live region is at, where it counts its sayings: a platform announces the region again when this moves on, even with the name unchanged. `None` on a region announced only as its name changes, and on every other node.
+    pub utterance: Option<Utterance>,
 }
 
 impl AccessNode {

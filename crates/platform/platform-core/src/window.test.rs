@@ -51,6 +51,7 @@ impl EventHandler<TestWindow> for TestHandler {
             selection: None,
             line_starts: Vec::new(),
             supports: Default::default(),
+            utterance: None,
         }]
     }
 }

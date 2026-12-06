@@ -179,6 +179,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     .then(|| focus::text_selection_state(e.id))
                     .flatten(),
                 line_starts: focus::line_starts_state(e.id),
+                utterance: None,
             };
             Found::holding(node, e.node, &reading)
         })
@@ -465,6 +466,7 @@ fn unaddressed(role: Role, name: String, rect: Rect) -> AccessNode {
         selection: None,
         line_starts: Vec::new(),
         supports: ActionSupport::default(),
+        utterance: None,
     }
 }
 
@@ -992,22 +994,28 @@ struct Structure {
     help: Help,
 }
 
-/// What a box that is no control says beside its name: the text that describes it and whether what it holds fails its checks, as a group of controls under one name says them, the axis it runs along, as a rule says it, and which way the rows are sorted by the column it heads, as the header of a table read rather than walked says it. A control's is kept in the focus order with the rest of its state.
+/// What a box that is no control says beside its name: the text that describes it and whether what it holds fails its checks, as a group of controls under one name says them, the axis it runs along, as a rule says it, which way the rows are sorted by the column it heads, as the header of a table read rather than walked says it, and which saying of its name a live region is at. A control's is kept in the focus order with the rest of its state.
 #[derive(Clone, Debug, Default)]
 struct Help {
     description: Option<String>,
     invalid: bool,
     orientation: Option<platform_core::Axis>,
     sort: Option<platform_core::SortDirection>,
+    utterance: Option<platform_core::Utterance>,
 }
 
 impl Help {
-    fn of(semantics: &renderer_core::Semantics) -> Self {
+    /// What `semantics` says beside the name, and `utterance`, the saying the application says the box is at, read from what it said as the name is, since a frame drawn for no document carries neither.
+    fn of(
+        semantics: &renderer_core::Semantics,
+        utterance: Option<platform_core::Utterance>,
+    ) -> Self {
         Self {
             description: semantics.description.as_deref().map(str::to_string),
             invalid: semantics.invalid,
             orientation: semantics.orientation,
             sort: semantics.sort,
+            utterance,
         }
     }
 
@@ -1017,6 +1025,7 @@ impl Help {
             invalid: self.invalid,
             orientation: self.orientation,
             sort: self.sort,
+            utterance: self.utterance,
             ..node
         }
     }
@@ -1259,10 +1268,6 @@ impl Reading {
                         .label
                         .clone()
                         .or(annotation.fallback_label.clone());
-                    let inner = Scope {
-                        hidden: scope.hidden || annotation.hides(),
-                        lang: annotation.lang.or(scope.lang),
-                    };
                     let role = match controls.contains(&node) {
                         true => element.semantics.role.clone(),
                         false => element
@@ -1270,6 +1275,11 @@ impl Reading {
                             .role
                             .clone()
                             .annotated(annotation.role.clone()),
+                    };
+                    let utterance = annotation.utterance_of(&role);
+                    let inner = Scope {
+                        hidden: scope.hidden || annotation.hides(),
+                        lang: annotation.lang.or(scope.lang),
                     };
                     let inner_replaced = !controls.contains(&node)
                         && (replaced
@@ -1299,7 +1309,7 @@ impl Reading {
                         .value
                         .clone()
                         .filter(|_| element.semantics.focusable.is_none());
-                    let help = Help::of(&element.semantics);
+                    let help = Help::of(&element.semantics, utterance);
                     if label.is_none() && !inner.hidden && !controls.contains(&node) {
                         if closes_a_name(&role) {
                             let shown = value.clone().filter(|_| role.is_range());

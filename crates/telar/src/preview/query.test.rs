@@ -32,6 +32,7 @@ fn node(role: Role, name: &str) -> AccessNode {
         selection: None,
         line_starts: Vec::new(),
         supports: Default::default(),
+        utterance: None,
     }
 }
 

@@ -224,6 +224,7 @@ fn every_field_set() -> Semantics {
             layer: ElementId(1),
             opened_from: None,
         }),
+        utterance: Some(Utterance::from_count(3)),
     }
 }
 

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use i18n_core::LocaleTag;
 use layout_core::NodeId;
 use reactive_core::{RwSignal, signal};
-use renderer_core::{Annotation, Modal, Role};
+use renderer_core::{Annotation, Modal, Role, Utterance};
 use rustc_hash::FxHashMap;
 
 use crate::layout_item::LayoutItem;
@@ -139,6 +139,21 @@ pub(crate) fn label_follows<S: Into<Arc<str>>>(
     });
 }
 
+/// What a live region [announces](Accessible::announces): the words it said last, and which saying of them that was. Nothing is said until the first [`say`](Self::say).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Announcement {
+    words: Arc<str>,
+    utterance: Option<Utterance>,
+}
+
+impl Announcement {
+    /// Says `words` as a saying of their own, which a reader is told even when they are the words said last: a step refused at the end of a list says where the item still stands.
+    pub fn say(&mut self, words: impl Into<Arc<str>>) {
+        self.words = words.into();
+        self.utterance = Some(self.utterance.map_or(Utterance::FIRST, Utterance::next));
+    }
+}
+
 /// The annotations every widget with a layout node takes. See the module docs.
 ///
 /// Prefixed because a widget may well have a `label` of its own that means something else — the text a button draws — and a method of that name here would silently lose to it. `lang` is not: the language a box is written in is one thing on every widget, and `lang:` spells it in `.rsx` too.
@@ -157,6 +172,16 @@ pub trait Accessible: LayoutItem + Sized {
     fn a11y_fallback_label<S: Into<Arc<str>>>(self, label: impl Fn() -> S + 'static) -> Self {
         follow(self.layout_node(), move |annotation| {
             annotation.fallback_label = Some(label().into()).filter(|label| !label.is_empty());
+        });
+        self
+    }
+
+    /// Makes this box, a live region holding nothing else ([`Role::live`]), say what `said` reads: its name is the words, and every target announces it each time the words are [said](Announcement::say), the words said last included.
+    fn announces(self, said: impl Fn() -> Announcement + 'static) -> Self {
+        follow(self.layout_node(), move |annotation| {
+            let said = said();
+            annotation.label = Some(said.words).filter(|words| !words.is_empty());
+            annotation.utterance = said.utterance;
         });
         self
     }

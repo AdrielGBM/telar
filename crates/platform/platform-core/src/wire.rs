@@ -432,6 +432,7 @@ wire_struct!(AccessNode {
     selection,
     line_starts,
     supports,
+    utterance,
 });
 wire_struct!(TextSelection { anchor, focus });
 wire_struct!(ActionSupport {
