@@ -2,12 +2,13 @@
 
 use telar::{
     AlignItems, BuildError, BuildOutcome, GuestStop, JustifyContent, LayoutError, LayoutItem,
-    LayoutStyle, Reactive, ReactiveList, SizeDimension, box_item, effect, set_display,
+    LayoutStyle, Reactive, SizeDimension,
 };
 
 use super::Model;
 use crate::build_indicator::{BuildIndicatorProps, BuildState, build_indicator};
 use crate::failure_panel::{FailurePanelProps, failure_panel};
+use crate::panels::layer;
 use crate::strings::{
     self, APP_PANICKED, APP_PANICKED_HINT, APP_UNREADABLE, APP_UNREADABLE_HINT, BUILD_ERRORS,
     BUILD_FAILED, BUILD_FAILED_HINT, RELOAD_REFUSED, RELOAD_REFUSED_HINT,
@@ -103,25 +104,18 @@ pub(super) fn beside_drawer(model: Model) -> Result<Box<dyn LayoutItem>, LayoutE
     )
 }
 
-/// The panel in a box of `style` that is out of the layout while there is no panel, so the room it fills takes no press from what lies under it.
+/// The panel in a [`layer`] of `style` while `kind` says there is one, built again only when whether it may be folded changes.
 fn panel_while(
     style: LayoutStyle,
     kind: impl Fn() -> Option<bool> + 'static,
     model: Model,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let kind = std::rc::Rc::new(kind);
-    let list = ReactiveList::with_style(
+    layer(
         style,
-        {
-            let kind = kind.clone();
-            move || kind().into_iter().collect()
-        },
+        move || kind().into_iter().collect(),
         |foldable: &bool| *foldable,
         move |foldable| panel(model, foldable),
-    )?;
-    let node = list.layout_node();
-    effect(move || set_display(node, kind().is_some()));
-    Ok(box_item(list))
+    )
 }
 
 /// The box it is centered in: it claims no pointer, so a press beside the panel is the app's.

@@ -101,7 +101,7 @@ let on_key = move |key: &Key| match &fold {
 let open = props.on_open.clone();
 
 [view]
-col theme:(workbench_theme()) role:dialog a11y_label:$props.title on_any_key:(move |key: &Key| on_key(key)) shrink:1 min_height:0
+col theme:(workbench_theme()) role:dialog a11y_label:$props.title on_any_key:(move |key: &Key| on_key(key)) shrink:1 min_height:0 input_opaque
         gap:WORKBENCH_GRID pad:(WORKBENCH_GRID * 2.0) fill:(use_workbench_tokens().panel_background)
         stroke:(use_workbench_tokens().border_subtle) stroke_width:$theme.border_width radius:$theme.radius_surface
     row align:center gap:WORKBENCH_GRID

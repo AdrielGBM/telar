@@ -13,9 +13,11 @@ pub use marks::inspection_marks;
 
 pub(crate) use accessibility::{READER_ROW, VIOLATIONS_ROW};
 
+use std::hash::Hash;
+
 use telar::{
-    AlignItems, Container, LayoutError, LayoutItem, LayoutStyle, Reactive, ReactiveList, RwSignal,
-    box_item, on_cleanup,
+    AlignItems, Container, LayoutError, LayoutItem, LayoutStyle, Reactive, RwSignal, box_item,
+    fragment, on_cleanup,
 };
 use telar_components::{SwitchProps, switch};
 
@@ -55,19 +57,31 @@ fn count_mounted(mounted: RwSignal<u32>) {
     on_cleanup(move || mounted.update(|count| *count = count.saturating_sub(1)));
 }
 
-/// A layer mounted only while `shown` says so, positioned by `style`.
+/// A layer mounted only while `shown` says so, positioned by `style`: see [`layer`].
 pub(crate) fn mounted_while(
     style: LayoutStyle,
     shown: impl Fn() -> bool + 'static,
     build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let layer = ReactiveList::with_style(
+    layer(
         style,
         move || if shown() { vec![()] } else { Vec::new() },
         |_: &()| (),
         move |()| build(),
-    )?;
-    Ok(box_item(layer))
+    )
+}
+
+/// A box positioned by `style` holding what `build` makes of each item `source` reads, rebuilt as `key` changes, which lets the pointer through wherever what it holds does not take it: an empty layer, or the room around what one holds, leaves a press to what lies beneath.
+pub(crate) fn layer<Item: 'static, Key: Hash + 'static>(
+    style: LayoutStyle,
+    source: impl Fn() -> Vec<Item> + 'static,
+    key: impl Fn(&Item) -> Key + 'static,
+    build: impl Fn(Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let held = fragment(source, key, build, 0.0);
+    Ok(box_item(
+        Container::from_slots(style, vec![held])?.input_transparent(),
+    ))
 }
 
 /// A number as a measurement reads: whole where it is whole, one decimal where it is not.

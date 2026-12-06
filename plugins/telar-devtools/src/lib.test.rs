@@ -676,6 +676,29 @@ fn the_panel_asks_for_a_restart_when_the_app_cannot_be_read() {
 }
 
 #[test]
+fn a_failures_panel_takes_the_presses_on_it_and_leaves_the_rest_of_the_window_to_the_app() {
+    let mut dev = devtools();
+    dev.set_build_outcome(two_errors());
+    let (x, y) = center_of(&mut dev, "Build failed");
+    assert!(dev.on_event(&press(x, y)).consumed, "on the panel");
+    dev.on_event(&release(x, y));
+    assert!(
+        !dev.on_event(&press(WIDTH / 20.0, HEIGHT / 2.0)).consumed,
+        "beside it the app is pressed"
+    );
+}
+
+/// The layer the panel of a failure stands in spans the window whether or not there is a panel, and lies over the drawer: empty, it leaves the drawer its presses.
+#[test]
+fn the_drawer_takes_its_presses_under_the_layer_of_a_failure_that_is_not_shown() {
+    let mut dev = devtools();
+    dev.on_tree(&walk());
+    dev.on_event(&chord('i'));
+    press_control(&mut dev, "Close");
+    assert!(!shows(&mut dev, "4 components"), "the drawer closed");
+}
+
+#[test]
 fn the_panel_and_the_inspector_drawer_share_the_window_without_covering_each_other() {
     let mut dev = devtools();
     dev.on_tree(&walk());

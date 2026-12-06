@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -519,4 +520,53 @@ fn the_details_stand_beside_the_tree_in_a_wide_panel_and_under_it_in_a_tall_one(
         tall.y >= 700.0 - DETAILS_HEIGHT && tall.x < 160.0,
         "in the pane at the bottom, from the start: {tall:?}"
     );
+}
+
+/// A pressable box filling a canvas, under a [`mounted_while`] layer that, while `shown`, holds a pressable 100 × 50 box at its top-left; and how many presses each was delivered, the one beneath first.
+fn under_a_layer(shown: bool) -> (SurfaceCanvas, Rc<Cell<u32>>, Rc<Cell<u32>>) {
+    let (beneath, held) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+    let (to_beneath, to_held) = (Rc::clone(&beneath), Rc::clone(&held));
+    let canvas = mounted(move || {
+        let counting = |count: Rc<Cell<u32>>| move || count.set(count.get() + 1);
+        let under = Container::new(LayoutStyle::new().absolute_fill(), vec![])?
+            .on_press(counting(to_beneath));
+        let layer = mounted_while(
+            LayoutStyle::new().absolute_fill(),
+            move || shown,
+            move || {
+                let box_ = Container::new(LayoutStyle::new().width(100.0).height(50.0), vec![])?
+                    .on_press(counting(Rc::clone(&to_held)));
+                Ok(box_item(box_))
+            },
+        )?;
+        Ok(box_item(Container::new(
+            LayoutStyle::new()
+                .width(telar::SizeDimension::Percent(1.0))
+                .height(telar::SizeDimension::Percent(1.0)),
+            vec![box_item(under), layer],
+        )?))
+    });
+    frame(&canvas);
+    (canvas, beneath, held)
+}
+
+fn tap(canvas: &SurfaceCanvas, x: f64, y: f64) {
+    canvas.dispatch(&telar::testing::press(x, y));
+    canvas.dispatch(&telar::testing::release(x, y));
+}
+
+#[test]
+fn an_empty_layer_leaves_its_presses_to_what_lies_beneath() {
+    let (canvas, beneath, _) = under_a_layer(false);
+    tap(&canvas, 50.0, 25.0);
+    assert_eq!(beneath.get(), 1);
+}
+
+#[test]
+fn a_layer_takes_a_press_only_on_what_it_holds() {
+    let (canvas, beneath, held) = under_a_layer(true);
+    tap(&canvas, 50.0, 25.0);
+    assert_eq!((held.get(), beneath.get()), (1, 0), "on what it holds");
+    tap(&canvas, 300.0, 200.0);
+    assert_eq!((held.get(), beneath.get()), (1, 1), "beside it");
 }
