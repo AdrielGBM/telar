@@ -617,3 +617,14 @@ fn controls_ask_for_a_slider_by_its_word_at_the_end_of_the_chain() {
         "{code}"
     );
 }
+
+#[test]
+fn a_header_names_the_props_of_a_component_generic_over_several_types() {
+    let code = code("[preview \"Default\" props:(ZoneProps<usize, &'static str>)]\ncol\n");
+    assert!(
+        code.contains(
+            ".props(<ZoneProps<usize, &'static str> as ::telar::preview::HasPropsSchema>::schema)"
+        ),
+        "{code}"
+    );
+}

@@ -936,7 +936,12 @@ impl Options {
                 })?);
             }
             PreviewOption::Props => {
-                let written = super::view::redundant_parens(value).unwrap_or(value).trim();
+                let written = value
+                    .trim()
+                    .strip_prefix('(')
+                    .and_then(|inner| inner.strip_suffix(')'))
+                    .unwrap_or(value)
+                    .trim();
                 if written.is_empty() {
                     return Err(
                         "`props:` names a type, like `props:(SelectProps<&'static str>)`".into(),
