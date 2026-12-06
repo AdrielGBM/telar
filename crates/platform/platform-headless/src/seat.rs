@@ -10,18 +10,27 @@ use platform_core::{
 /// What the person at the seat does next, in logical coordinates of the surface named.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PointerStep {
+    /// The primary button goes down at `x`, `y` on `surface`, the pointer first moving there.
     Press {
+        /// The surface the point is on.
         surface: SurfaceId,
+        /// Horizontal position in logical coordinates of `surface`.
         x: f64,
+        /// Vertical position in logical coordinates of `surface`.
         y: f64,
     },
+    /// The pointer moves to `x`, `y` on `surface`; with a drag in flight, the drag moves with it.
     Move {
+        /// The surface the point is on.
         surface: SurfaceId,
+        /// Horizontal position in logical coordinates of `surface`.
         x: f64,
+        /// Vertical position in logical coordinates of `surface`.
         y: f64,
     },
     /// The pointer goes where no attached surface is, such as another program or the desktop.
     Leave,
+    /// The primary button comes up, dropping the drag in flight if there is one.
     Release,
 }
 
@@ -50,10 +59,12 @@ struct Drag {
 }
 
 impl HeadlessSeat {
+    /// A seat with no pointer, no script and no drag.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Queues `steps` after any already waiting.
     pub fn script(&self, steps: impl IntoIterator<Item = PointerStep>) {
         self.lock().steps.extend(steps);
     }
@@ -64,6 +75,7 @@ impl HeadlessSeat {
         !seat.steps.is_empty() || !seat.unsettled.is_empty()
     }
 
+    /// Whether a drag started from an attached surface is in flight.
     pub fn is_dragging(&self) -> bool {
         self.lock().drag.is_some()
     }

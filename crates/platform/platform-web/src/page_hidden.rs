@@ -11,6 +11,7 @@ pub struct PageHidden {
 }
 
 impl PageHidden {
+    /// Starts listening; `on_hidden` runs on each hide until the returned value is dropped.
     pub fn new(on_hidden: impl Fn() + 'static) -> Self {
         let on_hidden = Rc::new(on_hidden);
         let leaving = on_hidden.clone();

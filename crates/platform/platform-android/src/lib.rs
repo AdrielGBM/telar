@@ -1,5 +1,6 @@
 //! The Android backend: an `android-activity` loop, plus the platform facts the NDK answers for.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 #[cfg(all(target_os = "android", feature = "a11y"))]

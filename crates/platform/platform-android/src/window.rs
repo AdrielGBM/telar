@@ -19,6 +19,7 @@ pub struct AndroidWindow {
 }
 
 impl AndroidWindow {
+    /// Wraps winit's `window` together with `app`, the activity it belongs to.
     pub fn new(window: Arc<winit::window::Window>, app: AndroidApp) -> Self {
         Self {
             surface: WinitWindow::new(window, platform_winit::DragSeat::none()),

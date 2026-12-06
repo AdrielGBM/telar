@@ -26,6 +26,7 @@ pub struct WebWindow {
 }
 
 impl WebWindow {
+    /// A window filling `host`, measured once on creation.
     pub fn new(host: web_sys::HtmlElement) -> Self {
         let window = Self {
             inner: Rc::new(Inner {
@@ -171,6 +172,8 @@ impl Window for WebWindow {
 /// What a [`WebWindow::measure`] found had moved since the last one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Measured {
+    /// Whether the logical size changed.
     pub size: bool,
+    /// Whether the device pixel ratio changed.
     pub scale: bool,
 }

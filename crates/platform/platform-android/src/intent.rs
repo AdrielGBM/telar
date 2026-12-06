@@ -15,6 +15,7 @@ pub struct IntentLocation {
 }
 
 impl IntentLocation {
+    /// A source reading the intent `app`'s activity was started with.
     pub fn new(app: AndroidApp) -> Self {
         Self { app }
     }
@@ -60,6 +61,7 @@ pub struct AndroidUriOpener {
 }
 
 impl AndroidUriOpener {
+    /// An opener starting intents from `app`'s activity.
     pub fn new(app: AndroidApp) -> Self {
         Self { app }
     }

@@ -18,6 +18,7 @@ reactive_local::dropless_thread_local! {
 pub struct WebClipboard;
 
 impl WebClipboard {
+    /// A clipboard handle; it holds no state of its own.
     pub fn new() -> Self {
         Self
     }

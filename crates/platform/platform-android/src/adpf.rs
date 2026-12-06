@@ -46,6 +46,7 @@ impl AdpfSession {
         Some(Self { session })
     }
 
+    /// Reports one frame's actual work duration, in nanoseconds, to the scheduler.
     pub fn report(&self, dur_ns: i64) {
         let status: c_int =
             unsafe { ffi::APerformanceHint_reportActualWorkDuration(self.session, dur_ns) };

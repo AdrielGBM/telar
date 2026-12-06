@@ -171,6 +171,7 @@ pub struct WebPlatformConfig {
     pub owns_keyboard: bool,
     /// How the app's locations are written as addresses on this page. `None` takes the base path from the page's `<base href>`, and `/` where it has none.
     pub location: Option<platform_core::LocationFormat>,
+    /// The names the packaged page gives what the app looks up in it.
     pub page: PageNames,
 }
 
@@ -206,10 +207,12 @@ pub struct WebPlatform {
 }
 
 impl WebPlatform {
+    /// A platform that mounts on the host `config` names, resolved when the app runs.
     pub fn new(config: WebPlatformConfig) -> Self {
         Self { config, host: None }
     }
 
+    /// A platform that mounts on `host`, already resolved by the caller, instead of looking one up from `config`.
     pub fn with_host(host: web_sys::HtmlElement, config: WebPlatformConfig) -> Self {
         Self {
             config,

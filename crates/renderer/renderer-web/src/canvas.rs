@@ -39,6 +39,7 @@ unsafe impl Send for CanvasSurface {}
 unsafe impl Sync for CanvasSurface {}
 
 impl CanvasSurface {
+    /// The canvas element the surface draws into.
     pub fn canvas(&self) -> &web_sys::HtmlCanvasElement {
         &self.canvas
     }

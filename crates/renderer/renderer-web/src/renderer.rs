@@ -124,6 +124,7 @@ pub struct WebGpuRendererFactory {
 }
 
 impl WebGpuRendererFactory {
+    /// A factory whose renderers draw into `canvas`.
     pub fn new(canvas: CanvasSurface) -> Self {
         Self { canvas }
     }

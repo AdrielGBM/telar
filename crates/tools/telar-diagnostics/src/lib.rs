@@ -2,6 +2,7 @@
 //!
 //! `.rsx` is whitespace-sensitive and parsed line-by-line, so diagnostics are line-based: producers emit the neutral [`Diagnostic`], and consumers convert it to [`lsp_types::Diagnostic`].
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 mod diagnostic;

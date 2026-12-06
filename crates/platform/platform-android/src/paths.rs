@@ -11,6 +11,7 @@ pub struct AndroidPathsProvider {
 }
 
 impl AndroidPathsProvider {
+    /// A provider resolving directories from `app`.
     pub fn new(app: AndroidApp) -> Self {
         Self { app }
     }

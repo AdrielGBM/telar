@@ -89,6 +89,7 @@ impl WebLocation {
         }
     }
 
+    /// The format this location source writes and reads addresses in.
     pub fn format(&self) -> &LocationFormat {
         &self.shared.format
     }

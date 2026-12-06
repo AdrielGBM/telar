@@ -8,6 +8,7 @@ use crate::{Diagnostic, Span};
 
 /// A filesystem-free view of the project's baked i18n catalog, used to validate `t"key"` markup against the keys the catalog actually defines. The keys come from the caller, so this crate never touches disk.
 pub struct CatalogView<'a> {
+    /// The i18n keys the catalog defines.
     pub keys: &'a HashSet<String>,
 }
 

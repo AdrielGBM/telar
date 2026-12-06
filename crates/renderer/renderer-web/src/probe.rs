@@ -16,6 +16,7 @@ pub enum NoGpu {
 }
 
 impl NoGpu {
+    /// A sentence telling the person why there is no GPU and what could change that.
     pub fn message(&self) -> &'static str {
         match self {
             NoGpu::Unsupported => {

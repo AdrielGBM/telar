@@ -11,6 +11,7 @@ pub struct WebStorage {
 }
 
 impl WebStorage {
+    /// A store whose keys are kept in `localStorage` under the prefix `{app_name}:`.
     pub fn new(app_name: &str) -> Self {
         Self {
             prefix: format!("{app_name}:"),

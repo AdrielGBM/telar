@@ -200,11 +200,12 @@ const PREFERENCES_POLL_INTERVAL: std::time::Duration = std::time::Duration::from
 const VSYNC_WAIT: std::time::Duration = std::time::Duration::from_nanos(1_000_000_000 / 60);
 
 impl AndroidPlatform {
+    /// Builds the event loop on `app`, routes tracing to logcat and installs the URI opener; fails when the event loop cannot be built.
     pub fn try_new(app: AndroidApp) -> Result<Self, PlatformError> {
         use tracing_subscriber::filter::LevelFilter;
         use tracing_subscriber::prelude::*;
 
-        // Route tracing events (and `log` records bridged from winit/wgpu) to Android logcat under the `rsx` tag. `try_init` is a no-op if a subscriber is already installed.
+        // Route tracing events (and `log` records bridged from winit/wgpu) to Android logcat under the `telar` tag. `try_init` is a no-op if a subscriber is already installed.
         let logcat = paranoid_android::layer("telar").with_filter(LevelFilter::DEBUG);
         tracing_subscriber::registry().with(logcat).try_init().ok();
 

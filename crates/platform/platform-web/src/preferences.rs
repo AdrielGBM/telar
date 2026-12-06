@@ -16,10 +16,15 @@ pub const WATCHED_QUERIES: [&str; 5] = [DARK, LIGHT, REDUCED_MOTION, MORE_CONTRA
 /// What the page's media queries answered: `None` where the browser does not know the feature at all.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct MediaAnswers {
+    /// Whether `prefers-color-scheme: dark` matches.
     pub dark: Option<bool>,
+    /// Whether `prefers-color-scheme: light` matches.
     pub light: Option<bool>,
+    /// Whether `prefers-reduced-motion: reduce` matches.
     pub reduced_motion: Option<bool>,
+    /// Whether `prefers-contrast: more` matches.
     pub more_contrast: Option<bool>,
+    /// Whether `forced-colors: active` matches.
     pub forced_colors: Option<bool>,
 }
 
