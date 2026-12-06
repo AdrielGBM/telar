@@ -1,6 +1,8 @@
 [logic]
+/// A greeting to `name` in the fixture's own catalog, on the theme's primary color beside a baked mark and a baked icon.
 #[derive(Default)]
 pub struct Props {
+    /// Who is greeted.
     pub name: &'static str,
 }
 

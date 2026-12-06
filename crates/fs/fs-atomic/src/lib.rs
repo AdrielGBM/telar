@@ -1,5 +1,7 @@
 //! Replacing a file's contents all at once: a reader finds the previous contents or the new ones, never part of either.
 
+#![warn(missing_docs)]
+
 use std::fs::Permissions;
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};

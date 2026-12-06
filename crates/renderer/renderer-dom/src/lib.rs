@@ -6,6 +6,7 @@
 //!
 //! Only the halves that touch the browser are compiled off `wasm32`. What a frame says the document is — which elements, which attributes, which CSS and which SVG — is plain data worked out the same way everywhere, and on a host it is written out as markup instead: [`prerender`] writes the page the browser would first show, from the same functions the live reconcile reads.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 // The document half of the crate is absent off wasm, so what it would have called is unreachable there.
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]

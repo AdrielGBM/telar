@@ -10,6 +10,7 @@
 //! The workshop's chrome draws in the workbench theme from `telar-devtools`, scoped to the chrome, and never changes the application's own theme. What it remembers across a hot reload — the selection, the open groups, the pane sizes, the view, the search, the panel shown, the actions filter, the canvas toolbar's settings, whether a preview's play runs as its canvas mounts, the matrix shown with its focused cell and each preview's args — is kept in `@workshop/…` hot signals.
 //!
 //! Its text is in English under the `telar_workshop` namespace, which an application translates or overrides from its own catalog with `telar_workshop.<key>`.
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 telar::rsx_modules!();

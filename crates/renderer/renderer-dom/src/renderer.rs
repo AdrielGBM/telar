@@ -14,6 +14,7 @@ pub struct DomRenderer {
 }
 
 impl DomRenderer {
+    /// A renderer that draws into `host`, taking it over as the box every layout root is placed in; fails when `host` is not in a document.
     pub fn new(host: web_sys::HtmlElement) -> Result<Self, String> {
         Ok(Self {
             reconciler: Reconciler::new(host)?,
@@ -53,6 +54,7 @@ pub struct DomRendererFactory {
 }
 
 impl DomRendererFactory {
+    /// A factory whose renderer draws into `host`.
     pub fn new(host: web_sys::HtmlElement) -> Self {
         Self { host }
     }

@@ -1,5 +1,7 @@
 //! Runs one test alone in a process of its own: the test binary started again, filtered to that one test. A test that changes what the whole process shares (a global logger, an installed store, a signal handler) runs this way, so it neither sees another test's change nor leaves its own behind.
 
+#![warn(missing_docs)]
+
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::process::Command;

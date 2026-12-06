@@ -1,5 +1,6 @@
 //! The proc macros: `app!` and `rsx_modules!`, which transpile a project's `.rsx` at build time, `library_previews!`, which tests a library's previews, plus the `Props`, `PreviewArg`, `ComponentTokens` and `ThemeTokens` derives, the `t!` catalog lookup, the baked id behind a plugin's `icon!`, and the names and location behind `telar::preview::preview!`.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 use proc_macro::TokenStream;

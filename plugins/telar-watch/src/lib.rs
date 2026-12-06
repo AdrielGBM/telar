@@ -15,6 +15,7 @@
 //!
 //! **Keep this crate on the same version as `telar`.** The [`Task`] [`watch_path`] returns is the facade's own, so a mismatch resolves two copies of the kernel and the task stops being the type `telar` hands out — a type error naming one type twice. It is the same lockstep `telar` and `telar-macros` already have, and for the same reason.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 use std::ffi::{OsStr, OsString};

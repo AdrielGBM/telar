@@ -5,12 +5,15 @@
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use crate::*;
 
+/// A greeting to `name` in the fixture's own catalog, on the theme's primary color beside a baked mark and a baked icon.
 #[derive(::telar::Props)]
 pub struct GreetingCardProps {
+    /// Who is greeted.
     #[props(default)]
     pub name: &'static str,
 }
 
+/// A greeting to `name` in the fixture's own catalog, on the theme's primary color beside a baked mark and a baked icon.
 #[allow(dead_code, unused_variables, unused_mut)]
 pub fn greeting_card(props: GreetingCardProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
@@ -49,10 +52,10 @@ pub fn greeting_card_preview_0(__preview: &::telar::preview::PreviewCtx) -> Resu
 pub const GREETING_CARD_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--greeting_card--ada"), "greeting_card", "Ada", greeting_card_preview_0)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/greeting_card.rsx"), 16)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/greeting_card.rsx"), 18)
         .title("Fixture/Greeting card")
         .docs("A greeting in the fixture's own catalog, beside a baked mark and a baked icon.")
-        .source("[preview \"Ada\"]\ngreeting_card name:\"Ada\"", &[::telar::preview::SourceSpan::new(0, 40, 16)])
+        .source("[preview \"Ada\"]\ngreeting_card name:\"Ada\"", &[::telar::preview::SourceSpan::new(0, 40, 18)])
         .props(<GreetingCardProps as ::telar::preview::HasPropsSchema>::schema)
         .args(&[::telar::preview::ArgSpec::new("name").default("\"Ada\"")])
         .layout(::telar::preview::Layout::Centered),

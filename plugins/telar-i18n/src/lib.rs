@@ -22,6 +22,7 @@
 //!
 //! **Keep this crate on the same version as `telar`.** The rules it installs implement a trait reached through the facade, so a mismatch resolves two copies of the catalog runtime and the rules land in the one the application's catalog does not read. It is the same lockstep `telar` and `telar-macros` already have, and for the same reason.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 mod format;
