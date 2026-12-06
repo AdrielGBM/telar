@@ -254,7 +254,7 @@ impl Inspection {
     }
 
     /// Whether an accessibility panel is mounted and so wants [`InspectSource::audit`] read.
-    pub fn wants_audit(&self) -> bool {
+    pub(crate) fn wants_audit(&self) -> bool {
         self.auditing.peek() > 0
     }
 

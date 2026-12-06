@@ -11,7 +11,8 @@ const MORE_CONTRAST: &str = "(prefers-contrast: more)";
 const FORCED_COLORS: &str = "(forced-colors: active)";
 
 /// Every query whose `change` event can move a field.
-pub const WATCHED_QUERIES: [&str; 5] = [DARK, LIGHT, REDUCED_MOTION, MORE_CONTRAST, FORCED_COLORS];
+pub(crate) const WATCHED_QUERIES: [&str; 5] =
+    [DARK, LIGHT, REDUCED_MOTION, MORE_CONTRAST, FORCED_COLORS];
 
 /// What the page's media queries answered: `None` where the browser does not know the feature at all.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

@@ -38,11 +38,11 @@ mod choreographer {
 
     // Opaque handle — AChoreographer is not meant to be constructed, only passed through.
     #[repr(C)]
-    pub struct AChoreographer {
+    struct AChoreographer {
         _opaque: [u8; 0],
     }
 
-    pub type FrameCallbackFn =
+    type FrameCallbackFn =
         unsafe extern "C" fn(frame_time_ns: c_long, data: *mut core::ffi::c_void);
 
     // Resolve AChoreographer_getInstance at runtime; returns null on pre-API-24 devices.
@@ -103,7 +103,7 @@ mod choreographer {
     }
 
     // The frame callback: wakes the event loop via the proxy pointer stored in `data`, then clears the pending flag so about_to_wait can re-register on the next animation request.
-    pub unsafe extern "C" fn frame_callback(_frame_time_ns: c_long, data: *mut core::ffi::c_void) {
+    unsafe extern "C" fn frame_callback(_frame_time_ns: c_long, data: *mut core::ffi::c_void) {
         let cb_data = unsafe { &*(data as *const VsyncCallbackData) };
         // Clear pending first so about_to_wait sees the frame was delivered.
         cb_data.is_pending.store(false, Ordering::Release);
@@ -112,16 +112,16 @@ mod choreographer {
     }
 
     /// Heap-allocated state shared between the runner and the vsync callback. The pointer lives for the full duration of the AndroidRunner.
-    pub struct VsyncCallbackData {
-        pub is_pending: Arc<AtomicBool>,
-        pub proxy: winit::event_loop::EventLoopProxy<super::UserEvent>,
+    struct VsyncCallbackData {
+        is_pending: Arc<AtomicBool>,
+        proxy: winit::event_loop::EventLoopProxy<super::UserEvent>,
     }
 
-    pub struct Choreographer {
+    pub(super) struct Choreographer {
         // Cached instance pointer; valid for the lifetime of the Looper thread (i.e. the main thread).
         instance: *mut AChoreographer,
         // Stable heap allocation passed as `data` to every postFrameCallback call.
-        pub callback_data: Box<VsyncCallbackData>,
+        callback_data: Box<VsyncCallbackData>,
     }
 
     // The instance pointer is obtained on the main thread and only used there, so Send is safe here.
@@ -129,7 +129,7 @@ mod choreographer {
 
     impl Choreographer {
         /// Returns None if AChoreographer is not available on this device/API level.
-        pub fn new(
+        pub(super) fn new(
             proxy: winit::event_loop::EventLoopProxy<super::UserEvent>,
             pending: Arc<AtomicBool>,
         ) -> Option<Self> {
@@ -148,7 +148,7 @@ mod choreographer {
         }
 
         /// Post a single vsync callback. No-op if the symbols are unavailable.
-        pub fn request_vsync(&self) {
+        pub(super) fn request_vsync(&self) {
             let post = match unsafe { post_callback_fn() } {
                 Some(f) => f,
                 None => return,

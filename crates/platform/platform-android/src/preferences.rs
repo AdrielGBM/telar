@@ -13,7 +13,7 @@ use crate::preference_values::{
 /// Everything the device answers right now.
 ///
 /// The configuration is read from the **asset manager**, not from `AndroidApp::config()`. That cached `ConfigurationRef` is only refreshed when android-activity receives NativeActivity's `onConfigurationChanged`, and that callback does not always arrive: on a Redmi/HyperOS device the system applied `night` to the activity while the cached config stayed on its launch value for the life of the process. The asset manager tracks the change either way.
-pub fn read(app: &AndroidApp) -> SystemPreferences {
+pub(crate) fn read(app: &AndroidApp) -> SystemPreferences {
     let configuration = Configuration::from_asset_manager(&app.asset_manager());
     let color_scheme = match configuration.ui_mode_night() {
         UiModeNight::Yes => Some(ColorScheme::Dark),

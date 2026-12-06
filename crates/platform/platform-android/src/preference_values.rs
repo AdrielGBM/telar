@@ -3,7 +3,7 @@
 use platform_core::LocaleTag;
 
 /// `LocaleList.toLanguageTags()`: BCP 47 tags joined by commas, most preferred first.
-pub fn split_language_tags(tags: &str) -> Vec<LocaleTag> {
+pub(crate) fn split_language_tags(tags: &str) -> Vec<LocaleTag> {
     platform_core::platform_locales(
         tags.split(',')
             .map(str::trim)
@@ -12,7 +12,10 @@ pub fn split_language_tags(tags: &str) -> Vec<LocaleTag> {
 }
 
 /// The one locale `AConfiguration` carries, for a device too old for `LocaleList`.
-pub fn configuration_locale(language: Option<&str>, country: Option<&str>) -> Option<LocaleTag> {
+pub(crate) fn configuration_locale(
+    language: Option<&str>,
+    country: Option<&str>,
+) -> Option<LocaleTag> {
     let language = language.filter(|l| !l.is_empty())?;
     let tag = match country.filter(|c| !c.is_empty()) {
         Some(country) => format!("{language}-{country}"),
@@ -22,7 +25,7 @@ pub fn configuration_locale(language: Option<&str>, country: Option<&str>) -> Op
 }
 
 /// "Remove animations" in the accessibility settings is `animator_duration_scale` set to 0; a slower or faster scale is a preference about speed, not a request for less motion.
-pub fn animator_scale_reduces_motion(scale: f32) -> bool {
+pub(crate) fn animator_scale_reduces_motion(scale: f32) -> bool {
     scale == 0.0
 }
 

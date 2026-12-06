@@ -6,7 +6,7 @@ use jni::objects::JObject;
 use jni::{Env, JavaVM, jni_sig, jni_str};
 
 /// The window's safe area in logical units, `scale_factor` physical pixels to one. `None` while the view has no insets to give, before it is attached to its window.
-pub fn read(app: &AndroidApp, scale_factor: f64) -> Option<Insets> {
+pub(crate) fn read(app: &AndroidApp, scale_factor: f64) -> Option<Insets> {
     let [top, right, bottom, left] = physical(app)
         .inspect_err(|error| tracing::debug!(%error, "window insets unreachable over JNI"))
         .ok()??;
