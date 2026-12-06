@@ -29,11 +29,14 @@ type ItemBuilder<K> = Rc<dyn Fn(K) -> Result<Box<dyn LayoutItem>, LayoutError>>;
 /// An item's place: which container, and where in it. As a drop place, `index` counts slots in that container before the move, the frame [`telar::apply_move`] reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Slot {
+    /// Which container: the `zone` number its [`reorder_zone`] was given.
     pub zone: usize,
+    /// Where in that container, counted from 0 as the list reads.
     pub index: usize,
 }
 
 impl Slot {
+    /// The place at `index` in container `zone`.
     pub fn new(zone: usize, index: usize) -> Self {
         Self { zone, index }
     }
@@ -271,11 +274,13 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         self
     }
 
+    /// How the gap an item in hand would land in is shown. [`DropPreview::Line`] by default.
     pub fn drop_preview(self, preview: DropPreview) -> Self {
         self.0.drop_preview.set(preview);
         self
     }
 
+    /// Where an item in hand may go. [`Reach::AnyZone`] by default.
     pub fn reach(self, reach: Reach) -> Self {
         self.0.reach.set(reach);
         self

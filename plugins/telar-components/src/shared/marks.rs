@@ -18,19 +18,29 @@ use super::{border_width_strong, icon_size};
 /// Every mark is drawn by default, and a theme can draw any of them as an icon instead through [`MarkTokens`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, telar::PreviewArg)]
 pub enum Mark {
+    /// A chevron pointing down: what marks something that opens or expands downward.
     ChevronDown,
+    /// A chevron pointing up: the reverse of `ChevronDown`.
     ChevronUp,
+    /// A chevron pointing toward the end of the line: what leads on to a next level.
     ChevronForward,
+    /// A chevron pointing toward the start of the line: what leads back.
     ChevronBack,
+    /// Two strokes crossing diagonally: what dismisses or removes.
     Close,
+    /// A tick: what is chosen, or on.
     Check,
     /// A level stroke across the middle: a checkbox standing for a set of which only some are on, and what takes one away.
     Dash,
     /// A level and an upright stroke crossing in the middle: what adds one more.
     Plus,
+    /// A level stroke across the middle: a window control that sends the window away.
     Minimize,
+    /// A square outline: a window control that makes the window fill the screen.
     Maximize,
+    /// Two overlapping square outlines: a window control that returns the window from filling the screen.
     Restore,
+    /// A plain circle outline: what is not yet reached, such as a pending step.
     Ring,
     /// Three quarters of a circle, open over its upper left quarter: what a spinner turns.
     Arc,

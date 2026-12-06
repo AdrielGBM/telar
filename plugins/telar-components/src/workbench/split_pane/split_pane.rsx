@@ -52,11 +52,14 @@ impl SizedPane {
 /// The landmark a reader finds the pane that takes the rest in, with the splitter: see [`SplitPaneProps::region`].
 #[derive(Clone)]
 pub struct SplitRegion {
+    /// The landmark role the region has.
     pub role: Role,
+    /// What a reader calls the region.
     pub label: Reactive<String>,
 }
 
 impl SplitRegion {
+    /// A region of `role` that a reader finds under `label`.
     pub fn new(role: Role, label: impl telar::IntoReading<String>) -> Self {
         Self {
             role,
@@ -68,6 +71,7 @@ impl SplitRegion {
 /// How far the sized pane may shrink or grow along the split: in px, or as a fraction of the whole split.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PaneLimit {
+    /// A size in px.
     Px(f32),
     /// A share of the whole split, from `0.0` to `1.0`.
     Fraction(f32),

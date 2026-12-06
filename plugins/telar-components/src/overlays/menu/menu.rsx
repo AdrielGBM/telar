@@ -92,13 +92,13 @@ pub struct Props {
     /// Fired with the key of a row committed, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone.
     #[props(some, default)]
     pub on_activate: Option<Handler<fn(String)>>,
-    /// How large the panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The trigger and the rows are sized where they are written.
     /// Which side of what it opens from it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It opens on the other side where that one has no room.
     #[props(default = Side::Below)]
     pub side: Side,
     /// Which part of that side's edge it lines up with: its start, by default, its middle or its end, following the way the surface reads.
     #[props(default = AnchorAlign::Start)]
     pub align: AnchorAlign,
+    /// How large the panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The trigger and the rows are sized where they are written.
     #[props(default)]
     pub size: ControlSize,
     /// A color the washes of its rows are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `None` (the default) leaves them the theme's own washes.

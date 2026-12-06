@@ -14,7 +14,9 @@ use telar::{
 /// How a context menu was asked for, which says where it opens and where its cursor starts: with a secondary press, at the pointer and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MenuPlace {
+    /// Asked for with a secondary press: the pointer's position when it was pressed, where the menu opens.
     At((f32, f32)),
+    /// Asked for from the keyboard: the box of the control the keyboard is on, which the menu opens under.
     FromKeyboard(Rect),
 }
 
@@ -83,13 +85,13 @@ pub struct Props {
     /// The least width of each panel in logical px; a panel widens to its widest row. `None` (the default) is [`MenuTokens::width`].
     #[props(some, default)]
     pub panel_width: Option<f32>,
-    /// How large its panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The rows are sized where they are written.
     /// Which side of what it opens from it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It opens on the other side where that one has no room.
     #[props(default = Side::Below)]
     pub side: Side,
     /// Which part of that side's edge it lines up with: its start, by default, its middle or its end, following the way the surface reads.
     #[props(default = AnchorAlign::Start)]
     pub align: AnchorAlign,
+    /// How large its panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The rows are sized where they are written.
     #[props(default)]
     pub size: ControlSize,
     /// The box the panel is kept inside, as well as inside the window: a pane, for a menu that belongs to one. `None` (the default) is the window alone.

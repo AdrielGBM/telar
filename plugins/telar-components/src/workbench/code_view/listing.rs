@@ -13,25 +13,37 @@ const TAB_WIDTH: usize = 4;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum TokenKind {
     #[default]
+    /// Text with no kind of its own, drawn as the theme draws code by default.
     Plain,
+    /// A reserved word of the language.
     Keyword,
+    /// The name of a type.
     Type,
+    /// The name of a function or method.
     Function,
+    /// A string literal.
     String,
+    /// A numeric literal.
     Number,
+    /// A comment.
     Comment,
+    /// Punctuation and operators.
     Punctuation,
+    /// An attribute or annotation.
     Attribute,
 }
 
 /// A run of the code, by byte range, and what kind of token it is.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct CodeSpan {
+    /// The bytes of the code the run covers.
     pub range: Range<usize>,
+    /// What kind of token the run is.
     pub kind: TokenKind,
 }
 
 impl CodeSpan {
+    /// A run covering `range` of the code, of the given `kind`.
     pub fn new(range: Range<usize>, kind: TokenKind) -> Self {
         Self { range, kind }
     }
@@ -43,8 +55,11 @@ pub type TokenStyler = Rc<dyn Fn(TokenKind) -> Declared>;
 /// How a whole line is set apart: washed in a tone to call it out, or as a line a change added or removed, which also carries a `+` or `−` beside its number and is heard as added or removed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LineMark {
+    /// The line washed in the given tone, with no sign beside its number.
     Highlight(Tone),
+    /// A line a change added, in the success tone, with a `+` beside its number.
     Added,
+    /// A line a change removed, in the danger tone, with a `−` beside its number.
     Removed,
 }
 
@@ -70,9 +85,13 @@ impl LineMark {
 /// What is said about a stretch of one line, as a compiler points at it: the line, numbered as the block numbers it, and the columns, counted from 1 in characters of the line as written (a tab is one), the end not included. Drawn with a wavy underline in its `tone`, and its message, if any, on a row of its own under the line.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CodeMark {
+    /// The line it points at, numbered as the block numbers its lines.
     pub line: u32,
+    /// The columns it covers, counted from 1, the end not included.
     pub columns: Range<u32>,
+    /// The tone of its underline.
     pub tone: Tone,
+    /// What is said about the stretch, drawn on a row of its own under the line. `None` draws only the underline.
     pub message: Option<String>,
 }
 
@@ -87,11 +106,13 @@ impl CodeMark {
         }
     }
 
+    /// Sets the tone of the underline.
     pub fn tone(mut self, tone: impl Into<Tone>) -> Self {
         self.tone = tone.into();
         self
     }
 
+    /// Sets the message drawn under the line.
     pub fn message(mut self, message: impl Into<String>) -> Self {
         self.message = Some(message.into());
         self

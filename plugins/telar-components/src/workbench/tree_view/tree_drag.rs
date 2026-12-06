@@ -20,8 +20,11 @@ pub enum TreeTarget<K> {
     Inside(K),
     /// Into the gap among the nodes under `parent` (`None` for the top level), right after the node `after` and right before the node `before`, each `None` at that end of them.
     Between {
+        /// The node whose children the gap is among, or `None` for the top level.
         parent: Option<K>,
+        /// The node right before the gap, or `None` where the gap is first.
         after: Option<K>,
+        /// The node right after the gap, or `None` where the gap is last.
         before: Option<K>,
     },
 }
@@ -59,6 +62,7 @@ impl<K: RowKey> Clone for TreeDrag<K> {
 }
 
 impl<K: RowKey> TreeDrag<K> {
+    /// Joins a tree to `session`: `carries` says what each node is carried as, `accepts` whether a payload may land at a [`TreeTarget`], and `on_drop` is told each drop.
     pub fn new<P: Clone + 'static>(
         session: &DragSession<P>,
         carries: impl Fn(&TreeNode<K>) -> Option<P> + 'static,

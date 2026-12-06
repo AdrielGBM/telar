@@ -153,6 +153,7 @@ pub struct SizeEdit<T: 'static> {
 }
 
 impl<T: 'static> SizeEdit<T> {
+    /// Writes into `target`, using `apply` to put a size into its value.
     pub fn new(target: impl Into<Binding<T>>, apply: impl Fn(&mut T, Size) + 'static) -> Self {
         Self {
             target: target.into(),
@@ -324,6 +325,7 @@ pub(crate) fn rule_fill(lit: bool, divider: bool, tokens: &ResizableTokens) -> O
 /// One edge handle of a [`resizable`](crate::resizable), for content whose size is kept elsewhere, such as a canvas its settings size or a column of a table, and laid out by its caller: [`End`](ResizeEdge::End) after the content in a row, whose height it spans; [`Bottom`](ResizeEdge::Bottom) under the content, whose width it spans. Content resized both ways hands its two handles one [`ResizeCorner`] and lays the end handle past the content's bottom, over the corner the two meet at. Every drag is a [`Transaction`] on what [`edits`](Self::edits) writes into, so Escape puts it back whole.
 pub struct Props<T: Clone + PartialEq + 'static> {
     #[props(default)]
+    /// Which edge of the content the handle sits on, and so whether it resizes the width or the height: [`ResizeEdge::End`] by default.
     pub edge: ResizeEdge,
     /// The size the content has now, in the units [`edits`](Self::edits) takes: what a drag and a key step start from, and what a reader hears.
     #[props(into, default)]

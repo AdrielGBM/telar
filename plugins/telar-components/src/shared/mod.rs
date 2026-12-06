@@ -208,16 +208,19 @@ pub fn spacing(size: ControlSize) -> f32 {
 pub fn gap_xs(size: ControlSize) -> f32 {
     gap_sm(size) / 2.0
 }
-/// The theme's spacing steps at `size`: `sm` between the parts of one control, `md` between controls, `lg` around a group, `xl` between sections.
+/// The small step: between the parts of one control, from the theme at `size`.
 pub fn gap_sm(size: ControlSize) -> f32 {
     use_theme_tokens().spacing_sm() * size.scale()
 }
+/// The medium step: between controls, from the theme at `size`.
 pub fn gap_md(size: ControlSize) -> f32 {
     use_theme_tokens().spacing_md() * size.scale()
 }
+/// The large step: around a group, from the theme at `size`.
 pub fn gap_lg(size: ControlSize) -> f32 {
     use_theme_tokens().spacing_lg() * size.scale()
 }
+/// The extra large step: between sections, from the theme at `size`.
 pub fn gap_xl(size: ControlSize) -> f32 {
     use_theme_tokens().spacing_xl() * size.scale()
 }

@@ -25,6 +25,7 @@ pub struct ReorderableProps<K: RowKey> {
     #[props(default = Axis::Vertical)]
     pub orientation: Axis,
     #[props(default)]
+    /// The space between the items. `0` by default.
     pub gap: f32,
     /// How far the pointer must travel before a press counts as a drag rather than a click on the item. [`telar::DRAG_THRESHOLD`] by default, as every drag a person starts.
     #[props(default = telar::DRAG_THRESHOLD)]
