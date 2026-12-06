@@ -805,6 +805,36 @@ fn an_overlay_opened_before_any_host_waits_for_the_first_layout_pass() {
 }
 
 #[test]
+fn a_host_whose_own_children_change_keeps_the_overlays_it_carries() {
+    reset_layout_runtime();
+    let (small, _) = new_leaf(LayoutStyle::new().width(50.0).height(50.0)).unwrap();
+    let root = new_container(LayoutStyle::new().flex_column(), &[small]).unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(800.0),
+        AvailableSpace::Definite(600.0),
+    )
+    .unwrap();
+    let (content, inner_rect) = viewport_filling_content();
+    assert!(attach_overlay(content));
+
+    let (placeholder, _) = new_leaf(LayoutStyle::new()).unwrap();
+    set_children(root, &[small, placeholder]).unwrap();
+    relayout_if_dirty();
+
+    assert_eq!(parent(content), Some(root));
+    assert_eq!(inner_rect.get(), Rect::new(0.0, 0.0, 800.0, 600.0));
+
+    detach_overlay(content);
+    set_children(root, &[small]).unwrap();
+    assert_eq!(
+        children(root),
+        vec![small],
+        "a detached overlay is not kept"
+    );
+}
+
+#[test]
 fn a_pinned_host_takes_the_overlays_waiting_for_one() {
     reset_layout_runtime();
     let (content, _) = viewport_filling_content();

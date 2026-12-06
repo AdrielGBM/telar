@@ -259,6 +259,26 @@ fn escape_closes_a_menu_whose_trigger_holds_focus() {
 }
 
 #[test]
+fn a_menu_that_is_the_layout_root_opens_a_panel_whose_rows_take_a_press() {
+    crate::test_support::fresh_layout_runtime();
+    let seen = signal(None::<String>);
+    let mut tree = ComponentList::new(reporting(rows(&["Rename", "Duplicate", "Delete"]), seen));
+    let _ = tree.commands();
+
+    let tx = (panel_width() / 2.0) as f64;
+    let ty = (crate::shared::control_height(telar::ControlSize::Regular) / 2.0) as f64;
+    route(&mut tree, &press(tx, ty));
+    route(&mut tree, &release(tx, ty));
+    settle(&tree);
+
+    let duplicate = crate::test_support::drawn(telar::focus::Role::MenuItem)[1];
+    let (ox, oy) = telar::testing::center(duplicate);
+    route(&mut tree, &press(ox, oy));
+    route(&mut tree, &release(ox, oy));
+    assert_eq!(seen.get().as_deref(), Some("Duplicate"));
+}
+
+#[test]
 fn committing_a_row_tells_on_activate_its_key_and_closes() {
     crate::test_support::fresh_layout_runtime();
     let seen = signal(None::<String>);

@@ -819,7 +819,7 @@ pub fn set_min_height(node: NodeId, px: f32) {
     with_runtime(|rt| rt.engine.set_min_height(node, Some(px)))
 }
 
-/// Replaces `parent`'s children with `children`, in order, marking `parent` dirty. Operates on the thread-local runtime; `parent` must be a container already registered in the runtime.
+/// Replaces `parent`'s children with `children`, in order, marking `parent` dirty. Operates on the thread-local runtime; `parent` must be a container already registered in the runtime. An overlay's content [attached](attach_overlay) to `parent` is not one of the children this sets: it stays, after them, until it is detached.
 pub fn set_children(parent: NodeId, children: &[NodeId]) -> Result<(), LayoutError> {
     relinking(|rt| rt.set_children(parent, children))
 }
@@ -902,6 +902,8 @@ struct OverlayHost {
     pinned: bool,
     /// Content attached while there was no host, in the order it arrived. A tree is built before its surface's first layout pass, so an overlay open from the start would otherwise have nowhere to portal to.
     waiting: Vec<NodeId>,
+    /// Content hanging from a host, whichever host it was. The host's own children are set by whoever built it, and a list set there knows nothing of these: a root with an `if` in it is the host of what that `if` opens, and its next list would drop it.
+    carried: FxHashSet<NodeId>,
 }
 
 impl OverlayHost {
@@ -933,11 +935,25 @@ impl OverlayHost {
 
     fn withdraw(&mut self, content: NodeId) {
         self.waiting.retain(|&waiting| waiting != content);
+        self.carried.remove(&content);
+    }
+
+    fn carry(&mut self, content: NodeId) {
+        self.carried.insert(content);
+    }
+
+    /// `parent`'s new child list `children`, with the content `before` shows it carrying kept at the end.
+    fn keeping_carried(&self, before: &[NodeId], children: &[NodeId]) -> Vec<NodeId> {
+        let kept = before
+            .iter()
+            .filter(|&child| self.carried.contains(child) && !children.contains(child));
+        children.iter().chain(kept).copied().collect()
     }
 
     /// Lets go of whatever `freed` names. A freed host is forgotten rather than kept, since taffy hands its id back out: an overlay opened while the next tree builds waits for that tree's root instead of attaching to a stale id.
     fn forget(&mut self, freed: &FxHashSet<NodeId>) {
         self.waiting.retain(|waiting| !freed.contains(waiting));
+        self.carried.retain(|carried| !freed.contains(carried));
         if self.node.is_some_and(|host| freed.contains(&host)) {
             self.node = None;
             self.pinned = false;
@@ -1190,6 +1206,7 @@ impl LayoutRuntime {
             return false;
         }
         link_parent(self, content, host);
+        self.overlay_host.carry(content);
         self.engine.mark_dirty(host).ok();
         true
     }
@@ -1260,6 +1277,7 @@ impl LayoutRuntime {
 
     fn set_children(&mut self, parent: NodeId, children: &[NodeId]) -> Result<(), LayoutError> {
         let before = self.engine.children(parent);
+        let children = &self.overlay_host.keeping_carried(&before, children)[..];
         // A list that reconciles to the children it already had, as one following a signal that moved without changing what it shows does, lays out nothing anew.
         if before == children && self.engine.is_alive(parent) {
             return Ok(());
