@@ -2,9 +2,10 @@ use telar::preview::{Layout, PreviewCtx};
 use telar::testing::{Scoped, key_with, mount, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, ColorScheme, ComponentList, Container, Event, Input,
-    KeyboardConvention, LayoutStyle, Lines, LocalApp, ModifiersState, NamedKey, Role,
-    SizeDimension, box_item, reset_layout_runtime,
+    KeyboardConvention, LayoutStyle, Lines, LocalApp, MarkupCall, MarkupEach, ModifiersState,
+    NamedKey, Role, SizeDimension, Text, box_item, markup, reset_layout_runtime,
 };
+use telar_components::{ReorderableProps, reorderable};
 
 use super::*;
 use crate::canvas_toolbar::locales;
@@ -525,6 +526,98 @@ fn no_shortcut_fires_while_a_field_inside_the_canvas_has_the_caret() {
     assert!(!workshop.settings().grid);
     assert_eq!(workshop.selected(), "form--field");
     assert!(workshop.dialogs().is_empty());
+}
+
+/// Three folders in a column, each stepped with Alt and the vertical arrows.
+fn folders(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let folders = signal(vec!["Inbox", "Drafts", "Sent"]);
+    let items = markup(move |list| {
+        MarkupEach::each(
+            list,
+            move || folders.get(),
+            |folder: &&'static str| *folder,
+            |row, folder| {
+                MarkupCall::call(row, folder, |folder| {
+                    let name = Text::declaring(
+                        move || folder.to_string(),
+                        LayoutStyle::new(),
+                        |text| text,
+                    )?;
+                    Ok(box_item(name))
+                })
+            },
+            0.0,
+        )
+    });
+    reorderable(
+        ReorderableProps::props()
+            .label("Folders")
+            .children(items)
+            .on_move(move |from, to| {
+                folders.update(|folders| {
+                    telar::apply_move(folders, from, to);
+                });
+            })
+            .build(),
+    )
+}
+
+fn folder_entries() -> Vec<PreviewEntry> {
+    vec![
+        PreviewEntry::new("list--folders", "list", "Folders", folders).title("Layout/List"),
+        PreviewEntry::new("list--empty", "list", "Empty", blank).title("Layout/List"),
+        PreviewEntry::new("tile--plain", "tile", "Plain", blank).title("Layout/Tile"),
+    ]
+}
+
+impl Workshop {
+    /// The folders' names in the order a reader meets them.
+    fn folders(&self) -> Vec<String> {
+        self.nodes()
+            .into_iter()
+            .filter(|node| node.role == Role::ListItem)
+            .map(|node| node.name)
+            .collect()
+    }
+}
+
+#[test]
+fn alt_arrows_step_a_reorderable_in_the_canvas_and_walk_the_previews_with_what_it_leaves() {
+    let mut workshop = Workshop::open(folder_entries());
+    workshop.click(Role::ListItem, "Inbox");
+    workshop.alt_arrow(NamedKey::ArrowDown);
+    assert_eq!(workshop.folders(), ["Drafts", "Inbox", "Sent"]);
+    assert_eq!(
+        workshop.selected(),
+        "list--folders",
+        "the list in the canvas took the key"
+    );
+    workshop.alt_arrow(NamedKey::ArrowUp);
+    assert_eq!(workshop.folders(), ["Inbox", "Drafts", "Sent"]);
+    assert_eq!(workshop.selected(), "list--folders");
+
+    workshop.alt_arrow(NamedKey::ArrowRight);
+    assert_eq!(
+        workshop.selected(),
+        "tile--plain",
+        "a column leaves the horizontal arrows to the workshop"
+    );
+}
+
+#[test]
+fn alt_arrows_walk_the_previews_once_the_keyboard_leaves_the_canvas() {
+    let mut workshop = Workshop::open(folder_entries());
+    workshop.click(Role::ListItem, "Inbox");
+    workshop.press(
+        Key::Named(NamedKey::Tab),
+        ModifiersState {
+            is_shift: true,
+            ..ModifiersState::default()
+        },
+    );
+    assert!(!focus::text_entry_focused());
+    workshop.alt_arrow(NamedKey::ArrowDown);
+    assert_eq!(workshop.selected(), "list--empty");
 }
 
 #[test]

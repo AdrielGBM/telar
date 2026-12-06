@@ -472,6 +472,11 @@ pub fn is_key_target(id: FocusId) -> bool {
     key_target() == Some(id)
 }
 
+/// Whether the key being dispatched belongs to a surface drawn behind a focus stop — a nested canvas, a foreign or guest surface — rather than to a box of this tree. Outside a key's dispatch, whether such a stop holds focus now.
+pub(crate) fn key_belongs_inside() -> bool {
+    key_target().is_some_and(|id| delegated(id).is_some())
+}
+
 /// Who the key being dispatched belongs to, or who holds focus now outside a key's dispatch.
 fn key_target() -> Option<FocusId> {
     with_focus_ref(|s| s.keystroke).unwrap_or_else(current)

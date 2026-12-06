@@ -95,6 +95,34 @@ impl Window {
         after: Box<dyn LayoutItem>,
         on_press: impl Fn() + 'static,
     ) -> Self {
+        let content = Container::new(fill().flex_column(), Self::rows(frame, before, after))
+            .unwrap()
+            .on_press(on_press);
+        Self::of(boxed(content))
+    }
+
+    /// The window [`new`](Self::new) lays out, its whole content the shortcut table `table`.
+    fn with_table(
+        frame: SurfaceFrame,
+        before: Box<dyn LayoutItem>,
+        after: Box<dyn LayoutItem>,
+        table: impl Fn(&Key) -> bool + 'static,
+    ) -> Self {
+        let content = StyledContainer::new(
+            fill().flex_column(),
+            |_| RectStyle::default(),
+            Self::rows(frame, before, after),
+        )
+        .unwrap()
+        .on_any_key(table);
+        Self::of(boxed(content))
+    }
+
+    fn rows(
+        frame: SurfaceFrame,
+        before: Box<dyn LayoutItem>,
+        after: Box<dyn LayoutItem>,
+    ) -> Vec<Box<dyn LayoutItem>> {
         let spacer = |width: f32, height: f32| {
             boxed(Container::new(LayoutStyle::new().width(width).height(height), vec![]).unwrap())
         };
@@ -103,15 +131,13 @@ impl Window {
             vec![spacer(FRAME.x, FRAME.height), boxed(frame)],
         )
         .unwrap();
-        let content = Container::new(
-            fill().flex_column(),
-            vec![spacer(10.0, FRAME.y), boxed(row), before, after],
-        )
-        .unwrap()
-        .on_press(on_press);
+        vec![spacer(10.0, FRAME.y), boxed(row), before, after]
+    }
+
+    fn of(content: Box<dyn LayoutItem>) -> Self {
         let root = content.layout_node();
         crate::set_surface_size(Size::new(WINDOW, WINDOW));
-        let tree = ComponentList::new(WindowRoot::new(boxed(content)));
+        let tree = ComponentList::new(WindowRoot::new(content));
         compute_layout(
             root,
             AvailableSpace::Definite(WINDOW),
@@ -674,6 +700,67 @@ fn the_window_hears_that_a_field_inside_the_frame_has_the_caret() {
     assert!(
         focus::text_entry_focused(),
         "a shortcut table in the window must stand aside while the field inside has the caret"
+    );
+}
+
+fn letter(c: char) -> Event {
+    Event::KeyPressed {
+        key: Key::Char(c),
+        modifiers: ModifiersState::default(),
+        unmodified: None,
+    }
+}
+
+/// A canvas whose control takes `x` while it holds focus, inside a shortcut table of the canvas's own taking `y`.
+fn keyed_canvas(focused: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let control = swatch(Color::BLACK, LayoutStyle::new().width(20.0).height(20.0))?
+        .on_focus(move |now| focused.set(now))
+        .on_key(|key: &Key| *key == Key::Char('x'));
+    let table = StyledContainer::new(fill(), |_| RectStyle::default(), vec![boxed(control)])?
+        .on_any_key(|key: &Key| *key == Key::Char('y'));
+    Ok(boxed(table))
+}
+
+#[test]
+fn a_shortcut_table_around_a_frame_hears_only_the_keys_the_canvas_left() {
+    reset_layout_runtime();
+    let [inside, before] = [(); 2].map(|_| signal(false));
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let table = Rc::clone(&heard);
+    let canvas =
+        Rc::new(NestedCanvas::new(Size::new(1.0, 1.0), move || keyed_canvas(inside)).unwrap());
+    let window = Window::with_table(
+        SurfaceFrame::filling(
+            canvas,
+            LayoutStyle::new().width(FRAME.width).height(FRAME.height),
+        )
+        .unwrap(),
+        focusable(Color::WHITE, before),
+        no_focusable(),
+        move |key| {
+            table.borrow_mut().push(key.clone());
+            true
+        },
+    );
+
+    window.click(35.0, 55.0);
+    assert!(inside.get(), "the control inside the frame has the keys");
+    for c in ['x', 'y', 'z'] {
+        window.send(letter(c));
+    }
+    assert_eq!(
+        *heard.borrow(),
+        vec![Key::Char('z')],
+        "the control and the canvas's own table keep what they take from the table around"
+    );
+
+    window.click(5.0, 165.0);
+    assert!(before.get(), "the keyboard is out in the window");
+    window.send(letter('x'));
+    assert_eq!(
+        heard.borrow().last(),
+        Some(&Key::Char('x')),
+        "a key the frame does not hold is the table's"
     );
 }
 

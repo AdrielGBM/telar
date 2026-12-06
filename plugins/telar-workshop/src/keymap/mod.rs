@@ -1,6 +1,6 @@
 //! The workshop's keyboard: the shortcuts it answers anywhere, the command menu that finds every preview and runs every command, and the `?` overlay listing the shortcuts.
 //!
-//! Its chords hold Alt, so they never reach a control inside a preview and never meet the devtools' Ctrl+Shift ones. None fires while a text entry has the caret, in the chrome or inside a canvas: the keys are the field's.
+//! Its chords hold Alt, so they never meet the devtools' Ctrl+Shift ones. While the keyboard is inside the canvas, a key reaches the preview first and a shortcut runs only on a key the preview left, so a control there that takes an Alt chord keeps it. None fires while a text entry has the caret, in the chrome or inside a canvas: the keys are the field's.
 
 telar::rsx_modules!();
 

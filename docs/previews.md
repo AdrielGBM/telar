@@ -483,7 +483,9 @@ line that adds it, `cargo add -p <package> telar-workshop --optional`; `--list` 
   outline and measure.
 - **Panels,** along the bottom or the right: Controls, Actions, Interactions, Layout, Accessibility, Snapshot.
 
-Its chords hold Alt, so they never reach a control inside a preview and never meet the devtools' Ctrl+Shift ones.
+Its chords hold Alt, so they never meet the devtools' Ctrl+Shift ones. While the keyboard is inside the canvas, a key
+reaches the preview first and a chord runs only when the preview left it, so a list stepped with Alt and the arrows
+steps there.
 None fires while a text field has the caret. They are written below portably, and the workshop shows them the way
 the platform does (see [keyboard.md](keyboard.md#shortcuts)): Mod+K is ⌘K on a Mac and Ctrl+K elsewhere, Alt+S is ⌥S
 on a Mac.

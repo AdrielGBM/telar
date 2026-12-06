@@ -7,7 +7,8 @@ use geometry_core::{BorderRadius, Insets, Rect, Transform};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{
     Axis, ConsumedKeys, Cursor, Destination, DragOutcome, DroppedData, Event, IntoDestination, Key,
-    NamedKey, OutgoingDrag, PointerButton, PointerSource, Toggle, Value, WindowCommand,
+    ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerSource, Toggle, Value,
+    WindowCommand,
 };
 use reactive_core::{IntoReading, Reactive, RwSignal, effect, signal};
 use renderer_core::{BackdropBlur, BlendMode, Border, Declared, RectStyle};
@@ -1577,7 +1578,7 @@ impl StyledContainer {
 
     /// Fire `f(&key)` on every key press, whether or not this box holds focus: a shortcut table for the whole view. A control hears its keys with [`on_key`](Self::on_key) instead.
     ///
-    /// It stands aside while a text entry holds focus and the press is text it would take ([`focus::text_entry_takes_key`]) — so a shortcut on `3` does not also fire when the user types `3` into a field, while `⌘S` still reaches it. Read the modifiers with [`crate::modifiers`]: key events carry them, but pointer events do not, so the state registry is the one answer that works everywhere.
+    /// It stands aside while a text entry holds focus and the press is text it would take ([`focus::text_entry_takes_key`]) — so a shortcut on `3` does not also fire when the user types `3` into a field, while `⌘S` still reaches it. While the keys belong to a surface drawn behind a focus stop — a [`SurfaceFrame`](crate::SurfaceFrame)'s canvas, a foreign or guest surface — it hears a key only once the boxes it holds, that surface among them, left it, so a control or a table in there that takes the key keeps it from the table out here. Read the modifiers with [`crate::modifiers`]: key events carry them, but pointer events do not, so the state registry is the one answer that works everywhere.
     ///
     /// Return `bool` from `f` rather than `()` to say whether it took the key — see [`KeyAnswer`]. That is what a table binding a key the runtime also uses needs: `Tab` enters the focus order when nothing claims it, so a handler that answers `()` gets both its own action and the focus move.
     pub fn on_any_key<A: KeyAnswer>(self, f: impl Fn(&Key) -> A + 'static) -> Self {
@@ -1753,6 +1754,21 @@ impl StyledContainer {
         }
     }
 
+    /// Whether the box hears keys whether or not it holds focus: [`on_any_key`](Self::on_any_key) rather than [`on_key`](Self::on_key).
+    fn is_shortcut_table(&self) -> bool {
+        self.on_key.is_some() && !self.focusable.keys_need_focus
+    }
+
+    /// Whether the box's key handler took `key`. Not while a field has the caret: a shortcut table would otherwise fire on every letter typed. Nor from a subtree that is out of the layout flow: a key carries no position to miss the box with, so the chain is the only thing that can keep the shortcuts of a table nobody can see from firing.
+    fn answers_key(&self, key: &Key, modifiers: ModifiersState) -> bool {
+        self.on_key.as_ref().is_some_and(|cb| {
+            (!self.focusable.keys_need_focus || self.focusable.id.is_some_and(focus::is_key_target))
+                && !focus::text_entry_takes_key(key, modifiers)
+                && input_region::receives_input(self.node)
+                && cb(key)
+        })
+    }
+
     /// Whether `key` fires the press of a focused control: an activation key it keeps, so a key it hands back to its host is never also taken here. A link keeps neither, since a document follows it by itself, and is followed on Enter alone everywhere else: Space scrolls the page it sits on.
     fn activated_by(&self, key: &Key) -> bool {
         match key {
@@ -1908,14 +1924,16 @@ impl StyledContainer {
                 EventResult::Handled
             }
             Event::KeyPressed { key, modifiers, .. } => {
-                // Not while a field has the caret: this is the app's shortcut table, which would otherwise fire on every letter typed. Nor from a subtree that is out of the layout flow: a key carries no position to miss the box with, so the chain is the only thing that can keep the shortcuts of a table nobody can see from firing.
-                if let Some(cb) = &self.on_key
-                    && (!self.focusable.keys_need_focus
-                        || self.focusable.id.is_some_and(focus::is_key_target))
-                    && !focus::text_entry_takes_key(key, *modifiers)
-                    && input_region::receives_input(self.node)
-                    && cb(key)
-                {
+                // A surface drawn behind a focus stop keeps shortcut tables of its own that nothing asked from out here can see, so it has to be offered the key before a table around it may act on it.
+                if self.is_shortcut_table() && focus::key_belongs_inside() {
+                    if self.dispatch_children(event) == EventResult::Handled
+                        || self.answers_key(key, *modifiers)
+                    {
+                        return EventResult::Handled;
+                    }
+                    return EventResult::Ignored;
+                }
+                if self.answers_key(key, *modifiers) {
                     return EventResult::Handled;
                 }
                 if let Some(id) = self.focusable.id

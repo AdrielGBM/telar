@@ -406,7 +406,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("on_hover"),
     AttrSpec::free("on_pointer_move"),
     AttrSpec::free("on_any_key").doc(
-        "Hears every key pressed, whether or not the box holds focus: a shortcut table for the whole view. It stands aside while a field takes the press as text. A closure taking a `&Key` and answering whether it took it, or an `Option` of one a component may not have been handed. For a control, `on_key:` hears keys only while the box holds focus.",
+        "Hears every key pressed, whether or not the box holds focus: a shortcut table for the whole view. It stands aside while a field takes the press as text, and while a canvas drawn inside the view holds the keys it hears only those the canvas left. A closure taking a `&Key` and answering whether it took it, or an `Option` of one a component may not have been handed. For a control, `on_key:` hears keys only while the box holds focus.",
     ),
     AttrSpec::free("consumes_keys").doc(
         "Keys this box keeps while it holds focus, in place of what its role keeps: names such as `arrows`, `up`, `space`, `tab` separated by commas or spaces, or a `$`-reading expression that yields a `ConsumedKeys`, or an `Option` of one whose `None` keeps what the role keeps. A document target hands every other key back to the page, so Tab and scrolling keep working.",
