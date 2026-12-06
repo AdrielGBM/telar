@@ -1265,6 +1265,32 @@ fn an_image_without_words_is_refused() {
     );
 }
 
+/// A `grid` without `cols:` used to lay its children out in a row, where their `span:` and `row_span:` did nothing, so it is refused and pointed at the columns it needs or at `row`.
+#[test]
+fn a_grid_without_columns_is_refused() {
+    let out = crate::transpile_source(
+        "[view]\ngrid gap:8\n    box span:2\n    text \"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap();
+    assert!(
+        out.rust_code.contains("a `grid` needs `cols:`") && out.rust_code.contains("are a `row`"),
+        "{}",
+        out.rust_code
+    );
+    for columns in ["cols:3", "cols(240 1fr)", "cols(fill 260)", "@cards"] {
+        let src = format!("[style]\n@cards\n    cols: 2\n[view]\ngrid {columns}\n    text \"x\"\n");
+        let out = crate::transpile_source(&src, "demo", None, None).unwrap();
+        assert!(
+            !out.rust_code.contains("compile_error!"),
+            "`grid {columns}` names its columns:\n{}",
+            out.rust_code
+        );
+    }
+}
+
 /// An image has one name: `a11y_label:` on one points at `alt:` instead of naming it twice.
 #[test]
 fn an_image_is_named_by_its_alt_alone() {

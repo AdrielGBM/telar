@@ -325,14 +325,6 @@ impl ViewGen<'_> {
             "col" | "box" | "overlay" | "layer" | "lazy" => {
                 "LayoutStyle::new().flex_column()".to_string()
             }
-            // `cols:` adds `.display_grid()`, so start neutral and fall back to flex_row when no cols are declared.
-            "grid" => {
-                if attrs.iter().any(|a| a.key == "cols") {
-                    "LayoutStyle::new()".to_string()
-                } else {
-                    "LayoutStyle::new().flex_row()".to_string()
-                }
-            }
             _ => "LayoutStyle::new()".to_string(),
         };
         // A value the key cannot mean is dropped here and reported by `value_errors` instead.
@@ -392,7 +384,7 @@ impl ViewGen<'_> {
 pub(super) fn container_axis(tag: &str, attrs: &[Attr]) -> HostAxis {
     let Some(axis) = attrs.iter().find(|a| a.key == "axis") else {
         return match tag {
-            "row" | "grid" => HostAxis::Row,
+            "row" => HostAxis::Row,
             _ => HostAxis::Column,
         };
     };

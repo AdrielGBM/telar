@@ -50,7 +50,7 @@ pub fn builtin_tag_doc(tag: &str) -> Option<&'static str> {
 
 /// Layout attribute keys common to every container-like tag, paired with what each one takes.
 ///
-/// Mirrors the recognized `match` arms in `style::layout_prop_call` that map to `LayoutStyle` builder calls, excluding the grid-only keys (`cols`, `span`, `row_span`) which downstream tooling offers solely on the `grid` tag. Aliases (`pad`/`padding`) are listed individually so completion offers both.
+/// Mirrors the recognized `match` arms in `style::layout_prop_call` that map to `LayoutStyle` builder calls, excluding the grid keys (`cols` on a `grid`, `span` and `row_span` on a box a grid can hold), which only those tags carry. Aliases (`pad`/`padding`) are listed individually so completion offers both.
 const LAYOUT_ATTRS: &[AttrSpec] = &[
     AttrSpec::free("track_rect"),
     AttrSpec::free("track_text").doc(
@@ -986,6 +986,16 @@ const TRANSFORM_ATTRS: &[AttrSpec] = &[
     ),
 ];
 
+/// Where a box sits in the `grid` holding it, carried by every box a grid can hold.
+const GRID_ITEM_ATTRS: &[AttrSpec] = &[
+    AttrSpec::free("span").doc(
+        "How many of its `grid`'s columns the box takes, a whole number; one where it is not written. Read only on a box a `grid` holds directly.",
+    ),
+    AttrSpec::free("row_span").doc(
+        "How many of its `grid`'s rows the box takes, a whole number; one where it is not written. Read only on a box a `grid` holds directly.",
+    ),
+];
+
 /// What clamps one paragraph and would be nonsense applied to a subtree, which is why these are a `text`'s alone rather than [`INHERITABLE_TEXT_ATTRS`].
 const TEXT_ONLY_ATTRS: &[AttrSpec] = &[
     AttrSpec::keywords_or_expression("role", TEXT_ROLE_VALUES).doc(
@@ -1046,11 +1056,10 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             let mut specs = with(CONTAINER_PAINT);
             specs.extend_from_slice(TRANSFORM_ATTRS);
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
-            specs.extend_from_slice(&[
-                AttrSpec::free("cols"),
-                AttrSpec::free("span"),
-                AttrSpec::free("row_span"),
-            ]);
+            specs.push(AttrSpec::free("cols").doc(
+                "The columns the grid places its children in, required on every `grid`: a count of equal columns (`cols:3`); sizes (`cols(240 25sw 1fr auto)`), each in pixels, a fraction of the surface, a share of the room left (`fr`) or `auto`, the width of what it holds; or `cols(fill 260)`, as many columns at least 260 wide as fit, sharing the room left, and `cols(fit 260)` the same with the columns nothing fills folded away. Children take the columns in order, a new row starting when one is full. Boxes that only run side by side are a `row`.",
+            ));
+            specs.extend_from_slice(GRID_ITEM_ATTRS);
             specs
         }
         "col" | "row" | "box" => {
@@ -1058,7 +1067,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             specs.extend_from_slice(TRANSFORM_ATTRS);
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
             // A box is a grid *item* wherever its parent is a grid, so it carries the placement keys.
-            specs.extend_from_slice(&[AttrSpec::free("span"), AttrSpec::free("row_span")]);
+            specs.extend_from_slice(GRID_ITEM_ATTRS);
             specs.push(AttrSpec::free("anchored").doc(
                 "Sets the box beside a target inside an `overlay`, re-read as the box is laid out and drawn: an expression yielding an `Anchored`, `anchored:(Anchored::below(anchor).gap(4))` under the box whose `node_id:` writes `anchor`, `Anchored::at(point)` under a point. The box is laid out at the overlay's top-left, as large as what it holds up to the room it has beside its target, and drawn beside it, on the other side where the asked-for one is too small. A stroke that starts on it is its own. Takes no `rotate`, `scale` or `translate`.",
             ));

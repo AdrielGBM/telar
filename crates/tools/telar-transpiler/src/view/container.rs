@@ -32,6 +32,8 @@ const POINTER_HANDLERS: &[&str] = &[
     "to",
 ];
 
+const GRID_NEEDS_COLS: &str = "a `grid` needs `cols:`, the columns its children are placed in: a count (`cols:3`), sizes (`cols(240 1fr)`) or `cols(fill 260)`; boxes that only run side by side are a `row`";
+
 /// The input declarations one box cannot hold together, as compile errors: two answers to whether it takes the pointer, or a transparent box that also answers the pointer and so claims its rect.
 fn input_contradictions(el: &Element) -> Vec<String> {
     let has = |key: &str| el.attributes.iter().any(|a| a.key == key);
@@ -387,6 +389,9 @@ impl ViewGen<'_> {
             .map(|variant| format!(".with_blend(|| {variant})"))
             .unwrap_or_default();
         let (specs, mut errors) = self.parse_transitions(el);
+        if el.tag == "grid" && !el.attributes.iter().any(|a| a.key == "cols") {
+            errors.push(GRID_NEEDS_COLS.to_string());
+        }
         errors.extend(input_contradictions(el));
         errors.extend(super::look::flag_error(el));
         let input = ["input_opaque", "input_transparent", "focus_start"]
