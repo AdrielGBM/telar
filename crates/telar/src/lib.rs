@@ -43,7 +43,7 @@ pub mod hot;
     all(feature = "web-dom", target_arch = "wasm32")
 ))]
 pub mod hot_state;
-#[cfg(all(feature = "runtime", feature = "svg"))]
+#[cfg(feature = "svg")]
 mod icon_name;
 #[cfg(feature = "icons")]
 #[doc(hidden)]
@@ -203,7 +203,7 @@ pub use i18n_core::{
     Direction, LocaleTag, LocaleTagError, current_locale, locale_tag, negotiate_locale, set_locale,
     use_locale,
 };
-#[cfg(all(feature = "runtime", feature = "svg"))]
+#[cfg(feature = "svg")]
 pub use icon_name::IconName;
 pub use licenses::icon_licenses;
 #[doc(hidden)]
@@ -245,7 +245,7 @@ pub use reactive_core::{
     released_static, reset_runtime, reset_tasks, reset_timers, run_after, set_task_waker, signal,
     spawn_stream, spawn_task, threads, timer_now, until_next_timer, untrack, with_owner,
 };
-#[cfg(all(feature = "runtime", feature = "svg"))]
+#[cfg(feature = "svg")]
 pub use renderer_assets::{SvgData, SvgError, VectorCommand};
 #[cfg(feature = "runtime")]
 pub use renderer_core::{
@@ -374,7 +374,7 @@ pub use theme_core::{
     scheme_preference, set_mode, set_mode_scheme, set_scheme_preference, set_theme, use_mode,
     use_resolved_scheme, use_scheme_preference, use_theme, use_theme_extension, use_theme_tokens,
 };
-#[cfg(all(feature = "runtime", feature = "svg"))]
+#[cfg(feature = "svg")]
 pub use ui_core::Svg;
 #[cfg(feature = "runtime")]
 pub use ui_core::{

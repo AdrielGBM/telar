@@ -93,7 +93,7 @@ prerender = ["runtime", "shaper", "dep:renderer-dom", "dep:serde_json"]
 #! does not use it should not have to link.
 
 ## The `Svg` widget, drawing shapes baked at build time out of `src:"…"`. No SVG parser at runtime.
-svg = ["ui-core?/svg"]
+svg = ["runtime", "ui-core/svg", "dep:renderer-assets"]
 
 ## The reactive seam for assets that arrive later: `AssetLoader` over the `AssetTransport` / `AssetCache` /
 ## `AssetDecoder` roles, which is reactive glue and nothing else — no decoder, no client, no format knobs.
@@ -122,7 +122,7 @@ runtime-catalog = ["i18n-core/runtime-catalog"]
 #! hidden from this documentation.
 
 ## Parsing an SVG while the app runs, through `usvg`/`resvg`: `telar-dynamic`'s `svg`.
-dynamic-svg = ["runtime", "svg", "renderer-assets/dynamic-svg"]
+dynamic-svg = ["svg", "renderer-assets/dynamic-svg"]
 
 ## `<text>` in an SVG parsed while the app runs, which costs usvg's own shaper and font database rather than
 ## `shaper`: `telar-dynamic`'s `svg-text`.
@@ -236,7 +236,6 @@ document-features = ["dep:document-features"]
 runtime = [
     "dep:platform-core",
     "dep:renderer-core",
-    "dep:renderer-assets",
     "dep:reactive-core",
     "dep:layout-core",
     "dep:theme-core",
