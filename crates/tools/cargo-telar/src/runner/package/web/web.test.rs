@@ -528,3 +528,17 @@ fn a_debug_wasm_build_names_no_profile_of_its_own() {
         ]
     );
 }
+
+#[test]
+fn two_packages_of_one_workspace_build_to_different_sites() {
+    let root = Path::new("/workspace");
+    let catalogue = default_site_dir(root, "catalogue");
+    let sandbox = default_site_dir(root, "sandbox");
+    assert_ne!(catalogue, sandbox);
+    assert!(catalogue.starts_with(dist_dir(root).join("catalogue")));
+    assert!(sandbox.starts_with(dist_dir(root).join("sandbox")));
+    assert_ne!(
+        staging_beside(&catalogue).unwrap(),
+        staging_beside(&sandbox).unwrap()
+    );
+}

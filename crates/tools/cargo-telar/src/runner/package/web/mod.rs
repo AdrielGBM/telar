@@ -92,7 +92,7 @@ pub(crate) struct WebBuild<'a> {
     pub(crate) release: bool,
     pub(crate) renderer: WebRenderer,
     pub(crate) pages: SitePlan,
-    /// Where the site is written; the workspace's `telar-dist/web` when `None`.
+    /// Where the site is written; `telar-dist/<package>/web` under the workspace's target directory when `None`.
     pub(crate) out: Option<&'a Path>,
 }
 
@@ -119,8 +119,9 @@ pub(crate) fn build_web_site(
     let (out, staging) = match build.out {
         Some(out) => (out.to_path_buf(), staging_beside(out)?),
         None => {
-            let dist = dist_dir(&resolved.workspace_root);
-            (dist.join("web"), dist.join("web.staging"))
+            let out = default_site_dir(&resolved.workspace_root, &resolved.name);
+            let staging = staging_beside(&out)?;
+            (out, staging)
         }
     };
 
@@ -370,6 +371,11 @@ fn point_glue_at(glue: &Path, module: &str) -> Result<(), String> {
         ));
     }
     std::fs::write(glue, patched).map_err(|e| format!("could not write {}: {e}", glue.display()))
+}
+
+/// Where a package's site is written when no output is named, apart from every other package's so two servers in one workspace never share a build.
+pub(crate) fn default_site_dir(workspace_root: &Path, package_name: &str) -> PathBuf {
+    dist_dir(workspace_root).join(package_name).join("web")
 }
 
 /// Where a build into `out` is assembled: beside it, so swapping it in is a rename.

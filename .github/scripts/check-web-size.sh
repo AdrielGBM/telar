@@ -20,7 +20,7 @@ BASELINE_RAW=$(jq -r '.baseline.raw_bytes' "$BASELINE_FILE")
 cargo run -q -p cargo-telar -- transpile
 cargo run -q -p cargo-telar -- build --target web --renderer dom -p landing
 
-OUT_DIR="target/telar-dist/web"
+OUT_DIR="target/telar-dist/landing/web"
 MANIFEST="$OUT_DIR/asset-manifest.json"
 MODULE=$(jq -r '."app_bg.wasm" // empty' "$MANIFEST" 2>/dev/null)
 if [[ -z "$MODULE" ]]; then
