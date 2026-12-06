@@ -1476,7 +1476,7 @@ fn a_link_out_of_the_application_says_where_it_goes() {
     );
 }
 
-/// The text area and the text input for a query are named, and the clear button of the one for a query is named and a Tab stop.
+/// The text area and the text input for a query are named, and the clear button of the one for a query is named for a reader to find and no Tab stop, since Escape in the input clears it from the keyboard.
 #[wasm_bindgen_test]
 async fn a_text_area_and_a_query_input_are_named_and_add_no_violations() {
     focus::clear();
@@ -1490,7 +1490,11 @@ async fn a_text_area_and_a_query_input_are_named_and_add_no_violations() {
         .query_selector(r#"button[aria-label="Clear"]"#)
         .expect("a valid selector")
         .expect("a query brings a clear button");
-    assert_ne!(clear.get_attribute("tabindex").as_deref(), Some("-1"));
+    assert_eq!(
+        clear.get_attribute("tabindex").as_deref(),
+        Some("-1"),
+        "a part of the input, no Tab stop of its own"
+    );
     focus::request(
         focus::exposed()
             .into_iter()
