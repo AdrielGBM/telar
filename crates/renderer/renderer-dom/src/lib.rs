@@ -15,6 +15,7 @@ mod box_key;
 mod document;
 mod html;
 mod markup;
+mod order;
 mod paint;
 mod runs;
 mod vector;

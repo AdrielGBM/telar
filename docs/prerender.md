@@ -168,8 +168,9 @@ takes each box's element from there instead of creating one:
   siblings are still adopted: the host is never rebuilt whole.
 - **Paint that is not a box** (the host's own panels, the presentation pieces inside a box) is adopted in
   order, the same way.
-- **Swept once the frame is done.** Nothing served is removed while the frame may still claim it; what it did
-  not claim goes at the end.
+- **Swept once its parent is in order.** Nothing served is removed while the frame may still claim it: what an
+  element held and the frame did not claim goes once every box under it has been brought in line, since only
+  those could have claimed it.
 - **The text entry**, the `<input>` or `<textarea>` the document renderer types through, is not part of the
   page. It is appended after the served content, which moves nothing, or taken over if the host already holds
   one.

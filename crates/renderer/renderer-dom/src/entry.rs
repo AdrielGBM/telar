@@ -435,17 +435,9 @@ impl TextEntry {
         stand_by(&self.node, true);
     }
 
-    /// Puts the entry back where the reconcile expects it, after a frame that swept the host of anything past the boxes it placed. It is a child of the host and not of the page so that the coordinates it is parked at are the ones every other box uses.
-    pub fn settle(&self, host: &web_sys::HtmlElement, at: u32) {
-        let node: &web_sys::Node = self.node.as_ref();
-        let current = host.child_nodes().item(at);
-        if current
-            .as_ref()
-            .is_some_and(|existing| existing.is_same_node(Some(node)))
-        {
-            return;
-        }
-        let _ = host.insert_before(node, current.as_ref());
+    /// The element itself, which the reconcile keeps as the host's last child, after everything a frame places. It is a child of the host and not of the page so that the coordinates it is parked at are the ones every other box uses.
+    pub fn node(&self) -> &web_sys::Node {
+        self.node.as_ref()
     }
 
     /// Swaps the element for the kind a field of `multiline` lines is, since an element's tag cannot change: the listeners move to the new one, and what the old one was told is told again.

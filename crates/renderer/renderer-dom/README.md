@@ -36,6 +36,12 @@ and that a focus move the browser made is reported as `Event::BoxFocused`. Each 
 It also checks that focus landing on a link inside a paragraph clears the box Telar had focused, and that
 what Telar draws no ring for keeps the browser's `:focus-visible` outline.
 
+`src/order.focus.test.rs` checks a keyed list whose focused row moves, to either end, one step either way, with
+the list reversed, and with the focus on a control inside the row: the element holding focus is never moved,
+its siblings are moved around it, so it hears no `focusin` or `focusout` and a reader is not told of it again
+over what the move announced. [`order.rs`](src/order.rs) does this for every element's children, and for the
+hidden document a canvas page keeps for assistive technology.
+
 The [axe-core](https://github.com/dequelabs/axe-core) audit of the document real widgets render to through this
 backend lives with the catalog, in `plugins/telar-components/src/audit.test.rs`: any WCAG 2.2 A/AA or
 best-practice violation fails it. The script comes from the dev shell, which names it in `TELAR_AXE_CORE` (a
@@ -155,7 +161,8 @@ written as markup into another reads back as the same elements with the same att
 A host served with a prerendered page is taken over in place ([`adopt.rs`](src/adopt.rs)): the first frame
 keeps every served element whose `data-telar-id`, tag and parent still match, patches the attributes, text and
 shapes that differ where they stand, rebuilds only the subtree under a box that no longer fits, and sweeps what
-it did not claim once the frame is done. `src/hydration.test.rs` checks it in a real browser: the same nodes
-before and after, no structural mutation on a clean take-over, patches in place, a rebuilt subtree, links and
-keys on the adopted elements, and the reader's scroll and focus kept. See
+each element held and it did not claim once every box under that element is in order. `src/hydration.test.rs`
+checks it in a real browser: the same nodes before and after, no structural mutation on a clean take-over,
+patches in place, a rebuilt subtree, links and keys on the adopted elements, and the reader's scroll and focus
+kept. See
 [docs/prerender.md](https://github.com/AdrielGBM/telar/blob/main/docs/prerender.md).

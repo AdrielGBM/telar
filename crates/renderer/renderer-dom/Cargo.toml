@@ -22,13 +22,13 @@ unicode-linebreak = "0.1.5"
 unicode-segmentation = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "HtmlCanvasElement", "ImageData", "NodeList", "TextMetrics", "CssStyleDeclaration", "Document", "DomRect", "Element", "AddEventListenerOptions", "EventTarget", "HtmlElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "HtmlHeadElement", "Node", "Text", "Window", "Location", "FocusEvent", "FontFaceSet", "MouseEvent", "HtmlAnchorElement", "NamedNodeMap", "Attr", "HtmlCollection", "CompositionEvent", "HtmlInputElement", "Event", "FocusOptions", "ClipboardEvent", "DataTransfer"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 
 i18n-core = { workspace = true }
-js-sys = { workspace = true }
 layout-core = { workspace = true }
 platform-web = { workspace = true }
 reactive-core = { workspace = true }
@@ -149,3 +149,7 @@ path = "src/editor.test.rs"
 [[test]]
 name = "mirror"
 path = "src/mirror.test.rs"
+
+[[test]]
+name = "order_focus"
+path = "src/order.focus.test.rs"

@@ -359,7 +359,7 @@ impl Reconciler {
 
         let host: web_sys::Node = self.host.clone().into();
         let mut root_painted = 0usize;
-        let mut placed = 0u32;
+        let mut wanted: Vec<web_sys::Node> = Vec::with_capacity(frame.children.len() + 1);
         for child in &frame.children {
             let node = match child {
                 Node::Box(node) => Some(self.apply(node, &host)),
@@ -367,24 +367,14 @@ impl Reconciler {
                     root_painted += 1;
                 }),
             };
-            if let Some(node) = node {
-                place(&host, placed, &node);
-                placed += 1;
-            }
+            wanted.extend(node.map(web_sys::Node::from));
         }
-
-        while self.root_paint.len() > root_painted {
-            if let Some(extra) = self.root_paint.pop() {
-                extra.node.remove();
-            }
-        }
-        // Anything left beyond what this frame placed is gone — except the one editable element the browser types into, which is put in its place first so that it is moved rather than swept.
+        self.root_paint.truncate(root_painted);
         if let Some(entry) = self.entry.as_ref() {
-            entry.settle(&self.host, placed);
+            wanted.push(entry.node().clone());
         }
-        let entry = u32::from(self.entry.is_some());
-        truncate(self.host.as_ref(), placed + entry);
-        let adopting = self.served.take().map(crate::adopt::Served::finish);
+        crate::order::arrange(&host, &wanted, |_| {});
+        let adopting = self.served.take().is_some();
         self.retire();
         if frame.primary.is_none() {
             self.document_scroll = None;
@@ -394,7 +384,7 @@ impl Reconciler {
             held.keep_arrival();
         }
         self.keep_the_keyboard();
-        if adopting.is_some() {
+        if adopting {
             self.follow_served_focus();
         }
     }
@@ -539,11 +529,10 @@ impl Reconciler {
         self.seen.push(node.key);
 
         let own: web_sys::Node = element.clone().into();
-        let mut placed = 0u32;
+        let mut wanted: Vec<web_sys::Node> = Vec::new();
         if let Content::Children { children, .. } = &node.content {
             if let Some(spoken) = self.speak(node.key, node.spoken.as_deref(), node.utterance) {
-                place(&own, placed, &spoken);
-                placed += 1;
+                wanted.push(spoken.into());
             }
             let mut painted = 0usize;
             for child in children {
@@ -553,15 +542,10 @@ impl Reconciler {
                         .paint_in(node.key, painted, paint)
                         .inspect(|_| painted += 1),
                 };
-                if let Some(child) = child {
-                    place(&own, placed, &child);
-                    placed += 1;
-                }
+                wanted.extend(child.map(web_sys::Node::from));
             }
             if let Some(live) = self.live.get_mut(&node.key) {
-                for extra in live.paint.drain(painted.min(live.paint.len())..) {
-                    extra.node.remove();
-                }
+                live.paint.truncate(painted);
             }
         }
 
@@ -612,14 +596,8 @@ impl Reconciler {
             }
             Content::Children { pieces, .. } => {
                 live.text.clear();
-                fill_pieces(
-                    &document,
-                    live,
-                    node.key,
-                    placed,
-                    pieces,
-                    self.served.as_mut(),
-                );
+                fill_pieces(&document, live, node.key, pieces, &mut wanted);
+                crate::order::arrange(&own, &wanted, |_| {});
             }
         }
         // Last, once the box holds everything it holds this frame: a browser clamps a scroll to the content as it is when the scroll is written, and a row that arrived in the same frame as the scroll to it would otherwise be out of reach.
@@ -831,18 +809,6 @@ fn show_paint(
     piece.node.clone()
 }
 
-/// Puts `node` at `index` among `parent`'s children, moving it only when it is not there already.
-fn place(parent: &web_sys::Node, index: u32, node: &web_sys::Element) {
-    let current = parent.child_nodes().item(index);
-    if current
-        .as_ref()
-        .is_some_and(|existing| existing.is_same_node(Some(node.as_ref())))
-    {
-        return;
-    }
-    let _ = parent.insert_before(node.as_ref(), current.as_ref());
-}
-
 fn create(
     document: &web_sys::Document,
     tag: &'static str,
@@ -861,21 +827,14 @@ fn create(
     Some(element)
 }
 
-/// Brings the element's positioned children in line with what it painted this frame.
-///
-/// While `served` is still being taken over, a new piece is the next served one, and what lies past the pieces is swept once the frame is done rather than here.
+/// Brings the element's positioned children in line with what it painted this frame, and adds them to `wanted`, after the boxes. A new piece is the next one the element was served with, while there is one.
 fn fill_pieces(
     document: &web_sys::Document,
     live: &mut Live,
     owner: BoxKey,
-    after: u32,
     pieces: &[PaintNode],
-    served: Option<&mut crate::adopt::Served>,
+    wanted: &mut Vec<web_sys::Node>,
 ) {
-    // Anything past the boxes and the pieces is a child from a frame that had more of either.
-    if served.is_none() {
-        truncate(live.node.as_ref(), after + live.pieces.len() as u32);
-    }
     for (index, painted) in pieces.iter().enumerate() {
         if index == live.pieces.len() {
             let piece = match live.served_pieces.pop_front() {
@@ -891,9 +850,6 @@ fn fill_pieces(
             crate::adopt::patch_attribute(&piece.node, "role", Some("presentation"));
             live.pieces.push(piece);
         }
-        // Where the boxes end, in the order the paint was drawn — and only moved when it is not there.
-        let parent: web_sys::Node = live.node.clone().into();
-        place(&parent, after + index as u32, &live.pieces[index].node);
         let piece = &mut live.pieces[index];
         if piece.style != painted.style {
             let _ = piece.node.set_attribute("style", &painted.style);
@@ -904,16 +860,10 @@ fn fill_pieces(
             piece.muted = painted.muted;
         }
         piece.show(document, &painted.text, painted.runs.as_deref(), owner);
+        wanted.push(piece.node.clone().into());
     }
-    while live.pieces.len() > pieces.len() {
-        if let Some(extra) = live.pieces.pop() {
-            extra.node.remove();
-        }
-    }
+    live.pieces.truncate(pieces.len());
     live.served_pieces.clear();
-    if let Some(served) = served {
-        served.sweep_past(live.node.clone().into(), after + pieces.len() as u32);
-    }
 }
 
 /// Replaces `node`'s children with what `written` says: the text, or its runs when it has spans, after the name it is read by in place of them, if any, and inside an element a reader skips when it is muted. Wipes the children with it, which is the point: the element carries the text itself now.

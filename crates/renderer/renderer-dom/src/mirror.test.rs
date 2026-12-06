@@ -450,3 +450,55 @@ fn a_status_saying_its_words_again_holds_them_in_a_new_text() {
     drop(mirror);
     host.remove();
 }
+
+/// A list of rows named by `rows`, in that order, with the keyboard on the row named `focused`.
+fn rows(rows: &[&str], focused: &str) -> Vec<AccessNode> {
+    let list = node(Role::List, "Folders", None);
+    let items = rows.iter().map(|&name| AccessNode {
+        focused: name == focused,
+        ..control(u64::from(name.as_bytes()[0]), Role::ListItem, name, Some(0))
+    });
+    std::iter::once(list).chain(items).collect()
+}
+
+/// A focused row that moves keeps the document's focus throughout: a row the browser takes focus off, even for a moment, is announced again over what a reader was being told of the move.
+#[wasm_bindgen_test]
+fn a_focused_row_that_moves_keeps_focus_without_losing_it() {
+    let (host, drawing) = host_with_drawing();
+    let mut mirror = AccessMirror::before(&drawing).expect("a mirror beside the canvas");
+    host.focus().expect("the surface takes focus");
+    mirror.show(&rows(&["Inbox", "Sent", "Drafts", "Archive"], "Archive"));
+    let archive = named(&host, "Archive");
+    let active = document().active_element().expect("something holds focus");
+    assert!(active.is_same_node(Some(archive.as_ref())));
+    let heard = std::rc::Rc::new(RefCell::new(Vec::new()));
+    let listeners = ["focusin", "focusout"].map(|kind| {
+        let heard = std::rc::Rc::clone(&heard);
+        let listener = wasm_bindgen::prelude::Closure::<dyn FnMut(web_sys::Event)>::new(
+            move |event: web_sys::Event| heard.borrow_mut().push(event.type_()),
+        );
+        archive
+            .add_event_listener_with_callback(kind, listener.as_ref().unchecked_ref())
+            .expect("the listener went on");
+        listener
+    });
+
+    mirror.show(&rows(&["Inbox", "Sent", "Archive", "Drafts"], "Archive"));
+    mirror.show(&rows(&["Archive", "Inbox", "Sent", "Drafts"], "Archive"));
+
+    let active = document().active_element().expect("something holds focus");
+    assert!(active.is_same_node(Some(archive.as_ref())));
+    assert!(
+        heard.borrow().is_empty(),
+        "focus never left it: {:?}",
+        heard.borrow()
+    );
+    let list = named(&host, "Folders");
+    let order: Vec<String> = (0..list.children().length())
+        .filter_map(|index| list.children().item(index)?.get_attribute("aria-label"))
+        .collect();
+    assert_eq!(order, ["Archive", "Inbox", "Sent", "Drafts"]);
+    drop(listeners);
+    drop(mirror);
+    host.remove();
+}

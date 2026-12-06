@@ -1,6 +1,6 @@
 //! Taking over the page a host was served with, instead of building it again.
 //!
-//! A prerendered page is the document the reconcile would build (`html.rs`), so the first frame finds every box it needs already there, named by `data-telar-id`. It keeps each one whose tag and parent still agree, patches what differs in place, and rebuilds only the subtree under a box that no longer fits. What it never claims is swept once the frame is done, not while a later box may still claim it.
+//! A prerendered page is the document the reconcile would build (`html.rs`), so the first frame finds every box it needs already there, named by `data-telar-id`. It keeps each one whose tag and parent still agree, patches what differs in place, and rebuilds only the subtree under a box that no longer fits. What it never claims is swept with the rest of its parent's leftovers once every box under that parent has been brought in line, which is after the only boxes that could have claimed it.
 
 use std::collections::VecDeque;
 
@@ -13,8 +13,6 @@ use crate::document::ID_ATTRIBUTE;
 pub(crate) struct Served {
     boxes: FxHashMap<BoxKey, web_sys::Element>,
     root_paint: VecDeque<web_sys::Element>,
-    /// Each element the frame filled, with how many children it placed: whatever is past them was served and not claimed.
-    sweeps: Vec<(web_sys::Node, u32)>,
 }
 
 impl Served {
@@ -28,7 +26,6 @@ impl Served {
         Self {
             boxes,
             root_paint: paint_children(host.as_ref()),
-            sweeps: Vec::new(),
         }
     }
 
@@ -75,16 +72,6 @@ impl Served {
 
     pub(crate) fn next_root_paint(&mut self) -> Option<web_sys::Element> {
         self.root_paint.pop_front()
-    }
-
-    pub(crate) fn sweep_past(&mut self, parent: web_sys::Node, placed: u32) {
-        self.sweeps.push((parent, placed));
-    }
-
-    pub(crate) fn finish(self) {
-        for (parent, placed) in self.sweeps {
-            crate::reconcile::truncate(&parent, placed);
-        }
     }
 }
 

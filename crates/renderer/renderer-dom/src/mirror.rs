@@ -210,7 +210,7 @@ impl AccessMirror {
         (claimed, gone)
     }
 
-    /// Makes `parent` hold `text`, then `children`, in that order and nothing else, moving only what is out of place.
+    /// Makes `parent` hold `text`, then `children`, in that order and nothing else, moving as little as it can and never the element holding the document's focus while it stays under `parent`.
     fn arrange(
         &self,
         parent: &web_sys::Node,
@@ -222,26 +222,12 @@ impl AccessMirror {
             .into_iter()
             .chain(children.into_iter().map(|child| child.clone().into()))
             .collect();
-        let mut next = parent.first_child();
-        for want in &wanted {
-            if next
-                .as_ref()
-                .is_some_and(|next| next.is_same_node(Some(want)))
-            {
-                next = next.and_then(|next| next.next_sibling());
-                continue;
-            }
-            self.release_focus_from(want);
-            let _ = parent.insert_before(want, next.as_ref());
-        }
-        while let Some(stale) = next {
-            next = stale.next_sibling();
-            self.release_focus_from(&stale);
-            let _ = parent.remove_child(&stale);
-        }
+        crate::order::arrange(parent, &wanted, |leaving| {
+            self.release_focus_from(leaving);
+        });
     }
 
-    /// Hands the document's focus to the surface before `node` is taken out of the document while holding it: a focused element that is moved or removed drops focus onto the page's body, and the keyboard with it.
+    /// Hands the document's focus to the surface before `node` is taken out of the document while holding it: a focused element that is removed, or moved to another parent, drops focus onto the page's body, and the keyboard with it.
     fn release_focus_from(&self, node: &web_sys::Node) {
         let Some(document) = self.root.owner_document() else {
             return;
