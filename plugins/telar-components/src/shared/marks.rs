@@ -16,7 +16,7 @@ use super::{border_width_strong, icon_size};
 /// A drawn mark: what a control wears where a text glyph would depend on a face carrying it. `ChevronForward` is toward the end of the line and `ChevronBack` toward its start, so both turn round in a right-to-left region.
 ///
 /// Every mark is drawn by default, and a theme can draw any of them as an icon instead through [`MarkTokens`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, telar::PreviewArg)]
 pub enum Mark {
     ChevronDown,
     ChevronUp,

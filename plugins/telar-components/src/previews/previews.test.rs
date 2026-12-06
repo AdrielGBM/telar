@@ -36,15 +36,9 @@ fn every_preview_has_its_own_id() {
     assert_eq!(ids.len(), entries.len());
 }
 
-/// What a theme does to every component rather than one of them.
-const WITHOUT_PROPS: [&str; 1] = ["marks"];
-
 #[test]
 fn every_preview_describes_its_component_by_its_props() {
-    for entry in previews()
-        .into_iter()
-        .filter(|entry| !WITHOUT_PROPS.contains(&entry.component))
-    {
+    for entry in previews() {
         let schema = entry
             .props
             .unwrap_or_else(|| panic!("`{}` names no props", entry.id))();

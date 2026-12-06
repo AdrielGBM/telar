@@ -1,8 +1,7 @@
 use std::sync::Arc;
 
 use telar::preview::{Play, PlayError, PlayResult, Query};
-use telar::{Children, ImageData};
-use telar::{LayoutError, LayoutItem, LayoutStyle, Text, box_item};
+use telar::ImageData;
 
 /// A sunset in bands, worked out rather than loaded, so a preview needs no file.
 pub(crate) fn sunset() -> Arc<ImageData> {
@@ -23,15 +22,6 @@ pub(crate) fn sunset() -> Arc<ImageData> {
         }
     }
     Arc::new(ImageData::new(pixels, width, height).expect("the loop writes every pixel"))
-}
-
-pub(super) fn text(content: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let text = Text::declaring(move || content.to_string(), LayoutStyle::new(), |t| t)?;
-    Ok(box_item(text))
-}
-
-pub(super) fn paragraph(content: &'static str) -> Children {
-    Children::one(move || text(content))
 }
 
 /// That the nodes `query` matches are named `names`, in reading order: the order a reader meets a list in after it was rearranged.
