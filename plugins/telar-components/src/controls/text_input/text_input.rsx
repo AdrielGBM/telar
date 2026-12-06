@@ -53,7 +53,7 @@ pub struct Props {
     /// `None` (the default) makes the field uncontrolled: it owns an internal `signal(String::new())`. `Some` binds it to a caller-owned signal (a controlled field), like `button`'s reactive props.
     #[props(some, into, default)]
     pub value: Option<RwSignal<String>>,
-    /// Muted text shown in the box while `value` is empty, and what a reader calls the input when it has no `label`.
+    /// Muted text shown in the box while `value` is empty, and what a reader calls the input when it has no `label` and no box around it names it.
     #[props(into, default)]
     pub placeholder: Reactive<String>,
     /// A small caption stacked above the box, and what a reader calls the input; omitted entirely (no extra row) when empty.
@@ -296,11 +296,12 @@ let disabled = {
     move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled)
 };
 let name = {
-    let (label, placeholder) = (props.label.clone(), props.placeholder.clone());
-    move || match label.get() {
-        caption if caption.is_empty() => placeholder.get(),
-        caption => caption,
-    }
+    let label = props.label.clone();
+    move || label.get()
+};
+let hint = {
+    let placeholder = props.placeholder.clone();
+    move || placeholder.get()
 };
 let line: RwSignal<Option<FocusId>> = props.focus_id.unwrap_or_else(|| signal(None));
 let lines_text = signal(BoxText::initial());
@@ -392,7 +393,7 @@ input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()
         disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
     if multiline
         scroll min_height:(rows as f32 * $lines_text.line) max_height:(max_rows as f32 * $lines_text.line)
-            input value:value lines:lines placeholder:(props.placeholder.get()) a11y_label:(name())
+            input value:value lines:lines placeholder:(hint()) a11y_label:(name()) a11y_fallback_label:(hint())
                     font_size:(size.text_scale())em accent:(marked()) min_height:(rows as f32 * $lines_text.line)
                     focus_id:line track_text:lines_text
                     on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
@@ -401,7 +402,7 @@ input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()
                     active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
                     controls:(props.controls.as_ref().and_then(|read| read()))
     else
-        input value:value lines:lines placeholder:(props.placeholder.get()) a11y_label:(name())
+        input value:value lines:lines placeholder:(hint()) a11y_label:(name()) a11y_fallback_label:(hint())
                 font_size:(size.text_scale())em accent:(marked()) focus_id:line
                 height:(shared::control_height(size)) grow:(if slotted { 1.0 } else { 0.0 }) min_width:(floor(slotted))
                 on_submit:props.on_submit

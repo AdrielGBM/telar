@@ -1030,3 +1030,61 @@ fn a_key_cap_in_a_slot_stands_as_far_from_the_side_as_from_the_top() {
         "{side} from the side, {top} from the top"
     );
 }
+
+/// What a reader calls the text field and the buttons inside a box named "Search" holding an input that shows its clear button, and `beside` after it, and whether the box is read under its own name.
+fn heard_in_a_named_box(
+    beside: impl FnOnce() -> Option<Box<dyn LayoutItem>>,
+) -> (String, Vec<String>, bool) {
+    use telar::{Accessible, Container, Role};
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let field = text_input(
+        TextInputProps::props()
+            .value(signal("cats".to_string()))
+            .placeholder("Find")
+            .on_clear(|| {})
+            .build(),
+    )
+    .unwrap();
+    let held = [Some(field), beside()].into_iter().flatten().collect();
+    let search = Container::new(LayoutStyle::row(), held)
+        .unwrap()
+        .a11y_label(|| "Search");
+    telar::testing::lay_out(search.layout_node(), 400.0, 200.0);
+    let tree = ComponentList::new(search);
+    for _ in 0..2 {
+        telar::relayout_if_dirty();
+        let _ = tree.commands();
+    }
+    let heard = telar::inspect::snapshot(&tree.commands());
+    let field = heard
+        .iter()
+        .find(|node| node.role == Role::TextInput)
+        .expect("a text field");
+    let mut buttons: Vec<String> = heard
+        .iter()
+        .filter(|node| node.role == Role::Button)
+        .map(|node| node.name.clone())
+        .collect();
+    buttons.sort();
+    let names_itself = heard
+        .iter()
+        .any(|node| node.id.is_none() && node.name == "Search");
+    (field.name.clone(), buttons, names_itself)
+}
+
+/// The clear button is a part of the input rather than a control beside it, so a box named around the input names the input in place of its placeholder while the button keeps its own name; a button the caller sets beside the input is a control of its own, and the box names itself while the input goes by its placeholder.
+#[test]
+fn a_named_box_names_the_input_unless_it_holds_another_control() {
+    let (field, buttons, names_itself) = heard_in_a_named_box(|| None);
+    assert_eq!(field, "Search");
+    assert_eq!(buttons, ["Clear"]);
+    assert!(!names_itself);
+
+    let (field, buttons, names_itself) = heard_in_a_named_box(|| {
+        Some(crate::button(crate::ButtonProps::props().label("Go").build()).unwrap())
+    });
+    assert_eq!(field, "Find");
+    assert_eq!(buttons, ["Clear", "Go"]);
+    assert!(names_itself);
+}

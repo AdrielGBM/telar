@@ -701,6 +701,10 @@ fn a_control_inside_a_scrolled_area_is_named_where_it_is_drawn() {
 }
 
 fn drawn_tab(caption: &'static str) -> StyledContainer {
+    drawing(caption).stop(Role::Tab)
+}
+
+fn drawing(caption: &'static str) -> StyledContainer {
     let words = Text::new(
         move || caption.to_string(),
         LayoutStyle::new().width(50.0).height(20.0),
@@ -713,7 +717,26 @@ fn drawn_tab(caption: &'static str) -> StyledContainer {
         vec![box_item(words)],
     )
     .unwrap()
-    .stop(Role::Tab)
+}
+
+/// A button `caption` built as a part of the control it sits in, as a number input's step buttons are.
+fn part(caption: &'static str) -> StyledContainer {
+    drawing(caption).presented(Role::Button, focus::ReachedBy::Control)
+}
+
+/// A box with no role named `name` around `items`.
+fn named_box(name: &'static str, items: Vec<Box<dyn LayoutItem>>) -> Container {
+    use crate::annotation::Accessible;
+    Container::new(LayoutStyle::new().flex_row(), items)
+        .unwrap()
+        .a11y_label(move || name)
+}
+
+fn node_of(nodes: &[AccessNode], role: Role) -> &AccessNode {
+    nodes
+        .iter()
+        .find(|n| n.role == role)
+        .unwrap_or_else(|| panic!("a {role:?} is read: {nodes:?}"))
 }
 
 fn snapshot_of(root: Container) -> Vec<AccessNode> {
@@ -819,6 +842,135 @@ fn a_named_box_holding_more_than_a_control_names_itself() {
     assert_eq!(tabs, ["Advanced", "General", "Tap"]);
     assert!(read_on_its_own(&nodes, "Sections"), "{nodes:?}");
     assert!(read_on_its_own(&nodes, "Fixed bar"), "{nodes:?}");
+}
+
+/// The parts of a control, such as a number input's step buttons, are no controls of their own to a named box around it: the box still names the control alone, and each part keeps its own name.
+#[test]
+fn a_named_box_names_the_control_whatever_parts_it_has() {
+    reset_layout_runtime();
+    focus::clear();
+    let speed = named_box(
+        "Speed",
+        vec![
+            box_item(drawing("0").stop(Role::SpinButton)),
+            box_item(part("Decrease")),
+            box_item(part("Increase")),
+        ],
+    );
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(speed)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_eq!(names_of(&nodes, Role::SpinButton), ["Speed"]);
+    let mut buttons = names_of(&nodes, Role::Button);
+    buttons.sort();
+    assert_eq!(buttons, ["Decrease", "Increase"]);
+    assert!(!read_on_its_own(&nodes, "Speed"), "{nodes:?}");
+}
+
+/// A control a person reaches on its own counts beside the one a box holds, whether or not it is a Tab stop right now: a box around a field and a button, or around the items of a roving group, names itself.
+#[test]
+fn a_named_box_around_two_controls_keeps_its_name_whatever_their_tab_stops() {
+    reset_layout_runtime();
+    focus::clear();
+    let row = reactive_core::signal(None::<NodeId>);
+    let group = crate::RovingGroup::new(crate::RovingAxis::Horizontal, move || row.get());
+    let chosen = reactive_core::signal(0usize);
+    let tabs: Vec<Box<dyn LayoutItem>> = [(0, "General"), (1, "Advanced")]
+        .into_iter()
+        .map(|(at, caption)| {
+            let held = reactive_core::signal(None);
+            let member = group.claim(held, move || chosen.get() == at, move || chosen.set(at), ());
+            let tab = drawn_tab(caption).roving(&group, member);
+            held.set(tab.focus_id());
+            box_item(tab)
+        })
+        .collect();
+    let sections = named_box("Sections", tabs);
+    row.set(Some(sections.layout_node()));
+    let field = named_box(
+        "Speed",
+        vec![
+            box_item(drawing("0").stop(Role::SpinButton)),
+            box_item(drawn_tab("Reset")),
+        ],
+    );
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![box_item(sections), box_item(field)],
+    )
+    .unwrap();
+
+    let nodes = snapshot_of(root);
+    let mut tabs = names_of(&nodes, Role::Tab);
+    tabs.sort();
+    assert_eq!(tabs, ["Advanced", "General", "Reset"]);
+    assert_eq!(names_of(&nodes, Role::SpinButton), ["0"]);
+    assert!(read_on_its_own(&nodes, "Sections"), "{nodes:?}");
+    assert!(read_on_its_own(&nodes, "Speed"), "{nodes:?}");
+}
+
+/// A control goes by its fallback name only while nothing else names it: a box that names it alone replaces the fallback, and a name the control was given stays whatever box is around it.
+#[test]
+fn a_named_box_replaces_a_fallback_name_and_never_a_given_one() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let select = |label: Option<&'static str>| {
+        let select = drawing("Small")
+            .stop(Role::ComboBox)
+            .a11y_fallback_label(|| "Select");
+        match label {
+            Some(label) => box_item(select.a11y_label(move || label)),
+            None => box_item(select),
+        }
+    };
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![
+            select(None),
+            box_item(named_box("Size", vec![select(None)])),
+            box_item(named_box("Size", vec![select(Some("Kind"))])),
+        ],
+    )
+    .unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_eq!(names_of(&nodes, Role::ComboBox), ["Select", "Size", "Kind"]);
+    assert!(!read_on_its_own(&nodes, "Size"), "{nodes:?}");
+    assert_eq!(
+        node_of(&nodes, Role::ComboBox).value,
+        Some(Value::Text("Small".into())),
+        "what a select shows is its value, never its name"
+    );
+}
+
+/// The words a control draws name it as a document would: a tab, named by what it shows, is called the name of a box around it and then its words, while a slider or a select, whose words show what it holds, is called by them only while no box names it.
+#[test]
+fn a_named_box_comes_before_the_words_of_a_tab_and_in_place_of_those_of_a_slider() {
+    reset_layout_runtime();
+    focus::clear();
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![
+            box_item(drawing("40").stop(Role::Slider)),
+            box_item(named_box(
+                "Speed",
+                vec![box_item(drawing("40").stop(Role::Slider))],
+            )),
+            box_item(drawing("Small").stop(Role::ComboBox)),
+            box_item(named_box(
+                "Size",
+                vec![box_item(drawing("Small").stop(Role::ComboBox))],
+            )),
+            box_item(named_box("Page", vec![box_item(drawn_tab("2"))])),
+        ],
+    )
+    .unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_eq!(names_of(&nodes, Role::Slider), ["40", "Speed"]);
+    assert_eq!(names_of(&nodes, Role::ComboBox), ["Small", "Size"]);
+    assert_eq!(names_of(&nodes, Role::Tab), ["Page 2"]);
 }
 
 fn caption(words: &'static str) -> Text {

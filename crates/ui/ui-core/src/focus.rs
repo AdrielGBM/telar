@@ -133,6 +133,8 @@ enum Stop {
     Always,
     /// A control driven some other way that still has to be announced: the rows of a menu answer to arrow keys, and putting each one in the tab order would make Tab walk a list the user opened precisely so as not to. It never holds focus.
     Never,
+    /// A part of the control it is built inside, reached by that control: see [`ReachedBy::Control`]. It never holds focus.
+    Part,
     /// An item of a [`RovingGroup`](crate::RovingGroup): it holds focus whenever it is given it, and is a stop only while `is_stop` reads true, so the group is one stop however many items it has.
     Roving(Rc<dyn Fn() -> bool>),
     /// A box that holds focus when it is given it and is never a stop: a dialog holding nothing to start on, which takes the keyboard itself as it opens. See [`register_given`].
@@ -141,20 +143,35 @@ enum Stop {
 
 impl Stop {
     fn holds_focus(&self) -> bool {
-        !matches!(self, Self::Never)
+        !matches!(self, Self::Never | Self::Part)
     }
 
     fn is_stop(&self) -> bool {
         match self {
             Self::Always => true,
-            Self::Never | Self::Given => false,
+            Self::Never | Self::Part | Self::Given => false,
             Self::Roving(is_stop) => is_stop(),
         }
     }
 
     /// Whether the entry is ever a stop, as a scroll area asks of what sits inside it.
     fn may_stop(&self) -> bool {
-        !matches!(self, Self::Never | Self::Given)
+        !matches!(self, Self::Never | Self::Part | Self::Given)
+    }
+}
+
+/// How a control that is no Tab stop of its own is reached, as [`register_presented`] registers one.
+#[derive(Clone)]
+pub enum ReachedBy {
+    /// The cursor of the owner that presents it, as a toolbar's item or a tree's row: the handler moves that cursor onto the control, and is what a reader moving to it runs.
+    Owner(Handler),
+    /// The control it is a part of, as a text input's clear button or a number input's step buttons: that control does from the keyboard what the part does, so nothing moves to the part, a reader presses it where it is, and a box naming what it holds counts that control alone ([`Role::lends_name_to_control`]).
+    Control,
+}
+
+impl<F: Fn() + 'static> From<F> for ReachedBy {
+    fn from(reach: F) -> Self {
+        Self::Owner(Handler::from(reach))
     }
 }
 
@@ -795,15 +812,24 @@ pub fn register_with_role(id: FocusId, kind: FocusKind, node: NodeId, role: Role
 ///
 /// The rows of a menu are the case: they answer to arrow keys and type-ahead, and a reader that could not see them would be handed an open menu it could not describe — while a Tab order containing every row would walk the user through a list they opened in order to *avoid* walking it.
 ///
-/// It never holds focus. `reach` is the owner's: it moves the owner's cursor onto this control, which is what a [`request`] for it does, so a reader moving to a row leaves the keyboard with the list and the arrows carry on from that row.
-pub fn register_presented(id: FocusId, node: NodeId, role: Role, reach: impl Into<Handler>) {
-    register_node(id, FocusKind::Widget, Some(node), role, Stop::Never);
-    let reach = reach.into();
-    with_focus(|s| {
-        if let Some(entry) = s.entry_mut(id) {
-            entry.reach = Some(reach);
+/// It never holds focus. `reach` says what drives it: an owner's cursor, which a [`request`] for the control moves onto it, so a reader moving to a row leaves the keyboard with the list and the arrows carry on from that row; or the control it is a part of, which a request leaves where it is.
+pub fn register_presented(id: FocusId, node: NodeId, role: Role, reach: impl Into<ReachedBy>) {
+    match reach.into() {
+        ReachedBy::Owner(reach) => {
+            register_node(id, FocusKind::Widget, Some(node), role, Stop::Never);
+            with_focus(|s| {
+                if let Some(entry) = s.entry_mut(id) {
+                    entry.reach = Some(reach);
+                }
+            });
         }
-    });
+        ReachedBy::Control => register_node(id, FocusKind::Widget, Some(node), role, Stop::Part),
+    }
+}
+
+/// Whether the control `id` is a part of the control it is built inside ([`ReachedBy::Control`]).
+fn is_part_of_control(id: FocusId) -> bool {
+    with_focus_ref(|s| s.entry(id).is_some_and(|e| matches!(e.stop, Stop::Part)))
 }
 
 /// Registers a box that holds focus when it is given it and is never a Tab stop, announced as `role`: a dialog holding nothing to start on, which [`pass_to_first_in`] hands the keyboard to itself, so its first Escape closes it rather than a tooltip of the first control inside.
@@ -965,7 +991,7 @@ fn register_node(id: FocusId, kind: FocusKind, node: Option<NodeId>, role: Role,
                     existing.role = role;
                 }
                 if !stop.holds_focus() {
-                    existing.stop = Stop::Never;
+                    existing.stop = stop;
                 }
                 false
             }
@@ -1867,6 +1893,8 @@ pub struct Exposed {
     pub supports: ActionSupport,
     /// The box whose words say more of it, after its own description. See [`set_described_by`].
     pub described_by: Option<NodeId>,
+    /// Whether it is a part of the control it is built inside ([`ReachedBy::Control`]), which a box naming what it holds does not count as a control of its own.
+    pub part_of_control: bool,
 }
 
 /// The focusables a screen reader should be told about, in the order they registered; a scroll area only while it is a stop of its own.
@@ -1944,6 +1972,7 @@ pub fn exposed() -> Vec<Exposed> {
                     multiselectable: outline.multiselectable,
                     supports,
                     described_by: described_by_state(id),
+                    part_of_control: is_part_of_control(id),
                 })
             },
         )
@@ -2155,7 +2184,7 @@ pub fn left_within(node: NodeId) -> bool {
     }
 }
 
-/// Writes into `semantics` everything the focus order knows of the control `id`: whether it holds focus, whether it or a box around it is disabled, the state and number it carries, what it opens, where it sits, the row its cursor rests on, and how the keyboard reaches it.
+/// Writes into `semantics` everything the focus order knows of the control `id`: whether it holds focus, whether it or a box around it is disabled, the state and number it carries, what it opens, where it sits, the row its cursor rests on, whether it is a part of another control, and how the keyboard reaches it.
 pub(crate) fn describe(
     id: FocusId,
     semantics: &mut renderer_core::Semantics,
@@ -2187,6 +2216,7 @@ pub(crate) fn describe(
         .map(|node| renderer_core::ElementId(node.into()));
     semantics.described_by =
         described_by_state(id).map(|node| renderer_core::ElementId(node.into()));
+    semantics.part_of_control = is_part_of_control(id);
     semantics.focusable = Some(focusable_of(id, semantics.role.clone(), declared));
 }
 

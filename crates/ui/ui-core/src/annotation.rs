@@ -153,6 +153,14 @@ pub trait Accessible: LayoutItem + Sized {
         self
     }
 
+    /// The name assistive technology reads for this box while nothing else names it: no [`a11y_label`](Self::a11y_label), and no box around it that lends it one ([`Role::lends_name_to_control`]), as a select with no label goes by its placeholder. Re-read when what `label` reads changes. An empty name is no name.
+    fn a11y_fallback_label<S: Into<Arc<str>>>(self, label: impl Fn() -> S + 'static) -> Self {
+        follow(self.layout_node(), move |annotation| {
+            annotation.fallback_label = Some(label().into()).filter(|label| !label.is_empty());
+        });
+        self
+    }
+
     /// What this box is, said from outside the widget that made it: a region, an article, a heading, a live region, an item of the list around it, or a plain group ([`Role::is_annotatable`]).
     ///
     /// Taken only by a box that is no more than a group or a region and that the keyboard does not reach ([`Role::annotated`]): a control, a list or anything else the widget made it keeps that role on every target, since what a box is decides how it is reached and what pressing it does.

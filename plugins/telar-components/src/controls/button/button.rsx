@@ -6,7 +6,7 @@ use crate::look::ToneLook;
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
 use crate::{TooltipProps, tooltip};
-use telar::focus::FocusId;
+use telar::focus::{FocusId, ReachedBy};
 use telar::{
     Binding, ControlSize, Handler, ItemCursor, Key, KeySequence, LinkTarget, Tone, Variant,
     use_membership,
@@ -151,8 +151,8 @@ if let Some(frame) = &framed {
 let surface = JoinedPlace::surface(joined.as_ref(), props.style.clone());
 let reach = item
     .clone()
-    .map(|(toolbar, member)| Handler::from(move || toolbar.reach(member)))
-    .or_else(|| use_membership::<ControlPartContext>().map(|_| Handler::from(|| ())));
+    .map(|(toolbar, member)| ReachedBy::from(move || toolbar.reach(member)))
+    .or_else(|| use_membership::<ControlPartContext>().map(|_| ReachedBy::Control));
 let at_cursor = {
     let item = item.clone();
     move || {

@@ -526,14 +526,12 @@ fn a_box_with_a_reach_is_presented_and_one_without_stays_a_control() {
         "box role:button reached_by:reach toggled:$open busy:$open disabled:$open keyboard_shortcut:(chord.clone()) on_press:(|| ())\n    text \"B\"\n",
     );
     assert!(
-        code.contains(
-            "let __presented = match ::telar::IntoHandler::<fn()>::into_handler(reach) {"
-        ),
+        code.contains("let __presented = match ::telar::IntoReachedBy::into_reached_by(reach) {"),
         "{code}"
     );
     let presented = position(
         &code,
-        "::core::option::Option::Some(__reach) => __presented.presented(::telar::Role::Button, move || __reach.run()),",
+        "::core::option::Option::Some(__reach) => __presented.presented(::telar::Role::Button, __reach),",
     );
     let control = position(
         &code,
@@ -555,11 +553,11 @@ fn a_box_with_a_reach_is_presented_and_one_without_stays_a_control() {
 fn a_reach_written_in_place_is_a_closure_handed_over_as_one() {
     let code = transpiled("box role:option reached_by:(|| open.set(true))\n    text \"x\"\n");
     assert!(
-        code.contains("::telar::IntoHandler::<fn()>::into_handler(move || open.set(true))"),
+        code.contains("::telar::IntoReachedBy::into_reached_by(move || open.set(true))"),
         "{code}"
     );
     assert!(
-        code.contains("__presented.presented(::telar::Role::Option, move || __reach.run())"),
+        code.contains("__presented.presented(::telar::Role::Option, __reach)"),
         "{code}"
     );
 }
@@ -569,7 +567,7 @@ fn a_described_box_with_a_reach_is_presented_or_stays_described() {
     let code = transpiled("col role:tabpanel reached_by:reach\n    text \"x\"\n");
     assert!(code.contains("StyledContainer::new("), "{code}");
     assert!(
-        code.contains("__presented.presented(::telar::Role::TabPanel, move || __reach.run())"),
+        code.contains("__presented.presented(::telar::Role::TabPanel, __reach)"),
         "{code}"
     );
     assert!(
@@ -772,7 +770,10 @@ fn a_reach_without_a_role_is_a_build_error() {
     assert!(code.contains("compile_error!"), "{code}");
     assert!(!code.contains(".presented("), "{code}");
     let code = transpiled("box role:button reached_by\n    text \"x\"\n");
-    assert!(code.contains("`reached_by:` needs the way"), "{code}");
+    assert!(
+        code.contains("`reached_by:` needs what reaches the box"),
+        "{code}"
+    );
 }
 
 /// A presented item can be a link, whether its destination is always there or handed to it: it is presented with its role and becomes a link after.

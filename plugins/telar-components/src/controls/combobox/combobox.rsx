@@ -57,7 +57,7 @@ impl ComboboxTokens {
 ///
 /// Bound to a [`Selection::Many`], it keeps several choices, each drawn as a tag before the text with a button that takes it away; picking a row puts it in or takes it out and leaves the list open, and Backspace in an empty field takes the last away.
 ///
-/// A reader hears it as a combobox typed into, called by its [`label`](Self::label), or by its [`placeholder`](Self::placeholder) when it has none, that opens a list box, and hears the row the cursor rests on while the keyboard stays in the field. A press on it opens the list; from the keyboard, Down and Alt+Down open it, Up opens it on the last row, and typing opens it narrowed to what was typed, the cursor on the first row found so Enter takes it. Open, Up and Down move the cursor, Enter picks the row under it, Escape and Alt+Up shut the list, Tab leaves the field, and Home and End stay in the text. Escape on the shut list puts back what the field showed before anything was typed.
+/// A reader hears it as a combobox typed into, called by its [`label`](Self::label), or with none by a box that holds it alone, and failing that by its [`placeholder`](Self::placeholder), that opens a list box, and hears the row the cursor rests on while the keyboard stays in the field. A press on it opens the list; from the keyboard, Down and Alt+Down open it, Up opens it on the last row, and typing opens it narrowed to what was typed, the cursor on the first row found so Enter takes it. Open, Up and Down move the cursor, Enter picks the row under it, Escape and Alt+Up shut the list, Tab leaves the field, and Home and End stay in the text. Escape on the shut list puts back what the field showed before anything was typed.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: RowKey> {
@@ -76,7 +76,7 @@ pub struct Props<T: RowKey> {
     /// Leaves the caption undrawn while it stays the name a reader hears, for a combobox whose meaning the place around it already shows. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
-    /// Muted text shown in the field while nothing is typed into it, and what a reader calls the combobox when it has no `label`.
+    /// Muted text shown in the field while nothing is typed into it, and what a reader calls the combobox when it has no `label` and no box around it names it.
     #[props(into, default)]
     pub placeholder: Reactive<String>,
     /// How large the combobox and its list are drawn: the frame's height, padding and text, its tags, the caption, and the list's padding, width and offset, as [`ControlSize`] works them out. Its options take the same size, while a `group`'s heading and a `separator` are sized where they are written.
@@ -467,11 +467,8 @@ let required = {
     move || field.as_ref().is_some_and(FieldContext::required)
 };
 let name = {
-    let (label, placeholder) = (label.clone(), placeholder.clone());
-    move || match label.get() {
-        named if !named.is_empty() => named,
-        _ => placeholder.get(),
-    }
+    let label = label.clone();
+    move || label.get()
 };
 let opener = {
     let open_at = Rc::clone(&open_at);
@@ -517,6 +514,10 @@ let input = Input::declaring(
 .described_by(move || note.get())
 .placeholder(placeholder.get());
 let input = telar::Accessible::a11y_label(input, name);
+let input = telar::Accessible::a11y_fallback_label(input, {
+    let placeholder = placeholder.clone();
+    move || placeholder.get()
+});
 line.set(Some(input.focus_id()));
 
 let anchor = Anchor::default();

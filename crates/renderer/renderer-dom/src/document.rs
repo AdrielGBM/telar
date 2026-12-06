@@ -219,6 +219,8 @@ pub(crate) struct PaintNode {
 pub(crate) struct Described {
     pub role: Option<&'static str>,
     pub label: Option<String>,
+    /// Whether [`label`](Self::label) is only the name the box falls back on ([`Semantics::fallback_label`](renderer_core::Semantics::fallback_label)), which a box around it that lends its name replaces.
+    pub falls_back: bool,
     pub description: Option<String>,
     pub link: Option<String>,
     // Whether the link is an external one, which a page must not be able to reach back from.
@@ -229,6 +231,8 @@ pub(crate) struct Described {
     pub lang: Option<String>,
     pub anchor: Option<String>,
     pub hidden: bool,
+    /// Whether the box is artwork nobody named, which [`hidden`](Self::hidden) keeps from readers as decoration though it is still drawn, unlike a box the application hid.
+    pub decoration: bool,
     /// Whether a modal layer that is up shuts the box out, and nothing around it already is.
     pub inert: bool,
     /// Whether the box is a dialog inside the modal layer that is up.
@@ -287,6 +291,8 @@ pub(crate) struct Described {
     /// Part of the record even though it writes no attribute: a box that has just become the focused one is a box the reconcile has to act on, and comparing without it made the acting unreachable.
     pub focused: bool,
     pub control: bool,
+    /// Whether the box is a part of the control it is built inside ([`Semantics::part_of_control`](renderer_core::Semantics::part_of_control)), which a box naming what it holds does not count as a control of its own.
+    pub part_of_control: bool,
     pub focusable: Option<Focusable>,
     /// Whether the element is an `<img>`, which is named by its `alt` rather than a label.
     pub picture: bool,
@@ -1492,7 +1498,7 @@ struct Held {
 
 /// Whether a box is gone from the page for a reader: `display:none`, or hidden by the application, except artwork nobody named, which `describe` hides on its own and which still counts as drawn.
 fn is_out_of_sight(node: &BoxNode) -> bool {
-    node.style.contains("display:none") || (node.described.hidden && node.tag != "svg")
+    node.style.contains("display:none") || (node.described.hidden && !node.described.decoration)
 }
 
 fn survey(node: &BoxNode, in_control: bool, held: &mut Held) {
@@ -1500,7 +1506,7 @@ fn survey(node: &BoxNode, in_control: bool, held: &mut Held) {
         return;
     }
     let in_control = in_control || node.described.control;
-    if node.described.control {
+    if node.described.control && !node.described.part_of_control {
         held.controls += 1;
     }
     if !in_control {
@@ -1529,7 +1535,7 @@ fn the_visible_control(node: &mut BoxNode) -> Option<&mut BoxNode> {
     if is_out_of_sight(node) {
         return None;
     }
-    if node.described.control {
+    if node.described.control && !node.described.part_of_control {
         return Some(node);
     }
     let Content::Children { children, .. } = &mut node.content else {
@@ -1541,7 +1547,7 @@ fn the_visible_control(node: &mut BoxNode) -> Option<&mut BoxNode> {
         .find_map(the_visible_control)
 }
 
-/// Moves the name of a box that only wraps a control onto that control, by the rule [`Role::lends_name_to_control`] gives every target. A `group` label is not a name any field inside it has, so a wrapped control is otherwise unnamed.
+/// Moves the name of a box that only wraps a control onto that control, in place of a name the control only falls back on, by the rule [`Role::lends_name_to_control`] gives every target. A `group` label is not a name any field inside it has, so a wrapped control is otherwise unnamed, or called by its fallback.
 fn lend_name_to_control(wrapper: &mut BoxNode) {
     if wrapper.tag != "div" || wrapper.described.label.is_none() || is_out_of_sight(wrapper) {
         return;
@@ -1559,16 +1565,21 @@ fn lend_name_to_control(wrapper: &mut BoxNode) {
     };
     wrapper.described.role = None;
     if let Some(control) = the_visible_control(wrapper)
-        && control.described.label.is_none()
+        && (control.described.label.is_none() || control.described.falls_back)
     {
         let own = match &control.content {
-            Content::Text { text, .. } if !text.trim().is_empty() => Some(text.trim()),
+            Content::Text { text, .. }
+                if !text.trim().is_empty() && control.role.is_named_by_its_content() =>
+            {
+                Some(text.trim())
+            }
             _ => None,
         };
         control.described.label = Some(match own {
             Some(own) => format!("{label} {own}"),
             None => label,
         });
+        control.described.falls_back = false;
     }
 }
 
@@ -1581,7 +1592,7 @@ fn name_by_drawn_text(nodes: &mut [Node]) {
     for node in nodes.iter_mut().filter_map(Node::as_box_mut) {
         if node.described.control
             && node.described.label.is_none()
-            && !named_by_its_content(&node.role)
+            && !node.role.is_named_by_its_content()
             && !node.role.draws_what_was_typed()
             && !is_out_of_sight(node)
         {
@@ -1721,20 +1732,6 @@ fn mute(node: &mut BoxNode, surface: Option<SurfaceKey>) {
     }
 }
 
-/// Whether a browser names an element of this role by the text inside it, as ARIA's "name from content" says.
-fn named_by_its_content(role: &Role) -> bool {
-    !matches!(
-        role,
-        Role::Slider
-            | Role::SpinButton
-            | Role::TextInput
-            | Role::MultilineTextInput
-            | Role::ComboBox
-            | Role::EditableComboBox
-            | Role::Splitter
-    )
-}
-
 /// The text drawn in `node` and the boxes inside it, in the order it was drawn, each piece trimmed and joined by a space as a reader's name is.
 fn drawn_text(node: &BoxNode, name: &mut String) {
     if is_out_of_sight(node) {
@@ -1816,16 +1813,21 @@ fn piece(painted: Painted) -> PaintNode {
 /// A `<nav>` needs no `role="navigation"` — it *is* one, and duplicating it is noise a reader has to step over. Only the roles with no element of their own carry the attribute.
 fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Described {
     let semantics = &element.semantics;
-    let label = semantics.label.as_deref();
+    let label = semantics
+        .label
+        .as_deref()
+        .or(semantics.fallback_label.as_deref());
     let role = element_role(&semantics.role, tag, label.is_some());
     let picture = tag == "img";
-    let hidden = semantics.hidden || is_decoration(&semantics.role, label.is_some(), picture);
+    let decoration = !semantics.hidden && is_decoration(&semantics.role, label.is_some(), picture);
+    let hidden = semantics.hidden || decoration;
     // An `<a>` without an `href` is no link, which is what a disabled one has to be.
     let link = semantics.role.link().filter(|_| !semantics.disabled);
     let destination = link.and_then(|link| link.destination.as_ref());
     Described {
         role,
         label: label.map(str::to_string),
+        falls_back: semantics.label.is_none() && semantics.fallback_label.is_some(),
         description: semantics.description.as_deref().map(str::to_string),
         link: destination.map(platform_core::address_of),
         external: matches!(destination, Some(Destination::External(_))),
@@ -1834,6 +1836,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         lang: semantics.lang.as_ref().map(ToString::to_string),
         anchor: semantics.anchor.as_deref().map(str::to_string),
         hidden,
+        decoration,
         inert: false,
         modal: false,
         live: semantics.role.live().map(|live| live.as_str()),
@@ -1876,6 +1879,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         busy: semantics.busy,
         focused: semantics.focused,
         control: semantics.role.is_control(),
+        part_of_control: semantics.part_of_control,
         focusable: semantics.focusable,
         picture,
     }
@@ -1890,9 +1894,11 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         .filter(|name| !name.is_empty() && !says_its_name_as_text(node, holds));
     let link = node.role.link().filter(|_| node.enabled);
     let pointed_at = |id: AccessId| format!("{BOX_ID_PREFIX}{}", BoxKey::from(id.to_bits()));
+    let decoration = is_decoration(&node.role, label.is_some(), false);
     Described {
         role: element_role(&node.role, tag, label.is_some()),
         label: label.map(str::to_string),
+        falls_back: false,
         description: node.description.clone(),
         link: link
             .and_then(|link| link.destination.as_ref())
@@ -1902,7 +1908,8 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         caught: false,
         lang: node.lang.as_ref().map(ToString::to_string),
         anchor: None,
-        hidden: is_decoration(&node.role, label.is_some(), false),
+        hidden: decoration,
+        decoration,
         inert: false,
         modal: node.modal,
         live: node.role.live().map(|live| live.as_str()),
@@ -1945,6 +1952,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         busy: node.busy,
         focused: node.focused,
         control: node.id.is_some(),
+        part_of_control: false,
         focusable: None,
         picture: false,
     }

@@ -1,4 +1,4 @@
-//! `a11y_label:`, `lang:`, `a11y:`, `anchor:` and `view_progress:` on any built-in tag: what the box is called, what language it is in, whether a reader skips it, the name a link reaches it by, and how far it has scrolled through the view.
+//! `a11y_label:`, `a11y_fallback_label:`, `lang:`, `a11y:`, `anchor:` and `view_progress:` on any built-in tag: what the box is called, what it is called while nothing else names it, what language it is in, whether a reader skips it, the name a link reaches it by, and how far it has scrolled through the view.
 
 use telar_parser::{Attr, Element, Value};
 
@@ -29,6 +29,12 @@ impl ViewGen<'_> {
             calls.push_str(&self.a11y_keyword_call(find("a11y")));
             calls.push_str(&self.class_authored_text(&el.classes));
             return self.chain_calls(emit, &calls);
+        }
+        if let Some(fallback) = find(crate::registry::A11Y_FALLBACK_LABEL_ATTR) {
+            calls.push_str(&format!(
+                ".a11y_fallback_label({})",
+                self.annotation_text(fallback)
+            ));
         }
         calls.push_str(&self.a11y_keyword_call(find("a11y")));
         if el.tag == "text" {

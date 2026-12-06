@@ -78,3 +78,36 @@ fn a_number_follows_the_language_s_decimal_separator() {
     mounted.settle();
     assert!(texts(&mounted.tree).iter().any(|text| text == "3.25"));
 }
+
+/// A box the application named around the input names it, as a label names its field: the step buttons are parts of the input rather than controls beside it, and keep their own names.
+#[test]
+fn a_named_box_around_the_input_names_it() {
+    use telar::{Accessible, LayoutItem};
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let input = number_input(NumberInputProps::props().value(signal(0.0)).build()).unwrap();
+    let speed = telar::Container::new(telar::LayoutStyle::new(), vec![input])
+        .unwrap()
+        .a11y_label(|| "Speed");
+    lay_out(speed.layout_node(), 400.0, 200.0);
+    let mut mounted = Mounted {
+        tree: ComponentList::new(speed),
+    };
+    mounted.settle();
+
+    let heard = telar::inspect::snapshot(&mounted.tree.commands());
+    assert_eq!(mounted.spin().name, "Speed");
+    let mut buttons: Vec<&str> = heard
+        .iter()
+        .filter(|node| node.role == Role::Button)
+        .map(|node| node.name.as_str())
+        .collect();
+    buttons.sort();
+    assert_eq!(buttons, ["Decrease", "Increase"]);
+    assert!(
+        !heard
+            .iter()
+            .any(|node| node.id.is_none() && node.name == "Speed"),
+        "the box does not name itself too: {heard:?}"
+    );
+}

@@ -186,6 +186,7 @@ fn an_annotation_names_a_box_over_what_the_widget_derived() {
     assert!(derived.label.is_none(), "a picture has no name of its own");
     let annotation = Annotation {
         label: Some("Company logo".into()),
+        fallback_label: Some("Logo".into()),
         role: None,
         lang: Some(crate::locale_tag!("es")),
         hidden: false,
@@ -197,6 +198,7 @@ fn an_annotation_names_a_box_over_what_the_widget_derived() {
     let said = derived.annotated(&annotation);
     assert_eq!(said.role, Role::Drawing, "the role is still the widget's");
     assert_eq!(said.label.as_deref(), Some("Company logo"));
+    assert_eq!(said.fallback_label.as_deref(), Some("Logo"));
     assert_eq!(said.lang, Some(crate::locale_tag!("es")));
     assert_eq!(said.anchor.as_deref(), Some("logo"));
     assert!(!said.hidden);

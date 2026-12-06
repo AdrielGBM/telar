@@ -812,3 +812,45 @@ fn a_hidden_caption_is_heard_and_not_drawn() {
         "{heard:?}"
     );
 }
+
+/// What a reader calls each select laid out in a column, in order.
+fn names_of_selects(build: impl FnOnce() -> Vec<Box<dyn LayoutItem>>) -> Vec<String> {
+    fresh_layout_runtime();
+    let root = Container::new(LayoutStyle::new().flex_column(), build()).unwrap();
+    telar::testing::lay_out(root.layout_node(), 400.0, 300.0);
+    let tree = ComponentList::new(root);
+    settle(&tree);
+    inspect::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.role == Role::ComboBox)
+        .map(|node| node.name)
+        .collect()
+}
+
+/// A box the application named around a select with no label names it, as a label names its field, in place of the placeholder it otherwise goes by; a label of its own it keeps, whatever box is around it.
+#[test]
+fn a_named_box_names_a_select_with_no_label_in_place_of_its_placeholder() {
+    use telar::Accessible;
+    let wrapped = |select: Box<dyn LayoutItem>| -> Box<dyn LayoutItem> {
+        Box::new(
+            Container::new(LayoutStyle::new(), vec![select])
+                .unwrap()
+                .a11y_label(|| "Size"),
+        )
+    };
+    let plain = || select(SelectProps::props().children(sizes()).build()).unwrap();
+    let labeled = || {
+        select(
+            SelectProps::props()
+                .children(sizes())
+                .label("Kind")
+                .label_hidden(true)
+                .build(),
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        names_of_selects(|| vec![plain(), wrapped(plain()), wrapped(labeled())]),
+        ["Select", "Size", "Kind"]
+    );
+}

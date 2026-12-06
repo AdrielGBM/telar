@@ -949,7 +949,181 @@ fn a_named_wrapper_names_the_one_control_it_wraps() {
     assert_eq!(attribute(control, "aria-label").as_deref(), Some("Speed"));
 }
 
-/// A combobox, a spin button or a slider nothing named is named by the text drawn inside it, as every other target names it, where a browser would take that text for its value and leave the control nameless. A button is named by its content by the browser itself, and a wrapper's name still reaches the control it wraps.
+/// A tab is named by what it shows, so a wrapper's name is said before its words; a slider's words show where it stands, and the wrapper's name takes their place.
+#[test]
+fn a_named_wrapper_comes_before_the_words_of_a_tab_and_in_place_of_those_of_a_slider() {
+    let frame = describe_frame(
+        &[
+            open(1, Semantics::group()),
+            open(2, named(Semantics::group(), "Page")),
+            open(3, Semantics::of(Role::Tab)),
+            text("2"),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+            open(4, named(Semantics::group(), "Speed")),
+            open(5, Semantics::of(Role::Slider)),
+            text("40"),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let [page, speed] = children(only_box(&frame))[..] else {
+        panic!("two wrappers inside the root");
+    };
+    assert_eq!(
+        attribute(children(page)[0], "aria-label").as_deref(),
+        Some("Page 2")
+    );
+    assert_eq!(
+        attribute(children(speed)[0], "aria-label").as_deref(),
+        Some("Speed")
+    );
+}
+
+/// Artwork beside a control that the application hid, such as a select's chevron, is nothing a reader meets, so the wrapper still names the control; artwork nobody named is still drawn there, and the wrapper names itself.
+#[test]
+fn a_named_wrapper_overlooks_artwork_the_application_hid_beside_its_control() {
+    let chevron = || DrawCommand::Path {
+        data: Arc::new(
+            renderer_core::PathData::new()
+                .move_to(geometry_core::Point::new(0.0, 0.0))
+                .line_to(geometry_core::Point::new(6.0, 6.0)),
+        ),
+        style: Arc::new(renderer_core::PathStyle::default()),
+    };
+    let around = |artwork: Semantics| {
+        describe_frame(
+            &[
+                open(1, named(Semantics::group(), "Size")),
+                open(2, Semantics::of(Role::ComboBox)),
+                DrawCommand::PopElement,
+                open(3, artwork),
+                chevron(),
+                DrawCommand::PopElement,
+                DrawCommand::PopElement,
+            ],
+            None,
+            &mut Fixed,
+            false,
+        )
+    };
+
+    let frame = around(Semantics::drawing().hidden_from_readers());
+    let wrapper = only_box(&frame);
+    assert_eq!(attribute(wrapper, "aria-label"), None);
+    assert_eq!(
+        attribute(children(wrapper)[0], "aria-label").as_deref(),
+        Some("Size")
+    );
+
+    let frame = around(Semantics::drawing());
+    let wrapper = only_box(&frame);
+    assert_eq!(attribute(wrapper, "aria-label").as_deref(), Some("Size"));
+    assert_eq!(attribute(children(wrapper)[0], "aria-label"), None);
+}
+
+fn no_tab_stop(semantics: Semantics) -> Semantics {
+    semantics.focusable(renderer_core::Focusable::default())
+}
+
+fn part_of_control(semantics: Semantics) -> Semantics {
+    Semantics {
+        part_of_control: true,
+        ..no_tab_stop(semantics)
+    }
+}
+
+/// The parts of a control, such as a number input's step buttons, are no controls of their own to a box around it, which still names the control alone; a control that is only no Tab stop right now, as an item of a roving group is, still counts, so the box around it and another names itself.
+#[test]
+fn a_named_wrapper_counts_every_control_but_the_parts_of_one() {
+    let around = |beside: Semantics| {
+        describe_frame(
+            &[
+                open(1, named(Semantics::group(), "Speed")),
+                open(2, Semantics::of(Role::SpinButton)),
+                DrawCommand::PopElement,
+                open(3, beside),
+                text("Increase"),
+                DrawCommand::PopElement,
+                DrawCommand::PopElement,
+            ],
+            None,
+            &mut Fixed,
+            false,
+        )
+    };
+
+    let frame = around(part_of_control(Semantics::of(Role::Button)));
+    let wrapper = only_box(&frame);
+    let [spin_button, step] = children(wrapper)[..] else {
+        panic!("two boxes inside the wrapper");
+    };
+    assert_eq!(attribute(wrapper, "aria-label"), None);
+    assert_eq!(attribute(wrapper, "role"), None);
+    assert_eq!(
+        attribute(spin_button, "aria-label").as_deref(),
+        Some("Speed")
+    );
+    assert_eq!(
+        attribute(step, "aria-label"),
+        None,
+        "the part keeps its own name"
+    );
+
+    let frame = around(no_tab_stop(Semantics::of(Role::Button)));
+    let wrapper = only_box(&frame);
+    assert_eq!(attribute(wrapper, "aria-label").as_deref(), Some("Speed"));
+    assert_eq!(attribute(wrapper, "role").as_deref(), Some("group"));
+    assert_eq!(attribute(children(wrapper)[0], "aria-label"), None);
+}
+
+/// A control goes by its fallback name only while nothing else names it: a wrapper's name replaces the fallback, and a name the control was given stays.
+#[test]
+fn a_named_wrapper_replaces_a_fallback_name_and_never_a_given_one() {
+    let select = |label: Option<&str>| Semantics {
+        label: label.map(Into::into),
+        fallback_label: Some("Select".into()),
+        ..Semantics::of(Role::ComboBox)
+    };
+    let frame = describe_frame(
+        &[
+            open(1, Semantics::group()),
+            open(2, select(None)),
+            DrawCommand::PopElement,
+            open(3, named(Semantics::group(), "Size")),
+            open(4, select(None)),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+            open(5, named(Semantics::group(), "Size")),
+            open(6, select(Some("Kind"))),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let [alone, wrapped, given] = children(only_box(&frame))[..] else {
+        panic!("three boxes inside the root");
+    };
+    assert_eq!(attribute(alone, "aria-label").as_deref(), Some("Select"));
+    assert_eq!(attribute(wrapped, "aria-label"), None);
+    assert_eq!(
+        attribute(children(wrapped)[0], "aria-label").as_deref(),
+        Some("Size")
+    );
+    assert_eq!(
+        attribute(children(given)[0], "aria-label").as_deref(),
+        Some("Kind")
+    );
+}
+
+/// A combobox, a spin button or a slider nothing named is named by the text drawn inside it, as every other target names it, where a browser would take that text for its value and leave the control nameless. A button is named by its content by the browser itself, and a wrapper's name reaches the control it wraps in place of the text it draws, which is only its fallback.
 #[test]
 fn a_control_a_browser_would_not_name_by_its_content_is_named_by_what_it_draws() {
     let frame = describe_frame(
@@ -993,7 +1167,7 @@ fn a_control_a_browser_would_not_name_by_its_content_is_named_by_what_it_draws()
     assert_eq!(attribute(button, "aria-label"), None);
     assert_eq!(
         attribute(children(wrapper)[0], "aria-label").as_deref(),
-        Some("Speed 40")
+        Some("Speed")
     );
 }
 

@@ -2,13 +2,14 @@
 
 Most of what a screen reader needs Telar derives on its own: the role of a control comes from what it
 does or from `role:`, its state from the widget, and its name from the text it draws. Three things only
-the application knows, and it says them with three attributes that any built-in tag takes (`text`, `col`,
+the application knows, and it says them with attributes that any built-in tag takes (`text`, `col`,
 `row`, `grid`, `box`, `svg`, `path`, `canvas`, `scroll`, `input`; an `image` takes `alt:` in place of
-`a11y_label:`):
+`a11y_label:` and `a11y_fallback_label:`, and a `scroll` takes no `a11y_fallback_label:`):
 
 | Attribute | Value | Means |
 | --- | --- | --- |
 | `a11y_label:` | `"text"`, `t!("key")`, or an expression reading `$state` | The name assistive technology reads for the box. Re-read when what it reads changes, so a translated name follows the locale. |
+| `a11y_fallback_label:` | as `a11y_label:` | The name the box goes by while nothing else names it: no `a11y_label:`, and no named box around it that holds it as its one control. A field calls itself by its placeholder this way. An empty one is no name. |
 | `lang:` | a BCP 47 tag, `"ja"`, `"es-CL"`, checked when the `.rsx` is transpiled; or an expression that is a `LocaleTag` | The language of the box and everything under it. The nearest one wins. |
 | `a11y:hidden` | — | Assistive technology skips the box and its whole subtree. It is still drawn and still answers the pointer. |
 
@@ -63,7 +64,7 @@ A call keeps these keys for itself — `a11y_label`, `lang`, `a11y`, `role`, `sl
 `#[derive(Props)]` refuses a field named after one, saying what the key does on a call.
 
 From Rust the same are methods of `telar::Accessible`, which every widget with a layout node has:
-`.a11y_label(|| …)`, `.lang(|| …)`, `.a11y_hidden()` and `.a11y_role(Role::…)`, which in a debug build panics
+`.a11y_label(|| …)`, `.a11y_fallback_label(|| …)`, `.lang(|| …)`, `.a11y_hidden()` and `.a11y_role(Role::…)`, which in a debug build panics
 on a role a call could not say (`Role::is_annotatable`).
 
 ## Pictures
@@ -112,6 +113,16 @@ On a box with no role of its own, the name does replace the words it draws: a co
 `tag label:"3" a11y_label:"3 unread comments"` is read as "3 unread comments" once, and the "3" is not read
 again beside it. A control inside such a box keeps its own name and stays reachable; only the text no control
 owns is left out, and a paragraph holding a link is kept to be read around the link.
+
+A named box with no role of its own that holds exactly one control and draws nothing beside it names that
+control, as a `<label>` around a field does, on every target (`Role::lends_name_to_control`): the box is not
+read under its own name, and the control is. The parts of a control, such as a `text_input`'s clear button or a
+`number_input`'s step buttons, are no controls of their own here, so a box around a `number_input` names the
+input; a control that is only no Tab stop right now, as an item of a roving group, still counts, and a box
+around two controls names itself. The control takes the name in place of a fallback it goes by — a `select`'s,
+a `text_input`'s or a `combobox`'s placeholder, said with `a11y_fallback_label:` in a view or `.a11y_fallback_label(|| …)` from Rust, or the words a
+control whose words show its value draws (a slider, a spin button, a select) — and keeps a name of its own. A
+control named by what it shows, such as a tab, is read with the box's name before its words.
 
 ## Ruby
 
@@ -395,7 +406,7 @@ the context-menu key or Shift+F10 while the keyboard is inside its target — op
 its cursor on its first row. A
 `select` is a `combobox` whose list is a `listbox` of `option`s, the select-only combobox of WAI-ARIA: the
 keyboard stays on the combobox, and each option is `selected` while it is the bound choice, not while the
-cursor is on it. It is named by its label, or by its placeholder when it has none, and says the choice it holds as its value. Shut, Down, Up, Enter and Space open the list on that choice, Home and End on the first and last, and a character on the first choice it starts; open, the arrows move the cursor without choosing, Enter, Space, Alt+Up and Tab choose (Tab then moves on, as a field keeps what was typed when it is left), and Escape shuts it with the choice unchanged. A `menu` or a `select` with `search` on, and the `command_menu`,
+cursor is on it. It is named by its label, or with none by a box that holds it alone, and failing that by its placeholder, and says the choice it holds as its value. Shut, Down, Up, Enter and Space open the list on that choice, Home and End on the first and last, and a character on the first choice it starts; open, the arrows move the cursor without choosing, Enter, Space, Alt+Up and Tab choose (Tab then moves on, as a field keeps what was typed when it is left), and Escape shuts it with the choice unchanged. A `menu` or a `select` with `search` on, and the `command_menu`,
 open with the keyboard in a search field (`textbox`) over their rows, which controls the `menu` or `listbox` of rows
 and points at the row the cursor is on as the keyboard stays in it; while nothing matches there is no list, so the
 field controls nothing and points at nothing, and the `status` saying so is all there is under it.
@@ -688,7 +699,8 @@ and a node with no name reads as its role alone (`row, 1 of 501`).
 
 ## Names the catalog gives
 
-A `text_input` is named by its `label`, or by its `placeholder` when it has no label: the caption drawn above
+A `text_input` is named by its `label`, or with none by a box that holds it alone, and failing that by its
+`placeholder` (`a11y_fallback_label:` on its `input`): the caption drawn above
 the box is not inside the line a reader lands on, so without the name a field is announced as an edit box
 with no name. `a11y_label:` with an empty string is no name at all: the box goes by what it draws, as if
 nothing had been said.

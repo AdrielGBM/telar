@@ -92,6 +92,30 @@ impl IntoRole for Option<renderer_core::Role> {
     }
 }
 
+/// What markup hands `reached_by:`: a closure, the way an owner's cursor reaches the box, a [`ReachedBy`](focus::ReachedBy), or an `Option` of one whose `None` leaves the box what its role makes it. Markup [presents](StyledContainer::presented) the box with what it holds.
+pub trait IntoReachedBy {
+    /// What drives the box, `None` for a box that is a control of its own or only described.
+    fn into_reached_by(self) -> Option<focus::ReachedBy>;
+}
+
+impl<F: Fn() + 'static> IntoReachedBy for F {
+    fn into_reached_by(self) -> Option<focus::ReachedBy> {
+        Some(focus::ReachedBy::from(self))
+    }
+}
+
+impl IntoReachedBy for focus::ReachedBy {
+    fn into_reached_by(self) -> Option<focus::ReachedBy> {
+        Some(self)
+    }
+}
+
+impl IntoReachedBy for Option<focus::ReachedBy> {
+    fn into_reached_by(self) -> Option<focus::ReachedBy> {
+        self
+    }
+}
+
 /// What markup hands `toggled:` as a handle written bare, `toggled:selected`: a state a component may or may not have been handed, decided by the value's type as an event's handler is. A signal, a binding or a reading is the state, and `None` is no state at all, for [`StyledContainer::maybe_toggled`].
 pub trait IntoToggled {
     /// The state to follow, `None` for a box with no on/off state.
@@ -919,12 +943,12 @@ impl StyledContainer {
         self.role.as_ref()
     }
 
-    /// Announces the box as a control of `role` that something else drives: the rows of a tree, walked with the arrows while the tree holds focus. It is no Tab stop, and a tap on it leaves focus where it is, but it carries [`toggled`](Self::toggled), [`expanded`](Self::expanded), [`checked`](Self::checked) and [`positioned`](Self::positioned) like any control.
+    /// Announces the box as a control of `role` that something else drives: the rows of a tree, walked with the arrows while the tree holds focus, or the clear button of a text input, a part of it. It is no Tab stop, and a tap on it leaves focus where it is, but it carries [`toggled`](Self::toggled), [`expanded`](Self::expanded), [`checked`](Self::checked) and [`positioned`](Self::positioned) like any control.
     ///
-    /// `reach` is the owner's way to it: it moves the owner's cursor onto this box, and is what a reader moving to the box runs (see [`focus::register_presented`]). A reader activating the box runs its press, and focus stays with the owner.
+    /// `reach` says what drives it (see [`focus::register_presented`]): a closure, the owner's way to it, which moves the owner's cursor onto this box and is what a reader moving to the box runs; or [`ReachedBy::Control`](focus::ReachedBy::Control), for a part of the control it is built inside. A reader activating the box runs its press, and focus stays where it is.
     ///
     /// A box with a destination is presented as a link, whichever of this and [`to`](Self::to) comes first: reached through its owner, announced as a link, and followed as one when it is activated.
-    pub fn presented(mut self, role: focus::Role, reach: impl Fn() + 'static) -> Self {
+    pub fn presented(mut self, role: focus::Role, reach: impl Into<focus::ReachedBy>) -> Self {
         let role = self.announced(role);
         self.role = Some(role.clone());
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);

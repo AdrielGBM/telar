@@ -92,13 +92,21 @@ fn every_meaningful_tag_takes_the_accessibility_attributes() {
             );
         }
     }
+    for tag in [
+        "text", "col", "row", "grid", "box", "svg", "path", "canvas", "input",
+    ] {
+        assert!(
+            tag_attr_keys(tag).contains(&"a11y_fallback_label"),
+            "`{tag}` should take `a11y_fallback_label`"
+        );
+    }
     let image = tag_attr_keys("image");
     assert!(
         image.contains(&"alt") && image.contains(&"lang") && image.contains(&"a11y"),
         "an image is named by its `alt` and takes the rest"
     );
     assert!(
-        !image.contains(&"a11y_label"),
+        !image.contains(&"a11y_label") && !image.contains(&"a11y_fallback_label"),
         "an image has one name, its `alt`"
     );
     assert!(

@@ -164,7 +164,7 @@ fn role_contradictions(
     }
     if has("reached_by") && !has("role") {
         errors.push(
-            "`reached_by:` announces the box as an item its owner's cursor reaches: it needs the `role:` it is announced with"
+            "`reached_by:` announces the box as an item its owner's cursor reaches, or as a part of the control it is built inside: it needs the `role:` it is announced with"
                 .to_string(),
         );
     }
@@ -705,7 +705,7 @@ impl ViewGen<'_> {
                             code,
                             "{inner_pad}let __presented = {built};\n\
                              {inner_pad}let __presented = match {reach} {{\n\
-                             {inner_pad}    ::core::option::Option::Some(__reach) => __presented.presented({role_value}, move || __reach.run()),\n\
+                             {inner_pad}    ::core::option::Option::Some(__reach) => __presented.presented({role_value}, __reach),\n\
                              {inner_pad}    ::core::option::Option::None => __presented{role_call},\n\
                              {inner_pad}}};\n\
                              {inner_pad}{bind}__presented{states}{terminator}"
@@ -929,12 +929,12 @@ impl ViewGen<'_> {
         self.owning(&[value], &format!("move || {read}"))
     }
 
-    /// The `Option<Handler>` a `reached_by:` hands over, through `IntoHandler` as an event is: a closure written in place, a `Handler`, or an `Option` of one a caller may have left unset. `None` without the attribute.
+    /// The `Option<ReachedBy>` a `reached_by:` hands over, through `IntoReachedBy`: a closure, the way an owner's cursor reaches the box, a `ReachedBy`, or an `Option` of one a caller may have left unset. `None` without the attribute.
     fn reach_handler(&self, el: &Element, errors: &mut Vec<String>) -> Option<String> {
         let attr = el.attributes.iter().find(|a| a.key == "reached_by")?;
         if attr.value.is_flag() {
             errors.push(
-                "`reached_by:` needs the way its owner reaches the box: a closure, a `Handler` or an `Option<Handler>`"
+                "`reached_by:` needs what reaches the box: a closure, a `ReachedBy` or an `Option<ReachedBy>`"
                     .to_string(),
             );
             return None;
@@ -943,9 +943,7 @@ impl ViewGen<'_> {
             true => self.emit_closure_value(attr),
             false => self.forwarded_handler(attr),
         };
-        Some(format!(
-            "::telar::IntoHandler::<fn()>::into_handler({reach})"
-        ))
+        Some(format!("::telar::IntoReachedBy::into_reached_by({reach})"))
     }
 
     /// `to:` as `.to(move || …)`: a closure, so a destination built from `$state` follows it. A handle written bare (`to:target`, `to:props.to`) is `.maybe_to(…)` instead, whose `IntoLinkTarget` argument takes a `LinkTarget` or an `Option` of one whose `None` leaves the box what its role makes it, decided when it is built. An `external("…")` literal the URI policy refuses is a build error here rather than a link that goes nowhere.

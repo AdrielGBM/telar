@@ -202,6 +202,9 @@ fn write_command(out: &mut String, command: &DrawCommand) {
             if let Some(label) = &element.semantics.label {
                 let _ = write!(out, " label={:?}", &**label);
             }
+            if let Some(fallback) = &element.semantics.fallback_label {
+                let _ = write!(out, " fallback_label={:?}", &**fallback);
+            }
         }
         // The handle is numbered by how many surfaces the runtime made before this one, so a text meant to be compared leaves it out.
         DrawCommand::PushSurface { .. } => out.push_str("surface"),

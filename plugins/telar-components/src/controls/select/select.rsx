@@ -46,7 +46,7 @@ impl SelectTokens {
 
 /// A field that opens a list of choices and keeps the one picked: a framed box, as a [`text_input`](crate::text_input)'s, showing the choice held or the placeholder, and a list dropped under it while it is open. High-level sugar; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
 ///
-/// A reader calls it by its [`label`](Self::label), or by its [`placeholder`](Self::placeholder) when it has none, and hears the choice held as its value. A press opens and shuts the list; from the keyboard, Down, Up, Enter and Space open it on the choice held, Home and End on the first and last choice, and a character on the first choice it starts. While it is open, the arrows move the cursor without choosing, Enter, Space, Alt+Up, Tab and a tap choose, and Escape shuts it with nothing changed.
+/// A reader calls it by its [`label`](Self::label); with none, by the name of a box that holds the select alone, as a label around a field names it, and failing that by its [`placeholder`](Self::placeholder); and hears the choice held as its value. A press opens and shuts the list; from the keyboard, Down, Up, Enter and Space open it on the choice held, Home and End on the first and last choice, and a character on the first choice it starts. While it is open, the arrows move the cursor without choosing, Enter, Space, Alt+Up, Tab and a tap choose, and Escape shuts it with nothing changed.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: RowKey> {
@@ -65,7 +65,7 @@ pub struct Props<T: RowKey> {
     /// Leaves the caption undrawn while it stays the name a reader hears, for a select whose meaning the place around it already shows. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
-    /// Muted text shown in the frame while nothing is chosen, and what a reader calls the select when it has no `label`. `None` (the default) is "Select" in the language in force.
+    /// Muted text shown in the frame while nothing is chosen, and what a reader calls the select when it has no `label` and no box around it names it. `None` (the default) is "Select" in the language in force.
     #[props(some, into, default)]
     pub placeholder: Option<Reactive<String>>,
     /// How large the select and its list are drawn: the frame's height, padding and text, the caption, and the list's padding, width and offset, as [`ControlSize`] works them out. Its options take the same size, while a `group`'s heading and a `separator` are sized where they are written, as in a menu.
@@ -184,11 +184,8 @@ let required = {
     move || field.as_ref().is_some_and(FieldContext::required)
 };
 let name = {
-    let (label, placeholder) = (label.clone(), placeholder);
-    move || match label.get() {
-        named if !named.is_empty() => named,
-        _ => placeholder.get(),
-    }
+    let label = label.clone();
+    move || label.get()
 };
 let said = move || held().map(|label| telar::Value::Text(label.into()));
 
@@ -217,7 +214,8 @@ let Opening {
     },
     trigger,
 )?;
-let trigger = telar::Accessible::a11y_label(trigger.ringed_by_frame(|| true), name)
+let trigger = telar::Accessible::a11y_label(trigger.ringed_by_frame(|| true), name);
+let trigger = telar::Accessible::a11y_fallback_label(trigger, move || placeholder.get())
     .disabled(unavailable.clone())
     .described_by(move || note.get())
     .valued(said)

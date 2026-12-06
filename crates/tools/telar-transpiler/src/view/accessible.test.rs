@@ -294,3 +294,20 @@ fn a_component_calls_role_takes_only_the_words_it_knows() {
     );
     assert!(!out.rust_code.contains(".a11y_role("), "{}", out.rust_code);
 }
+
+/// A field's hint names it only while nothing else does, so the name it falls back on is chained apart from the one it is given.
+#[test]
+fn a_fallback_name_is_chained_apart_from_the_given_one() {
+    let code = transpile(
+        "input value:name placeholder:\"Search\" a11y_label:(name.get()) a11y_fallback_label:\"Search\"\n",
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(
+        code.contains(".a11y_fallback_label(|| \"Search\")"),
+        "the hint is a fallback:\n{code}"
+    );
+    assert!(
+        code.contains(".a11y_label("),
+        "and the name stays given:\n{code}"
+    );
+}

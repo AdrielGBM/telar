@@ -117,12 +117,22 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
     let shut_out = |node: NodeId| layers.behind(node) && !reading.announced.contains(&node);
 
     let mut named_controls = vec![false; controls.len()];
+    let mut falls_back = vec![false; controls.len()];
+    let mut fallbacks = vec![String::new(); controls.len()];
     let mut found: Vec<Found> = controls
         .iter()
         .enumerate()
         .map(|(i, (e, rect))| {
             let label = reading.label_of(e.node);
             named_controls[i] = label.is_some();
+            let given = match reading.falls_back(e.node) {
+                true => {
+                    falls_back[i] = true;
+                    fallbacks[i] = label.unwrap_or_default().to_string();
+                    None
+                }
+                false => label,
+            };
             let node = AccessNode {
                 id: Some(AccessId::own(e.id)),
                 parent: None,
@@ -131,7 +141,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     .get(&e.node)
                     .map(|link| Role::Link(link.clone()))
                     .unwrap_or_else(|| e.role.clone()),
-                name: label
+                name: given
                     .or_else(|| reading.words_of.get(&e.node).map(String::as_str))
                     .map(str::to_string)
                     .unwrap_or_default(),
@@ -260,16 +270,28 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             },
         };
         let drawn = piece.named_box.is_none() && piece.role.link().is_none();
+        let lent = |i: usize| {
+            piece
+                .named_box
+                .as_ref()
+                .is_some_and(|named| named.wraps == Some(i))
+        };
         match owner {
             // What a field or a select shows is its value; a select nobody named is also called by its choice, as a document calls it, and a field never by what was typed into it.
             Some(i) if drawn && controls[i].0.role.draws_its_value() => {
                 append(&mut drawn_values[i], &piece.text);
                 if !named_controls[i] && !controls[i].0.role.draws_what_was_typed() {
-                    append(&mut found[i].node.name, &piece.text);
+                    append(&mut fallbacks[i], &piece.text);
                 }
             }
-            // A control the application named is called that, whatever it draws.
-            Some(i) if named_controls[i] && piece.role.link().is_none() => {}
+            // A control the application named is called that, whatever it draws, and a fallback it was given gives way only to the box that wraps it.
+            Some(i)
+                if named_controls[i]
+                    && piece.role.link().is_none()
+                    && !(falls_back[i] && lent(i)) => {}
+            Some(i) if drawn && !controls[i].0.role.is_named_by_its_content() => {
+                append(&mut fallbacks[i], &piece.text)
+            }
             Some(i) if piece.role.link().is_none() => append(&mut found[i].node.name, &piece.text),
             // Text belonging to no control is still content: a heading, a caption, the paragraph a dialog asks about. A link run is its own node wherever it sits.
             _ => {
@@ -297,9 +319,12 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             }
         }
     }
-    for (control, drawn) in found.iter_mut().zip(drawn_values) {
+    for ((control, drawn), fallback) in found.iter_mut().zip(drawn_values).zip(fallbacks) {
         if control.node.value.is_none() && !drawn.is_empty() {
             control.node.value = Some(Value::Text(drawn.into()));
+        }
+        if control.node.name.is_empty() {
+            control.node.name = fallback;
         }
     }
     name_what_is_controlled(&mut found);
@@ -864,14 +889,18 @@ fn wrapped_control(named: &Named, inside: &FxHashMap<NodeId, Vec<usize>>) -> Opt
         .then(|| inside[0])
 }
 
-/// The first two of `controls`, by their place among them, inside each of the `named` boxes, the box itself counting when it is a control: all [`wrapped_control`] asks, found by walking up from each control once rather than over every control for each box.
+/// The first two of `controls`, by their place among them, inside each of the `named` boxes, the box itself counting when it is a control and a part of a control never counting: all [`wrapped_control`] asks, found by walking up from each control once rather than over every control for each box.
 fn controls_inside(
     named: &[Named],
     controls: &[(focus::Exposed, Rect)],
 ) -> FxHashMap<NodeId, Vec<usize>> {
     let boxes: FxHashSet<NodeId> = named.iter().map(|named| named.node).collect();
     let mut inside: FxHashMap<NodeId, Vec<usize>> = FxHashMap::default();
-    for (i, (control, _)) in controls.iter().enumerate() {
+    for (i, (control, _)) in controls
+        .iter()
+        .enumerate()
+        .filter(|(_, (control, _))| !control.part_of_control)
+    {
         for at in crate::input_region::lineage(control.node).filter(|at| boxes.contains(at)) {
             let found = inside.entry(at).or_default();
             if found.len() < 2 {
@@ -893,6 +922,8 @@ struct Scope {
 struct Named {
     node: NodeId,
     label: Arc<str>,
+    /// Whether [`label`](Self::label) is only the name it falls back on ([`Semantics::fallback_label`](renderer_core::Semantics::fallback_label)), which a box around it that lends its name replaces.
+    falls_back: bool,
     lang: Option<LocaleTag>,
     /// What the box said it is; [`Role::Group`] for a box with no role of its own.
     role: Role,
@@ -1222,6 +1253,12 @@ impl Reading {
                         reading.links.insert(node, link.clone());
                     }
                     let annotation = crate::annotation::peek(node).unwrap_or_default();
+                    let falls_back =
+                        annotation.label.is_none() && annotation.fallback_label.is_some();
+                    let label = annotation
+                        .label
+                        .clone()
+                        .or(annotation.fallback_label.clone());
                     let inner = Scope {
                         hidden: scope.hidden || annotation.hides(),
                         lang: annotation.lang.or(scope.lang),
@@ -1236,12 +1273,10 @@ impl Reading {
                     };
                     let inner_replaced = !controls.contains(&node)
                         && (replaced
-                            || (annotation.label.is_some()
-                                && !inner.hidden
-                                && role.name_replaces_content()));
+                            || (label.is_some() && !inner.hidden && role.name_replaces_content()));
                     let is_control = controls.contains(&node);
                     let inner_drawn = match is_control {
-                        true => Drawn::inside(&role, annotation.label.is_some()),
+                        true => Drawn::inside(&role, label.is_some()),
                         false => drawn,
                     };
                     let mut inner_titled = titled;
@@ -1265,7 +1300,7 @@ impl Reading {
                         .clone()
                         .filter(|_| element.semantics.focusable.is_none());
                     let help = Help::of(&element.semantics);
-                    if annotation.label.is_none() && !inner.hidden && !controls.contains(&node) {
+                    if label.is_none() && !inner.hidden && !controls.contains(&node) {
                         if closes_a_name(&role) {
                             let shown = value.clone().filter(|_| role.is_range());
                             if let (Some(title), Some(value)) = (titled, shown) {
@@ -1330,11 +1365,12 @@ impl Reading {
                     if shift != (0.0, 0.0) {
                         reading.shifts.insert(node, shift);
                     }
-                    let named = match annotation.label {
+                    let named = match label {
                         Some(label) if !inner.hidden => {
                             reading.named.push(Named {
                                 node,
                                 label,
+                                falls_back,
                                 lang: inner.lang.clone(),
                                 role: role.clone(),
                                 position,
@@ -1556,6 +1592,13 @@ impl Reading {
 
     fn label_of(&self, node: NodeId) -> Option<&str> {
         self.named_at.get(&node).map(|&i| &*self.named[i].label)
+    }
+
+    /// Whether the name `node` goes by is only the one it falls back on: see [`Named::falls_back`].
+    fn falls_back(&self, node: NodeId) -> bool {
+        self.named_at
+            .get(&node)
+            .is_some_and(|&i| self.named[i].falls_back)
     }
 
     fn parent_of(&self, node: NodeId) -> Option<NodeId> {

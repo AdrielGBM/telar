@@ -140,6 +140,9 @@ const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
     AttrSpec::free(A11Y_LABEL_ATTR).doc(
         "The name assistive technology reads for the box: a quoted string (interpolating `{…}` as text does), `t!(…)`, or an expression reading `$state`. On a box with no role of its own it replaces what the box draws, so a counter showing \"3\" named \"3 unread comments\" is read as its name alone, while a control inside keeps its own name and stays reachable; a box with a role of its own (a dialog, a list) holds what it draws under the name. An `svg` needs one, or `a11y:hidden` where it only decorates: the accessibility check reports one with neither as an unnamed picture. An `image` is named by its `alt:` instead. `label` is always a component's visible text, never this.",
     ),
+    AttrSpec::free(A11Y_FALLBACK_LABEL_ATTR).doc(
+        "The name assistive technology reads for the box while nothing else names it: no `a11y_label:`, and no named box around it that holds it as its one control. A quoted string (interpolating `{…}` as text does), `t!(…)`, or an expression reading `$state`; an empty one is no name. A field calls itself by the hint it shows this way, `input placeholder:(hint()) a11y_fallback_label:(hint())`, so a box named around it names it in place of the hint.",
+    ),
     AttrSpec::free(LANG_ATTR).doc(
         "The language of the box and everything under it, as a BCP 47 tag (`\"ja\"`, `\"es-CL\"`); the nearest one wins. It decides how the text is shaped, broken and cased, and what language a reader speaks it in.",
     ),
@@ -173,6 +176,9 @@ pub const A11Y_VALUES: &[(&str, &str)] = &[("hidden", "a11y_hidden")];
 
 /// The key naming what assistive technology reads, on a built-in tag and a component call alike.
 pub const A11Y_LABEL_ATTR: &str = telar_project::call_keys::A11Y_LABEL;
+
+/// The key naming what assistive technology reads for a built-in tag while nothing else names it.
+pub const A11Y_FALLBACK_LABEL_ATTR: &str = "a11y_fallback_label";
 
 /// The key naming the language a box is written in, on a built-in tag and a component call alike: it decides how the text is shaped and broken, not only what a reader is told, so a component may not declare a prop of that name.
 pub const LANG_ATTR: &str = telar_project::call_keys::LANG;
@@ -463,7 +469,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "The ring drawn round the box while it reads `Some`, re-read when what it reads changes: an expression yielding an `Option<FocusRing>`, for the item a list, a tree or a toolbar moves its cursor over while focus stays with the owner. Drawn as a focused control's ring is; while the box itself shows focus, its focus ring is drawn instead.",
     ),
     AttrSpec::free("reached_by").doc(
-        "Makes the box an item its owner presents rather than a Tab stop of its own, when it holds a way to reach it: a closure, a `Handler` or an `Option<Handler>`, decided when the box is built. `Some` announces the box with its `role:` and runs the handler when a reader moves to it, which an owner uses to move its cursor there, while focus stays with the owner; `None` leaves the box what its role makes it, a control or a described box. `toggled:`, `busy:`, `disabled:` and `keyboard_shortcut:` apply either way. With `to:`, the item is a link: announced as one, and followed when its owner activates it, which an owner must do as `toolbar` does: Enter through `focus::perform(id, Activate)`, Space only where `focus::keeps`. Needs `role:`, named rather than worked out.",
+        "Makes the box a control something else drives rather than a Tab stop of its own, when it holds what reaches it: a closure, a `ReachedBy` or an `Option<ReachedBy>`, decided when the box is built. A closure, or `ReachedBy::Owner`, makes it an item its owner presents: announced with its `role:`, and running the closure when a reader moves to it, which an owner uses to move its cursor there, while focus stays with the owner. `ReachedBy::Control` makes it a part of the control it is built inside, as a text input's clear button: announced with its `role:` and pressed where it is, the keyboard staying with that control, and no control of its own to a box that names what it holds. `None` leaves the box what its role makes it, a control or a described box. `toggled:`, `busy:`, `disabled:` and `keyboard_shortcut:` apply either way. With `to:`, the item is a link: announced as one, and followed when its owner activates it, which an owner must do as `toolbar` does: Enter through `focus::perform(id, Activate)`, Space only where `focus::keeps`. Needs `role:`, named rather than worked out.",
     ),
     AttrSpec::free("focus_id").doc(
         "Writes the id the box holds focus by into a signal of `Option<FocusId>`, named bare (`focus_id:held`), each time the box is built, and withdraws it with the box: what a presented part, a tooltip or an owner's cursor names the box by. Needs a box that takes focus: a role a person operates, `reached_by:`, `to:` or `focus_style`.",
@@ -1073,7 +1079,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             ));
             specs
         }
-        // `radius` rounds the picture itself; a leaf takes no other paint key. Its `alt` names it, in place of `a11y_label`.
+        // `radius` rounds the picture itself; a leaf takes no other paint key. Its `alt` names it, in place of `a11y_label` and `a11y_fallback_label`.
         "image" => {
             let mut specs = with(&[
                 AttrSpec::free("src").doc(
@@ -1092,10 +1098,10 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     .iter()
                     .filter(|spec| spec.key.starts_with("radius_")),
             );
-            specs.retain(|spec| spec.key != A11Y_LABEL_ATTR);
+            specs.retain(|spec| ![A11Y_LABEL_ATTR, A11Y_FALLBACK_LABEL_ATTR].contains(&spec.key));
             specs
         }
-        // `keep` names the kept scroll position, so a remounted tree reopens where it was.
+        // `keep` names the kept scroll position, so a remounted tree reopens where it was. Its name is only ever the one it is heard by as a Tab stop of its own, so it takes no fallback.
         "scroll" => {
             let mut specs = with(&[
                 AttrSpec::free("keep"),
@@ -1109,6 +1115,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::edges("arrival_margin_x"),
                 AttrSpec::edges("arrival_margin_y"),
             ]);
+            specs.retain(|spec| spec.key != A11Y_FALLBACK_LABEL_ATTR);
             for spec in specs.iter_mut().filter(|spec| spec.key == A11Y_LABEL_ATTR) {
                 *spec = AttrSpec::free(A11Y_LABEL_ATTR).doc(
                     "The name a reader hears for the scroll while it is a Tab stop of its own: while its content overflows and nothing inside it is a stop. A scroll that fits, or is scrolled by moving through the controls in it, stays nameless, so the box around it is not announced twice. A quoted string, `t!(…)`, or an expression reading `$state`.",

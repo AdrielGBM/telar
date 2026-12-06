@@ -183,6 +183,8 @@ fn every_field_set() -> Semantics {
     Semantics {
         role: Role::Heading(HeadingLevel::Three),
         label: Some(Arc::from("Title")),
+        fallback_label: Some(Arc::from("Untitled")),
+        part_of_control: true,
         description: Some(Arc::from("The page's own title")),
         focused: true,
         toggled: Some(Toggle::Mixed),
