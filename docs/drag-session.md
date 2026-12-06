@@ -171,19 +171,20 @@ opens and is dropped into like any other, and one whose children are not loaded 
 
 ## A long list
 
-`ReorderGroup::zone` builds every item it holds, once per key, and keeps it under that key while it moves, so an
-item keeps what it holds of its own across a reorder. A list of thousands, such as the sentences of a long text, is
-one `virtual_zone` instead: it builds only the items its scroll shows, and a margin past each edge, and places
-the rest where its `VirtualRows` says they stand, so the page costs what a screenful does whatever its length.
+A `reorder_zone` names the `ReorderGroup` it belongs to and writes its items as the rows of a `for … key` loop: it
+builds each item once per key and keeps it under that key while it moves, so an item keeps what it holds of its own
+across a reorder. A list of thousands, such as the sentences of a long text, makes its loop `virtual` inside a
+`scroll`: the zone builds only the items the scroll shows, and a margin past each edge, and places the rest where
+the loop's window says they stand, so the page costs what a screenful does whatever its length.
 
 A page that builds every item still costs only what changed when one item changes: a layout pass rounds and
-publishes only the boxes that moved, and the frame is patched where its segments changed. What a virtual zone
+publishes only the boxes that moved, and the frame is patched where its segments changed. What a `virtual` loop
 saves on top is building every item, laying all of them out the first time, and handing the whole frame to the
 renderer and the accessibility tree on every frame.
 
 ```rust
-use telar::{DragSession, DropPlace, LayoutScrollArea, LayoutStyle, VirtualRows, memo};
-use telar_components::{ReorderGroup, Slot, VirtualZoneProps};
+use telar::{DragSession, DropPlace, Memo, RwSignal};
+use telar_components::{ReorderGroup, Slot};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Line {
@@ -191,46 +192,32 @@ enum Line {
     Sentence(SegmentId),
 }
 
-// The text as one list: each section's heading, then its sentences unless it is folded.
-let lines = memo(move || lines_of(&sections.get(), &folded.get()));
-let line_at = move |slot: Slot| lines.with(|lines| lines.get(slot.index).copied());
+/// Sentences move between and into sections; a heading stays where it is.
+fn long_text(session: &DragSession<Carried>, lines: Memo<Vec<Line>>) -> ReorderGroup<Carried> {
+    let line_at = move |slot: Slot| lines.with(|lines| lines.get(slot.index).copied());
+    ReorderGroup::new(session, move |slot| match line_at(slot) {
+        Some(Line::Sentence(id)) => Some(Carried::Segment(id)),
+        _ => None,
+    })
+    .accepts(move |_, place| match place {
+        DropPlace::Between(to) => to.index > 0,
+        DropPlace::Inside(onto) => matches!(line_at(onto), Some(Line::Heading(_))),
+    })
+    .on_drop(move |carried, place| move_to(carried, &lines.get(), place))
+}
+```
 
-let group = ReorderGroup::new(&session, move |slot| match line_at(slot) {
-    Some(Line::Sentence(id)) => Some(Carried::Segment(id)),
-    _ => None,
-})
-.accepts(move |_, place| match place {
-    DropPlace::Between(to) => to.index > 0,
-    DropPlace::Inside(onto) => matches!(line_at(onto), Some(Line::Heading(_))),
-})
-.on_drop(move |carried, place| move_to(carried, &lines.get(), place));
-
-let page = LayoutScrollArea::new_with(LayoutStyle::column().flex_grow(1.0), move |viewport| {
-    let rows = VirtualRows::new(viewport, 48.0);
-    // Every heading is a place a link reaches, built or not.
-    rows.page_anchors(move || {
-        lines.with(|lines| {
-            lines
-                .iter()
-                .filter_map(|line| match line {
-                    Line::Heading(id) => Some((*line, section_anchor(*id))),
-                    Line::Sentence(_) => None,
-                })
-                .collect()
-        })
-    });
-    let zone = group.virtual_zone(
-        VirtualZoneProps::props()
-            .items(lines)
-            .item(Rc::new(move |line| match line {
-                Line::Heading(id) => section_heading(id),
-                Line::Sentence(id) => sentence_row(id),
-            }))
-            .rows(rows)
-            .build(),
-    )?;
-    title_then(zone)
-})?;
+```rsx
+scroll grow:1 min_height:0 a11y_label:"The text"
+    col gap:12 padding:16
+        text_title
+        reorder_zone group:(long_text(&session, lines))
+            for line in lines.get() key *line virtual estimated_height:48 rows:rows
+                match line
+                    Line::Heading(id)
+                        section_heading id:id
+                    Line::Sentence(id)
+                        sentence_row id:id
 ```
 
 The design is one flat list rather than a zone per section: a section's heading and its sentences are items of
@@ -243,24 +230,25 @@ screen across every section, and it is all a sectioned list needs:
   let go, and the line before it says where it goes: after a sentence, or first in the section whose heading it
   follows. `accepts` refuses the gap before the first heading, and takes a sentence onto a heading, which is how a
   sentence goes into a folded section.
-- **Folding is the list changing.** A folded section's sentences leave `items`, and come back when it opens; the
+- **Folding is the list changing.** A folded section's sentences leave the loop, and come back when it opens; the
   measured height of every item is remembered by its key, so the rows after a section that folds or opens stay
   where they were measured.
 
 Every item is a drop target and a step of the keyboard whether it is built or not. An item carried out of the
 built window is still carried, and lands where it is let go: the group knows its own item by the press that
 picked it up, not by the box. Alt+↓ on the last item in view moves it one gap down and brings it into view, and
-focus follows it by its key to wherever the caller's update put it: a heading whose sentences move with it, so
-that one step carries it further than the gap it was reported at, keeps the keyboard. (A `zone` counts its items
-by place, so there focus follows the item to the slot the step reported.) Each built item says where it stands among all of them (`SetPosition`), so a reader counts the
+focus follows it by its key to wherever the caller's update put it, as it does in a zone that builds every
+item: a heading whose sentences move with it, so that one step carries it further than the gap it was reported at,
+keeps the keyboard. Each built item says where it stands among all of them (`SetPosition`), so a reader counts the
 whole list, not the screenful. `on_activate`, `label`, `on_detach`, `accepts`, `reach` and drops from other widgets
-of the session work as they do on a zone that builds everything.
+of the session work as they do on a zone that builds everything. A zone around a `virtual` loop holds nothing
+else, which is refused where the markup writes it, and runs down its scroll, so it is `vertical`.
 
 The zone may sit below anything else in its scroll, a title and its buttons included: the rows are counted from
 the list's own top in the content. Items are stacked as they come, so the space between two sentences belongs
-inside what `item` builds. The `rows` handle is the zone's own, and brings any item into view by its place
-(`rows.reveal(index, margin)`), built or not; the items that are places on the page, such as the headings, are its
-anchors (`rows.page_anchors`, see [Anchors on the rows of a long list](links.md#anchors-on-the-rows-of-a-long-list)),
+inside what each row builds. The loop's `rows:` handle, a `signal(None::<VirtualRows>)` it fills, brings any item
+into view by its place (`rows.reveal(index, margin)`), built or not; the items that are places on the page, such
+as the headings, are its anchors (`rows.page_anchors`, see [Anchors on the rows of a long list](links.md#anchors-on-the-rows-of-a-long-list)),
 which a link or an address reaches whether they are built or not. Each item is a list item that keeps what it
 holds: a reader hears its words as it takes focus, and finds a heading inside it as a heading at its level and a
 sentence as text of its own (see [docs/accessibility.md](accessibility.md#the-desktop-tree)). Opening every section

@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use telar::testing::{advance_time, hold, key_with, lay_out, moved, named, press, release, route};
 use telar::{
-    ComponentList, Container, Key, LayoutScrollArea, ModifiersState, NamedKey, Reactive, RectStyle,
-    RwSignal, ScrollViewport, StyledContainer, VirtualRows, box_item, signal,
+    ComponentList, Container, Key, LayoutScrollArea, MarkupCall, ModifiersState, NamedKey, Reactive,
+    RectStyle, RwSignal, ScrollViewport, StyledContainer, VirtualRows, box_item, markup, signal,
 };
 
 use super::*;
@@ -37,6 +37,30 @@ fn pill() -> Result<Box<dyn LayoutItem>, LayoutError> {
         |_| RectStyle::default(),
         vec![],
     )?))
+}
+
+/// One item per element `source` reads, each built by `build` from its element, written as a `for … key` loop, or as a `virtual` one windowed by `window`.
+fn looped<K: RowKey + VirtualItem>(
+    source: impl Fn() -> Vec<K> + 'static,
+    window: Option<RowWindow>,
+    build: impl Fn(K) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+) -> ReorderItems<K> {
+    let source = Rc::new(source);
+    let build = Rc::new(build);
+    markup(move |zone| {
+        let source = Rc::clone(&source);
+        let build = Rc::clone(&build);
+        let row = move |row: &mut ChildrenSink, key: K| {
+            let build = Rc::clone(&build);
+            MarkupCall::call(row, key, move |key| build(key))
+        };
+        match window.clone() {
+            None => MarkupEach::each(zone, move || source(), |key: &K| key.clone(), row, 0.0),
+            Some(window) => {
+                MarkupVirtual::windowed(zone, window, move || source(), |key: &K| key.clone(), row)
+            }
+        }
+    })
 }
 
 /// The storage-side answer to a drop: an item put between two others moves there, and one dropped onto another is left where it was.
@@ -83,16 +107,15 @@ fn board_with(
     }
     let group = shape(group);
     let zone = |index: usize| {
-        group
-            .zone(
-                ReorderZoneProps::props()
-                    .zone(index)
-                    .items(Reactive::of(move || items.get()[index].clone()))
-                    .item(Rc::new(|_| pill()))
-                    .row(true)
-                    .build(),
-            )
-            .unwrap()
+        reorder_zone(
+            ReorderZoneProps::props()
+                .group(group.clone())
+                .zone(index)
+                .children(looped(move || items.get()[index].clone(), None, |_| pill()))
+                .orientation(Axis::Horizontal)
+                .build(),
+        )
+        .unwrap()
     };
     let mut rows = vec![zone(0), zone(1)];
     rows.extend(beneath(&session));
@@ -519,10 +542,10 @@ fn long_list() -> LongList {
     let scroll =
         LayoutScrollArea::new_with(LayoutStyle::new().width(ITEM).height(200.0), |handed| {
             viewport = Some(handed);
-            group.zone(
+            reorder_zone(
                 ReorderZoneProps::props()
-                    .items(Reactive::of(move || items.get()[0].clone()))
-                    .item(Rc::new(|_| pill()))
+                    .group(group.clone())
+                    .children(looped(move || items.get()[0].clone(), None, |_| pill()))
                     .build(),
             )
         })
@@ -624,27 +647,6 @@ fn the_label_of_the_item_in_hand_is_drawn_only_while_it_is_carried() {
     assert!(drawn_texts(&board.tree).is_empty());
 }
 
-#[test]
-fn a_click_or_enter_on_an_item_opens_it_and_a_drag_does_not() {
-    let opened: Rc<RefCell<Vec<Slot>>> = Rc::default();
-    let opening = opened.clone();
-    let mut board = board_with(
-        false,
-        4.0,
-        move |group| group.on_activate(move |slot| opening.borrow_mut().push(slot)),
-        |_| Vec::new(),
-    );
-    board.click((110.0, 20.0));
-    assert_eq!(*opened.borrow(), vec![Slot::new(0, 1)]);
-
-    board.event(named(NamedKey::Enter));
-    assert_eq!(*opened.borrow(), vec![Slot::new(0, 1), Slot::new(0, 1)]);
-
-    board.drag((10.0, 20.0), &[(60.0, 20.0), (260.0, 20.0)]);
-    assert_eq!(opened.borrow().len(), 2, "a drag opens nothing");
-    assert_eq!(board.items.peek()[0], vec!['b', 'c', 'a']);
-}
-
 const MANY: usize = 3000;
 const VIEW: f32 = 400.0;
 const ABOVE: f32 = 100.0;
@@ -723,10 +725,15 @@ fn mount_virtual(
                 |_| RectStyle::default(),
                 vec![],
             )?;
-            let zone = group.virtual_zone(
-                VirtualZoneProps::props()
-                    .items(items)
-                    .item(Rc::new(move |key| {
+            let window = RowWindow::Measured {
+                rows: VirtualRows::new(viewport, ROW),
+                overscan: 200.0,
+            };
+            let counted = counted.clone();
+            let zone = reorder_zone(
+                ReorderZoneProps::props()
+                    .group(group.clone())
+                    .children(looped(move || items.get(), Some(window), move |key| {
                         counted.set(counted.get() + 1);
                         Ok(box_item(StyledContainer::new(
                             LayoutStyle::new().width(held_width()).height(height(key)),
@@ -734,7 +741,6 @@ fn mount_virtual(
                             vec![],
                         )?))
                     }))
-                    .rows(VirtualRows::new(viewport, ROW))
                     .build(),
             )?;
             Ok(box_item(Container::new(

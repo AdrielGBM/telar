@@ -6,8 +6,6 @@ mod line_gutter;
 mod list;
 #[path = "../shared/marks.preview.rs"]
 mod marks;
-#[path = "../layout/reorder_zones/reorder_zones.preview.rs"]
-mod reorder_zones;
 pub(crate) mod sample;
 
 #[cfg(test)]
@@ -19,7 +17,6 @@ use telar::preview::PreviewEntry;
 pub(crate) fn previews() -> Vec<PreviewEntry> {
     let mut entries = Vec::new();
     entries.extend(list::previews());
-    entries.extend(reorder_zones::previews());
     entries.extend(line_gutter::previews());
     entries.extend(marks::previews());
     entries

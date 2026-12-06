@@ -69,7 +69,7 @@ fn strip() -> Strip {
                     telar::apply_move(items, from, to);
                 });
             })
-            .row(true)
+            .orientation(Axis::Horizontal)
             .gap(0.0)
             .drag_threshold(0.0)
             .build(),
@@ -102,7 +102,7 @@ fn named_strip(
                     telar::apply_move(items, from, to);
                 });
             })
-            .row(true)
+            .orientation(Axis::Horizontal)
             .drop_preview(drop_preview)
             .build(),
     )
@@ -204,7 +204,7 @@ fn an_item_is_built_once_and_kept_while_it_moves() {
                 counted.set(counted.get() + 1);
                 pill()
             }))
-            .row(true)
+            .orientation(Axis::Horizontal)
             .build(),
     )
     .unwrap();

@@ -20,7 +20,7 @@ fn reads(canvas: &mut telar::preview::Play, names: &[&str]) -> telar::preview::P
 A list whose items are dragged into a different order, along its axis and never past its ends, Escape putting a drag back. The items are the rows of a `for … key` loop, each kept under its key while it moves. From the keyboard, Alt with an arrow along the list moves the focused item one place earlier or later, and Alt+Home and Alt+End to the first or last place. The list writes nothing itself: `on_move` is told the two places, which `apply_move` reads.
 
 [preview "Strip" values(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"]), size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-reorderable label:"Folders" row gap:8 size:size drop_preview:(DropPreview::Gap) on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
+reorderable label:"Folders" orientation:horizontal gap:8 size:size drop_preview:(DropPreview::Gap) on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
     for folder in folders.get() key *folder
         text "{folder}"
 

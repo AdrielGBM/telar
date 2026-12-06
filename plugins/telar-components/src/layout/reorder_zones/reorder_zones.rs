@@ -6,7 +6,8 @@ use std::num::NonZeroU32;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, AreaLayout, Axis, Border, BorderRadius, Chord, Color, ConsumedKeys,
+    Accessible, AlignItems, ChildrenSink, Markup, MarkupCall, MarkupEach, MarkupVirtual, RowWindow,
+    VirtualItem, memo, AreaLayout, Axis, Border, BorderRadius, Chord, Color, ConsumedKeys,
     Container, ControlSize, Direction,
     DragItem, DragSession,
     DropArea, DropAreaId, DropPlace, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId,
@@ -22,8 +23,8 @@ use crate::shared::rows::RowKey;
 use crate::shared::{self, drag_label::drag_label};
 use crate::strings;
 
-/// One item's widget, built from the key the caller names it by when it is first shown, and kept while an item with that key is there, wherever it moves.
-pub type ItemBuilder<K> = Rc<dyn Fn(K) -> Result<Box<dyn LayoutItem>, LayoutError>>;
+/// One item's widget, built from its key when it is first shown, and kept while an item with that key is there, wherever it moves.
+type ItemBuilder<K> = Rc<dyn Fn(K) -> Result<Box<dyn LayoutItem>, LayoutError>>;
 
 /// An item's place: which container, and where in it. As a drop place, `index` counts slots in that container before the move, the frame [`telar::apply_move`] reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -197,7 +198,7 @@ struct Group<P: Clone + 'static> {
     reach: Cell<Reach>,
 }
 
-/// A set of containers, built with [`zone`](Self::zone), or with [`virtual_zone`](Self::virtual_zone) for a long list that builds only what its scroll shows, whose items are dragged within and between them, and to and from the other areas of the same [`DragSession`].
+/// A set of containers, each a [`reorder_zone`] naming the group, whose items are dragged within and between them, and to and from the other areas of the same [`DragSession`].
 ///
 /// An item carries what `payload` makes of its [`Slot`]. A container takes a payload between two of its items, or onto one where [`accepts`](Self::accepts) allows it, and the group reports the drop through [`on_drop`](Self::on_drop) and writes nothing itself. Alt with an arrow along a container moves the focused item one gap earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to its container's first or last gap, reported the same way; while the pointer carries an item, they do nothing. A click or Enter on an item is the caller's through [`on_activate`](Self::on_activate); the group takes no other key, so Space and the bare arrows stay the caller's, and Enter too without it.
 ///
@@ -290,25 +291,19 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         self.0.carried()
     }
 
-    /// One container of the group, holding an item for each of `items`, built by `item` the first time its key is there.
-    pub fn zone<K: RowKey>(
+    /// Container `index`, holding an item for each of `items`, built by `item` the first time its key is there.
+    fn built_zone<K: RowKey>(
         &self,
-        props: ReorderZoneProps<K>,
+        index: usize,
+        Listed { items, item, .. }: Listed<K>,
+        shape: Shape,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let ReorderZoneProps {
-            zone: index,
-            items,
-            item,
+        let Shape {
             label,
-            row,
+            orientation: axis,
             gap,
             min_extent,
-        } = props;
-        let axis = if row {
-            Axis::Horizontal
-        } else {
-            Axis::Vertical
-        };
+        } = shape;
         let count = counted(&items);
         let boxes: Boxes = Rc::new(RefCell::new(HashMap::new()));
         let build = {
@@ -348,7 +343,10 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             move || items.get()
         };
         let list = ReactiveList::new(source, |key: &K| key.clone(), build, gap)?;
-        let list = if row { list.as_row() } else { list };
+        let list = match axis {
+            Axis::Horizontal => list.as_row(),
+            Axis::Vertical => list,
+        };
         self.container(
             index,
             box_item(list),
@@ -364,24 +362,16 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         )
     }
 
-    /// One container of the group running down a scroll, holding one item for each of `items` and building only those the scroll shows, so a list of thousands of items costs what a screenful does.
-    ///
-    /// Every item is a drop target and a stop for the keyboard's step whether it is built or not: the container places the ones it has not built where `rows` says they stand. An item in hand stays in hand when it scrolls out of the built window, and Alt+↑ or Alt+↓ steps the focused item past the edge of the view, which follows it.
-    ///
-    /// Build it inside the content of the scroll `rows` was made for (see [`VirtualRows::new`]); it may sit below anything else in that content. Items are stacked as they come, so the space between them belongs inside what `item` builds.
-    pub fn virtual_zone<K: RowKey>(
+    /// Container `index` running down a scroll, holding one item for each of `items` and building only those `rows` places in view and `overscan` px past each edge.
+    fn windowed_zone<K: RowKey>(
         &self,
-        props: VirtualZoneProps<K>,
+        index: usize,
+        Listed { items, item, .. }: Listed<K>,
+        (rows, overscan): (VirtualRows, f32),
+        Shape {
+            label, min_extent, ..
+        }: Shape,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let VirtualZoneProps {
-            zone: index,
-            items,
-            item,
-            label,
-            rows,
-            overscan,
-            min_extent,
-        } = props;
         let count = counted(&items);
         let keys = hashes(&items);
         let build = {
@@ -1084,20 +1074,22 @@ fn line_position(zone: &FrozenZone, index: usize, gap: f32) -> f32 {
 
 /// One container of a [`ReorderGroup`].
 #[derive(Props)]
-pub struct ReorderZoneProps<K: RowKey> {
+pub struct ReorderZoneProps<P: Clone + 'static, K: RowKey> {
+    /// The group the container belongs to, whose items are dragged within and between its containers.
+    pub group: ReorderGroup<P>,
     /// This container's number in the group. The keyboard steps through containers in this order.
     #[props(default)]
     pub zone: usize,
-    /// The key of each item, in order: what the caller names it by, and what its item is kept under while it moves. Unique among the items.
-    #[props(into, default)]
-    pub items: Reactive<Vec<K>>,
-    /// Builds the item named by a key, the first time that key is there.
-    pub item: ItemBuilder<K>,
+    /// The items, written in a `for … key` loop: one per element of what the loop reads, built the first time its key is there and kept under it while it moves. A `virtual` loop, inside a `scroll`, builds only the items its scroll shows, and is then all the container holds.
+    #[props(default)]
+    pub children: ReorderItems<K>,
     /// What a reader calls the container. `None` (the default) leaves it to whatever is drawn beside it, such as a column's heading.
     #[props(some, into, default)]
     pub label: Option<Reactive<String>>,
-    #[props(default)]
-    pub row: bool,
+    /// The way the items run: one under the other (`vertical`, the default), as they always do around a `virtual` loop, whose rows run down its scroll, or side by side from the inline start (`horizontal`).
+    #[props(default = Axis::Vertical)]
+    pub orientation: Axis,
+    /// The space between two items. A container of a `virtual` loop stacks its items as they come, so the space between them belongs inside what each row builds.
     #[props(default)]
     pub gap: f32,
     /// The smallest the container gets on both axes, so an empty one is still somewhere to drop.
@@ -1105,28 +1097,252 @@ pub struct ReorderZoneProps<K: RowKey> {
     pub min_extent: f32,
 }
 
-/// One container of a [`ReorderGroup`] that builds only the items its scroll shows: see [`ReorderGroup::virtual_zone`].
-#[derive(Props)]
-pub struct VirtualZoneProps<K: RowKey> {
-    /// This container's number in the group. The keyboard steps through containers in this order.
-    #[props(default)]
-    pub zone: usize,
-    /// The key of each item, in order: what the caller names it by, and what its item and its measured height are kept under while it moves, folds away or scrolls out of view. Unique among the items.
-    #[props(into, default)]
-    pub items: Reactive<Vec<K>>,
-    /// Builds the item named by a key, when it scrolls into view.
-    pub item: ItemBuilder<K>,
-    /// What a reader calls the container. `None` (the default) leaves it to whatever is drawn beside it.
-    #[props(some, into, default)]
-    pub label: Option<Reactive<String>>,
-    /// Where the items stand, built or not, in the scroll the container is drawn in: made with [`VirtualRows::new`] from that scroll's viewport, with an estimate of a typical item's height, and kept to bring an item into view.
-    pub rows: VirtualRows,
-    /// How far past each edge of the view items are built, in px, so a scroll shows an item that is already there.
-    #[props(default = 200.0)]
-    pub overscan: f32,
-    /// The smallest the container gets on both axes, so an empty one is still somewhere to drop.
-    #[props(default = shared::MIN_TARGET)]
-    pub min_extent: f32,
+/// One container of `group`, whose items are the rows of the loop its markup writes.
+///
+/// The container is announced as a list under its `label`, each item as a list item that takes focus and says where it stands. Written around a `virtual` loop inside a `scroll`, it builds only the items the scroll shows: every item is still a drop target and a stop for the keyboard's step, the unbuilt ones standing where the scroll places them, an item in hand stays in hand when it scrolls out of the built window, and Alt+↑ or Alt+↓ steps the focused item past the edge of the view, which follows it.
+pub fn reorder_zone<P: Clone + 'static, K: RowKey>(
+    props: ReorderZoneProps<P, K>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let ReorderZoneProps {
+        group,
+        zone,
+        children,
+        label,
+        orientation,
+        gap,
+        min_extent,
+    } = props;
+    let listed = children.listed()?;
+    let shape = Shape {
+        label,
+        orientation,
+        gap,
+        min_extent,
+    };
+    match listed.window.clone() {
+        None => group.built_zone(zone, listed, shape),
+        Some(_) if orientation == Axis::Horizontal => Err(LayoutError::Engine(
+            "reorder zone: a `virtual` loop runs down its scroll, so its container is `vertical`".into(),
+        )),
+        Some(RowWindow::Fixed {
+            viewport,
+            row_height,
+        }) => group.windowed_zone(
+            zone,
+            listed,
+            (VirtualRows::new(viewport, row_height), row_height * 2.0),
+            shape,
+        ),
+        Some(RowWindow::Measured { rows, overscan }) => {
+            group.windowed_zone(zone, listed, (rows, overscan), shape)
+        }
+    }
+}
+
+/// How a container is drawn and named.
+struct Shape {
+    label: Option<Reactive<String>>,
+    orientation: Axis,
+    gap: f32,
+    min_extent: f32,
+}
+
+/// What builds one item, once: `None` once it has.
+type Build = Rc<dyn Fn() -> Option<Result<Box<dyn LayoutItem>, LayoutError>>>;
+
+/// One loop's items as it reads them now: each key with what builds its item.
+type Listing<K> = Rc<dyn Fn() -> Vec<(K, Build)>>;
+
+type Recipe<K> = dyn Fn(&mut ReorderSink<K>) -> Result<(), LayoutError>;
+
+/// The items of a [`reorder_zone`] or a [`reorderable`](crate::reorderable), keyed by `K`, as its markup declares them: the rows of its `for … key` loops, each built only once its key is there and kept under it while it moves.
+///
+/// Written in a `.rsx`, they are a loop:
+///
+/// ```text
+/// reorder_zone group:board zone:0 label:"To do"
+///     for card in $todo key card.id
+///         card_tile card:(card.clone())
+/// ```
+///
+/// An item written outside a loop has no key to be kept under while it moves, so it is refused where it is written:
+///
+/// ```compile_fail
+/// use telar::{Container, LayoutStyle, MarkupCall, markup};
+/// use telar_components::ReorderItems;
+///
+/// let items: ReorderItems<u32> = markup(|list| {
+///     MarkupCall::call(list, LayoutStyle::new(), |style| Container::new(style, Vec::new()))
+/// });
+/// ```
+///
+/// A `virtual` loop is all its container holds, the rows it windows being the container's items, so one written beside anything else is refused where it is written:
+///
+/// ```compile_fail
+/// use telar::{MarkupVirtualBeside, markup};
+/// use telar_components::ReorderItems;
+///
+/// let items: ReorderItems<u32> = markup(|list| {
+///     MarkupVirtualBeside::beside(list);
+///     Ok(())
+/// });
+/// ```
+pub struct ReorderItems<K: 'static>(Option<Rc<Recipe<K>>>);
+
+impl<K: 'static> Default for ReorderItems<K> {
+    /// No items.
+    fn default() -> Self {
+        Self(None)
+    }
+}
+
+impl<K: 'static> Clone for ReorderItems<K> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<K: RowKey> Markup for ReorderItems<K> {
+    type Sink = ReorderSink<K>;
+
+    fn from_recipe(recipe: impl Fn(&mut ReorderSink<K>) -> Result<(), LayoutError> + 'static) -> Self {
+        Self(Some(Rc::new(recipe)))
+    }
+}
+
+/// A container's items as its loops read them: their keys, followed reactively, what builds the item of a key, and how a `virtual` loop windows them.
+struct Listed<K> {
+    items: Reactive<Vec<K>>,
+    item: ItemBuilder<K>,
+    window: Option<RowWindow>,
+}
+
+impl<K: RowKey> ReorderItems<K> {
+    /// The keys of the items as their loops read them, and what builds the item of a key from what its loop last read, reading the loops again for an item built before, as one a scroll dropped and shows again.
+    fn listed(&self) -> Result<Listed<K>, LayoutError> {
+        let mut sink = ReorderSink {
+            loops: Vec::new(),
+            window: None,
+        };
+        if let Some(recipe) = &self.0 {
+            recipe(&mut sink)?;
+        }
+        let ReorderSink { loops, window } = sink;
+        let loops: Rc<[Listing<K>]> = loops.into();
+        let builds: Rc<RefCell<HashMap<K, Build>>> = Rc::default();
+        let list = {
+            let loops = Rc::clone(&loops);
+            let builds = Rc::clone(&builds);
+            move || {
+                let listed: Vec<(K, Build)> = loops.iter().flat_map(|listing| listing()).collect();
+                let keys = listed.iter().map(|(key, _)| key.clone()).collect();
+                *builds.borrow_mut() = listed.into_iter().collect();
+                keys
+            }
+        };
+        let keys = {
+            let list = list.clone();
+            memo(list)
+        };
+        let item: ItemBuilder<K> = Rc::new(move |key: K| {
+            let build = || builds.borrow().get(&key).cloned().and_then(|build| build());
+            if let Some(built) = build() {
+                return built;
+            }
+            untrack(&list);
+            build().unwrap_or_else(|| {
+                Err(LayoutError::Engine(
+                    "reorder zone: an item's key is no longer listed".into(),
+                ))
+            })
+        });
+        Ok(Listed {
+            items: Reactive::of(move || keys.get()),
+            item,
+            window,
+        })
+    }
+}
+
+/// What the markup of a [`reorder_zone`] or a [`reorderable`](crate::reorderable) declares its items into: the loops that write them. It leaves out [`MarkupVirtualBeside`](telar::MarkupVirtualBeside), so a `virtual` loop is the only thing it holds.
+pub struct ReorderSink<K: 'static> {
+    loops: Vec<Listing<K>>,
+    window: Option<RowWindow>,
+}
+
+impl<K: RowKey> ReorderSink<K> {
+    fn list<T: 'static>(
+        &mut self,
+        source: impl Fn() -> Vec<T> + 'static,
+        key: impl Fn(&T) -> K + 'static,
+        row: impl Fn(&mut ChildrenSink, T) -> Result<(), LayoutError> + 'static,
+    ) {
+        let row = Rc::new(row);
+        self.loops.push(Rc::new(move || {
+            source()
+                .into_iter()
+                .map(|value| {
+                    let named = key(&value);
+                    let row = Rc::clone(&row);
+                    let value = RefCell::new(Some(value));
+                    let build: Build = Rc::new(move || {
+                        let value = value.borrow_mut().take()?;
+                        Some(ChildrenSink::row_item(|sink| row(sink, value)))
+                    });
+                    (named, build)
+                })
+                .collect()
+        }));
+    }
+}
+
+impl<K: RowKey> MarkupEach<K> for ReorderSink<K> {
+    type Row = ChildrenSink;
+
+    fn each<T: 'static>(
+        &mut self,
+        source: impl Fn() -> Vec<T> + 'static,
+        key: impl Fn(&T) -> K + 'static,
+        row: impl Fn(&mut ChildrenSink, T) -> Result<(), LayoutError> + 'static,
+        _: f32,
+    ) -> Result<(), LayoutError> {
+        self.list(source, key, row);
+        Ok(())
+    }
+}
+
+impl<K: RowKey> MarkupVirtual<K> for ReorderSink<K> {
+    type Row = ChildrenSink;
+
+    fn windowed<T: VirtualItem>(
+        &mut self,
+        window: RowWindow,
+        source: impl Fn() -> Vec<T> + 'static,
+        key: impl Fn(&T) -> K + 'static,
+        row: impl Fn(&mut ChildrenSink, T) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        self.window = Some(window);
+        self.list(source, key, row);
+        Ok(())
+    }
+}
+
+/// What the markup of a [`reorder_zone`] or a [`reorderable`](crate::reorderable) may write outside a loop: nothing, since an item is kept under its key while it moves.
+#[diagnostic::on_unimplemented(
+    message = "an item of a reorderable list is written outside a `for … key` loop",
+    label = "not inside a loop",
+    note = "a reorderable list keeps each item under its key while it moves: write its items as the rows of a `for … key` loop over what the list holds"
+)]
+pub trait ReorderPart {}
+
+impl<K: RowKey, P: ReorderPart, Made> MarkupCall<P, Made> for ReorderSink<K> {
+    fn call(
+        &mut self,
+        _: P,
+        _: impl Fn(P) -> Result<Made, LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        Ok(())
+    }
 }
 
 #[cfg(test)]
