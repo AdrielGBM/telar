@@ -106,7 +106,7 @@ impl InspectSource for SurfaceFrame {
 
 /// The whole window under the overlay, as the runner reports it each frame: the walk through `DevOverlay::on_tree`, and what a reader is told through `on_access` and `on_violations`, read in the application's runtime — across the reload boundary when the application is a hot-reloaded library. Drawn in window coordinates, which are the overlay's own.
 #[derive(Default)]
-pub struct WindowSource {
+pub(crate) struct WindowSource {
     generation: u64,
     nodes: Vec<SegmentNodeInfo>,
     audit: Option<AccessAudit>,
@@ -114,21 +114,21 @@ pub struct WindowSource {
 
 impl WindowSource {
     /// Replaces the walk the window reports and counts a new generation, so the panels read it again.
-    pub fn set_nodes(&mut self, nodes: &[SegmentNodeInfo]) {
+    pub(crate) fn set_nodes(&mut self, nodes: &[SegmentNodeInfo]) {
         self.nodes.clear();
         self.nodes.extend_from_slice(nodes);
         self.generation += 1;
     }
 
     /// Replaces what a reader is told about the window and counts a new generation, keeping the violations already reported.
-    pub fn set_access(&mut self, nodes: &[AccessNode]) {
+    pub(crate) fn set_access(&mut self, nodes: &[AccessNode]) {
         let audit = self.audit.get_or_insert_with(AccessAudit::default);
         audit.nodes = nodes.to_vec();
         self.generation += 1;
     }
 
     /// Replaces what the accessibility checks found in the window and counts a new generation, keeping what a reader is told.
-    pub fn set_violations(&mut self, violations: &[AccessViolation]) {
+    pub(crate) fn set_violations(&mut self, violations: &[AccessViolation]) {
         let audit = self.audit.get_or_insert_with(AccessAudit::default);
         audit.violations = violations.to_vec();
         self.generation += 1;

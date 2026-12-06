@@ -20,7 +20,7 @@ mod panels;
 mod strings;
 mod workbench;
 pub use failure_panel::{FailurePanelProps, failure_panel};
-pub use inspect::{InspectSource, InspectedNode, Inspection, WindowSource};
+pub use inspect::{InspectSource, InspectedNode, Inspection};
 pub use panels::{accessibility_panel, inspection_marks, inspection_toggles, inspector_panel};
 pub use workbench::{
     WORKBENCH_GRID, WORKBENCH_RADIUS, WORKBENCH_TEXT_SIZE, WorkbenchTheme, WorkbenchTokens,
@@ -35,6 +35,7 @@ use telar::{
     GuestStop, Key, ModifiersState, OverlayResponse, SegmentNodeInfo, Size,
 };
 
+use inspect::WindowSource;
 use meter::{Clock, FrameMeter};
 use overlay::Overlay;
 
