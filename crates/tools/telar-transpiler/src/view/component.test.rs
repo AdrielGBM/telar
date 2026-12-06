@@ -284,20 +284,32 @@ fn a_keyed_loop_over_a_value_outside_markup_is_a_reconciled_list() {
     );
 }
 
-/// A `virtual` loop inside markup content is handed to the sink through `MarkupVirtual`, even when refused for want of a `scroll`, so a sink whose holder windows its own rows says so.
+/// A `virtual` loop inside markup content is handed to the sink as its window and its row, never as a list already built, so the content's type windows its rows itself; refused for want of a `scroll`, it is handed over all the same, so a sink that takes no `virtual` loop says so.
 #[test]
-fn a_virtual_loop_is_handed_to_the_sink_as_one() {
-    let windowed = transpiled(
+fn a_virtual_loop_is_handed_to_the_sink_as_its_window_and_its_row() {
+    let fixed = transpiled(
         "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\nscroll\n    card\n        for row in $rows key *row virtual row_height:20\n            text \"{row}\"\n",
     )
     .rust_code;
+    assert!(fixed.contains("MarkupVirtual::windowed("), "{fixed}");
     assert!(
-        windowed.contains("MarkupVirtual::windowed(__m, __node_"),
-        "{windowed}"
+        fixed
+            .contains("RowWindow::Fixed { viewport: __viewport.clone(), row_height: (20) as f32 }"),
+        "{fixed}"
+    );
+    assert!(!fixed.contains("VirtualList::"), "{fixed}");
+
+    let measured = transpiled(
+        "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\nscroll\n    card\n        for row in $rows virtual estimated_height:20\n            text \"{$row}\"\n",
+    )
+    .rust_code;
+    assert!(
+        measured.contains("MarkupVirtualPositional::windowed_positional("),
+        "{measured}"
     );
     assert!(
-        !windowed.contains("MarkupNode::node(__m, __node_"),
-        "{windowed}"
+        measured.contains("RowWindow::Measured { rows: __"),
+        "{measured}"
     );
 
     let unscrolled = transpiled(
@@ -305,8 +317,33 @@ fn a_virtual_loop_is_handed_to_the_sink_as_one() {
     )
     .rust_code;
     assert!(
-        unscrolled.contains("MarkupVirtual::windowed(__m, ::core::compile_error!(\"a `virtual` loop needs an enclosing `scroll`"),
+        unscrolled
+            .contains("::core::compile_error!(\"a `virtual` loop needs an enclosing `scroll`"),
         "{unscrolled}"
+    );
+    assert!(
+        unscrolled.contains("MarkupVirtual::windowed("),
+        "{unscrolled}"
+    );
+}
+
+/// A `virtual` loop that is all its content holds is handed over as it is, and one beside anything else first says so, so a holder that windows one loop as all it holds refuses the second where it is written.
+#[test]
+fn a_virtual_loop_beside_something_else_says_so_to_the_sink() {
+    let alone = transpiled(
+        "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\nscroll\n    card\n        // the rows\n        for row in $rows key *row virtual row_height:20\n            text \"{row}\"\n",
+    )
+    .rust_code;
+    assert!(alone.contains("MarkupVirtual::windowed("), "{alone}");
+    assert!(!alone.contains("MarkupVirtualBeside::beside("), "{alone}");
+
+    let beside = transpiled(
+        "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\nscroll\n    card\n        button label:\"Title\"\n        for row in $rows key *row virtual row_height:20\n            text \"{row}\"\n",
+    )
+    .rust_code;
+    assert!(
+        beside.contains("MarkupVirtualBeside::beside(__m);\n"),
+        "{beside}"
     );
 }
 
@@ -321,21 +358,35 @@ fn a_branch_and_a_loop_without_a_key_are_told_apart_to_the_sink() {
     assert_eq!(code.matches("MarkupFlow::repeat(").count(), 1, "{code}");
 }
 
-/// What only a reconciled loop has is refused on a loop over a value without a `key`, and `virtual` on any loop over a value, since only a reading can be asked for any row.
+/// What only a reconciled loop has is refused on a loop over a value without a `key`: a `gap:`, and `virtual`, which tells rows apart as they come and go.
 #[test]
 fn a_loop_over_a_value_refuses_what_it_does_not_have() {
-    let unkeyed =
-        transpiled("[view]\ncard\n    for at in 0..3 gap:4\n        text \"{at}\"\n").rust_code;
-    assert!(
-        unkeyed.contains("compile_error!(\"`for … gap` has no effect here"),
-        "{unkeyed}"
-    );
-    let windowed = transpiled(
-        "[view]\nscroll\n    card\n        for at in 0..3 key *at virtual row_height:20\n            text \"{at}\"\n",
+    let unkeyed = transpiled(
+        "[view]\nscroll\n    card\n        for at in 0..3 gap:4 virtual row_height:20\n            text \"{at}\"\n",
     )
     .rust_code;
+    for clause in ["gap", "virtual"] {
+        assert!(
+            unkeyed.contains(&format!(
+                "compile_error!(\"`for … {clause}` has no effect here"
+            )),
+            "{unkeyed}"
+        );
+    }
+}
+
+/// A loop over a value with a `key` is windowed as a reading is, reading the value's items on each run.
+#[test]
+fn a_keyed_loop_over_a_value_may_be_virtual() {
+    let windowed = transpiled(
+        "[logic]\nlet rows = vec![1u32];\n\n[view]\nscroll\n    card\n        for at in rows key *at virtual row_height:20\n            text \"{at}\"\n",
+    )
+    .rust_code;
+    assert!(!windowed.contains("compile_error!"), "{windowed}");
+    assert!(windowed.contains("MarkupVirtual::windowed("), "{windowed}");
     assert!(
-        windowed.contains("compile_error!(\"`for … virtual` has no effect here"),
+        windowed
+            .contains("::std::iter::IntoIterator::into_iter(::std::clone::Clone::clone(&(rows)))"),
         "{windowed}"
     );
 }

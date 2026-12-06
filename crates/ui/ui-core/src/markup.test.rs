@@ -401,13 +401,68 @@ fn a_loop_without_a_key_builds_its_rows_in_place_as_a_branch_does() {
     assert_eq!(shape, "[a b]");
 }
 
-#[test]
-fn a_virtual_loop_is_held_where_it_stands() {
+/// The rows a `virtual` loop shows in a scroll 100px tall, windowed as `window` says over that scroll's viewport, written before a call named `after`.
+fn windowed_rows(window: fn(ScrollViewport) -> RowWindow, keyed: bool) -> String {
     reset();
-    let described: Children = markup(|sink| {
-        MarkupVirtual::windowed(sink, named("windowed")?);
-        called(sink, "b")
-    });
-    let (_described, shape) = placed(&described);
-    assert_eq!(shape, "[windowed b]");
+    let mut content = None;
+    let scroll = crate::scroll_area::LayoutScrollArea::new_with(
+        LayoutStyle::new().width(100.0).height(100.0),
+        |viewport| {
+            let window = window(viewport);
+            let described: Children = markup(move |sink| {
+                let source = || vec!["x", "y"];
+                match keyed {
+                    true => {
+                        MarkupVirtual::windowed(sink, window.clone(), source, |name| *name, called)?
+                    }
+                    false => MarkupVirtualPositional::windowed_positional(
+                        sink,
+                        window.clone(),
+                        source,
+                        |sink, name: ReadSignal<&'static str>| called(sink, name.peek()),
+                    )?,
+                }
+                called(sink, "after")
+            });
+            let host = Container::new(LayoutStyle::new().flex_column(), described.build()?)?;
+            content = Some(host.layout_node());
+            Ok(box_item(host))
+        },
+    )
+    .unwrap();
+    crate::context::compute_layout(
+        scroll.layout_node(),
+        layout_core::AvailableSpace::Definite(100.0),
+        layout_core::AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    for _ in 0..8 {
+        crate::context::relayout_if_dirty();
+    }
+    outline(content.expect("the scroll built its content"))
+}
+
+#[test]
+fn a_virtual_loop_is_windowed_by_the_sink_where_it_stands() {
+    let fixed = |viewport| RowWindow::Fixed {
+        viewport,
+        row_height: 20.0,
+    };
+    let measured = |viewport| RowWindow::Measured {
+        rows: crate::virtual_list::VirtualRows::new(viewport, 20.0),
+        overscan: 0.0,
+    };
+    for (window, keyed) in [
+        (fixed as fn(_) -> _, true),
+        (fixed, false),
+        (measured, true),
+        (measured, false),
+    ] {
+        let shape = windowed_rows(window, keyed);
+        let (row, after) = (shape.find('y'), shape.find("after"));
+        assert!(
+            row.is_some() && row < after,
+            "keyed {keyed}: the rows come where the loop stands, before what follows it: {shape}"
+        );
+    }
 }

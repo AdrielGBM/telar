@@ -460,12 +460,12 @@ impl ViewGen<'_> {
     /// A `for`: a loop over a reading (`$items`), or over any value with a `key`, reconciles its rows one by one; a loop over anything else without one is built as a whole, again whenever what it read changes.
     pub(super) fn emit_for(&mut self, block: &ForBlock) -> ChildEmit {
         let reading = block.iterable.trim_start().starts_with('$');
-        if reading && let Some(clause) = &block.virtual_clause {
-            return self.emit_virtual_for(block, clause);
+        let reconciled = reading || block.key_expr.is_some();
+        if reconciled && let Some(clause) = &block.virtual_clause {
+            return self.emit_virtual_for(block, clause, reading);
         }
         let pad = self.indent_str();
         let mut refused = String::new();
-        let reconciled = reading || block.key_expr.is_some();
         // Each clause names something only a reconciled list, or only a reading, has. Dropping them in silence read as "my key is being honored" right up until a row went wrong.
         for (clause, why) in [
             (
@@ -478,7 +478,7 @@ impl ViewGen<'_> {
             ),
             (
                 block.virtual_clause.as_ref().map(|_| "virtual"),
-                "`virtual` builds only the rows a viewport shows as it scrolls, out of a reading (`$items`) it can ask for any row of",
+                "`virtual` builds only the rows a viewport shows as it scrolls, out of a reading (`$items`) or a loop with a `key`, whose rows it can tell apart as they come and go",
             ),
         ] {
             if let Some(name) = clause {
@@ -550,14 +550,13 @@ impl ViewGen<'_> {
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty());
-        let read = substitute_reads(iterable, self.theme_access);
-        let items = match reading {
-            true => read,
-            false => format!(
-                "::std::iter::IntoIterator::into_iter(::std::clone::Clone::clone(&({read}))).collect::<::std::vec::Vec<_>>()"
+        let source = self.owning(
+            &[iterable],
+            &format!(
+                "move || {}",
+                loop_items(iterable, reading, self.theme_access)
             ),
-        };
-        let source = self.owning(&[iterable], &format!("move || {items}"));
+        );
         let gap = gap_expr.map_or_else(|| "0.0".to_string(), |gap| format!("({gap}) as f32"));
         if self.in_markup() {
             return self.emit_markup_each(block, &source, key_expr, &gap, &pad);
@@ -597,25 +596,7 @@ impl ViewGen<'_> {
         pad: &str,
     ) -> ChildEmit {
         let pattern = block.pattern.trim();
-        let mut row = String::new();
-        let _ = writeln!(row, "{pad}    move |__m, {pattern}| {{");
-        self.indent += 2;
-        let ipad = self.indent_str();
-        let idents = pattern_idents(pattern);
-        let snippets = scoped_snippets(&block.body, &idents);
-        let row_signals = match key_expr {
-            Some(_) => Vec::new(),
-            None => idents.clone(),
-        };
-        self.with_row_signals(row_signals, |g| {
-            g.with_loop_bindings(idents, |g| {
-                g.in_reactive(|g| g.emit_branch_into_children(&block.body, &mut row))
-            })
-        });
-        let _ = writeln!(row, "{ipad}Ok(())");
-        self.indent -= 2;
-        let _ = write!(row, "{pad}    }}");
-        let row = self.owning_subtree(&snippets, row, &format!("{pad}    "));
+        let row = self.emit_markup_row(block, key_expr.is_some(), pad);
         let code = match key_expr {
             Some(key_expr) => format!(
                 "{pad}MarkupEach::each(\n{pad}    __m,\n{pad}    {source},\n{pad}    |{pattern}| {key_expr},\n{row},\n{pad}    {gap},\n{pad})?;"
@@ -625,6 +606,30 @@ impl ViewGen<'_> {
             ),
         };
         ChildEmit::Dynamic { code }
+    }
+
+    /// The `move |__m, pattern| { … }` closure a loop inside markup hands its sink, writing what a row holds into the sink it is handed. A keyless loop's pattern binds the row's item signal.
+    fn emit_markup_row(&mut self, block: &ForBlock, keyed: bool, pad: &str) -> String {
+        let pattern = block.pattern.trim();
+        let mut row = String::new();
+        let _ = writeln!(row, "{pad}    move |__m, {pattern}| {{");
+        self.indent += 2;
+        let ipad = self.indent_str();
+        let idents = pattern_idents(pattern);
+        let snippets = scoped_snippets(&block.body, &idents);
+        let row_signals = match keyed {
+            true => Vec::new(),
+            false => idents.clone(),
+        };
+        self.with_row_signals(row_signals, |g| {
+            g.with_loop_bindings(idents, |g| {
+                g.in_reactive(|g| g.emit_branch_into_children(&block.body, &mut row))
+            })
+        });
+        let _ = writeln!(row, "{ipad}Ok(())");
+        self.indent -= 2;
+        let _ = write!(row, "{pad}    }}");
+        self.owning_subtree(&snippets, row, &format!("{pad}    "))
     }
 
     /// The `move |params| -> Result<…>` row closure a reactive `for` hands its list constructor, with the clone prelude its body reads.
@@ -661,28 +666,39 @@ impl ViewGen<'_> {
         self.owning_subtree(&snippets, body, &format!("{pad}    "))
     }
 
-    /// A `virtual` loop: only the rows the enclosing scroll shows get built, instead of every row up front. Inside a prop's content written as markup it is handed to the sink through `MarkupVirtual::windowed`, which a sink whose holder windows its rows itself does not implement.
+    /// A `virtual` loop: only the rows the enclosing scroll shows get built, instead of every row up front. Inside a prop's content written as markup it is handed to the sink as how it is windowed and what builds a row, through `MarkupVirtual::windowed`, or `MarkupVirtualPositional::windowed_positional` without a `key`, so the prop's type windows its rows itself and a sink whose holder windows them its own way does not implement it. A loop beside anything else in its content first says so through `MarkupVirtualBeside::beside`, which a holder that windows one loop as all it holds leaves out.
     ///
-    /// Always boxed — a `VirtualList` owns the container its rows scroll inside, so it cannot be a transparent fragment. `row_height:` is the fixed-height `VirtualList::new`; `estimated_height:` is `VirtualList::measured` over a `VirtualRows` made here, which `rows:handle` also stores in a signal for the view to `reveal` with. Without a `key` they are `VirtualList::positional` and `VirtualList::measured_positional`, whose rows bind a signal of their item as a keyless reactive `for`'s do.
-    fn emit_virtual_for(&mut self, block: &ForBlock, clause: &VirtualClause) -> ChildEmit {
+    /// Elsewhere it is always boxed — a `VirtualList` owns the container its rows scroll inside, so it cannot be a transparent fragment. `row_height:` is the fixed-height `VirtualList::new`; `estimated_height:` is `VirtualList::measured` over a `VirtualRows` made here, which `rows:handle` also stores in a signal for the view to `reveal` with. Without a `key` they are `VirtualList::positional` and `VirtualList::measured_positional`, whose rows bind a signal of their item as a keyless reactive `for`'s do.
+    fn emit_virtual_for(
+        &mut self,
+        block: &ForBlock,
+        clause: &VirtualClause,
+        reading: bool,
+    ) -> ChildEmit {
         let pad = self.indent_str();
-        let Some(viewport) = self.scroll_viewport.clone() else {
-            return self.refused_virtual(
-                "a `virtual` loop needs an enclosing `scroll`: it builds only the rows that viewport shows, and outside one there is no viewport to ask",
-            );
-        };
         let iterable = block.iterable.trim();
-        let pattern = block.pattern.trim();
-        let key_expr = match row_key(block) {
-            Ok(key_expr) => key_expr,
-            Err(why) => return self.refused_virtual(&why),
-        };
-        let var = self.next_variable_name("node");
-
         let source = self.owning(
             &[iterable],
-            &format!("move || {}", substitute_reads(iterable, self.theme_access)),
+            &format!(
+                "move || {}",
+                loop_items(iterable, reading, self.theme_access)
+            ),
         );
+        let key_expr = row_key(block);
+        let window = self.virtual_window(clause, &pad);
+        if self.in_markup() {
+            return self.emit_markup_virtual(block, &source, key_expr, window, &pad);
+        }
+        let (prelude, key_expr) = match (window, key_expr) {
+            (Ok(window), Ok(key_expr)) => (window, key_expr),
+            (Err(why), _) | (_, Err(why)) => {
+                return ChildEmit::Dynamic {
+                    code: format!("{pad}compile_error!({why:?});"),
+                };
+            }
+        };
+        let pattern = block.pattern.trim();
+        let var = self.next_variable_name("node");
 
         // `VirtualList` hands a row its index alongside the item; the author's pattern binds the item, `__index` the index.
         let item_builder = self.emit_item_closure(
@@ -699,17 +715,50 @@ impl ViewGen<'_> {
             ),
         };
 
-        let mut code = String::new();
-        match (&clause.row_height, &clause.estimated_height) {
-            (Some(row_height), _) => {
+        let mut code = prelude.code;
+        match prelude.window {
+            Windowed::Fixed {
+                viewport,
+                row_height,
+            } => {
                 let _ = writeln!(code, "{pad}let {var} = {fixed}(");
                 let _ = writeln!(code, "{pad}    LayoutStyle::new().flex_column(),");
-                let _ = writeln!(code, "{pad}    {viewport}.clone(),");
-                let _ = writeln!(code, "{pad}    ({row_height}) as f32,");
+                let _ = writeln!(code, "{pad}    {viewport},");
+                let _ = writeln!(code, "{pad}    {row_height},");
                 let _ = writeln!(code, "{pad}    2,");
             }
+            Windowed::Measured { rows, overscan } => {
+                let _ = writeln!(code, "{pad}let {var} = {measured}(");
+                let _ = writeln!(code, "{pad}    LayoutStyle::new().flex_column(),");
+                let _ = writeln!(code, "{pad}    {rows},");
+                let _ = writeln!(code, "{pad}    {overscan},");
+            }
+        }
+        let _ = writeln!(code, "{pad}    {source},");
+        if let Some(key_expr) = key_expr {
+            let _ = writeln!(code, "{pad}    |{pattern}| {key_expr},");
+        }
+        let _ = writeln!(code, "{item_builder},");
+        let _ = write!(code, "{pad})?;");
+        ChildEmit::Simple { name: var, code }
+    }
+
+    /// How a `virtual` loop's `clause` windows it in the enclosing scroll, with the code that has to run first, or why it cannot be windowed.
+    fn virtual_window(&mut self, clause: &VirtualClause, pad: &str) -> Result<Window, String> {
+        let Some(viewport) = self.scroll_viewport.clone() else {
+            return Err("a `virtual` loop needs an enclosing `scroll`: it builds only the rows that viewport shows, and outside one there is no viewport to ask".to_string());
+        };
+        match (&clause.row_height, &clause.estimated_height) {
+            (Some(row_height), _) => Ok(Window {
+                code: String::new(),
+                window: Windowed::Fixed {
+                    viewport: format!("{viewport}.clone()"),
+                    row_height: format!("({row_height}) as f32"),
+                },
+            }),
             (None, Some(estimate)) => {
                 let rows = self.next_variable_name("rows");
+                let mut code = String::new();
                 let _ = writeln!(
                     code,
                     "{pad}let {rows} = VirtualRows::new({viewport}.clone(), ({estimate}) as f32);"
@@ -721,39 +770,64 @@ impl ViewGen<'_> {
                     || format!("({estimate}) as f32 * 2.0"),
                     |px| format!("({px}) as f32"),
                 );
-                let _ = writeln!(code, "{pad}let {var} = {measured}(");
-                let _ = writeln!(code, "{pad}    LayoutStyle::new().flex_column(),");
-                let _ = writeln!(code, "{pad}    {rows},");
-                let _ = writeln!(code, "{pad}    {overscan},");
+                Ok(Window {
+                    code,
+                    window: Windowed::Measured { rows, overscan },
+                })
             }
             (None, None) => {
-                return self.refused_virtual(
-                    "a `virtual` loop needs `row_height:` or `estimated_height:`",
-                );
+                Err("a `virtual` loop needs `row_height:` or `estimated_height:`".to_string())
             }
-        }
-        let _ = writeln!(code, "{pad}    {source},");
-        if let Some(key_expr) = key_expr {
-            let _ = writeln!(code, "{pad}    |{pattern}| {key_expr},");
-        }
-        let _ = writeln!(code, "{item_builder},");
-        let _ = write!(code, "{pad})?;");
-        match self.in_markup() {
-            true => ChildEmit::Dynamic {
-                code: format!("{code}\n{pad}MarkupVirtual::windowed(__m, {var});"),
-            },
-            false => ChildEmit::Simple { name: var, code },
         }
     }
 
-    /// A `virtual` loop refused for `why`. Inside a prop's content written as markup it is still handed to the sink, whose type may refuse a `virtual` loop of any shape, which is the refusal its author needs there.
-    fn refused_virtual(&self, why: &str) -> ChildEmit {
-        let pad = self.indent_str();
-        let code = match self.in_markup() {
-            true => format!("{pad}MarkupVirtual::windowed(__m, ::core::compile_error!({why:?}));"),
-            false => format!("{pad}compile_error!({why:?});"),
+    /// A `virtual` loop inside a prop's content written as markup, handed to the sink as `window` and the row its body describes. A loop that cannot be windowed is still handed to the sink, with the refusal where the window would be, so a sink that takes no `virtual` loop of any shape gives its own refusal, which is the one its author needs there.
+    fn emit_markup_virtual(
+        &mut self,
+        block: &ForBlock,
+        source: &str,
+        key_expr: Result<Option<&str>, String>,
+        window: Result<Window, String>,
+        pad: &str,
+    ) -> ChildEmit {
+        let (prelude, window) = match window {
+            Ok(Window { code, window }) => (
+                code,
+                match window {
+                    Windowed::Fixed {
+                        viewport,
+                        row_height,
+                    } => format!(
+                        "RowWindow::Fixed {{ viewport: {viewport}, row_height: {row_height} }}"
+                    ),
+                    Windowed::Measured { rows, overscan } => format!(
+                        "RowWindow::Measured {{ rows: {rows}.clone(), overscan: {overscan} }}"
+                    ),
+                },
+            ),
+            Err(why) => (String::new(), format!("::core::compile_error!({why:?})")),
         };
-        ChildEmit::Dynamic { code }
+        let (key_expr, window) = match key_expr {
+            Ok(key_expr) => (key_expr, window),
+            Err(why) => (None, format!("::core::compile_error!({why:?})")),
+        };
+        let pattern = block.pattern.trim();
+        let row = self.emit_markup_row(block, key_expr.is_some(), pad);
+        let beside = match self.sole_markup_loop {
+            Some(sole) if std::ptr::eq(sole, block) => String::new(),
+            _ => format!("{pad}MarkupVirtualBeside::beside(__m);\n"),
+        };
+        let call = match key_expr {
+            Some(key_expr) => format!(
+                "{pad}MarkupVirtual::windowed(\n{pad}    __m,\n{pad}    {window},\n{pad}    {source},\n{pad}    |{pattern}| {key_expr},\n{row},\n{pad})?;"
+            ),
+            None => format!(
+                "{pad}MarkupVirtualPositional::windowed_positional(\n{pad}    __m,\n{pad}    {window},\n{pad}    {source},\n{row},\n{pad})?;"
+            ),
+        };
+        ChildEmit::Dynamic {
+            code: format!("{prelude}{beside}{call}"),
+        }
     }
 
     /// The tail that closes a reactive list constructor. A fragment attaches to its host and just ends; a boxed `ReactiveList` returns a `Result` and turns into a row when it sits inside one — every constructor builds a column, which is right everywhere except here, since a reactive region that owns a node of its own inherits nothing from the container it is about to be attached to.
@@ -819,6 +893,17 @@ impl ViewGen<'_> {
     }
 }
 
+/// What a reconciled loop over `iterable` reads on each run: the reading itself, or the items of any other value, cloned.
+fn loop_items(iterable: &str, reading: bool, theme_access: super::ThemeAccess) -> String {
+    let read = substitute_reads(iterable, theme_access);
+    match reading {
+        true => read,
+        false => format!(
+            "::std::iter::IntoIterator::into_iter(::std::clone::Clone::clone(&({read}))).collect::<::std::vec::Vec<_>>()"
+        ),
+    }
+}
+
 /// A reactive or `virtual` loop's `key` expression, `None` for a keyless loop, or why a keyless loop whose pattern destructures is refused: without a key each row binds a signal of the item at its index, and a signal cannot be taken apart.
 fn row_key(block: &ForBlock) -> Result<Option<&str>, String> {
     let key_expr = block
@@ -880,4 +965,22 @@ struct RegionParts {
     build: String,
     source: String,
     key: &'static str,
+}
+
+/// How a `virtual` loop is windowed, as the expressions its list or its sink is handed.
+enum Windowed {
+    Fixed {
+        viewport: String,
+        row_height: String,
+    },
+    Measured {
+        rows: String,
+        overscan: String,
+    },
+}
+
+/// A `virtual` loop's window, with the code that makes it, run before the list or the sink is handed it.
+struct Window {
+    code: String,
+    window: Windowed,
 }

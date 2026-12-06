@@ -55,10 +55,10 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                 let __node_3 = {
                                     LayoutScrollArea::new_with(LayoutStyle::new().height(260.0).width(SizeDimension::Percent(1.0)), |__viewport| {
                                     let mut __slots: Vec<ChildSlot> = Vec::new();
-                                    let __node_5 = VirtualRows::new(__viewport.clone(), (64) as f32);
-                                    let __node_4 = VirtualList::measured(
+                                    let __node_4 = VirtualRows::new(__viewport.clone(), (64) as f32);
+                                    let __node_5 = VirtualList::measured(
                                         LayoutStyle::new().flex_column(),
-                                        __node_5,
+                                        __node_4,
                                         (64) as f32 * 2.0,
                                         { let notes = notes.clone(); move || notes.get() },
                                         |note| note.id,
@@ -86,7 +86,7 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                         }
                                         },
                                     )?;
-                                    __slots.push(ChildSlot::stat(box_item(__node_4)));
+                                    __slots.push(ChildSlot::stat(box_item(__node_5)));
                                     let __scroll_content = Container::from_slots(LayoutStyle::new().flex_column(), __slots)?;
                                         Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)
                                     })?
@@ -129,11 +129,11 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                 let __node_12 = {
                                     LayoutScrollArea::new_with(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), |__viewport| {
                                     let mut __slots: Vec<ChildSlot> = Vec::new();
-                                    let __node_14 = VirtualRows::new(__viewport.clone(), (64) as f32);
-                                    rows.set(Some(__node_14.clone()));
-                                    let __node_13 = VirtualList::measured(
+                                    let __node_13 = VirtualRows::new(__viewport.clone(), (64) as f32);
+                                    rows.set(Some(__node_13.clone()));
+                                    let __node_14 = VirtualList::measured(
                                         LayoutStyle::new().flex_column(),
-                                        __node_14,
+                                        __node_13,
                                         (96) as f32,
                                         { let notes = notes.clone(); move || notes.get() },
                                         |note| note.id,
@@ -161,7 +161,7 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                         }
                                         },
                                     )?;
-                                    __slots.push(ChildSlot::stat(box_item(__node_13)));
+                                    __slots.push(ChildSlot::stat(box_item(__node_14)));
                                     let __scroll_content = Container::from_slots(LayoutStyle::new().flex_column(), __slots)?;
                                         Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)
                                     })?

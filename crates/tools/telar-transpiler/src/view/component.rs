@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use telar_parser::{Attr, Element, Value, ViewNode};
+use telar_parser::{Attr, Element, ForBlock, Value, ViewNode};
 
 use crate::style::{
     PropCall, format_f32, hex_to_color_expr, in_application_order, layout_prop_call,
@@ -177,6 +177,11 @@ impl ViewGen<'_> {
             }
             None => ChildSink::Markup,
         };
+        let sole_loop = match binding {
+            Some(_) => None,
+            None => sole_loop(nodes),
+        };
+        let enclosing_sole_loop = std::mem::replace(&mut self.sole_markup_loop, sole_loop);
         // The callee decides where its children sit, so the caller's axis must not leak into them.
         self.with_loop_bindings(bound.clone(), |g| {
             g.in_reactive(|g| {
@@ -185,6 +190,7 @@ impl ViewGen<'_> {
                 })
             })
         });
+        self.sole_markup_loop = enclosing_sole_loop;
         self.indent -= 2;
 
         let (parameter, returned) = match binding {
@@ -1022,4 +1028,15 @@ fn call_key_values<'e>(el: &'e Element, class_attrs: &'e [Attr]) -> Vec<&'e str>
         .filter(|attr| !is_prop_attr(&attr.key) && !attr.value.is_quoted())
         .map(|attr| attr.value.text())
         .collect()
+}
+
+/// The loop `nodes` hold and nothing else beside it but notes and `let`s, which build nothing.
+fn sole_loop(nodes: &[ViewNode]) -> Option<*const ForBlock> {
+    let mut built = nodes
+        .iter()
+        .filter(|node| !matches!(node, ViewNode::Comment(_) | ViewNode::LetStmt(_)));
+    match (built.next(), built.next()) {
+        (Some(ViewNode::ForBlock(block)), None) => Some(std::ptr::from_ref(block)),
+        _ => None,
+    }
 }

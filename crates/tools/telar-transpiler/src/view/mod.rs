@@ -20,7 +20,7 @@ mod text;
 use std::collections::HashMap;
 use std::fmt::Write;
 
-use telar_parser::{Element, StyleClass, ViewNode};
+use telar_parser::{Element, ForBlock, StyleClass, ViewNode};
 
 use self::style_helpers::HostAxis;
 use crate::lexer::contains_ident;
@@ -265,6 +265,8 @@ pub struct ViewGen<'a> {
     host_rows: Vec<HostAxis>,
     /// The in-scope binding holding the enclosing scroll's live viewport, when the node being emitted sits inside one that exposed it. `VirtualList` needs it to know which rows are on screen, and only a `scroll` can supply it — so a `virtual` loop outside one is an error rather than a surprise at runtime.
     scroll_viewport: Option<String>,
+    /// The loop that is all a prop's content written as markup holds, when it is one: a `virtual` loop anywhere else stands beside something, which a holder that windows one loop as all it holds refuses.
+    sole_markup_loop: Option<*const ForBlock>,
     /// What a `$theme` read compiles to: the `theme` handle, or in a library the shared tokens.
     theme_access: ThemeAccess,
     /// The root component call of the preview being emitted, which reads its literal attributes as args and logs its callbacks.
@@ -350,6 +352,7 @@ impl<'a> ViewGen<'a> {
             host_rows: Vec::new(),
             reactive_depth: 0,
             scroll_viewport: None,
+            sole_markup_loop: None,
             theme_access: ThemeAccess::Handle,
             preview_root: None,
             previewed: None,

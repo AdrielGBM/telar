@@ -10,12 +10,14 @@ use crate::children::Children;
 use crate::container::Container;
 use crate::layout_item::{LayoutItem, box_item};
 use crate::reactive_list::ReactiveList;
+use crate::scroll_area::ScrollViewport;
+use crate::virtual_list::{VirtualItem, VirtualList, VirtualRows};
 
 /// A prop whose content is written as markup: a description made of the calls [`markup`] hands a sink, which this type turns into a value of its own.
 ///
 /// A `.rsx` describes a prop's content knowing nothing of the prop's type — a component call is a call, a loop a loop — so the type is what decides what the description builds. [`Children`] builds each call into an item where the component places it; a type that only declares what it holds can keep the props of each call and build nothing.
 ///
-/// Which calls a description may make is what the sink implements: [`MarkupCall`], [`MarkupCallKeys`], [`MarkupNode`], [`MarkupVirtual`], [`MarkupEach`], [`MarkupPositional`] and [`MarkupFlow`]. A sink that leaves one out refuses that call at compile time, on the line of markup that made it.
+/// Which calls a description may make is what the sink implements: [`MarkupCall`], [`MarkupCallKeys`], [`MarkupNode`], [`MarkupVirtual`], [`MarkupVirtualPositional`], [`MarkupVirtualBeside`], [`MarkupEach`], [`MarkupPositional`] and [`MarkupFlow`]. A sink that leaves one out refuses that call at compile time, on the line of markup that made it.
 pub trait Markup: Sized + 'static {
     /// What the description writes into, one call per thing it holds.
     type Sink: 'static;
@@ -73,15 +75,65 @@ pub trait MarkupNode {
     fn nodes(&mut self, items: Vec<Box<dyn LayoutItem>>);
 }
 
-/// A `virtual` loop, `for x in $items virtual row_height:28`: a list building only the rows its enclosing scroll shows.
+/// How a `virtual` loop finds the rows its enclosing scroll shows.
+#[derive(Clone)]
+pub enum RowWindow {
+    /// Every row is `row_height` tall, so the rows on screen are found by division: `row_height:`.
+    Fixed {
+        viewport: ScrollViewport,
+        row_height: f32,
+    },
+    /// Each row is measured once built and stands at `rows`' estimate until then, and rows are built `overscan` px past each edge of the view: `estimated_height:`.
+    Measured { rows: VirtualRows, overscan: f32 },
+}
+
+/// A `virtual` loop with a `key`, `for x in $items key x.id virtual row_height:28`: rows built only while its enclosing scroll shows them, each kept while an item with its key is there.
+///
+/// The sink is handed how the loop is windowed and what builds a row, never a list already built, so a holder that does something of its own with each row (makes it draggable, counts it) can window them itself.
 #[diagnostic::on_unimplemented(
-    message = "`{Self}` holds no `virtual` loop",
+    message = "`{Self}` holds no `virtual` loop keyed by `{Key}`",
     label = "a `virtual` loop",
-    note = "this content's holder builds only the rows of it that are shown, as a `virtual` loop would: write the loop without `virtual`"
+    note = "this content's holder builds only the rows of it that are shown, as a `virtual` loop would, or names what it holds by another key: write the loop without `virtual`, or key it as the holder does"
 )]
-pub trait MarkupVirtual {
-    /// Holds `list`, the windowed list a `virtual` loop built.
-    fn windowed(&mut self, list: impl LayoutItem + 'static);
+pub trait MarkupVirtual<Key> {
+    /// What a row is written into.
+    type Row;
+
+    /// Holds the rows `row` describes, one per item `source` reads, built while `window` finds them on screen.
+    fn windowed<T: VirtualItem>(
+        &mut self,
+        window: RowWindow,
+        source: impl Fn() -> Vec<T> + 'static,
+        key: impl Fn(&T) -> Key + 'static,
+        row: impl Fn(&mut Self::Row, T) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError>;
+}
+
+/// A `virtual` loop with no `key`, `for x in $items virtual row_height:28`: the row at a position follows whatever item is now there, through a signal of it, and is built only while its enclosing scroll shows it.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` holds no `virtual` loop without a `key`",
+    label = "a `virtual` loop",
+    note = "this content's holder builds only the rows of it that are shown, as a `virtual` loop would, or names what it holds by a key: write the loop without `virtual`, or give it a `key`"
+)]
+pub trait MarkupVirtualPositional {
+    /// Holds the rows `row` describes, one per position `source` reads, built while `window` finds them on screen.
+    fn windowed_positional<T: VirtualItem>(
+        &mut self,
+        window: RowWindow,
+        source: impl Fn() -> Vec<T> + 'static,
+        row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError>;
+}
+
+/// A `virtual` loop written beside anything else in its content, a title above it or a second loop: a holder that windows the loop's rows as all it holds leaves this out, so the markup that puts something beside the loop is refused where it is written.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` takes a `virtual` loop only as all it holds",
+    label = "a `virtual` loop beside something else",
+    note = "this content's holder windows the rows of one `virtual` loop and holds nothing else: write the loop alone in it, or without `virtual`"
+)]
+pub trait MarkupVirtualBeside {
+    /// Says the loop written next stands beside something else in its content.
+    fn beside(&mut self) {}
 }
 
 /// A loop over a reading, `for x in $items key x.id`, or over a value named by a `key`: one row per item, kept while an item with its key is there.
@@ -284,9 +336,79 @@ impl<P, I: LayoutItem + 'static> MarkupCallKeys<P, I> for ChildrenSink {
     }
 }
 
-impl MarkupVirtual for ChildrenSink {
-    fn windowed(&mut self, list: impl LayoutItem + 'static) {
+/// The rows a fixed window builds past each edge of the view.
+const FIXED_OVERSCAN: usize = 2;
+
+impl<Key: Hash + 'static> MarkupVirtual<Key> for ChildrenSink {
+    type Row = Self;
+
+    fn windowed<T: VirtualItem>(
+        &mut self,
+        window: RowWindow,
+        source: impl Fn() -> Vec<T> + 'static,
+        key: impl Fn(&T) -> Key + 'static,
+        row: impl Fn(&mut Self, T) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        let row = move |_: usize, item: T| Self::row_item(|sink| row(sink, item));
+        let list = match window {
+            RowWindow::Fixed {
+                viewport,
+                row_height,
+            } => VirtualList::new(
+                LayoutStyle::new().flex_column(),
+                viewport,
+                row_height,
+                FIXED_OVERSCAN,
+                source,
+                key,
+                row,
+            )?,
+            RowWindow::Measured { rows, overscan } => VirtualList::measured(
+                LayoutStyle::new().flex_column(),
+                rows,
+                overscan,
+                source,
+                key,
+                row,
+            )?,
+        };
         MarkupNode::node(self, list);
+        Ok(())
+    }
+}
+
+impl MarkupVirtualBeside for ChildrenSink {}
+
+impl MarkupVirtualPositional for ChildrenSink {
+    fn windowed_positional<T: VirtualItem>(
+        &mut self,
+        window: RowWindow,
+        source: impl Fn() -> Vec<T> + 'static,
+        row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        let row = move |_: usize, item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
+        let list = match window {
+            RowWindow::Fixed {
+                viewport,
+                row_height,
+            } => VirtualList::positional(
+                LayoutStyle::new().flex_column(),
+                viewport,
+                row_height,
+                FIXED_OVERSCAN,
+                source,
+                row,
+            )?,
+            RowWindow::Measured { rows, overscan } => VirtualList::measured_positional(
+                LayoutStyle::new().flex_column(),
+                rows,
+                overscan,
+                source,
+                row,
+            )?,
+        };
+        MarkupNode::node(self, list);
+        Ok(())
     }
 }
 
