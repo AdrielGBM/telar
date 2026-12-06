@@ -77,6 +77,9 @@ mod heading_test;
 #[path = "display/kbd/kbd.test.rs"]
 mod kbd_test;
 #[cfg(test)]
+#[path = "workbench/line_gutter/line_gutter.test.rs"]
+mod line_gutter_test;
+#[cfg(test)]
 #[path = "navigation/link/link.test.rs"]
 mod link_test;
 mod look;
@@ -242,7 +245,7 @@ pub use shared::trigger::TriggerContext;
 pub use shared::{GlyphProps, Mark, MarkTokens, Picture, glyph};
 pub use workbench::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
 pub use workbench::code_view::listing::{CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler};
-pub use workbench::line_gutter::line_gutter::LineGutter;
+pub use workbench::line_gutter::line_gutter::{LineGutterProps, line_gutter};
 pub use workbench::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
 pub use workbench::resizable::resize_handle::{
     ResizableTokens, ResizeCorner, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit,
