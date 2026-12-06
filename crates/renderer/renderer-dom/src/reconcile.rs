@@ -489,10 +489,10 @@ impl Reconciler {
             .spoken
             .as_ref()
             .is_some_and(|spoken| spoken.utterance != utterance);
-        if name.is_none() || said_anew {
-            if let Some(gone) = live.spoken.take() {
-                gone.node.remove();
-            }
+        if (name.is_none() || said_anew)
+            && let Some(gone) = live.spoken.take()
+        {
+            gone.node.remove();
         }
         let name = name?;
         if live.spoken.is_none() {
