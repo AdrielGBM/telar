@@ -9,6 +9,7 @@ use xxhash_rust::xxh3::xxh3_64_with_seed;
 ///
 /// Which means the trait is public for the backends, not for applications: a handle only draws through the backend that made it, so an implementation written outside one is recognized by nobody and its image comes out empty (with a warning). Applications build these with `telar::gpu::image`.
 pub trait ExternalTexture: std::fmt::Debug + Send + Sync {
+    /// The texture as [`Any`](std::any::Any), for the backend that made it to downcast to its own type.
     fn as_any(&self) -> &dyn std::any::Any;
 }
 
@@ -53,8 +54,11 @@ impl Linked {
 /// Bytes that are not the RGBA8 pixels of the image they were handed in for: `width * height * 4` of them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ImageDataError {
+    /// The width the image was declared with, in pixels.
     pub width: u32,
+    /// The height the image was declared with, in pixels.
     pub height: u32,
+    /// How many bytes were given.
     pub bytes: usize,
 }
 
@@ -150,10 +154,12 @@ impl ImageData {
         self.id
     }
 
+    /// The picture's width in pixels.
     pub fn width(&self) -> u32 {
         self.width
     }
 
+    /// The picture's height in pixels.
     pub fn height(&self) -> u32 {
         self.height
     }
@@ -185,6 +191,7 @@ impl ImageData {
         }
     }
 
+    /// The texture the application owns, for a picture made with [`external`](Self::external); `None` for any other.
     pub fn external_texture(&self) -> Option<&std::sync::Arc<dyn ExternalTexture>> {
         match &self.source {
             ImageSource::External(t) => Some(t),

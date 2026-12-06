@@ -74,7 +74,9 @@ fn collapse_to_bound(rects: &mut DirtyRects) {
     }
 }
 
+/// A scroll the backend can apply by moving pixels inside a clip instead of repainting it.
 pub struct ScrollBlit {
+    /// The clip rectangle whose content scrolled, which is the only region the pixels move within.
     pub scroll_clip: Rect,
     /// Horizontal pixel shift (negative = content moved left = scroll right). Zero for Y-only scrolls.
     pub delta_x: i32,
@@ -636,6 +638,7 @@ impl Walk<'_> {
     }
 }
 
+/// What changed between two frames: the regions to repaint and, when the change was only a scroll, the blit that does most of it.
 pub struct FrameChange {
     /// The regions to repaint over the previous frame left where it is: empty when nothing visible changed.
     pub damage: DirtyRects,
@@ -653,6 +656,7 @@ pub struct FrameDiff {
 }
 
 impl FrameDiff {
+    /// Compares `new_cmds` against `old_cmds`, where `visual_rect` gives what a command paints under a matrix, `None` for one that paints nothing.
     pub fn compare(
         &mut self,
         new_cmds: &[DrawCommand],

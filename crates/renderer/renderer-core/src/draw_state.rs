@@ -34,10 +34,12 @@ pub fn transform_clip_rect(m: Transform, r: Rect) -> Rect {
 pub struct DrawState {
     clip_stack: Vec<Rect>,
     transform_stack: Vec<Transform>,
+    /// The product of every matrix pushed and not yet popped, identity when none is.
     pub cumulative_matrix: Transform,
 }
 
 impl DrawState {
+    /// A state with no clip and an identity matrix.
     pub fn new() -> Self {
         Self {
             clip_stack: Vec::with_capacity(16),
@@ -62,17 +64,20 @@ impl DrawState {
         effective
     }
 
+    /// Pops the innermost clip and returns the clip now in force, `None` when none remains.
     #[inline]
     pub fn pop_clip(&mut self) -> Option<Rect> {
         self.clip_stack.pop();
         self.clip_stack.last().copied()
     }
 
+    /// The effective clip in force, `None` when no clip is pushed.
     #[inline]
     pub fn current_clip(&self) -> Option<Rect> {
         self.clip_stack.last().copied()
     }
 
+    /// Composes `transform` onto the current matrix until the matching [`pop_matrix`](Self::pop_matrix).
     #[inline]
     pub fn push_matrix(&mut self, transform: Transform) {
         self.transform_stack.push(self.cumulative_matrix);
@@ -80,6 +85,7 @@ impl DrawState {
         self.cumulative_matrix = transform.then(self.cumulative_matrix);
     }
 
+    /// Restores the matrix from before the matching [`push_matrix`](Self::push_matrix); does nothing when none is pushed.
     #[inline]
     pub fn pop_matrix(&mut self) {
         if let Some(prev) = self.transform_stack.pop() {
@@ -87,12 +93,14 @@ impl DrawState {
         }
     }
 
+    /// Maps the point `(x, y)` through the current matrix.
     #[inline]
     pub fn apply_point(&self, x: f32, y: f32) -> (f32, f32) {
         let p = self.cumulative_matrix.apply(Point::new(x, y));
         (p.x, p.y)
     }
 
+    /// Drops every clip and matrix, back to the state of a new frame.
     pub fn reset(&mut self) {
         self.clip_stack.clear();
         self.transform_stack.clear();

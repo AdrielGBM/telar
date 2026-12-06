@@ -152,32 +152,39 @@ pub struct PaintBounds<T> {
 }
 
 impl<T> PaintBounds<T> {
+    /// An empty stack with no scope open.
     pub fn new() -> Self {
         Self { open: Vec::new() }
     }
 
+    /// Opens `scope` as the innermost scope, with nothing painted in it yet.
     pub fn open(&mut self, scope: T) {
         self.open.push((scope, None));
     }
 
+    /// Unions `rect` into the innermost scope's bounds; does nothing when no scope is open.
     pub fn include(&mut self, rect: Rect) {
         if let Some((_, bounds)) = self.open.last_mut() {
             *bounds = extend_bounds(*bounds, rect);
         }
     }
 
+    /// The innermost open scope, if any.
     pub fn innermost(&mut self) -> Option<&mut T> {
         self.open.last_mut().map(|(scope, _)| scope)
     }
 
+    /// Closes the innermost scope and returns it with the bounds painted in it, `None` when nothing was.
     pub fn close(&mut self) -> Option<(T, Option<Rect>)> {
         self.open.pop()
     }
 
+    /// How many scopes are open.
     pub fn depth(&self) -> usize {
         self.open.len()
     }
 
+    /// Drops every open scope.
     pub fn clear(&mut self) {
         self.open.clear();
     }

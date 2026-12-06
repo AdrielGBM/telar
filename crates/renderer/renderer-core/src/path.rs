@@ -11,17 +11,27 @@ const CURVE_STEPS: u32 = 16;
 #[derive(Debug, Clone, PartialEq)]
 /// One step of a path: a move, a line, a curve, or the close that returns to the subpath's start.
 pub enum PathVerb {
+    /// Starts a new subpath at the point.
     MoveTo(Point),
+    /// A straight line from the current point to the point.
     LineTo(Point),
+    /// A quadratic curve from the current point to `to`, bent towards `ctrl`.
     QuadTo {
+        /// The control point the curve is bent towards.
         ctrl: Point,
+        /// Where the curve ends.
         to: Point,
     },
+    /// A cubic curve from the current point to `to`, bent towards `ctrl1` and `ctrl2`.
     CubicTo {
+        /// The control point nearest the start.
         ctrl1: Point,
+        /// The control point nearest the end.
         ctrl2: Point,
+        /// Where the curve ends.
         to: Point,
     },
+    /// Ends the subpath with a straight line back to where it started.
     Close,
 }
 
@@ -52,6 +62,7 @@ impl Default for PathData {
 }
 
 impl PathData {
+    /// An empty path.
     pub fn new() -> Self {
         Self::default()
     }
@@ -87,34 +98,40 @@ impl PathData {
         self.id_cache = std::sync::OnceLock::new();
     }
 
+    /// The verbs in drawing order.
     pub fn verbs(&self) -> &[PathVerb] {
         &self.verbs
     }
 
+    /// Appends a move to `p`, starting a new subpath.
     pub fn move_to(mut self, p: Point) -> Self {
         self.verbs.push(PathVerb::MoveTo(p));
         self.invalidate_caches();
         self
     }
 
+    /// Appends a straight line to `p`.
     pub fn line_to(mut self, p: Point) -> Self {
         self.verbs.push(PathVerb::LineTo(p));
         self.invalidate_caches();
         self
     }
 
+    /// Appends a quadratic curve to `to`, bent towards `ctrl`.
     pub fn quad_to(mut self, ctrl: Point, to: Point) -> Self {
         self.verbs.push(PathVerb::QuadTo { ctrl, to });
         self.invalidate_caches();
         self
     }
 
+    /// Appends a cubic curve to `to`, bent towards `ctrl1` and `ctrl2`.
     pub fn cubic_to(mut self, ctrl1: Point, ctrl2: Point, to: Point) -> Self {
         self.verbs.push(PathVerb::CubicTo { ctrl1, ctrl2, to });
         self.invalidate_caches();
         self
     }
 
+    /// Appends the close of the current subpath.
     pub fn close(mut self) -> Self {
         self.verbs.push(PathVerb::Close);
         self.invalidate_caches();
@@ -240,6 +257,7 @@ impl PathData {
         }
     }
 
+    /// The box around every point the path visits or is bent towards, `None` when it has no geometry. A curve counts by its control points, so the box can be larger than the curve it holds.
     pub fn bounds(&self) -> Option<Rect> {
         *self.bounds_cache.get_or_init(|| {
             let mut min_x = f32::INFINITY;

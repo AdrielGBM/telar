@@ -8,7 +8,9 @@ use super::gradient::Gradient;
 #[derive(Debug, Clone, Copy, PartialEq)]
 /// What a fill or stroke is drawn with: a solid color or a gradient.
 pub enum Paint {
+    /// One color.
     Solid(Color),
+    /// A gradient of colors.
     Gradient(Gradient),
 }
 
@@ -19,6 +21,7 @@ impl From<Color> for Paint {
 }
 
 impl Paint {
+    /// The color of a solid paint, or the first stop of a gradient, or transparent when it has none.
     pub fn solid_color(&self) -> Color {
         match self {
             Paint::Solid(c) => *c,
@@ -59,41 +62,54 @@ impl Paint {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 /// How a stroke ends.
 pub enum LineCap {
+    /// The stroke stops flat at the end point.
     #[default]
     Butt,
+    /// The stroke ends in a half circle centered on the end point.
     Round,
+    /// The stroke extends half its width past the end point, squared off.
     Square,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 /// How two stroke segments meet.
 pub enum LineJoin {
+    /// The outer edges extend until they meet in a point.
     #[default]
     Miter,
+    /// The corner is rounded.
     Round,
+    /// The corner is cut off flat.
     Bevel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 /// Which side of a self-intersecting path counts as inside.
 pub enum FillRule {
+    /// Inside where the path winds around the point a non-zero number of times.
     #[default]
     Winding,
+    /// Inside where a ray from the point crosses the path an odd number of times.
     EvenOdd,
 }
 
 /// Stroke style for drawing primitives. Includes `join` to control how corners are rendered in paths and rects; for line segments `join` is unused and defaults to `Miter`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Stroke {
+    /// What the stroke is drawn with.
     pub paint: Paint,
+    /// The thickness in logical pixels, centered on the path.
     pub width: f32,
+    /// How each end of the stroke is drawn.
     pub cap: LineCap,
+    /// How segments of the stroke meet.
     pub join: LineJoin,
     /// The pattern the stroke is drawn in, or `None` for a solid one. See [`Dash`].
     pub dash: Option<Dash>,
 }
 
 impl Stroke {
+    /// A solid stroke of `paint` and `width`, with the default cap and join.
     pub fn new(paint: impl Into<Paint>, width: f32) -> Self {
         Self {
             paint: paint.into(),
@@ -110,11 +126,13 @@ impl Stroke {
         self
     }
 
+    /// Sets how each end of the stroke is drawn.
     pub fn with_cap(mut self, cap: LineCap) -> Self {
         self.cap = cap;
         self
     }
 
+    /// Sets how segments of the stroke meet.
     pub fn with_join(mut self, join: LineJoin) -> Self {
         self.join = join;
         self
@@ -124,14 +142,20 @@ impl Stroke {
 #[derive(Debug, Clone, Copy, PartialEq)]
 /// A drop shadow: its color, offset, blur and spread.
 pub struct Shadow {
+    /// How far the shadow is shifted right of the shape, in logical pixels.
     pub offset_x: f32,
+    /// How far the shadow is shifted below the shape, in logical pixels.
     pub offset_y: f32,
+    /// How far the shadow's edge is blurred, in logical pixels; zero is a hard edge.
     pub blur_radius: f32,
+    /// How far the shadow grows past the shape on every side before it is blurred, in logical pixels.
     pub spread: f32,
+    /// The shadow's color.
     pub color: Color,
 }
 
 impl Shadow {
+    /// A shadow shifted by `offset_x` and `offset_y` and blurred by `blur_radius`, all in logical pixels, with no spread.
     pub fn new(offset_x: f32, offset_y: f32, blur_radius: f32, color: Color) -> Self {
         Self {
             offset_x,
@@ -142,6 +166,7 @@ impl Shadow {
         }
     }
 
+    /// Sets how far the shadow grows past the shape on every side.
     pub fn with_spread(mut self, spread: f32) -> Self {
         self.spread = spread;
         self

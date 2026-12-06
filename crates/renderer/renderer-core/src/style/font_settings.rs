@@ -8,6 +8,7 @@ use std::sync::Arc;
 pub struct FontTag([u8; 4]);
 
 impl FontTag {
+    /// A tag from its four bytes.
     pub const fn new(tag: &[u8; 4]) -> Self {
         Self(*tag)
     }
@@ -21,10 +22,12 @@ impl FontTag {
             .then_some(Self(bytes))
     }
 
+    /// The tag's four bytes.
     pub fn bytes(self) -> [u8; 4] {
         self.0
     }
 
+    /// The tag as text, or `????` when its bytes are not UTF-8.
     pub fn as_str(&self) -> &str {
         std::str::from_utf8(&self.0).unwrap_or("????")
     }
@@ -50,6 +53,7 @@ impl From<&str> for FontTag {
 pub struct FontVariations(Arc<[(FontTag, f32)]>);
 
 impl FontVariations {
+    /// Settings with no axis named.
     pub fn new() -> Self {
         Self::default()
     }
@@ -64,6 +68,7 @@ impl FontVariations {
         Self(axes.into())
     }
 
+    /// The value set for `tag`, or `None` when it is not named.
     pub fn get(&self, tag: impl Into<FontTag>) -> Option<f32> {
         let tag = tag.into();
         self.0
@@ -72,10 +77,12 @@ impl FontVariations {
             .map(|(_, value)| *value)
     }
 
+    /// Every setting, in tag order.
     pub fn iter(&self) -> impl Iterator<Item = (FontTag, f32)> + '_ {
         self.0.iter().copied()
     }
 
+    /// Whether no axis is named.
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
@@ -134,6 +141,7 @@ impl FontVariations {
 pub struct FontFeatures(Arc<[(FontTag, u32)]>);
 
 impl FontFeatures {
+    /// Features with none named.
     pub fn new() -> Self {
         Self::default()
     }
@@ -148,6 +156,7 @@ impl FontFeatures {
         Self(features.into())
     }
 
+    /// The value set for `tag`, or `None` when it is not named.
     pub fn get(&self, tag: impl Into<FontTag>) -> Option<u32> {
         let tag = tag.into();
         self.0
@@ -156,10 +165,12 @@ impl FontFeatures {
             .map(|(_, value)| *value)
     }
 
+    /// Every feature, in tag order.
     pub fn iter(&self) -> impl Iterator<Item = (FontTag, u32)> + '_ {
         self.0.iter().copied()
     }
 
+    /// Whether no feature is named.
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }

@@ -7,7 +7,9 @@ use super::Span;
 /// One stretch of a paragraph: the bytes it covers, and the span that styles it (with its index in the slice given) or `None` for text between spans.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Segment<'a> {
+    /// The bytes of the text the segment covers.
     pub range: Range<usize>,
+    /// The span that styles the segment, with its index in the slice given, or `None` for text between spans.
     pub span: Option<(usize, &'a Span)>,
 }
 

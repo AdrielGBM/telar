@@ -7,12 +7,17 @@ use geometry_core::Size;
 /// What a renderer draws is always pixels: the tree resolves a declared length where it knows both the size the text inherits and the surface it is on, and keeps it resolved as either changes (see `Declared::over`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TextLength {
+    /// A length in pixels.
     Px(f32),
     /// A multiple of the font size the text inherits. For a spacing, of the text's own resolved size, as CSS `em` is.
     Em(f32),
+    /// A fraction of the surface's width: `sw`.
     SurfaceWidth(f32),
+    /// A fraction of the surface's height: `sh`.
     SurfaceHeight(f32),
+    /// A fraction of the surface's smaller side: `smin`.
     SurfaceMin(f32),
+    /// A fraction of the surface's larger side: `smax`.
     SurfaceMax(f32),
 }
 

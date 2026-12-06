@@ -129,6 +129,7 @@ fn with_sink(f: impl FnOnce(&Stats)) {
     }
 }
 
+/// Counts a frame as having taken the damage-tracking path when `active`.
 #[inline]
 pub fn note_damage(active: bool) {
     if active && enabled() {
@@ -138,6 +139,7 @@ pub fn note_damage(active: bool) {
     }
 }
 
+/// Adds `damaged_px` of `surface_px` pixels to the damaged-area fraction [`Snapshot::damaged_fraction`] reports.
 #[inline]
 pub fn note_damage_area(damaged_px: u64, surface_px: u64) {
     if enabled() {
@@ -204,10 +206,12 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
+    /// How many times `phase` was recorded.
     pub fn count(&self, phase: Phase) -> u64 {
         self.counts[phase as usize]
     }
 
+    /// How many frames took the damage-tracking path.
     pub fn damage_frames(&self) -> u64 {
         self.damage_frames
     }

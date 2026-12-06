@@ -10,15 +10,18 @@ use crate::CasedText;
 /// One grapheme cluster of a laid-out line: the bytes it was written as, where it is drawn and which way it runs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextCluster {
+    /// The bytes of the written text it covers.
     pub bytes: Range<usize>,
     /// Its left edge, from the left of the box the text is laid out in.
     pub x: f32,
+    /// Its advance.
     pub width: f32,
     /// Its bidi embedding level: even reads left to right, odd right to left.
     pub level: u8,
 }
 
 impl TextCluster {
+    /// Whether it runs right to left, which is when its bidi level is odd.
     pub fn is_rtl(&self) -> bool {
         self.level % 2 == 1
     }
@@ -56,9 +59,13 @@ pub struct TextLine {
 /// A glyph as a surface placed it: the bytes of the shown text it was shaped from, its left edge, its advance and its bidi level.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlacedGlyph {
+    /// The bytes of the shown text it was shaped from.
     pub bytes: Range<usize>,
+    /// Its left edge, from the left of the box the text is laid out in.
     pub x: f32,
+    /// Its advance.
     pub width: f32,
+    /// Its bidi embedding level: even reads left to right, odd right to left.
     pub level: u8,
 }
 

@@ -15,24 +15,43 @@ use super::{
 /// Every field is an `Option` of a type that already carries its own absence where it has one — `LineHeight` rather than `Option<f32>`, `TextShadow` rather than `Option<Shadow>`. Without that the two would nest into an `Option<Option<T>>` whose layers mean entirely different things: "this node says nothing" and "this node says: none".
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Declared {
+    /// Overrides [`TextStyle::font_family`].
     pub font_family: Option<FontFamily>,
+    /// Overrides [`TextStyle::font_size`], as a length still to resolve.
     pub font_size: Option<TextLength>,
+    /// Overrides [`TextStyle::color`].
     pub color: Option<Paint>,
+    /// Overrides [`TextStyle::font_weight`].
     pub font_weight: Option<u16>,
+    /// Overrides [`TextStyle::font_style`].
     pub font_style: Option<FontStyle>,
+    /// Overrides [`TextStyle::line_height`].
     pub line_height: Option<LineHeight>,
+    /// Overrides [`TextStyle::letter_spacing`], as a length still to resolve.
     pub letter_spacing: Option<TextLength>,
+    /// Overrides [`TextStyle::text_align`].
     pub text_align: Option<TextAlign>,
+    /// Overrides [`TextStyle::text_wrap`].
     pub text_wrap: Option<TextWrap>,
+    /// Overrides [`TextStyle::text_shadow`].
     pub text_shadow: Option<TextShadow>,
+    /// Overrides [`TextStyle::raster`].
     pub raster: Option<Raster>,
+    /// Overrides [`TextStyle::font_variations`].
     pub font_variations: Option<FontVariations>,
+    /// Overrides [`TextStyle::font_features`].
     pub font_features: Option<FontFeatures>,
+    /// Overrides [`TextStyle::text_case`].
     pub text_case: Option<TextCase>,
+    /// Overrides [`TextDecoration::line`](super::TextDecoration::line).
     pub decoration_line: Option<DecorationLine>,
+    /// Overrides [`TextDecoration::style`](super::TextDecoration::style).
     pub decoration_style: Option<DecorationStyle>,
+    /// Overrides [`TextDecoration::offset`](super::TextDecoration::offset), as a length still to resolve.
     pub decoration_offset: Option<DecorationLength>,
+    /// Overrides [`TextDecoration::thickness`](super::TextDecoration::thickness), as a length still to resolve.
     pub decoration_thickness: Option<DecorationLength>,
+    /// Overrides [`TextDecoration::color`](super::TextDecoration::color).
     pub decoration_color: Option<Paint>,
 }
 
@@ -112,6 +131,7 @@ impl Declared {
         out
     }
 
+    /// Whether it says nothing at all.
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
     }
@@ -163,71 +183,85 @@ impl Declared {
         }
     }
 
+    /// Declares the weight.
     pub fn with_font_weight(mut self, font_weight: u16) -> Self {
         self.font_weight = Some(font_weight);
         self
     }
 
+    /// Declares the slant.
     pub fn with_font_style(mut self, font_style: FontStyle) -> Self {
         self.font_style = Some(font_style);
         self
     }
 
+    /// Declares the ink the glyphs are painted with.
     pub fn with_color(mut self, color: impl Into<Paint>) -> Self {
         self.color = Some(color.into());
         self
     }
 
+    /// Declares the font family.
     pub fn with_font_family(mut self, family: FontFamily) -> Self {
         self.font_family = Some(family);
         self
     }
 
+    /// Declares the font size.
     pub fn with_font_size(mut self, font_size: impl Into<TextLength>) -> Self {
         self.font_size = Some(font_size.into());
         self
     }
 
+    /// Declares the extra advance after each glyph.
     pub fn with_letter_spacing(mut self, letter_spacing: impl Into<TextLength>) -> Self {
         self.letter_spacing = Some(letter_spacing.into());
         self
     }
 
+    /// Declares the pixel grid the glyphs land on.
     pub fn with_raster(mut self, raster: Raster) -> Self {
         self.raster = Some(raster);
         self
     }
 
+    /// Declares the line height as `times` the font size.
     pub fn with_line_height(mut self, times: f32) -> Self {
         self.line_height = Some(LineHeight::Times(times));
         self
     }
 
+    /// Declares how lines sit between the box's edges.
     pub fn with_text_align(mut self, text_align: TextAlign) -> Self {
         self.text_align = Some(text_align);
         self
     }
 
+    /// Declares whether the text wraps.
     pub fn with_text_wrap(mut self, text_wrap: TextWrap) -> Self {
         self.text_wrap = Some(text_wrap);
         self
     }
 
+    /// Declares where the face sits on its variation axes.
     pub fn with_font_variations(mut self, font_variations: FontVariations) -> Self {
         self.font_variations = Some(font_variations);
         self
     }
 
+    /// Declares which OpenType features are on.
     pub fn with_font_features(mut self, font_features: FontFeatures) -> Self {
         self.font_features = Some(font_features);
         self
     }
 
+    /// Declares the case the glyphs show.
     pub fn with_text_case(mut self, text_case: TextCase) -> Self {
         self.text_case = Some(text_case);
         self
     }
 
+    /// Declares whether a line is drawn under the glyphs.
     pub fn with_underline(mut self, underline: bool) -> Self {
         self.decoration_line = Some(if underline {
             DecorationLine::Underline
@@ -237,21 +271,25 @@ impl Declared {
         self
     }
 
+    /// Declares whether the underline is straight or wavy.
     pub fn with_underline_style(mut self, style: DecorationStyle) -> Self {
         self.decoration_style = Some(style);
         self
     }
 
+    /// Declares how far below the baseline the underline starts.
     pub fn with_underline_offset(mut self, offset: impl Into<DecorationLength>) -> Self {
         self.decoration_offset = Some(offset.into());
         self
     }
 
+    /// Declares the underline's thickness.
     pub fn with_underline_thickness(mut self, thickness: impl Into<DecorationLength>) -> Self {
         self.decoration_thickness = Some(thickness.into());
         self
     }
 
+    /// Declares the paint of the underline.
     pub fn with_underline_color(mut self, color: impl Into<Paint>) -> Self {
         self.decoration_color = Some(color.into());
         self
@@ -263,7 +301,9 @@ impl Declared {
 /// `range` indexes the paragraph's own text, so the text stays one string — which is what lets a clamp re-shape it with an ellipsis. Runs that each owned their slice could not be cut across.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Span {
+    /// The bytes of the paragraph's text it covers.
     pub range: std::ops::Range<u32>,
+    /// What the range declares over the paragraph's style.
     pub over: Declared,
     /// Where the range takes the reader when activated: a link inside a paragraph. Each target makes it one its own way, as it does for a box (see `Destination`).
     pub link: Option<semantics_core::Destination>,
@@ -272,6 +312,7 @@ pub struct Span {
 }
 
 impl Span {
+    /// A span over `range` declaring `over`, with no link or reading.
     pub fn new(range: std::ops::Range<u32>, over: Declared) -> Self {
         Self {
             range,

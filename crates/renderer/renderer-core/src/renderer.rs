@@ -147,6 +147,7 @@ impl From<Box<dyn RenderBackend + Send>> for BuiltRenderer {
 ///
 /// Generic over the window type because that is the platform.s business: whoever brings a `Platform` brings the window this draws on.
 pub trait RendererFactory<W>: 'static {
+    /// Builds a renderer that draws into `window`, or says why it cannot.
     fn build(&self, window: &W, build: RendererBuild<'_>) -> Result<BuiltRenderer, RendererError>;
 
     /// What the surface this renderer draws lays its text out with, handed to the surface before its tree is built.

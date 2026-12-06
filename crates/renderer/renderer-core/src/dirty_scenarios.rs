@@ -9,20 +9,33 @@ use crate::{
     ImageSlice, Insets, Raster, RectStyle, Semantics, ShapeStyle,
 };
 
+/// One pair of frames and the change a backend must plan for it.
 pub struct Scenario {
+    /// What the pair shows, which is also what identifies it.
     pub name: &'static str,
+    /// The surface size the frames are drawn on, in pixels.
     pub size: (u32, u32),
+    /// The earlier frame's commands.
     pub old: Vec<DrawCommand>,
+    /// The later frame's commands.
     pub new: Vec<DrawCommand>,
+    /// What comparing `new` against `old` must produce.
     pub plan: Plan,
 }
 
+/// How a frame change is repainted.
 pub enum Plan {
+    /// Repaint exactly these regions.
     Damage(Vec<Rect>),
+    /// Move the pixels inside a clip, then repaint what that leaves; mirrors [`ScrollBlit`](crate::ScrollBlit).
     Scroll {
+        /// The clip whose content scrolled.
         clip: Rect,
+        /// The shift in pixels as `(x, y)`, negative towards the left and top.
         delta: (i32, i32),
+        /// The newly exposed strip to repaint.
         exposed: Rect,
+        /// Everything else to repaint after the move.
         extra: Vec<Rect>,
     },
 }
@@ -287,6 +300,7 @@ fn notifications(offset: f32) -> Vec<DrawCommand> {
     commands
 }
 
+/// Every scenario, which each backend's tests replay.
 pub fn all() -> Vec<Scenario> {
     let moved_cards = vec![
         Rect::new(300.0, 148.0, 200.0, 40.0),

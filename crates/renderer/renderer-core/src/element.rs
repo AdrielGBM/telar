@@ -19,7 +19,9 @@ pub use semantics_core::{
 /// Carries its own layout rather than leaving a document backend to look it up. Two things follow. The backend becomes a pure function of the command stream — it needs no access to the layout engine, and can therefore be tested against a stream built on a machine with no browser. And the string is built where the style is already known, once per re-render of the widget that owns it, rather than once per frame.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Element {
+    /// Which box this is across frames, stable while the box lives.
     pub id: ElementId,
+    /// What the box means: its role, name and state.
     pub semantics: Semantics,
     /// The box's layout, as CSS declarations — `display:flex;gap:8px;` and so on. Empty where the target does not want them, which is every target that positions the box itself.
     pub layout: Box<str>,
@@ -84,6 +86,7 @@ impl Editing {
         }
     }
 
+    /// The text the field shows, which is its mask rather than its value when [`secret`](Self::secret).
     pub fn text(&self) -> &str {
         &self.text
     }
@@ -120,10 +123,13 @@ fn floor_char_boundary(text: &str, at: usize) -> usize {
 /// A box that is a linked picture, as a document is told about it.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Picture {
+    /// The address the picture is fetched from.
     pub source: crate::Linked,
     /// The picture's own size in pixels, which a document reserves before it has arrived.
     pub width: u32,
+    /// The picture's own height in pixels.
     pub height: u32,
+    /// How the picture fills its box.
     pub fit: PictureFit,
     /// Wanted as soon as the page is: fetched eagerly and first, rather than when it comes near the view.
     pub priority: bool,
@@ -141,6 +147,7 @@ pub enum PictureFit {
 }
 
 impl PictureFit {
+    /// Every fit, in declaration order.
     pub const ALL: [PictureFit; 3] = [PictureFit::Fill, PictureFit::Contain, PictureFit::Cover];
 
     /// The CSS `object-fit` keyword.
@@ -154,6 +161,7 @@ impl PictureFit {
 }
 
 impl Element {
+    /// A box with `id`, `semantics`, CSS `layout` declarations and its laid-out `rect`, with no scroll request, picture or editing state; it scrolls when its role is a scroll area.
     pub fn new(
         id: ElementId,
         semantics: Semantics,

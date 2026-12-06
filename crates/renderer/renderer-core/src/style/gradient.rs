@@ -7,11 +7,14 @@ use crate::Color;
 #[derive(Debug, Clone, Copy, PartialEq)]
 /// One stop: a color and its position along the ramp, in `0.0..=1.0`.
 pub struct GradientStop {
+    /// Where along the ramp the color is reached, from 0.0 at its start to 1.0 at its end.
     pub position: f32,
+    /// The color at that position, straight (not premultiplied) alpha.
     pub color: Color,
 }
 
 impl GradientStop {
+    /// A stop at `position` of color `color`.
     pub fn new(position: f32, color: Color) -> Self {
         Self { position, color }
     }
@@ -25,8 +28,10 @@ pub struct GradientStops {
 }
 
 impl GradientStops {
+    /// The most stops a gradient holds.
     pub const CAPACITY: usize = 8;
 
+    /// Stops from `(position, color)` pairs in the order given. More than [`CAPACITY`](Self::CAPACITY) is a caller error, which a debug build panics on and a release build answers by keeping the first ones.
     pub fn new(stops: &[(f32, Color)]) -> Self {
         debug_assert!(
             stops.len() <= Self::CAPACITY,
@@ -42,6 +47,7 @@ impl GradientStops {
         Self { stops: arr, count }
     }
 
+    /// The stops in use, without the unused capacity.
     pub fn active(&self) -> &[GradientStop] {
         &self.stops[..self.count as usize]
     }
@@ -58,12 +64,16 @@ impl GradientStops {
 #[derive(Debug, Clone, Copy, PartialEq)]
 /// Linear or radial, and the geometry each is defined by.
 pub enum GradientKind {
+    /// A ramp along the line from `start`, where the first stop lies, to `end`, where the last does.
     Linear {
+        /// Where the ramp starts.
         start: Point,
+        /// Where the ramp ends.
         end: Point,
     },
     /// `transform` carries the unit circle onto the ellipse the last stop lies on: its translation is the center and its linear part the radii, so whatever stretches or skews the drawing stretches the gradient with it.
     Radial {
+        /// The transform that carries the unit circle onto the ellipse the last stop lies on.
         transform: Transform,
     },
 }
@@ -88,16 +98,26 @@ const MIN_LINEAR_LENGTH_SQ: f32 = 0.0001;
 #[derive(Debug, Clone, Copy, PartialEq)]
 /// A gradient ready to paint: `ramp` takes a point's offset from `start` to its position along the stops, and `inverse` takes a point to the unit circle the radial's last stop lies on.
 pub enum ResolvedGradient {
+    /// One color, for a gradient with no extent to lay stops along.
     Solid(Color),
+    /// A ramp along a line.
     Linear {
+        /// Where the ramp starts.
         start: Point,
+        /// Where the ramp ends.
         end: Point,
+        /// What a point's offset from `start` is multiplied by to get its position along the stops.
         ramp: [f32; 2],
+        /// The stops the ramp runs through.
         stops: GradientStops,
     },
+    /// A ramp out from the center of an ellipse.
     Radial {
+        /// The transform that carries the unit circle onto the ellipse the last stop lies on.
         transform: Transform,
+        /// The inverse of `transform`, which takes a point to the unit circle.
         inverse: Transform,
+        /// The stops the ramp runs through.
         stops: GradientStops,
     },
 }
@@ -105,11 +125,14 @@ pub enum ResolvedGradient {
 #[derive(Debug, Clone, Copy, PartialEq)]
 /// A gradient paint: its stops and the shape they are laid along.
 pub struct Gradient {
+    /// The shape the stops are laid along.
     pub kind: GradientKind,
+    /// The color stops.
     pub stops: GradientStops,
 }
 
 impl Gradient {
+    /// A linear gradient from `start`, where the first stop lies, to `end`, where the last does.
     pub fn linear(start: Point, end: Point, stops: &[(f32, Color)]) -> Self {
         Self {
             kind: GradientKind::Linear { start, end },

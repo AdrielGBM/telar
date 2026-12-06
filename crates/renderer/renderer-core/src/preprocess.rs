@@ -188,6 +188,7 @@ pub struct ScaleScratch {
 }
 
 impl ScaleScratch {
+    /// An empty scratch.
     pub fn new() -> Self {
         Self::default()
     }
@@ -217,6 +218,7 @@ impl ScaleScratch {
         storage
     }
 
+    /// Empties the buffer and every cache, letting go of the commands and styles they hold.
     pub fn forget(&mut self) {
         self.storage.clear();
         self.rect_styles.clear();

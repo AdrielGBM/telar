@@ -42,10 +42,14 @@ pub use text_length::TextLength;
 /// Horizontal alignment of text within its box. `Start` is the writing-direction start (left in LTR).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TextAlign {
+    /// Flush with the start edge of the writing direction.
     #[default]
     Start,
+    /// Centered between the box's edges.
     Center,
+    /// Flush with the end edge of the writing direction.
     End,
+    /// Spread so every line but the last fills the box's width.
     Justify,
 }
 
@@ -70,8 +74,10 @@ pub enum Raster {
 /// Three-valued rather than an `italic: bool`, because the shaper already models all three and only two were ever reachable: cosmic-text has `Style::Oblique`, and nothing could ask for it. A boolean named after a three-valued property would have been a worse name than the one it replaced.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum FontStyle {
+    /// Upright.
     #[default]
     Normal,
+    /// A face drawn as italic.
     Italic,
     /// A slanted upright face, where italic is a differently drawn one.
     Oblique,
@@ -84,8 +90,10 @@ pub enum FontStyle {
 /// Positive rather than a `no_wrap: bool`, and named apart from the container's `wrap:` (which is flex-wrap) that its old spelling was one character away from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum TextWrap {
+    /// Wraps onto further lines to fit the box's width.
     #[default]
     Wrap,
+    /// Stays on one line whatever width the box has.
     NoWrap,
 }
 
@@ -97,6 +105,7 @@ pub enum LineHeight {
     /// Whatever the shaper's natural line height is for the face and size.
     #[default]
     Natural,
+    /// A multiple of the font size.
     Times(f32),
 }
 
@@ -115,12 +124,15 @@ impl LineHeight {
 /// Carries its own absence for the same reason [`LineHeight`] does. Named apart from `RectStyle`'s shadow, which is the identical type on a field of the identical name — but one inherits and the other must never, so under a cascade a bare `shadow:` could not be resolved.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum TextShadow {
+    /// No shadow.
     #[default]
     None,
+    /// A shadow cast behind the glyphs.
     Cast(Shadow),
 }
 
 impl TextShadow {
+    /// The shadow, or `None` when there is none.
     pub fn cast(self) -> Option<Shadow> {
         match self {
             TextShadow::None => None,
@@ -154,14 +166,20 @@ impl Clamp {
 /// The other bare variants are the CSS generic families (`serif`, `monospace`, `system-ui`, `cursive`, `fantasy`), each a value rather than a string, so a backend translates it instead of pattern-matching text: web-dom emits the CSS keyword unquoted, the shaper resolves it to an installed face. [`Stack`](Self::Stack) orders several of these (bare or [`Named`](Self::Named)) as one property, tried in turn — the same idea as CSS's comma list, and walked the same way: web-dom hands the whole list to the browser and the GPU/software shaper walks it against its own font database, in order, shaping in the first member that has an installed face rather than only ever trying the first preference. TUI ignores the whole property, the same as it ignores every other axis a character cell has no room for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub enum FontFamily {
+    /// The generic sans-serif family, as the surface's font configuration resolves it.
     #[default]
     SansSerif,
+    /// The generic serif family.
     Serif,
+    /// The generic monospace family.
     Monospace,
     /// The platform's UI font — `system-ui` in CSS. No shaper backend keys a face to it directly, so it resolves like [`SansSerif`](Self::SansSerif); kept distinct because a web author can still tell the two apart in the generated CSS.
     SystemUi,
+    /// The generic cursive family.
     Cursive,
+    /// The generic fantasy family.
     Fantasy,
+    /// A face called by this exact name, never read as a generic; see [`named`](FontFamily::named).
     Named(Arc<str>),
     /// An ordered fallback list. Built by [`FontFamily::stack`] rather than in the open, so a list of one collapses to that family instead of carrying a `Stack` nobody asked for.
     Stack(Arc<[FontFamily]>),
@@ -208,6 +226,7 @@ impl FontFamily {
 #[derive(Debug, Clone, PartialEq)]
 /// The complete style a run of text is drawn with: face, size, weight, color, alignment and wrapping.
 pub struct TextStyle {
+    /// The size of the em, in logical pixels.
     pub font_size: f32,
     /// The ink the glyphs are painted with. A `Paint` rather than a `Color`, the way modern CSS `color:` also accepts more than a plain color.
     pub color: Paint,
@@ -219,6 +238,7 @@ pub struct TextStyle {
     pub font_weight: u16,
     /// The slant of the face. See [`FontStyle`].
     pub font_style: FontStyle,
+    /// How lines sit between the box's left and right edges. See [`TextAlign`].
     pub text_align: TextAlign,
     /// How the text ends when it does not fit, or `None` for text that takes every line it needs. See [`Clamp`].
     pub clamp: Option<Clamp>,
@@ -245,6 +265,7 @@ pub struct TextStyle {
 }
 
 impl TextStyle {
+    /// A style of `font_size` logical pixels in `color`, with every other property at its default: sans-serif, regular weight, upright, start-aligned, wrapping and unclamped.
     pub fn new(font_size: f32, color: impl Into<Paint>) -> Self {
         Self {
             font_size,
@@ -274,6 +295,7 @@ impl TextStyle {
         self
     }
 
+    /// Sets [`font_size`](Self::font_size), in logical pixels.
     pub fn with_font_size(mut self, font_size: f32) -> Self {
         self.font_size = font_size;
         self
@@ -299,11 +321,13 @@ impl TextStyle {
         self
     }
 
+    /// Sets the ink the glyphs are painted with.
     pub fn with_color(mut self, color: impl Into<Paint>) -> Self {
         self.color = color.into();
         self
     }
 
+    /// Sets the OpenType weight, where 400 is normal and 700 is bold.
     pub fn with_font_weight(mut self, font_weight: u16) -> Self {
         self.font_weight = font_weight;
         self
@@ -328,21 +352,25 @@ impl TextStyle {
             && self.ruby == other.ruby
     }
 
+    /// Sets where the face sits on its variation axes. See [`FontVariations`].
     pub fn with_font_variations(mut self, font_variations: FontVariations) -> Self {
         self.font_variations = font_variations;
         self
     }
 
+    /// Sets which OpenType features are on. See [`FontFeatures`].
     pub fn with_font_features(mut self, font_features: FontFeatures) -> Self {
         self.font_features = font_features;
         self
     }
 
+    /// Sets the case the glyphs show. See [`TextCase`].
     pub fn with_text_case(mut self, text_case: TextCase) -> Self {
         self.text_case = text_case;
         self
     }
 
+    /// Sets the whole line drawn along the glyphs. See [`TextDecoration`].
     pub fn with_decoration(mut self, decoration: TextDecoration) -> Self {
         self.decoration = decoration;
         self
@@ -364,6 +392,7 @@ impl TextStyle {
         self
     }
 
+    /// Sets how far below the baseline the underline starts, in logical pixels.
     pub fn with_underline_offset(mut self, px: f32) -> Self {
         self.decoration.offset = DecorationMetric::Px(px);
         self
@@ -379,6 +408,7 @@ impl TextStyle {
         self
     }
 
+    /// Sets the underline's thickness in logical pixels.
     pub fn with_underline_thickness(mut self, px: f32) -> Self {
         self.decoration.thickness = DecorationMetric::Px(px);
         self
@@ -395,6 +425,7 @@ impl TextStyle {
         self
     }
 
+    /// Paints the underline in `color` instead of the text's own.
     pub fn with_underline_color(mut self, color: impl Into<Paint>) -> Self {
         self.decoration.color = Some(color.into());
         self
@@ -406,6 +437,7 @@ impl TextStyle {
         self
     }
 
+    /// Sets the language whose rules [`text_case`](Self::text_case) follows.
     pub fn with_lang(mut self, lang: LocaleTag) -> Self {
         self.lang = Some(lang);
         self
@@ -423,11 +455,13 @@ impl TextStyle {
         self
     }
 
+    /// Sets the slant of the face. See [`FontStyle`].
     pub fn with_font_style(mut self, font_style: FontStyle) -> Self {
         self.font_style = font_style;
         self
     }
 
+    /// Sets how lines sit between the box's edges. See [`TextAlign`].
     pub fn with_text_align(mut self, text_align: TextAlign) -> Self {
         self.text_align = text_align;
         self
@@ -439,11 +473,13 @@ impl TextStyle {
         self
     }
 
+    /// Sets the line height to `times` the font size.
     pub fn with_line_height(mut self, times: f32) -> Self {
         self.line_height = LineHeight::Times(times);
         self
     }
 
+    /// Sets the extra advance after each glyph, in logical pixels.
     pub fn with_letter_spacing(mut self, letter_spacing: f32) -> Self {
         self.letter_spacing = letter_spacing;
         self
@@ -458,6 +494,7 @@ impl TextStyle {
 
 /// Turning a logical-pixel value into physical pixels, for backends that do not fold the scale into a shader.
 pub trait Scale: Sized {
+    /// The value with every length it holds multiplied by `sf`, the physical pixels per logical pixel.
     fn scale(self, sf: f32) -> Self;
 }
 

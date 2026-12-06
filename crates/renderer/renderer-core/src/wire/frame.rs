@@ -180,10 +180,12 @@ impl Default for FrameEncoder {
 }
 
 impl FrameEncoder {
+    /// An encoder whose first frame stands alone.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Encodes `commands` as the next frame and returns its bytes, valid until the next call.
     pub fn encode(&mut self, commands: &[DrawCommand]) -> &[u8] {
         self.frame += 1;
         let frame = self.frame;
@@ -216,6 +218,7 @@ impl FrameEncoder {
         self.lent.get(&id).map(|image| image.pixels())
     }
 
+    /// Makes the next frame stand alone, which a decoder needs after a frame was lost or rejected.
     pub fn reset(&mut self) {
         self.fresh = true;
     }
@@ -351,6 +354,7 @@ pub struct FrameDecoder {
 }
 
 impl FrameDecoder {
+    /// A decoder that has seen no frame.
     pub fn new() -> Self {
         Self::default()
     }

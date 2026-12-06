@@ -14,9 +14,12 @@ use super::{Span, TextStyle, span_segments};
 /// The case a run of text is shown in, as CSS `text-transform` does: the string keeps the case it was written in, which is what a reader reads and what a link or a search finds, and only the glyphs change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum TextCase {
+    /// As written.
     #[default]
     AsWritten,
+    /// Every letter in upper case.
     Upper,
+    /// Every letter in lower case.
     Lower,
     /// The first letter of every word in title case, the rest as written.
     Capitalize,
@@ -38,6 +41,7 @@ impl TextCase {
         }
     }
 
+    /// The CSS `text-transform` keyword.
     pub fn css_name(self) -> &'static str {
         match self {
             TextCase::AsWritten => "none",
@@ -69,7 +73,9 @@ fn capitalize<'a>(text: &'a str, lang: &LanguageIdentifier) -> Cow<'a, str> {
 /// A paragraph as it is shaped: its text in the case its style shows it in, its spans moved onto that text, and the way back to the bytes it was written in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CasedText<'a> {
+    /// The text as it is shown.
     pub text: Cow<'a, str>,
+    /// The spans with their ranges moved onto [`text`](Self::text), `None` when the paragraph has none.
     pub spans: Option<Cow<'a, [Span]>>,
     /// Each stretch of the shown text and the stretch of the written one it came from, in order; empty when the two are the same bytes.
     pub(super) pieces: Vec<(Range<usize>, Range<usize>)>,

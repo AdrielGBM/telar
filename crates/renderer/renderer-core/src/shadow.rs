@@ -4,17 +4,26 @@ use crate::preprocess::{blur_padding, blur_sigma};
 
 /// The texture size and offset a blurred shadow needs, derived from its shape and sigma.
 pub struct ShadowLayout {
+    /// The blur's standard deviation in physical pixels, which is the logical sigma times the scale factor.
     pub sigma: f32,
+    /// The margin added on every side so the blur does not clip, in logical pixels.
     pub padding: i32,
+    /// The texture's left edge in world coordinates, which is the shape's left edge less the padding.
     pub origin_x: f32,
+    /// The texture's top edge in world coordinates, which is the shape's top edge less the padding.
     pub origin_y: f32,
+    /// The texture's width in logical pixels, never less than one.
     pub texture_width_logical: u32,
+    /// The texture's height in logical pixels, never less than one.
     pub texture_height_logical: u32,
+    /// The texture's width in physical pixels.
     pub texture_width: u32,
+    /// The texture's height in physical pixels.
     pub texture_height: u32,
 }
 
 impl ShadowLayout {
+    /// Sizes the texture for a shadow of `blur_radius` over a shape whose world-space bounds are given, at `scale_factor` physical pixels per logical pixel.
     pub fn compute(
         blur_radius: f32,
         world_min_x: f32,

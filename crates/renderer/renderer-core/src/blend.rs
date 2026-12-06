@@ -6,26 +6,42 @@ pub enum BlendMode {
     /// Source over: the layer covers what is beneath it by its alpha.
     #[default]
     Normal,
+    /// Multiplies the layer's color with the backdrop's, which can only darken.
     Multiply,
+    /// Inverts, multiplies and inverts again, which can only lighten.
     Screen,
+    /// Multiplies or screens depending on the backdrop, keeping its highlights and shadows.
     Overlay,
+    /// Keeps the darker of the layer and backdrop per channel.
     Darken,
+    /// Keeps the lighter of the layer and backdrop per channel.
     Lighten,
+    /// Brightens the backdrop to reflect the layer's color.
     ColorDodge,
+    /// Darkens the backdrop to reflect the layer's color.
     ColorBurn,
+    /// Multiplies or screens depending on the layer's color, as [`Overlay`](Self::Overlay) does on the backdrop's.
     HardLight,
+    /// A gentler [`HardLight`](Self::HardLight) that darkens or lightens the backdrop without clipping.
     SoftLight,
+    /// The absolute difference of the layer and backdrop per channel.
     Difference,
+    /// Like [`Difference`](Self::Difference) with lower contrast.
     Exclusion,
+    /// The layer's hue with the backdrop's saturation and luminosity.
     Hue,
+    /// The layer's saturation with the backdrop's hue and luminosity.
     Saturation,
+    /// The layer's hue and saturation with the backdrop's luminosity.
     Color,
+    /// The layer's luminosity with the backdrop's hue and saturation.
     Luminosity,
     /// Adds the two and clamps: CSS `plus-lighter`.
     Plus,
 }
 
 impl BlendMode {
+    /// Every mode, in declaration order.
     pub const ALL: [BlendMode; 17] = [
         BlendMode::Normal,
         BlendMode::Multiply,

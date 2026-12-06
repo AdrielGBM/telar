@@ -8,13 +8,17 @@ use super::paint::{FillRule, Paint, Shadow, Stroke};
 
 /// What a fillable shape shares. The outline is *not* here: a path is stroked, with a cap and a join that mean something along an open curve, and a box is framed, with a thickness per side that a path has no use for. They were one method while a rect carried a `Stroke` it only ever read two fields of.
 pub trait ShapeStyle: Sized {
+    /// The fill of the shape, for reading or replacing.
     fn fill_mut(&mut self) -> &mut Option<Paint>;
+    /// The shadow of the shape, for reading or replacing.
     fn shadow_mut(&mut self) -> &mut Option<Shadow>;
 
+    /// Fills the shape with `fill`.
     fn with_fill(mut self, fill: impl Into<Paint>) -> Self {
         *self.fill_mut() = Some(fill.into());
         self
     }
+    /// Casts `shadow` behind the shape.
     fn with_shadow(mut self, shadow: Shadow) -> Self {
         *self.shadow_mut() = Some(shadow);
         self
@@ -38,13 +42,16 @@ pub enum BorderKind {
 /// Four numbers rather than one because a side of `0.0` is simply not there: a rule under a header, a divider down one edge. `Border::uniform` is the common case spelled once.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Border {
+    /// What the frame is painted with.
     pub paint: Paint,
     /// Thicknesses in `[top, right, bottom, left]` order.
     pub widths: [f32; 4],
+    /// What the frame is for.
     pub kind: BorderKind,
 }
 
 impl Border {
+    /// A frame of `paint` with the thicknesses `widths` in `[top, right, bottom, left]` order.
     pub fn new(paint: impl Into<Paint>, widths: [f32; 4]) -> Self {
         Self {
             paint: paint.into(),
@@ -66,6 +73,7 @@ impl Border {
         Self::new(paint, [width; 4])
     }
 
+    /// Different thicknesses on each side.
     pub fn per_side(paint: impl Into<Paint>, top: f32, right: f32, bottom: f32, left: f32) -> Self {
         Self::new(paint, [top, right, bottom, left])
     }
@@ -88,21 +96,27 @@ impl Border {
 pub struct UnpaintedFrame {
     /// Thicknesses in `[top, right, bottom, left]` order.
     pub widths: [f32; 4],
+    /// What the frame is for.
     pub kind: BorderKind,
+    /// The corner rounding the frame follows.
     pub radius: BorderRadius,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 /// The paint a box is drawn with: fill, border, corner radius, shadow and opacity.
 pub struct RectStyle {
+    /// What the box is filled with, or `None` for no fill.
     pub fill: Option<Paint>,
     /// The frame around the box. See [`Border`].
     pub border: Option<Border>,
+    /// The shadow cast behind the box, or `None` for none.
     pub shadow: Option<Shadow>,
+    /// The rounding of each corner.
     pub radius: BorderRadius,
 }
 
 impl RectStyle {
+    /// A solid `color` fill with every corner at `radius`.
     pub fn filled(color: Color, radius: f32) -> Self {
         Self {
             fill: Some(Paint::Solid(color)),
@@ -111,11 +125,13 @@ impl RectStyle {
         }
     }
 
+    /// Sets the rounding of each corner.
     pub fn with_radius(mut self, radius: BorderRadius) -> Self {
         self.radius = radius;
         self
     }
 
+    /// Sets the frame around the box.
     pub fn with_border(mut self, border: Border) -> Self {
         self.border = Some(border);
         self
@@ -188,13 +204,18 @@ impl ShapeStyle for RectStyle {
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 /// The paint a path is drawn with: fill, stroke, fill rule and shadow.
 pub struct PathStyle {
+    /// What the path is filled with, or `None` for no fill.
     pub fill: Option<Paint>,
+    /// The outline of the path, or `None` for none.
     pub stroke: Option<Stroke>,
+    /// The shadow cast behind the path, or `None` for none.
     pub shadow: Option<Shadow>,
+    /// Which side of a self-intersecting path counts as inside the fill.
     pub fill_rule: FillRule,
 }
 
 impl PathStyle {
+    /// Sets which side of a self-intersecting path is filled.
     pub fn with_fill_rule(mut self, rule: FillRule) -> Self {
         self.fill_rule = rule;
         self

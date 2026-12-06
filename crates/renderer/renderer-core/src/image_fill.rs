@@ -11,7 +11,10 @@ pub enum ImageFill {
     #[default]
     Stretch,
     /// Copies of the picture repeated across the rect from its top-left corner, each `scale` units per source pixel. A scale that is not a positive number draws nothing.
-    Tile { scale: f32 },
+    Tile {
+        /// Destination units per source pixel.
+        scale: f32,
+    },
     /// Nine-slice: corners kept at their size, edges stretched along their length, the middle stretched both ways.
     Slice(ImageSlice),
 }
@@ -26,10 +29,12 @@ pub struct ImageSlice {
 }
 
 impl ImageSlice {
+    /// A slice cut at `insets`, with borders at their source size.
     pub const fn new(insets: Insets) -> Self {
         Self { insets, scale: 1.0 }
     }
 
+    /// The same slice with its border scale replaced; see [`scale`](Self::scale).
     pub const fn with_scale(self, scale: f32) -> Self {
         Self { scale, ..self }
     }
@@ -79,7 +84,9 @@ impl Default for ImageSlice {
 /// One of the nine pieces of an [`ImageSlice`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SlicePiece {
+    /// The part of the picture to draw, in source pixels.
     pub source: Rect,
+    /// Where that part is drawn, in the units of the rect being filled.
     pub dest: Rect,
 }
 

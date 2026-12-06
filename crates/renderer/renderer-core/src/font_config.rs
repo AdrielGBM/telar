@@ -8,8 +8,11 @@ use crate::FontStyle;
 /// Shared font configuration for both software and hardware renderers. Lets callers supply their own faces, a system fonts directory, and preferred sans-serif families without duplicating these fields across renderer-specific config structs.
 #[derive(Clone, Default)]
 pub struct FontConfig {
+    /// The faces the application ships, loaded beside whatever the system provides.
     pub faces: Vec<FontAsset>,
+    /// A directory to load system fonts from in place of the platform's own scan; `None` keeps the platform default.
     pub system_fonts_dir: Option<PathBuf>,
+    /// Family names to try, in priority order, for the generic sans-serif family.
     pub sans_serif_family_candidates: Vec<String>,
 }
 
@@ -18,19 +21,28 @@ pub struct FontConfig {
 pub struct FontSources {
     /// Whether the platform's own font directories were scanned.
     pub system_fonts: bool,
+    /// The directories faces were loaded from.
     pub dirs: Vec<PathBuf>,
+    /// The faces loaded from outside those directories.
     pub faces: Vec<FontAsset>,
+    /// The sans-serif family names the database was configured to prefer, in priority order.
     pub sans_serif_family_candidates: Vec<String>,
+    /// The family each generic name resolved to.
     pub generic_families: GenericFamilies,
 }
 
 /// The family each generic name resolves to. Two databases loaded from the same faces can disagree on it, depending on what read the platform's font configuration and in which order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GenericFamilies {
+    /// The family the generic `serif` resolves to.
     pub serif: String,
+    /// The family the generic `sans-serif` resolves to.
     pub sans_serif: String,
+    /// The family the generic `monospace` resolves to.
     pub monospace: String,
+    /// The family the generic `cursive` resolves to.
     pub cursive: String,
+    /// The family the generic `fantasy` resolves to.
     pub fantasy: String,
 }
 
@@ -39,10 +51,13 @@ pub struct GenericFamilies {
 /// The same concept on every target. A glyph shaper loads the bytes, a document hands them to the browser as an `@font-face`, and a terminal ignores the whole thing because a cell has no typeface to choose.
 #[derive(Clone, Debug, PartialEq)]
 pub struct FontAsset {
+    /// Where the face's bytes come from.
     pub source: FontSource,
     /// The family text asks for this face by. `None` keeps the family the file declares; `Some` makes this name authoritative, as `font-family` in an `@font-face` is.
     pub family: Option<Arc<str>>,
+    /// The weights the face covers.
     pub weight: FontWeight,
+    /// The slant the face is drawn with: upright, italic or oblique.
     pub style: FontStyle,
     /// The variation axes the face offers, as declared. Carried so a style can later animate them; nothing reads them to pick a face.
     pub axes: Vec<FontAxis>,
@@ -74,21 +89,25 @@ impl FontAsset {
         Self::new(FontSource::File(path.into()))
     }
 
+    /// Names the family text asks for this face by; see [`family`](Self::family).
     pub fn named(mut self, family: impl Into<Arc<str>>) -> Self {
         self.family = Some(family.into());
         self
     }
 
+    /// Sets the weights the face covers, which default to 400.
     pub fn with_weight(mut self, weight: FontWeight) -> Self {
         self.weight = weight;
         self
     }
 
+    /// Sets the slant the face is drawn with.
     pub fn with_style(mut self, style: FontStyle) -> Self {
         self.style = style;
         self
     }
 
+    /// Adds a variation axis the face offers; see [`axes`](Self::axes).
     pub fn with_axis(mut self, axis: FontAxis) -> Self {
         self.axes.push(axis);
         self
@@ -98,8 +117,11 @@ impl FontAsset {
 /// Where a face's bytes come from.
 #[derive(Clone, Debug)]
 pub enum FontSource {
+    /// Bytes compiled into the binary.
     Static(&'static [u8]),
+    /// Bytes held in shared memory, which arrived at run time.
     Shared(Arc<[u8]>),
+    /// A file read when the face is loaded; a relative path is resolved by [`resolved_path`](FontSource::resolved_path).
     File(PathBuf),
 }
 
@@ -139,17 +161,21 @@ pub struct FontWeight {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[error("the weight must be between 1 and 1000, low to high; it is {min}..{max}")]
 pub struct WeightRangeError {
+    /// The lower bound that was given.
     pub min: u16,
+    /// The upper bound that was given.
     pub max: u16,
 }
 
 impl FontWeight {
     const VALID: std::ops::RangeInclusive<u16> = 1..=1000;
 
+    /// A face of exactly one weight, from 1 to 1000.
     pub fn fixed(weight: u16) -> Result<Self, WeightRangeError> {
         Self::range(weight, weight)
     }
 
+    /// A face covering the weights from `min` to `max`, each in 1 to 1000 and `min` no higher than `max`.
     pub fn range(min: u16, max: u16) -> Result<Self, WeightRangeError> {
         if Self::VALID.contains(&min) && Self::VALID.contains(&max) && min <= max {
             Ok(Self { min, max })
@@ -158,10 +184,12 @@ impl FontWeight {
         }
     }
 
+    /// The lowest weight covered.
     pub const fn min(self) -> u16 {
         self.min
     }
 
+    /// The highest weight covered.
     pub const fn max(self) -> u16 {
         self.max
     }
@@ -176,12 +204,16 @@ impl Default for FontWeight {
 /// One variation axis a face offers: its four-letter tag and the range it covers.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FontAxis {
+    /// The four-letter axis tag, such as `*b"wght"`.
     pub tag: [u8; 4],
+    /// The lowest value on the axis.
     pub min: f32,
+    /// The highest value on the axis.
     pub max: f32,
 }
 
 impl FontAxis {
+    /// An axis with `tag` running from `min` to `max`.
     pub const fn new(tag: [u8; 4], min: f32, max: f32) -> Self {
         Self { tag, min, max }
     }

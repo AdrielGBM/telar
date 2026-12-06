@@ -45,11 +45,14 @@ impl From<f32> for FitWidth {
 /// Layout resolves it where the width is known, through the surface's [`TextMetrics`](crate::TextMetrics), and the line is scaled whole: what the text declares in `em` (its tracking) scales with it, and it never wraps.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FontFit {
+    /// How wide the line is asked to be.
     pub width: FitWidth,
+    /// The tallest the line may be, or `None` for no limit.
     pub max_height: Option<TextLength>,
 }
 
 impl FontFit {
+    /// A fit to `width`, with no height limit.
     pub fn new(width: impl Into<FitWidth>) -> Self {
         Self {
             width: width.into(),
@@ -62,6 +65,7 @@ impl FontFit {
         Self::new(FitWidth::Containing(fraction))
     }
 
+    /// Sets the tallest the line may be.
     pub fn with_max_height(mut self, max_height: impl Into<TextLength>) -> Self {
         self.max_height = Some(max_height.into());
         self
