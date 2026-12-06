@@ -287,9 +287,4 @@ pub mod metrics {
 }
 telar::__previews! {
     mod previews;
-
-    /// Every preview this crate carries, its `.rsx` ones first: the one fn an application collects a library's previews through.
-    pub fn telar_all_previews() -> Vec<telar::preview::PreviewEntry> {
-        [telar_rsx_previews(), previews::previews()].concat()
-    }
 }

@@ -1,0 +1,19 @@
+[logic]
+use telar::preview::by_role;
+use telar::Role;
+
+[previews "Layout/List/Rows" layout:padded props:(GroupProps<&'static str>)]
+
+[preview "Grouped rows"]
+list label:"Actions" width:240 height:220
+    group label:"Edit"
+        item key:"undo" label:"Undo"
+        item key:"redo" label:"Redo"
+    separator
+    group label:"View"
+        item key:"zoom-in" label:"Zoom in"
+        item key:"zoom-out" label:"Zoom out"
+
+[play]
+canvas.expect_described(by_role(Role::Option).named("Redo"), "Edit")?;
+canvas.expect_described(by_role(Role::Option).named("Zoom in"), "View")?;

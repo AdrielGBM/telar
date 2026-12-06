@@ -5,7 +5,7 @@ use telar::preview::{PreviewCtx, PreviewEntry};
 use telar::testing::scoped;
 use telar::{AvailableSpace, compute_layout};
 
-use super::previews;
+use crate::telar_all_previews as previews;
 
 fn mount(entry: &PreviewEntry) {
     crate::test_support::fresh_layout_runtime();
@@ -36,9 +36,15 @@ fn every_preview_has_its_own_id() {
     assert_eq!(ids.len(), entries.len());
 }
 
+/// Built-in tags the catalog previews, which take attributes rather than props.
+const BUILT_IN: [&str; 1] = ["image"];
+
 #[test]
 fn every_preview_describes_its_component_by_its_props() {
-    for entry in previews() {
+    for entry in previews()
+        .into_iter()
+        .filter(|entry| !BUILT_IN.contains(&entry.component))
+    {
         let schema = entry
             .props
             .unwrap_or_else(|| panic!("`{}` names no props", entry.id))();
