@@ -8,6 +8,7 @@
 //!
 //! Its text is in English under the `telar_devtools` namespace, which an application translates or overrides from its own catalog with `telar_devtools.<key>`.
 #![warn(rustdoc::broken_intra_doc_links)]
+#![warn(missing_docs)]
 
 telar::rsx_modules!();
 telar::library_previews!();

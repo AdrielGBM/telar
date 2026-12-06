@@ -7,8 +7,11 @@ use telar::{
 };
 use telar_components::ResizableTokens;
 
+/// The font size of the workbench's text, in logical pixels.
 pub const WORKBENCH_TEXT_SIZE: f32 = 13.0;
+/// The base corner radius of the workbench theme, in logical pixels.
 pub const WORKBENCH_RADIUS: f32 = 6.0;
+/// The base spacing step of the workbench theme, in logical pixels, which the workshop's gaps and paddings are multiples of.
 pub const WORKBENCH_GRID: f32 = 8.0;
 
 const fn hex(rgb: u32) -> Color {
@@ -27,21 +30,32 @@ const fn neutral(alpha: f32) -> Color {
 /// Values only the workbench's own chrome reads, through [`use_workbench_tokens`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorkbenchTokens {
+    /// The fill of a panel, which is also the theme's surface.
     pub panel_background: Color,
+    /// The fill of the sidebar, apart from the panels beside it.
     pub sidebar_background: Color,
+    /// The hairline around cards, fields and frames: see [`workbench_card`].
     pub border_subtle: Color,
+    /// What shows behind the canvas a preview is drawn on.
     pub canvas_backdrop: Color,
     /// What shows between the window's areas, each a framed surface over it.
     pub backdrop: Color,
+    /// One of the two alternating squares of the checkerboard a transparent canvas background shows through to.
     pub checker_a: Color,
+    /// The other of the two alternating squares of that checkerboard.
     pub checker_b: Color,
+    /// The translucent wash that marks what is selected.
     pub selection: Color,
+    /// The color of text that steps back, which [`workbench_muted`] applies and the theme's `muted` follows.
     pub text_muted: Color,
+    /// The font size of code, values and measurements, in logical pixels: see [`workbench_mono`].
     pub mono_size: f32,
+    /// The font family of code, values and measurements: see [`workbench_mono`].
     pub mono_family: FontFamily,
 }
 
 impl WorkbenchTokens {
+    /// The light tokens, which are also the default.
     pub fn light() -> Self {
         Self {
             panel_background: hex(0xFFFFFF),
@@ -58,6 +72,7 @@ impl WorkbenchTokens {
         }
     }
 
+    /// The dark tokens.
     pub fn dark() -> Self {
         Self {
             panel_background: hex(0x1A1C20),
@@ -86,27 +101,48 @@ impl Default for WorkbenchTokens {
 #[theme(root = Declared::default().with_font_size(WORKBENCH_TEXT_SIZE).with_color(self.ink))]
 #[theme(radius_surface = 8.0, radius_dialog = 12.0, radius_item = 4.0)]
 pub struct WorkbenchTheme {
+    /// The accent a filled control, a link and the focus ring are drawn in.
     pub primary: Color,
+    /// Readable ink on `primary`.
     pub on_primary: Color,
+    /// The base corner radius, in logical pixels.
     pub radius: f32,
+    /// The base gap between adjacent things, in logical pixels.
     pub spacing: f32,
+    /// The default size of a standalone icon, in logical pixels.
     pub icon_size: f32,
+    /// Secondary text: captions and hints.
     pub muted: Color,
+    /// The color of a scroll area's bar.
     pub scrollbar: Color,
+    /// Primary text.
     pub ink: Color,
+    /// The background of a panel, a menu or a dialog.
     pub surface: Color,
+    /// A quiet surface tone for chips and tags, laid over `surface`.
     pub surface_alt: Color,
+    /// The decorative hairline: a divider, the edge of a panel.
     pub border: Color,
+    /// The status color for success.
     pub success: Color,
+    /// The status color for a warning.
     pub warning: Color,
+    /// The status color for an error.
     pub error: Color,
+    /// Readable ink on `error`.
     pub on_error: Color,
+    /// The status color for information.
     pub info: Color,
+    /// The faintest wash over what is under it: a pointer resting on a control or a row.
     pub highlight_low: Color,
+    /// The middle wash: a selected or held-open control or row.
     pub highlight_med: Color,
+    /// The strongest wash: a control while it is pressed.
     pub highlight_high: Color,
+    /// The values only the workbench's own chrome reads: see [`use_workbench_tokens`].
     #[theme(extension)]
     pub workbench: WorkbenchTokens,
+    /// The tokens of a resizable's splitter, its rule drawn in the workbench's subtle border.
     #[theme(extension)]
     pub resizable: ResizableTokens,
 }
@@ -119,6 +155,7 @@ fn resizable(workbench: &WorkbenchTokens) -> ResizableTokens {
 }
 
 impl WorkbenchTheme {
+    /// The light workbench theme, with the light [`WorkbenchTokens`].
     pub fn light() -> Self {
         let workbench = WorkbenchTokens::light();
         Self {
@@ -146,6 +183,7 @@ impl WorkbenchTheme {
         }
     }
 
+    /// The dark workbench theme, with the dark [`WorkbenchTokens`].
     pub fn dark() -> Self {
         let workbench = WorkbenchTokens::dark();
         Self {
@@ -173,6 +211,7 @@ impl WorkbenchTheme {
         }
     }
 
+    /// The dark theme for a dark scheme, the light one for any other.
     pub fn for_scheme(scheme: ColorScheme) -> Self {
         match scheme {
             ColorScheme::Dark => Self::dark(),
@@ -198,7 +237,7 @@ pub fn workbench_scope(
     provide_theme(workbench_theme(), child)
 }
 
-/// The outline every workbench card, field and frame shares: a one-pixel subtle border on the workbench radius. The caller adds the fill, if any.
+/// The outline every workbench card, field and frame shares: a subtle border of the theme's border width, on its control radius. The caller adds the fill, if any.
 pub fn workbench_card() -> RectStyle {
     RectStyle::default()
         .with_border(Border::uniform(

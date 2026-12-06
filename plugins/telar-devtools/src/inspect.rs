@@ -113,18 +113,21 @@ pub struct WindowSource {
 }
 
 impl WindowSource {
+    /// Replaces the walk the window reports and counts a new generation, so the panels read it again.
     pub fn set_nodes(&mut self, nodes: &[SegmentNodeInfo]) {
         self.nodes.clear();
         self.nodes.extend_from_slice(nodes);
         self.generation += 1;
     }
 
+    /// Replaces what a reader is told about the window and counts a new generation, keeping the violations already reported.
     pub fn set_access(&mut self, nodes: &[AccessNode]) {
         let audit = self.audit.get_or_insert_with(AccessAudit::default);
         audit.nodes = nodes.to_vec();
         self.generation += 1;
     }
 
+    /// Replaces what the accessibility checks found in the window and counts a new generation, keeping what a reader is told.
     pub fn set_violations(&mut self, violations: &[AccessViolation]) {
         let audit = self.audit.get_or_insert_with(AccessAudit::default);
         audit.violations = violations.to_vec();
@@ -153,13 +156,21 @@ impl InspectSource for WindowSource {
 /// One mounted component as the panels keep it: a [`SegmentNodeInfo`] whose name the panels own, so a walk read from a library that has since been unloaded leaves nothing dangling behind.
 #[derive(Clone, Debug, PartialEq)]
 pub struct InspectedNode {
+    /// The component's position in the pre-order walk.
     pub id: u64,
+    /// The component's name.
     pub name: Arc<str>,
+    /// How many components deep it is, 0 for the root.
     pub depth: usize,
+    /// The bounding rect of the component's own draw commands and its descendants', in the source's coordinates.
     pub rect: Rect,
+    /// The padding of the component's first layout box.
     pub padding: Insets,
+    /// The margin of the component's first layout box.
     pub margin: Insets,
+    /// The border widths of the component's first layout box.
     pub border: Insets,
+    /// `width` is the gap between columns, `height` the gap between rows.
     pub gap: Size,
 }
 
@@ -218,6 +229,7 @@ pub(crate) const DETAILS_HEIGHT: f32 = 220.0;
 pub(crate) const DETAILS_WIDTH: f32 = 280.0;
 
 impl Inspection {
+    /// A handle that has read nothing yet: no components, no audit and no selection, the outline and the measure off, and the violations and the reader's rows of the accessibility panel open.
     pub fn new() -> Self {
         Self {
             nodes: signal(Rc::from([])),
