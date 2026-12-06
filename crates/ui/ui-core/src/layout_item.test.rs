@@ -4,7 +4,7 @@ use crate::context::{compute_layout, reset_layout_runtime};
 use layout_core::AvailableSpace;
 use platform_core::{PointerButton, PointerSource};
 use renderer_core::{Color, RectStyle, ShapeStyle};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 fn press(x: f64, y: f64) -> Event {
@@ -107,7 +107,88 @@ fn a_rounded_inset_clip_cuts_the_shape_it_names() {
     assert_eq!(radius, BorderRadius::all(6.0));
 }
 
-/// A frame drawn over a canvas cuts the paint and nothing else: a node dragged out past the edge has to keep following the hand, and a clip that swallowed the moves would drop it at the border. This is what a project had a hand-written widget for, beside the one that stops the pointer.
+fn mouse_at(x: f64, y: f64) -> Event {
+    Event::PointerMoved {
+        x,
+        y,
+        source: PointerSource::Mouse,
+    }
+}
+
+/// A box clipped to its own rect, watching the hover, and what it heard.
+fn hovered_box_clipped(clip: Clip) -> (ClippedItem, Rc<RefCell<Vec<bool>>>) {
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&heard);
+    reset_layout_runtime();
+    let clipped = ClippedItem::new(
+        Box::new(
+            StyledContainer::new(
+                LayoutStyle::new().flex_row().width(40.0).height(20.0),
+                |_r| RectStyle::default(),
+                vec![],
+            )
+            .unwrap()
+            .on_hover(move |inside| sink.borrow_mut().push(inside)),
+        ),
+        clip,
+    );
+    compute_layout(
+        clipped.layout_node(),
+        AvailableSpace::Definite(40.0),
+        AvailableSpace::Definite(20.0),
+    )
+    .unwrap();
+    (clipped, heard)
+}
+
+#[test]
+fn a_clipped_box_hears_the_pointer_leave_as_well_as_enter() {
+    let (mut clipped, heard) = hovered_box_clipped(Clip::both());
+    clipped.on_event(&mouse_at(10.0, 10.0));
+    clipped.on_event(&mouse_at(80.0, 10.0));
+    assert_eq!(*heard.borrow(), [true, false]);
+}
+
+#[test]
+fn the_overflow_is_hovered_only_where_the_clip_shows_it() {
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&heard);
+    reset_layout_runtime();
+    let overflow = StyledContainer::new(
+        LayoutStyle::new()
+            .flex_row()
+            .width(100.0)
+            .height(20.0)
+            .flex_shrink(0.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_hover(move |inside| sink.borrow_mut().push(inside));
+    let mut clipped = ClippedItem::new(
+        Box::new(
+            StyledContainer::new(
+                LayoutStyle::new().flex_row().width(40.0).height(20.0),
+                |_r| RectStyle::default(),
+                vec![Box::new(overflow)],
+            )
+            .unwrap(),
+        ),
+        Clip::both(),
+    );
+    compute_layout(
+        clipped.layout_node(),
+        AvailableSpace::Definite(40.0),
+        AvailableSpace::Definite(20.0),
+    )
+    .unwrap();
+
+    clipped.on_event(&mouse_at(10.0, 10.0));
+    clipped.on_event(&mouse_at(80.0, 10.0));
+    assert_eq!(*heard.borrow(), [true, false]);
+}
+
+/// A frame drawn over a canvas cuts the paint and nothing else: a node standing past the edge still takes the pointer there. This is what a project had a hand-written widget for, beside the one that stops the pointer.
 #[test]
 fn a_paint_only_clip_lets_the_pointer_through() {
     let pressed = Rc::new(Cell::new(false));

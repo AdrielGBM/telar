@@ -17,6 +17,7 @@ use crate::disposal::retire;
 use crate::input_region::{InputHandle, Placement, gate_admits, withhold};
 use crate::layout_leaf::LayoutLeaf;
 use crate::layout_transition::{Flip, translated};
+use crate::pointer::through_cut;
 use crate::presence::{Mount, Transition};
 use crate::surface::apply_enter;
 
@@ -344,7 +345,7 @@ pub trait LayoutItem: Component {
 
 /// Wraps a child so its rendered output is clipped to the child's own layout rect. When the child collapses to a zero rect (e.g. a section hidden via `display:none`), the clip is empty, so nothing inside draws — even a widget left with a stale rect or one that paints at fixed coordinates. Layout is unchanged: `layout_node` passes through to the wrapped child.
 ///
-/// The pointer stops at the same edge. A press, a move or the wheel landing outside the clip never reaches the subtree, so a widget cut off by the clip cannot take the click that visually belongs to whatever is drawn over it — clipped away is *gone*, not merely invisible. Everything else passes through: a release or a `CursorLeft` is how a widget that was pressed or hovered inside the clip settles again, and swallowing those would leave it stuck in a state the pointer has already left.
+/// The pointer stops at the same edge. A press, the wheel or a drop landing outside the clip never reaches the subtree, so a widget cut off by the clip cannot take the click that visually belongs to whatever is drawn over it — clipped away is *gone*, not merely invisible. A move or a release outside still reaches it, covered: a widget hovered or pressed inside the clip settles again as the pointer leaves, and a drag armed inside keeps following it, while nothing cut away reads the pointer as over it.
 ///
 /// The clip may follow state ([`following`](Self::following)): read on every render, so it can change shape or stop cutting without the subtree being rebuilt.
 pub struct ClippedItem {
@@ -395,7 +396,7 @@ pub struct Clip {
 
 /// Whether a cut edge stops the pointer as well as the paint.
 ///
-/// [`Stop`](ClipPointer::Stop) is what a viewport wants and the default: clipped away is *gone*, so a widget cut off cannot take the click that visually belongs to whatever is drawn over it. [`Through`](ClipPointer::Through) is for a clip that is only about paint — a rounded frame over a canvas, where a node dragged out past the edge has to keep following the hand, and a clip that swallowed the moves would drop it at the border.
+/// [`Stop`](ClipPointer::Stop) is what a viewport wants and the default: clipped away is *gone*, so a widget cut off can neither take the click nor show the hover that visually belong to whatever is drawn over it. [`Through`](ClipPointer::Through) is for a clip that is only about paint — a rounded frame over a canvas, whose nodes still take the pointer where they stand past the edge.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum ClipPointer {
     #[default]
@@ -593,18 +594,10 @@ impl Component for ClippedItem {
         let Some(clip) = Self::stopping((self.clip)()) else {
             return self.inner.on_event(event);
         };
-        let outside =
-            |x: f64, y: f64| !Self::cut(self.rect.get(), clip).contains(x as f32, y as f32);
-        match event {
-            Event::PointerPressed { x, y, .. }
-            | Event::PointerMoved { x, y, .. }
-            | Event::Scrolled { x, y, .. }
-                if outside(*x, *y) =>
-            {
-                EventResult::Ignored
-            }
-            _ => self.inner.on_event(event),
-        }
+        let inner = &mut self.inner;
+        through_cut(event, Self::cut(self.rect.get(), clip), |event| {
+            inner.on_event(event)
+        })
     }
 
     fn debug_name(&self) -> &'static str {

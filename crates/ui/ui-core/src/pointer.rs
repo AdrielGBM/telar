@@ -243,11 +243,23 @@ pub(crate) fn offset_pointer(event: &Event, dx: f64, dy: f64) -> Option<Event> {
     transform_pointer(event, Transform::translate(dx as f32, dy as f32))
 }
 
-/// Returns `event` when the pointer is inside `rect`, or `None` when it is outside; non-pointer events always pass through. Callers use `None` to short-circuit to `Ignored`.
-pub(crate) fn clip_pointer_event(event: &Event, rect: Rect) -> Option<&Event> {
-    match pointer_coords(event) {
-        Some((x, y)) if !rect.contains(x as f32, y as f32) => None,
-        _ => Some(event),
+/// Hands `event` to `deliver` as an edge cut at `rect` lets it through to what lies inside.
+///
+/// A press, the wheel or a drop outside the cut never arrives, so nothing cut away takes what lands on whatever is drawn there instead. A move, a release or a drag hovering outside arrives covered, as a container broadcasts them: a gesture armed inside keeps following the pointer and ends where it is let go (pointer capture), and a box hovered inside hears the pointer go, while nothing cut away reads the move as hover. Every other event passes untouched.
+pub(crate) fn through_cut(
+    event: &Event,
+    rect: Rect,
+    deliver: impl FnOnce(&Event) -> EventResult,
+) -> EventResult {
+    let outside = pointer_coords(event).is_some_and(|(x, y)| !rect.contains(x as f32, y as f32));
+    if !outside {
+        return deliver(event);
+    }
+    match event {
+        Event::PointerMoved { .. } | Event::PointerReleased { .. } | Event::DragOver { .. } => {
+            covered(|| deliver(event))
+        }
+        _ => EventResult::Ignored,
     }
 }
 
