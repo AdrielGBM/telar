@@ -21,6 +21,7 @@ pub struct Canvas {
 }
 
 impl Canvas {
+    /// A canvas laid out by `layout_style` whose content `draw_fn` paints into the rect layout gave it.
     pub fn new(
         layout_style: LayoutStyle,
         draw_fn: impl Fn(Rect) -> RenderNode + 'static,
@@ -48,6 +49,7 @@ impl Canvas {
 }
 
 impl Canvas {
+    /// A canvas `height` logical pixels tall whose width is left to its parent's layout.
     pub fn with_intrinsic_height(
         height: f32,
         draw_fn: impl Fn(geometry_core::Rect) -> ui_tree::RenderNode + 'static,

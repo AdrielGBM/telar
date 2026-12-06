@@ -9,13 +9,17 @@ use crate::context::use_direction;
 /// The horizontal fraction follows the writing direction: `0.0` is the left edge in left-to-right text and the right edge in right-to-left text, so a box that scales "from the start" grows away from the side its text begins on in both. The vertical fraction runs from the top edge down. Fractions outside `0..=1` anchor beyond the box.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TransformOrigin {
+    /// The horizontal fraction, from the start edge of the box; follows the writing direction.
     pub x: f32,
+    /// The vertical fraction, from the top edge of the box.
     pub y: f32,
 }
 
 impl TransformOrigin {
+    /// The middle of the box.
     pub const CENTER: Self = Self { x: 0.5, y: 0.5 };
 
+    /// An origin at the horizontal fraction `x` and the vertical fraction `y`.
     pub const fn new(x: f32, y: f32) -> Self {
         Self { x, y }
     }

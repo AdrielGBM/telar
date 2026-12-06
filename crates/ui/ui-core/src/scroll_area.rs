@@ -30,9 +30,13 @@ use crate::surface_context::HomeSurface;
 /// How a scroll area's bars are painted, and how wide they are. The default reads the theme's `scrollbar`, `scrollbar_width`, `scrollbar_inset` and `scrollbar_radius` each time the bars are drawn or grabbed; a style given to the area replaces it.
 #[derive(Clone, Copy)]
 pub struct ScrollbarStyle {
+    /// The bar's fill color.
     pub color: Color,
+    /// The bar's thickness, in logical pixels.
     pub width: f32,
+    /// The gap between the bar and the edge of the area, in logical pixels.
     pub inset: f32,
+    /// The bar's corner radius, in logical pixels.
     pub corner_radius: f32,
 }
 
@@ -1282,6 +1286,7 @@ impl LayoutScrollArea {
         self
     }
 
+    /// Pulls the scroll offset back inside the content, for after the content or the viewport changed size.
     pub fn clamp_scroll(&mut self) {
         self.core.clamp_scroll(self.leaf.rect.get());
     }
@@ -1291,6 +1296,7 @@ impl LayoutScrollArea {
         self.core.scroll_to_top();
     }
 
+    /// The area's rect as layout last placed it, in logical pixels.
     pub fn viewport_rect(&self) -> Rect {
         self.leaf.rect.get()
     }

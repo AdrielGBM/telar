@@ -19,8 +19,11 @@ pub(crate) fn glob_import(path: &str) -> String {
 pub enum GeneratedSite<'a> {
     /// A component call. `tag` is spelled as the author wrote it; `name` is the identifier under the span — the tag's own last segment, its `Props` type, a module segment of a path tag, or the sink a call inside markup is handed to; `holder` is the tag whose content holds a call inside markup, where it is found.
     Tag {
+        /// The component tag as the author spelled it.
         tag: &'a str,
+        /// The identifier under the span.
         name: &'a str,
+        /// The tag whose content holds the call, when the call is inside markup.
         holder: Option<&'a str>,
     },
     /// One of the glob imports every component file opens with: `telar`, a `[telar] prelude` entry, or `crate`.

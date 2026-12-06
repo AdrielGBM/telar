@@ -1035,6 +1035,7 @@ pub struct FrameReading {
 }
 
 impl FrameReading {
+    /// Reads `commands`, the frame's draw commands, against the focusable controls the current surface exposes, resolving each box's annotations into what a reader skips and hears.
     pub fn of(commands: &[DrawCommand]) -> Self {
         let exposed = focus::exposed();
         let controls: FxHashSet<NodeId> = exposed

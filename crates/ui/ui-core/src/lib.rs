@@ -1,6 +1,7 @@
 //! The widget catalog's foundation: the primitives every component is built from, and the ambient state they share — focus, pointer, overlays, the cascade and the per-surface worlds all of it lives in.
 
 #![warn(rustdoc::broken_intra_doc_links)]
+#![warn(missing_docs)]
 
 pub mod accessibility;
 mod anchor_line;

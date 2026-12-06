@@ -80,11 +80,18 @@ pub trait MarkupNode {
 pub enum RowWindow {
     /// Every row is `row_height` tall, so the rows on screen are found by division: `row_height:`.
     Fixed {
+        /// The scroll viewport whose position decides which rows are on screen.
         viewport: ScrollViewport,
+        /// The height of every row, in logical pixels.
         row_height: f32,
     },
     /// Each row is measured once built and stands at `rows`' estimate until then, and rows are built `overscan` px past each edge of the view: `estimated_height:`.
-    Measured { rows: VirtualRows, overscan: f32 },
+    Measured {
+        /// The measured heights of the rows built so far, and the estimate for the rest.
+        rows: VirtualRows,
+        /// How far past each edge of the view rows are built, in logical pixels.
+        overscan: f32,
+    },
 }
 
 /// A `virtual` loop with a `key`, `for x in $items key x.id virtual row_height:28`: rows built only while its enclosing scroll shows them, each kept while an item with its key is there.

@@ -43,7 +43,9 @@ pub struct SurfaceCanvas {
 pub struct SurfaceEnv {
     /// A mode the application registered.
     pub mode: Option<theme_core::ModeId>,
+    /// The locale the surface is localized in.
     pub locale: Option<LocaleTag>,
+    /// The writing direction the surface lays out in.
     pub direction: Option<Direction>,
     /// `Some(true)` for more contrast, `Some(false)` for the regular palette, whatever the application and the system say.
     pub high_contrast: Option<bool>,
@@ -218,6 +220,7 @@ impl SurfaceCanvas {
         self.safe_area.get()
     }
 
+    /// Sets how far in from each edge the system keeps the surface for itself; reactive.
     pub fn set_safe_area(&self, insets: Insets) {
         if self.safe_area.peek() != insets {
             self.safe_area.set(insets);
@@ -280,6 +283,7 @@ impl SurfaceCanvas {
         self.scale.get()
     }
 
+    /// Sets the ratio of device pixels to logical pixels; a value below the smallest positive float is raised to it.
     pub fn set_scale(&self, scale: f32) {
         let scale = scale.max(f32::MIN_POSITIVE);
         if self.scale.peek() != scale {

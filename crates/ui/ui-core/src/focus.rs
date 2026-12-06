@@ -89,7 +89,9 @@ struct Scope {
 /// Tab treats the two the same — neither is a stop — but they are opposite things to say out loud. A control inside a closed dialog is *not there*; a disabled one is there and unavailable, and a reader that omitted it would leave the user wondering where the button went.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ScopeReason {
+    /// The scope's content is not shown, such as a closed dialog: the controls are not there.
     NotShowing,
+    /// The scope's content is shown but unavailable: the controls are there and disabled.
     Disabled,
 }
 
@@ -164,7 +166,9 @@ pub use platform_core::{AccessAction, TextSelection};
 /// Which way an [`AccessAction::Increment`] or [`AccessAction::Decrement`] moves a value control. See [`set_stepping`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
+    /// Moves the value toward its maximum.
     Increment,
+    /// Moves the value toward its minimum.
     Decrement,
 }
 
@@ -1378,9 +1382,11 @@ pub(crate) fn in_reach(id: FocusId) -> bool {
 /// One place Tab stops: the focusable, the box it is, and what it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TabStop {
+    /// The focusable's id.
     pub id: FocusId,
     /// `None` for a focus id that belongs to no widget.
     pub node: Option<NodeId>,
+    /// What the focusable is.
     pub role: Role,
 }
 
@@ -1814,8 +1820,11 @@ pub fn described_by_state(id: FocusId) -> Option<NodeId> {
 
 /// One focusable as the accessibility layer sees it: where it is, what it is, and whether it is available.
 pub struct Exposed {
+    /// The focusable's id.
     pub id: FocusId,
+    /// The box the focusable is.
     pub node: NodeId,
+    /// What the focusable is.
     pub role: Role,
     /// Available to be activated. `false` is *announced*, not hidden — see [`ScopeReason`].
     pub enabled: bool,
@@ -1833,6 +1842,7 @@ pub struct Exposed {
     pub readonly: bool,
     /// Whether it is at work on what it was last asked. See [`set_busy`].
     pub busy: bool,
+    /// The axis it lays out or moves along, for a control that has one, such as a slider or a list.
     pub orientation: Option<Axis>,
     /// Whether a tree row with rows under it shows them; `None` for a leaf and for every other control.
     pub expanded: Option<bool>,
@@ -1842,6 +1852,7 @@ pub struct Exposed {
     pub has_popup: Option<HasPopup>,
     /// The chord that runs the same command, in `aria-keyshortcuts` syntax; `None` where it declared none or what it declared names no chord.
     pub keyboard_shortcut: Option<Arc<str>>,
+    /// Its place among the items of its set, such as the third of five; `None` for a control outside one.
     pub position: Option<SetPosition>,
     /// Which way a column header says the rows are sorted by its column; `None` for every other control.
     pub sort: Option<SortDirection>,

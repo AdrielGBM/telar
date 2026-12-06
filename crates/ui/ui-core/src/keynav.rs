@@ -22,12 +22,17 @@ impl Default for KeyNav {
 /// What a key press means to a list.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum KeyNavMove {
+    /// Selects the next row.
     Next,
+    /// Selects the previous row.
     Previous,
+    /// Selects the first row.
     First,
+    /// Selects the last row.
     Last,
     /// One row down in a grid — a whole column count, not one tile. Same as [`KeyNavMove::Next`] in a single-column list, which is what lets one `apply` serve both.
     NextRow,
+    /// One row up in a grid; the counterpart of [`KeyNavMove::NextRow`].
     PreviousRow,
     /// Run the selected row.
     Activate,
@@ -40,6 +45,7 @@ pub enum KeyNavMove {
 /// Letter keys are off by default because a list that swallows `j` cannot also be typed into, and a launcher whose main list is a search field is the common case. A surface with no text input can turn it on freely; one with a field should only do so if its user asked for it.
 #[derive(Clone, Copy)]
 pub struct KeyNav {
+    /// Whether bare letter keys move the selection, such as `j` and `k`.
     pub letter_keys: bool,
     /// The list runs along the screen's horizontal, so Left/Right move it rather than Up/Down.
     pub horizontal: bool,
@@ -50,6 +56,7 @@ pub struct KeyNav {
 }
 
 impl KeyNav {
+    /// Makes the list run along the horizontal, so Left and Right move it.
     pub fn horizontal(mut self) -> Self {
         self.horizontal = true;
         self

@@ -16,6 +16,7 @@ pub struct Rectangle {
 }
 
 impl Rectangle {
+    /// A rectangle laid out by `layout_style` and painted as `style` says, read each time it is drawn.
     pub fn new(
         layout_style: LayoutStyle,
         style: impl Fn() -> RectStyle + 'static,

@@ -34,8 +34,10 @@ pub trait ForeignSurface {
     /// See [`focus::tab`](crate::focus::tab).
     fn tab(&self, key: &Event) -> bool;
 
+    /// Takes keyboard focus out of the surface.
     fn blur(&self);
 
+    /// Whether a control of the surface holds the keyboard focus.
     fn holds_focus(&self) -> bool;
 
     /// What [`focus::text_entry_focused`](crate::focus::text_entry_focused) answers inside, which the host asks while its stop holds focus.

@@ -63,6 +63,7 @@ pub struct TextRun {
 }
 
 impl TextRun {
+    /// A run of text read from `content` each time it is drawn.
     pub fn new(content: impl Fn() -> String + 'static) -> Self {
         Self {
             content: Rc::new(content),
@@ -96,6 +97,7 @@ impl TextRun {
 
 /// What a run's reading is written as ([`TextRun::ruby`]): a string, or an `Option` of one, `None` setting no reading.
 pub trait IntoRubyReading {
+    /// The reading, or `None` for a run with none.
     fn into_ruby_reading(self) -> Option<String>;
 }
 
@@ -427,6 +429,7 @@ impl Text {
         })
     }
 
+    /// A text whose box is one line tall for the font size `style_fn` gives, and whose content `content_fn` gives.
     pub fn single_line(
         content_fn: impl Fn() -> String + 'static,
         style_fn: impl Fn() -> TextStyle + 'static,

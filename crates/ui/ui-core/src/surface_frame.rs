@@ -53,6 +53,7 @@ impl SurfaceFrame {
         Self::build(canvas, style, Sizing::Sized)
     }
 
+    /// The canvas the frame draws.
     pub fn canvas(&self) -> &Rc<NestedCanvas> {
         &self.canvas
     }

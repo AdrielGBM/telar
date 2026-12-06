@@ -45,7 +45,12 @@ pub struct SourceMap {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RsxSpan {
     /// A byte range in the `.rsx`, trustworthy down to the column.
-    Exact { start: u32, end: u32 },
+    Exact {
+        /// Byte offset of the start of the range.
+        start: u32,
+        /// Byte offset of the end of the range, exclusive.
+        end: u32,
+    },
     /// A 0-based `.rsx` line and nothing narrower. The transpiler rewrote this line into something with no column correspondence, and a narrow range would underline text that has nothing to do with the error — which is worse than underlining the line.
     Line(u32),
 }
@@ -70,10 +75,12 @@ impl SourceMap {
         }
     }
 
+    /// The map as the JSON the `.rs.map` file holds.
     pub fn to_json(&self) -> String {
         serde_json::to_string(self).unwrap_or_else(|_| "{}".to_string())
     }
 
+    /// The map a `.rs.map` file holds, or `None` when the text is not one.
     pub fn from_json(text: &str) -> Option<Self> {
         serde_json::from_str(text).ok()
     }

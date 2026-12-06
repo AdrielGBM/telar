@@ -5,11 +5,14 @@ use telar_project::naming::is_ident;
 #[derive(Debug, Clone)]
 /// A signal declared in `[logic]`: its name, its kind and the line it was declared on.
 pub struct SignalInfo {
+    /// The binding's name as written in `[logic]`.
     pub name: String,
     // Retained to drive future kind-specific codegen; every kind currently reads via `.get()`.
     #[allow(dead_code)]
+    /// Which reactive primitive the binding is.
     pub kind: SignalKind,
     // 0-based within `logic_source.lines()`, so "declared above line j" is a comparison, not a re-parse.
+    /// Zero-based line within the logic source where it was declared.
     pub line_index: usize,
 }
 

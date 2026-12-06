@@ -60,7 +60,9 @@ impl fmt::Debug for LinkCatcher {
 /// A link followed on a surface that catches its links: where it pointed, and how it was asked to go there.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FollowedLink {
+    /// Where the link pointed.
     pub destination: Destination,
+    /// How the link was asked to open.
     pub opening: Opening,
 }
 

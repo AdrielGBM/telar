@@ -18,6 +18,7 @@ pub struct WindowRoot {
 }
 
 impl WindowRoot {
+    /// A root that lays `content` out at the window's size.
     pub fn new(content: Box<dyn LayoutItem>) -> Self {
         Self { content }
     }

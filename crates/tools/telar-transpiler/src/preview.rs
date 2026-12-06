@@ -732,20 +732,35 @@ enum Grid {
 /// An option a preview header takes: `key:value`, or for [`Animate`](Self::Animate) a bare flag. `args(name:default …)` is the one declaration that is not an option.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreviewOption {
+    /// Sets the layout: `padded`, `centered` or `fullscreen`.
     Layout,
+    /// Sets the viewport size, `WIDTHxHEIGHT` in logical pixels.
     Viewport,
+    /// Sets the background color, in hex.
     Bg,
+    /// Sets the theme mode, such as `dark`.
     Mode,
+    /// Sets the locale as a language tag.
     Locale,
+    /// Sets the text direction, `ltr` or `rtl`.
     Dir,
+    /// Tags the preview with a bracketed list of names for filtering.
     Tags,
+    /// Names the matrix of variants the preview is rendered across.
     Matrix,
+    /// Names a decorator that wraps the preview's view.
     Decorator,
+    /// Names a fixture function that seeds state before the preview renders.
     Fixture,
+    /// Renders the preview on a surface of the given `WIDTHxHEIGHT`, in logical pixels.
     Surface,
+    /// Marks a surface preview as animated; the only option written bare.
     Animate,
+    /// Picks which moment of a `[play]` is snapshotted: `start`, `end` or `both`.
     Snapshot,
+    /// `args:none` keeps the root's literals fixed instead of exposing them as args.
     Args,
+    /// Names the props type of a component the preview builds.
     Props,
 }
 

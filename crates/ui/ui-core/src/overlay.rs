@@ -84,7 +84,9 @@ pub enum AnchorAlign {
 pub struct Anchoring {
     /// What the panel opens beside, as drawn: a trigger's on-screen rect, or a rect of no size at the point a context menu was asked for.
     pub anchor: Rect,
+    /// Which side of the anchor the panel opens on.
     pub side: Side,
+    /// How the panel lines up along that side.
     pub align: AnchorAlign,
     /// Between the anchor and the panel.
     pub gap: f32,
@@ -111,11 +113,13 @@ impl Anchoring {
         }
     }
 
+    /// The anchoring with `gap` logical pixels between the anchor and the panel.
     pub fn gap(mut self, gap: f32) -> Self {
         self.gap = gap;
         self
     }
 
+    /// The anchoring with the panel aligned to `align`.
     pub fn align(mut self, align: AnchorAlign) -> Self {
         self.align = align;
         self
@@ -201,12 +205,15 @@ impl Anchoring {
 /// What a panel is set beside: a box, followed wherever it is drawn, or a rect read as it stands, a point being one of no size.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AnchorTarget {
+    /// A box, followed wherever it is drawn.
     Node(NodeId),
+    /// A rect, read as it stands.
     Rect(Rect),
 }
 
 /// What a panel may be set beside: a box or a rect, one held in an `Option` or in the signal a box writes its node into (`node_id:`), which sets the panel nowhere while it holds none.
 pub trait IntoAnchorTarget {
+    /// The target the panel is set beside, or `None` while there is none.
     fn anchor_target(&self) -> Option<AnchorTarget>;
 }
 
@@ -266,11 +273,13 @@ impl Anchored {
         Self::below(Rect::new(at.0, at.1, 0.0, 0.0))
     }
 
+    /// The placement with `gap` logical pixels between the anchor and the panel.
     pub fn gap(mut self, gap: f32) -> Self {
         self.gap = gap;
         self
     }
 
+    /// The placement with the panel aligned to `align`.
     pub fn align(mut self, align: AnchorAlign) -> Self {
         self.align = Some(align);
         self
@@ -345,6 +354,7 @@ impl OverlaySink for OverlaySinkImpl {
 
 /// The control an overlay was opened from: a box, one held in an `Option`, or the signal a box writes its node into (`node_id:`), naming none while it holds none.
 pub trait IntoOverlayOwner {
+    /// The control the overlay was opened from, or `None` while there is none.
     fn overlay_owner(&self) -> Option<NodeId>;
 }
 

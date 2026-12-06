@@ -15,8 +15,11 @@ use reactive_core::{Emitter, ReadSignal, RwSignal, Task, signal, spawn_stream};
 /// The lifecycle of an asynchronously-resolved asset. Kept inside a signal so a widget re-renders as the state advances from `Loading` to `Ready`/`Failed`.
 #[derive(Clone, Debug)]
 pub enum AssetState<T> {
+    /// The asset has been requested and has not arrived.
     Loading,
+    /// The asset arrived and decoded; holds the decoded handle.
     Ready(T),
+    /// The asset could not be loaded or decoded.
     Failed(AssetError),
 }
 
@@ -47,10 +50,12 @@ impl<T> PartialEq for AssetState<&'static T> {
 }
 
 impl<T> AssetState<T> {
+    /// Whether the asset has arrived and decoded.
     pub fn is_ready(&self) -> bool {
         matches!(self, AssetState::Ready(_))
     }
 
+    /// The decoded asset, or `None` while it is loading or after it failed.
     pub fn as_ready(&self) -> Option<&T> {
         match self {
             AssetState::Ready(value) => Some(value),
@@ -58,6 +63,7 @@ impl<T> AssetState<T> {
         }
     }
 
+    /// The decoded asset by value, or `None` while it is loading or after it failed.
     pub fn into_ready(self) -> Option<T> {
         match self {
             AssetState::Ready(value) => Some(value),
@@ -73,11 +79,14 @@ impl<T> AssetState<T> {
 /// `id` is owned rather than borrowed: a transport's own retry queue, and a cache's own lookup, both outlive the single call that hands them a `&AssetKey`, so the key they keep has to be able to outlive it too.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AssetKey {
+    /// Names the resource type, so ids of different types never collide; see [`AssetDecoder::kind`].
     pub kind: &'static str,
+    /// Identifies the resource within its kind, such as a path or URL.
     pub id: String,
 }
 
 impl AssetKey {
+    /// A key for the resource `id` of the given `kind`.
     pub fn new(kind: &'static str, id: impl Into<String>) -> Self {
         Self {
             kind,
@@ -110,10 +119,12 @@ impl AssetError {
         }
     }
 
+    /// Whether the failure may clear by itself, so the loader asks again.
     pub fn is_transient(&self) -> bool {
         self.transient
     }
 
+    /// The human-readable reason for the failure.
     pub fn message(&self) -> &str {
         &self.message
     }
@@ -157,6 +168,7 @@ pub trait AssetDecoder: Send + Sync + 'static {
     /// The decoded handle a widget holds onto, not the bytes it was made from: `Clone` because a signal hands out copies of it, `Send` because decoding happens off the UI thread.
     type Output: Clone + Send + 'static;
 
+    /// Decodes the fetched `bytes` into the handle a widget holds, or says why they are not a valid asset.
     fn decode(&self, bytes: &[u8]) -> Result<Self::Output, AssetError>;
 }
 

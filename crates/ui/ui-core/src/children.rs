@@ -30,6 +30,7 @@ pub struct Children(Option<Rc<Recipe>>);
 type Recipe = dyn Fn() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>;
 
 impl Children {
+    /// Children built by calling `build` each time a parent needs them.
     pub fn new(
         build: impl Fn() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> + 'static,
     ) -> Self {

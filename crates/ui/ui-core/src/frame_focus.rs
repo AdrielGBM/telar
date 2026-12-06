@@ -98,6 +98,7 @@ impl FrameFocus {
         }))
     }
 
+    /// The focus id of the stop the frame registered.
     pub fn id(&self) -> FocusId {
         self.0.id
     }
@@ -107,6 +108,7 @@ impl FrameFocus {
         self.0.in_home(|| focus::is_key_target(self.0.id)) == Some(true)
     }
 
+    /// Where `event` goes: to the surface inside the frame or past it, decided by whether the frame's surface holds the keys.
     pub fn key_route(&self, event: &Event) -> Option<KeyRoute> {
         KeyRoute::of(event, self.holds_keys())
     }

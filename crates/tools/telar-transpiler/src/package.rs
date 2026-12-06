@@ -35,11 +35,13 @@ pub struct PackageOptions<'a> {
 #[cfg(feature = "transpile")]
 #[derive(Debug)]
 pub struct GeneratedFile {
+    /// The `.rsx` this was generated from.
     pub rsx_path: PathBuf,
     /// Content hash of the source this was produced from — recorded here rather than re-read later, so the artifact cannot claim an output belongs to a file it never saw.
     pub source_hash: String,
     /// Output path relative to the generated directory, mirroring the file's place under `src/`.
     pub rel_out: PathBuf,
+    /// The generated Rust and its source map.
     pub source: TranspiledSource,
 }
 
@@ -58,23 +60,35 @@ pub enum PackageError {
     /// Formatted as the compiler formats a location, so a macro relaying this as `compile_error!` already names the `.rsx` and the line rather than the generated Rust.
     #[error("{}:{line}: {message}", path.display())]
     Parse {
+        /// The `.rsx` that did not parse.
         path: PathBuf,
+        /// The 1-based `.rsx` line the parser stopped at.
         line: usize,
+        /// What the parser objected to.
         message: String,
     },
     #[error("failed to read {}: {source}", path.display())]
+    /// The `.rsx` file could not be read.
     Read {
+        /// The `.rsx` that could not be read.
         path: PathBuf,
+        /// Why the read failed.
         source: std::io::Error,
     },
     #[error("failed to transpile {}: {source}", path.display())]
+    /// The `.rsx` parsed but could not be generated as Rust.
     Codegen {
+        /// The `.rsx` that could not be transpiled.
         path: PathBuf,
+        /// What stopped the transpile.
         source: TranspileError,
     },
     #[error("failed to write {}: {source}", path.display())]
+    /// A generated file could not be written.
     Write {
+        /// The generated file that could not be written.
         path: PathBuf,
+        /// Why the write failed.
         source: std::io::Error,
     },
 }

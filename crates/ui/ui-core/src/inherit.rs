@@ -13,8 +13,11 @@ use theme_core::{ScopedTheme, ThemeTokens, use_theme_tokens};
 /// `text` carries only the inherited half of a text style; `max_lines`/`ellipsis` are reset-only and stay wherever [`Inherited::initial`] put them.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Inherited {
+    /// The inherited half of the text style.
     pub text: TextStyle,
+    /// The mouse cursor over the place.
     pub cursor: Cursor,
+    /// The writing direction.
     pub direction: Direction,
 }
 
@@ -50,6 +53,7 @@ impl Inherited {
         }
     }
 
+    /// The text style a node there inherits.
     pub fn text_style(&self) -> TextStyle {
         self.text.clone()
     }
@@ -357,6 +361,7 @@ fn root(resolved: Inherited) -> Rc<Inherited> {
         row
     })
 }
+/// The text style `node` inherits from the nodes above it.
 pub fn inherited_text_style(node: NodeId) -> TextStyle {
     context(node).text_style()
 }

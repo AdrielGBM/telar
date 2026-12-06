@@ -30,6 +30,7 @@ pub struct ScrollPage {
 }
 
 impl ScrollPage {
+    /// A page that scrolls `content` and claims the surface's primary scroll.
     pub fn new(content: Box<dyn LayoutItem>) -> Result<Self, LayoutError> {
         Self::new_with(move |_| Ok(content))
     }

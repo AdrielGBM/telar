@@ -34,8 +34,11 @@ const QUIET_ALPHA: f32 = 0.7;
 #[derive(Clone, Debug, Default)]
 pub enum ImageSource {
     #[default]
+    /// The picture has been requested and has not arrived.
     Loading,
+    /// The decoded picture.
     Ready(Arc<ImageData>),
+    /// The picture could not be loaded or decoded.
     Failed,
 }
 
@@ -103,6 +106,7 @@ pub struct Image {
 }
 
 impl Image {
+    /// An image laid out by `layout_style` that draws what `source_fn` gives, described to a reader by `alt_fn` and rasterized as `raster_fn` says.
     pub fn new<S: Into<String>>(
         layout_style: LayoutStyle,
         source_fn: impl Fn() -> ImageSource + 'static,

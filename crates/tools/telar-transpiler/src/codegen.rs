@@ -285,7 +285,9 @@ pub(crate) struct TranspileInput<'a> {
 /// The generated Rust source for one `.rsx` file.
 #[derive(Debug)]
 pub struct TranspiledSource {
+    /// The generated Rust, ready to write to the `.rs` file.
     pub rust_code: String,
+    /// The names of the file's `[preview]` sections, in source order.
     pub preview_names: Vec<String>,
     /// Per generated line (0-based), the 0-based `.rsx` line it originated from, or `None` for boilerplate and transpiler-injected lines. Lets the analyzer map rust-analyzer's diagnostics on the generated code back onto the `.rsx` source.
     pub source_map: Vec<Option<u32>>,

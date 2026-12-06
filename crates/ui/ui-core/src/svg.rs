@@ -22,6 +22,7 @@ pub struct Svg {
 }
 
 impl Svg {
+    /// An SVG laid out by `layout_style` that draws what `data_fn` gives, tinted by `tint_fn`.
     pub fn new(
         layout_style: LayoutStyle,
         data_fn: impl Fn() -> Arc<SvgData> + 'static,

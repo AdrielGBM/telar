@@ -25,6 +25,7 @@ pub struct GuestSurface<E: Entries<Upper = UpperTable>> {
 }
 
 impl<E: Entries<Upper = UpperTable>> GuestSurface<E> {
+    /// A guest surface drawn by `surface`, entered through `library`.
     pub fn new(library: Rc<GuestLibrary<E>>, surface: Handle<E::Surface>) -> Self {
         Self {
             library,

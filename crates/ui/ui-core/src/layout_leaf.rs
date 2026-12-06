@@ -11,11 +11,14 @@ use crate::context;
 ///
 /// Public so a widget outside the kernel can be a leaf of its own rather than a composition of the kernel's, and be placed the way every kernel leaf is: through [`at_layout_position`](Self::at_layout_position), which is where a document backend learns that the box exists.
 pub struct LayoutLeaf {
+    /// The layout node the leaf registered.
     pub node: NodeId,
+    /// The rect layout last gave the node, in logical pixels; reactive.
     pub rect: RwSignal<Rect>,
 }
 
 impl LayoutLeaf {
+    /// Registers a layout node with `layout_style` and returns the leaf standing on it, or the layout error that refused it.
     pub fn register(layout_style: LayoutStyle) -> Result<Self, LayoutError> {
         let (node, rect) = context::new_leaf(layout_style)?;
         Ok(Self { node, rect })

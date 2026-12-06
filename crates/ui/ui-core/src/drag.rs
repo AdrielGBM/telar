@@ -18,7 +18,9 @@ use crate::pointer::PointerButtons;
 /// The place is part of it for the same reason. A drag is reported from where it starts moving — past its [threshold](crate::StyledContainer::drag_threshold), not back at the press — so a widget that has to take hold of what is under the press point, rather than under the pointer once it has slid off it, reads it here.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DragStart {
+    /// The pointer button that armed the drag.
     pub button: PointerButton,
+    /// The keyboard modifiers held when the drag armed.
     pub modifiers: ModifiersState,
     /// Where the press landed, in the box's own coordinates: the space [`on_drag`](crate::StyledContainer::on_drag) reports in.
     pub at: (f32, f32),
@@ -236,8 +238,11 @@ pub fn drag_travel() -> f32 {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DragAxis {
     #[default]
+    /// Both coordinates are reported as they are.
     Free,
+    /// Only the horizontal coordinate is reported.
     Horizontal,
+    /// Only the vertical coordinate is reported.
     Vertical,
 }
 

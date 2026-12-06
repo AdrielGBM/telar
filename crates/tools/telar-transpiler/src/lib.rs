@@ -3,6 +3,7 @@
 //! **Producing** the Rust is all this does. **Placing** it — the walk over `src/`, the output paths, the build/asset/catalog artifacts and the handshakes that decide whether one still answers — is `telar-project`, which is what every application's build actually needs, kept apart so it does not drag a code generator in behind it.
 
 #![warn(rustdoc::broken_intra_doc_links)]
+#![warn(missing_docs)]
 
 #[cfg(feature = "transpile")]
 mod codegen;

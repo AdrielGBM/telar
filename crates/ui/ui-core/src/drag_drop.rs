@@ -13,6 +13,7 @@ pub struct DropTarget {
 }
 
 impl DropTarget {
+    /// A target that takes drops of the given types, in order of preference, and prefers a copy.
     pub fn new(accepts: impl IntoIterator<Item = MimeType>) -> Self {
         Self {
             accepts: accepts.into_iter().collect(),
@@ -20,11 +21,13 @@ impl DropTarget {
         }
     }
 
+    /// Replaces the action the target would rather a drop perform.
     pub fn preferring(mut self, action: DropAction) -> Self {
         self.prefers = action;
         self
     }
 
+    /// What the target would take from `offer`: the first of its types the offer carries, with the action the offer permits closest to its preference, or `None` when it takes none of them.
     pub fn answer(&self, offer: &DragOffer) -> Option<DropAnswer> {
         offer.first_of(&self.accepts).map(|mime| DropAnswer {
             mime: mime.clone(),
@@ -32,6 +35,7 @@ impl DropTarget {
         })
     }
 
+    /// Whether the target takes drops of `mime` at all.
     pub fn takes(&self, mime: &MimeType) -> bool {
         self.accepts.contains(mime)
     }

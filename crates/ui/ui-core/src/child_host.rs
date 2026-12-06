@@ -29,7 +29,9 @@ fn hash_key<K: Hash>(k: &K) -> u64 {
 
 /// One child position in a container: a fixed widget, or a reactive fragment (built lazily once the host node exists). Produced by [`ChildSlot::stat`] / [`fragment`] / [`fragment_keyed`] / [`fragment_positional`].
 pub enum ChildSlot {
+    /// A widget built once, up front.
     Static(Box<dyn LayoutItem>),
+    /// A reactive region whose children are built lazily and rebuilt as their source changes.
     Dynamic(FragmentSpec),
 }
 

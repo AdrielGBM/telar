@@ -31,6 +31,7 @@ pub struct Path {
 }
 
 impl Path {
+    /// A path laid out by `layout_style` whose geometry and style `draw` gives for the rect layout gave it.
     pub fn new(
         layout_style: LayoutStyle,
         draw: impl Fn(Rect) -> (Arc<PathData>, PathStyle) + 'static,

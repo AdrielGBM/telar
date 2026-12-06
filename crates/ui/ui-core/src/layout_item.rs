@@ -328,8 +328,10 @@ pub(crate) trait LeafWidget {
     note = "a call is built where it stands only if its component returns an item; a component that declares itself to the content holding it, which builds it, is written inside that content"
 )]
 pub trait LayoutItem: Component {
+    /// The layout node the item is placed as.
     fn layout_node(&self) -> NodeId;
 
+    /// Whether the item takes the pointer itself rather than letting it through to what is beneath; `true` unless it overrides.
     fn occludes(&self) -> bool {
         true
     }
@@ -354,6 +356,7 @@ pub struct ClippedItem {
 
 /// What a clip that follows state may be read as: a shape, a shape or none, or whether to cut at the node's rect at all.
 pub trait IntoClip {
+    /// The clip this value stands for, or `None` for no clip at all.
     fn into_clip(self) -> Option<Clip>;
 }
 
@@ -380,10 +383,13 @@ impl IntoClip for bool {
 /// One value rather than three arguments, and a *shape* rather than an axis, because the renderer's clip node takes a radius: a clip on a rounded box cuts along its corners rather than square.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub struct Clip {
+    /// Which axes the clip cuts.
     pub axis: ClipAxis,
+    /// How round the cut's corners are.
     pub radius: ClipRadius,
     /// Pulled in from every cutting edge. What a stroked box wants: cut inside the border rather than under it, so the border stays whole and the content stops at its inner edge.
     pub inset: f32,
+    /// Whether the cut stops the pointer as well as the paint.
     pub pointer: ClipPointer,
 }
 
@@ -393,7 +399,9 @@ pub struct Clip {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum ClipPointer {
     #[default]
+    /// The pointer is stopped at the cut edge.
     Stop,
+    /// The pointer passes through the cut edge; only paint is cut.
     Through,
 }
 
@@ -405,6 +413,7 @@ pub enum ClipRadius {
     /// The corner the clipped item paints, pulled in by the clip's inset so the cut stays concentric with it; square where the item paints no box.
     #[default]
     Painted,
+    /// Corners of a radius the clip states.
     Fixed(BorderRadius),
 }
 
@@ -438,6 +447,7 @@ impl Clip {
         }
     }
 
+    /// The clip with every cutting edge pulled in by `inset`, in logical pixels.
     pub fn inset(self, inset: f32) -> Self {
         Self { inset, ..self }
     }

@@ -29,6 +29,7 @@ pub enum Scrim {
 }
 
 impl Scrim {
+    /// The fill the scrim paints.
     pub fn color(self) -> Color {
         match self {
             Self::Theme => use_theme_tokens().overlay(),
@@ -42,10 +43,15 @@ impl Scrim {
 /// [`Center`](Edge::Center) is not an edge: it means the panel is centered on both axes and arrives by fading rather than sliding, which is what a launcher or a command menu wants.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Edge {
+    /// The panel is pinned to the top edge and slides down from it.
     Top,
+    /// The panel is pinned to the bottom edge and slides up from it.
     Bottom,
+    /// The panel is pinned to the left edge and slides in from it.
     Left,
+    /// The panel is pinned to the right edge and slides in from it.
     Right,
+    /// The panel is centered on both axes and fades in.
     Center,
 }
 
@@ -203,6 +209,7 @@ impl SurfaceScaffold {
         })
     }
 
+    /// Plays the standard enter animation when the surface is shown.
     pub fn animate_in(self) -> Self {
         self.animate(SurfaceTransition::enter())
     }

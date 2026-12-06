@@ -878,6 +878,7 @@ fn reachable(node: NodeId, area: Rect) -> Option<Shape> {
         .filter(Shape::is_drawn)
 }
 
+/// The bounds, in surface coordinates, of what of `node` is drawn once every scroll, transform and clip above it is applied, or `None` when none of it is.
 pub fn visible_rect(node: NodeId) -> Option<Rect> {
     lift(node, layout_reactive::track_layout(node)?.peek(), false).map(|shape| shape.bounds())
 }
@@ -1327,6 +1328,7 @@ fn lets_through(node: NodeId, x: f32, y: f32) -> bool {
         .is_some_and(|(inner_x, inner_y)| pierced(node, inner_x, inner_y))
 }
 
+/// The rects of the surface that take the pointer now, in surface coordinates: its interactive boxes, less the holes transparent boxes inside opaque ones leave.
 pub fn interactive_rects() -> Vec<Rect> {
     let answers: Vec<(NodeId, ReadSignal<Rect>)> =
         with_input_ref(|r| r.answers.iter().map(|(n, a)| (*n, a.rect)).collect());

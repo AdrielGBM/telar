@@ -10,26 +10,34 @@ use telar_project::NotUtf8Path;
 /// A class brought in by a `use`, under the name the importing file writes it as.
 #[derive(Debug, Clone)]
 pub struct ImportedClass {
+    /// The class as its declaring module wrote it.
     pub class: StyleClass,
     /// The `.rsx` that declares it, and the 1-based line of its `pub @name` there.
     pub source: PathBuf,
+    /// The 1-based line of its `pub @name` in [`Self::source`].
     pub line: usize,
 }
 
 /// Why a class import brings in nothing, on the 1-based line of the `use` that asked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportError {
+    /// The 1-based `.rsx` line of the `use`.
     pub line: usize,
+    /// Why the import brings in nothing.
     pub message: String,
 }
 
 #[derive(Debug, Clone, Default)]
+/// The outcome of resolving every class import of one `.rsx`: the classes that came in and the imports that could not.
 pub struct ResolvedImports {
+    /// The classes the imports brought in.
     pub classes: Vec<ImportedClass>,
+    /// The imports that brought in nothing, each with its reason.
     pub errors: Vec<ImportError>,
 }
 
 impl ResolvedImports {
+    /// The names of the imported classes, in import order.
     pub fn class_names(&self) -> Vec<&str> {
         self.classes
             .iter()
@@ -37,6 +45,7 @@ impl ResolvedImports {
             .collect()
     }
 
+    /// The imported classes themselves, in import order.
     pub fn class_list(&self) -> Vec<StyleClass> {
         self.classes
             .iter()

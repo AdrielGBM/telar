@@ -712,6 +712,7 @@ impl StyledContainer {
         })
     }
 
+    /// Sets the box's opacity, from `0.0` to `1.0`, read each time it is drawn; it applies to the box and everything inside it.
     pub fn with_opacity(mut self, opacity: impl Fn() -> f32 + 'static) -> Self {
         self.opacity = Some(Rc::new(opacity));
         self.publish_gate();
@@ -730,6 +731,7 @@ impl StyledContainer {
         self
     }
 
+    /// Sets the transform applied to the box and everything inside it, computed from the box's rect and read each time it is placed; `None` leaves it untransformed.
     pub fn with_transform(
         mut self,
         transform: impl Fn(Rect) -> Option<Transform> + 'static,
@@ -1178,6 +1180,7 @@ impl StyledContainer {
         }
     }
 
+    /// Sets the style of the ring drawn around the box while it holds keyboard focus, computed from its rect, and makes the box focusable.
     pub fn focus_style(mut self, f: impl Fn(Rect) -> RectStyle + 'static) -> Self {
         // Declaring a ring declares the box focusable, or it would join no tab order and nothing could satisfy the style.
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
@@ -1416,6 +1419,7 @@ impl StyledContainer {
         self
     }
 
+    /// Reports the pointer position, local to the box, on a press inside it and on every move until release.
     pub fn on_drag(self, f: impl Fn(f32, f32) + 'static) -> Self {
         self.maybe_on_drag(Some(Handler::from(f)))
     }

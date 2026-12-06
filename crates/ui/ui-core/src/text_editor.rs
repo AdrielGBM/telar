@@ -60,8 +60,11 @@ type ScrubHandler = dyn Fn(Scrub);
 pub enum Scrub {
     /// The pointer has travelled `across`, toward the right, and `up` since the press, with `modifiers` held: the first once it has gone past the slop of a click either way.
     Moved {
+        /// Distance travelled toward the right, in logical pixels.
         across: f32,
+        /// Distance travelled upward, in logical pixels.
         up: f32,
+        /// The modifiers held.
         modifiers: ModifiersState,
     },
     /// The press that dragged was let go.
@@ -73,8 +76,11 @@ pub enum Scrub {
 /// `pasted` is whatever the gesture brought, before the editor admits it. `text` is the field's value as it stands and `selection` the bytes of it the paste replaces: an empty range is the caret, where the paste is inserted.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PasteRequest<'a> {
+    /// What the gesture brought, before the editor admits it.
     pub pasted: &'a str,
+    /// The field's value as it stands.
     pub text: &'a str,
+    /// The byte range of `text` the paste replaces; empty at the caret.
     pub selection: Range<usize>,
 }
 
@@ -94,6 +100,7 @@ pub enum PasteAnswer {
 pub struct Underline {
     /// The run, in bytes of the text; an empty one marks the place it starts at.
     pub range: Range<usize>,
+    /// The underline's color.
     pub color: Color,
 }
 
@@ -112,6 +119,7 @@ impl Caret {
         self.at.get()
     }
 
+    /// Where it is, without subscribing to it.
     pub fn peek(&self) -> usize {
         self.at.peek()
     }

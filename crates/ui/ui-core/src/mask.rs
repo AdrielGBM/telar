@@ -20,6 +20,7 @@ pub struct Mask {
 }
 
 impl Mask {
+    /// A mask laid out by `layout_style` that shows `content` through the alpha of `source`.
     pub fn new(
         layout_style: LayoutStyle,
         source: Box<dyn LayoutItem>,

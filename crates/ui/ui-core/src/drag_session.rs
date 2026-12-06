@@ -49,7 +49,9 @@ const MAX_SCROLL_STEP: Duration = Duration::from_millis(100);
 /// `At` is how the place counts the items: a position in display order in an area, or whatever a widget that holds several lists counts them by. `Between(n)` is the gap before the `n`th item, so `Between(len)` is the one after the last.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DropPlace<At> {
+    /// The gap before an item, so the dragged item lands between two others.
     Between(At),
+    /// On an item, so the dragged item lands in it.
     Inside(At),
 }
 
@@ -268,6 +270,7 @@ impl<P: Clone + 'static> Default for DragSession<P> {
 }
 
 impl<P: Clone + 'static> DragSession<P> {
+    /// A session with no drag in progress and no areas.
     pub fn new() -> Self {
         Self(Rc::new(Session {
             stroke: signal(None),
