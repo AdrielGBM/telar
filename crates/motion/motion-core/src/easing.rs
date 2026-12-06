@@ -3,9 +3,13 @@
 /// Timing function mapping normalized time `t` in `[0, 1]` to eased progress.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Easing {
+    /// Constant speed: progress equals time.
     Linear,
+    /// Starts slowly and speeds up.
     EaseIn,
+    /// Starts quickly and slows to the end.
     EaseOut,
+    /// Slow at both ends, fastest in the middle.
     EaseInOut,
     /// CSS `cubic-bezier(x1, y1, x2, y2)` with control points P1/P2 (P0=(0,0), P3=(1,1)).
     CubicBezier(f32, f32, f32, f32),
@@ -35,6 +39,7 @@ const BISECTION_ITERS: u32 = 32;
 const SUBDIVISION_EPS: f32 = 1e-7;
 
 impl Easing {
+    /// The eased progress at normalized time `t`, which is clamped to `[0, 1]` first. A cubic Bézier with control points outside the unit square may leave `[0, 1]` in between.
     pub fn apply(self, t: f32) -> f32 {
         let t = t.clamp(0.0, 1.0);
         match self {

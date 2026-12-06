@@ -7,8 +7,11 @@ use crate::{Insets, Size};
 /// Edges are physical, whatever side a logical edge came from. A gap that was never set is zero.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct BoxModel {
+    /// The room between the box's border and its content.
     pub padding: Insets,
+    /// The room the box asks for outside its border.
     pub margin: Insets,
+    /// The width of the border on each side.
     pub border: Insets,
     /// `width` is the gap between columns, `height` the gap between rows.
     pub gap: Size,

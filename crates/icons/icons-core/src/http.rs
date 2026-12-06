@@ -42,6 +42,7 @@ impl HttpProvider {
         }
     }
 
+    /// The provider's base URL, without a trailing `/`.
     pub fn base(&self) -> &str {
         &self.base
     }

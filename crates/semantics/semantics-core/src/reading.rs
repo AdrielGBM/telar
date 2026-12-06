@@ -19,9 +19,21 @@ pub struct NumericValue {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NumericValueError {
     /// The range ends before it starts, or a bound is NaN.
-    Range { min: f64, max: f64 },
+    Range {
+        /// The start of the range.
+        min: f64,
+        /// The end of the range.
+        max: f64,
+    },
     /// `now` lies outside the range, or is NaN.
-    Outside { now: f64, min: f64, max: f64 },
+    Outside {
+        /// The reading.
+        now: f64,
+        /// The start of the range.
+        min: f64,
+        /// The end of the range.
+        max: f64,
+    },
 }
 
 impl fmt::Display for NumericValueError {
@@ -58,14 +70,17 @@ impl NumericValue {
         Ok(Self { now, min, max })
     }
 
+    /// Where the control stands.
     pub fn now(self) -> f64 {
         self.now
     }
 
+    /// The low end of the range.
     pub fn min(self) -> f64 {
         self.min
     }
 
+    /// The high end of the range.
     pub fn max(self) -> f64 {
         self.max
     }
@@ -94,7 +109,9 @@ impl Hash for NumericValue {
 pub enum Value {
     /// A number between bounds, and the words a reader says for it where the bare number would not say it: "Medium" for 2 of 3, "40%" for 0.4.
     Number {
+        /// The number and its bounds.
         reading: NumericValue,
+        /// The words a reader says for it in place of the bare number, or `None` to say the number.
         text: Option<Arc<str>>,
     },
     /// Text: what a field holds, the label of the choice a select has made.
@@ -131,11 +148,14 @@ impl Value {
 /// Which way a column sorts the rows of a grid, as ARIA's `aria-sort` says it: said only by the header of the column the rows are sorted by.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum SortDirection {
+    /// Smallest first.
     Ascending,
+    /// Largest first.
     Descending,
 }
 
 impl SortDirection {
+    /// The value ARIA's `aria-sort` takes for it.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Ascending => "ascending",

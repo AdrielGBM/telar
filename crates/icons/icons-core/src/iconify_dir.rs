@@ -26,6 +26,7 @@ struct Loaded {
 }
 
 impl IconifyDir {
+    /// Reads sets from the directory `root`, in any of the layouts listed on the type.
     pub fn new(root: impl Into<PathBuf>) -> Self {
         Self {
             root: root.into(),

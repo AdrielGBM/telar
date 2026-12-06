@@ -63,6 +63,7 @@ impl<T: 'static> Clone for Transaction<T> {
 impl<T: 'static> Copy for Transaction<T> {}
 
 impl<T: Clone + PartialEq + 'static> Transaction<T> {
+    /// A transaction over `target` with nothing open yet. Disposing the owner active here reverts any gesture still open.
     pub fn new(target: impl Into<Binding<T>>) -> Self {
         let target = target.into();
         let source = target.source;
@@ -105,6 +106,7 @@ impl<T: Clone + PartialEq + 'static> Transaction<T> {
             .expect("a transaction is used only while the owner it was made under lives")
     }
 
+    /// Whether a gesture is currently open on it.
     pub fn is_open(&self) -> bool {
         self.with_state(|s| s.open.is_some()).unwrap_or(false)
     }

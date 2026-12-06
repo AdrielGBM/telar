@@ -14,7 +14,9 @@ use crate::{Memo, ReadSignal, RwSignal};
 ///
 /// **A constant is held as itself, not as a closure returning it.** Most props are given a literal, and boxing one would put an allocation and a virtual call on every `gap:8` in the corpus for a value that cannot change. The enum is what lets a prop be uniformly readable without charging for it.
 pub enum Reactive<T> {
+    /// A value held as itself, never read through a closure.
     Const(T),
+    /// A reading run on every [`get`](Reactive::get), so a signal it reads subscribes whoever called.
     Read(Rc<dyn Fn() -> T>),
 }
 
@@ -36,6 +38,7 @@ impl<T: Clone + 'static> Reactive<T> {
 }
 
 impl<T: Clone> Reactive<T> {
+    /// The current value: a clone of the constant, or what the reading yields now, subscribing the running derivation to any signal it reads.
     pub fn get(&self) -> T {
         match self {
             Self::Const(value) => value.clone(),
@@ -63,6 +66,7 @@ impl<T: Default> Default for Reactive<T> {
 ///
 /// A trait of its own rather than `Into<Reactive<T>>`, because a type that stands for a `T` (a color for a tone) cannot say so through `From`: neither `From` nor `Reactive` is its crate's to implement.
 pub trait IntoReading<T> {
+    /// Converts into a [`Reactive`] that yields this value or follows this source.
     fn into_reading(self) -> Reactive<T>;
 }
 

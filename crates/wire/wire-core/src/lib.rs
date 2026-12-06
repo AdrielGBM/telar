@@ -5,6 +5,7 @@
 //! Each type's spelling lives beside the type, in the crate that defines it, through [`Wire`]; this crate holds the primitives they are spelled in and the spelling of the standard types they are built from. Every enum names its tags out loud, so the bytes never follow declaration order and a reordered variant changes nothing.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 use std::fmt;
@@ -27,9 +28,18 @@ pub const WIRE_VERSION: u16 = 23;
 /// Bytes that are not the spelling of the value they were read as.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WireError {
+    /// The bytes ran out before the value was complete.
     Truncated,
-    Tag { of: &'static str, tag: u8 },
+    /// An enum's tag byte named no variant.
+    Tag {
+        /// What was being read.
+        of: &'static str,
+        /// The byte found.
+        tag: u8,
+    },
+    /// Bytes that were complete but not a spelling `put` would write, named by what was being read.
     Invalid(&'static str),
+    /// The value ended with this many bytes still unread.
     Trailing(usize),
 }
 
@@ -54,7 +64,9 @@ pub trait Shaped {
 
 /// A value with a byte spelling: [`put`](Self::put) writes it and [`take`](Self::take) reads it back, refusing bytes `put` would never have written.
 pub trait Wire: Shaped + Sized {
+    /// Writes this value's spelling at the end of `w`.
     fn put(&self, w: &mut Writer);
+    /// Reads one value from the front of `r`, leaving what follows it unread, or fails for bytes `put` would not have written.
     fn take(r: &mut Reader<'_>) -> Result<Self, WireError>;
 }
 

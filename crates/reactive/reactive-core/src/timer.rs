@@ -126,6 +126,7 @@ impl Timer {
         TIMERS.with(|t| t.borrow().pending.contains_key(&self.id))
     }
 
+    /// Whether the wait is paused; false once the callback has run or the timer was cancelled.
     pub fn is_paused(&self) -> bool {
         TIMERS.with(|t| {
             matches!(

@@ -19,7 +19,10 @@ pub enum ObjectFit {
     /// Falls back to `Contain` when the content does not fit even once, since there is no whole number below one to floor to.
     ContainInteger,
     /// Repeats content across the whole box at `scale`× its intrinsic size (CSS `background-repeat: repeat`); placed like [`Fill`](Self::Fill) since the actual repeating is the renderer's job, not resolved here.
-    Tile { scale: f32 },
+    Tile {
+        /// How many times its intrinsic size the content is drawn at.
+        scale: f32,
+    },
 }
 
 /// Places `intrinsic`-sized content into `container` per `fit`.

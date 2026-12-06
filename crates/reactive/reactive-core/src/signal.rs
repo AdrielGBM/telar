@@ -45,6 +45,7 @@ impl<T: 'static> Copy for ReadSignal<T> {}
 
 impl<T: Clone + 'static> ReadSignal<T> {
     #[track_caller]
+    /// The current value, subscribing the running derivation to this signal.
     pub fn get(&self) -> T {
         read_with::<T, T>(self.id, |v| v.clone())
     }
@@ -114,6 +115,7 @@ impl<T: 'static> Copy for RwSignal<T> {}
 
 impl<T: 'static> RwSignal<T> {
     #[track_caller]
+    /// Replaces the value and notifies subscribers.
     pub fn set(&self, value: T) {
         runtime::set_signal_value(self.id, value);
         runtime::notify_signal(self.id);
@@ -163,6 +165,7 @@ impl<T: 'static> RwSignal<T> {
         runtime::signal_has_subscribers(self.id)
     }
 
+    /// A read-only handle on the same signal, for handing out something that cannot write.
     pub fn read_only(&self) -> ReadSignal<T> {
         ReadSignal {
             id: self.id,
@@ -174,6 +177,7 @@ impl<T: 'static> RwSignal<T> {
 
 impl<T: Clone + 'static> RwSignal<T> {
     #[track_caller]
+    /// The current value, subscribing the running derivation to this signal.
     pub fn get(&self) -> T {
         read_with::<T, T>(self.id, |v| v.clone())
     }

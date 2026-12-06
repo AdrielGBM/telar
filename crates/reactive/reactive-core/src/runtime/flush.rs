@@ -145,6 +145,7 @@ pub struct OpenBatch {
 }
 
 impl OpenBatch {
+    /// Begins a batch, deferring effect flushes until it is [`close`](Self::close)d; batches nest.
     pub fn open() -> Self {
         RUNTIME.with(|rt| rt.borrow_mut().batch_depth += 1);
         OpenBatch {
@@ -152,6 +153,7 @@ impl OpenBatch {
         }
     }
 
+    /// Ends the batch and, when it was the outermost, flushes the effects it deferred.
     pub fn close(self) {
         std::mem::forget(self);
         if close_batch() {

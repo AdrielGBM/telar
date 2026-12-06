@@ -8,7 +8,9 @@ use semantics_core::LocaleTag;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Direction {
     #[default]
+    /// Written left to right.
     Ltr,
+    /// Written right to left.
     Rtl,
 }
 
@@ -26,6 +28,7 @@ const RTL_LANGUAGES: &[&str] = &[
 ];
 
 impl Direction {
+    /// Whether this is [`Direction::Rtl`].
     pub fn is_rtl(self) -> bool {
         matches!(self, Direction::Rtl)
     }

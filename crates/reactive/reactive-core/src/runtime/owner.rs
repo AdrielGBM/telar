@@ -152,6 +152,7 @@ pub struct OwnerGuard {
 }
 
 impl OwnerGuard {
+    /// The owner this guard made active.
     pub fn id(&self) -> OwnerId {
         self.id
     }

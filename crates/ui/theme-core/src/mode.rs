@@ -240,8 +240,11 @@ pub fn is_dark() -> bool {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum SchemePreference {
     #[default]
+    /// Follow the system's reported scheme, or light when it reports none.
     System,
+    /// Always light.
     Light,
+    /// Always dark.
     Dark,
 }
 
@@ -264,6 +267,7 @@ impl SchemePreference {
         }
     }
 
+    /// Reads a preference back from the word [`as_str`](Self::as_str) produces, or `None` for any other word.
     pub fn parse(word: &str) -> Option<Self> {
         Some(match word {
             "system" => SchemePreference::System,
@@ -314,6 +318,7 @@ reactive_core::dropless_thread_local! {
 pub struct ResolvedScheme;
 
 impl ResolvedScheme {
+    /// The resolved scheme, read through [`use_resolved_scheme`].
     pub fn get(&self) -> ColorScheme {
         use_resolved_scheme()
     }

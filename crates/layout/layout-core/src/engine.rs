@@ -57,6 +57,7 @@ pub struct LayoutEngine {
 }
 
 impl LayoutEngine {
+    /// An empty engine, on a unit grid with no surface size yet.
     pub fn new() -> Self {
         Self {
             tree: LayoutTree::new(),
@@ -256,6 +257,7 @@ impl LayoutEngine {
         };
     }
 
+    /// Adds a node with no children and no content of its own to measure, and returns its id.
     pub fn new_leaf(&mut self, style: LayoutStyle) -> Result<NodeId, LayoutError> {
         let node = self
             .tree
@@ -265,6 +267,7 @@ impl LayoutEngine {
         Ok(node)
     }
 
+    /// Adds a leaf whose size comes from `measure`, such as text, and returns its id.
     pub fn new_measured_leaf(
         &mut self,
         style: LayoutStyle,
@@ -279,6 +282,7 @@ impl LayoutEngine {
         Ok(node)
     }
 
+    /// Adds a node holding `children` in order, detaching each from any parent it had, and returns its id.
     pub fn new_container(
         &mut self,
         style: LayoutStyle,
@@ -430,14 +434,17 @@ impl LayoutEngine {
         self.tree.children(node).to_vec()
     }
 
+    /// Whether `node` is still held by this engine.
     pub fn is_alive(&self, node: NodeId) -> bool {
         self.live.contains(&node)
     }
 
+    /// How many nodes this engine holds.
     pub fn node_count(&self) -> usize {
         self.live.len()
     }
 
+    /// Marks `node` and its ancestors stale, so the next [`compute_layout`](Self::compute_layout) lays them out again.
     pub fn mark_dirty(&mut self, node: NodeId) -> Result<(), LayoutError> {
         self.alive(node)?;
         self.tree.mark_dirty(node);
@@ -542,6 +549,7 @@ impl LayoutEngine {
         });
     }
 
+    /// Lays out the tree under `root` in the room given, in logical pixels, and leaves each node's box for [`layout`](Self::layout) to read.
     pub fn compute_layout(
         &mut self,
         root: NodeId,
@@ -603,10 +611,12 @@ impl LayoutEngine {
         ))
     }
 
+    /// Whether `node` needs laying out again; `false` for a node that is gone.
     pub fn is_dirty(&self, node: NodeId) -> bool {
         self.live.contains(&node) && self.tree.is_dirty(node)
     }
 
+    /// The box layout gave `node` as of the last [`compute_layout`](Self::compute_layout): its origin relative to its parent, and its size, in logical pixels.
     pub fn layout(&self, node: NodeId) -> Result<geometry_core::Rect, LayoutError> {
         self.alive(node)?;
         let layout = self.tree.layout(node);
@@ -1056,6 +1066,7 @@ pub struct Walked {
 /// How far a walk moved a sticky node from its place in the flow: what takes a box stuck to the edge of a view back to where it sits among its siblings.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Displaced {
+    /// The sticky node.
     pub node: NodeId,
     /// `(dx, dy)`, in the tree's own coordinates.
     pub by: (f32, f32),

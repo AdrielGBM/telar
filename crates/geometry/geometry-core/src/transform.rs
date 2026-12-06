@@ -5,11 +5,17 @@ use crate::point::Point;
 /// A 2D affine transform stored as a 2×3 matrix `[a, b, c, d, e, f]`, mapping a point `(x, y)` to `(a*x + c*y + e, b*x + d*y + f)`. Compose with [`Transform::then`] instead of multiplying matrices by hand.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Transform {
+    /// The x scale.
     pub a: f32,
+    /// The y shear: how much `x` adds to the result's y.
     pub b: f32,
+    /// The x shear: how much `y` adds to the result's x.
     pub c: f32,
+    /// The y scale.
     pub d: f32,
+    /// The x translation.
     pub e: f32,
+    /// The y translation.
     pub f: f32,
 }
 
@@ -20,6 +26,7 @@ impl Default for Transform {
 }
 
 impl Transform {
+    /// Maps every point to itself.
     pub const IDENTITY: Transform = Transform {
         a: 1.0,
         b: 0.0,
@@ -80,6 +87,7 @@ impl Transform {
         }
     }
 
+    /// Maps `p` through the transform.
     pub fn apply(&self, p: Point) -> Point {
         Point::new(
             self.a * p.x + self.c * p.y + self.e,

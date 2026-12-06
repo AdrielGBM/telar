@@ -14,17 +14,22 @@ const DEFAULT_SIDE: f32 = 16.0;
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IconSet {
+    /// The set's prefix, such as `mdi`.
     pub prefix: String,
     #[serde(default)]
+    /// The icons by name.
     pub icons: BTreeMap<String, IconData>,
     #[serde(default)]
+    /// The aliases by name, each naming the icon or alias it stands for.
     pub aliases: BTreeMap<String, AliasData>,
     /// The names an Iconify API was asked for and does not have.
     #[serde(default, rename = "not_found")]
     pub not_found: Vec<String>,
     #[serde(flatten)]
+    /// The box and sides every icon and alias draws in unless it says otherwise.
     pub defaults: Dimensions,
     #[serde(default)]
+    /// What the set says about itself.
     pub info: Option<SetInfo>,
 }
 
@@ -82,12 +87,16 @@ pub struct AliasData {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SetInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// The set's display name.
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Who made the set.
     pub author: Option<Author>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// The licence the set is distributed under.
     pub license: Option<License>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// The set's category in Iconify's catalogue, such as one for brands or logos.
     pub category: Option<String>,
     /// `true` for a set whose icons are drawn in fixed colors, `false` for a monochrome one whose icons are drawn in `currentColor` and take the color around them. See [`is_monochrome`](crate::is_monochrome).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -95,10 +104,13 @@ pub struct SetInfo {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// Who made a set.
 pub struct Author {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// The author's name.
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Where to find the author.
     pub url: Option<String>,
 }
 
@@ -106,24 +118,34 @@ pub struct Author {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct License {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// The licence's name, as people write it.
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// The licence's SPDX id.
     pub spdx: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Where the licence's text is.
     pub url: Option<String>,
 }
 
 /// One icon with its aliases followed and the set's defaults applied: everything needed to write it as a standalone SVG document.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Icon {
+    /// The markup inside `<svg>`.
     pub body: String,
+    /// The x of the view box's origin.
     pub left: f32,
+    /// The y of the view box's origin.
     pub top: f32,
+    /// The view box's width.
     pub width: f32,
+    /// The view box's height.
     pub height: f32,
     /// Quarter turns clockwise, `0..4`.
     pub rotate: i32,
+    /// Whether the icon is mirrored horizontally.
     pub h_flip: bool,
+    /// Whether the icon is mirrored vertically.
     pub v_flip: bool,
 }
 

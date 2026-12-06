@@ -49,9 +49,11 @@ pub trait ThemeTokens: 'static {
     fn radius_sm(&self) -> f32 {
         self.radius() * 0.6
     }
+    /// The middle step of the radius scale, 0.8 of the base unless a theme overrides it.
     fn radius_md(&self) -> f32 {
         self.radius() * 0.8
     }
+    /// The largest step of the radius scale, equal to the base [`radius`](Self::radius) unless a theme overrides it.
     fn radius_lg(&self) -> f32 {
         self.radius()
     }
@@ -128,12 +130,15 @@ pub trait ThemeTokens: 'static {
     fn spacing_sm(&self) -> f32 {
         self.spacing() * 0.5
     }
+    /// The base spacing step in px, equal to [`spacing`](Self::spacing) unless a theme overrides it.
     fn spacing_md(&self) -> f32 {
         self.spacing()
     }
+    /// The step above the base in px, 1.5 times [`spacing`](Self::spacing) unless a theme overrides it.
     fn spacing_lg(&self) -> f32 {
         self.spacing() * 1.5
     }
+    /// The largest spacing step in px, twice [`spacing`](Self::spacing) unless a theme overrides it.
     fn spacing_xl(&self) -> f32 {
         self.spacing() * 2.0
     }
@@ -146,6 +151,7 @@ pub trait ThemeTokens: 'static {
             Color::rgba(0.36, 0.36, 0.42, 1.0)
         }
     }
+    /// Color of a scroll area's bar. Carries its own alpha so it reads over any surface.
     fn scrollbar(&self) -> Color {
         Color::rgba(0.5, 0.5, 0.6, 0.6)
     }
@@ -211,6 +217,7 @@ pub trait ThemeTokens: 'static {
             Color::rgba(0.10, 0.45, 0.22, 1.0)
         }
     }
+    /// Warning status color, read as text and as a fill. Follows the light/dark mode.
     fn warning(&self) -> Color {
         if crate::mode::is_dark() {
             Color::rgba(0.95, 0.75, 0.35, 1.0)
@@ -226,6 +233,7 @@ pub trait ThemeTokens: 'static {
             Color::rgba(1.0, 1.0, 1.0, 1.0)
         }
     }
+    /// Error status color, read as text and as a fill. Follows the light/dark mode.
     fn error(&self) -> Color {
         if crate::mode::is_dark() {
             Color::rgba(0.95, 0.48, 0.50, 1.0)
@@ -233,6 +241,7 @@ pub trait ThemeTokens: 'static {
             Color::rgba(0.75, 0.2, 0.25, 1.0)
         }
     }
+    /// Informational status color, read as text and as a fill. Follows the light/dark mode.
     fn info(&self) -> Color {
         if crate::mode::is_dark() {
             Color::rgba(0.45, 0.70, 0.95, 1.0)
@@ -245,9 +254,11 @@ pub trait ThemeTokens: 'static {
     fn highlight_low(&self) -> Color {
         Color::rgba(0.5, 0.5, 0.55, 0.06)
     }
+    /// The wash for the selected or held-open control or row.
     fn highlight_med(&self) -> Color {
         Color::rgba(0.5, 0.5, 0.55, 0.12)
     }
+    /// The wash for a control or row while it is pressed.
     fn highlight_high(&self) -> Color {
         Color::rgba(0.5, 0.5, 0.55, 0.20)
     }
@@ -495,6 +506,7 @@ impl<T> Default for Theme<T> {
 }
 
 impl<T: Clone + 'static> Theme<T> {
+    /// The theme token set of type `T` in force where this is called, read through [`use_theme`].
     pub fn get(&self) -> T {
         use_theme::<T>()
     }

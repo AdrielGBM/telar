@@ -26,7 +26,9 @@ pub struct LayoutGrid {
 /// A step that is not a positive, finite length on each axis, which a [`LayoutGrid`] and a [`CellSize`] both need.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct InvalidStep {
+    /// The step along x.
     pub x: f32,
+    /// The step along y.
     pub y: f32,
 }
 
@@ -77,10 +79,12 @@ impl LayoutGrid {
         }
     }
 
+    /// The step along x in logical pixels.
     pub fn x(self) -> f32 {
         self.x
     }
 
+    /// The step along y in logical pixels.
     pub fn y(self) -> f32 {
         self.y
     }
@@ -95,6 +99,7 @@ impl LayoutGrid {
         snap_size(v, self.x)
     }
 
+    /// A size along y, snapped as [`snap_size_x`](Self::snap_size_x) snaps along x.
     pub fn snap_size_y(self, v: f32) -> f32 {
         snap_size(v, self.y)
     }
@@ -104,6 +109,7 @@ impl LayoutGrid {
         snap_space(v, self.x)
     }
 
+    /// A space along y, snapped as [`snap_space_x`](Self::snap_space_x) snaps along x.
     pub fn snap_space_y(self, v: f32) -> f32 {
         snap_space(v, self.y)
     }
@@ -113,6 +119,7 @@ impl LayoutGrid {
         snap_to(v, self.x)
     }
 
+    /// A position along y, snapped as [`snap_pos_x`](Self::snap_pos_x) snaps along x.
     pub fn snap_pos_y(self, v: f32) -> f32 {
         snap_to(v, self.y)
     }

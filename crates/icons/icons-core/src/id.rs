@@ -77,10 +77,12 @@ impl IconId {
         })
     }
 
+    /// The set the icon belongs to, such as `mdi` in `mdi:home`.
     pub fn prefix(&self) -> &str {
         &self.prefix
     }
 
+    /// The icon's name within its set, such as `home` in `mdi:home`.
     pub fn name(&self) -> &str {
         &self.name
     }

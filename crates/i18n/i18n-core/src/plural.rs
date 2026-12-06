@@ -11,11 +11,17 @@ use semantics_core::LocaleTag;
 /// The CLDR plural categories. A catalog entry never has to define all six — only the ones its language uses, plus `Other`, which CLDR requires as the fallback for every language.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum PluralCategory {
+    /// Used by languages that give zero its own form, such as Arabic.
     Zero,
+    /// Used for the singular in most languages.
     One,
+    /// Used by languages that give two its own form, such as Welsh.
     Two,
+    /// Used by languages with a form for a small group, such as Polish and Russian.
     Few,
+    /// Used by languages with a form for a large group, such as Polish and Russian.
     Many,
+    /// The fallback for every count no other category matches; required in every plural message.
     Other,
 }
 
@@ -33,6 +39,7 @@ impl PluralCategory {
         })
     }
 
+    /// The word the category is written as in a catalog, the inverse of [`parse`](Self::parse).
     pub fn as_str(self) -> &'static str {
         match self {
             PluralCategory::Zero => "zero",
@@ -115,6 +122,7 @@ operands_from_unsigned!(u8, u16, u32, u64, usize);
 ///
 /// `locale` is the tag the catalog is being read in (`pt-BR`, `ru-RU`). A provider answers [`PluralCategory::Other`] for a locale it cannot place rather than guessing, since every plural message has an `other` branch.
 pub trait PluralRules: Send + Sync {
+    /// The category `operands` falls in for `locale`.
     fn category(&self, locale: &LocaleTag, operands: PluralOperands) -> PluralCategory;
 }
 

@@ -14,14 +14,18 @@ use crate::plural::PluralCategory;
 /// One piece of a message: literal text or a `{name}` placeholder.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PartModel {
+    /// Text copied through unchanged.
     Lit(String),
+    /// A `{name}` placeholder, holding the name between the braces.
     Arg(String),
 }
 
 /// A parsed message: `Plain` when it has no placeholders, `Format` otherwise.
 #[derive(Debug, Clone, PartialEq)]
 pub enum MessageModel {
+    /// A message with no placeholders.
     Plain(String),
+    /// A message made of literal and placeholder parts, in source order.
     Format(Vec<PartModel>),
     /// Per-CLDR-category messages, keyed by category name and always containing `other`. `BTreeMap` keeps the emitted order deterministic, as everywhere else in the baker.
     Plural(BTreeMap<String, MessageModel>),
@@ -58,12 +62,16 @@ impl MessageModel {
 /// A whole catalog as parsed: available locales, the fallback locale, and every key's per-locale messages. `BTreeMap`s keep output deterministic so unchanged catalogs don't retrigger recompilation — and, for the runtime path, give [`leak`](Self::leak) the sorted order [`Catalog`]'s binary searches rely on.
 #[derive(Debug, Clone)]
 pub struct CatalogModel {
+    /// The locales the catalog has translations for.
     pub locales: Vec<LocaleTag>,
+    /// The locale a key falls back to when the active one lacks it.
     pub default_locale: LocaleTag,
+    /// Each key's message per locale.
     pub entries: BTreeMap<String, BTreeMap<LocaleTag, MessageModel>>,
 }
 
 impl CatalogModel {
+    /// Whether `key` is defined in at least one locale.
     pub fn contains_key(&self, key: &str) -> bool {
         self.entries.contains_key(key)
     }
@@ -77,6 +85,7 @@ impl CatalogModel {
         Some(msg.arg_names())
     }
 
+    /// Every key of the catalog, in sorted order.
     pub fn keys(&self) -> impl Iterator<Item = &String> {
         self.entries.keys()
     }
@@ -162,28 +171,41 @@ impl CatalogModel {
 /// Why a catalog does not load, and which of the sources given to [`CatalogModel::from_sources`] it is in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CatalogError<S> {
+    /// The source the problem was found in, as the caller named it to [`from_sources`](CatalogModel::from_sources).
     pub source: S,
+    /// What is wrong with it.
     pub problem: SourceProblem,
 }
 
 #[derive(Debug, Clone, PartialEq)]
+/// What is wrong with one source of a catalog.
 pub enum SourceProblem {
     /// Not TOML. `line` is 1-based, where the parser could tell.
     Syntax {
+        /// The 1-based line of the error, where the parser could tell.
         line: Option<usize>,
+        /// The parser's description of the error.
         message: String,
     },
+    /// A plural table has a branch that is not a string.
     PluralNotString {
+        /// The key of the plural table.
         key: String,
+        /// The TOML type found where a string was expected.
         found: &'static str,
     },
+    /// A key holds something other than a string or a plural table.
     UnsupportedType {
+        /// The offending key.
         key: String,
+        /// The TOML type found.
         found: &'static str,
     },
     /// The key is defined for this locale in another source too.
     DuplicateKey {
+        /// The key defined twice.
         key: String,
+        /// The locale it is defined twice for.
         locale: LocaleTag,
     },
     /// The locale the source is named after is no BCP 47 tag.
@@ -191,6 +213,7 @@ pub enum SourceProblem {
 }
 
 impl SourceProblem {
+    /// The 1-based line the problem is on, for the problems that have one.
     pub fn line(&self) -> Option<usize> {
         match self {
             Self::Syntax { line, .. } => *line,

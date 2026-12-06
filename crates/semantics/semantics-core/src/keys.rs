@@ -9,24 +9,42 @@ use crate::Role;
 pub struct ConsumedKeys(u16);
 
 impl ConsumedKeys {
+    /// No keys.
     pub const EMPTY: Self = Self(0);
+    /// The Tab key.
     pub const TAB: Self = Self(1 << 0);
+    /// The Space key.
     pub const SPACE: Self = Self(1 << 1);
+    /// The Enter key.
     pub const ENTER: Self = Self(1 << 2);
+    /// The Backspace key.
     pub const BACKSPACE: Self = Self(1 << 3);
+    /// The up arrow.
     pub const ARROW_UP: Self = Self(1 << 4);
+    /// The down arrow.
     pub const ARROW_DOWN: Self = Self(1 << 5);
+    /// The left arrow.
     pub const ARROW_LEFT: Self = Self(1 << 6);
+    /// The right arrow.
     pub const ARROW_RIGHT: Self = Self(1 << 7);
+    /// The Page Up key.
     pub const PAGE_UP: Self = Self(1 << 8);
+    /// The Page Down key.
     pub const PAGE_DOWN: Self = Self(1 << 9);
+    /// The Home key.
     pub const HOME: Self = Self(1 << 10);
+    /// The End key.
     pub const END: Self = Self(1 << 11);
 
+    /// Up and down.
     pub const VERTICAL_ARROWS: Self = Self::ARROW_UP.with(Self::ARROW_DOWN);
+    /// Left and right.
     pub const HORIZONTAL_ARROWS: Self = Self::ARROW_LEFT.with(Self::ARROW_RIGHT);
+    /// All four arrows.
     pub const ARROWS: Self = Self::VERTICAL_ARROWS.with(Self::HORIZONTAL_ARROWS);
+    /// Page Up and Page Down.
     pub const PAGING: Self = Self::PAGE_UP.with(Self::PAGE_DOWN);
+    /// Home and End.
     pub const EDGES: Self = Self::HOME.with(Self::END);
     /// What pressing a control means: the two keys that do what a tap does.
     pub const ACTIVATION: Self = Self::SPACE.with(Self::ENTER);
@@ -51,30 +69,37 @@ impl ConsumedKeys {
         (Self::END, "end"),
     ];
 
+    /// This set together with `other`.
     pub const fn with(self, other: Self) -> Self {
         Self(self.0 | other.0)
     }
 
+    /// This set without the keys of `other`.
     pub const fn without(self, other: Self) -> Self {
         Self(self.0 & !other.0)
     }
 
+    /// Whether every key of `other` is in this set.
     pub const fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
     }
 
+    /// Whether any key of `other` is in this set.
     pub const fn intersects(self, other: Self) -> bool {
         self.0 & other.0 != 0
     }
 
+    /// Whether no key is in the set.
     pub const fn is_empty(self) -> bool {
         self.0 == 0
     }
 
+    /// The set as a bit mask, one bit per key, for a boundary that carries it as a number.
     pub const fn bits(self) -> u16 {
         self.0
     }
 
+    /// The set a bit mask from [`bits`](Self::bits) stands for.
     pub const fn from_bits(bits: u16) -> Self {
         Self(bits)
     }

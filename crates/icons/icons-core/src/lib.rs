@@ -6,6 +6,7 @@
 //!
 //! **Applications depend on `telar-icons`, not on this crate.** It re-exports everything here an application names.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 mod error;

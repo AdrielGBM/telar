@@ -3,9 +3,13 @@
 /// The four corner radii of a box, in logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BorderRadius {
+    /// The radius of the top-left corner.
     pub top_left: f32,
+    /// The radius of the top-right corner.
     pub top_right: f32,
+    /// The radius of the bottom-right corner.
     pub bottom_right: f32,
+    /// The radius of the bottom-left corner.
     pub bottom_left: f32,
 }
 
@@ -13,6 +17,7 @@ impl BorderRadius {
     /// A corner as round as its box allows: [`fitted`](Self::fitted) brings it down to what the box's sides leave room for, so a box with it on every corner is a pill, or a circle when square.
     pub const FULL: f32 = f32::INFINITY;
 
+    /// The same `radius` on every corner.
     pub fn all(radius: f32) -> Self {
         Self {
             top_left: radius,
@@ -22,10 +27,12 @@ impl BorderRadius {
         }
     }
 
+    /// Square corners.
     pub fn zero() -> Self {
         Self::all(0.0)
     }
 
+    /// Whether every corner is square.
     pub fn is_zero(&self) -> bool {
         self.top_left == 0.0
             && self.top_right == 0.0

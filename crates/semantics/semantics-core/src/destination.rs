@@ -20,6 +20,7 @@ pub enum Destination {
 }
 
 impl Destination {
+    /// An anchor destination named `name`.
     pub fn anchor(name: impl Into<Arc<str>>) -> Self {
         Self::Anchor(name.into())
     }

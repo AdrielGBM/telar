@@ -125,6 +125,7 @@ pub fn has_active() -> bool {
 pub struct Continuous(());
 
 impl Continuous {
+    /// Starts requesting frames; they continue until the returned value is dropped.
     pub fn new() -> Self {
         REGISTRY.with(|r| r.borrow_mut().continuous += 1);
         Self(())

@@ -13,6 +13,7 @@ use crate::{Memo, ReadSignal, RwSignal, memo};
 pub trait Source {
     /// What a read yields.
     type Value;
+    /// Reads the value, subscribing the running derivation to whatever it came from.
     fn read(&self) -> Self::Value;
 }
 

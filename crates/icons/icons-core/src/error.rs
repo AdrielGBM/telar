@@ -4,9 +4,17 @@ use std::path::PathBuf;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IconIdError {
     /// An id that is not `set:name` in Iconify's alphabet.
-    Invalid { id: String, reason: &'static str },
+    Invalid {
+        /// The text that is not an id.
+        id: String,
+        /// What the id has to look like instead.
+        reason: &'static str,
+    },
     /// A bare name, written without its set where no default set is configured to read it in.
-    MissingSet { name: String },
+    MissingSet {
+        /// The bare name that was written.
+        name: String,
+    },
 }
 
 impl std::fmt::Display for IconIdError {
@@ -29,9 +37,19 @@ pub enum IconError {
     /// The id asked for names no icon.
     Id(IconIdError),
     /// A file a source reads that exists and could not be read or parsed.
-    Read { path: PathBuf, message: String },
+    Read {
+        /// The file that failed.
+        path: PathBuf,
+        /// The reason it failed.
+        message: String,
+    },
     /// A provider that failed to answer, or answered with something that is not an Iconify set.
-    Fetch { url: String, message: String },
+    Fetch {
+        /// The URL that failed.
+        url: String,
+        /// The reason it failed.
+        message: String,
+    },
 }
 
 impl From<IconIdError> for IconError {

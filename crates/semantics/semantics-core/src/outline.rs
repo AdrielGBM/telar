@@ -5,11 +5,17 @@ use std::num::NonZeroU32;
 /// A closed set rather than a number, so a level no reader has, such as zero or seven, cannot be said and every target announces the same one.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum HeadingLevel {
+    /// The screen's own title.
     One,
+    /// Second level.
     Two,
+    /// Third level.
     Three,
+    /// Fourth level.
     Four,
+    /// Fifth level.
     Five,
+    /// Sixth and deepest level.
     Six,
 }
 
@@ -64,8 +70,11 @@ impl HeadingLevel {
 /// Said by the item itself because a virtualized tree builds only the rows on screen, so a reader counting the rows it can see would get both numbers wrong.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct SetPosition {
+    /// How deep the item is in its hierarchy, counted from one.
     pub level: NonZeroU32,
+    /// Which of its siblings the item is, counted from one.
     pub position: NonZeroU32,
+    /// How many siblings there are, the item included.
     pub size: NonZeroU32,
 }
 

@@ -39,14 +39,17 @@ impl Css {
         self
     }
 
+    /// The declarations as CSS text.
     pub fn as_str(&self) -> &str {
         &self.0
     }
 
+    /// Whether there are no declarations.
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 
+    /// The declarations as CSS text, handed over.
     pub fn into_string(self) -> String {
         self.0
     }

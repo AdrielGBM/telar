@@ -90,10 +90,12 @@ impl TemplateTrack {
         }))
     }
 
+    /// A flexible track taking a share of the room left over, proportional to `flex`.
     pub fn fr(flex: f32) -> Self {
         Self::single(Breadth::Fr(flex))
     }
 
+    /// A track of `px` logical pixels.
     pub fn px(px: f32) -> Self {
         Self::length(SizeDimension::Px(px))
     }
@@ -107,6 +109,7 @@ impl TemplateTrack {
         }
     }
 
+    /// A track sized by its content and the room left over.
     pub fn auto() -> Self {
         Self::single(Breadth::Auto)
     }
@@ -121,6 +124,7 @@ impl TemplateTrack {
         Self::single(Breadth::MaxContent)
     }
 
+    /// A track no smaller than `min` and no larger than `max`. Panics if either is a repeat track.
     pub fn minmax(min: TemplateTrack, max: TemplateTrack) -> Self {
         let min = match min.0 {
             Track::Single(sizing) => sizing.min,
@@ -133,6 +137,7 @@ impl TemplateTrack {
         TemplateTrack(Track::Single(Sizing { min, max }))
     }
 
+    /// `track` repeated `count` times. Panics if `track` is itself a repeat track.
     pub fn repeat(count: u16, track: TemplateTrack) -> Self {
         TemplateTrack(Track::Repeat(
             RepetitionCount::Count(count),
@@ -140,6 +145,7 @@ impl TemplateTrack {
         ))
     }
 
+    /// `track` repeated as many times as fit the room, keeping empty tracks. Panics if `track` is itself a repeat track.
     pub fn fill(track: TemplateTrack) -> Self {
         TemplateTrack(Track::Repeat(
             RepetitionCount::AutoFill,
@@ -147,6 +153,7 @@ impl TemplateTrack {
         ))
     }
 
+    /// `track` repeated as many times as fit the room, collapsing the empty ones. Panics if `track` is itself a repeat track.
     pub fn fit(track: TemplateTrack) -> Self {
         TemplateTrack(Track::Repeat(
             RepetitionCount::AutoFit,

@@ -31,10 +31,12 @@ impl CellSize {
         }
     }
 
+    /// The width of a cell in logical pixels.
     pub fn width(self) -> f32 {
         self.width
     }
 
+    /// The height of a cell in logical pixels.
     pub fn height(self) -> f32 {
         self.height
     }
@@ -46,10 +48,12 @@ impl CellSize {
         (x / self.width + 0.5).floor() as i32
     }
 
+    /// The row a logical y falls in, rounded as [`col_at`](Self::col_at) rounds.
     pub fn row_at(self, y: f32) -> i32 {
         (y / self.height + 0.5).floor() as i32
     }
 
+    /// How many whole columns fit in `width` logical pixels, saturating at `u16::MAX`; zero for a negative width.
     pub fn cols_in(self, width: f32) -> u16 {
         (width / self.width).floor().clamp(0.0, u16::MAX as f32) as u16
     }

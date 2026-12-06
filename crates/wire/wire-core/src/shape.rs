@@ -34,6 +34,7 @@ pub const fn shape_at<S, T: Shaped>(field: fn(&S) -> *const T) -> u64 {
 
 /// The fields of one enum variant, as the pointers a projection of the variant yields.
 pub trait FieldShapes {
+    /// The number that identifies this spelling's shape.
     const SHAPE: u64;
 }
 

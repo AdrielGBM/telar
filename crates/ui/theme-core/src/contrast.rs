@@ -11,20 +11,35 @@ use crate::high_contrast::{HIGH_CONTRAST_BOUNDARY, HighContrast};
 /// A color token of [`ThemeTokens`] that the contrast table names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ColorToken {
+    /// `ink`, the default text color.
     Ink,
+    /// `muted`, secondary text.
     Muted,
+    /// `primary`, the accent.
     Primary,
+    /// `on_primary`, ink drawn on `primary`.
     OnPrimary,
+    /// `success`, the success status color.
     Success,
+    /// `warning`, the warning status color.
     Warning,
+    /// `info`, the informational status color.
     Info,
+    /// `error`, the error status color.
     Error,
+    /// `on_error`, ink drawn on `error`.
     OnError,
+    /// `inverse_ink`, ink drawn on `inverse_surface`.
     InverseInk,
+    /// `inverse_surface`, the background that inverts the scheme, with `inverse_ink` on it.
     InverseSurface,
+    /// `control_border`, the frame of a control at rest.
     ControlBorder,
+    /// `focus_ring`, the keyboard focus ring.
     FocusRing,
+    /// `surface`, the base background.
     Surface,
+    /// `surface_alt`, the background of a raised or secondary region, laid over `surface`.
     SurfaceAlt,
 }
 
@@ -76,7 +91,9 @@ impl ColorToken {
 /// How much contrast a token set is held to: the regular WCAG AA minima, or the higher ones owed to a person who asked the system or the app for more contrast.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ContrastLevel {
+    /// The regular WCAG AA minima.
     Standard,
+    /// The higher minima owed to a person who asked for more contrast.
     High,
 }
 
@@ -104,8 +121,11 @@ impl ContrastUse {
 /// One token the catalog draws on another, and what it draws it as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ContrastPair {
+    /// The token being drawn.
     pub drawn: ColorToken,
+    /// The token it is drawn on.
     pub on: ColorToken,
+    /// What the token is drawn as, which sets the contrast it owes.
     pub used: ContrastUse,
 }
 
@@ -144,7 +164,9 @@ pub const CONTRAST_PAIRS: &[ContrastPair] = {
 /// A pair of the table that falls short of what it owes at a level.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ContrastShortfall {
+    /// The pair that falls short.
     pub pair: ContrastPair,
+    /// The level at which it falls short.
     pub level: ContrastLevel,
     /// The ratio the pair reaches.
     pub ratio: f32,

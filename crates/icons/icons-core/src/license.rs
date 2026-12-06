@@ -41,6 +41,7 @@ const COPYLEFT_FAMILIES: &[&str] = &[
 ];
 
 impl LicenseClass {
+    /// Classifies an SPDX id, ignoring case; `None` or an empty id is [`Unknown`](Self::Unknown).
     pub fn of(spdx: Option<&str>) -> Self {
         let Some(spdx) = spdx.map(str::trim).filter(|spdx| !spdx.is_empty()) else {
             return Self::Unknown;
@@ -98,15 +99,20 @@ pub enum OnUnlisted {
 /// Public-domain and permissive sets are always accepted; their licenses ask for the notice, which the bake writes. An attribution, copyleft, restricted or unknown license needs a decision: naming its SPDX id in `allow` accepts every set under it, and naming a set's prefix accepts that one set whatever its license says, which is how a set that declares none is accepted.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LicensePolicy {
+    /// SPDX ids and set prefixes the application has decided to accept.
     pub allow: Vec<String>,
+    /// What happens to a set that needs a decision and is not named in `allow`.
     pub unlisted: OnUnlisted,
 }
 
 /// What the policy makes of one set.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Verdict {
+    /// The set needs nothing further.
     Accepted,
+    /// The set is not accepted yet, with a message saying why and how to accept it. The bake goes on.
     Warn(String),
+    /// The set is refused, with a message saying why and how to accept it. The bake stops.
     Fail(String),
 }
 
@@ -183,8 +189,11 @@ const TRADEMARK_NOTE: &str = "These icons depict brands that are trademarks of t
 /// One set as the notice lists it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NoticeSet {
+    /// The set's prefix, such as `mdi`.
     pub prefix: String,
+    /// What the set says about itself, or `None` when it says nothing.
     pub set: Option<SetInfo>,
+    /// Whether the set is the application's own artwork, as [`SourcedIcon::own`](crate::SourcedIcon::own) defines it.
     pub own: bool,
     /// The icon names drawn from it, sorted.
     pub icons: Vec<String>,

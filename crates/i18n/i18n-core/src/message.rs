@@ -6,13 +6,17 @@ use crate::plural::{PluralCategory, PluralOperands, plural_category};
 
 /// One piece of a message: literal text, or a named placeholder to be filled from the call's arguments.
 pub enum Part {
+    /// Text copied through unchanged.
     Lit(&'static str),
+    /// A placeholder filled from the call's argument of this name.
     Arg(&'static str),
 }
 
 /// A single translated string. `Plain` is the common placeholder-free case; `Format` carries the ordered literal/placeholder parts so parameters substitute by *name*, letting a translation reorder them freely relative to the source language.
 pub enum Message {
+    /// A message with no placeholders.
     Plain(&'static str),
+    /// A message made of literal and placeholder parts, in source order.
     Format(&'static [Part]),
     /// One message per plural category. The baker guarantees [`PluralCategory::Other`] is present, so selection always has a branch to land on however exotic the active locale's rules are.
     Plural(&'static [(PluralCategory, Message)]),
@@ -100,7 +104,9 @@ fn branch(branches: &[(PluralCategory, Message)], category: PluralCategory) -> O
 
 /// One key's translations: the message for each locale that has one, at most one per locale.
 pub struct Entry {
+    /// The key the message is looked up by.
     pub key: &'static str,
+    /// The message for each locale that has one.
     pub messages: &'static [(LocaleTag, Message)],
 }
 
@@ -108,7 +114,9 @@ pub struct Entry {
 ///
 /// The whole value is immutable `&'static` data, so it is `Sync` and every `t!`/markup call site references it by path — there is no global install step and nothing outlives the dylib it was baked into, keeping hot reload safe (the same reason the svg baker references its `BAKED_SVG_N` statics by path).
 pub struct Catalog {
+    /// The locales the catalog has translations for.
     pub locales: &'static [LocaleTag],
+    /// The locale a key falls back to when the active one lacks it.
     pub default_locale: LocaleTag,
     /// Sorted by `key` so `message` can binary-search.
     pub entries: &'static [Entry],

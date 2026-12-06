@@ -4,6 +4,7 @@ use std::fmt;
 use std::str::FromStr;
 use std::sync::Arc;
 
+/// The schemes an app opens and links to when it adds none of its own.
 pub const DEFAULT_URI_SCHEMES: [&str; 5] = ["http", "https", "mailto", "tel", "sms"];
 
 /// The schemes no app may open, whatever it allows: each runs code or reads local files in whatever opens it. A single-letter scheme is refused too, since it is a drive path (`C:\x.exe`).
@@ -87,6 +88,7 @@ impl Uri {
         Ok(Self(text.into()))
     }
 
+    /// The URI as written.
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -124,6 +126,7 @@ impl RouteAddress {
         Ok(Self(text.into()))
     }
 
+    /// The address as written.
     pub fn as_str(&self) -> &str {
         &self.0
     }

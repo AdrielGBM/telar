@@ -7,7 +7,9 @@ use crate::Rect;
 /// For a splitter the axis is that of the *bar itself*: a vertical bar sits between two panes side by side and is dragged left and right.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Axis {
+    /// Along the x axis, left to right.
     Horizontal,
+    /// Along the y axis, top to bottom.
     Vertical,
 }
 

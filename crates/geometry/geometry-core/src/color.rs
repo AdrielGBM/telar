@@ -15,29 +15,38 @@ pub const NON_TEXT_CONTRAST: f32 = 3.0;
 /// A straight-alpha RGBA color with components in `0.0..=1.0`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Color {
+    /// The red channel.
     pub r: f32,
+    /// The green channel.
     pub g: f32,
+    /// The blue channel.
     pub b: f32,
+    /// The opacity, `0.0` transparent to `1.0` opaque.
     pub a: f32,
 }
 
 impl Color {
+    /// A color from straight-alpha channels in `0.0..=1.0`.
     pub const fn rgba(r: f32, g: f32, b: f32, a: f32) -> Self {
         Self { r, g, b, a }
     }
 
+    /// An opaque color from channels in `0.0..=1.0`.
     pub const fn rgb(r: f32, g: f32, b: f32) -> Self {
         Self::rgba(r, g, b, 1.0)
     }
 
+    /// An opaque color from channels of `0..=255`.
     pub fn from_rgb_u8(r: u8, g: u8, b: u8) -> Self {
         Self::rgba(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, 1.0)
     }
 
+    /// An opaque color from Oklch lightness `l` in `0.0..=1.0`, chroma `c` and hue `h` in degrees.
     pub fn from_oklch(l: f32, c: f32, h: f32) -> Self {
         Self::from_oklcha(l, c, h, 1.0)
     }
 
+    /// A color from Oklch lightness `l`, chroma `c`, hue `h` in degrees and alpha `a`, clamping `l` and `a` to `0.0..=1.0` and `c` to non-negative; a color outside the sRGB gamut is clamped per channel.
     pub fn from_oklcha(l: f32, c: f32, h: f32, a: f32) -> Self {
         let l = l.clamp(0.0, 1.0);
         let c = c.max(0.0);
@@ -89,6 +98,7 @@ impl Color {
         Some(Self::from_rgba_u8(r, g, b, a))
     }
 
+    /// A color from channels of `0..=255`.
     pub fn from_rgba_u8(r: u8, g: u8, b: u8, a: u8) -> Self {
         Self::rgba(
             r as f32 / 255.0,
@@ -98,6 +108,7 @@ impl Color {
         )
     }
 
+    /// The same color with alpha `a`.
     pub fn with_alpha(self, a: f32) -> Self {
         Self { a, ..self }
     }
@@ -140,6 +151,7 @@ impl Color {
         )
     }
 
+    /// Scales the red, green and blue channels by `1 - factor`, keeping alpha; `factor` `0.0` changes nothing and `1.0` gives black.
     pub fn darken(self, factor: f32) -> Self {
         Self {
             r: (self.r * (1.0 - factor)).max(0.0),
@@ -175,6 +187,7 @@ impl Color {
     }
 
     #[inline]
+    /// The channels as `[r, g, b, a]`.
     pub fn to_array(self) -> [f32; 4] {
         [self.r, self.g, self.b, self.a]
     }
@@ -206,11 +219,17 @@ impl Color {
         [byte(self.r), byte(self.g), byte(self.b), byte(self.a)]
     }
 
+    /// Opaque black.
     pub const BLACK: Self = Self::rgb(0.0, 0.0, 0.0);
+    /// Opaque white.
     pub const WHITE: Self = Self::rgb(1.0, 1.0, 1.0);
+    /// Opaque pure red.
     pub const RED: Self = Self::rgb(1.0, 0.0, 0.0);
+    /// Opaque pure green.
     pub const GREEN: Self = Self::rgb(0.0, 1.0, 0.0);
+    /// Opaque pure blue.
     pub const BLUE: Self = Self::rgb(0.0, 0.0, 1.0);
+    /// Fully transparent black.
     pub const TRANSPARENT: Self = Self::rgba(0.0, 0.0, 0.0, 0.0);
 }
 

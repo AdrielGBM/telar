@@ -6,5 +6,6 @@
 #[derive(Debug, PartialEq, thiserror::Error)]
 pub enum ServiceError {
     #[error("service already registered for this type")]
+    /// A `provide` of this type was already made on the same owner.
     AlreadyRegistered,
 }

@@ -9,6 +9,7 @@ use renderer_core::wire::{DrawList, FrameEncoder, Pixels};
 pub struct LentFrames(FrameEncoder);
 
 impl LentFrames {
+    /// An encoder with no frame painted yet.
     pub fn new() -> Self {
         Self::default()
     }

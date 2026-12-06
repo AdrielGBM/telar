@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 ///
 /// Each runner installs its target's: a file in the app's config directory on the desktop, a terminal and Android, the browser's `localStorage` on the web. A store that cannot keep something — a private window, storage turned off — keeps it for the run and says nothing: a preference that does not survive is a lesser app, not a broken one.
 pub trait PreferenceStore: Send + Sync + 'static {
+    /// The text kept under `key`, or `None` when nothing is.
     fn get(&self, key: &str) -> Option<String>;
 
     /// Keeps `value` under `key`, or forgets the key for `None`.

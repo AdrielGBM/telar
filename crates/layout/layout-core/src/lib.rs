@@ -2,6 +2,7 @@
 //!
 //! Styles are written logically — `start`/`end` rather than left/right — and resolved against the active [`Direction`](i18n_core::Direction) when the tree is computed, so one build serves LTR and RTL.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 mod css;

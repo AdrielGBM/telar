@@ -12,6 +12,7 @@ pub struct SvgDir {
 }
 
 impl SvgDir {
+    /// Reads icons from the folder `root`, laid out as `<root>/<set>/<name>.svg`.
     pub fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
     }

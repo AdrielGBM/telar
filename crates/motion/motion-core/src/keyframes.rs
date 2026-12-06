@@ -14,8 +14,11 @@ use crate::ticker::{self, Tickable};
 /// How a [`Keyframes`] sequence behaves once it reaches its last step.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Repeat {
+    /// Play the sequence once and stop on its last step.
     Once,
+    /// Return to the first step after the last and play again, indefinitely.
     Loop,
+    /// Play forward, then backward, indefinitely.
     PingPong,
 }
 
@@ -123,6 +126,7 @@ impl<T: Lerp> TimelineBuilder<T> {
         self
     }
 
+    /// Finishes the sequence. A builder with no steps yields a one-step, zero-duration timeline that holds the initial value.
     pub fn build(self) -> Timeline<T> {
         let steps = if self.steps.is_empty() {
             // A sequence needs at least one step so `locate`/`value_at` never see an empty slice.

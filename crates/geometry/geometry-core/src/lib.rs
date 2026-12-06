@@ -2,6 +2,7 @@
 //!
 //! Deliberately dependency-free, so layout, rendering and the widget tree can all name the same types without any of them depending on each other.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 mod axis;

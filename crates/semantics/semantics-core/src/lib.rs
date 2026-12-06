@@ -11,6 +11,7 @@
 //! `platform-core` and `renderer-core` are siblings — neither may depend on the other — and both need this. It lived in both, differently, which is how a checkbox came to be announced as a checkbox on the desktop and drawn as an anonymous box in a browser.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 use std::sync::Arc;
@@ -76,6 +77,7 @@ pub enum Role {
     Heading(HeadingLevel),
     /// A list of comparable things, and one of them.
     List,
+    /// One item of a [`List`](Self::List).
     ListItem,
     /// A region that scrolls its content.
     ScrollArea,
@@ -533,7 +535,9 @@ pub enum ToggleKind {
 /// The on/off state a control is in, read through its role's [`Role::toggle_kind`].
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Toggle {
+    /// Not on.
     Off,
+    /// On.
     On,
     /// Partly on: a checkbox standing for a set of which some are ticked, a toggle button whose selection is partly bold. Said only by a checked or a pressed state; a selection or an expansion is there or not, so a mixed one is said as off.
     Mixed,
@@ -555,6 +559,7 @@ pub enum Live {
 }
 
 impl Live {
+    /// The value ARIA's `aria-live` takes for it.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Polite => "polite",
@@ -575,6 +580,7 @@ pub enum HasPopup {
 }
 
 impl HasPopup {
+    /// The value ARIA's `aria-haspopup` takes for it.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Menu => "menu",
@@ -589,6 +595,7 @@ impl HasPopup {
 /// Carried alongside geometry rather than inside it: two boxes with the same rect can mean entirely different things, and the thing that draws them needs both.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default)]
 pub struct Semantics {
+    /// What the box is.
     pub role: Role,
     /// The name assistive technology reads, when the box's own content is not it — an icon-only button.
     ///
@@ -655,13 +662,17 @@ pub struct Semantics {
 /// Apart from [`Semantics`] because it is authored rather than derived: a widget knows it is a checkbox and whether it is ticked, but only the application knows the word a row of drawn letters spells, which paragraph is in another language, or which box a link to "contact" means.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default)]
 pub struct Annotation {
+    /// The name a reader says for the box, in place of what the widget derived. `None` leaves the widget's own.
     pub label: Option<Arc<str>>,
     /// What the box is, laid over what the widget made it as [`Role::annotated`] allows.
     pub role: Option<Role>,
+    /// The language the box and everything under it is written in. `None` leaves the one around it.
     pub lang: Option<LocaleTag>,
+    /// Whether readers skip the box and everything under it, as [`Semantics::hidden`] says it.
     pub hidden: bool,
     /// Skipped by readers while it goes by no `label`: artwork that only decorates until whoever places it says what it means.
     pub decorative: bool,
+    /// The name a [`Destination::Anchor`] reaches the box by.
     pub anchor: Option<Arc<str>>,
     /// Said by the overlay the box is the top of rather than by the application: the box is a modal layer.
     pub modal: Option<Modal>,
@@ -670,6 +681,7 @@ pub struct Annotation {
 }
 
 impl Annotation {
+    /// Whether the annotation says nothing, so laying it over a box changes nothing.
     pub fn is_empty(&self) -> bool {
         self.label.is_none()
             && self.role.is_none()
@@ -694,14 +706,17 @@ impl Annotation {
 pub struct Focusable {
     /// Whether Tab stops here right now: registered as a stop, enabled, and reachable.
     pub tab_stop: bool,
+    /// The keys the box keeps from the host while it has focus.
     pub consumes: ConsumedKeys,
 }
 
 impl Semantics {
+    /// A plain grouping box: the default role, with nothing said.
     pub fn group() -> Self {
         Self::default()
     }
 
+    /// A box of `role` with nothing else said.
     pub fn of(role: Role) -> Self {
         Self {
             role,
@@ -709,30 +724,36 @@ impl Semantics {
         }
     }
 
+    /// A box whose content is drawn rather than laid out, with the [`Role::Drawing`] role.
     pub fn drawing() -> Self {
         Self::of(Role::Drawing)
     }
 
+    /// Replaces the box's role.
     pub fn with_role(mut self, role: Role) -> Self {
         self.role = role;
         self
     }
 
+    /// Sets the name a reader says for the box.
     pub fn with_label(mut self, label: impl Into<Arc<str>>) -> Self {
         self.label = Some(label.into());
         self
     }
 
+    /// Sets the language the box is written in.
     pub fn with_lang(mut self, lang: LocaleTag) -> Self {
         self.lang = Some(lang);
         self
     }
 
+    /// Makes readers skip the box and everything under it.
     pub fn hidden_from_readers(mut self) -> Self {
         self.hidden = true;
         self
     }
 
+    /// Sets the name a [`Destination::Anchor`] reaches the box by.
     pub fn with_anchor(mut self, anchor: impl Into<Arc<str>>) -> Self {
         self.anchor = Some(anchor.into());
         self
@@ -759,11 +780,13 @@ impl Semantics {
         self
     }
 
+    /// Sets how the keyboard reaches the box.
     pub fn focusable(mut self, focusable: Focusable) -> Self {
         self.focusable = Some(focusable);
         self
     }
 
+    /// Makes the box refuse pointer events, so what is drawn under it takes them.
     pub fn click_through(mut self) -> Self {
         self.click_through = true;
         self

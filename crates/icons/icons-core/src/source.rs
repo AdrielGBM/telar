@@ -5,6 +5,7 @@ use crate::{IconError, IconId, SetInfo};
 /// One resolved icon: a standalone SVG document, and what is known about the set it came from.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SourcedIcon {
+    /// The icon as a standalone SVG document.
     pub svg: String,
     /// What the set says about itself, its license included. `None` when the source has nothing to say, such as an SVG folder with no `info.json`.
     pub set: Option<SetInfo>,
@@ -23,6 +24,7 @@ pub trait IconSource: Send + Sync {
     /// What this source is, for a message that has to name it: "the Iconify sets in `node_modules`".
     fn describe(&self) -> String;
 
+    /// The icon `id` names, `None` when this source does not have it, or an error when the source itself is broken.
     fn icon(&self, id: &IconId) -> Result<Option<SourcedIcon>, IconError>;
 
     /// Resolves every id in `ids`, answering in the same order. The default asks one at a time; a source that can answer many in one request, such as a provider, overrides it.
@@ -38,6 +40,7 @@ pub struct Sources {
 }
 
 impl Sources {
+    /// A chain with no sources.
     pub fn new() -> Self {
         Self::default()
     }
@@ -48,6 +51,7 @@ impl Sources {
         self
     }
 
+    /// Whether no source has been added.
     pub fn is_empty(&self) -> bool {
         self.sources.is_empty()
     }

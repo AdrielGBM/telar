@@ -36,6 +36,7 @@ pub fn with_service<T: Any + 'static, R>(f: impl FnOnce(&T) -> R) -> Option<R> {
 pub struct Scope(());
 
 impl Scope {
+    /// Runs `f` inside a nested scope and returns its result.
     pub fn with<R>(f: impl FnOnce() -> R) -> R {
         let _scope = reactive_core::owner_scope();
         f()

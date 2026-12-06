@@ -7,22 +7,29 @@ use crate::easing::Easing;
 /// A time-based interpolation over a fixed `duration` shaped by `easing`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Tween {
+    /// How long the travel takes.
     pub duration: Duration,
+    /// How progress through `duration` maps to progress along the path.
     pub easing: Easing,
 }
 
 /// A physical spring parameterized by raw `stiffness`, `damping`, and `mass`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spring {
+    /// Spring constant: how hard it pulls toward the target. Higher settles faster and oscillates more.
     pub stiffness: f32,
+    /// Resistance to motion: how fast oscillation dies out. Higher damps harder.
     pub damping: f32,
+    /// Inertia of the moving value. Higher responds more slowly and overshoots further.
     pub mass: f32,
 }
 
 /// The motion model backing an [`crate::Animated`] value.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Curve {
+    /// A fixed-duration travel.
     Tween(Tween),
+    /// A travel under spring physics, with no fixed duration.
     Spring(Spring),
 }
 

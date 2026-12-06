@@ -4,8 +4,11 @@ use std::path::PathBuf;
 
 /// Where an application's config, cache and data live. A backend installs one; app code asks it.
 pub trait AppPathsProvider: Send + Sync {
+    /// Where the user's settings are kept, or `None` when the platform has no such place.
     fn config_dir(&self) -> Option<PathBuf>;
+    /// Where the application's persistent data is kept, or `None` when the platform has no such place.
     fn data_dir(&self) -> Option<PathBuf>;
+    /// Where disposable files are kept, or `None` when the platform has no such place.
     fn cache_dir(&self) -> Option<PathBuf>;
 
     /// Machine-written state the user never edits. Defaults to [`data_dir`](Self::data_dir), which is where it lives on every platform that does not separate the two.

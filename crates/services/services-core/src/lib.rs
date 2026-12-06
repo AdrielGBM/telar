@@ -1,5 +1,6 @@
 //! The ambient services an application reaches for without naming a backend: the clipboard, file dialogs, the per-app directories and opening a URI.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 pub mod app_paths;
