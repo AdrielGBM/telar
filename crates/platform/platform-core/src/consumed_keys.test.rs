@@ -5,10 +5,27 @@ fn named(key: NamedKey) -> Key {
     Key::Named(key)
 }
 
+fn alone(keys: ConsumedKeys, key: &Key) -> bool {
+    consumes(keys, key, ModifiersState::default())
+}
+
+const fn holding(shift: bool, ctrl: bool, alt: bool, meta: bool) -> ModifiersState {
+    ModifiersState {
+        is_shift: shift,
+        is_ctrl: ctrl,
+        is_alt: alt,
+        is_meta: meta,
+    }
+}
+
+const SHIFT: ModifiersState = holding(true, false, false, false);
+const CTRL: ModifiersState = holding(false, true, false, false);
+const ALT: ModifiersState = holding(false, false, true, false);
+
 #[test]
 fn a_character_is_never_kept_from_the_host() {
-    assert!(!consumes(ConsumedKeys::SCROLLING, &Key::Char('a')));
-    assert!(!consumes(
+    assert!(!alone(ConsumedKeys::SCROLLING, &Key::Char('a')));
+    assert!(!alone(
         Role::MultilineTextInput.consumed_keys(),
         &Key::Char(' ')
     ));
@@ -33,19 +50,19 @@ fn a_slider_keeps_its_arrows_paging_and_edges_and_lets_tab_and_space_through() {
         NamedKey::Home,
         NamedKey::End,
     ] {
-        assert!(consumes(keys, &named(key.clone())), "{key:?}");
+        assert!(alone(keys, &named(key.clone())), "{key:?}");
     }
-    assert!(!consumes(keys, &named(NamedKey::Tab)));
-    assert!(!consumes(keys, &named(NamedKey::Space)));
+    assert!(!alone(keys, &named(NamedKey::Tab)));
+    assert!(!alone(keys, &named(NamedKey::Space)));
 }
 
 #[test]
 fn a_button_keeps_what_presses_it() {
     let keys = Role::Button.consumed_keys();
-    assert!(consumes(keys, &named(NamedKey::Space)));
-    assert!(consumes(keys, &named(NamedKey::Enter)));
-    assert!(consumes(keys, &named(NamedKey::NumpadEnter)));
-    assert!(!consumes(keys, &named(NamedKey::ArrowDown)));
+    assert!(alone(keys, &named(NamedKey::Space)));
+    assert!(alone(keys, &named(NamedKey::Enter)));
+    assert!(alone(keys, &named(NamedKey::NumpadEnter)));
+    assert!(!alone(keys, &named(NamedKey::ArrowDown)));
 }
 
 #[test]
@@ -58,14 +75,63 @@ fn a_text_field_keeps_its_caret_keys_but_not_tab() {
         NamedKey::Space,
         NamedKey::Backspace,
     ] {
-        assert!(consumes(keys, &named(key.clone())), "{key:?}");
+        assert!(alone(keys, &named(key.clone())), "{key:?}");
     }
-    assert!(!consumes(keys, &named(NamedKey::Tab)));
+    assert!(!alone(keys, &named(NamedKey::Tab)));
 }
 
 #[test]
 fn nothing_focused_keeps_nothing() {
     for key in [NamedKey::Tab, NamedKey::Space, NamedKey::PageDown] {
-        assert!(!consumes(ConsumedKeys::EMPTY, &named(key)));
+        assert!(!alone(ConsumedKeys::EMPTY, &named(key)));
     }
+}
+
+#[test]
+fn a_key_is_kept_with_shift_or_alt_held_too() {
+    let keys = Role::TextInput.consumed_keys();
+    let left = named(NamedKey::ArrowLeft);
+    assert!(consumes(keys, &left, SHIFT));
+    assert!(consumes(keys, &left, ALT));
+    assert!(consumes(keys, &left, holding(true, false, true, false)));
+}
+
+#[test]
+fn a_key_held_with_ctrl_or_meta_is_the_host_s_command() {
+    let keys = Role::Slider.consumed_keys();
+    let down = named(NamedKey::ArrowDown);
+    assert!(!consumes(keys, &down, CTRL));
+    assert!(!consumes(keys, &down, holding(false, false, false, true)));
+    assert!(!consumes(keys, &down, holding(true, true, true, false)));
+}
+
+#[test]
+fn a_chord_is_kept_with_exactly_its_modifiers() {
+    let keys = ConsumedKeys::EDGES.chord(ChordModifiers::ALT);
+    let home = named(NamedKey::Home);
+    assert!(consumes(keys, &home, ALT));
+    assert!(consumes(keys, &named(NamedKey::End), ALT));
+    assert!(!consumes(keys, &home, ModifiersState::default()));
+    assert!(!consumes(keys, &home, SHIFT));
+    assert!(!consumes(keys, &home, holding(true, false, true, false)));
+    assert!(!consumes(keys, &home, holding(false, true, true, false)));
+    assert!(!consumes(keys, &named(NamedKey::ArrowUp), ALT));
+}
+
+#[test]
+fn a_chord_the_box_names_keeps_even_ctrl_from_the_host() {
+    let keys = ConsumedKeys::HOME.chord(ChordModifiers::CTRL);
+    let home = named(NamedKey::Home);
+    assert!(consumes(keys, &home, CTRL));
+    assert!(!consumes(keys, &home, ModifiersState::default()));
+    assert!(!consumes(keys, &named(NamedKey::End), CTRL));
+}
+
+#[test]
+fn a_chord_of_several_modifiers_needs_all_of_them() {
+    let keys = ConsumedKeys::ARROW_DOWN.chord(ChordModifiers::SHIFT | ChordModifiers::ALT);
+    let down = named(NamedKey::ArrowDown);
+    assert!(consumes(keys, &down, holding(true, false, true, false)));
+    assert!(!consumes(keys, &down, ALT));
+    assert!(!consumes(keys, &down, SHIFT));
 }

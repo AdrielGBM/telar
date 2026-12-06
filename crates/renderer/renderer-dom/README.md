@@ -31,7 +31,7 @@ browser is started with are in `webdriver.json` beside this file. Set `NO_HEADLE
 `src/keyboard.test.rs` checks the keyboard this crate shares with the page, together with
 `telar-platform-web`. It covers which keys are prevented on which focused box, which boxes are Tab stops,
 and that a focus move the browser made is reported as `Event::BoxFocused`. Each focusable box carries
-`data-telar-keys` (the keys it keeps), `data-telar-focus` (its identity) and a `tabindex`. See
+`data-telar-keys` (the keys and chords it keeps), `data-telar-focus` (its identity) and a `tabindex`. See
 [docs/keyboard.md](https://github.com/AdrielGBM/telar/blob/main/docs/keyboard.md).
 It also checks that focus landing on a link inside a paragraph clears the box Telar had focused, and that
 what Telar draws no ring for keeps the browser's `:focus-visible` outline.

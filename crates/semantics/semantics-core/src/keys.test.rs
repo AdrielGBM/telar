@@ -206,3 +206,67 @@ fn the_workbench_roles_keep_the_keys_that_walk_them() {
         assert!(role.consumed_keys().is_empty(), "{role:?}");
     }
 }
+
+#[test]
+fn a_chord_is_not_its_key() {
+    let alt_home = ConsumedKeys::HOME.chord(ChordModifiers::ALT);
+    assert!(!alt_home.intersects(ConsumedKeys::HOME));
+    assert!(!ConsumedKeys::HOME.intersects(alt_home));
+    assert!(!alt_home.intersects(ConsumedKeys::HOME.chord(ChordModifiers::CTRL)));
+    assert!(!alt_home.is_empty());
+    assert!((ConsumedKeys::EDGES | alt_home).contains(alt_home));
+    assert_eq!(
+        (ConsumedKeys::HOME | alt_home).without(alt_home),
+        ConsumedKeys::HOME
+    );
+}
+
+#[test]
+fn a_chord_of_a_chord_holds_both_modifiers() {
+    assert_eq!(
+        ConsumedKeys::HOME
+            .chord(ChordModifiers::ALT)
+            .chord(ChordModifiers::CTRL),
+        ConsumedKeys::HOME.chord(ChordModifiers::CTRL | ChordModifiers::ALT)
+    );
+}
+
+#[test]
+fn a_chord_is_written_after_the_modifiers_it_holds() {
+    let keys = ConsumedKeys::HOME
+        | ConsumedKeys::EDGES.chord(ChordModifiers::ALT)
+        | ConsumedKeys::END.chord(ChordModifiers::SHIFT | ChordModifiers::CTRL);
+    assert_eq!(keys.to_names(), "home ctrl+shift+end alt+home alt+end");
+}
+
+#[test]
+fn a_set_with_chords_survives_being_written_down_and_read_back() {
+    for keys in [
+        ConsumedKeys::VERTICAL_ARROWS.chord(ChordModifiers::ALT)
+            | ConsumedKeys::EDGES.chord(ChordModifiers::ALT),
+        ConsumedKeys::ENTER | ConsumedKeys::HORIZONTAL_ARROWS.chord(ChordModifiers::ALT),
+        ConsumedKeys::TAB.chord(
+            ChordModifiers::SHIFT
+                | ChordModifiers::CTRL
+                | ChordModifiers::ALT
+                | ChordModifiers::META,
+        ),
+    ] {
+        assert_eq!(ConsumedKeys::from_names(&keys.to_names()), keys);
+    }
+}
+
+#[test]
+fn a_chord_name_reads_as_its_keys_with_the_modifiers_held() {
+    assert_eq!(
+        ConsumedKeys::named("alt+home"),
+        Some(ConsumedKeys::HOME.chord(ChordModifiers::ALT))
+    );
+    assert_eq!(
+        ConsumedKeys::named("ctrl+alt+vertical-arrows"),
+        Some(ConsumedKeys::VERTICAL_ARROWS.chord(ChordModifiers::CTRL | ChordModifiers::ALT))
+    );
+    for unknown in ["hyper+home", "alt+", "+home", "alt++home", "alt+sideways"] {
+        assert_eq!(ConsumedKeys::named(unknown), None, "{unknown}");
+    }
+}

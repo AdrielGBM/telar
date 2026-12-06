@@ -84,7 +84,7 @@ surface_report! {
     blur: fn();
     holds_focus: fn(*mut bool);
     text_entry_focused: fn(*mut bool);
-    keeps: fn(u16, *mut bool);
+    keeps: fn(LentBytes<ConsumedKeys>, *mut bool);
 }
 
 impl<T> Clone for SurfaceReport<T> {
@@ -175,11 +175,12 @@ unsafe extern "C" fn text_entry_focused<T: ReportsSurface>(
 
 unsafe extern "C" fn keeps<T: ReportsSurface>(
     surface: Handle<T>,
-    keys: u16,
+    keys: LentBytes<ConsumedKeys>,
     kept: *mut bool,
 ) -> CallOutcome {
     guest_entry(|| {
-        let keeps = unsafe { surface.get() }.keeps(ConsumedKeys::from_bits(keys));
+        let keys: ConsumedKeys = unsafe { keys.read() };
+        let keeps = unsafe { surface.get() }.keeps(keys);
         unsafe { kept.write(keeps) };
     })
 }

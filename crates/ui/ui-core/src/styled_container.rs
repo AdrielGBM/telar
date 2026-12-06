@@ -1631,9 +1631,9 @@ impl StyledContainer {
         self.maybe_on_any_key(Some(f))
     }
 
-    /// Declares which keys this box keeps while it holds focus, in place of what its [`stop`](Self::stop) role keeps, or `None` to keep what the role keeps. Re-read every render, so the answer may follow state: a dropdown walks rows with the arrows only while it is open.
+    /// Declares which keys, and which chords of them, this box keeps while it holds focus, in place of what its [`stop`](Self::stop) role keeps, or `None` to keep what the role keeps. Re-read every render, so the answer may follow state: a dropdown walks rows with the arrows only while it is open.
     ///
-    /// A target that shares the keyboard with its host lets the host act on every key the focused box does not keep — Tab moves focus, the arrows scroll — so a box that answers a key it did not declare fights the host for it there.
+    /// A target that shares the keyboard with its host lets the host act on every key the focused box does not keep — Tab moves focus, the arrows scroll, Alt with an arrow goes through the history — so a box that answers a key or a chord it did not declare fights the host for it there. [`ConsumedKeys`] says which modifiers a key is kept with.
     pub fn consumes_keys<K: Into<Option<ConsumedKeys>>>(
         mut self,
         keys: impl Fn() -> K + 'static,

@@ -12,6 +12,16 @@ host acts on by default: `TAB`, `SPACE`, `ENTER`, `BACKSPACE`, the four arrows, 
 and `END`, with groups such as `ARROWS`, `ACTIVATION` (Space and Enter) and `SCROLLING`. Characters are never
 in it: no host scrolls or moves focus with one.
 
+A key of the set is kept pressed alone or with Shift or Alt held: those vary what the key does (extend a
+selection, step finer, move by a word), and Telar's controls answer them. A key held with Ctrl or Meta
+(Command on a Mac) is the host's command (copy, reload, a new tab) and stays the host's unless the set names
+that chord. The set also holds chords, made with `chord` and the `ChordModifiers` held (`SHIFT`, `CTRL`, `ALT`,
+`META`): `ConsumedKeys::HOME.chord(ChordModifiers::ALT)` keeps Alt+Home, and neither Home nor Shift+Alt+Home,
+because a chord is kept only with exactly the modifiers it names. That is how a box keeps a modified key and
+leaves the bare one: an item of a `reorder_zone` keeps Alt with the two arrows along its zone (both arrows of
+a row, whichever way it is written), Alt+Home and Alt+End, which move it, while Home, End and the bare arrows
+still scroll the page and Alt+← and Alt+→ in a column still go back and forward in the browser's history.
+
 Each role has a default, `Role::consumed_keys()`:
 
 | Role | Keeps |
@@ -60,12 +70,15 @@ presses without being a place the keyboard should stop.
 A box declares its keys with `consumes_keys:`, in place of what its role keeps. It takes key names separated
 by commas or spaces (`up`, `down`, `left`, `right`, `space`, `enter`, `tab`, `backspace`, `pageup`, `pagedown`,
 `home`, `end`) or groups (`arrows`, `vertical-arrows`, `horizontal-arrows`, `activation`, `paging`, `edges`,
-`scrolling`, `none`). These are the same names `ConsumedKeys::named` reads. A misspelled name is a compile
+`scrolling`, `none`), and chords of either after the modifiers held with them, joined by `+` (`alt+up`,
+`ctrl+shift+home`, `alt+vertical-arrows`; the modifiers are `ctrl`, `alt`, `shift` and `meta`). These are the
+same names `ConsumedKeys::named` reads, and the ones `data-telar-keys` holds. A misspelled name is a compile
 error. A `$`-reading expression that yields a `ConsumedKeys` is re-read every render:
 
 ```text
 box role:slider focus_style(stroke:$theme.primary) consumes_keys:arrows on_key:(|key| …)
 box focus_style(…) consumes_keys:(up down home end)
+box focus_style(…) consumes_keys:(alt+vertical-arrows alt+edges) on_key:(|key| …)
 box focus_style(…) consumes_keys:(if $open { ConsumedKeys::ARROWS } else { ConsumedKeys::EMPTY })
 ```
 
@@ -128,8 +141,8 @@ keeps its role's keys, answers them with `on_key` first, and scrolls with the ke
 
 | Target | Behavior |
 | --- | --- |
-| web-dom | The browser owns Tab and scrolling. The reconciler writes each focusable box's set to `data-telar-keys`, its identity to `data-telar-focus`, and `tabindex="0"` for Tab stops (`-1` for other focusables). The platform's `keydown` listener reads the set from the element the key was sent to and calls `preventDefault` only for a key that element keeps. Otherwise the browser's default runs. |
-| web (canvas) | Nothing on a canvas is a native control, so the platform keeps Tab, Space, the arrows, Page Up/Down, Home, End and Backspace whenever the surface has focus (`WebPlatformConfig::owns_keyboard`). Telar walks its own Tab order, except at its ends: see [Where Tab goes at the ends](#where-tab-goes-at-the-ends). |
+| web-dom | The browser owns Tab and scrolling. The reconciler writes each focusable box's set to `data-telar-keys`, its identity to `data-telar-focus`, and `tabindex="0"` for Tab stops (`-1` for other focusables). The platform's `keydown` listener reads the set from the element the key was sent to and calls `preventDefault` only for a key or chord that element keeps, read with the modifiers held as [the declaration](#the-declaration) says. Otherwise the browser's default runs. |
+| web (canvas) | Nothing on a canvas is a native control, so the platform keeps Tab, Space, the arrows, Page Up/Down, Home, End and Backspace whenever the surface has focus (`WebPlatformConfig::owns_keyboard`), read as a declaration is, so a key held with Ctrl or Meta stays the browser's. Telar walks its own Tab order, except at its ends: see [Where Tab goes at the ends](#where-tab-goes-at-the-ends). |
 | desktop, Android, TUI, headless | Unchanged. No native default action competes for the keys, so every key reaches the app and Telar walks its own Tab order, wrapping at its ends. The declaration is still built, so a future backend with native focus can read it. |
 
 ## Where Tab goes at the ends

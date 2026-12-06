@@ -25,6 +25,16 @@ fn a_reading_whose_range_runs_backwards_does_not_decode() {
 }
 
 #[test]
+fn a_chord_holding_a_modifier_there_is_none_of_does_not_decode() {
+    let mut bytes = encode(&0u16);
+    bytes.extend(encode(&vec![(15u8, 1u16)]));
+    assert_eq!(
+        decode::<ConsumedKeys>(&bytes),
+        Err(WireError::Invalid("a chord's modifiers"))
+    );
+}
+
+#[test]
 fn a_locale_tag_crosses_in_canonical_form_and_text_that_is_no_tag_is_refused() {
     assert_eq!(
         decode::<LocaleTag>(&encode(&"pt_br".to_string())),
@@ -101,6 +111,12 @@ fn every_reading_value_round_trips() {
     round_trip(Focusable {
         tab_stop: true,
         consumes: ConsumedKeys::TAB.with(ConsumedKeys::ENTER),
+    });
+    round_trip(Focusable {
+        tab_stop: false,
+        consumes: ConsumedKeys::ENTER
+            | ConsumedKeys::EDGES.chord(crate::ChordModifiers::ALT)
+            | ConsumedKeys::HOME.chord(crate::ChordModifiers::CTRL | crate::ChordModifiers::SHIFT),
     });
 }
 
@@ -350,6 +366,8 @@ fn the_bytes_of_every_semantic_value_are_pinned_to_the_wire_version() {
         ConsumedKeys::PAGE_DOWN,
         ConsumedKeys::HOME,
         ConsumedKeys::END,
+        ConsumedKeys::HOME.chord(crate::ChordModifiers::ALT),
+        ConsumedKeys::END.chord(crate::ChordModifiers::META | crate::ChordModifiers::SHIFT),
     ] {
         bytes.extend(encode(&keys));
     }

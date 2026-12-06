@@ -35,7 +35,7 @@ pub use icu_locale_core as __icu;
 pub use destination::{CurrentKind, Destination};
 pub use geometry_core::Axis;
 pub use ids::{ElementId, SurfaceKey};
-pub use keys::ConsumedKeys;
+pub use keys::{ChordModifiers, ConsumedKeys};
 pub use locale_tag::{LocaleTag, LocaleTagError};
 pub use location::Location;
 pub use modal::Modal;

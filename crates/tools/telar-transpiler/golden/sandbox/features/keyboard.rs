@@ -83,7 +83,7 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
             let __recipe_children = markup(
                 move |__m| {
                     let __col_1 = {
-                        let __node_7 = prop_row(PropRowProps::props().name("consumes_keys").values("arrows · up · down · left · right · space · enter · tab · pageup · pagedown · home · end · activation · paging · edges · scrolling · none").about("The keys this box keeps while focused, in place of what its role keeps. Names are comma- or space-separated; a $-reading expression that yields a ConsumedKeys is re-read every render.").build())?;
+                        let __node_7 = prop_row(PropRowProps::props().name("consumes_keys").values("arrows · up · down · left · right · space · enter · tab · pageup · pagedown · home · end · activation · paging · edges · scrolling · none · alt+… · ctrl+… · shift+… · meta+…").about("The keys this box keeps while focused, in place of what its role keeps: each alone or with Shift or Alt held, and a chord such as alt+up only with exactly its modifiers held. Names are comma- or space-separated; a $-reading expression that yields a ConsumedKeys is re-read every render.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_7])?
                     };
                     MarkupNode::node(__m, __col_1);

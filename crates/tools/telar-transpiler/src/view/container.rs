@@ -1209,11 +1209,15 @@ fn consumes_keys_call(generator: &ViewGen, el: &Element, errors: &mut Vec<String
     };
     let raw = attr.value.text().trim();
     let value = super::redundant_parens(raw).unwrap_or(raw).trim();
-    // Key names are written bare; anything else is an expression yielding the set, followed as it reads.
+    // Key names are written bare, a chord's modifiers and a group's words joined to them by `+` and `-`; anything else is an expression yielding the set, followed as it reads.
     let names = value
         .split([',', ' '])
         .filter(|part| !part.trim().is_empty())
-        .all(|part| telar_project::is_plain_identifier(part.trim()));
+        .all(|part| {
+            part.trim()
+                .split(['+', '-'])
+                .all(telar_project::is_plain_identifier)
+        });
     if !names {
         let read = substitute_reads(value, theme);
         return format!(
@@ -1227,16 +1231,21 @@ fn consumes_keys_call(generator: &ViewGen, el: &Element, errors: &mut Vec<String
         .map(str::trim)
         .filter(|name| !name.is_empty())
     {
-        match crate::registry::key_constant(name) {
-            Some(constant) => constants.push(format!("::telar::ConsumedKeys::{constant}")),
+        match crate::registry::key_expression(name) {
+            Some(keys) => constants.push(keys),
             None => {
                 let known: Vec<&str> = crate::registry::KEY_VALUES
                     .iter()
                     .map(|(name, _)| *name)
                     .collect();
+                let modifiers: Vec<&str> = crate::registry::MODIFIER_VALUES
+                    .iter()
+                    .map(|(name, _)| *name)
+                    .collect();
                 errors.push(format!(
-                    "`consumes_keys` does not know the key `{name}`; expected one of: {}",
-                    known.join(", ")
+                    "`consumes_keys` does not know the key `{name}`; expected one of: {}, or one held after modifiers joined by `+` ({})",
+                    known.join(", "),
+                    modifiers.join(", ")
                 ));
             }
         }

@@ -1377,7 +1377,7 @@ impl LayoutScrollArea {
         }
         let viewport = self.leaf.rect.peek();
         let content = self.core.content_rect_signal.peek();
-        if !platform_core::consumes(scrolling_keys(viewport, content), key) {
+        if !platform_core::consumes(scrolling_keys(viewport, content), key, modifiers) {
             return None;
         }
         let (x, y) = (self.core.scroll_x.peek(), self.core.scroll_y.peek());

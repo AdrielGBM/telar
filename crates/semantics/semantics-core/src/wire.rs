@@ -9,6 +9,7 @@ use wire_core::{
     wire_struct,
 };
 
+use crate::keys::CHORDS;
 use crate::{
     ConsumedKeys, CurrentKind, Destination, ElementId, Focusable, ForcedColors, HasPopup,
     HeadingLevel, Link, LocaleTag, Location, Modal, NumericValue, Role, RouteAddress, Semantics,
@@ -246,15 +247,31 @@ impl Wire for RouteAddress {
 }
 
 impl Shaped for ConsumedKeys {
-    const SHAPE: u64 = fold_shape(shape_named("ConsumedKeys"), u16::SHAPE);
+    const SHAPE: u64 = fold_shape(
+        fold_shape(shape_named("ConsumedKeys"), u16::SHAPE),
+        <Vec<(u8, u16)>>::SHAPE,
+    );
 }
 
+/// Spelled as its keys, then only the chords it holds, each as the slot of its modifiers and its keys: most sets hold none, and a focusable box sends its set every frame.
 impl Wire for ConsumedKeys {
     fn put(&self, w: &mut Writer) {
-        self.bits().put(w);
+        self.keys.put(w);
+        let chords: Vec<(u8, u16)> = (0..CHORDS)
+            .filter(|slot| self.chords[*slot] != 0)
+            .map(|slot| (slot as u8, self.chords[slot]))
+            .collect();
+        chords.put(w);
     }
     fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
-        u16::take(r).map(ConsumedKeys::from_bits)
+        let keys = u16::take(r)?;
+        let mut chords = [0; CHORDS];
+        for (slot, held) in Vec::<(u8, u16)>::take(r)? {
+            *chords
+                .get_mut(usize::from(slot))
+                .ok_or(WireError::Invalid("a chord's modifiers"))? = held;
+        }
+        Ok(ConsumedKeys { keys, chords })
     }
 }
 

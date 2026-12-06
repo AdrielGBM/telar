@@ -1,8 +1,8 @@
 //! Reading a focused box's [`ConsumedKeys`] against the keys a backend actually receives.
 
-use crate::{Key, NamedKey};
+use crate::{Key, ModifiersState, NamedKey};
 
-pub use semantics_core::ConsumedKeys;
+pub use semantics_core::{ChordModifiers, ConsumedKeys};
 
 /// The attribute a document backend writes a focusable box's consumed keys to, and the attribute its platform reads them from inside the key listener, where waiting a frame for the app would be too late to keep the host's default action from running.
 pub const CONSUMED_KEYS_ATTRIBUTE: &str = "data-telar-keys";
@@ -32,9 +32,25 @@ pub fn key_member(key: &Key) -> ConsumedKeys {
     }
 }
 
-/// Whether a box declaring `keys` keeps `key` for itself.
-pub fn consumes(keys: ConsumedKeys, key: &Key) -> bool {
-    keys.intersects(key_member(key))
+/// Whether a box declaring `keys` keeps a press of `key` with `modifiers` held for itself: as a key of the set while neither Ctrl nor Meta is held, or as a chord of the set with exactly these modifiers.
+pub fn consumes(keys: ConsumedKeys, key: &Key, modifiers: ModifiersState) -> bool {
+    let member = key_member(key);
+    let command = modifiers.is_ctrl || modifiers.is_meta;
+    let as_key = !command && keys.intersects(member);
+    as_key || held(modifiers).is_some_and(|held| keys.intersects(member.chord(held)))
+}
+
+fn held(modifiers: ModifiersState) -> Option<ChordModifiers> {
+    [
+        (modifiers.is_shift, ChordModifiers::SHIFT),
+        (modifiers.is_ctrl, ChordModifiers::CTRL),
+        (modifiers.is_alt, ChordModifiers::ALT),
+        (modifiers.is_meta, ChordModifiers::META),
+    ]
+    .into_iter()
+    .filter(|(held, _)| *held)
+    .map(|(_, modifier)| modifier)
+    .reduce(ChordModifiers::with)
 }
 
 #[cfg(test)]

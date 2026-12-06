@@ -1,40 +1,112 @@
-//! Which keys a focused box keeps for itself.
+//! Which keys, and which chords of them, a focused box keeps for itself.
 //!
-//! A key a control does not use still means something to whatever hosts the surface: Tab moves focus through a document, the arrows and Space scroll it. The declaration lets a target hand exactly those keys back instead of guessing per key for the whole surface. Only keys some host gives a default action to are named; no host scrolls or moves focus with a character.
+//! A key a control does not use still means something to whatever hosts the surface: Tab moves focus through a document, the arrows and Space scroll it, Alt with an arrow goes back or forward through its history. The declaration lets a target hand exactly those keys back instead of guessing per key for the whole surface. Only keys some host gives a default action to are named; no host scrolls or moves focus with a character.
 
 use crate::Role;
 
-/// A set of the keys a host acts on by default, as the focused box declares it keeps them.
+/// The modifiers held with a key in a chord a box keeps; never none, since a key pressed alone is a key of the set itself.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct ChordModifiers(u8);
+
+impl ChordModifiers {
+    /// Shift.
+    pub const SHIFT: Self = Self(1 << 0);
+    /// Control.
+    pub const CTRL: Self = Self(1 << 1);
+    /// Alt (Option on a Mac).
+    pub const ALT: Self = Self(1 << 2);
+    /// The meta key: Command on a Mac, Super or Windows elsewhere.
+    pub const META: Self = Self(1 << 3);
+
+    const NAMES: [(Self, &'static str); 4] = [
+        (Self::CTRL, "ctrl"),
+        (Self::ALT, "alt"),
+        (Self::SHIFT, "shift"),
+        (Self::META, "meta"),
+    ];
+
+    /// These modifiers together with `other`.
+    pub const fn with(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    /// Whether every modifier of `other` is among these.
+    pub const fn contains(self, other: Self) -> bool {
+        self.0 & other.0 == other.0
+    }
+
+    /// The modifier one name stands for, as [`ConsumedKeys::to_names`] spells it before a chord's key: `ctrl`, `alt`, `shift` or `meta`.
+    pub fn named(word: &str) -> Option<Self> {
+        Self::NAMES
+            .iter()
+            .find(|(_, name)| *name == word)
+            .map(|(held, _)| *held)
+    }
+
+    fn prefix(self) -> String {
+        Self::NAMES
+            .iter()
+            .filter(|(held, _)| self.contains(*held))
+            .map(|(_, name)| format!("{name}+"))
+            .collect()
+    }
+
+    const fn slot(self) -> usize {
+        self.0 as usize - 1
+    }
+
+    const fn of_slot(slot: usize) -> Self {
+        Self(slot as u8 + 1)
+    }
+}
+
+impl std::ops::BitOr for ChordModifiers {
+    type Output = Self;
+
+    fn bitor(self, other: Self) -> Self {
+        self.with(other)
+    }
+}
+
+/// Every combination of held modifiers a chord can name: each of the four held or not, less the one where none is.
+pub(crate) const CHORDS: usize = 15;
+
+/// A set of the keys a host acts on by default, and of chords of them, as the focused box declares it keeps them.
+///
+/// A key of the set is kept pressed alone or with Shift or Alt held, which vary what the key does (select, step finer, move by a word) rather than make it a command; a press with Ctrl or Meta held is the host's command (copy, reload, a new tab) unless the set names that chord. A chord, made with [`chord`](Self::chord), is kept only with exactly the modifiers it names, so a box can keep Alt+Home while bare Home still scrolls the host.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
-pub struct ConsumedKeys(u16);
+pub struct ConsumedKeys {
+    pub(crate) keys: u16,
+    pub(crate) chords: [u16; CHORDS],
+}
 
 impl ConsumedKeys {
     /// No keys.
-    pub const EMPTY: Self = Self(0);
+    pub const EMPTY: Self = Self::key(0);
     /// The Tab key.
-    pub const TAB: Self = Self(1 << 0);
+    pub const TAB: Self = Self::key(1 << 0);
     /// The Space key.
-    pub const SPACE: Self = Self(1 << 1);
+    pub const SPACE: Self = Self::key(1 << 1);
     /// The Enter key.
-    pub const ENTER: Self = Self(1 << 2);
+    pub const ENTER: Self = Self::key(1 << 2);
     /// The Backspace key.
-    pub const BACKSPACE: Self = Self(1 << 3);
+    pub const BACKSPACE: Self = Self::key(1 << 3);
     /// The up arrow.
-    pub const ARROW_UP: Self = Self(1 << 4);
+    pub const ARROW_UP: Self = Self::key(1 << 4);
     /// The down arrow.
-    pub const ARROW_DOWN: Self = Self(1 << 5);
+    pub const ARROW_DOWN: Self = Self::key(1 << 5);
     /// The left arrow.
-    pub const ARROW_LEFT: Self = Self(1 << 6);
+    pub const ARROW_LEFT: Self = Self::key(1 << 6);
     /// The right arrow.
-    pub const ARROW_RIGHT: Self = Self(1 << 7);
+    pub const ARROW_RIGHT: Self = Self::key(1 << 7);
     /// The Page Up key.
-    pub const PAGE_UP: Self = Self(1 << 8);
+    pub const PAGE_UP: Self = Self::key(1 << 8);
     /// The Page Down key.
-    pub const PAGE_DOWN: Self = Self(1 << 9);
+    pub const PAGE_DOWN: Self = Self::key(1 << 9);
     /// The Home key.
-    pub const HOME: Self = Self(1 << 10);
+    pub const HOME: Self = Self::key(1 << 10);
     /// The End key.
-    pub const END: Self = Self(1 << 11);
+    pub const END: Self = Self::key(1 << 11);
 
     /// Up and down.
     pub const VERTICAL_ARROWS: Self = Self::ARROW_UP.with(Self::ARROW_DOWN);
@@ -69,68 +141,6 @@ impl ConsumedKeys {
         (Self::END, "end"),
     ];
 
-    /// This set together with `other`.
-    pub const fn with(self, other: Self) -> Self {
-        Self(self.0 | other.0)
-    }
-
-    /// This set without the keys of `other`.
-    pub const fn without(self, other: Self) -> Self {
-        Self(self.0 & !other.0)
-    }
-
-    /// Whether every key of `other` is in this set.
-    pub const fn contains(self, other: Self) -> bool {
-        self.0 & other.0 == other.0
-    }
-
-    /// Whether any key of `other` is in this set.
-    pub const fn intersects(self, other: Self) -> bool {
-        self.0 & other.0 != 0
-    }
-
-    /// Whether no key is in the set.
-    pub const fn is_empty(self) -> bool {
-        self.0 == 0
-    }
-
-    /// The set as a bit mask, one bit per key, for a boundary that carries it as a number.
-    pub const fn bits(self) -> u16 {
-        self.0
-    }
-
-    /// The set a bit mask from [`bits`](Self::bits) stands for.
-    pub const fn from_bits(bits: u16) -> Self {
-        Self(bits)
-    }
-
-    /// The set spelled as space-separated key names, the form a target that has to write it down stores it in.
-    pub fn to_names(self) -> String {
-        Self::NAMES
-            .iter()
-            .filter(|(key, _)| self.contains(*key))
-            .map(|(_, name)| *name)
-            .collect::<Vec<_>>()
-            .join(" ")
-    }
-
-    /// The set [`to_names`](Self::to_names) wrote, or an author spelled. A name it does not know is skipped rather than failing the rest, so an older reader still honors the keys it understands.
-    pub fn from_names(names: &str) -> Self {
-        names
-            .split_ascii_whitespace()
-            .filter_map(Self::named)
-            .fold(Self::EMPTY, Self::with)
-    }
-
-    /// The keys one name stands for: a single key as [`to_names`](Self::to_names) spells it, or one of the groups an author reaches for (`arrows`, `vertical-arrows`, `horizontal-arrows`, `activation`, `paging`, `edges`, `scrolling`, `none`).
-    pub fn named(word: &str) -> Option<Self> {
-        Self::NAMES
-            .iter()
-            .chain(Self::GROUPS.iter())
-            .find(|(_, name)| *name == word)
-            .map(|(key, _)| *key)
-    }
-
     const GROUPS: [(Self, &'static str); 8] = [
         (Self::ARROWS, "arrows"),
         (Self::VERTICAL_ARROWS, "vertical-arrows"),
@@ -141,6 +151,126 @@ impl ConsumedKeys {
         (Self::SCROLLING, "scrolling"),
         (Self::EMPTY, "none"),
     ];
+
+    const fn key(bit: u16) -> Self {
+        Self {
+            keys: bit,
+            chords: [0; CHORDS],
+        }
+    }
+
+    /// Each key and chord of this set as a chord with `held` held as well, kept only with exactly those modifiers: `ConsumedKeys::HOME.chord(ChordModifiers::ALT)` keeps Alt+Home, and neither Home nor Shift+Alt+Home.
+    pub const fn chord(self, held: ChordModifiers) -> Self {
+        let mut chords = [0; CHORDS];
+        chords[held.slot()] = self.keys;
+        let mut slot = 0;
+        while slot < CHORDS {
+            chords[ChordModifiers::of_slot(slot).with(held).slot()] |= self.chords[slot];
+            slot += 1;
+        }
+        Self { keys: 0, chords }
+    }
+
+    /// This set together with `other`.
+    pub const fn with(self, other: Self) -> Self {
+        let mut chords = self.chords;
+        let mut slot = 0;
+        while slot < CHORDS {
+            chords[slot] |= other.chords[slot];
+            slot += 1;
+        }
+        Self {
+            keys: self.keys | other.keys,
+            chords,
+        }
+    }
+
+    /// This set without the keys and chords of `other`.
+    pub const fn without(self, other: Self) -> Self {
+        let mut chords = self.chords;
+        let mut slot = 0;
+        while slot < CHORDS {
+            chords[slot] &= !other.chords[slot];
+            slot += 1;
+        }
+        Self {
+            keys: self.keys & !other.keys,
+            chords,
+        }
+    }
+
+    /// Whether every key and chord of `other` is in this set.
+    pub const fn contains(self, other: Self) -> bool {
+        let mut slot = 0;
+        while slot < CHORDS {
+            if self.chords[slot] & other.chords[slot] != other.chords[slot] {
+                return false;
+            }
+            slot += 1;
+        }
+        self.keys & other.keys == other.keys
+    }
+
+    /// Whether any key or chord of `other` is in this set.
+    pub const fn intersects(self, other: Self) -> bool {
+        let mut slot = 0;
+        while slot < CHORDS {
+            if self.chords[slot] & other.chords[slot] != 0 {
+                return true;
+            }
+            slot += 1;
+        }
+        self.keys & other.keys != 0
+    }
+
+    /// Whether no key and no chord is in the set.
+    pub const fn is_empty(self) -> bool {
+        !self.intersects(self)
+    }
+
+    /// The set spelled as space-separated names, the form a target that has to write it down stores it in: a key by its name (`home`), a chord by the modifiers it holds and its key's name joined with `+` (`alt+home`, `ctrl+shift+end`).
+    pub fn to_names(self) -> String {
+        let keys = Self::NAMES
+            .iter()
+            .filter(|(key, _)| self.contains(*key))
+            .map(|(_, name)| name.to_string());
+        let chords = (0..CHORDS).flat_map(|slot| {
+            let held = ChordModifiers::of_slot(slot);
+            Self::NAMES
+                .iter()
+                .filter(move |(key, _)| self.contains(key.chord(held)))
+                .map(move |(_, name)| format!("{}{name}", held.prefix()))
+        });
+        keys.chain(chords).collect::<Vec<_>>().join(" ")
+    }
+
+    /// The set [`to_names`](Self::to_names) wrote, or an author spelled. A name it does not know is skipped rather than failing the rest, so an older reader still honors the keys it understands.
+    pub fn from_names(names: &str) -> Self {
+        names
+            .split_ascii_whitespace()
+            .filter_map(Self::named)
+            .fold(Self::EMPTY, Self::with)
+    }
+
+    /// The keys one name stands for: a single key as [`to_names`](Self::to_names) spells it, one of the groups an author reaches for (`arrows`, `vertical-arrows`, `horizontal-arrows`, `activation`, `paging`, `edges`, `scrolling`, `none`), or either as a chord, after the modifiers held with it (`alt+home`, `ctrl+alt+vertical-arrows`).
+    pub fn named(word: &str) -> Option<Self> {
+        let (held, name) = match word.rsplit_once('+') {
+            Some((held, name)) => (Some(held), name),
+            None => (None, word),
+        };
+        let keys = Self::NAMES
+            .iter()
+            .chain(Self::GROUPS.iter())
+            .find(|(_, known)| *known == name)
+            .map(|(key, _)| *key)?;
+        let Some(held) = held else {
+            return Some(keys);
+        };
+        let mut modifiers = held.split('+').map(ChordModifiers::named);
+        let first = modifiers.next()??;
+        let held = modifiers.try_fold(first, |all, one| Some(all.with(one?)))?;
+        Some(keys.chord(held))
+    }
 }
 
 impl std::ops::BitOr for ConsumedKeys {

@@ -9,7 +9,8 @@ use std::sync::Arc;
 
 use geometry_core::Rect;
 use platform_core::{
-    ConsumedKeys, Delivery, Event, EventHandler, Key, NamedKey, Platform, WindowConfig,
+    ChordModifiers, ConsumedKeys, Delivery, Event, EventHandler, Key, ModifiersState, NamedKey,
+    Platform, WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{DrawCommand, Element, ElementId, Focusable, RenderBackend, Role, Semantics};
@@ -26,6 +27,30 @@ const FIELD: u64 = 104;
 const PLAIN: u64 = 105;
 const TRAPPED: u64 = 106;
 const PARAGRAPH: u64 = 107;
+const REORDERED: u64 = 108;
+
+const NONE: ModifiersState = ModifiersState {
+    is_shift: false,
+    is_ctrl: false,
+    is_alt: false,
+    is_meta: false,
+};
+const SHIFT: ModifiersState = ModifiersState {
+    is_shift: true,
+    ..NONE
+};
+const CTRL: ModifiersState = ModifiersState {
+    is_ctrl: true,
+    ..NONE
+};
+const ALT: ModifiersState = ModifiersState {
+    is_alt: true,
+    ..NONE
+};
+const META: ModifiersState = ModifiersState {
+    is_meta: true,
+    ..NONE
+};
 
 thread_local! {
     static RECORDED: RefCell<Vec<Event>> = const { RefCell::new(Vec::new()) };
@@ -152,6 +177,13 @@ fn render(focused: u64) {
             Role::Button.consumed_keys() | ConsumedKeys::TAB,
             focused,
         ),
+        control(
+            REORDERED,
+            Role::ListItem,
+            false,
+            (ConsumedKeys::VERTICAL_ARROWS | ConsumedKeys::EDGES).chord(ChordModifiers::ALT),
+            focused,
+        ),
     ];
     let mut commands = Vec::new();
     for element in boxes {
@@ -246,8 +278,17 @@ fn active() -> Option<web_sys::Element> {
 
 /// Presses `key` on `target` and reports whether its default action was prevented.
 fn press(target: &web_sys::EventTarget, key: &str) -> bool {
+    press_holding(target, key, NONE)
+}
+
+/// Presses `key` on `target` with `held` held and reports whether its default action was prevented.
+fn press_holding(target: &web_sys::EventTarget, key: &str, held: ModifiersState) -> bool {
     let init = web_sys::KeyboardEventInit::new();
     init.set_key(key);
+    init.set_shift_key(held.is_shift);
+    init.set_ctrl_key(held.is_ctrl);
+    init.set_alt_key(held.is_alt);
+    init.set_meta_key(held.is_meta);
     init.set_bubbles(true);
     init.set_cancelable(true);
     let event = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
@@ -342,15 +383,45 @@ fn with_nothing_focused_every_key_is_the_page_s() {
 #[wasm_bindgen_test]
 fn a_chord_stays_the_browser_s_even_on_a_box_that_keeps_the_key() {
     render(SLIDER);
-    let init = web_sys::KeyboardEventInit::new();
-    init.set_key("ArrowDown");
-    init.set_ctrl_key(true);
-    init.set_bubbles(true);
-    init.set_cancelable(true);
-    let event = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
-        .expect("a keyboard event");
-    element(SLIDER).dispatch_event(&event).expect("dispatched");
-    assert!(!event.default_prevented());
+    let slider: web_sys::EventTarget = element(SLIDER).into();
+    assert!(!press_holding(&slider, "ArrowDown", CTRL));
+    assert!(!press_holding(&slider, "ArrowDown", META));
+}
+
+#[wasm_bindgen_test]
+fn a_key_a_box_keeps_is_kept_with_shift_or_alt_held_too() {
+    render(SLIDER);
+    let slider: web_sys::EventTarget = element(SLIDER).into();
+    assert!(press_holding(&slider, "ArrowRight", SHIFT));
+    assert!(press_holding(&slider, "ArrowRight", ALT));
+}
+
+#[wasm_bindgen_test]
+fn a_box_declaring_alt_chords_keeps_them_and_leaves_the_bare_keys_to_the_page() {
+    render(REORDERED);
+    let item = element(REORDERED);
+    assert_eq!(
+        item.get_attribute("data-telar-keys").as_deref(),
+        Some("alt+up alt+down alt+home alt+end")
+    );
+    let item: web_sys::EventTarget = item.into();
+    for key in ["Home", "End", "ArrowUp", "ArrowDown"] {
+        assert!(press_holding(&item, key, ALT), "Alt+{key}");
+        assert!(!press(&item, key), "{key} scrolls the page");
+    }
+}
+
+#[wasm_bindgen_test]
+fn a_chord_a_box_did_not_declare_stays_the_browser_s() {
+    render(REORDERED);
+    let item: web_sys::EventTarget = element(REORDERED).into();
+    assert!(!press_holding(&item, "ArrowLeft", ALT), "back in history");
+    assert!(!press_holding(&item, "Home", CTRL));
+    let shift_alt = ModifiersState {
+        is_shift: true,
+        ..ALT
+    };
+    assert!(!press_holding(&item, "Home", shift_alt));
 }
 
 #[wasm_bindgen_test]

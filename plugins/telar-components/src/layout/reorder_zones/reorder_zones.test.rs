@@ -1059,3 +1059,51 @@ fn unfolding_every_section_lays_out_every_item_it_builds_in_one_pass() {
         "a second pass finds nothing more to build"
     );
 }
+
+/// The keys each item of a lone zone running along `orientation` declares, the group shaped by `shape`.
+fn items_declare(
+    orientation: Axis,
+    shape: impl FnOnce(ReorderGroup<Slot>) -> ReorderGroup<Slot>,
+) -> Vec<ConsumedKeys> {
+    crate::test_support::declared_keys(Role::ListItem, || {
+        fresh_layout_runtime();
+        telar::focus::clear();
+        let session = DragSession::new();
+        let group = shape(ReorderGroup::new(&session, Some));
+        let zone = reorder_zone(
+            ReorderZoneProps::props()
+                .group(group)
+                .zone(0)
+                .children(looped(|| vec!['a', 'b'], None, |_| pill()))
+                .orientation(orientation)
+                .build(),
+        )
+        .unwrap();
+        let node = zone.layout_node();
+        let tree = ComponentList::new(box_item(zone));
+        lay_out(node, 400.0, 200.0);
+        tree
+    })
+}
+
+#[test]
+fn an_item_keeps_from_the_host_only_the_chords_that_step_it_along_its_axis() {
+    let alt = |keys: ConsumedKeys| keys.chord(ChordModifiers::ALT);
+    let row = alt(ConsumedKeys::ARROW_LEFT | ConsumedKeys::ARROW_RIGHT | ConsumedKeys::EDGES);
+    let column = alt(ConsumedKeys::ARROW_UP | ConsumedKeys::ARROW_DOWN | ConsumedKeys::EDGES);
+    assert_eq!(
+        items_declare(Axis::Horizontal, |group| group),
+        vec![row, row]
+    );
+    assert_eq!(
+        items_declare(Axis::Vertical, |group| group),
+        vec![column, column]
+    );
+}
+
+#[test]
+fn an_item_the_caller_activates_keeps_enter_too() {
+    let keys = items_declare(Axis::Vertical, |group| group.on_activate(|_| ()));
+    let column = (ConsumedKeys::VERTICAL_ARROWS | ConsumedKeys::EDGES).chord(ChordModifiers::ALT);
+    assert_eq!(keys, vec![column | ConsumedKeys::ENTER; 2]);
+}

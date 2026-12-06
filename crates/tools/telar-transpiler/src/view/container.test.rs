@@ -30,6 +30,26 @@ fn a_parenthesized_list_may_be_spaced() {
 }
 
 #[test]
+fn a_chord_is_named_after_the_modifiers_it_holds() {
+    let code = transpiled(
+        "box on_focus:(|_f| ()) consumes_keys:(alt+vertical-arrows alt+edges enter)\n    text \"x\"\n",
+    );
+    assert!(
+        code.contains(
+            ".consumes_keys(|| ::telar::ConsumedKeys::VERTICAL_ARROWS.chord(::telar::ChordModifiers::ALT) | ::telar::ConsumedKeys::EDGES.chord(::telar::ChordModifiers::ALT) | ::telar::ConsumedKeys::ENTER)"
+        ),
+        "{code}"
+    );
+}
+
+#[test]
+fn a_misspelled_modifier_is_a_compile_error() {
+    let code = transpiled("box on_focus:(|_f| ()) consumes_keys:hyper+home\n    text \"x\"\n");
+    assert!(code.contains("compile_error!"), "{code}");
+    assert!(code.contains("`hyper+home`"), "{code}");
+}
+
+#[test]
 fn none_keeps_nothing() {
     let code = transpiled("box on_focus:(|_f| ()) consumes_keys:none\n    text \"x\"\n");
     assert!(

@@ -277,7 +277,7 @@ A session is the pointer's. A widget moves its items with keys of its own and re
 is reported, so the app has one place to act on either. `ReorderGroup` steps the focused item one gap earlier or
 later with Alt and an arrow along its container (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓
 in a column), and to its container's first or last gap with Alt+Home and Alt+End; while the pointer carries an
-item, the keyboard leaves it alone. A step is announced through a status beside the container, "Position 3 of 4",
+item, the keyboard leaves it alone. The item keeps exactly those chords from a document (see [keyboard.md](keyboard.md#the-declaration)), so the browser does not also go through its history or to its home page on them, while the bare keys still scroll the page. A step is announced through a status beside the container, "Position 3 of 4",
 since the item keeps focus where it goes. Its `on_activate(f)` is told which item a click or Enter opened; without it the group
 takes no other key, so Enter, Space and the bare arrows stay the app's. A tree walks only on bare arrows, Home,
 End, Page Up and Page Down, and asks its `on_key` about every key first, so Alt+↑ and Alt+↓ moving a node are the

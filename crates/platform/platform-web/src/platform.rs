@@ -599,7 +599,8 @@ fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sy
     let Some(key) = paired else {
         return;
     };
-    let leaves = key == Key::Named(NamedKey::Tab) && {
+    let tab = key == Key::Named(NamedKey::Tab);
+    let leaves = owns_keyboard && tab && {
         let leaves = TAB_LEAVES.with(std::cell::Cell::get);
         if modifiers.is_shift {
             leaves.backward
@@ -607,17 +608,15 @@ fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sy
             leaves.forward
         }
     };
-    let kept = if owns_keyboard {
-        map::key_steals_default(&key) && !leaves
-    } else {
-        platform_core::consumes(kept_by_target(event), &key)
+    let keys = match owns_keyboard {
+        true => map::OWNED_KEYBOARD_KEEPS,
+        false => kept_by_target(event),
     };
-    // A chord the browser owns — copy, paste, reload, a new tab — stays the browser's.
-    if kept && !modifiers.is_ctrl && !modifiers.is_meta {
+    if !leaves && platform_core::consumes(keys, &key, modifiers) {
         event.prevent_default();
     }
     // The browser walks its own Tab order here, and reports where it landed as focus; delivered as a key too, the app would walk its own order a second step.
-    if !kept && key == Key::Named(NamedKey::Tab) {
+    if tab && (leaves || !keys.contains(platform_core::ConsumedKeys::TAB)) {
         return;
     }
     let event = if pressed {

@@ -22,4 +22,4 @@ col gap:20
         code_line code:"box role:slider focus_style(…) consumes_keys:arrows on_any_key:(|key| …)"
     example title:"Attributes"
         col gap:6
-            prop_row name:"consumes_keys" values:"arrows · up · down · left · right · space · enter · tab · pageup · pagedown · home · end · activation · paging · edges · scrolling · none" about:"The keys this box keeps while focused, in place of what its role keeps. Names are comma- or space-separated; a $-reading expression that yields a ConsumedKeys is re-read every render."
+            prop_row name:"consumes_keys" values:"arrows · up · down · left · right · space · enter · tab · pageup · pagedown · home · end · activation · paging · edges · scrolling · none · alt+… · ctrl+… · shift+… · meta+…" about:"The keys this box keeps while focused, in place of what its role keeps: each alone or with Shift or Alt held, and a chord such as alt+up only with exactly its modifiers held. Names are comma- or space-separated; a $-reading expression that yields a ConsumedKeys is re-read every render."

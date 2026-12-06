@@ -1,7 +1,7 @@
 //! Browser input, in Telar's event vocabulary.
 
 use platform_core::{
-    Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource, ScrollDelta,
+    ConsumedKeys, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource, ScrollDelta,
 };
 
 /// Builds a [`ModifiersState`] from the four flags a DOM event carries.
@@ -144,27 +144,12 @@ fn function_key(n: u8) -> Option<Key> {
         .map(Key::Named)
 }
 
-/// Whether the browser's default action for a key would fight a surface that owns the keyboard for it — see `WebPlatformConfig::owns_keyboard`.
+/// The keys whose browser default would fight a surface that owns the keyboard for them — see `WebPlatformConfig::owns_keyboard`.
 ///
-/// Tab moves focus out of the surface, the arrows and space scroll the page, and Backspace navigates back in some browsers — all while the app is using them. Only suppressed while the surface has focus, which is what keeps the rest of the page usable. A document surface asks the focused box instead.
-pub fn key_steals_default(key: &Key) -> bool {
-    matches!(
-        key,
-        Key::Named(
-            NamedKey::Tab
-                | NamedKey::Space
-                | NamedKey::ArrowUp
-                | NamedKey::ArrowDown
-                | NamedKey::ArrowLeft
-                | NamedKey::ArrowRight
-                | NamedKey::PageUp
-                | NamedKey::PageDown
-                | NamedKey::Home
-                | NamedKey::End
-                | NamedKey::Backspace
-        )
-    )
-}
+/// Tab moves focus out of the surface, the arrows and space scroll the page, and Backspace navigates back in some browsers — all while the app is using them. Only suppressed while the surface has focus, which is what keeps the rest of the page usable, and read as any box's declaration is, so a key held with Ctrl or Meta stays the browser's command. A document surface asks the focused box instead.
+pub const OWNED_KEYBOARD_KEEPS: ConsumedKeys = ConsumedKeys::SCROLLING
+    .with(ConsumedKeys::TAB)
+    .with(ConsumedKeys::BACKSPACE);
 
 /// The events one `pointerdown` is worth. The browser reports the press at a position without a preceding move for a touch, so a widget that has never seen the pointer would take a press it never highlighted for.
 pub fn pointer_pressed(x: f64, y: f64, button: PointerButton, source: PointerSource) -> [Event; 2] {

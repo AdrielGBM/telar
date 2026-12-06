@@ -133,10 +133,18 @@ fn every_answer_crosses_as_what_the_surface_said() {
         assert!(asks(|took| (SERVED.arrive)(surface, false, took)));
         assert!(asks(|holds| (SERVED.holds_focus)(surface, holds)));
         assert!(asks(|typing| (SERVED.text_entry_focused)(surface, typing)));
-        let enter = ConsumedKeys::ENTER.bits();
-        assert!(asks(|kept| (SERVED.keeps)(surface, enter, kept)));
-        let tab_key = ConsumedKeys::TAB.bits();
-        assert!(!asks(|kept| (SERVED.keeps)(surface, tab_key, kept)));
+        let enter = wire_core::encode(&ConsumedKeys::ENTER);
+        assert!(asks(|kept| (SERVED.keeps)(
+            surface,
+            LentBytes::lend(&enter),
+            kept
+        )));
+        let tab_key = wire_core::encode(&ConsumedKeys::TAB);
+        assert!(!asks(|kept| (SERVED.keeps)(
+            surface,
+            LentBytes::lend(&tab_key),
+            kept
+        )));
         let nodes: Vec<AccessNode> = reads(|nodes| (SERVED.access_snapshot)(surface, nodes));
         assert_eq!(nodes.len(), 1);
         assert!(nodes[0].focused);
@@ -196,7 +204,7 @@ fn the_report_is_hashed_entry_by_entry_with_what_each_takes() {
         SURFACE_REPORT_LAYOUT
             .fields
             .iter()
-            .any(|(field, _)| *field == "keeps: fn(Handle, u16, *mut bool, )"),
+            .any(|(field, _)| *field == "keeps: fn(Handle, LentBytes<ConsumedKeys>, *mut bool, )"),
         "each entry is hashed with the signature it is declared with"
     );
 }

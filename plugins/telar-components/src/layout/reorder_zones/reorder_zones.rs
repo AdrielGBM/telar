@@ -6,7 +6,7 @@ use std::num::NonZeroU32;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, Announcement, AreaLayout, Axis, Border, BorderRadius, ChildrenSink, Chord, Color,
+    Accessible, AlignItems, Announcement, AreaLayout, Axis, Border, BorderRadius, ChildrenSink, Chord, ChordModifiers, Color,
     ConsumedKeys, Container, ControlSize, Direction, DragItem, DragSession, DropArea, DropAreaId,
     DropPlace, Key, LayoutError, LayoutItem, LayoutStyle, Markup, MarkupCall, MarkupEach,
     MarkupVirtual, NamedKey, NodeId, Props, Reactive, ReactiveList, Rect, RectStyle, RowWindow,
@@ -201,7 +201,7 @@ struct Group<P: Clone + 'static> {
 
 /// A set of containers, each a [`reorder_zone`] naming the group, whose items are dragged within and between them, and to and from the other areas of the same [`DragSession`].
 ///
-/// An item carries what `payload` makes of its [`Slot`]. A container takes a payload between two of its items, or onto one where [`accepts`](Self::accepts) allows it, and the group reports the drop through [`on_drop`](Self::on_drop) and writes nothing itself. Alt with an arrow along a container moves the focused item one gap earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to its container's first or last gap, reported the same way, and each step tells a reader the place the item lands in through its container's status, or the place it still stands in when the step has nowhere to go; while the pointer carries an item, they do nothing. A click or Enter on an item is the caller's through [`on_activate`](Self::on_activate); the group takes no other key, so Space and the bare arrows stay the caller's, and Enter too without it.
+/// An item carries what `payload` makes of its [`Slot`]. A container takes a payload between two of its items, or onto one where [`accepts`](Self::accepts) allows it, and the group reports the drop through [`on_drop`](Self::on_drop) and writes nothing itself. Alt with an arrow along a container moves the focused item one gap earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to its container's first or last gap, reported the same way, and each step tells a reader the place the item lands in through its container's status, or the place it still stands in when the step has nowhere to go; while the pointer carries an item, they do nothing. An item keeps exactly these chords from a host that shares the keyboard, both arrows of a row whichever way it is written, so a document does not also go through its history or to its home page on them. A click or Enter on an item is the caller's through [`on_activate`](Self::on_activate); the group takes no other key, so Space and the bare arrows stay the caller's, and Enter too without it.
 ///
 /// The options are read as each container is built, so they are set before the first container.
 pub struct ReorderGroup<P: Clone + 'static>(Rc<Group<P>>);
@@ -652,12 +652,13 @@ impl<P: Clone + 'static> Group<P> {
                 group.gap_style(item_box(size), place(), count.get(), axis, gap)
             });
         }
+        let mut kept = Step::chords(axis);
         if let Some(on_activate) = self.reports.borrow().on_activate.clone() {
             let place = Rc::clone(&place);
-            wrapper = wrapper
-                .on_press(move || on_activate(place()))
-                .consumes_keys(|| ConsumedKeys::ENTER);
+            wrapper = wrapper.on_press(move || on_activate(place()));
+            kept = kept | ConsumedKeys::ENTER;
         }
+        wrapper = wrapper.consumes_keys(move || kept);
         let wrapper = wrapper
             .with_transform({
                 let group = Rc::clone(self);
@@ -987,6 +988,15 @@ enum Step {
 }
 
 impl Step {
+    /// The chords that ask a step of an item in a container running along `axis`, both arrows of a row whichever way it is written, which the item keeps from the host.
+    fn chords(axis: Axis) -> ConsumedKeys {
+        let arrows = match axis {
+            Axis::Vertical => ConsumedKeys::VERTICAL_ARROWS,
+            Axis::Horizontal => ConsumedKeys::HORIZONTAL_ARROWS,
+        };
+        arrows.with(ConsumedKeys::EDGES).chord(ChordModifiers::ALT)
+    }
+
     /// The step `key` asks of an item in a container running along `axis`, if any.
     fn asked(axis: Axis, key: &Key) -> Option<Self> {
         let alt = |named| chord_pressed(&Chord::new(Key::Named(named)).with_alt(), key);
