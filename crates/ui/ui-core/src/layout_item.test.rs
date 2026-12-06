@@ -2,7 +2,7 @@ use super::*;
 use crate::StyledContainer;
 use crate::context::{compute_layout, reset_layout_runtime};
 use layout_core::AvailableSpace;
-use platform_core::{PointerButton, PointerSource};
+use platform_core::{Delivery, PointerButton, PointerSource};
 use renderer_core::{Color, RectStyle, ShapeStyle};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -23,6 +23,7 @@ fn release(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 

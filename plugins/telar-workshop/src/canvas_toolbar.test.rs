@@ -1,9 +1,9 @@
 use telar::preview::{Layout, PreviewCtx, PreviewEntry};
 use telar::testing::{Scoped, center, mount, named as named_key, press, release, route, texts};
 use telar::{
-    AccessNode, App, AppRuntime, Color, ColorScheme, ComponentList, Container, DrawCommand, Event,
-    LayoutError, LayoutItem, LayoutStyle, LocalApp, NamedKey, Rect, Role, ShapeStyle,
-    SystemPreferences, Text, TextStyle, box_item, effect, for_each_with_matrix,
+    AccessNode, App, AppRuntime, Color, ColorScheme, ComponentList, Container, Delivery,
+    DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle, LocalApp, NamedKey, Rect, Role,
+    ShapeStyle, SystemPreferences, Text, TextStyle, box_item, effect, for_each_with_matrix,
     high_contrast_override, reduced_motion_override, set_high_contrast_override,
     set_reduced_motion_override, set_system_preferences, transform_clip_rect, use_direction,
     use_high_contrast, use_locale, use_safe_area_insets,
@@ -742,6 +742,7 @@ fn wheel(workshop: &mut Workshop, at: (f64, f64), dy: f32) {
             delta: telar::ScrollDelta::Pixels { x: 0.0, y: dy },
             x: at.0,
             y: at.1,
+            delivery: Delivery::Direct,
         },
     );
     settle(&workshop.tree);
@@ -806,6 +807,7 @@ fn a_secondary_press_on_the_stage_offers_every_tool() {
             y,
             button: telar::PointerButton::Secondary,
             source: telar::PointerSource::Mouse,
+            delivery: Delivery::Direct,
         },
     ] {
         route(&mut workshop.tree, &event);

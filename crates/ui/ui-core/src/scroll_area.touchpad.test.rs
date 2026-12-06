@@ -9,6 +9,7 @@ fn glided(y: f32) -> Event {
         delta: ScrollDelta::Pixels { x: 0.0, y },
         x: 100.0,
         y: 100.0,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -80,6 +81,7 @@ fn a_gesture_this_area_never_applied_is_not_its_to_carry() {
             delta: ScrollDelta::Pixels { x: 0.0, y: -30.0 },
             x: 900.0,
             y: 900.0,
+            delivery: Delivery::Direct,
         });
         std::thread::sleep(Duration::from_millis(8));
     }

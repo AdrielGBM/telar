@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Key, ModifiersState, NamedKey};
+use platform_core::{Delivery, Key, ModifiersState, NamedKey};
 use reactive_core::{RwSignal, signal};
 use renderer_core::RectStyle;
 use ui_tree::{Component, ComponentList, EventResult};
@@ -18,6 +18,7 @@ fn key(named: NamedKey) -> Event {
         key: Key::Named(named),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 

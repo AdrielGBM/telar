@@ -1,7 +1,7 @@
 use std::cell::Cell;
 
 use telar::testing::{key_with, moved, named, press, release};
-use telar::{GuestPanic, Insets, Rect};
+use telar::{Delivery, GuestPanic, Insets, Rect};
 
 use super::*;
 use web_time::Instant;
@@ -490,6 +490,7 @@ fn a_secondary_press_on_a_component_offers_to_open_or_shut_the_tree() {
         y,
         button,
         source,
+        delivery: Delivery::Direct,
     });
     let text = texts(&mut dev);
     for row in ["Expand", "Collapse", "Expand all", "Collapse all"] {

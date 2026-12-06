@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use geometry_core::Rect;
 use platform_core::{
-    Destination, Event, EventHandler, Key, Location, NamedKey, Platform, WindowConfig,
+    Delivery, Destination, Event, EventHandler, Key, Location, NamedKey, Platform, WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{
@@ -75,6 +75,7 @@ fn host() -> web_sys::HtmlElement {
         owns_scroll: true,
         owns_context_menu: false,
         owns_keyboard: false,
+        delivery: Delivery::Document,
         location: None,
         page: PageNames::default(),
     };

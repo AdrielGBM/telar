@@ -6,7 +6,7 @@ use geometry_core::{Insets, Rect, Size};
 use i18n_core::Direction;
 use i18n_core::{Catalog, Entry, Message};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, SizeDimension};
-use platform_core::{Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
+use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
 use reactive_core::{RwSignal, effect, signal};
 use renderer_core::{Color, DrawCommand, RectStyle, ShapeStyle};
 use ui_tree::ComponentList;
@@ -53,6 +53,7 @@ fn release(x: f32, y: f32) -> Event {
         y: y as f64,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -64,6 +65,7 @@ fn key(key: NamedKey, shift: bool) -> Event {
             ..ModifiersState::default()
         },
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -708,6 +710,7 @@ fn letter(c: char) -> Event {
         key: Key::Char(c),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 

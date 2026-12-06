@@ -10,7 +10,7 @@ use std::rc::Rc;
 use geometry_core::{Rect, Size};
 use layout_core::LayoutStyle;
 use platform_core::{
-    Event, EventHandler, Ime, Key, ModifiersState, NamedKey, Platform, WindowConfig,
+    Delivery, Event, EventHandler, Ime, Key, ModifiersState, NamedKey, Platform, WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
@@ -54,6 +54,7 @@ fn key(key: Key) -> Event {
         key,
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Document,
     }
 }
 
@@ -431,6 +432,7 @@ fn listen_on(host: &web_sys::HtmlElement) {
         owns_scroll: true,
         owns_context_menu: false,
         owns_keyboard: false,
+        delivery: Delivery::Document,
         location: None,
         page: PageNames::default(),
     };
@@ -591,6 +593,7 @@ fn shifted(key: Key) -> Event {
             ..ModifiersState::default()
         },
         unmodified: None,
+        delivery: Delivery::Document,
     }
 }
 

@@ -4,7 +4,7 @@
 mod common;
 
 use layout_core::{AlignItems, AvailableSpace, JustifyContent, LayoutStyle};
-use platform_core::{Event, PointerButton, PointerSource};
+use platform_core::{Delivery, Event, PointerButton, PointerSource};
 use platform_headless::HeadlessWindow;
 use reactive_core::signal;
 use renderer_core::{Border, BorderRadius, Color, RectStyle, RenderBackend, ShapeStyle, TextStyle};
@@ -80,6 +80,7 @@ fn input_visual_png() {
                 y,
                 button: PointerButton::Primary,
                 source: PointerSource::Mouse,
+                delivery: Delivery::Direct,
             }
         }
     };

@@ -1,6 +1,6 @@
 use telar::testing::{key_with, lay_out, named, route};
 use telar::{
-    AccessNode, ComponentList, Event, MarkupCall, MarkupEach, RwSignal, ScrollDelta,
+    AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, RwSignal, ScrollDelta,
     relayout_if_dirty, signal,
 };
 
@@ -312,7 +312,7 @@ fn a_reader_still_hears_the_cursor_s_row_once_the_view_scrolls_far_from_it() {
             y: 1_000_000.0,
         },
         x,
-        y,
+        y, delivery: Delivery::Direct, 
     });
     telar::testing::settle_motion();
     mounted.settle();

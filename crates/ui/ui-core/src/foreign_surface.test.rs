@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 
 use geometry_core::{Rect, Size};
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{AccessAction, ConsumedKeys, Event, Role};
+use platform_core::{AccessAction, ConsumedKeys, Delivery, Event, Role};
 use ui_tree::{Component, ComponentList, EventResult};
 
 use super::*;
@@ -344,6 +344,7 @@ fn tab_key(backwards: bool) -> Event {
             ..platform_core::ModifiersState::default()
         },
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -530,6 +531,7 @@ fn named(key: platform_core::NamedKey) -> Event {
         key: platform_core::Key::Named(key),
         modifiers: platform_core::ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 

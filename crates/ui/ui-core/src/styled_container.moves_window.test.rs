@@ -1,7 +1,7 @@
 use std::cell::Cell;
 
 use layout_core::AvailableSpace;
-use platform_core::{PointerButton, PointerSource, take_window_commands};
+use platform_core::{Delivery, PointerButton, PointerSource, take_window_commands};
 
 use super::*;
 use crate::context::{compute_layout, reset_layout_runtime};
@@ -31,6 +31,7 @@ fn release(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 

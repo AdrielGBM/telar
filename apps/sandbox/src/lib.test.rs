@@ -1,4 +1,4 @@
-use telar::{App, AvailableSpace, Event, compute_layout};
+use telar::{App, AvailableSpace, Delivery, Event, compute_layout};
 
 #[test]
 fn app_root_builds_and_lays_out() {
@@ -106,6 +106,7 @@ fn nav_click_switches_section() {
                 y,
                 button: PointerButton::Primary,
                 source: PointerSource::Mouse,
+                delivery: Delivery::Direct,
             }
         };
         tree.on_event(&ev);
@@ -192,6 +193,7 @@ fn nav_tracks_theme_after_navigation() {
             y: y as f64,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         };
 
         telar::set_theme(crate::core::theme::SandboxTheme::modern());
@@ -329,6 +331,7 @@ fn nav_highlight_follows_selection() {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     };
     let (x, y) = crate::nav::nav_button_center(&tree, "Boxes & borders");
     for ev in [mv(x, y), pr(x, y), rl(x, y), mv(600.0, 400.0)] {

@@ -618,6 +618,7 @@ async fn a_focused_tree_points_a_reader_at_its_cursor_row() {
             key: telar::Key::Named(telar::NamedKey::ArrowDown),
             modifiers: telar::ModifiersState::default(),
             unmodified: None,
+            delivery: telar::Delivery::Document,
         });
     });
     let host = render();
@@ -719,6 +720,7 @@ fn key(key: telar::NamedKey) {
             key: telar::Key::Named(key),
             modifiers: telar::ModifiersState::default(),
             unmodified: None,
+            delivery: telar::Delivery::Document,
         });
     });
 }

@@ -3,7 +3,7 @@ use telar::testing::{
     Scoped, center, find_text, key_with, mount, named, press, release, route, texts,
 };
 use telar::{
-    AccessNode, App, AppRuntime, ComponentList, Container, Event, LayoutStyle, LocalApp,
+    AccessNode, App, AppRuntime, ComponentList, Container, Delivery, Event, LayoutStyle, LocalApp,
     PointerSource, Rect, reset_layout_runtime,
 };
 
@@ -491,6 +491,7 @@ impl Mounted {
             y,
             button,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         });
     }
 

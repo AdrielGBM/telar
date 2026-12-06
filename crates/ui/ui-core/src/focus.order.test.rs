@@ -1,5 +1,5 @@
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Event, Key, ModifiersState, NamedKey};
+use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey};
 use renderer_core::RectStyle;
 
 use super::*;
@@ -59,6 +59,7 @@ fn press(key: NamedKey) -> Event {
         key: Key::Named(key),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 

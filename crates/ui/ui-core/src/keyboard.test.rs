@@ -1,5 +1,5 @@
 use super::*;
-use platform_core::NamedKey;
+use platform_core::{Delivery, NamedKey};
 
 fn up() -> Key {
     Key::Named(NamedKey::ArrowUp)
@@ -24,6 +24,7 @@ fn a_key_stays_held_until_it_is_released() {
         key: up(),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     assert!(key_held(&up()), "a press holds the key down");
     end_frame();
@@ -42,6 +43,7 @@ fn a_press_answers_for_one_frame_only() {
         key: up(),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     assert!(key_pressed(&up()), "the frame of the press answers yes");
     end_frame();
@@ -56,12 +58,14 @@ fn a_repeated_key_is_not_a_new_press() {
         key: up(),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     end_frame();
     observe(&Event::KeyPressed {
         key: up(),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     assert!(key_held(&up()), "an auto-repeat leaves the key held");
     assert!(!key_pressed(&up()), "the key never came back up");
@@ -87,6 +91,7 @@ fn losing_focus_forgets_what_was_held() {
         key: up(),
         modifiers: shift(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     assert!(
         key_held(&up()) && modifiers().is_shift,
@@ -112,6 +117,7 @@ fn a_key_typed_through_altgr_comes_up_when_its_physical_key_does() {
         key: pairing.press(backslash_key, Key::Char('\\')),
         modifiers: altgr,
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     assert!(key_held(&Key::Char('\\')));
 
@@ -137,6 +143,7 @@ fn a_shortcut_matches_the_key_the_press_makes_without_modifiers() {
         key: composed.clone(),
         modifiers: ModifiersState::default(),
         unmodified: Some(Key::Char('t')),
+        delivery: Delivery::Direct,
     });
     assert_eq!(shortcut_key(&composed), Key::Char('t'));
     assert_eq!(
@@ -153,6 +160,7 @@ fn a_press_with_no_unmodified_key_is_its_own_shortcut_key() {
         key: up(),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     assert_eq!(shortcut_key(&up()), up());
 }
@@ -163,6 +171,7 @@ fn press(key: char, unmodified: Option<char>, modifiers: ModifiersState) -> Key 
         key: key.clone(),
         modifiers,
         unmodified: unmodified.map(Key::Char),
+        delivery: Delivery::Direct,
     });
     key
 }

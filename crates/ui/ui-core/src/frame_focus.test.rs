@@ -5,7 +5,7 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use layout_core::{AvailableSpace, LayoutStyle};
 
-use platform_core::AccessId;
+use platform_core::{AccessId, Delivery};
 
 use super::*;
 use crate::container::Container;
@@ -170,6 +170,7 @@ fn keys_and_text_reach_the_drawn_surface_only_while_the_stop_holds_them() {
         key,
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     };
     let tab = key(Key::Named(NamedKey::Tab));
     let letter = key(Key::Char('a'));

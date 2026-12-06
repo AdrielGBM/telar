@@ -1,7 +1,7 @@
 use geometry_core::Rect;
 
 use super::*;
-use crate::{AccessId, ConsumedKeys, FocusId, Key, ModifiersState, NamedKey, Role};
+use crate::{AccessId, ConsumedKeys, Delivery, FocusId, Key, ModifiersState, NamedKey, Role};
 
 fn field_node(focused: bool) -> AccessNode {
     AccessNode {
@@ -105,6 +105,7 @@ fn tab() -> Vec<u8> {
         key: Key::Named(NamedKey::Tab),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     })
 }
 

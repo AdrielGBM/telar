@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::testing::{counted_press, hold, moved, named, press, release};
-use telar::{Axis, Component, LayoutItem, NamedKey, PressCount, Text, focus};
+use telar::{Axis, Component, Delivery, LayoutItem, NamedKey, PressCount, Text, focus};
 
 use telar::{
     Accessible, BorderRadius, Children, Direction, LayoutStyle, Rect, RectStyle, Role, RwSignal,
@@ -891,6 +891,7 @@ fn takes_the_press_but_not_the_wheel(direction: Axis) {
             delta: telar::ScrollDelta::Pixels { x: 0.0, y: -40.0 },
             x,
             y,
+            delivery: Delivery::Direct,
         });
         assert_eq!(
             pane.wheels.get(),
@@ -1077,6 +1078,7 @@ fn grabbed_from_either_edge_in_a_region(direction: Axis, sized: SizedPane) {
             delta: telar::ScrollDelta::Pixels { x: 0.0, y: -40.0 },
             x,
             y,
+            delivery: Delivery::Direct,
         });
         assert_eq!(
             pane.wheels.get(),

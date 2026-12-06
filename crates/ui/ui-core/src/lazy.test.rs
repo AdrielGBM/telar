@@ -1,3 +1,4 @@
+use platform_core::Delivery;
 use std::cell::Cell;
 
 use layout_core::AvailableSpace;
@@ -233,6 +234,7 @@ fn a_child_handler_that_re_runs_the_effect_does_not_collide_with_the_dispatch() 
         y,
         button,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     });
 
     assert_eq!(

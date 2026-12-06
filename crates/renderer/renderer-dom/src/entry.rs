@@ -11,7 +11,9 @@ use std::rc::Rc;
 
 use geometry_core::Rect;
 use platform_core::consumed_keys::CONSUMED_KEYS_ATTRIBUTE;
-use platform_core::{ConsumedKeys, Event, Ime, Key, ModifiersState, NamedKey, TextSelection};
+use platform_core::{
+    ConsumedKeys, Delivery, Event, Ime, Key, ModifiersState, NamedKey, TextSelection,
+};
 use renderer_core::Editing;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
@@ -795,6 +797,7 @@ fn post_key(key: Key) {
         key: key.clone(),
         modifiers,
         unmodified: None,
+        delivery: Delivery::Document,
     });
     platform_core::post_event(Event::KeyReleased { key, modifiers });
 }

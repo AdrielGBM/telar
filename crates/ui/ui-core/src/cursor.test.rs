@@ -1,5 +1,5 @@
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Cursor, Event, PointerButton, PointerSource, WindowCommand};
+use platform_core::{Cursor, Delivery, Event, PointerButton, PointerSource, WindowCommand};
 use reactive_core::signal;
 use renderer_core::RectStyle;
 use ui_tree::Component;
@@ -33,6 +33,7 @@ fn release(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 

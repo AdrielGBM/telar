@@ -16,8 +16,8 @@ use renderer_core::dirty::FrameDiff;
 use ui_core::{ComponentList, LayoutItem, OwnedBuild, WindowRoot};
 
 use crate::{
-    Event, Key, LayoutStyle, ModifiersState, NamedKey, NodeId, PointerButton, PointerSource,
-    PressCount,
+    Delivery, Event, Key, LayoutStyle, ModifiersState, NamedKey, NodeId, PointerButton,
+    PointerSource, PressCount,
 };
 
 #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
@@ -142,13 +142,14 @@ pub fn counted_press(x: impl Into<f64>, y: impl Into<f64>, count: PressCount) ->
     }
 }
 
-/// A primary mouse button coming up at `(x, y)`.
+/// A primary mouse button coming up at `(x, y)`, delivered to the tree alone ([`Delivery::Direct`]), so the tree completes the tap itself on every target, a link's included.
 pub fn release(x: impl Into<f64>, y: impl Into<f64>) -> Event {
     Event::PointerReleased {
         x: x.into(),
         y: y.into(),
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -168,6 +169,7 @@ pub fn secondary_click(x: impl Into<f64>, y: impl Into<f64>) -> [Event; 2] {
             y,
             button: PointerButton::Secondary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         },
     ]
 }
@@ -181,12 +183,13 @@ pub fn moved(x: impl Into<f64>, y: impl Into<f64>) -> Event {
     }
 }
 
-/// `key` going down with `modifiers` held.
+/// `key` going down with `modifiers` held, delivered to the tree alone ([`Delivery::Direct`]), so the tree acts on it itself on every target.
 pub fn key_with(key: Key, modifiers: ModifiersState) -> Event {
     Event::KeyPressed {
         key,
         modifiers,
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 

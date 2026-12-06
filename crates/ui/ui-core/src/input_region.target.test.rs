@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use layout_core::{AlignItems, AvailableSpace, LayoutStyle};
-use platform_core::{PointerButton, PointerSource};
+use platform_core::{Delivery, PointerButton, PointerSource};
 use renderer_core::RectStyle;
 use ui_tree::Component;
 
@@ -34,6 +34,7 @@ fn release_at(x: f32, y: f32) -> Event {
         y: f64::from(y),
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 

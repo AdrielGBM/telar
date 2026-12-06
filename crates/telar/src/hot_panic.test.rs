@@ -10,7 +10,7 @@ use std::sync::{Mutex, PoisonError};
 
 use telar::hot::{HotApp, load_hot_app};
 use telar::{
-    AppCtx, AppRuntime, Chord, Color, Event, EventResult, FontFamily, KeyboardConvention,
+    AppCtx, AppRuntime, Chord, Color, Delivery, Event, EventResult, FontFamily, KeyboardConvention,
     PointerButton, PointerSource, Size, SurfaceConventions, TextStyle,
 };
 
@@ -503,6 +503,7 @@ fn released(button: PointerButton) -> Event {
         y: 10.0,
         button,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 

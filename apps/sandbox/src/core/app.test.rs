@@ -1,3 +1,4 @@
+use telar::Delivery;
 use super::*;
 
 // Every entry's `.rsx` file must exist and carry a view — the macro table pairs a builder with a file name by hand, so a renamed or moved feature would otherwise bake in the wrong source.
@@ -157,7 +158,7 @@ fn tap(tree: &mut telar::ComponentList, node: &telar::AccessNode) {
         x,
         y,
         button: PointerButton::Primary,
-        source: PointerSource::Touch { id: 0 },
+        source: PointerSource::Touch { id: 0 }, delivery: Delivery::Direct, 
     });
 }
 

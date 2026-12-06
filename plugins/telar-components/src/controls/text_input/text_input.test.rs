@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use telar::testing::press;
 use telar::{
-    AvailableSpace, ComponentList, DrawCommand, Event, Key, ModifiersState, NamedKey,
+    AvailableSpace, ComponentList, Delivery, DrawCommand, Event, Key, ModifiersState, NamedKey,
     compute_layout, new_container, track_layout,
 };
 
@@ -114,6 +114,7 @@ fn typing_into_a_focused_field_edits_the_bound_signal() {
         key: Key::Char('z'),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
 
     assert_eq!(value.get(), "az");
@@ -144,6 +145,7 @@ fn enter_fires_on_submit_while_focused() {
         key: Key::Named(NamedKey::Enter),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
 
     assert!(fired.get(), "Enter while focused should fire on_submit");
@@ -198,6 +200,7 @@ fn a_key_hook_hears_keys_first_and_takes_only_the_ones_it_answers() {
             key,
             modifiers: ModifiersState::default(),
             unmodified: None,
+            delivery: Delivery::Direct,
         });
     }
 

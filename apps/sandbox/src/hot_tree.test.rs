@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
-use platform_core::{Event, EventHandler, PointerButton, PointerSource};
+use platform_core::{Delivery, Event, EventHandler, PointerButton, PointerSource};
 use platform_headless::HeadlessWindow;
 // `AppRuntime` and not `App`: `mount` is a runtime concern, and what this drives is a tree that lives in a dylib.
 #[path = "nav.test.rs"]
@@ -129,6 +129,7 @@ fn a_click_keeps_recomposing_frames_with_the_app_in_a_dylib() {
             y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         },
     ] {
         handler.new_events();

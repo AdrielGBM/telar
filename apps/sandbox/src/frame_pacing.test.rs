@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use platform_core::{Event, EventHandler, PointerButton, PointerSource};
+use platform_core::{Delivery, Event, EventHandler, PointerButton, PointerSource};
 use platform_headless::HeadlessWindow;
 #[path = "nav.test.rs"]
 mod nav;
@@ -51,6 +51,7 @@ fn release(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 

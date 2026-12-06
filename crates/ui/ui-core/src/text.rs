@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle};
-use platform_core::Event;
+use platform_core::{Delivery, Event};
 use reactive_core::effect;
 use renderer_core::{Span, TextStyle};
 use ui_tree::{Component, EventResult, RenderNode};
@@ -486,9 +486,9 @@ impl Text {
         renderer_core::link_at(&spans, index).map(|(run, link)| (run, link.clone()))
     }
 
-    /// A press, a drag and a release over the link spans: a tap on one follows it, and the pointer takes the link shape over one. Over a span something else is drawn in front of — a sibling on top, or a part a viewport has scrolled out of view — neither happens ([`crate::pointer::pointer_occluded`]). A document answers its own `<a>` and reports it back instead (see [`Event::RunActivated`]).
+    /// A press, a drag and a release over the link spans: a tap on one follows it, and the pointer takes the link shape over one. Over a span something else is drawn in front of — a sibling on top, or a part a viewport has scrolled out of view — neither happens ([`crate::pointer::pointer_occluded`]). A tap a document delivered ([`Delivery::Document`]) is the run's `<a>`'s, which the document reports back (see [`Event::RunActivated`]), so it is taken here and not followed a second time.
     fn follow_runs(&mut self, event: &Event) -> EventResult {
-        if self.spans.is_none() || crate::link::surface_follows_links() {
+        if self.spans.is_none() {
             return EventResult::Ignored;
         }
         match event {
@@ -521,7 +521,13 @@ impl Text {
                     None => EventResult::Ignored,
                 }
             }
-            Event::PointerReleased { x, y, button, .. } if follows_runs(button) => {
+            Event::PointerReleased {
+                x,
+                y,
+                button,
+                delivery,
+                ..
+            } if follows_runs(button) => {
                 let Some((pressed, by, _)) = self.pressed_run.take() else {
                     return EventResult::Ignored;
                 };
@@ -530,7 +536,9 @@ impl Text {
                 }
                 match self.link_under(*x as f32, *y as f32) {
                     Some((run, destination)) if run == pressed => {
-                        crate::link::follow_pressed(&destination, crate::modifiers(), *button);
+                        if *delivery == Delivery::Direct {
+                            crate::link::follow_pressed(&destination, crate::modifiers(), *button);
+                        }
                         EventResult::Handled
                     }
                     _ => EventResult::Ignored,

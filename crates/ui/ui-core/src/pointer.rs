@@ -194,6 +194,7 @@ pub fn transform_pointer(event: &Event, matrix: Transform) -> Option<Event> {
             y,
             button,
             source,
+            delivery,
         } => {
             let (local_x, local_y) = apply(*x, *y);
             Some(Event::PointerReleased {
@@ -201,15 +202,22 @@ pub fn transform_pointer(event: &Event, matrix: Transform) -> Option<Event> {
                 y: local_y,
                 button: *button,
                 source: source.clone(),
+                delivery: *delivery,
             })
         }
         // The delta is a distance in notches or pixels, not a point in the space this maps out of. Only where the wheel turned moves with the subtree.
-        Event::Scrolled { delta, x, y } => {
+        Event::Scrolled {
+            delta,
+            x,
+            y,
+            delivery,
+        } => {
             let (local_x, local_y) = apply(*x, *y);
             Some(Event::Scrolled {
                 delta: delta.clone(),
                 x: local_x,
                 y: local_y,
+                delivery: *delivery,
             })
         }
         Event::ScrollEnded { x, y } => {

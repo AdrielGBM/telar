@@ -1,3 +1,4 @@
+use platform_core::Delivery;
 use std::cell::Cell;
 
 use super::*;
@@ -271,7 +272,7 @@ fn a_child_may_remove_itself_from_inside_its_own_handler() {
     use crate::context::compute_layout;
     use crate::styled_container::StyledContainer;
     use layout_core::AvailableSpace;
-    use platform_core::{Event, PointerButton, PointerSource};
+    use platform_core::{Delivery, Event, PointerButton, PointerSource};
 
     reset_layout_runtime();
     let items = signal(vec![1i32, 2, 3]);
@@ -317,6 +318,7 @@ fn a_child_may_remove_itself_from_inside_its_own_handler() {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     });
 
     assert_eq!(items.peek(), vec![1, 3]);
@@ -1056,6 +1058,7 @@ mod layout_animation {
             y,
             button,
             source,
+            delivery: Delivery::Direct,
         });
     }
 

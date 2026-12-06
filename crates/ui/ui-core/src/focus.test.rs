@@ -143,7 +143,7 @@ fn tab_order_steps_forward_and_back() {
 #[test]
 fn a_field_shown_and_focused_in_one_event_gets_the_focus() {
     use layout_core::{AvailableSpace, LayoutStyle};
-    use platform_core::{Event, PointerButton, PointerSource};
+    use platform_core::{Delivery, Event, PointerButton, PointerSource};
     use reactive_core::signal;
     use renderer_core::{Color, RectStyle, TextStyle};
 
@@ -203,6 +203,7 @@ fn a_field_shown_and_focused_in_one_event_gets_the_focus() {
                 y,
                 button,
                 source,
+                delivery: Delivery::Direct,
             },
         }
     };

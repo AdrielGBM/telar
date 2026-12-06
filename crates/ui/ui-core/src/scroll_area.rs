@@ -9,7 +9,7 @@ use geometry_core::{Insets, LayoutGrid, Rect};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use motion_core::{Animated, Easing, tween};
 use platform_core::{
-    ConsumedKeys, Event, Key, ModifiersState, NamedKey, PointerButton, ScrollDelta,
+    ConsumedKeys, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, ScrollDelta,
 };
 use reactive_core::{ReadSignal, RwSignal, Timer, effect, run_after, signal};
 use renderer_core::{BorderRadius, Color, RectStyle, ShapeStyle};
@@ -314,10 +314,17 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
     let (scroll_x, scroll_y) = (core.scroll_x, core.scroll_y);
     let (content_rect_signal, wheel_sideways) = (core.content_rect_signal, core.wheel_sideways);
     let content = &core.content;
+    let commanded = &core.commanded;
     let motion = &mut core.motion;
-    if let Event::Scrolled { delta, x, y } = event {
-        // A surface that scrolls for itself has already decided which box the wheel moved and says so with `BoxScrolled`; answering here too would move the offset twice for one turn.
-        if ui_tree::element_capture() {
+    if let Event::Scrolled {
+        delta,
+        x,
+        y,
+        delivery,
+    } = event
+    {
+        // A document has already scrolled the box under the wheel and says so with `BoxScrolled`; answering here too would move the offset twice for one turn.
+        if *delivery == Delivery::Document {
             return EventResult::Ignored;
         }
         // Outside this viewport the wheel is an ancestor's to handle.
@@ -347,6 +354,15 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
         {
             return EventResult::Ignored;
         }
+        let to = (
+            (scroll_x.peek() - delta_x).clamp(0.0, max_scroll_x),
+            (scroll_y.peek() - delta_y).clamp(0.0, max_scroll_y),
+        );
+        // A surface that holds the content has to be asked for every offset, which an easing or a fling moving it frame by frame never does, so the wheel goes straight there.
+        if ui_tree::element_capture() {
+            command_offset(scroll_x, scroll_y, commanded, to.0, to.1);
+            return EventResult::Handled;
+        }
         // Here rather than where the event arrived: this is where the scroll is known to be this area's. Recorded earlier, an outer area built up the speed of a gesture its content had consumed.
         motion.velocity.record(delta_y);
         // A notch says how far, never how fast, so it is the one scroll worth easing across. A trackpad and a finger report pixels already traveled, and animating those would animate a movement that has happened.
@@ -354,8 +370,8 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
             glide_axis(&mut motion.glide_x, scroll_x, -delta_x, (0.0, max_scroll_x));
             glide_axis(&mut motion.glide_y, scroll_y, -delta_y, (0.0, max_scroll_y));
         } else {
-            scroll_x.set((scroll_x.get() - delta_x).clamp(0.0, max_scroll_x));
-            scroll_y.set((scroll_y.get() - delta_y).clamp(0.0, max_scroll_y));
+            scroll_x.set(to.0);
+            scroll_y.set(to.1);
         }
         return EventResult::Handled;
     }
@@ -635,13 +651,8 @@ impl ScrollCore {
         }
     }
 
-    /// Carries the gesture on, if it was still going when it ended.
+    /// Carries the gesture on, if it was still going when it ended. Only a wheel this area moved the content for has a speed to carry on at: one a document scrolled with its own physics, or one this area asked a surface holding the content for, records none.
     fn launch_fling(&mut self, viewport: Rect) {
-        // A surface that scrolls for itself brings its own physics, and two would fight over one offset.
-        if ui_tree::element_capture() {
-            self.motion.velocity.clear();
-            return;
-        }
         // The offset grows as the content moves up, the opposite sign to the gesture.
         let velocity = -self.motion.velocity.take();
         let max = scroll_range(viewport.height, self.content_rect_signal.peek().height);

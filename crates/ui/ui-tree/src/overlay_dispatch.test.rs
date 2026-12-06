@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use platform_core::{PointerButton, PointerSource};
+use platform_core::{Delivery, PointerButton, PointerSource};
 
 use super::*;
 
@@ -71,6 +71,7 @@ fn released(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 

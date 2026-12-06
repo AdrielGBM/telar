@@ -5,8 +5,8 @@ use std::mem::ManuallyDrop;
 use std::time::Duration;
 
 use platform_core::{
-    Event, EventHandler, Key, KeyPairing, NamedKey, Platform, PlatformError, PointerSource,
-    PressCount, Window, WindowConfig,
+    Delivery, Event, EventHandler, Key, KeyPairing, NamedKey, Platform, PlatformError,
+    PointerSource, PressCount, Window, WindowConfig,
 };
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
@@ -169,6 +169,8 @@ pub struct WebPlatformConfig {
     ///
     /// Set where the app draws pixels: nothing on a canvas is a native control, so Tab and the arrows are never the page's, but for a Tab the app says would leave it (see [`Window::set_tab_leaves`](platform_core::Window::set_tab_leaves)). A document is the other case: the browser walks its own Tab order through the boxes and scrolls with the arrows, and the focused box's declared [`ConsumedKeys`](platform_core::ConsumedKeys) decide which keys it keeps.
     pub owns_keyboard: bool,
+    /// How the pointer, wheel and key input this reports reaches the app: [`Delivery::Document`] where the app is drawn as a document, whose elements answer some of it by themselves, and [`Delivery::Direct`] where it draws pixels, which answer nothing.
+    pub delivery: Delivery,
     /// How the app's locations are written as addresses on this page. `None` takes the base path from the page's `<base href>`, and `/` where it has none.
     pub location: Option<platform_core::LocationFormat>,
     /// The names the packaged page gives what the app looks up in it.
@@ -193,6 +195,7 @@ impl Default for WebPlatformConfig {
             owns_scroll: false,
             owns_context_menu: true,
             owns_keyboard: true,
+            delivery: Delivery::Direct,
             location: None,
             page: PageNames::default(),
         }
@@ -367,11 +370,12 @@ fn install_listeners(
     ] {
         let window = window.clone();
         let host = host.clone();
+        let delivery = config.delivery;
         listeners.push(listen(target, name, false, move |event| {
             let Ok(event) = event.dyn_into::<web_sys::PointerEvent>() else {
                 return;
             };
-            on_pointer(&window, &host, kind, &event);
+            on_pointer(&window, &host, kind, delivery, &event);
         }));
     }
 
@@ -384,6 +388,7 @@ fn install_listeners(
     {
         let window = window.clone();
         let owns_scroll = config.owns_scroll;
+        let delivery = config.delivery;
         // Passive where the surface scrolls: a listener that might prevent the default is a listener the compositor has to wait for, which is exactly what takes a scroll off the fast path.
         listeners.push(listen(target, "wheel", owns_scroll, move |event| {
             let Ok(event) = event.dyn_into::<web_sys::WheelEvent>() else {
@@ -398,17 +403,19 @@ fn install_listeners(
                 delta: map::scroll_delta(&event),
                 x,
                 y,
+                delivery,
             }]);
         }));
     }
 
     for (name, pressed) in [("keydown", true), ("keyup", false)] {
         let owns_keyboard = config.owns_keyboard;
+        let delivery = config.delivery;
         listeners.push(listen(target, name, false, move |event| {
             let Ok(event) = event.dyn_into::<web_sys::KeyboardEvent>() else {
                 return;
             };
-            on_key(pressed, owns_keyboard, &event);
+            on_key(pressed, owns_keyboard, delivery, &event);
         }));
     }
 
@@ -510,6 +517,7 @@ fn on_pointer(
     window: &WebWindow,
     host: &web_sys::HtmlElement,
     kind: PointerKind,
+    delivery: Delivery,
     event: &web_sys::PointerEvent,
 ) {
     let (x, y) = window.to_local(event.client_x() as f64, event.client_y() as f64);
@@ -549,6 +557,7 @@ fn on_pointer(
                 y,
                 button,
                 source,
+                delivery,
             });
         }
         // A canceled pointer never comes back up, so the press is released where it was last seen rather than left held — a finger the browser took for a system gesture must not stick a button down.
@@ -560,6 +569,7 @@ fn on_pointer(
                 y,
                 button: platform_core::PointerButton::Primary,
                 source,
+                delivery,
             });
             events.push(Event::CursorLeft);
         }
@@ -571,7 +581,7 @@ pub(crate) fn set_tab_leaves(leaves: platform_core::TabLeaves) {
     TAB_LEAVES.with(|current| current.set(leaves));
 }
 
-fn on_key(pressed: bool, owns_keyboard: bool, event: &web_sys::KeyboardEvent) {
+fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sys::KeyboardEvent) {
     let modifiers = map::key_modifiers(event);
     let read = map::key_of(&event.key());
     let code = event.code();
@@ -619,6 +629,7 @@ fn on_key(pressed: bool, owns_keyboard: bool, event: &web_sys::KeyboardEvent) {
             key,
             modifiers,
             unmodified,
+            delivery,
         }
     } else {
         Event::KeyReleased { key, modifiers }

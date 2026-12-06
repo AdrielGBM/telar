@@ -5,7 +5,7 @@ use crossterm::event::{
     MouseEventKind,
 };
 use platform_core::{
-    Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource, ScrollDelta,
+    Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource, ScrollDelta,
 };
 
 /// Where a cell sits in the logical pixel space layout works in — its center, so a click lands unambiguously inside the cell the user aimed at rather than on its boundary.
@@ -146,6 +146,7 @@ impl Mapper {
                     key: mapped.clone(),
                     modifiers,
                     unmodified: None,
+                    delivery: Delivery::Direct,
                 });
                 if self.synthesizes_releases {
                     out.push(Event::KeyReleased {
@@ -201,6 +202,7 @@ impl Mapper {
                 y,
                 button: map_button(button),
                 source: PointerSource::Mouse,
+                delivery: Delivery::Direct,
             }),
             MouseEventKind::ScrollUp => out.push(self.scroll(0.0, 1.0)),
             MouseEventKind::ScrollDown => out.push(self.scroll(0.0, -1.0)),
@@ -214,6 +216,7 @@ impl Mapper {
             delta: ScrollDelta::Lines { x, y },
             x: self.pointer.0,
             y: self.pointer.1,
+            delivery: Delivery::Direct,
         }
     }
 }

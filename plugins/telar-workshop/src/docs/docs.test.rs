@@ -5,9 +5,9 @@ use telar::preview::{
 };
 use telar::testing::{Scoped, center, key_with, mount, press, release, route, texts};
 use telar::{
-    AccessNode, App, AppRuntime, Color, ComponentList, Event, Key, LayoutError, LayoutItem,
-    LayoutStyle, LocalApp, ModifiersState, Rect, Role, ScrollDelta, StyledContainer, Text,
-    TextStyle, box_item,
+    AccessNode, App, AppRuntime, Color, ComponentList, Delivery, Event, Key, LayoutError,
+    LayoutItem, LayoutStyle, LocalApp, ModifiersState, Rect, Role, ScrollDelta, StyledContainer,
+    Text, TextStyle, box_item,
 };
 
 use telar_components::{ButtonProps, button};
@@ -206,6 +206,7 @@ impl Docs {
             delta: ScrollDelta::Pixels { x: 0.0, y: -by },
             x: f64::from(x),
             y: f64::from(y),
+            delivery: Delivery::Direct,
         });
     }
 

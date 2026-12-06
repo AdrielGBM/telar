@@ -6,7 +6,7 @@ use std::time::Duration;
 use web_time::Instant;
 
 use geometry_core::Rect;
-use platform_core::{Event, FollowedBy, Opening, PointerButton, PressCount, TAP_SLOP};
+use platform_core::{Delivery, Event, FollowedBy, Opening, PointerButton, PressCount, TAP_SLOP};
 use ui_tree::EventResult;
 
 use crate::Handler;
@@ -67,20 +67,6 @@ impl Primary {
     fn is_link(&self) -> bool {
         self.follow.borrow().is_some()
     }
-
-    /// Whether an activation that reached the box's own element is the element's: a link's `<a>` on a surface whose elements answer their links, which reports the activation back ([`PressGesture::reported`]) rather than have it run twice.
-    fn element_answers(&self) -> bool {
-        self.is_link() && crate::link::surface_follows_links()
-    }
-}
-
-/// Where the keyboard and assistive technology activate a control from.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ActivatedFrom {
-    /// Its own element, which holds focus: on a surface whose elements answer their links, a link's element is activated by the surface itself.
-    OwnElement,
-    /// The owner that presents it, which keeps focus and activates it on its behalf.
-    Owner,
 }
 
 impl PressGesture {
@@ -99,18 +85,20 @@ impl PressGesture {
         *self.primary.follow.borrow_mut() = Some(follow);
     }
 
-    /// What activating the control without a pointer fires — from the keyboard or from assistive technology, reaching it `from` its own element or its owner — reporting whether there was anything to fire. A link's own element on a surface that answers it is activated by the surface, which reports it back, so nothing fires here. It runs the handlers in place when it is called, so it can be taken before they are set.
-    pub(crate) fn activation(&self, from: ActivatedFrom) -> impl Fn() -> bool + 'static {
+    /// What activating the control without a pointer fires — from the keyboard, from assistive technology or from its owner — reporting whether there was anything to fire. It runs the handlers in place when it is called, so it can be taken before they are set.
+    pub(crate) fn activation(&self) -> impl Fn() -> bool + 'static {
         let primary = Rc::clone(&self.primary);
         move || {
-            if from == ActivatedFrom::OwnElement && primary.element_answers() {
-                return true;
-            }
             primary.fire(FollowedBy::App(Opening::pressed(
                 crate::modifiers(),
                 PointerButton::Primary,
             )))
         }
+    }
+
+    /// Whether the box's own element already answered an input `delivery` says reached it through a document: a link's `<a>` follows a tap pressed and released on it and Enter while it holds the keyboard, and the document reports the activation back ([`PressGesture::reported`]), so firing it here too would run it twice.
+    pub(crate) fn element_answered(&self, delivery: Delivery) -> bool {
+        delivery == Delivery::Document && self.primary.is_link()
     }
 
     /// What an activation a surface made by itself and reported back fires ([`Event::BoxActivated`](platform_core::Event::BoxActivated)): what any other activation does.
@@ -194,9 +182,16 @@ impl PressGesture {
 
     /// Complete the tap: a release by the same button that armed it, still inside `hit` (a drag past the slop already cleared the origin) and not over something drawn in front of it ([`crate::pointer::pointer_occluded`]: a sibling on top, or the part of it a viewport has scrolled out of view, where the box already showed the press canceled), fires the matching callback — unless the hold already crossed the long-press threshold, in which case the release fires nothing (the long press consumed the gesture).
     ///
-    /// A link is activated by the primary button and by the middle one, which opens it beside. On a surface whose elements answer their links ([`crate::link::surface_follows_links`]), a tap on a link pressed and released on `rect` is its element's, which the surface reports back, so nothing of it fires here; one that began or ended in the target grown past it, which the element never sees, is activated here.
+    /// A link is activated by the primary button and by the middle one, which opens it beside. A tap on a link pressed and released on `rect` that a document delivered ([`Delivery::Document`]) is its element's, which the document reports back, so nothing of it fires here; one that began or ended in the target grown past it, which the element never sees, and every tap delivered to the app alone are activated here.
     pub(crate) fn release(&mut self, event: &Event, rect: Rect, hit: Rect) -> EventResult {
-        if let Event::PointerReleased { x, y, button, .. } = event {
+        if let Event::PointerReleased {
+            x,
+            y,
+            button,
+            delivery,
+            ..
+        } = event
+        {
             if self.armed_button.as_ref() != Some(button) {
                 return EventResult::Ignored;
             }
@@ -210,7 +205,7 @@ impl PressGesture {
             let (x, y) = (*x as f32, *y as f32);
             if armed && hit.contains(x, y) && !crate::pointer::pointer_occluded() {
                 let on_element = self.pressed_on_box && rect.contains(x, y);
-                let element_answers = on_element && self.primary.element_answers();
+                let element_answers = on_element && self.element_answered(*delivery);
                 let activates = match armed_button {
                     Some(PointerButton::Primary) => true,
                     Some(other) => {

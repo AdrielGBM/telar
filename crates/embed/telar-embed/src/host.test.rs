@@ -4,8 +4,8 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use layout_core::{AvailableSpace, LayoutStyle};
 use platform_core::{
-    AccessNode, DragActions, DragData, DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData,
-    Ime, Key, MimeType, ModifiersState, NamedKey, OutgoingDrag, PointerSource,
+    AccessNode, Delivery, DragActions, DragData, DragOffer, DragOutcome, DropAction, DropAnswer,
+    DroppedData, Ime, Key, MimeType, ModifiersState, NamedKey, OutgoingDrag, PointerSource,
 };
 use reactive_core::{RwSignal, signal};
 use renderer_core::{DrawCommand, RectStyle, TextStyle};
@@ -213,6 +213,7 @@ fn tab(backwards: bool) -> Event {
             ..ModifiersState::default()
         },
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -402,6 +403,7 @@ fn named(key: NamedKey) -> Event {
         key: Key::Named(key),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -736,6 +738,7 @@ fn a_press_just_past_the_guests_edge_reaches_none_of_its_controls() {
         y: -1.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     });
     assert!(
         !read(&snapshot(&host.frame()), Role::TextInput).focused,
@@ -747,6 +750,7 @@ fn a_press_just_past_the_guests_edge_reaches_none_of_its_controls() {
         y: 1.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     });
     assert!(
         read(&snapshot(&host.frame()), Role::TextInput).focused,

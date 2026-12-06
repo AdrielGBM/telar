@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use telar::testing::{named, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, Event, LayoutStyle, MarkupCall, MarkupFlow, compute_layout,
-    dispatch_overlays, markup, relayout_if_dirty,
+    AvailableSpace, ComponentList, Delivery, Event, LayoutStyle, MarkupCall, MarkupFlow,
+    compute_layout, dispatch_overlays, markup, relayout_if_dirty,
 };
 
 use telar::{Children, ControlSize, LayoutItem, NamedKey, Rect, RwSignal, signal, track_layout};
@@ -395,6 +395,7 @@ fn char_key(c: char) -> Event {
         key: telar::Key::Char(c),
         modifiers: telar::ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 

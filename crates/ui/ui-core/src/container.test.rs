@@ -1,6 +1,6 @@
 use crate::context::reset_layout_runtime;
 use layout_core::AvailableSpace;
-use platform_core::{Event, PointerSource};
+use platform_core::{Delivery, Event, PointerSource};
 use renderer_core::{Color, TextStyle};
 
 use super::*;
@@ -221,6 +221,7 @@ fn a_click_that_rerenders_the_widget_it_landed_on_does_not_panic() {
                 y: cy,
                 button: PointerButton::Primary,
                 source: PointerSource::Mouse,
+                delivery: Delivery::Direct,
             }
         };
         if tree.on_event(&ev) == EventResult::Handled {

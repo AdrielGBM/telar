@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use platform_core::Delivery;
 use platform_web::{PageNames, WebClipboard, WebPlatform, WebPlatformConfig};
 #[cfg(feature = "web")]
 use renderer_web::{WebGpuRendererFactory, canvas_in};
@@ -130,6 +131,11 @@ fn start<A: App>(
         owns_scroll: document,
         owns_context_menu: options.owns_context_menu.unwrap_or(!document),
         owns_keyboard: !document,
+        delivery: if document {
+            Delivery::Document
+        } else {
+            Delivery::Direct
+        },
         location: options.location,
         page: page_names(),
     };

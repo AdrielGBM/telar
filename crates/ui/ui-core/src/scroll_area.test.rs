@@ -386,6 +386,7 @@ fn wheel_over(delta: ScrollDelta) -> Event {
         delta,
         x: 100.0,
         y: 100.0,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -468,6 +469,7 @@ fn a_click_inside_scrolled_content_that_rerenders_it_does_not_panic() {
                 y: cy,
                 button: PointerButton::Primary,
                 source: PointerSource::Mouse,
+                delivery: Delivery::Direct,
             }
         };
         if tree.on_event(&ev) == EventResult::Handled {
@@ -535,6 +537,7 @@ fn scroll_gesture_over_button_does_not_click() {
             delta: ScrollDelta::Pixels { x: 0.0, y: -20.0 },
             x: cx,
             y: cy,
+            delivery: Delivery::Direct,
         });
         sa.on_event(&Event::PointerMoved {
             x: cx,
@@ -547,6 +550,7 @@ fn scroll_gesture_over_button_does_not_click() {
         y: cy,
         button: PointerButton::Primary,
         source: PointerSource::Touch { id: 1 },
+        delivery: Delivery::Direct,
     });
 
     assert_eq!(
@@ -667,6 +671,7 @@ fn wheel_outside_viewport_does_not_scroll() {
         delta: ScrollDelta::Lines { x: 0.0, y: -3.0 },
         x: 500.0,
         y: 500.0,
+        delivery: Delivery::Direct,
     });
     assert_eq!(result, EventResult::Ignored);
     assert_eq!(
@@ -824,6 +829,7 @@ fn moves_and_releases_outside_the_viewport_reach_the_content_as_covered() {
         y: 600.0,
         button: platform_core::PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     });
     assert_eq!(
         *heard.borrow(),
@@ -926,6 +932,7 @@ fn child_receives_offset_pointer_event() {
         delta: ScrollDelta::Pixels { x: 0.0, y: -100.0 },
         x: 150.0,
         y: 200.0,
+        delivery: Delivery::Direct,
     });
 
     sa.on_event(&Event::PointerMoved {
@@ -1066,6 +1073,7 @@ fn a_release_over_content_scrolled_out_of_view_fires_no_tap() {
             y: release_y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         });
     };
 
@@ -1139,6 +1147,7 @@ fn a_wheel_over_an_inner_area_that_cannot_take_it_scrolls_the_one_around_it() {
         delta: ScrollDelta::Pixels { x: 0.0, y: -80.0 },
         x: 200.0,
         y: 50.0,
+        delivery: Delivery::Direct,
     };
     assert_eq!(outer.on_event(&over_inner), EventResult::Handled);
     assert_eq!(outer.core.scroll_y.get(), 80.0, "the page scrolled");
@@ -1148,6 +1157,7 @@ fn a_wheel_over_an_inner_area_that_cannot_take_it_scrolls_the_one_around_it() {
         delta: ScrollDelta::Pixels { x: -80.0, y: 0.0 },
         x: 200.0,
         y: 10.0,
+        delivery: Delivery::Direct,
     };
     outer.on_event(&sideways);
     assert_eq!(inner_x.get(), 80.0, "the inner area keeps what it can take");

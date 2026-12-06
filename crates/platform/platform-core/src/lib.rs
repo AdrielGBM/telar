@@ -62,8 +62,8 @@ pub use drag_drop::{
 };
 pub use error::PlatformError;
 pub use event::{
-    Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource, PressCount, ScrollDelta,
-    TAP_SLOP,
+    Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource, PressCount,
+    ScrollDelta, TAP_SLOP,
 };
 pub use event_sink::{post_event, set_event_sink};
 pub use focus_boundary::{FocusBoundary, TabLeaves};

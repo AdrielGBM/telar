@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 
 use geometry_core::{Rect, Size};
 use layout_core::{AvailableSpace, NodeId, SizeDimension};
-use platform_core::{PointerButton, PointerSource};
+use platform_core::{Delivery, PointerButton, PointerSource};
 use reactive_core::{
     OwnerId, dispose_owner, effect, owner_scope, provide_context, signal, with_context, with_owner,
 };
@@ -142,6 +142,7 @@ fn click(tree: &ComponentList, at: Rect) {
         y,
         button,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     });
 }
 

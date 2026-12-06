@@ -435,6 +435,7 @@ fn the_runner_feeds_the_keyboard_registry() {
             key: platform_core::Key::Named(platform_core::NamedKey::ArrowUp),
             modifiers: Default::default(),
             unmodified: None,
+            delivery: Delivery::Direct,
         },
         &window,
     );
@@ -480,6 +481,7 @@ fn the_runner_feeds_the_pointer_button_registry() {
             y: 10.0,
             button: platform_core::PointerButton::Secondary,
             source: platform_core::PointerSource::Mouse,
+            delivery: Delivery::Direct,
         },
         &window,
     );
@@ -868,6 +870,7 @@ fn the_window_shows_the_cursor_the_box_under_the_pointer_asks_for() {
             y: 300.0,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         },
         &window,
     );

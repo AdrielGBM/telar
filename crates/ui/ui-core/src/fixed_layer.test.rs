@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use geometry_core::{Rect, Size};
 use layout_core::{AvailableSpace, LayoutStyle, NodeId, SizeDimension};
-use platform_core::{PointerButton, PointerSource, Toggle};
+use platform_core::{Delivery, PointerButton, PointerSource, Toggle};
 use renderer_core::{DrawCommand, ElementId};
 use ui_tree::SegmentRoot;
 
@@ -52,6 +52,7 @@ fn release(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -344,6 +345,7 @@ fn a_switch_in_a_layer_is_reached_by_tab_and_flipped_by_the_keyboard() {
         key: platform_core::Key::Named(named),
         modifiers: platform_core::ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     };
     assert_eq!(
         layer.on_event(&key(platform_core::NamedKey::Space)),

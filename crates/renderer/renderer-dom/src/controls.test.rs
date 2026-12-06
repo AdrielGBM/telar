@@ -6,7 +6,7 @@ use std::cell::RefCell;
 
 use geometry_core::Size;
 use layout_core::{LayoutError, LayoutStyle};
-use platform_core::{Event, EventHandler, Platform, Role, WindowConfig};
+use platform_core::{Delivery, Event, EventHandler, Platform, Role, WindowConfig};
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
 use renderer_core::{Color, RectStyle, RenderBackend, TextStyle};
@@ -160,6 +160,7 @@ fn mount() {
         owns_scroll: true,
         owns_context_menu: false,
         owns_keyboard: false,
+        delivery: Delivery::Document,
         location: None,
         page: PageNames::default(),
     };

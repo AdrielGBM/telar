@@ -1,7 +1,7 @@
 use i18n_core::Direction;
 use layout_core::NodeId;
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Event, Key, ModifiersState, NamedKey};
+use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey};
 use reactive_core::{RwSignal, signal};
 use renderer_core::RectStyle;
 
@@ -112,6 +112,7 @@ impl Page {
             key: Key::Named(key),
             modifiers: ModifiersState::default(),
             unmodified: None,
+            delivery: Delivery::Direct,
         });
     }
 }

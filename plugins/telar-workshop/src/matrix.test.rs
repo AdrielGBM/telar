@@ -6,9 +6,9 @@ use telar::preview::{
 };
 use telar::testing::{Scoped, center, mount, named as named_key, press, release, route, texts};
 use telar::{
-    AccessNode, App, AppRuntime, Color, ColorScheme, ComponentList, Direction, DrawCommand, Event,
-    LayoutError, LayoutItem, LayoutStyle, LocalApp, ModeId, NamedKey, Rect, Role, Size,
-    SystemPreferences, Text, TextStyle, box_item, focus, for_each_with_matrix,
+    AccessNode, App, AppRuntime, Color, ColorScheme, ComponentList, Delivery, Direction,
+    DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle, LocalApp, ModeId, NamedKey, Rect,
+    Role, Size, SystemPreferences, Text, TextStyle, box_item, focus, for_each_with_matrix,
     reset_layout_runtime, set_system_preferences, transform_clip_rect,
 };
 use telar_components::{ButtonProps, DialogProps, button, dialog};
@@ -314,6 +314,7 @@ impl Workshop {
             y,
             button,
             source: telar::PointerSource::Mouse,
+            delivery: Delivery::Direct,
         });
     }
 

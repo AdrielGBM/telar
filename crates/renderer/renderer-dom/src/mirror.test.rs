@@ -7,8 +7,8 @@ use std::cell::RefCell;
 use geometry_core::{Rect, Size};
 use layout_core::LayoutStyle;
 use platform_core::{
-    AccessNode, ActionSupport, Event, EventHandler, HeadingLevel, NumericValue, Platform, Role,
-    Toggle, Utterance, Value, WindowConfig,
+    AccessNode, ActionSupport, Delivery, Event, EventHandler, HeadingLevel, NumericValue, Platform,
+    Role, Toggle, Utterance, Value, WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
@@ -322,6 +322,7 @@ fn mount() {
         owns_scroll: false,
         owns_context_menu: true,
         owns_keyboard: true,
+        delivery: Delivery::Direct,
         location: None,
         page: PageNames::default(),
     };

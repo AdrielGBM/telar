@@ -11,7 +11,7 @@ use crate::layout_item::LayoutItem;
 use crate::text_editor::{POINT_MARK, UNDERLINE_THICKNESS};
 use crate::text_place::CARET_WIDTH;
 use geometry_core::Rect;
-use platform_core::{Ime, NamedKey, PointerButton};
+use platform_core::{Delivery, Ime, NamedKey, PointerButton};
 use reactive_core::signal;
 use renderer_core::RectStyle;
 
@@ -20,6 +20,7 @@ fn key(k: Key) -> Event {
         key: k,
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -29,6 +30,7 @@ fn chord(k: Key) -> Event {
         key: k,
         modifiers: platform_core::keyboard_convention().primary(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -40,6 +42,7 @@ fn shifted(k: Key) -> Event {
             ..ModifiersState::default()
         },
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -887,6 +890,7 @@ fn a_press_lands_on_the_letter_drawn_under_it() {
             y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         });
         input.on_event(&key(Key::Char('X')));
         assert_eq!(

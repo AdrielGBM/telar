@@ -178,6 +178,15 @@ impl ScrollDelta {
     }
 }
 
+/// How an input reached the app: through a document whose elements saw it first and answer it by themselves, or to the app alone. Stated by whoever turns the platform's input into an [`Event`], so the app knows whether acting on it would act on it a second time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Delivery {
+    /// Through a document, whose elements act on it as a browser's do: a link's `<a>` follows a click pressed and released on it and Enter while it holds the keyboard, and a box that scrolls moves under the wheel. The document reports what they did ([`Event::BoxActivated`], [`Event::RunActivated`], [`Event::BoxScrolled`]), so the app does none of it again.
+    Document,
+    /// To the app alone, which acts on it itself: a window or a canvas the app draws into, a terminal, a headless run, a test or a preview's play.
+    Direct,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 /// Everything a backend reports: input, window lifecycle, and the ambient changes an app reacts to.
 pub enum Event {
@@ -212,6 +221,8 @@ pub enum Event {
         modifiers: ModifiersState,
         /// What the same physical key makes with no modifier applied, or `None` where the backend cannot tell.
         unmodified: Option<Key>,
+        /// Whether the element holding the keyboard saw the key first and acts on it by itself.
+        delivery: Delivery,
     },
     /// A key coming up. `key` is the one its press reported, not what the layout would make of the physical key under the modifiers held now: a backend with a physical key to go on pairs the two through [`KeyPairing`](crate::KeyPairing).
     KeyReleased {
@@ -272,6 +283,8 @@ pub enum Event {
         button: PointerButton,
         /// What released it.
         source: PointerSource,
+        /// Whether the element under the pointer saw the release first and acts on it by itself.
+        delivery: Delivery,
     },
     /// A wheel turn or a scroll gesture, at the pointer position it happened over.
     ///
@@ -283,6 +296,8 @@ pub enum Event {
         x: f64,
         /// Vertical position, in logical pixels from the surface's top edge.
         y: f64,
+        /// Whether the element under the pointer saw the wheel first and scrolls by itself.
+        delivery: Delivery,
     },
     /// A box the *surface* scrolled, and where it stands now.
     ///

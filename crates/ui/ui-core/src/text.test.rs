@@ -494,19 +494,13 @@ fn a_restyled_text_is_measured_again() {
     assert!(large > small * 2.0, "small={small} large={large}");
 }
 
-/// A tap on a link run follows it, a tap beside it does nothing, and a drag that starts on it is no tap.
-#[test]
-fn a_tap_on_a_link_run_follows_it() {
-    use platform_core::{
-        Destination, Location, PointerButton, PointerSource, location_history,
-        receive_location_history,
-    };
+/// A text whose word "team" links to `/team`, laid out in a row 600 wide, the point in the middle of that word, and the point at the start of the line, beside it.
+fn team_link() -> (Text, (f64, f64), (f64, f64)) {
     use renderer_core::{Declared, Span};
     reset_layout_runtime();
-    receive_location_history(vec![Location::root()]);
-    let team = Location::root().segment("team");
-    let link = Destination::Route(team.clone());
-    let mut text = Text::spanned(
+    platform_core::receive_location_history(vec![platform_core::Location::root()]);
+    let link = platform_core::Destination::Route(team());
+    let text = Text::spanned(
         || "Meet the team today".to_string(),
         move || vec![Span::new(9..13, Declared::default()).linking_to(link.clone())],
         LayoutStyle::new(),
@@ -523,34 +517,76 @@ fn a_tap_on_a_link_run_follows_it() {
     let rect = track_layout(text.layout_node()).unwrap().get();
     let style = TextStyle::new(16.0, Color::BLACK);
     let before = crate::text_metrics::measure_text("Meet the ", None, 600.0, &style).0;
-    let (x, y) = (
-        (rect.x + before + 4.0) as f64,
-        (rect.y + rect.height / 2.0) as f64,
+    let y = (rect.y + rect.height / 2.0) as f64;
+    (
+        text,
+        ((rect.x + before + 4.0) as f64, y),
+        ((rect.x + 2.0) as f64, y),
+    )
+}
+
+fn team() -> platform_core::Location {
+    platform_core::Location::root().segment("team")
+}
+
+fn tap_text(text: &mut Text, (x, y): (f64, f64), delivery: Delivery) -> EventResult {
+    use platform_core::{PointerButton, PointerSource};
+    text.on_event(&Event::PointerPressed {
+        x,
+        y,
+        button: PointerButton::Primary,
+        source: PointerSource::Mouse,
+        count: None,
+    });
+    text.on_event(&Event::PointerReleased {
+        x,
+        y,
+        button: PointerButton::Primary,
+        source: PointerSource::Mouse,
+        delivery,
+    })
+}
+
+/// A tap on a link run follows it, a tap beside it does nothing, and a drag that starts on it is no tap.
+#[test]
+fn a_tap_on_a_link_run_follows_it() {
+    use platform_core::{Location, location_history};
+    let (mut text, on_run, beside) = team_link();
+    assert_eq!(
+        tap_text(&mut text, beside, Delivery::Direct),
+        EventResult::Ignored
     );
-    let tap = |text: &mut Text, x: f64| {
-        text.on_event(&Event::PointerPressed {
-            x,
-            y,
-            button: PointerButton::Primary,
-            source: PointerSource::Mouse,
-            count: None,
-        });
-        text.on_event(&Event::PointerReleased {
-            x,
-            y,
-            button: PointerButton::Primary,
-            source: PointerSource::Mouse,
-        })
-    };
-    assert_eq!(tap(&mut text, (rect.x + 2.0) as f64), EventResult::Ignored);
     assert_eq!(location_history(), vec![Location::root()]);
-    assert_eq!(tap(&mut text, x), EventResult::Handled);
-    assert_eq!(location_history(), vec![Location::root(), team.clone()]);
+    assert_eq!(
+        tap_text(&mut text, on_run, Delivery::Direct),
+        EventResult::Handled
+    );
+    assert_eq!(location_history(), vec![Location::root(), team()]);
     assert!(crate::link::activate_run(
         renderer_core::ElementId(text.layout_node().into()),
         0,
         platform_core::FollowedBy::App(platform_core::Opening::InPlace)
     ));
+}
+
+/// On a document, a tap on a link run that the document delivered is the run's `<a>`'s, which reports it back, and one delivered to the app alone is followed here.
+#[test]
+fn a_tap_on_a_document_s_link_run_is_followed_here_only_when_the_document_did_not_deliver_it() {
+    use platform_core::{Location, location_history};
+    let (mut text, on_run, _) = team_link();
+    let was = ui_tree::set_element_capture(true);
+    let through_document = tap_text(&mut text, on_run, Delivery::Document);
+    let followed_by_document = location_history();
+    let direct = tap_text(&mut text, on_run, Delivery::Direct);
+    ui_tree::set_element_capture(was);
+    assert_eq!(through_document, EventResult::Handled);
+    assert_eq!(
+        followed_by_document,
+        vec![Location::root()],
+        "the run's element follows it"
+    );
+    assert_eq!(direct, EventResult::Handled);
+    assert_eq!(location_history(), vec![Location::root(), team()]);
 }
 
 /// A size written as a fraction of the surface follows the surface, and the text is measured again at the new size.
@@ -667,6 +703,7 @@ fn a_covered_link_run_takes_no_shape_and_follows_nothing() {
             y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         })
     };
     assert_eq!(released, EventResult::Ignored);

@@ -275,15 +275,18 @@ reader activates, and the browser reports it like a click.
 ### The document target
 
 The `<a>` is the link: it carries its address, so the browser announces it, offers it in its context menu
-("open in new tab", "copy link") and activates it on a click, on Enter and for a screen reader. Telar's own press,
-Enter and reader activation of a link's own `<a>` stand aside there (`ui_tree::element_capture()`), and listeners
-on the host report each activation instead: a `click` (the primary button, Enter, a reader) and an `auxclick` (the
+("open in new tab", "copy link") and activates it on a click, on Enter and for a screen reader. A press or Enter that
+reached the app through the document says so (`Delivery::Document` on `Event::PointerReleased` and
+`Event::KeyPressed`), and Telar's own activation of a link's `<a>` stands aside for it; listeners on the host
+report each activation instead: a `click` (the primary button, Enter, a reader) and an `auxclick` (the
 middle button) on an `<a>` are reported as `Event::BoxActivated`, or `Event::RunActivated` for a link inside a
 paragraph, and the app activates the box as any other activation does: its `on_press` once, then its destination,
 followed as the link's surface follows links through the same `follow` every target goes through (pushed, revealed,
 opened by the system, or handed to a catcher), opening as the activation asked (`Opening::pressed` of the click's
 modifiers and button). The report says who follows it (`FollowedBy`): the app, with the activation's default
-prevented, or the browser, which already went there.
+prevented, or the browser, which already went there. Input that reaches the app without passing through the document
+says that instead (`Delivery::Direct`): a preview's play dispatches its taps and keys straight into the canvas, where
+no `<a>` sees them, so Telar activates the link itself, as on every other target.
 
 Which surface a link is on is in the frame: each surface nested in it is marked with where its links go
 (`DrawCommand::PushSurface`'s `links`), and the `<a>` of a link on a surface that keeps its links carries

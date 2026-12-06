@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use layout_core::{AvailableSpace, LayoutStyle};
 use platform_core::Uri;
 use platform_core::{
-    Event, IntoDestination, Key, Location, ModifiersState, NamedKey, PointerButton, PointerSource,
-    anchor, external, location_history, receive_location_history,
+    Delivery, Event, IntoDestination, Key, Location, ModifiersState, NamedKey, PointerButton,
+    PointerSource, anchor, external, location_history, receive_location_history,
 };
 use renderer_core::{Element, Link, RectStyle, Role};
 use services_core::UriOpener;
@@ -67,7 +67,7 @@ fn link_reading<D: IntoDestination + 'static>(read: impl Fn() -> D + 'static) ->
     link
 }
 
-fn tap(link: &mut StyledContainer) {
+fn tap(link: &mut StyledContainer, delivery: Delivery) {
     for event in [
         Event::PointerPressed {
             x: 10.0,
@@ -81,17 +81,19 @@ fn tap(link: &mut StyledContainer) {
             y: 10.0,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            delivery,
         },
     ] {
         link.on_event(&event);
     }
 }
 
-fn key(named: NamedKey) -> Event {
+fn key(named: NamedKey, delivery: Delivery) -> Event {
     Event::KeyPressed {
         key: Key::Named(named),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery,
     }
 }
 
@@ -116,7 +118,7 @@ fn current_kind(element: &Element) -> Option<platform_core::CurrentKind> {
 #[test]
 fn a_tap_on_a_route_link_pushes_the_route() {
     let mut link = link_to(Destination::Route(projects()));
-    tap(&mut link);
+    tap(&mut link, Delivery::Direct);
     assert_eq!(location_history(), vec![Location::root(), projects()]);
 }
 
@@ -124,9 +126,15 @@ fn a_tap_on_a_route_link_pushes_the_route() {
 fn enter_follows_a_link_and_space_does_not() {
     let mut link = link_to(Destination::Route(projects()));
     focus::focus_next();
-    assert_eq!(link.on_event(&key(NamedKey::Space)), EventResult::Ignored);
+    assert_eq!(
+        link.on_event(&key(NamedKey::Space, Delivery::Direct)),
+        EventResult::Ignored
+    );
     assert_eq!(location_history(), vec![Location::root()]);
-    assert_eq!(link.on_event(&key(NamedKey::Enter)), EventResult::Handled);
+    assert_eq!(
+        link.on_event(&key(NamedKey::Enter, Delivery::Direct)),
+        EventResult::Handled
+    );
     assert_eq!(location_history(), vec![Location::root(), projects()]);
 }
 
@@ -134,7 +142,7 @@ fn enter_follows_a_link_and_space_does_not() {
 fn an_external_link_is_handed_to_the_system() {
     let opened = opened();
     let mut link = link_to(external("https://example.com/tapped").unwrap());
-    tap(&mut link);
+    tap(&mut link, Delivery::Direct);
     assert!(
         opened
             .uris
@@ -151,8 +159,11 @@ fn an_invalid_runtime_external_renders_a_disabled_link_that_goes_nowhere() {
     receive_location_history(vec![Location::root()]);
     let mut link = link_reading(|| external("not-a-uri"));
     focus::focus_next();
-    tap(&mut link);
-    assert_eq!(link.on_event(&key(NamedKey::Enter)), EventResult::Ignored);
+    tap(&mut link, Delivery::Direct);
+    assert_eq!(
+        link.on_event(&key(NamedKey::Enter, Delivery::Direct)),
+        EventResult::Ignored
+    );
     assert!(
         !opened
             .uris
@@ -173,8 +184,11 @@ fn a_script_uri_built_at_runtime_is_never_handed_to_the_system() {
     let opened = opened();
     let mut link = link_reading(|| external("javascript:alert(document.cookie)"));
     focus::focus_next();
-    tap(&mut link);
-    assert_eq!(link.on_event(&key(NamedKey::Enter)), EventResult::Ignored);
+    tap(&mut link, Delivery::Direct);
+    assert_eq!(
+        link.on_event(&key(NamedKey::Enter, Delivery::Direct)),
+        EventResult::Ignored
+    );
     assert!(
         !opened
             .uris
@@ -213,7 +227,7 @@ fn a_link_goes_to_a_scheme_only_on_a_surface_whose_app_allows_it() {
     let destination = external(address).unwrap();
     refusing.with_entered(|| {
         let mut link = link_to(destination.clone());
-        tap(&mut link);
+        tap(&mut link, Delivery::Direct);
         assert_eq!(
             element_of(&link, true).semantics.role,
             Role::Link(Link::default())
@@ -227,7 +241,7 @@ fn a_link_goes_to_a_scheme_only_on_a_surface_whose_app_allows_it() {
             element_of(&link, true).semantics.role,
             Role::Link(Link::to(destination.clone()))
         );
-        tap(&mut link);
+        tap(&mut link, Delivery::Direct);
     });
     assert!(opened.uris.lock().unwrap().iter().any(|uri| uri == address));
 }
@@ -266,7 +280,7 @@ fn an_anchor_is_revealed_only_while_something_answers_to_it() {
         true
     });
     let mut link = link_to(anchor("contact"));
-    tap(&mut link);
+    tap(&mut link, Delivery::Direct);
     assert_eq!(revealed.get(), 1);
     drop(registration);
     assert!(!follow(&anchor("contact")));
@@ -297,7 +311,7 @@ fn a_link_says_where_it_goes_and_keeps_no_keys() {
 fn a_document_follows_its_own_links_and_reports_them_back() {
     let mut link = link_to(Destination::Route(projects()));
     let was = ui_tree::set_element_capture(true);
-    tap(&mut link);
+    tap(&mut link, Delivery::Document);
     assert_eq!(location_history(), vec![Location::root()]);
     assert!(activate_box(
         renderer_core::ElementId(link.layout_node().into()),
@@ -529,6 +543,7 @@ fn tap_canvas(canvas: &crate::SurfaceCanvas) {
             y: 10.0,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         },
     ] {
         canvas.dispatch(&event);
@@ -815,7 +830,7 @@ impl PressedLink {
         }
     }
 
-    fn press(&self, (x, y): (f64, f64), button: PointerButton) {
+    fn press(&self, (x, y): (f64, f64), button: PointerButton, delivery: Delivery) {
         for event in [
             Event::PointerPressed {
                 x,
@@ -829,6 +844,7 @@ impl PressedLink {
                 y,
                 button,
                 source: PointerSource::Mouse,
+                delivery,
             },
         ] {
             self.canvas.dispatch(&event);
@@ -868,7 +884,7 @@ fn in_document<R>(run: impl FnOnce() -> R) -> R {
 #[test]
 fn a_tap_on_a_link_that_does_something_does_it_once_and_follows_once() {
     let link = PressedLink::new(40.0, false);
-    link.press((10.0, 10.0), PointerButton::Primary);
+    link.press((10.0, 10.0), PointerButton::Primary, Delivery::Direct);
     assert_eq!(link.activations(), (1, 1));
 }
 
@@ -876,7 +892,8 @@ fn a_tap_on_a_link_that_does_something_does_it_once_and_follows_once() {
 fn enter_on_a_link_that_does_something_does_it_once_and_follows_once() {
     let link = PressedLink::new(40.0, false);
     link.canvas.with_entered(focus::focus_next);
-    link.canvas.dispatch(&key(NamedKey::Enter));
+    link.canvas
+        .dispatch(&key(NamedKey::Enter, Delivery::Direct));
     assert_eq!(link.activations(), (1, 1));
 }
 
@@ -891,7 +908,7 @@ fn a_reader_activating_a_link_that_does_something_does_it_once_and_follows_once(
 fn a_middle_press_on_a_link_that_does_something_does_it_once_and_opens_it_beside() {
     let opened = opened();
     let link = PressedLink::new(40.0, false);
-    link.press((10.0, 10.0), PointerButton::Auxiliary);
+    link.press((10.0, 10.0), PointerButton::Auxiliary, Delivery::Direct);
     assert_eq!(link.activations(), (1, 0));
     assert!(
         opened
@@ -900,7 +917,7 @@ fn a_middle_press_on_a_link_that_does_something_does_it_once_and_opens_it_beside
             .unwrap()
             .contains(&"/projects".to_string())
     );
-    link.press((10.0, 10.0), PointerButton::Secondary);
+    link.press((10.0, 10.0), PointerButton::Secondary, Delivery::Direct);
     assert_eq!(
         link.activations(),
         (1, 0),
@@ -912,13 +929,13 @@ fn a_middle_press_on_a_link_that_does_something_does_it_once_and_opens_it_beside
 fn a_document_s_tap_on_a_link_s_element_does_it_once_and_follows_once_when_reported() {
     let link = PressedLink::new(40.0, false);
     in_document(|| {
-        link.press((10.0, 10.0), PointerButton::Primary);
+        link.press((10.0, 10.0), PointerButton::Primary, Delivery::Document);
         assert_eq!(
             link.activations(),
             (0, 0),
             "the tap reached the element, which reports it"
         );
-        link.press((10.0, 10.0), PointerButton::Auxiliary);
+        link.press((10.0, 10.0), PointerButton::Auxiliary, Delivery::Document);
         assert_eq!(link.activations(), (0, 0));
         assert_eq!(link.reported(IN_PLACE), EventResult::Handled);
     });
@@ -930,14 +947,39 @@ fn a_document_s_enter_on_a_link_s_element_does_it_once_and_follows_once_when_rep
     let link = PressedLink::new(40.0, false);
     link.canvas.with_entered(focus::focus_next);
     in_document(|| {
-        link.canvas.dispatch(&key(NamedKey::Enter));
-        assert!(
-            link.performed(),
-            "a reader's activation is the element's too"
+        assert_eq!(
+            link.canvas
+                .dispatch(&key(NamedKey::Enter, Delivery::Document)),
+            EventResult::Handled
         );
         assert_eq!(link.activations(), (0, 0));
         assert_eq!(link.reported(IN_PLACE), EventResult::Handled);
     });
+    assert_eq!(link.activations(), (1, 1));
+}
+
+#[test]
+fn a_tap_delivered_to_the_app_alone_on_a_document_s_link_does_it_once_and_follows_once() {
+    let link = PressedLink::new(40.0, false);
+    in_document(|| link.press((10.0, 10.0), PointerButton::Primary, Delivery::Direct));
+    assert_eq!(link.activations(), (1, 1));
+}
+
+#[test]
+fn enter_delivered_to_the_app_alone_on_a_document_s_link_does_it_once_and_follows_once() {
+    let link = PressedLink::new(40.0, false);
+    link.canvas.with_entered(focus::focus_next);
+    in_document(|| {
+        link.canvas
+            .dispatch(&key(NamedKey::Enter, Delivery::Direct))
+    });
+    assert_eq!(link.activations(), (1, 1));
+}
+
+#[test]
+fn a_link_activated_through_focus_in_a_document_does_it_once_and_follows_once() {
+    let link = PressedLink::new(40.0, false);
+    in_document(|| assert!(link.performed()));
     assert_eq!(link.activations(), (1, 1));
 }
 
@@ -951,7 +993,7 @@ fn a_link_the_browser_followed_itself_still_does_what_it_does_and_goes_nowhere_m
 #[test]
 fn a_document_s_tap_in_the_target_grown_past_a_link_does_it_once_and_follows_once() {
     let link = PressedLink::new(10.0, false);
-    in_document(|| link.press((10.0, 14.0), PointerButton::Primary));
+    in_document(|| link.press((10.0, 14.0), PointerButton::Primary, Delivery::Document));
     assert_eq!(link.activations(), (1, 1));
 }
 

@@ -1,6 +1,8 @@
 //! The frame loop: one surface's [`EventHandler`](platform_core::EventHandler), from resume to teardown.
 
-use platform_core::{Event, EventHandler, PointerButton, SystemPreferences, Window, WindowCommand};
+use platform_core::{
+    Delivery, Event, EventHandler, PointerButton, SystemPreferences, Window, WindowCommand,
+};
 use reactive_core::{FlushNotifyHandle, set_flush_notify};
 use renderer_core::RenderBackend;
 use services_core::AppPathsProvider;
@@ -235,6 +237,7 @@ fn release_of_taken_stroke(event: &Event) -> Option<Event> {
         y,
         button,
         source,
+        delivery: Delivery::Direct,
     })
 }
 

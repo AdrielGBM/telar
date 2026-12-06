@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use geometry_core::{Insets, Rect, Size, Transform};
 use layout_core::{LayoutStyle, SizeDimension};
-use platform_core::{Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
+use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
 use reactive_core::{RwSignal, detached, dispose_owner, effect, owner_scope, signal, with_owner};
 use renderer_core::{Color, RectStyle, ShapeStyle};
 use ui_tree::{EventResult, RenderNode};
@@ -27,6 +27,7 @@ fn release(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -309,6 +310,7 @@ fn tab(shift: bool) -> Event {
             ..ModifiersState::default()
         },
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 

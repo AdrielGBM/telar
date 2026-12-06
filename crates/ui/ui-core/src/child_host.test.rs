@@ -134,7 +134,7 @@ fn pressing_a_fragment_chip_added_after_layout_fires_its_handler() {
     use crate::context::{new_container, relayout_if_dirty};
     use crate::styled_container::StyledContainer;
     use layout_core::{AlignItems, JustifyContent};
-    use platform_core::{Event, PointerButton, PointerSource};
+    use platform_core::{Delivery, Event, PointerButton, PointerSource};
     use renderer_core::RectStyle;
 
     reset_layout_runtime();
@@ -197,6 +197,7 @@ fn pressing_a_fragment_chip_added_after_layout_fires_its_handler() {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     };
     row.on_event(&press(12.0, 12.0));
     row.on_event(&release(12.0, 12.0));

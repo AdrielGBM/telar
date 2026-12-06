@@ -10,7 +10,7 @@ use crate::display::table::content::{
 };
 use crate::shared::selection::Selection;
 use telar::{
-    AccessNode, ComponentList, Event, MarkupCall, MarkupEach, PressCount, Rect, markup,
+    AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, PressCount, Rect, markup,
     relayout_if_dirty,
 };
 
@@ -1393,7 +1393,7 @@ impl Mounted {
         self.send(Event::Scrolled {
             delta: telar::ScrollDelta::Pixels { x: 0.0, y },
             x,
-            y: at,
+            y: at, delivery: Delivery::Direct, 
         });
         telar::testing::settle_motion();
         for _ in 0..4 {

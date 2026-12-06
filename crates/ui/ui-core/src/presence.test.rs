@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use layout_core::AvailableSpace;
 use motion_core::tick;
-use platform_core::{PointerButton, PointerSource};
+use platform_core::{Delivery, PointerButton, PointerSource};
 use reactive_core::{effect, signal};
 use renderer_core::RectStyle;
 use web_time::Instant;
@@ -58,6 +58,7 @@ fn press(target: &mut dyn LayoutItem) -> EventResult {
         y,
         button,
         source,
+        delivery: Delivery::Direct,
     }));
     result
 }

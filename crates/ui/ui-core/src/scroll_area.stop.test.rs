@@ -101,6 +101,7 @@ fn key(key: NamedKey, modifiers: ModifiersState) -> Event {
         key: Key::Named(key),
         modifiers,
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -446,6 +447,7 @@ fn the_wheel_scrolls_a_row_running_past_the_area_to_its_end() {
         delta: ScrollDelta::Pixels { x: -5000.0, y: 0.0 },
         x: 50.0,
         y: 50.0,
+        delivery: Delivery::Direct,
     });
     assert_eq!(viewport.peek_offset(), (1000.0 - VIEW.0, 0.0));
 }

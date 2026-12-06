@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use geometry_core::Rect;
-use platform_core::{Destination, Event, EventHandler, Location, Platform, WindowConfig};
+use platform_core::{Delivery, Destination, Event, EventHandler, Location, Platform, WindowConfig};
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{
     BorderRadius, Color, DrawCommand, Element, ElementId, Focusable, Link, RectStyle,
@@ -78,6 +78,7 @@ fn mount() {
         owns_scroll: true,
         owns_context_menu: false,
         owns_keyboard: false,
+        delivery: Delivery::Document,
         location: None,
         page: PageNames::default(),
     };

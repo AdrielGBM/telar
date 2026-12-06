@@ -25,7 +25,7 @@ use crate::focus_ring::{FocusRing, band_inside, focus_ring};
 use crate::input_region::{self, Answering, InputHandle, InputMode, Placement};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::{dispatch_container_event, transform_pointer};
-use crate::press::{ActivatedFrom, PressGesture};
+use crate::press::PressGesture;
 use crate::surface_context::HomeSurface;
 
 /// The bool is [`KeyAnswer::took`], resolved at the builder so dispatch has one shape to call.
@@ -856,7 +856,7 @@ impl StyledContainer {
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_with_role(id, focus::FocusKind::Widget, self.node, role);
         self.registered(id);
-        focus::set_activation(id, self.press.activation(ActivatedFrom::OwnElement));
+        focus::set_activation(id, self.press.activation());
         self.focusable.activates = true;
         self.ring_by_default();
         self.mark_interactive(Answering::Operated);
@@ -869,7 +869,7 @@ impl StyledContainer {
     ///
     /// A destination that reads `None` right now still makes the box a link — it just makes it a disabled one: no `href`, not followed by a tap, Enter or assistive activation, and nothing for a screen reader or a terminal to point at. It becomes live again as soon as what it reads becomes `Some`. An external URI whose scheme the surface's [`UriSchemes`](platform_core::UriSchemes) refuse reads as `None` (see [`set_surface_uri_schemes`](crate::set_surface_uri_schemes)).
     ///
-    /// On a surface whose elements answer their links — a document, whose `<a>` the browser activates — a tap pressed and released on the box, Enter and a reader are the element's, which the surface reports back ([`activate_box`](crate::activate_box)) and is activated then, never twice; a tap in the target grown past the box ([`MIN_TARGET`](crate::MIN_TARGET)), which the element never sees, and an activation by the owner that [presents](Self::presented) the box are activated here.
+    /// A tap pressed and released on the box and Enter that reached the app through a document ([`Delivery::Document`](platform_core::Delivery::Document)) are its `<a>`'s, as is a reader's activation there, which the document reports back ([`activate_box`](crate::activate_box)) and is activated then, never twice; a tap in the target grown past the box ([`MIN_TARGET`](crate::MIN_TARGET)), which the element never sees, an activation by the owner that [presents](Self::presented) the box, and every input delivered to the app alone are activated here.
     ///
     /// The link wins over a role the box was declared, and on a box [presented](Self::presented) by an owner it stays that owner's item: no Tab stop of its own, reached with the owner's keys and followed when the owner activates it.
     pub fn to<D: IntoDestination>(mut self, destination: impl Fn() -> D + 'static) -> Self {
@@ -954,7 +954,7 @@ impl StyledContainer {
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_presented(id, self.node, role, reach);
         self.registered(id);
-        focus::set_activation(id, self.press.activation(ActivatedFrom::Owner));
+        focus::set_activation(id, self.press.activation());
         self.focusable.presented = true;
         self
     }
@@ -1933,7 +1933,7 @@ impl StyledContainer {
                 self.dispatch_children(event)
             }
             // Children get first refusal; only then does an `on_scroll` box under the wheel consume it.
-            Event::Scrolled { delta, x, y } => {
+            Event::Scrolled { delta, x, y, .. } => {
                 if self.dispatch_children(event) == EventResult::Handled {
                     return EventResult::Handled;
                 }
@@ -1947,7 +1947,12 @@ impl StyledContainer {
                 cb.run(dx, dy);
                 EventResult::Handled
             }
-            Event::KeyPressed { key, modifiers, .. } => {
+            Event::KeyPressed {
+                key,
+                modifiers,
+                delivery,
+                ..
+            } => {
                 // A surface drawn behind a focus stop keeps shortcut tables of its own that nothing asked from out here can see, so it has to be offered the key before a table around it may act on it.
                 if self.is_shortcut_table() && focus::key_belongs_inside() {
                     if self.dispatch_children(event) == EventResult::Handled
@@ -1983,7 +1988,8 @@ impl StyledContainer {
                     && let Some(id) = self.focusable.id
                     && focus::is_key_target(id)
                     && self.activated_by(key)
-                    && focus::perform(id, focus::AccessAction::Activate)
+                    && (self.press.element_answered(*delivery)
+                        || focus::perform(id, focus::AccessAction::Activate))
                 {
                     return EventResult::Handled;
                 }

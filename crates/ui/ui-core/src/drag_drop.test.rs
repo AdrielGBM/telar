@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{DragActions, DragData, PointerSource};
+use platform_core::{Delivery, DragActions, DragData, PointerSource};
 use renderer_core::RectStyle;
 use ui_tree::{Component, EventResult};
 
@@ -277,6 +277,7 @@ fn a_source_starts_the_drag_only_past_a_taps_slop_and_hears_how_it_ended() {
         y: 10.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     });
     assert_eq!(taps.get(), 0, "a stroke that became a drag is no tap");
     source.on_event(&Event::DragEnded {

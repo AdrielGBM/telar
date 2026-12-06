@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use layout_core::AvailableSpace;
-use platform_core::{PointerSource, ScrollDelta};
+use platform_core::{Delivery, PointerSource, ScrollDelta};
 
 use super::*;
 use crate::container::Container;
@@ -41,6 +41,7 @@ fn release(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -57,6 +58,7 @@ fn wheel(x: f64, y: f64) -> Event {
         delta: ScrollDelta::Pixels { x: 0.0, y: -10.0 },
         x,
         y,
+        delivery: Delivery::Direct,
     }
 }
 

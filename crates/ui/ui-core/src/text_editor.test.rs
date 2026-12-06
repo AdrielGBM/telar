@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
 use layout_core::AvailableSpace;
-use platform_core::ScrollDelta;
+use platform_core::{Delivery, ScrollDelta};
 use reactive_core::signal;
 use renderer_core::DrawCommand;
 use ui_tree::Component;
@@ -34,6 +34,7 @@ fn key(k: Key) -> Event {
         key: k,
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -192,6 +193,7 @@ fn release(editor: &mut Editor) {
         y: 0.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     });
 }
 
@@ -314,6 +316,7 @@ fn a_sideways_wheel_scrolls_a_long_value_and_stops_at_its_ends() {
         delta: ScrollDelta::Pixels { x: dx, y: 0.0 },
         x: (at.x + 10.0) as f64,
         y: (at.y + 10.0) as f64,
+        delivery: Delivery::Direct,
     };
     let start = input.editor.shape.scroll_x.get();
     assert_eq!(input.on_event(&wheel(30.0)), EventResult::Handled);
@@ -329,6 +332,7 @@ fn a_sideways_wheel_scrolls_a_long_value_and_stops_at_its_ends() {
         delta: ScrollDelta::Pixels { x: 0.0, y: -40.0 },
         x: (at.x + 10.0) as f64,
         y: (at.y + 10.0) as f64,
+        delivery: Delivery::Direct,
     };
     assert_eq!(
         input.on_event(&vertical),
@@ -741,6 +745,7 @@ fn a_selection_into_hebrew_is_painted_where_its_letters_are() {
                 ..ModifiersState::default()
             },
             unmodified: None,
+            delivery: Delivery::Direct,
         });
     }
     shift(false);

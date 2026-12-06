@@ -3,7 +3,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Key, ModifiersState, PointerButton, PointerSource, ScrollDelta};
+use platform_core::{Delivery, Key, ModifiersState, PointerButton, PointerSource, ScrollDelta};
 use reactive_core::signal;
 use renderer_core::{Color, RectStyle, TextStyle};
 use ui_tree::{Component, RenderNode};
@@ -75,6 +75,7 @@ fn release_with(x: f64, y: f64, button: PointerButton) -> Event {
         y,
         button,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -514,12 +515,14 @@ fn an_inert_subtree_takes_no_pointer_no_keys_and_no_focus() {
             delta: ScrollDelta::Lines { x: 0.0, y: -1.0 },
             x,
             y: 50.0,
+            delivery: Delivery::Direct,
         });
     }
     root.on_event(&Event::KeyPressed {
         key: Key::Char('a'),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     focus::clear();
     focus::focus_next();
@@ -568,6 +571,7 @@ fn a_shortcut_table_in_a_hidden_subtree_hears_no_keys() {
         key: Key::Char('a'),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     };
 
     root.on_event(&key);
@@ -617,6 +621,7 @@ fn a_shortcut_table_in_a_hidden_scroll_area_hears_no_keys() {
         key: Key::Char('a'),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     };
 
     root.on_event(&key);

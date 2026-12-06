@@ -1,7 +1,7 @@
 use telar::preview::{Layout, PreviewCtx};
 use telar::testing::{Scoped, key_with, mount, press, release, route, texts};
 use telar::{
-    AccessNode, App, AppRuntime, ColorScheme, ComponentList, Container, Event, Input,
+    AccessNode, App, AppRuntime, ColorScheme, ComponentList, Container, Delivery, Event, Input,
     KeyboardConvention, LayoutStyle, Lines, LocalApp, MarkupCall, MarkupEach, ModifiersState,
     NamedKey, Role, SizeDimension, Text, box_item, markup, reset_layout_runtime,
 };
@@ -671,6 +671,7 @@ fn action_for(key: Key, modifiers: ModifiersState) -> Option<Action> {
         key: key.clone(),
         modifiers,
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     pressed_action(&key)
 }
@@ -681,6 +682,7 @@ fn chord_action(key: char, unmodified: Option<char>, modifiers: ModifiersState) 
         key: key.clone(),
         modifiers,
         unmodified: unmodified.map(Key::Char),
+        delivery: Delivery::Direct,
     });
     pressed_action(&key)
 }

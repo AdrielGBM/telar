@@ -4,7 +4,7 @@ use crate::context::{compute_layout, reset_layout_runtime};
 use crate::layout_item::LayoutItem;
 use crate::styled_container::StyledContainer;
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::ScrollDelta;
+use platform_core::{Delivery, ScrollDelta};
 use renderer_core::RectStyle;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -50,6 +50,7 @@ fn a_covering_sibling_takes_the_pointer_from_the_one_beneath() {
         delta: ScrollDelta::Lines { x: 0.0, y: -3.0 },
         x,
         y: 200.0,
+        delivery: Delivery::Direct,
     };
     root.on_event(&wheel(50.0));
     assert_eq!(pane_wheels.get(), 1, "over the pane it is the pane's");
@@ -111,6 +112,7 @@ fn a_box_of_no_size_does_not_swallow_what_it_holds() {
         y: 220.0,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     });
     assert_eq!(
         presses.get(),
@@ -210,6 +212,7 @@ fn a_transparent_readout_does_not_stand_between_the_pointer_and_the_pane() {
         delta: ScrollDelta::Lines { x: 0.0, y: -3.0 },
         x: 350.0,
         y: 200.0,
+        delivery: Delivery::Direct,
     });
     assert_eq!(wheels.get(), 1, "the wheel reached the pane underneath");
     root.on_event(&Event::PointerMoved {
@@ -351,6 +354,7 @@ fn pressed_through(
             y: 200.0,
             button: platform_core::PointerButton::Primary,
             source: platform_core::PointerSource::Mouse,
+            delivery: Delivery::Direct,
         },
     ] {
         root.on_event(&event);

@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use platform_core::PointerSource;
+use platform_core::{Delivery, PointerSource};
 
 use super::*;
 
@@ -178,6 +178,7 @@ fn release_at(x: f32, y: f32) -> Event {
         y: y as f64,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 

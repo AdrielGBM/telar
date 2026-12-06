@@ -29,6 +29,7 @@ fn released(x: f32, y: f32) -> Event {
         y: y as f64,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -137,6 +138,7 @@ fn content_a_fraction_wider_than_its_snapped_viewport_does_not_scroll() {
         delta: ScrollDelta::Pixels { x: -40.0, y: 0.0 },
         x: 200.0,
         y: 150.0,
+        delivery: Delivery::Direct,
     });
     assert_eq!(
         sa.core.scroll_x.get(),
@@ -259,6 +261,7 @@ fn the_bars_come_up_as_the_area_opens_and_keep_out_of_the_way_until_the_content_
         delta: ScrollDelta::Pixels { x: 0.0, y: -40.0 },
         x: 200.0,
         y: 150.0,
+        delivery: Delivery::Direct,
     });
     settle_fade();
     assert!(bars_drawn(&sa), "moving the content brings them up");
@@ -322,6 +325,7 @@ fn a_sideways_area_takes_a_vertical_wheel_sideways_only_when_asked() {
         delta: ScrollDelta::Pixels { x: 0.0, y: -40.0 },
         x: 200.0,
         y: 150.0,
+        delivery: Delivery::Direct,
     };
     let mut sa = make_scroll_area_wide();
     assert_ne!(sa.on_event(&wheel), EventResult::Handled);

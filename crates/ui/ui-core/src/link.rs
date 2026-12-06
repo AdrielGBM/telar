@@ -351,11 +351,6 @@ pub(crate) fn unregister_link(home: HomeSurface, node: NodeId, token: u64) {
     });
 }
 
-/// Whether a link's own element answers what reaches it. A document's `<a>` does: the browser activates it on a click that pressed and released on it, on Enter and for a reader, and the document reports each activation back as [`Event::BoxActivated`](platform_core::Event::BoxActivated), which [`activate_box`] runs. Activating the box here as well would run it twice; only what the element never sees — a press in the target grown past it, an owner activating a link it presents — is activated here.
-pub(crate) fn surface_follows_links() -> bool {
-    ui_tree::element_capture()
-}
-
 #[cfg(test)]
 #[path = "link.test.rs"]
 mod tests;

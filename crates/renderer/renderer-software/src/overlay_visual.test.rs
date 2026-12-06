@@ -4,7 +4,7 @@
 mod common;
 
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Event, PointerButton, PointerSource};
+use platform_core::{Delivery, Event, PointerButton, PointerSource};
 use platform_headless::HeadlessWindow;
 use reactive_core::{RwSignal, signal};
 use renderer_core::{Color, RectStyle, RenderBackend, ShapeStyle};
@@ -38,6 +38,7 @@ fn release(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 

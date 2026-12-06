@@ -18,12 +18,12 @@ use wire_core::{
 use crate::guest::RawHandles;
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
-    ActionSupport, ColorScheme, Cursor, DragActions, DragData, DragIcon, DragOffer, DragOutcome,
-    DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId, FollowedBy, FullscreenMode,
-    HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, LocationFormat, MimeType,
-    ModifiersState, NamedKey, Opening, OutgoingDrag, PointerButton, PointerSource, PressCount,
-    Representation, ResizeEdge, ScrollDelta, SurfaceConventions, SystemPreferences, TextInput,
-    TextScale, TextSelection, WindowCommand, WindowConfig, WindowPosition,
+    ActionSupport, ColorScheme, Cursor, Delivery, DragActions, DragData, DragIcon, DragOffer,
+    DragOutcome, DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId, FollowedBy,
+    FullscreenMode, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, LocationFormat,
+    MimeType, ModifiersState, NamedKey, Opening, OutgoingDrag, PointerButton, PointerSource,
+    PressCount, Representation, ResizeEdge, ScrollDelta, SurfaceConventions, SystemPreferences,
+    TextInput, TextScale, TextSelection, WindowCommand, WindowConfig, WindowPosition,
 };
 
 wire_struct!(crate::build_report::SourceSpot {
@@ -105,6 +105,10 @@ wire_enum!(ScrollDelta {
     Lines { x, y } = 0,
     Pixels { x, y } = 1
 });
+wire_enum!(Delivery {
+    Document = 0,
+    Direct = 1
+});
 wire_enum!(PointerSource {
     Mouse = 0,
     Touch { id } = 1
@@ -175,7 +179,8 @@ wire_enum!(Event {
     KeyPressed {
         key,
         modifiers,
-        unmodified
+        unmodified,
+        delivery
     } = 6,
     KeyReleased { key, modifiers } = 7,
     Ime(ime) = 8,
@@ -192,9 +197,15 @@ wire_enum!(Event {
         x,
         y,
         button,
-        source
+        source,
+        delivery
     } = 12,
-    Scrolled { delta, x, y } = 13,
+    Scrolled {
+        delta,
+        x,
+        y,
+        delivery
+    } = 13,
     BoxScrolled { box_id, x, y } = 14,
     ScrollEnded { x, y } = 15,
     BoxFocused { box_id } = 16,

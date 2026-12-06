@@ -3,8 +3,9 @@ use std::rc::Rc;
 
 use telar::{
     AlignItems, AvailableSpace, Border, BorderRadius, Color, Component, ComponentList, ControlSize,
-    DrawCommand, Event, LayoutItem, LayoutStyle, PointerButton, PointerSource, Reactive, RectStyle,
-    SurfaceAmendment, Tone, Variant, compute_layout, focus::Role, new_container, track_layout,
+    Delivery, DrawCommand, Event, LayoutItem, LayoutStyle, PointerButton, PointerSource, Reactive,
+    RectStyle, SurfaceAmendment, Tone, Variant, compute_layout, focus::Role, new_container,
+    track_layout,
 };
 
 use crate::shared;
@@ -88,6 +89,7 @@ fn tap_fires_on_press() {
         y: cy,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     });
     assert!(flag.get(), "a tap fires on_press");
 }
@@ -507,6 +509,7 @@ fn press_and_release(tree: &mut ComponentList, rect: telar::Rect) {
             y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         },
     ] {
         tree.on_event(&event);
@@ -518,6 +521,7 @@ fn enter() -> Event {
         key: telar::Key::Named(telar::NamedKey::Enter),
         modifiers: telar::ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 

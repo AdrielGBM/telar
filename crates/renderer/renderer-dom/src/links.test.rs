@@ -7,7 +7,8 @@ use std::sync::Arc;
 
 use geometry_core::Rect;
 use platform_core::{
-    Destination, Event, EventHandler, FollowedBy, Location, Platform, WindowConfig, external,
+    Delivery, Destination, Event, EventHandler, FollowedBy, Location, Platform, WindowConfig,
+    external,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{
@@ -76,6 +77,7 @@ fn mount() {
         owns_scroll: true,
         owns_context_menu: false,
         owns_keyboard: false,
+        delivery: Delivery::Document,
         location: None,
         page: PageNames::default(),
     };
@@ -581,6 +583,37 @@ async fn no_activation_of_a_link_on_a_surface_that_keeps_its_links_is_left_to_th
             (WEB, beside),
             (KEPT_PARAGRAPH, in_place),
             (KEPT_PARAGRAPH, beside),
+        ]
+    );
+}
+
+/// What the pointer and the wheel do over a document reaches the app saying the document delivered it, so the app leaves to the `<a>` and to the scrolling box what they already did.
+#[wasm_bindgen_test]
+async fn a_release_and_a_wheel_over_the_document_say_the_document_delivered_them() {
+    render();
+    let route = anchor(ROUTE);
+    next_frames().await;
+    RECORDED.with(|recorded| recorded.borrow_mut().clear());
+    pointer("pointerdown", &route, 5);
+    pointer("pointerup", &route, 5);
+    let wheel = web_sys::WheelEvent::new("wheel").expect("a wheel");
+    host().dispatch_event(&wheel).expect("dispatched");
+    next_frames().await;
+    let delivered: Vec<(&str, Delivery)> = RECORDED.with(|recorded| {
+        std::mem::take(&mut *recorded.borrow_mut())
+            .into_iter()
+            .filter_map(|event| match event {
+                Event::PointerReleased { delivery, .. } => Some(("release", delivery)),
+                Event::Scrolled { delivery, .. } => Some(("wheel", delivery)),
+                _ => None,
+            })
+            .collect()
+    });
+    assert_eq!(
+        delivered,
+        [
+            ("release", Delivery::Document),
+            ("wheel", Delivery::Document)
         ]
     );
 }

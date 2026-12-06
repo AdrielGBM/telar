@@ -56,7 +56,7 @@ fn dropping_a_registration_below_the_top_withdraws_only_it() {
 
 #[test]
 fn escape_dismisses_only_past_a_focused_field() {
-    use platform_core::{Event, Key, ModifiersState, NamedKey};
+    use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey};
 
     reset();
     crate::focus::clear();
@@ -69,6 +69,7 @@ fn escape_dismisses_only_past_a_focused_field() {
         key: Key::Named(NamedKey::Escape),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     };
 
     let id = crate::focus::next_id();
@@ -106,7 +107,9 @@ mod transactions {
     use std::rc::Rc;
 
     use layout_core::{AvailableSpace, LayoutStyle};
-    use platform_core::{Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
+    use platform_core::{
+        Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
+    };
     use reactive_core::{RwSignal, Transaction, dispose_owner, owner_scope, signal};
     use renderer_core::RectStyle;
 
@@ -119,6 +122,7 @@ mod transactions {
             key: Key::Named(named),
             modifiers: ModifiersState::default(),
             unmodified: None,
+            delivery: Delivery::Direct,
         }
     }
 
@@ -136,6 +140,7 @@ mod transactions {
                 y,
                 button: PointerButton::Primary,
                 source: PointerSource::Mouse,
+                delivery: Delivery::Direct,
             },
         ] {
             card.on_event(&event);
@@ -364,12 +369,13 @@ mod transactions {
 #[test]
 fn escape_and_enter_go_past_a_focused_control_that_does_not_keep_them() {
     use crate::focus::Role;
-    use platform_core::{Event, Key, ModifiersState, NamedKey};
+    use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey};
 
     let pressed = |named| Event::KeyPressed {
         key: Key::Named(named),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     };
     let (node, _) = crate::new_leaf(layout_core::LayoutStyle::new()).unwrap();
 

@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use platform_core::{
-    DragOutcome, DropAnswer, Event, OutgoingDrag, PointerButton, PointerSource, SurfaceId,
+    Delivery, DragOutcome, DropAnswer, Event, OutgoingDrag, PointerButton, PointerSource, SurfaceId,
 };
 
 /// What the person at the seat does next, in logical coordinates of the surface named.
@@ -212,6 +212,7 @@ impl Seat {
                                     y,
                                     button: PointerButton::Primary,
                                     source: PointerSource::Mouse,
+                                    delivery: Delivery::Direct,
                                 },
                             );
                         }

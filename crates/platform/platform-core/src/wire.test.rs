@@ -8,10 +8,10 @@ use wire_core::{Wire, WireError, decode, encode};
 
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
-    ActionSupport, Axis, ColorScheme, Cursor, Destination, DragActions, DragData, DragIcon,
-    DragOutcome, DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId, FollowedBy,
-    FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, Link,
-    Location, MimeType, ModifiersState, NamedKey, NumericValue, Opening, OutgoingDrag,
+    ActionSupport, Axis, ColorScheme, Cursor, Delivery, Destination, DragActions, DragData,
+    DragIcon, DragOutcome, DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId,
+    FollowedBy, FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention,
+    Link, Location, MimeType, ModifiersState, NamedKey, NumericValue, Opening, OutgoingDrag,
     PointerButton, PointerSource, PressCount, ResizeEdge, Role, ScrollDelta, SetPosition,
     SortDirection, SurfaceKey, SystemPreferences, TextInput, TextScale, TextSelection, Toggle,
     Value, WindowCommand, WindowConfig, WindowPosition,
@@ -81,11 +81,13 @@ fn every_event() -> Vec<Event> {
             key: Key::Char('†'),
             modifiers: modifiers(),
             unmodified: Some(Key::Char('t')),
+            delivery: Delivery::Direct,
         },
         Event::KeyPressed {
             key: Key::Named(NamedKey::NumpadEnter),
             modifiers: ModifiersState::default(),
             unmodified: None,
+            delivery: Delivery::Document,
         },
         Event::KeyReleased {
             key: Key::Named(NamedKey::Escape),
@@ -129,16 +131,26 @@ fn every_event() -> Vec<Event> {
             y: 4.0,
             button: PointerButton::Auxiliary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
+        },
+        Event::PointerReleased {
+            x: 3.0,
+            y: 4.0,
+            button: PointerButton::Primary,
+            source: PointerSource::Touch { id: 7 },
+            delivery: Delivery::Document,
         },
         Event::Scrolled {
             delta: ScrollDelta::Lines { x: 0.0, y: -1.0 },
             x: 10.0,
             y: 20.0,
+            delivery: Delivery::Direct,
         },
         Event::Scrolled {
             delta: ScrollDelta::Pixels { x: 4.5, y: 0.0 },
             x: 0.0,
             y: 0.0,
+            delivery: Delivery::Document,
         },
         Event::BoxScrolled {
             box_id: ElementId(42),

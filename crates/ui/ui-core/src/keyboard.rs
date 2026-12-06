@@ -35,6 +35,7 @@ pub fn observe(event: &Event) {
                 key,
                 modifiers,
                 unmodified,
+                ..
             } => {
                 k.modifiers = *modifiers;
                 k.last_press = unmodified

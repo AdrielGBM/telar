@@ -64,6 +64,7 @@ fn press(key: NamedKey) -> Event {
         key: Key::Named(key),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 

@@ -3,7 +3,7 @@ use crate::Lines;
 use renderer_core::TextStyle;
 use std::cell::Cell;
 
-use platform_core::PointerSource;
+use platform_core::{Delivery, PointerSource};
 use renderer_core::RectStyle;
 
 use crate::StyledContainer;
@@ -80,6 +80,7 @@ fn escape_dismisses_only_what_the_panel_left_alone() {
         key: Key::Named(NamedKey::Escape),
         modifiers: Default::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     };
     assert_eq!(scaffold.on_event(&escape), EventResult::Handled);
     assert_eq!(

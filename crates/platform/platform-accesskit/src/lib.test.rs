@@ -589,7 +589,9 @@ mod from_a_screen {
     use accesskit::{Action, AriaCurrent, Node, Role as AkRole, Toggled};
     use geometry_core::Size;
     use layout_core::{LayoutError, LayoutStyle};
-    use platform_core::{Event, Key, Location, ModifiersState, NamedKey, anchor, external};
+    use platform_core::{
+        Delivery, Event, Key, Location, ModifiersState, NamedKey, anchor, external,
+    };
     use reactive_core::signal;
     use renderer_core::{Color, RectStyle, TextStyle};
     use ui_core::{
@@ -931,6 +933,7 @@ mod from_a_screen {
             key: Key::Named(named),
             modifiers: ModifiersState::default(),
             unmodified: None,
+            delivery: Delivery::Direct,
         }
     }
 

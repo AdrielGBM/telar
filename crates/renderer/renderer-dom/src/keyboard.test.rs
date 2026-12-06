@@ -8,7 +8,9 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use geometry_core::Rect;
-use platform_core::{ConsumedKeys, Event, EventHandler, Key, NamedKey, Platform, WindowConfig};
+use platform_core::{
+    ConsumedKeys, Delivery, Event, EventHandler, Key, NamedKey, Platform, WindowConfig,
+};
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{DrawCommand, Element, ElementId, Focusable, RenderBackend, Role, Semantics};
 use telar_renderer_dom::DomRenderer;
@@ -77,6 +79,7 @@ fn mount() {
         owns_scroll: true,
         owns_context_menu: false,
         owns_keyboard: false,
+        delivery: Delivery::Document,
         location: None,
         page: PageNames::default(),
     };
@@ -561,4 +564,26 @@ async fn a_key_with_no_physical_key_is_read_as_itself() {
     let events = recorded();
     assert!(pressed(&events, NamedKey::ArrowDown), "{events:?}");
     assert!(pressed(&events, NamedKey::Space), "{events:?}");
+}
+
+/// A key pressed on a focused box reaches the app saying the document delivered it, so the app leaves to the box's element what the element already did.
+#[wasm_bindgen_test]
+async fn a_key_on_a_focused_box_says_the_document_delivered_it() {
+    render(BUTTON);
+    next_frames().await;
+    recorded();
+    press_on_focus("Enter");
+    next_frames().await;
+    let delivered: Vec<Delivery> = recorded()
+        .into_iter()
+        .filter_map(|event| match event {
+            Event::KeyPressed {
+                key: Key::Named(NamedKey::Enter),
+                delivery,
+                ..
+            } => Some(delivery),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(delivered, [Delivery::Document]);
 }

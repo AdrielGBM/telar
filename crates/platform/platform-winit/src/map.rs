@@ -1,6 +1,6 @@
 //! Translating winit's events into Telar's, and the input state that translation needs.
 
-use platform_core::{Event, KeyPairing, PointerButton, PointerSource, ScrollDelta};
+use platform_core::{Delivery, Event, KeyPairing, PointerButton, PointerSource, ScrollDelta};
 use winit::event::{ElementState, MouseScrollDelta, Touch, TouchPhase, WindowEvent};
 use winit::event::{Modifiers, MouseButton as WinitMouseButton};
 use winit::keyboard::{Key as WinitKey, KeyLocation, NamedKey as WinitNamedKey, PhysicalKey};
@@ -232,6 +232,7 @@ pub fn map_window_event(
                     y,
                     button: btn,
                     source: PointerSource::Mouse,
+                    delivery: Delivery::Direct,
                 },
             })
         }
@@ -263,6 +264,7 @@ pub fn map_window_event(
                                 delta: ScrollDelta::Pixels { x: dx, y: dy },
                                 x,
                                 y,
+                                delivery: Delivery::Direct,
                             },
                             moved,
                         ),
@@ -276,6 +278,7 @@ pub fn map_window_event(
                         y,
                         button: PointerButton::Primary,
                         source,
+                        delivery: Delivery::Direct,
                     })
                 }
             }
@@ -317,6 +320,7 @@ pub fn map_window_event(
                 delta: scroll_delta,
                 x,
                 y,
+                delivery: Delivery::Direct,
             })
         }
         WindowEvent::ModifiersChanged(mods) => {
@@ -358,6 +362,7 @@ fn paired_key_event(
             key: keys.press(physical, key),
             modifiers,
             unmodified,
+            delivery: Delivery::Direct,
         }),
         ElementState::Released => keys
             .release(&physical, key)

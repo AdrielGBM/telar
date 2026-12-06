@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use geometry_core::Color;
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Key, ModifiersState};
+use platform_core::{Delivery, Key, ModifiersState};
 use renderer_core::{Declared, DrawCommand, RectStyle, ShapeStyle};
 use theme_core::{ThemeTokens, follow_theme, set_theme, use_theme_tokens};
 use ui_tree::ComponentList;
@@ -212,6 +212,7 @@ fn a_handler_inside_a_provider_reads_the_provider() {
         key: Key::Char('a'),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     assert_eq!(*heard.borrow(), vec![RED]);
 }

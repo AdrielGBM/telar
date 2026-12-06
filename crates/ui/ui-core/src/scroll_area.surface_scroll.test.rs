@@ -152,3 +152,74 @@ fn the_primary_scroll_keeps_its_bar_where_the_content_is_drawn_at_the_offset() {
     sa.core.primary = true;
     assert!(sa.core.draws_bars());
 }
+
+/// A scroll area 400×300 over content 1000 tall, laid out at the root, and its offset as the content built inside it reads it.
+fn laid_out_area() -> (LayoutScrollArea, ReadSignal<f32>) {
+    use crate::canvas::Canvas;
+    use crate::context::{compute_layout, new_container, reset_layout_runtime};
+    use layout_core::AvailableSpace;
+
+    reset_layout_runtime();
+    let handed = Rc::new(std::cell::Cell::new(None));
+    let kept = handed.clone();
+    let sa = LayoutScrollArea::new_with(
+        LayoutStyle::new().width(400.0).height(300.0),
+        move |viewport| {
+            kept.set(Some(viewport.offset().1));
+            let content = Canvas::new(LayoutStyle::new().width(400.0).height(1000.0), |_| {
+                RenderNode::Empty
+            })?;
+            Ok(Box::new(content) as Box<dyn LayoutItem>)
+        },
+    )
+    .unwrap();
+    let root = new_container(
+        LayoutStyle::new().flex_column().width(400.0).height(300.0),
+        &[sa.layout_node()],
+    )
+    .unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(300.0),
+    )
+    .unwrap();
+    let offset_y = handed.get().expect("the content was built");
+    (sa, offset_y)
+}
+
+fn wheel_down(delivery: Delivery) -> Event {
+    Event::Scrolled {
+        delta: ScrollDelta::Pixels { x: 0.0, y: -60.0 },
+        x: 100.0,
+        y: 100.0,
+        delivery,
+    }
+}
+
+/// Where the frame asks the document to put the box, if anywhere.
+fn asked_of_the_document(sa: &LayoutScrollArea) -> Option<(f32, f32)> {
+    match sa.view() {
+        RenderNode::Element { element, .. } => element.scroll_to,
+        _ => panic!("a document backend gets an element"),
+    }
+}
+
+/// A document has already scrolled the box under a wheel it delivered, and reports where it went with `BoxScrolled`; a wheel delivered to the app alone, as a play's, is the area's own to scroll on a document too, and the document is asked to put the box there.
+#[test]
+fn on_a_document_only_a_wheel_the_document_did_not_deliver_moves_the_offset() {
+    let _document = AsADocument::new();
+    let (mut sa, offset_y) = laid_out_area();
+    assert_eq!(
+        sa.on_event(&wheel_down(Delivery::Document)),
+        EventResult::Ignored
+    );
+    assert_eq!(offset_y.get(), 0.0, "the document scrolled the box itself");
+    assert_eq!(asked_of_the_document(&sa), None);
+    assert_eq!(
+        sa.on_event(&wheel_down(Delivery::Direct)),
+        EventResult::Handled
+    );
+    assert_eq!(offset_y.get(), 60.0);
+    assert_eq!(asked_of_the_document(&sa), Some((0.0, 60.0)));
+}

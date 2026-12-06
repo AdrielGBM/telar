@@ -4,8 +4,8 @@ use std::rc::Rc;
 use telar::preview::a11y::Severity;
 use telar::preview::{Play, PreviewCtx, PreviewEntry, by_role, by_text};
 use telar::{
-    Accessible, AvailableSpace, BorderRadius, Color, ColorScheme, ComponentList, DrawCommand,
-    Event, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, Paint, PointerButton,
+    Accessible, AvailableSpace, BorderRadius, Color, ColorScheme, ComponentList, Delivery,
+    DrawCommand, Event, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, Paint, PointerButton,
     PointerSource, Rect, RectStyle, Role, SurfaceAmendment, Toggle, compute_layout, new_container,
     track_layout,
 };
@@ -413,6 +413,7 @@ fn tapping_the_action_runs_it() {
             y,
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         },
     ] {
         tag.on_event(&event);
@@ -897,6 +898,7 @@ fn a_press_at_the_toggle_s_label_edge_toggles_and_does_not_reach_the_action() {
                     y,
                     button: PointerButton::Primary,
                     source: PointerSource::Mouse,
+                    delivery: Delivery::Direct,
                 },
             ] {
                 tag.on_event(&event);

@@ -1,6 +1,6 @@
 use geometry_core::Rect;
 use platform_core::guest::{ReportsSurface, guest_entry};
-use platform_core::{AccessAction, AccessId, Key, ModifiersState, NamedKey, Role};
+use platform_core::{AccessAction, AccessId, Delivery, Key, ModifiersState, NamedKey, Role};
 
 use super::*;
 
@@ -139,6 +139,7 @@ fn tab() -> Event {
         key: Key::Named(NamedKey::Tab),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 

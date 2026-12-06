@@ -18,9 +18,9 @@ use platform_headless::{HeadlessPlatform, HeadlessSeat, PointerStep};
 use telar::focus::FocusId;
 use telar::hot::{HotApp, load_hot_app};
 use telar::{
-    AppCtx, AppRuntime, AvailableSpace, Color, Component, ComponentList, Container, DrawCommand,
-    Event, EventResult, Ime, Key, LayoutItem, LayoutStyle, ModifiersState, NamedKey, NodeId,
-    PointerButton, PointerSource, Rect, RedrawWaker, RenderNode, Size, SystemPreferences,
+    AppCtx, AppRuntime, AvailableSpace, Color, Component, ComponentList, Container, Delivery,
+    DrawCommand, Event, EventResult, Ime, Key, LayoutItem, LayoutStyle, ModifiersState, NamedKey,
+    NodeId, PointerButton, PointerSource, Rect, RedrawWaker, RenderNode, Size, SystemPreferences,
     Transform, WindowCommand, compute_layout, focus,
 };
 use telar_embed::{LoadedEmbed, load_embedded};
@@ -456,6 +456,7 @@ fn tab(backwards: bool) -> Event {
             ..ModifiersState::default()
         },
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -501,6 +502,7 @@ fn key(character: char) -> Event {
         key: Key::Char(character),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -523,6 +525,7 @@ fn named(key: NamedKey) -> Event {
         key: Key::Named(key),
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 

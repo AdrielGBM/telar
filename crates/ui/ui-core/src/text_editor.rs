@@ -1006,7 +1006,7 @@ impl Editor {
                 }
                 EventResult::Ignored
             }
-            Event::Scrolled { delta, x, y } if rect.contains(*x as f32, *y as f32) => {
+            Event::Scrolled { delta, x, y, .. } if rect.contains(*x as f32, *y as f32) => {
                 self.scroll_by(delta)
             }
             Event::Ime(ime) if focus::is_key_target(self.id) => self.compose(ime),

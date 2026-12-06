@@ -8,8 +8,9 @@ use std::rc::Rc;
 use telar::gpu::wgpu;
 use telar::testing::skip_without_gpu;
 use telar::{
-    Color, Component, Event, EventResult, Key, LayoutItem, LayoutStyle, ModifiersState, NamedKey,
-    NodeId, PointerButton, PointerSource, Rect, RectStyle, RenderNode, ShapeStyle, Size, TextureUi,
+    Color, Component, Delivery, Event, EventResult, Key, LayoutItem, LayoutStyle, ModifiersState,
+    NamedKey, NodeId, PointerButton, PointerSource, Rect, RectStyle, RenderNode, ShapeStyle, Size,
+    TextureUi,
 };
 
 const APP: [u8; 4] = [40, 90, 200, 255];
@@ -399,6 +400,7 @@ fn tab_brings_focus_into_a_texture_ui_and_a_press_on_nothing_lets_it_go() {
             key: Key::Named(NamedKey::Tab),
             modifiers: ModifiersState::default(),
             unmodified: None,
+            delivery: Delivery::Direct,
         }),
         "Tab with nothing focused is the UI's to take"
     );
@@ -418,6 +420,7 @@ fn tab_brings_focus_into_a_texture_ui_and_a_press_on_nothing_lets_it_go() {
             ..ModifiersState::default()
         },
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     assert!(
         second.get(),

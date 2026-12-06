@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use layout_core::AvailableSpace;
-use platform_core::{PointerButton, PointerSource};
+use platform_core::{Delivery, PointerButton, PointerSource};
 use reactive_core::effect;
 use renderer_core::RectStyle;
 
@@ -375,6 +375,7 @@ fn a_failure_raised_from_a_handler_inside_waits_for_the_dispatch() {
         y,
         button,
         source,
+        delivery: Delivery::Direct,
     }));
 
     assert_eq!(presses.get(), 1, "the handler ran to its end");

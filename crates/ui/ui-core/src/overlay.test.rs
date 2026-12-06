@@ -1,6 +1,6 @@
 use crate::context::reset_layout_runtime;
 use layout_core::AvailableSpace;
-use platform_core::{PointerButton, PointerSource};
+use platform_core::{Delivery, PointerButton, PointerSource};
 use reactive_core::{RwSignal, signal};
 
 use super::*;
@@ -285,6 +285,7 @@ fn release(x: f64, y: f64) -> Event {
         y,
         button: PointerButton::Primary,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 

@@ -4,7 +4,7 @@ use std::num::NonZeroU32;
 use std::rc::Rc;
 
 use layout_core::AvailableSpace;
-use platform_core::{PointerButton, PointerSource, WindowCommand};
+use platform_core::{Delivery, PointerButton, PointerSource, WindowCommand};
 use renderer_core::{Border, Color, ShapeStyle};
 use theme_core::{ThemeTokens, set_theme, use_theme};
 
@@ -87,6 +87,7 @@ fn a_control_joins_the_tab_order_answers_enter_and_says_what_it_is() {
         key: Key::Named(named),
         modifiers: platform_core::ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     };
     assert_eq!(card.on_event(&key(NamedKey::Enter)), EventResult::Handled);
     assert_eq!(card.on_event(&key(NamedKey::Space)), EventResult::Handled);
@@ -103,6 +104,7 @@ fn key_event(named: NamedKey) -> Event {
         key: Key::Named(named),
         modifiers: platform_core::ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -246,6 +248,7 @@ fn a_press_handler_alone_is_not_a_control() {
             key: Key::Named(NamedKey::Enter),
             modifiers: platform_core::ModifiersState::default(),
             unmodified: None,
+            delivery: Delivery::Direct,
         }),
         EventResult::Ignored,
         "and Enter is left for whoever else wanted it"
@@ -267,6 +270,7 @@ fn release(x: f64, y: f64, source: PointerSource) -> Event {
         y,
         button: PointerButton::Primary,
         source,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -462,6 +466,7 @@ fn on_scroll_targets_by_position_and_normalizes_lines() {
             delta: ScrollDelta::Pixels { x: 0.0, y: -30.0 },
             x: 300.0,
             y: 300.0,
+            delivery: Delivery::Direct,
         }),
         EventResult::Ignored,
         "a wheel event outside the box is ignored"
@@ -473,6 +478,7 @@ fn on_scroll_targets_by_position_and_normalizes_lines() {
             delta: ScrollDelta::Pixels { x: 0.0, y: -30.0 },
             x: 50.0,
             y: 50.0,
+            delivery: Delivery::Direct,
         }),
         EventResult::Handled,
         "a wheel over the box is ours, with no move having preceded it"
@@ -483,6 +489,7 @@ fn on_scroll_targets_by_position_and_normalizes_lines() {
         delta: ScrollDelta::Lines { x: 0.0, y: 3.0 },
         x: 50.0,
         y: 50.0,
+        delivery: Delivery::Direct,
     });
     assert_eq!(seen.get(), (0.0, 60.0));
 }
@@ -504,6 +511,7 @@ fn on_key_fires_on_key_press() {
         key: Key::Char('a'),
         modifiers: platform_core::ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     assert_eq!(count.get(), 1, "a key press fires on_key");
 }
@@ -531,6 +539,7 @@ fn a_key_handler_that_took_the_key_leaves_nothing_behind() {
         key,
         modifiers: platform_core::ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     };
 
     assert_eq!(
@@ -564,6 +573,7 @@ fn a_global_key_handler_stands_aside_while_a_field_has_the_caret() {
         key,
         modifiers,
         unmodified: None,
+        delivery: Delivery::Direct,
     };
     let plain = platform_core::ModifiersState::default();
     let meta = platform_core::ModifiersState {
@@ -610,6 +620,7 @@ fn a_focused_button_does_not_swallow_shortcuts() {
         key: Key::Char('3'),
         modifiers: platform_core::ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     });
     assert_eq!(count.get(), 1);
     focus::unregister(button);
@@ -675,6 +686,7 @@ fn a_drag_starts_only_from_the_buttons_the_box_asked_for() {
             y: 60.0,
             button: PointerButton::Secondary,
             source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         }),
         EventResult::Handled
     );
@@ -992,9 +1004,7 @@ fn a_double_press_is_the_pointers_alone() {
     .unwrap()
     .on_press(move || activations.set(activations.get() + 1))
     .on_double_press(move || count.set(count.get() + 1));
-    let activate = card
-        .press
-        .activation(crate::press::ActivatedFrom::OwnElement);
+    let activate = card.press.activation();
     activate();
     activate();
     assert_eq!((activated.get(), doubled.get()), (2, 0));
@@ -1015,6 +1025,7 @@ fn release_with(x: f64, y: f64, button: PointerButton) -> Event {
         y,
         button,
         source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
     }
 }
 

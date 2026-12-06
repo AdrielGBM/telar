@@ -9,7 +9,7 @@ use crate::text_place::CARET_WIDTH;
 use crate::visual_lines::{Affinity, VisualLines};
 use geometry_core::Rect;
 use layout_core::AvailableSpace;
-use platform_core::{Ime, NamedKey, PointerButton};
+use platform_core::{Delivery, Ime, NamedKey, PointerButton};
 use reactive_core::signal;
 use renderer_core::Color;
 use renderer_core::TextWrap;
@@ -30,6 +30,7 @@ fn key(k: Key) -> Event {
         key: k,
         modifiers: ModifiersState::default(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -39,6 +40,7 @@ fn chord(k: Key) -> Event {
         key: k,
         modifiers: platform_core::keyboard_convention().primary(),
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -50,6 +52,7 @@ fn shifted(k: Key) -> Event {
             ..ModifiersState::default()
         },
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
@@ -213,6 +216,7 @@ fn ctrl_chord_is_ignored_as_shortcut() {
             ..Default::default()
         },
         unmodified: None,
+        delivery: Delivery::Direct,
     };
     assert_eq!(area.on_event(&save), EventResult::Ignored);
     assert_eq!(value.get(), "hi");
@@ -972,6 +976,7 @@ fn with(k: Key, modifiers: ModifiersState) -> Event {
         key: k,
         modifiers,
         unmodified: None,
+        delivery: Delivery::Direct,
     }
 }
 
