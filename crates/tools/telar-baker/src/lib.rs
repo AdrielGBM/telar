@@ -18,6 +18,7 @@
 //!
 //! A dependency's icons are baked into its own artifact, so the notice also lists the icons of every crate in the [`DependencyGraph`] the package is built with, a `[telar] library` through the record it ships.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 use telar_project::AssetKind;
@@ -53,6 +54,7 @@ pub trait Baker {
     fn bake(&self, bytes: &[u8]) -> Result<String, String>;
 }
 
+/// The [`Baker`] registered for `kind`.
 pub fn baker_for(kind: AssetKind) -> &'static dyn Baker {
     match kind {
         AssetKind::Svg => &svg::SvgBaker,

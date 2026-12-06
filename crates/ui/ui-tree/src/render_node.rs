@@ -16,6 +16,7 @@ reactive_core::dropless_thread_local! {
 pub struct NodeVec(Vec<RenderNode>);
 
 impl NodeVec {
+    /// Gathers `iter` into a vector taken from the pool when one is free.
     pub fn collect(iter: impl IntoIterator<Item = RenderNode>) -> Self {
         let mut v = NODE_VEC_POOL
             .with(|pool| pool.borrow_mut().pop())
@@ -58,47 +59,70 @@ impl IntoIterator for NodeVec {
 
 /// What a `view()` returns: a draw command, a group of them, or a boundary the compositor treats specially.
 pub enum RenderNode {
+    /// Draws nothing.
     Empty,
+    /// One draw command.
     Primitive(DrawCommand),
+    /// Children drawn in order with no effect of their own.
     Group {
+        /// The nodes in the group, back to front.
         children: NodeVec,
     },
+    /// Children drawn under an affine transform.
     Transform {
+        /// The transform applied to every child.
         matrix: Transform,
+        /// The transformed nodes.
         children: NodeVec,
     },
+    /// Children cut to a rounded rectangle.
     Clip {
+        /// The clip box in the local coordinates the active transform maps.
         rect: Rect,
+        /// The clip's corner radii, already fitted to `rect`.
         radius: BorderRadius,
+        /// The clipped nodes.
         children: NodeVec,
     },
+    /// Children composited as one unit, with opacity, backdrop blur, blend mode or a mask.
     Layer {
+        /// How opaque the composited children are, from 0.0 to 1.0.
         opacity: f32,
+        /// Blur applied to what is beneath the layer, or `None` for none.
         backdrop_blur: Option<BackdropBlur>,
+        /// How the layer combines with what is beneath it.
         blend: BlendMode,
+        /// The role the layer plays in a mask pair, or [`LayerMask::None`](renderer_core::LayerMask::None) for an ordinary layer.
         mask: renderer_core::LayerMask,
+        /// The nodes composited together.
         children: NodeVec,
     },
     /// A rasterizer draws straight through it, since the commands inside are already positioned, and pairs one frame with the last by its identity.
     Element {
+        /// The element's identity, which pairs one frame with the last.
         element: std::sync::Arc<renderer_core::Element>,
+        /// The commands inside the element.
         children: NodeVec,
     },
-    // A portal: its subtree is hoisted to the top layer at compose time, drawn last and escaping any ancestor clip, transform or layer. Positioning is the caller's job.
+    /// A portal: its subtree is hoisted to the top layer at compose time, drawn last and escaping any ancestor clip, transform or layer. Positioning is the caller's job.
     Overlay {
+        /// The hoisted nodes.
         children: NodeVec,
     },
     /// A layer fixed over the page: hoisted like an [`Overlay`](Self::Overlay), escaping any ancestor clip, transform or layer, but composed under every overlay whatever order the two were declared in.
     Fixed {
+        /// The hoisted nodes.
         children: NodeVec,
     },
-    // A reactive boundary: the child segment maintains its own flattened commands via its own effect.
+    /// A reactive boundary: the child segment maintains its own flattened commands via its own effect.
     Boundary {
+        /// The mounted segment whose commands are spliced in here.
         child: std::rc::Rc<crate::segment::Segment>,
     },
 }
 
 impl RenderNode {
+    /// Children drawn in order with no effect of their own.
     pub fn group(children: impl IntoIterator<Item = RenderNode>) -> Self {
         Self::Group {
             children: NodeVec::collect(children),
@@ -117,6 +141,7 @@ impl RenderNode {
         })
     }
 
+    /// A paragraph of `text` laid out in `rect` with `style`.
     pub fn text(text: impl Into<Arc<str>>, rect: Rect, style: TextStyle) -> Self {
         Self::Primitive(DrawCommand::Text {
             text: text.into(),
@@ -141,6 +166,7 @@ impl RenderNode {
         })
     }
 
+    /// A vector path filled or stroked per `style`.
     pub fn path(data: Arc<PathData>, style: PathStyle) -> Self {
         Self::Primitive(DrawCommand::Path {
             data,
@@ -148,6 +174,7 @@ impl RenderNode {
         })
     }
 
+    /// `children` drawn under `matrix`.
     pub fn transform_with(
         matrix: Transform,
         children: impl IntoIterator<Item = RenderNode>,
@@ -179,6 +206,7 @@ impl RenderNode {
         }
     }
 
+    /// `children` composited as one unit at `opacity`, from 0.0 to 1.0.
     pub fn layer(opacity: f32, children: impl IntoIterator<Item = RenderNode>) -> Self {
         Self::Layer {
             opacity,
@@ -220,6 +248,7 @@ impl RenderNode {
         ])
     }
 
+    /// `children` wrapped in `element`, so a rasterizer draws them straight through and pairs one frame with the last by its identity.
     pub fn element(
         element: std::sync::Arc<renderer_core::Element>,
         children: impl IntoIterator<Item = RenderNode>,

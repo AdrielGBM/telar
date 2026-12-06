@@ -229,6 +229,7 @@ impl LoadedEmbed {
         }
     }
 
+    /// Lays the guest out at `width` by `height`, in logical pixels, and remembers the size for hit-testing events against the guest's box.
     pub fn relayout(&self, width: f32, height: f32) {
         self.size.set(Size::new(width, height));
         let instance = self.instance;
@@ -236,6 +237,7 @@ impl LoadedEmbed {
             .call(|entries| unsafe { (entries.relayout)(instance, width, height) });
     }
 
+    /// Re-lays-out only what the guest's own reactive changes dirtied, at the last size given to [`relayout`](Self::relayout).
     pub fn relayout_dirty(&self) {
         let instance = self.instance;
         self.library
@@ -255,6 +257,7 @@ impl LoadedEmbed {
         )
     }
 
+    /// The guest's content generation; two equal reads mean [`paint`](Self::paint) would decode the same commands. Zero when the guest cannot answer.
     pub fn generation(&self) -> u64 {
         let instance = self.instance;
         self.library
@@ -324,6 +327,7 @@ impl LoadedEmbed {
             .call(|entries| unsafe { (entries.end_frame)(instance) });
     }
 
+    /// Advances the guest's motion engine to `now`, on the clock the host and guest share.
     pub fn motion_tick(&self, now: Instant) {
         let instance = self.instance;
         let now = self.library.epoch().stamp(now);
@@ -331,6 +335,7 @@ impl LoadedEmbed {
             .call(|entries| unsafe { (entries.motion_tick)(instance, now) });
     }
 
+    /// Whether an animation is still in flight in the guest.
     pub fn motion_has_active(&self) -> bool {
         let instance = self.instance;
         self.library
@@ -360,6 +365,7 @@ impl LoadedEmbed {
         self.follow_guest_focus();
     }
 
+    /// The guest's window or tab clear color, `None` when it wants none.
     pub fn clear_color(&self) -> Option<Color> {
         let instance = self.instance;
         self.library
@@ -367,6 +373,7 @@ impl LoadedEmbed {
             .flatten()
     }
 
+    /// The guest's display title, empty when the guest cannot answer.
     pub fn title(&self) -> String {
         let instance = self.instance;
         self.library
@@ -374,6 +381,7 @@ impl LoadedEmbed {
             .unwrap_or_default()
     }
 
+    /// The guest's icon bytes, `None` when it has none.
     pub fn icon(&self) -> Option<Vec<u8>> {
         let instance = self.instance;
         self.library
@@ -381,6 +389,7 @@ impl LoadedEmbed {
             .flatten()
     }
 
+    /// The guest's stable identifier for its app kind, empty when the guest cannot answer.
     pub fn id(&self) -> String {
         let instance = self.instance;
         self.library

@@ -19,7 +19,9 @@ const LIBRARY_RECORD_FORMAT: u32 = 1;
 /// The icons one crate baked, by id, and what each set they came from says about itself.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CrateIcons {
+    /// The sets the icons come from, by prefix.
     pub sets: BTreeMap<String, RecordedSet>,
+    /// Every icon id, as `set:name`.
     pub icons: BTreeSet<String>,
 }
 
@@ -126,7 +128,9 @@ pub fn read_library_icons(library_dir: &Path) -> Result<Option<CrateIcons>, Stri
 /// A crate a package is built with whose baked icons ship in what the package builds.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IconDependency {
+    /// The crate's name.
     pub name: String,
+    /// The crate's directory.
     pub dir: PathBuf,
     /// A `[telar] library`, read through the record it ships. Any other is a local crate, read through the record its own bake left.
     pub library: bool,

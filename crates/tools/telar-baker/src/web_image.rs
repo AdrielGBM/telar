@@ -8,15 +8,20 @@ pub const WEB_IMAGES_DIR: &str = "images";
 /// One file, at the path inside the output a baked app fetches it from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WebImageFile {
+    /// The path inside the output, `/`-separated.
     pub path: String,
+    /// The file's contents.
     pub bytes: Vec<u8>,
 }
 
 /// Every file a browser build ships for one picture. See [`renderer_assets::WebImage`].
 #[derive(Debug, Clone)]
 pub struct WebImage {
+    /// The picture's width in pixels.
     pub width: u32,
+    /// The picture's height in pixels.
     pub height: u32,
+    /// The picture at its full size.
     pub full: WebImageFile,
     /// `(width, file)`, narrowest first.
     pub copies: Vec<(u32, WebImageFile)>,

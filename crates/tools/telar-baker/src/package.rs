@@ -19,9 +19,11 @@ use crate::problem::{AssetRef, BakeProblem, ProblemKind, Problems};
 /// What baking one package turned up. Problems are collected rather than printed so each caller renders them where its user is looking — a terminal for the CLI, a buffer's diagnostics for the analyzer.
 #[derive(Debug, Default)]
 pub struct BakeReport {
+    /// How many assets were baked.
     pub baked: usize,
     /// Whether the index differs from what was already on disk. `false` means nothing was rewritten, which is what keeps a bake from retriggering rustc or the editor's file watcher.
     pub changed: bool,
+    /// What the bake found wrong.
     pub problems: Problems,
 }
 

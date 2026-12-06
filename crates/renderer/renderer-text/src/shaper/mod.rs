@@ -53,7 +53,9 @@ pub(crate) fn in_layout_units(width: f32) -> f32 {
 pub struct TextShaperConfig {
     /// Bounds the composed-string raster cache. Whole [`Policy`] rather than a byte count so an app can also say how long a raster may sit idle and whether one sighting is enough to keep it.
     pub raster: Policy,
+    /// Bounds the cache of shaped glyph positions.
     pub shaping: Policy,
+    /// Which fonts the shaper loads and how the default face is chosen.
     pub font: renderer_core::FontConfig,
 }
 
@@ -71,7 +73,7 @@ impl Default for TextShaperConfig {
 pub struct TextShaper {
     font_system: FontSystem,
     swash_cache: SwashCache,
-    // Written only by the hardware backend, the only caller of `layout_glyphs`. Costs nothing until a glyph is packed.
+    /// Written only by the hardware backend, the only caller of `layout_glyphs`. Costs nothing until a glyph is packed.
     pub atlas: GlyphAtlas,
     // Composed strings as premultiplied RGBA. Admission-gated: a clock at `%H:%M:%S` mints a string a second no later frame will ask for, and text worth keeping is text something asked for twice.
     raster_cache: Cache<TextCacheKey, Arc<[u8]>>,
@@ -594,10 +596,12 @@ pub(crate) fn from_cosmic_color(color: CosmicColor) -> Color {
 }
 
 impl TextShaper {
+    /// A shaper with the default [`TextShaperConfig`].
     pub fn new() -> Self {
         Self::with_config(TextShaperConfig::default())
     }
 
+    /// A shaper built with `config`'s fonts and cache bounds.
     pub fn with_config(config: TextShaperConfig) -> Self {
         let TextShaperConfig {
             raster,

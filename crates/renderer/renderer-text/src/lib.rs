@@ -1,5 +1,6 @@
 //! Text: font resolution, shaping through cosmic-text, and the glyph atlas both backends sample.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 pub mod colr;

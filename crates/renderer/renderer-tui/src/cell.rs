@@ -10,6 +10,7 @@ pub struct Grapheme {
 }
 
 impl Grapheme {
+    /// A single space, which is also the default.
     pub const SPACE: Self = Self::from_ascii(b' ');
 
     const fn from_ascii(b: u8) -> Self {
@@ -18,6 +19,7 @@ impl Grapheme {
         Self { buf, len: 1 }
     }
 
+    /// Stores `s` as one cell's glyph: a terminal control character is replaced with U+FFFD, and a cluster too long to fit keeps only its first character.
     pub fn new(s: &str) -> Self {
         if s.chars().any(is_terminal_control) {
             return Self::from(REPLACEMENT);
@@ -37,6 +39,7 @@ impl Grapheme {
         }
     }
 
+    /// The stored text.
     pub fn as_str(&self) -> &str {
         // The buffer only ever receives whole `str` slices or a whole encoded `char`.
         std::str::from_utf8(&self.buf[..self.len as usize]).unwrap_or(" ")
@@ -74,27 +77,36 @@ pub(crate) fn is_terminal_control(c: char) -> bool {
 pub struct Attrs(u8);
 
 impl Attrs {
+    /// Heavier weight.
     pub const BOLD: Self = Self(1 << 0);
+    /// Slanted.
     pub const ITALIC: Self = Self(1 << 1);
+    /// Reduced intensity.
     pub const DIM: Self = Self(1 << 2);
     /// The trailing column of a double-width grapheme. It draws nothing: the wide cell to its left already covers it, and writing anything here would push the row out of alignment.
     pub const WIDE_TAIL: Self = Self(1 << 3);
+    /// A line under the glyph.
     pub const UNDERLINE: Self = Self(1 << 4);
 
+    /// No attribute set.
     pub const NONE: Self = Self(0);
 
+    /// Whether every attribute in `other` is set.
     pub fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
     }
 
+    /// These attributes plus those in `other`.
     pub fn with(self, other: Self) -> Self {
         Self(self.0 | other.0)
     }
 
+    /// The attributes as a bit set, one bit per attribute.
     pub const fn bits(self) -> u8 {
         self.0
     }
 
+    /// Attributes from a bit set made by [`bits`](Self::bits).
     pub const fn from_bits(bits: u8) -> Self {
         Self(bits)
     }
@@ -110,15 +122,20 @@ impl std::ops::BitOr for Attrs {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 /// One terminal cell: its grapheme, its colors and its attributes.
 pub struct Cell {
+    /// What the cell shows.
     pub glyph: Grapheme,
+    /// The glyph's color.
     pub fg: Rgb,
+    /// The cell's background color.
     pub bg: Rgb,
+    /// The glyph's text attributes.
     pub attrs: Attrs,
     /// The link the glyph belongs to, as the [`CellBuffer`](crate::buffer::CellBuffer) it is in numbers them. `0` for none.
     pub link: u16,
 }
 
 impl Cell {
+    /// A space on `bg`, with white foreground and no attributes or link.
     pub fn blank(bg: Rgb) -> Self {
         Self {
             glyph: Grapheme::SPACE,

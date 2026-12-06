@@ -10,11 +10,17 @@ use std::sync::Arc;
 
 /// A COLR color glyph swash could not rasterize (commonly emoji, but COLR v1 also covers colored icons and decorative glyphs). Collected by the software renderer for skrifa COLR fallback rendering.
 pub struct ColrGlyph {
+    /// The face the glyph comes from.
     pub font_id: fontdb::ID,
+    /// The glyph's index in that face.
     pub glyph_id: u32,
+    /// Horizontal pen position, in the same coordinates as the rect the text was laid into.
     pub x: f32,
+    /// Baseline position, in the same coordinates as the rect the text was laid into.
     pub y: f32,
+    /// The size to draw at.
     pub font_size: f32,
+    /// The paragraph's solid text color.
     pub color: Color,
 }
 

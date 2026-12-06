@@ -31,6 +31,7 @@ pub struct CellMetrics {
 }
 
 impl CellMetrics {
+    /// Metrics for a terminal whose cells stand for `cell` logical pixels.
     pub fn new(cell: CellSize) -> Self {
         Self { cell }
     }

@@ -15,6 +15,7 @@
     feature = "document-features",
     doc = document_features::document_features!()
 )]
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 #![cfg_attr(docsrs, feature(doc_auto_cfg))]
 
@@ -275,19 +276,23 @@ impl EmbedInstance {
         })
     }
 
+    /// The guest's window or tab clear color, `None` when it wants none.
     pub fn clear_color(&self) -> Option<Color> {
         self.canvas
             .with_entered(|| self.embedded.borrow().clear_color())
     }
 
+    /// The guest's display title, read with its surface active.
     pub fn title(&self) -> String {
         self.canvas.with_entered(|| self.embedded.borrow().title())
     }
 
+    /// The guest's icon bytes, `None` when it has none.
     pub fn icon(&self) -> Option<Vec<u8>> {
         self.canvas.with_entered(|| self.embedded.borrow().icon())
     }
 
+    /// The guest's stable identifier for its app kind.
     pub fn id(&self) -> String {
         self.canvas.with_entered(|| self.embedded.borrow().id())
     }

@@ -84,13 +84,19 @@ struct Composition {
 /// The box model is that of the first layout box the component opens, and all zero for a component that opens none. Edges are physical; see [`BoxModel`].
 #[derive(Clone, Debug)]
 pub struct SegmentNodeInfo {
+    /// The node's position in the pre-order walk.
     pub id: u64,
     /// Borrowed from the binary that mounted the component, and owned once it has crossed from a guest library, whose image may be unloaded before the host is done with it.
     pub name: Cow<'static, str>,
+    /// How many components deep the node is, 0 for the root.
     pub depth: usize,
+    /// The bounding rect of the component's own draw commands and its descendants'.
     pub rect: Rect,
+    /// The padding of the component's first layout box.
     pub padding: Insets,
+    /// The margin of the component's first layout box.
     pub margin: Insets,
+    /// The border widths of the component's first layout box.
     pub border: Insets,
     /// `width` is the gap between columns, `height` the gap between rows.
     pub gap: Size,
@@ -755,10 +761,12 @@ pub struct SegmentRoot {
 }
 
 impl SegmentRoot {
+    /// Mounts `component` as a segment and makes it a composition root.
     pub fn mount<C: Component + 'static>(component: C) -> Self {
         Self::from_segment(Segment::mount(component))
     }
 
+    /// Makes an already mounted `root` a composition root.
     pub fn from_segment(root: Rc<Segment>) -> Self {
         root.composition.get_or_init(Composition::default);
         SegmentRoot { root }
@@ -779,6 +787,7 @@ impl SegmentRoot {
         !self.composition().valid.get() || any_dirty(&self.root)
     }
 
+    /// The composed draw commands of the whole tree, rebuilt first if anything changed.
     pub fn commands(&self) -> Ref<'_, Vec<DrawCommand>> {
         self.root.composed()
     }

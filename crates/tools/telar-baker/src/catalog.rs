@@ -20,7 +20,9 @@ use crate::problem::{BakeProblem, ProblemKind, Problems};
 /// What baking one package's catalog turned up, mirroring [`super::BakeReport`].
 #[derive(Debug, Default)]
 pub struct CatalogReport {
+    /// How many translation keys the catalog holds.
     pub keys: usize,
+    /// Whether the files on disk were rewritten; `false` means they already matched.
     pub changed: bool,
     /// An error leaves the previous catalog in place, which would otherwise ship as if it were this one.
     pub problems: Problems,

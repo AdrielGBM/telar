@@ -17,6 +17,7 @@ pub struct CellBuffer {
 }
 
 impl CellBuffer {
+    /// A grid of `cols`×`rows` blank cells on `bg`.
     pub fn new(cols: u16, rows: u16, bg: Rgb) -> Self {
         Self {
             cols,
@@ -26,10 +27,12 @@ impl CellBuffer {
         }
     }
 
+    /// The grid's width in cells.
     pub fn cols(&self) -> u16 {
         self.cols
     }
 
+    /// The grid's height in cells.
     pub fn rows(&self) -> u16 {
         self.rows
     }
@@ -44,6 +47,7 @@ impl CellBuffer {
             .resize(cols as usize * rows as usize, Cell::blank(bg));
     }
 
+    /// Blanks every cell onto `bg` and forgets the frame's links, keeping the size.
     pub fn clear(&mut self, bg: Rgb) {
         let blank = Cell::blank(bg);
         self.cells.fill(blank);
@@ -55,10 +59,12 @@ impl CellBuffer {
             .then(|| row as usize * self.cols as usize + col as usize)
     }
 
+    /// The cell at `col`, `row`, or `None` outside the grid.
     pub fn get(&self, col: u16, row: u16) -> Option<&Cell> {
         self.index(col, row).map(|i| &self.cells[i])
     }
 
+    /// The cell at `col`, `row` for writing, or `None` outside the grid.
     pub fn get_mut(&mut self, col: u16, row: u16) -> Option<&mut Cell> {
         self.index(col, row).map(|i| &mut self.cells[i])
     }

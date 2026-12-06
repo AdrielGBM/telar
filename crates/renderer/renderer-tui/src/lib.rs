@@ -4,6 +4,7 @@
 //!
 //! The unit bridge is [`CellSize`](geometry_core::CellSize): the terminal reports its size in logical pixels (columns × a declared cell width), so layout runs exactly as it does on the desktop and nothing above this crate learns that a cell exists. See [`CellMetrics`] for why measurement is the piece that has to know.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 mod buffer;

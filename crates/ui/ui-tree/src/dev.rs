@@ -13,7 +13,9 @@ use renderer_core::DrawCommand;
 /// What a dev overlay asks the runner to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DevAction {
+    /// Present a new frame.
     Redraw,
+    /// Switch to the other renderer backend.
     ToggleBackend,
 }
 
@@ -22,11 +24,14 @@ pub enum DevAction {
 /// Consuming does not redraw by itself; an overlay whose picture changed asks for [`DevAction::Redraw`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct OverlayResponse {
+    /// Whether the event stops here instead of reaching the tree.
     pub consumed: bool,
+    /// What the runner should do next, if anything.
     pub action: Option<DevAction>,
 }
 
 impl OverlayResponse {
+    /// The event is not consumed and asks for nothing.
     pub const IGNORED: Self = Self {
         consumed: false,
         action: None,
@@ -47,6 +52,7 @@ pub enum BuildOutcome {
 
 /// The dev overlay seam: `()` in a release build, the inspector and FPS counter in a dev one.
 pub trait DevOverlay: Default + 'static {
+    /// Returns the commands to present for this frame: `base` as is, or `base` with the overlay's own commands added on top. `window_w` and `window_h` are the window size and `tree_dirty` says whether the tree's commands changed since the last frame.
     fn on_frame<'a>(
         &mut self,
         base: &'a [DrawCommand],
@@ -88,6 +94,7 @@ pub trait DevOverlay: Default + 'static {
         let _ = violations;
     }
 
+    /// Records what the last build came to, replacing the previous outcome.
     fn set_build_outcome(&mut self, outcome: BuildOutcome) {
         let _ = outcome;
     }

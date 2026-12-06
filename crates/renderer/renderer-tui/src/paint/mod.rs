@@ -16,12 +16,12 @@ use crate::color::Rgb;
 use crate::metrics::CellMetrics;
 use crate::wrap::WrappedLine;
 
-/// Paints a command list into a cell grid, in whatever a terminal can express of it.
 /// How much of a cell a fill has to claim before the glyph beneath it is gone.
 ///
 /// Strictly more than half, so the paint has to contribute more to the cell than whatever was under it. That leaves a scrim — half-alpha by definition — dimming the page it covers instead of erasing it, which is the one case where seeing through is the whole point.
 const FILL_HIDES_GLYPH_ABOVE: f32 = 0.5;
 
+/// Paints a command list into a cell grid, in whatever a terminal can express of it.
 pub struct Painter<'a> {
     pub(crate) buf: &'a mut CellBuffer,
     pub(crate) cell: CellSize,
@@ -38,6 +38,7 @@ pub struct Painter<'a> {
 }
 
 impl<'a> Painter<'a> {
+    /// A painter that draws into `buf` at `cell` logical pixels per cell, quantizing to `depth`.
     pub fn new(buf: &'a mut CellBuffer, cell: CellSize, depth: crate::ColorDepth) -> Self {
         Self {
             buf,
@@ -51,6 +52,7 @@ impl<'a> Painter<'a> {
         }
     }
 
+    /// Draws `commands` in order, compositing each over what is already in the grid.
     pub fn paint(&mut self, commands: &[DrawCommand]) {
         // A mask source is never shown, and a terminal has no alpha to show its content through: the content is drawn whole and the source not at all.
         let mut in_source = 0usize;

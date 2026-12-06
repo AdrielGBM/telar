@@ -20,6 +20,7 @@ pub struct ComponentList {
 }
 
 impl ComponentList {
+    /// Mounts `component` as the root of a new tree.
     pub fn new<C: Component + 'static>(component: C) -> Self {
         let root: Rc<RefCell<dyn Component>> = Rc::new(RefCell::new(component));
         let seg = Segment::mount_dyn(Rc::clone(&root));
@@ -34,10 +35,12 @@ impl ComponentList {
         self.segment_root.generation()
     }
 
+    /// Whether anything changed since the last [`commands`](Self::commands).
     pub fn is_dirty(&self) -> bool {
         self.segment_root.is_dirty()
     }
 
+    /// The composed draw commands of the whole tree, rebuilt first if anything changed.
     pub fn commands(&self) -> Ref<'_, Vec<DrawCommand>> {
         self.segment_root.commands()
     }
@@ -52,6 +55,7 @@ impl ComponentList {
         self.segment_root.walk(out);
     }
 
+    /// Routes `event` into the root component, batching the signal writes its handlers make.
     pub fn on_event(&mut self, event: &Event) -> EventResult {
         self.dispatch(event)
     }

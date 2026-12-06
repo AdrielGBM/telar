@@ -15,8 +15,11 @@ pub const ELLIPSIS: &str = "…";
 pub struct WrapConfig {
     /// The widest a line may be, in cells. `0` is treated as `1`: a column that cannot hold one cell can hold nothing, and returning no lines at all loses the text instead of clipping it.
     pub max_cols: u16,
+    /// Whether a line breaks at `max_cols`; otherwise only hard breaks split the text.
     pub wrap: bool,
+    /// The most lines kept, or `None` for no limit.
     pub max_lines: Option<u16>,
+    /// Whether the last kept line ends in an ellipsis when text was cut.
     pub ellipsis: bool,
 }
 
@@ -25,6 +28,7 @@ pub struct WrapConfig {
 pub struct WrappedLine {
     /// Byte range into the original string.
     pub range: Range<usize>,
+    /// The line's width in cells.
     pub cols: u16,
     /// Whether an ellipsis is appended when this line is drawn, and its `range` cut to make room.
     pub ellipsized: bool,

@@ -11,7 +11,9 @@ use super::{TextShaper, make_cased_buffer, shown, styled_runs};
 /// One line drawn along a stretch of glyphs: where it lies, in the coordinates of the rect the text was laid into, and its paint.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecorationStroke {
+    /// The stroke's box.
     pub rect: Rect,
+    /// What fills it.
     pub paint: Paint,
 }
 

@@ -20,10 +20,15 @@ use tiny_skia::{
 
 /// A rasterized COLR glyph with straight (non-premultiplied) RGBA8 pixels and swash-style placement: `placement_left` is the horizontal offset from the pen to the bitmap's left edge, `placement_top` the distance from the baseline up to the bitmap's top edge (both in pixels).
 pub struct ColrGlyphBitmap {
+    /// Straight-alpha RGBA8 pixels, row by row from the top-left, `width * height * 4` bytes.
     pub rgba: Vec<u8>,
+    /// Bitmap width in pixels.
     pub width: u32,
+    /// Bitmap height in pixels.
     pub height: u32,
+    /// Pixels from the pen to the bitmap's left edge.
     pub placement_left: i32,
+    /// Pixels from the baseline up to the bitmap's top edge.
     pub placement_top: i32,
 }
 

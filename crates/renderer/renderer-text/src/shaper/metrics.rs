@@ -55,6 +55,7 @@ impl TextShaper {
         })
     }
 
+    /// The bytes of the face `font_id` names and its index within that file, or `None` when the face is unknown or its file cannot be read.
     pub fn font_data_for(&self, font_id: fontdb::ID) -> Option<(Vec<u8>, u32)> {
         let (source, index) = self.font_system.db().face_source(font_id)?;
         let bytes = match source {

@@ -301,6 +301,7 @@ impl TextShaper {
         });
     }
 
+    /// The `(width, height)` `text` takes when wrapped to `max_width`, in logical pixels; `(0.0, 0.0)` for empty text or a wrapping style given no width.
     pub fn measure_text(
         &mut self,
         text: &str,
@@ -469,6 +470,7 @@ impl TextShaper {
         lines
     }
 
+    /// The `(width, height)` `text` takes at its narrowest, where a wrapping style breaks at every opportunity; a no-wrap style measures as one line.
     pub fn measure_min_content(
         &mut self,
         text: &str,

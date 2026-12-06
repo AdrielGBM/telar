@@ -5,19 +5,25 @@ use renderer_core::Color;
 /// An opaque cell color. The buffer never stores alpha: every paint composites against what is already there, exactly as the raster backends do, so what reaches the terminal is a finished color.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Rgb {
+    /// Red, 0 to 255.
     pub r: u8,
+    /// Green, 0 to 255.
     pub g: u8,
+    /// Blue, 0 to 255.
     pub b: u8,
 }
 
 impl Rgb {
+    /// Black.
     pub const BLACK: Self = Self { r: 0, g: 0, b: 0 };
+    /// White.
     pub const WHITE: Self = Self {
         r: 255,
         g: 255,
         b: 255,
     };
 
+    /// `c` with its alpha dropped.
     pub fn from_color(c: Color) -> Self {
         let [r, g, b, _] = c.to_rgba8();
         Self { r, g, b }

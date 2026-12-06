@@ -357,6 +357,7 @@ pub fn install_only(
 /// Telar Test: a Basic Latin and typographic-symbol subset of Inter 4.1, renamed, under the SIL Open Font License (`test-fonts/OFL.txt` beside this crate). The face the workspace's snapshots set their text in.
 pub const TEST_FACE: &[u8] = include_bytes!("../test-fonts/TelarTest.ttf");
 
+/// The family name [`TEST_FACE`] answers to.
 pub const TEST_FAMILY: &str = "Telar Test";
 
 /// [`install_only`] with [`TEST_FACE`], declared as the catalogue declares it, so a test measuring text reads the same on every machine as a snapshot does; it fails once anything has measured text without it, which loads the platform's faces.

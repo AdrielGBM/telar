@@ -10,6 +10,7 @@ use crate::macro_ids::collect_macro_ids;
 /// One prop, or one macro call, that names an asset by id.
 #[derive(Clone)]
 pub struct IdRef {
+    /// The kind of asset the prop names.
     pub kind: AssetKind,
     /// The component the id was given to, or for a macro call, the component the macro is named after.
     pub tag: String,
@@ -19,6 +20,7 @@ pub struct IdRef {
     pub literal: Option<String>,
     /// The value as written, for a message about it.
     pub written: String,
+    /// The source file the reference is written in.
     pub file: PathBuf,
     /// 1-based.
     pub line: usize,

@@ -19,9 +19,13 @@ pub struct AtlasEntry {
 
 /// A positioned glyph: its atlas entry and where it is drawn.
 pub struct GlyphInfo {
+    /// The glyph's bitmap as `[x, y, width, height]` in logical pixels, relative to the rect the text was laid into.
     pub dest_rect: [f32; 4],
+    /// The top-left corner of the glyph's atlas region, in normalized texture coordinates.
     pub uv_min: [f32; 2],
+    /// The bottom-right corner of the glyph's atlas region, in normalized texture coordinates.
     pub uv_max: [f32; 2],
+    /// The tint as RGBA in 0.0 to 1.0; a color glyph carries an identity tint so its own colors show.
     pub color: [f32; 4],
 }
 
@@ -30,7 +34,9 @@ pub const ATLAS_SIZE: u32 = 2048;
 
 /// The shared glyph texture: packing rasterized glyphs in, and evicting when it fills.
 pub struct GlyphAtlas {
+    /// The atlas plane as RGBA8, [`ATLAS_SIZE`] pixels square, or empty until the first glyph is packed.
     pub pixels: Vec<u8>,
+    /// Regions written since the last [`drain_dirty_rects`](Self::drain_dirty_rects), as `[x, y, width, height]` in atlas pixels, for a texture upload.
     pub dirty_rects: Vec<[u32; 4]>,
     entries: FxHashMap<CacheKey, AtlasEntry>,
     allocator: BucketedAtlasAllocator,
@@ -49,6 +55,7 @@ impl GlyphAtlas {
         }
     }
 
+    /// Takes the regions written since the last call, so an upload sends each one once.
     pub fn drain_dirty_rects(&mut self) -> std::vec::Drain<'_, [u32; 4]> {
         self.dirty_rects.drain(..)
     }
@@ -70,6 +77,7 @@ impl GlyphAtlas {
             .sum()
     }
 
+    /// How many glyphs are packed.
     pub fn glyph_count(&self) -> usize {
         self.entries.len()
     }
@@ -123,6 +131,7 @@ impl GlyphAtlas {
         Some(entry)
     }
 
+    /// The packed entry for `key`, marking it most recently used so eviction spares it, or `None` when it is not packed.
     pub fn fetch(&mut self, key: &CacheKey) -> Option<AtlasEntry> {
         // `get` promotes to MRU; the returned value is discarded, since only the side effect matters.
         self.lru_cache.get(key)?;

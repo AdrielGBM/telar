@@ -43,11 +43,14 @@ pub(crate) struct BakedIcon {
 /// What `.telar/icons.json` holds: where each baked icon came from and what its set says about itself.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct IconRecord {
+    /// The record's format version, which a reader checks before trusting the rest.
     pub format: u32,
     /// The provider the bake could fetch from, which a cached copy is only reused under.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider: Option<String>,
+    /// The sets the package's icons come from, by prefix.
     pub sets: BTreeMap<String, RecordedSet>,
+    /// The package's own icons, by `set:name` id.
     pub icons: BTreeMap<String, RecordedIcon>,
     /// The icons of the crates the package is built with, by crate name, which its notice lists after its own.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -63,16 +66,22 @@ pub(crate) struct Recording<'a> {
     pub dependencies: Option<&'a [IconDependency]>,
 }
 
+/// What the record keeps of one icon set.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RecordedSet {
+    /// Whether the set is the application's own artwork, which the license policy does not judge.
     pub own: bool,
+    /// What the set says about itself, its license included, or `None` when it says nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub info: Option<SetInfo>,
 }
 
+/// What the record keeps of one baked icon.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RecordedIcon {
+    /// Where the SVG was read, a file or a URL, for the license notice.
     pub origin: String,
+    /// Whether the SVG was fetched from the provider rather than read from a local source.
     #[serde(default)]
     pub from_provider: bool,
 }

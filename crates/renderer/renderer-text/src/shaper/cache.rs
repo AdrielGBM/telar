@@ -114,11 +114,17 @@ pub struct ShapingCacheKey {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 /// What a rasterized string is addressed by: its shaping key plus the color and scale it was drawn at.
 pub struct TextCacheKey {
+    /// Hash of the text.
     pub text_hash: u64,
+    /// The font size's `f32` bit pattern.
     pub font_size_bits: u32,
+    /// The width's `f32` bit pattern.
     pub width_bits: u32,
+    /// The height's `f32` bit pattern.
     pub height_bits: u32,
+    /// The color's RGBA8 bytes read as one little-endian integer.
     pub color_packed: u32,
+    /// The style flags from [`text_style_bits`].
     pub style_bits: u32,
 }
 

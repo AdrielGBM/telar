@@ -16,6 +16,7 @@ use crate::paint::Painter;
 pub struct TuiConfig {
     /// How many logical pixels one cell stands for. See [`CellSize`].
     pub cell: CellSize,
+    /// How many colors the terminal can show.
     pub depth: ColorDepth,
     /// What an app's own transparent pixels are composited against. A terminal will not say what color it is drawing on, so a frame with a translucent background needs a stated assumption; black is the one that is right for the overwhelming majority of terminals and wrong in a way that is easy to see.
     pub assumed_background: Rgb,
@@ -42,6 +43,7 @@ pub struct TuiRenderer {
 }
 
 impl TuiRenderer {
+    /// A renderer that writes each frame's escape sequences to `sink`.
     pub fn new(config: TuiConfig, sink: Box<dyn Write + Send>) -> Self {
         Self {
             // Zero-sized, so the first frame finds no matching geometry and repaints in full — which it must: what is on the screen before the first frame is the user's shell, not a buffer we filled.
@@ -116,6 +118,7 @@ pub struct TuiRendererFactory {
 }
 
 impl TuiRendererFactory {
+    /// A factory whose renderers are built with `config`.
     pub fn new(config: TuiConfig) -> Self {
         Self { config }
     }

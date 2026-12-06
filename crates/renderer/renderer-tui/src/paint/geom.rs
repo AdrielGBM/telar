@@ -6,13 +6,18 @@ use renderer_core::{Color, Gradient, GradientStop, Paint, ResolvedGradient};
 /// A half-open rectangle of cells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CellRect {
+    /// The first column included.
     pub col0: i32,
+    /// The first row included.
     pub row0: i32,
+    /// The first column past the rect.
     pub col1: i32,
+    /// The first row past the rect.
     pub row1: i32,
 }
 
 impl CellRect {
+    /// The rect that holds no cells.
     pub const EMPTY: Self = Self {
         col0: 0,
         row0: 0,
@@ -30,6 +35,7 @@ impl CellRect {
         }
     }
 
+    /// The cells in both rects, or [`EMPTY`](Self::EMPTY) when they share none.
     pub fn intersect(self, other: Self) -> Self {
         let r = Self {
             col0: self.col0.max(other.col0),
@@ -40,14 +46,17 @@ impl CellRect {
         if r.is_empty() { Self::EMPTY } else { r }
     }
 
+    /// Whether the rect holds no cells.
     pub fn is_empty(self) -> bool {
         self.col1 <= self.col0 || self.row1 <= self.row0
     }
 
+    /// The width in cells, zero for an empty rect.
     pub fn cols(self) -> u16 {
         (self.col1 - self.col0).max(0) as u16
     }
 
+    /// The height in cells, zero for an empty rect.
     pub fn rows(self) -> u16 {
         (self.row1 - self.row0).max(0) as u16
     }
