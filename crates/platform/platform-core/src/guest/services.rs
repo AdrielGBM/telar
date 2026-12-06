@@ -79,13 +79,19 @@ pub trait UpperServices: ArgShape + Copy + std::fmt::Debug + 'static {
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct HostServices<Upper> {
+    /// The host's own state, which every entry of the table is handed back and the guest never reads.
     pub data: *const c_void,
+    /// The clipboard's text, or `None` when it holds none.
     pub clipboard_text: Service<(), Option<String>>,
+    /// Replaces the clipboard's text.
     pub set_clipboard_text: Service<String, ()>,
     /// Opened as asked, on whichever thread asks: the guest judged it by the [`UriSchemes`](semantics_core::UriSchemes) it states before asking.
     pub open_uri: Service<Uri, bool>,
+    /// Opens an address of the app in a view beside it, and answers whether there was one to open.
     pub open_beside: Service<RouteAddress, bool>,
+    /// The preference stored under a key, or `None` when there is none.
     pub stored_preference: Service<String, Option<String>>,
+    /// Stores a preference as `(key, value)`; a `None` value removes it.
     pub store_preference: Service<(String, Option<String>), ()>,
     /// As the host's platform installed it.
     pub location_format: Service<(), Option<LocationFormat>>,
@@ -99,6 +105,7 @@ pub struct HostServices<Upper> {
     pub join_thread: EndThread,
     /// Lets a thread `spawn_thread` started run on its own, through [`HostThread::detach`].
     pub detach_thread: EndThread,
+    /// The services of the layer above this crate.
     pub upper: Upper,
 }
 

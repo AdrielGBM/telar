@@ -148,7 +148,9 @@ const fn hash_bytes(mut hash: u64, bytes: &[u8]) -> u64 {
 /// A panic the guest caught at its own edge: what it said and where, as the panic hook saw it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GuestPanic {
+    /// What the panic said.
     pub message: String,
+    /// Where it happened as `file:line:column`, or `None` when the panic hook never saw it.
     pub location: Option<String>,
 }
 
@@ -277,6 +279,7 @@ impl Guest {
         }
     }
 
+    /// Whether the guest has stopped, after which [`call`](Self::call) runs nothing more of it.
     pub fn has_stopped(&self) -> bool {
         self.stop.get().is_some()
     }

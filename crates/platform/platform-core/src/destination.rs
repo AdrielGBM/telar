@@ -42,6 +42,7 @@ pub enum FollowedBy {
 /// flattened, an `Option` of one of those or the `Result` of [`external`], so `to:external(expr)` and `to:(maybe_route)` both work when the
 /// expression has nowhere to go right now.
 pub trait IntoDestination {
+    /// Converts `self`, or returns `None` when there is nowhere to go.
     fn into_destination(self) -> Option<Destination>;
 }
 

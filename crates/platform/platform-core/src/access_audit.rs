@@ -11,11 +11,14 @@ use crate::AccessNode;
 /// How much a finding matters: an [`Error`](Self::Error) keeps someone from using the surface, a [`Warning`](Self::Warning) makes it harder or depends on where the surface ends up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum AccessSeverity {
+    /// Makes the surface harder to use, or depends on where it ends up.
     Warning,
+    /// Keeps someone from using the surface.
     Error,
 }
 
 impl AccessSeverity {
+    /// The word that spells this severity in a report.
     pub const fn as_str(self) -> &'static str {
         match self {
             AccessSeverity::Warning => "warning",
@@ -52,6 +55,7 @@ pub enum AccessRule {
 }
 
 impl AccessRule {
+    /// Every rule, in declaration order.
     pub const ALL: [AccessRule; 11] = [
         AccessRule::UnnamedControl,
         AccessRule::UnnamedWidget,
@@ -100,6 +104,7 @@ impl AccessRule {
         }
     }
 
+    /// The rule whose [`id`](Self::id) is `id`, or `None` when none is.
     pub fn from_id(id: &str) -> Option<AccessRule> {
         AccessRule::ALL.into_iter().find(|rule| rule.id() == id)
     }
@@ -115,13 +120,18 @@ impl fmt::Display for AccessRule {
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq)]
 pub struct AccessViolation {
+    /// The rule that was broken.
     pub rule: AccessRule,
+    /// How much the finding matters; the rule's own [`severity`](AccessRule::severity) unless set otherwise.
     pub severity: AccessSeverity,
+    /// What is wrong, in words.
     pub message: String,
+    /// Where the problem is, in the coordinates of the surface that was checked, or `None` when it has no place.
     pub rect: Option<Rect>,
 }
 
 impl AccessViolation {
+    /// A finding of `rule` with that rule's severity.
     pub fn new(rule: AccessRule, message: impl Into<String>, rect: Option<Rect>) -> Self {
         Self {
             rule,
@@ -152,6 +162,8 @@ impl fmt::Display for AccessViolation {
 /// A surface as a reader meets it, with what checking it found: the nodes a reader is told, in reading order, and the violations, both in the surface's coordinates.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AccessAudit {
+    /// What a reader is told, in reading order.
     pub nodes: Vec<AccessNode>,
+    /// What checking found.
     pub violations: Vec<AccessViolation>,
 }

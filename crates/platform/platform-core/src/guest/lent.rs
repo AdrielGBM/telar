@@ -31,6 +31,7 @@ reactive_local::dropless_thread_local! {
 }
 
 impl<T> LentBytes<T> {
+    /// No bytes: what an entry lends when it has nothing to say.
     pub const EMPTY: Self = Self {
         ptr: std::ptr::null(),
         len: 0,
@@ -46,10 +47,12 @@ impl<T> LentBytes<T> {
         }
     }
 
+    /// How many bytes are lent.
     pub fn len(&self) -> usize {
         self.len
     }
 
+    /// Whether no bytes are lent.
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
@@ -143,6 +146,7 @@ pub struct Handle<T> {
 }
 
 impl<T> Handle<T> {
+    /// The handle to no instance, which is never passed to [`get`](Self::get) or [`release`](Self::release).
     pub const NULL: Self = Self {
         ptr: std::ptr::null_mut(),
         _instance: PhantomData,
@@ -156,6 +160,7 @@ impl<T> Handle<T> {
         }
     }
 
+    /// Whether this is [`NULL`](Self::NULL).
     pub fn is_null(self) -> bool {
         self.ptr.is_null()
     }

@@ -10,6 +10,7 @@ use web_time::Instant;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Timestamp {
+    /// Nanoseconds since the epoch; negative before it.
     pub nanos: i64,
 }
 
@@ -28,10 +29,12 @@ impl Epoch {
         Self(shift(Instant::now(), -i128::from(now.nanos)))
     }
 
+    /// The current time as this epoch counts it.
     pub fn now(self) -> Timestamp {
         self.stamp(Instant::now())
     }
 
+    /// `instant` as this epoch counts it, clamped to what a [`Timestamp`] can hold.
     pub fn stamp(self, instant: Instant) -> Timestamp {
         let nanos = match instant.checked_duration_since(self.0) {
             Some(after) => i128::try_from(after.as_nanos()).unwrap_or(i128::MAX),
@@ -42,6 +45,7 @@ impl Epoch {
         }
     }
 
+    /// The instant `stamp` names on this side's clock; an instant this clock cannot represent comes back as the epoch itself.
     pub fn instant(self, stamp: Timestamp) -> Instant {
         shift(self.0, i128::from(stamp.nanos))
     }

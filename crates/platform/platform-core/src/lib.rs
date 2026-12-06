@@ -2,6 +2,7 @@
 //!
 //! A backend implements [`Platform`] and [`Window`] against these types; everything above this crate speaks only in them, so a frontend can be swapped without touching the UI.
 
+#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
 // Named by the macros a boundary declares its tables with, which expand in other crates.

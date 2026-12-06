@@ -28,7 +28,9 @@ pub enum Ime {
     ///
     /// `cursor` is the input method's own cursor inside `text`, in bytes and on char boundaries: an empty range is a caret, a non-empty one the part being converted, and `None` asks for no cursor at all.
     Preedit {
+        /// The composition's text.
         text: String,
+        /// The input method's cursor in `text`, as byte offsets; `None` asks for no cursor.
         cursor: Option<Range<usize>>,
     },
     /// Text the input method decided on, to insert at the caret in place of the composition.

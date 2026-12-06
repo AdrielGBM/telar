@@ -20,7 +20,9 @@ pub enum HistoryStep {
 /// The whole history travels with every step because the targets that keep one keep all of it: a browser stores it in each session-history entry so a reload or a traversal can restore the stack, and a desktop build remembers it between runs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HistoryUpdate {
+    /// What happened to the history.
     pub step: HistoryStep,
+    /// The history after the step.
     pub history: Vec<Location>,
 }
 
@@ -87,6 +89,7 @@ pub struct ArgumentLocation {
 }
 
 impl ArgumentLocation {
+    /// The command-line flag whose value is the location, as in `--location /projects`.
     pub const FLAG: &'static str = "--location";
 
     /// The location named in `args`. Scanning stops at `--`, after which nothing is a flag.
@@ -128,6 +131,7 @@ impl ArgumentLocation {
         )
     }
 
+    /// The location the command line names, or `None` when it names none.
     pub fn location(&self) -> Option<&Location> {
         self.location.as_ref()
     }

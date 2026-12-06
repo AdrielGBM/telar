@@ -10,8 +10,10 @@ pub trait ReportsSurface: 'static {
     /// A control of a surface nested in this one is named by the key this surface gives the nested one.
     fn access_snapshot(&self) -> Vec<AccessNode>;
 
+    /// Performs `action` on the control `id` names, as a reader asked.
     fn perform_access_action(&mut self, id: AccessId, action: AccessAction);
 
+    /// The field that holds the keyboard and where its caret is, or `None` when no field does.
     fn text_input(&self) -> Option<TextInput>;
 
     /// Hands focus to the first focusable, or the last when `backwards`, unless one holds it; answers whether one does.
@@ -20,8 +22,10 @@ pub trait ReportsSurface: 'static {
     /// Answers whether focus stepped past either end, which leaves nothing focused inside for the host to carry on from its stop.
     fn tab(&mut self, key: &Event) -> bool;
 
+    /// Clears focus inside the surface, which the host's stop has lost.
     fn blur(&mut self);
 
+    /// Whether a control inside the surface holds focus.
     fn holds_focus(&self) -> bool;
 
     /// What the host's shortcut tables and dismiss stack ask before they act on a key its stop holds.
@@ -37,10 +41,14 @@ macro_rules! surface_report {
         /// The entries through which the host reads a [`ReportsSurface`] a guest keeps behind a `Handle<T>`, part of every [`Entries`](super::Entries) table; each answers through the pointers it is handed, a rich value lent as bytes.
         #[repr(C)]
         pub struct SurfaceReport<T> {
-            $(pub $field: unsafe extern "C" fn(Handle<T>, $($arg),*) -> CallOutcome,)*
+            $(
+                /// One entry of the report, called with the handle of the instance it reads and, after it, the pointers it answers through; [`ReportsSurface`] says what each of them asks.
+                pub $field: unsafe extern "C" fn(Handle<T>, $($arg),*) -> CallOutcome,
+            )*
         }
 
         impl<T: ReportsSurface> SurfaceReport<T> {
+            /// The report that serves `T`, each entry reading the [`ReportsSurface`] behind the handle it is called with.
             pub const fn serving() -> Self {
                 Self { $($field: $field::<T>,)* }
             }

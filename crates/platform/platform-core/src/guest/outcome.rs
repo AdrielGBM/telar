@@ -21,15 +21,19 @@ pub struct CallOutcome {
 }
 
 impl CallOutcome {
+    /// The status of an entry that ran to its end.
     pub const RETURNED: u32 = 0;
+    /// The status of an entry that panicked, whose report is lent beside it.
     pub const PANICKED: u32 = 1;
 
+    /// The outcome of an entry that returned.
     pub const OK: Self = Self {
         status: Self::RETURNED,
         message: LentBytes::EMPTY,
         location: LentBytes::EMPTY,
     };
 
+    /// How the call ended: [`RETURNED`](Self::RETURNED), [`PANICKED`](Self::PANICKED), or a status this contract does not know.
     pub fn status(&self) -> u32 {
         self.status
     }

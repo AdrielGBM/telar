@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 /// A rebuild that did not compile: each error the compiler gave, in the order it gave them, and its whole output as text.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BuildReport {
+    /// Each error, in the order the compiler gave them; empty when only [`text`](Self::text) describes the failure.
     pub errors: Vec<BuildError>,
     /// The compiler's output as a terminal shows it, without its colors.
     pub text: String,
@@ -27,6 +28,7 @@ impl BuildReport {
 /// One error the compiler gave.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BuildError {
+    /// The compiler's message for the error.
     pub message: String,
     /// Where it is, in the file a person wrote: the `.rsx` for code generated from one. `None` for an error about no file, such as a crate that could not be found.
     pub at: Option<SourceSpot>,
@@ -52,18 +54,24 @@ pub struct SourceSpot {
 pub struct SourceExcerpt {
     /// The 1-based number of the first of them.
     pub first_line: u32,
+    /// The lines, without their line endings.
     pub lines: Vec<String>,
 }
 
 /// A line the compiler hung off an error: a `help` that often says what to do about it, or a `note`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BuildNote {
+    /// Whether it is a help or a note.
     pub kind: NoteKind,
+    /// What the compiler said.
     pub message: String,
 }
 
+/// What a [`BuildNote`] is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum NoteKind {
+    /// Advice, often what to do about the error.
     Help,
+    /// Context about the error.
     Note,
 }

@@ -60,6 +60,7 @@ impl LocationFormat {
         &self.base
     }
 
+    /// Whether locations below the root are written with a closing `/`; see [`with_trailing_slash`](Self::with_trailing_slash).
     pub fn trailing_slash(&self) -> bool {
         self.trailing_slash
     }

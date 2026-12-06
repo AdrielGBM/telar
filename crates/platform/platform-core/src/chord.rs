@@ -121,6 +121,7 @@ impl Chord {
         }
     }
 
+    /// This chord with the primary modifier of the convention in force held.
     pub fn with_primary(self) -> Self {
         Self {
             primary: true,
@@ -128,14 +129,17 @@ impl Chord {
         }
     }
 
+    /// This chord with Control held.
     pub fn with_ctrl(self) -> Self {
         Self { ctrl: true, ..self }
     }
 
+    /// This chord with Alt (Option on macOS) held.
     pub fn with_alt(self) -> Self {
         Self { alt: true, ..self }
     }
 
+    /// This chord with Shift held.
     pub fn with_shift(self) -> Self {
         Self {
             shift: true,
@@ -143,10 +147,12 @@ impl Chord {
         }
     }
 
+    /// This chord with the meta key (Command on macOS, Super elsewhere) held.
     pub fn with_meta(self) -> Self {
         Self { meta: true, ..self }
     }
 
+    /// The chord `text` spells, or the reason it names none.
     pub fn parse(text: &str) -> Result<Self, ChordError> {
         let tokens = tokens(text);
         let (last, held) = tokens.split_last().ok_or(ChordError::Empty)?;
@@ -183,6 +189,7 @@ impl Chord {
         }
     }
 
+    /// The key the chord is pressed on.
     pub fn key(&self) -> &Key {
         &self.key
     }
@@ -275,9 +282,13 @@ impl FromStr for Chord {
 /// Why text names no [`Chord`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ChordError {
+    /// The text is empty or only whitespace.
     Empty,
+    /// The text holds modifiers but no key; carries the text.
     NoKey(String),
+    /// A word before the last `+` is not a modifier; carries the word.
     UnknownModifier(String),
+    /// The last word names no key; carries the word.
     UnknownKey(String),
 }
 
@@ -307,6 +318,7 @@ pub struct KeySequence {
 }
 
 impl KeySequence {
+    /// The sequence `text` spells, or the reason it names none.
     pub fn parse(text: &str) -> Result<Self, KeySequenceError> {
         let mut steps = step_words(text).into_iter().map(|step| {
             Chord::parse(&step).map_err(|error| KeySequenceError::Step { step, error })
@@ -362,10 +374,13 @@ impl From<&'static str> for KeySequence {
 /// Why text names no [`KeySequence`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum KeySequenceError {
+    /// The text is empty or only whitespace.
     Empty,
     /// A step, as written, that names no [`Chord`].
     Step {
+        /// The step as it was written.
         step: String,
+        /// Why that step names no chord.
         error: ChordError,
     },
 }

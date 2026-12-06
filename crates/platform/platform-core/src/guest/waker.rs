@@ -31,6 +31,7 @@ impl CWaker {
         }
     }
 
+    /// Wakes the loop of the side that made the waker.
     pub fn wake(&self) {
         unsafe { (self.wake)(self.data) }
     }

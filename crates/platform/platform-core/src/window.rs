@@ -7,6 +7,7 @@ use crate::{Event, PlatformError};
 /// A window option spelled in a way none of its values is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnknownWindowOption {
+    /// The text that was given.
     pub value: String,
     /// The values that are accepted, as a sentence names them.
     pub expected: String,
@@ -28,15 +29,20 @@ impl std::error::Error for UnknownWindowOption {}
 #[serde(try_from = "String")]
 /// How a window goes fullscreen, or that it does not.
 pub enum FullscreenMode {
+    /// Not fullscreen.
     #[default]
     Disabled,
+    /// Fills the monitor without taking over its video mode.
     Borderless,
+    /// Takes over the monitor's video mode; a backend that cannot switch modes shows it as [`Borderless`](Self::Borderless).
     Exclusive,
 }
 
 impl FullscreenMode {
+    /// Every mode, in declaration order.
     pub const ALL: [Self; 3] = [Self::Disabled, Self::Borderless, Self::Exclusive];
 
+    /// The word that spells this mode in text, the one [`parse`](Self::parse) accepts.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Disabled => "disabled",
@@ -45,6 +51,7 @@ impl FullscreenMode {
         }
     }
 
+    /// The mode spelled `word`, or an [`UnknownWindowOption`] when no mode is.
     pub fn parse(word: &str) -> Result<Self, UnknownWindowOption> {
         Self::ALL
             .into_iter()
@@ -67,6 +74,7 @@ impl TryFrom<String> for FullscreenMode {
 /// The pointer shape over a window. In a modeler the cursor *is* the mode indicator — whether the next press orbits, resizes a panel or places a point — so the set covers the gestures a desktop app arms rather than the platform's full catalog.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum Cursor {
+    /// The platform's ordinary arrow.
     #[default]
     Default,
     /// Over something clickable.
@@ -102,17 +110,26 @@ pub enum Cursor {
 /// The edge or corner of a window an interactive resize pulls, for a window drawn without decorations to be resized by handles of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ResizeEdge {
+    /// The top edge.
     North,
+    /// The bottom edge.
     South,
+    /// The right edge.
     East,
+    /// The left edge.
     West,
+    /// The top-right corner.
     NorthEast,
+    /// The top-left corner.
     NorthWest,
+    /// The bottom-right corner.
     SouthEast,
+    /// The bottom-left corner.
     SouthWest,
 }
 
 impl ResizeEdge {
+    /// Every edge and corner, in declaration order.
     pub const ALL: [Self; 8] = [
         Self::North,
         Self::South,
@@ -139,14 +156,17 @@ impl ResizeEdge {
 #[serde(try_from = "String")]
 /// Where a window opens: centered on its monitor, or at absolute coordinates. Spelled `"centered"` or `"<x>,<y>"` in text.
 pub enum WindowPosition {
+    /// On the monitor's center.
     #[default]
     Centered,
+    /// With its top-left corner at `(x, y)` in physical pixels of the desktop.
     At(i32, i32),
 }
 
 impl WindowPosition {
     const CENTERED: &str = "centered";
 
+    /// The text that spells this position, the one [`parse`](Self::parse) accepts.
     pub fn encode(self) -> String {
         match self {
             Self::Centered => Self::CENTERED.to_string(),
@@ -154,6 +174,7 @@ impl WindowPosition {
         }
     }
 
+    /// The position spelled `text`, or an [`UnknownWindowOption`] when none is.
     pub fn parse(text: &str) -> Result<Self, UnknownWindowOption> {
         if text == Self::CENTERED {
             return Ok(Self::Centered);
@@ -180,15 +201,25 @@ impl TryFrom<String> for WindowPosition {
 pub struct WindowConfig {
     /// The title it opens with, `None` when the configuration names none and the window is untitled.
     pub title: Option<String>,
+    /// The width of the window's content area, in logical pixels.
     pub width: u32,
+    /// The height of the window's content area, in logical pixels.
     pub height: u32,
+    /// The smallest content size the user may resize to, in logical pixels, or `None` for no minimum.
     pub min_size: Option<(u32, u32)>,
+    /// The largest content size the user may resize to, in logical pixels, or `None` for no maximum.
     pub max_size: Option<(u32, u32)>,
+    /// Whether the user may resize the window.
     pub is_resizable: bool,
+    /// Whether the window system draws a title bar and borders around it.
     pub has_decorations: bool,
+    /// Whether the window is created with an alpha channel, so what it leaves undrawn shows what is behind it.
     pub is_transparent: bool,
+    /// Whether and how the window opens fullscreen.
     pub fullscreen: FullscreenMode,
+    /// Where the window opens.
     pub position: WindowPosition,
+    /// Whether the window stays above others.
     pub is_always_on_top: bool,
 }
 
@@ -227,9 +258,13 @@ impl Default for WindowConfig {
 ///
 /// Deliberately says nothing about how it is *drawn*. A GPU or CPU renderer needs `raw-window-handle` handles out of whatever is behind this, but that is a requirement of those renderers — stated where they are built (`telar::SurfaceWindow`) — and not of every backend that can host an app. A terminal, or a canvas someone else owns, has no such handles and should not have to invent an error to return.
 pub trait Window {
+    /// The width of the surface in physical pixels; divide by [`scale_factor`](Self::scale_factor) for logical pixels.
     fn width(&self) -> u32;
+    /// The height of the surface in physical pixels; divide by [`scale_factor`](Self::scale_factor) for logical pixels.
     fn height(&self) -> u32;
+    /// Asks for a frame, which arrives as [`EventHandler::on_redraw`]; may be called repeatedly before it does.
     fn request_redraw(&self);
+    /// The number of physical pixels in one logical pixel; defaults to `1.0`.
     fn scale_factor(&self) -> f64 {
         1.0
     }
@@ -272,6 +307,7 @@ pub trait Window {
     /// What this window takes a drop under at the point the drag last hovered; `None` refuses.
     fn answer_drag(&self, _answer: Option<crate::DropAnswer>) {}
 
+    /// Shows (`true`) or hides (`false`) the icon of the drag under way beside the pointer. No-op where the platform draws none.
     fn show_drag_icon(&self, _shown: bool) {}
 
     /// Whether this window renders to an offscreen target with no on-screen surface (its raw handles are unavailable). A handler must build a windowless renderer for it — a windowed renderer would fail to create a surface. Defaults to `false` (an on-screen window).
@@ -297,7 +333,9 @@ pub fn window_waker<W: Window + Clone + Send + Sync + 'static>(
 pub trait EventHandler<W: Window> {
     /// Starts presenting on `window`: the UI is built on the first resume and kept by every later one. `false` means nothing can present on it.
     fn on_resume(&mut self, window: &W) -> bool;
+    /// Handles an event the surface reported, between [`new_events`](Self::new_events) and [`about_to_wait`](Self::about_to_wait).
     fn on_event(&mut self, event: Event, window: &W);
+    /// Draws a frame onto `window`, after [`Window::request_redraw`] or when the platform needs the surface repainted.
     fn on_redraw(&mut self, window: &W);
     /// Releases the renderer and window but keeps the UI and its state, so a later [`on_resume`](Self::on_resume) shows it again as it was.
     fn on_suspend(&mut self) {}

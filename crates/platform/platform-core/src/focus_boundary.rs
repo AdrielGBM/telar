@@ -13,6 +13,8 @@ pub enum FocusBoundary {
 /// Which of Tab and Shift+Tab, pressed now, would run off an end of the focus order and so leave the application, for a platform that has to decide whether a key press is the application's before the application has heard of it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TabLeaves {
+    /// Whether Tab, going forward, would leave the application.
     pub forward: bool,
+    /// Whether Shift+Tab, going backward, would leave the application.
     pub backward: bool,
 }

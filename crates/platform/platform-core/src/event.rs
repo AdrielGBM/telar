@@ -5,90 +5,164 @@ use std::num::NonZeroU8;
 use semantics_core::{ElementId, SurfaceKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-/// A key with a name rather than a character: the arrows, the modifiers, Enter, Escape and the rest.
+/// A key with a name rather than a character: the arrows, Enter, Escape and the rest.
 pub enum NamedKey {
+    /// The main Enter key, not the keypad's.
     Enter,
+    /// Deletes backward.
     Backspace,
+    /// The Escape key.
     Escape,
+    /// The Tab key.
     Tab,
+    /// Deletes forward.
     Delete,
+    /// Moves to the start.
     Home,
+    /// Moves to the end.
     End,
+    /// Moves up one page.
     PageUp,
+    /// Moves down one page.
     PageDown,
+    /// The up arrow.
     ArrowUp,
+    /// The down arrow.
     ArrowDown,
+    /// The left arrow.
     ArrowLeft,
+    /// The right arrow.
     ArrowRight,
+    /// The function key F1.
     F1,
+    /// The function key F2.
     F2,
+    /// The function key F3.
     F3,
+    /// The function key F4.
     F4,
+    /// The function key F5.
     F5,
+    /// The function key F6.
     F6,
+    /// The function key F7.
     F7,
+    /// The function key F8.
     F8,
+    /// The function key F9.
     F9,
+    /// The function key F10.
     F10,
+    /// The function key F11.
     F11,
+    /// The function key F12.
     F12,
+    /// The function key F13.
     F13,
+    /// The function key F14.
     F14,
+    /// The function key F15.
     F15,
+    /// The function key F16.
     F16,
+    /// The function key F17.
     F17,
+    /// The function key F18.
     F18,
+    /// The function key F19.
     F19,
+    /// The function key F20.
     F20,
+    /// The function key F21.
     F21,
+    /// The function key F22.
     F22,
+    /// The function key F23.
     F23,
+    /// The function key F24.
     F24,
+    /// The space bar.
     Space,
+    /// The Insert key.
     Insert,
+    /// The Caps Lock key.
     CapsLock,
     /// The key that opens the context menu of whatever has the focus, beside the right-hand Ctrl; Shift+F10 is the chord a keyboard without one uses instead.
     ContextMenu,
     /// The numeric keypad, kept apart from the row of digits above the letters because an application that binds it (a modeler's orthographic views, a till, a calculator) means *that* key and not the digit. Only reported while Num Lock is on: with it off the OS says the key is `End`/`ArrowDown`/…, and overriding that would steal the arrows from someone navigating a list with the keypad.
+    /// The keypad's 0 key.
     Numpad0,
+    /// The keypad's 1 key.
     Numpad1,
+    /// The keypad's 2 key.
     Numpad2,
+    /// The keypad's 3 key.
     Numpad3,
+    /// The keypad's 4 key.
     Numpad4,
+    /// The keypad's 5 key.
     Numpad5,
+    /// The keypad's 6 key.
     Numpad6,
+    /// The keypad's 7 key.
     Numpad7,
+    /// The keypad's 8 key.
     Numpad8,
+    /// The keypad's 9 key.
     Numpad9,
+    /// The keypad's `+` key.
     NumpadAdd,
+    /// The keypad's `-` key.
     NumpadSubtract,
+    /// The keypad's `*` key.
     NumpadMultiply,
+    /// The keypad's `/` key.
     NumpadDivide,
+    /// The keypad's decimal separator key.
     NumpadDecimal,
+    /// The keypad's Enter key.
     NumpadEnter,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 /// A key press: either a character the layout produced, or a [`NamedKey`].
 pub enum Key {
+    /// A character, as the keyboard layout produced it under the modifiers held.
     Char(char),
+    /// A key with a name rather than a character.
     Named(NamedKey),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 /// Which modifiers were held. `is_meta` is Command on macOS and the Super key elsewhere.
 pub struct ModifiersState {
+    /// Whether Shift is held.
     pub is_shift: bool,
+    /// Whether Control is held.
     pub is_ctrl: bool,
+    /// Whether Alt (Option on macOS) is held.
     pub is_alt: bool,
+    /// Whether the meta key is held: Command on macOS, Super elsewhere.
     pub is_meta: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 /// A wheel or trackpad delta, in whole notches or in pixels already traveled.
 pub enum ScrollDelta {
-    Lines { x: f32, y: f32 },
-    Pixels { x: f32, y: f32 },
+    /// Whole notches of a wheel; [`pixels`](Self::pixels) converts them to pixels.
+    Lines {
+        /// Horizontal lines scrolled.
+        x: f32,
+        /// Vertical lines scrolled.
+        y: f32,
+    },
+    /// Pixels already traveled, as a trackpad or touch drag reports them.
+    Pixels {
+        /// Horizontal pixels scrolled.
+        x: f32,
+        /// Vertical pixels scrolled.
+        y: f32,
+    },
 }
 
 impl ScrollDelta {
@@ -107,72 +181,107 @@ impl ScrollDelta {
 #[derive(Debug, Clone, PartialEq)]
 /// Everything a backend reports: input, window lifecycle, and the ambient changes an app reacts to.
 pub enum Event {
+    /// The surface's size changed.
     WindowResized {
+        /// The new width, in logical pixels.
         width: u32,
+        /// The new height, in logical pixels.
         height: u32,
     },
+    /// The user asked to close the window, as with its close button; the window stays open until the handler lets it close.
     WindowCloseRequested,
+    /// The window gained or lost keyboard focus.
     FocusChanged {
+        /// Whether the window now has focus.
         is_focused: bool,
     },
+    /// The pointer entered the window.
     CursorEntered,
+    /// The pointer left the window.
     CursorLeft,
+    /// The ratio of physical to logical pixels changed, as when the window moves to another monitor.
     ScaleFactorChanged {
+        /// The new number of physical pixels per logical pixel.
         scale_factor: f64,
     },
     /// A key going down. `key` is what the layout made of it under the modifiers held, so Option+T on macOS is `†`; `unmodified` is what it makes of the same physical key with none applied, `t` there, which is what a shortcut matches on. `None` where the backend cannot tell, and `key` is then all there is.
     KeyPressed {
+        /// What the layout made of the press under the modifiers held.
         key: Key,
+        /// The modifiers held when the key went down.
         modifiers: ModifiersState,
+        /// What the same physical key makes with no modifier applied, or `None` where the backend cannot tell.
         unmodified: Option<Key>,
     },
     /// A key coming up. `key` is the one its press reported, not what the layout would make of the physical key under the modifiers held now: a backend with a physical key to go on pairs the two through [`KeyPairing`](crate::KeyPairing).
     KeyReleased {
+        /// The key the matching press reported.
         key: Key,
+        /// The modifiers held when the key came up.
         modifiers: ModifiersState,
     },
     /// An input method composing into the field that holds the keyboard. Only a window told about a field through [`Window::set_text_input`](crate::Window::set_text_input) reports these.
     Ime(crate::Ime),
     /// The platform moved the caret or the selection of the field that holds the keyboard by itself: a screen reader, or a selection handle, moved it in the element a document types into. The field takes it as it takes a reader's [`AccessAction::SetSelection`](crate::AccessAction::SetSelection).
     SelectionMoved {
+        /// The new selection.
         selection: crate::TextSelection,
     },
     /// Text pasted into the field that holds the keyboard, from whichever gesture asked for it: a menu, a middle click, a terminal's bracketed paste, or the shortcut where the target reports the gesture itself rather than the keys. Delivered whole, so the field can hand it to the application before anything is inserted.
     Paste {
+        /// The pasted text.
         text: String,
     },
     /// The held modifier keys changed, and this is the authoritative reading.
     ///
     /// It has to be its own event because the key events cannot carry the news: a bare `Shift` press maps to no [`Key`] at all, so a chord that never types a character would be invisible. The platform also re-sends this when the window regains focus, which is what makes it safe to trust — a state reconstructed from presses and releases goes wrong exactly when the user alt-tabs mid-chord.
     ModifiersChanged {
+        /// The modifiers held now.
         modifiers: ModifiersState,
     },
+    /// The pointer moved over the surface.
     PointerMoved {
+        /// Horizontal position, in logical pixels from the surface's left edge.
         x: f64,
+        /// Vertical position, in logical pixels from the surface's top edge.
         y: f64,
+        /// What moved the pointer.
         source: PointerSource,
     },
     // Pointer events carry no modifiers on purpose: a handler telling a click from a Shift-click reads the authoritative state instead. Widening these three signatures would make every widget pay for a question two of them ask.
     /// A pointer button going down. `count` is how many presses in a row it is, as the platform counted them, or `None` where the platform does not count them: the runner counts those before any box hears the press, so a box is told the count on every target.
     PointerPressed {
+        /// Horizontal position, in logical pixels from the surface's left edge.
         x: f64,
+        /// Vertical position, in logical pixels from the surface's top edge.
         y: f64,
+        /// The button that went down.
         button: PointerButton,
+        /// What pressed it.
         source: PointerSource,
+        /// The presses in a row this one makes, or `None` where the platform does not count.
         count: Option<PressCount>,
     },
+    /// A pointer button coming up.
     PointerReleased {
+        /// Horizontal position, in logical pixels from the surface's left edge.
         x: f64,
+        /// Vertical position, in logical pixels from the surface's top edge.
         y: f64,
+        /// The button that came up.
         button: PointerButton,
+        /// What released it.
         source: PointerSource,
     },
     /// A wheel turn or a scroll gesture, at the pointer position it happened over.
     ///
     /// The position is not in the OS event — neither winit's `MouseWheel` nor a touch drag carries one — so the platform layer fills it from the cursor it is already tracking. It belongs here rather than in each widget because every consumer needs it and every consumer would otherwise reconstruct it from the last move it happened to see: that is one guess per widget, all of them wrong for a wheel that arrives before the pointer has moved at all, and none of them able to say *zoom toward this point*.
     Scrolled {
+        /// How far the wheel or gesture moved.
         delta: ScrollDelta,
+        /// Horizontal position, in logical pixels from the surface's left edge.
         x: f64,
+        /// Vertical position, in logical pixels from the surface's top edge.
         y: f64,
     },
     /// A box the *surface* scrolled, and where it stands now.
@@ -183,21 +292,27 @@ pub enum Event {
     ///
     /// `box_id` is the box's element id in the surface the event reaches.
     BoxScrolled {
+        /// The scrolled box.
         box_id: ElementId,
+        /// The box's horizontal scroll offset, in logical pixels.
         x: f32,
+        /// The box's vertical scroll offset, in logical pixels.
         y: f32,
     },
     /// Fingers left the touchpad, ending a scroll that was theirs to drive.
     ///
     /// A wheel has no such moment — a notch is over as soon as it is reported — so this arrives only from a continuous gesture, and is what tells a scroll it may carry on under its own momentum. Whether one follows is the surface's to say: a platform that runs its own inertia sends more [`Event::Scrolled`] after this one, and those take the offset back over.
     ScrollEnded {
+        /// Horizontal position, in logical pixels from the surface's left edge.
         x: f64,
+        /// Vertical position, in logical pixels from the surface's top edge.
         y: f64,
     },
     /// The surface moved the keyboard to a box on its own — a document walking its Tab order — and this is the box it landed on.
     ///
     /// A fact, like [`BoxScrolled`](Self::BoxScrolled): focus has already moved, and the app's own idea of it is what needs correcting. `box_id` names the box the same way.
     BoxFocused {
+        /// The box that now holds the keyboard.
         box_id: ElementId,
     },
     /// The surface moved the keyboard out of every box on its own — a document tabbing past the app, to content beside it, or to something inside the app that is no box, such as a link inside a paragraph — so no box holds it now.
@@ -208,61 +323,82 @@ pub enum Event {
     ///
     /// A fact, like [`BoxFocused`](Self::BoxFocused): the activation is the box's, so the app runs what the box does when it is pressed and then, unless the surface already went there, follows its destination as the box's surface follows links.
     BoxActivated {
+        /// The box the link belongs to.
         box_id: ElementId,
+        /// Who goes where the link points.
         followed_by: crate::FollowedBy,
     },
     /// The surface activated a link inside a text by itself — a document whose `<a>` for a run of a paragraph was clicked — and this is the text's box, which of its spans (see `Span::link`) it was, and who goes where it points.
     ///
     /// The run's counterpart of [`BoxActivated`](Self::BoxActivated): the app follows that span's destination, unless the surface already went there.
     RunActivated {
+        /// The text's box.
         box_id: ElementId,
+        /// The index of the span that was activated.
         run: u32,
+        /// Who goes where the span's link points.
         followed_by: crate::FollowedBy,
     },
     /// A box event about a box inside a surface nested in this one, which the frame it is drawn in passes on into it.
     ///
     /// Each surface numbers its boxes from its own counter, so a box id alone would name a box of this surface as readily as one of the frame's: the event carries the surface the frame drew, as the `PushSurface` marker around the box named it, and `event` is the box event in that surface's own terms. A surface nested deeper is reached the same way, by the frames along the way.
     InSurface {
+        /// The nested surface the box is in.
         surface: SurfaceKey,
+        /// The event in that surface's own terms.
         event: Box<Event>,
     },
     /// A screen reader asked a control to do something, as [`EventHandler::on_accessibility_action`](crate::EventHandler::on_accessibility_action) does: `id` names the control as a snapshot of the surface the event reaches does.
     ///
     /// A reader names a control of a nested surface by the id the window's snapshot gave it, which says which surface it is in; the request travels there inside [`InSurface`](Self::InSurface), as this, with the id that surface knows it by.
     AccessAction {
+        /// The control the request is for.
         id: crate::AccessId,
+        /// What the reader asked it to do.
         action: crate::AccessAction,
     },
     /// The part of the surface the system keeps for itself changed: status and navigation bars, a notch, rounded corners, a browser's own chrome over a page drawn to its edges. Logical units, measured in from each edge. Sent before the first frame where the platform knows, and again whenever it moves.
     SafeAreaChanged {
+        /// The reserved margins, in logical pixels from each edge.
         insets: geometry_core::Insets,
     },
     /// The user's system preferences, whole: sent once before a surface's first resume, so its first layout already follows them, and again whenever any field changes.
     ///
     /// A snapshot rather than a delta, so a consumer never has to remember what came before to know where it stands.
     SystemPreferencesChanged {
+        /// The preferences as they stand now.
         preferences: crate::SystemPreferences,
     },
     /// The platform moved the app's history by itself — back or forward in a browser, a link opened into the running app, an address edited by hand — and this is the whole of it now, root-first.
     ///
     /// A fact, like [`BoxScrolled`](Self::BoxScrolled): the address has already changed, and the app's pages are what need to follow. The runner consumes it; the tree never sees it.
     LocationChanged {
+        /// Every page of the app's history, root-first.
         history: Vec<crate::Location>,
     },
     /// A drag, from this app or another, hovers the surface. The surface takes a drop here only if handling this pushed [`WindowCommand::AcceptDrop`](crate::WindowCommand::AcceptDrop); otherwise it refuses.
     DragOver {
+        /// Horizontal position, in logical pixels from the surface's left edge.
         x: f64,
+        /// Vertical position, in logical pixels from the surface's top edge.
         y: f64,
+        /// What the drag carries and which actions it allows.
         offer: crate::DragOffer,
     },
+    /// A drag that hovered the surface left it without dropping.
     DragLeft,
+    /// A drag was released over the surface, which had taken it through [`DragOver`](Self::DragOver).
     Dropped {
+        /// Horizontal position, in logical pixels from the surface's left edge.
         x: f64,
+        /// Vertical position, in logical pixels from the surface's top edge.
         y: f64,
+        /// What was dropped.
         data: crate::DroppedData,
     },
     /// The drag this surface started is over.
     DragEnded {
+        /// How the drag ended.
         outcome: crate::DragOutcome,
     },
 }
@@ -307,16 +443,24 @@ impl PressCount {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-/// What produced a pointer event: a mouse, a finger, or a pen.
+/// What produced a pointer event: a mouse or a finger.
 pub enum PointerSource {
+    /// A mouse or other cursor device.
     Mouse,
-    Touch { id: u64 },
+    /// A finger; `id` tells simultaneous touches apart.
+    Touch {
+        /// Identifies this finger among the ones down at once.
+        id: u64,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 /// Which pointer button. Only the primary one arms a press or takes focus by default.
 pub enum PointerButton {
+    /// The left button of a right-handed mouse, or a finger.
     Primary,
+    /// The right button of a right-handed mouse.
     Secondary,
+    /// The middle button.
     Auxiliary,
 }

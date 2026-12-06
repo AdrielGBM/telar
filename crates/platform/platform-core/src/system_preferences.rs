@@ -8,11 +8,14 @@ use semantics_core::{LocaleTag, LocaleTagError};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(into = "&'static str", try_from = "String")]
 pub enum ColorScheme {
+    /// The user prefers light backgrounds.
     Light,
+    /// The user prefers dark backgrounds.
     Dark,
 }
 
 impl ColorScheme {
+    /// Every scheme, light first.
     pub const ALL: [ColorScheme; 2] = [ColorScheme::Light, ColorScheme::Dark];
 
     /// The word the scheme is written as.

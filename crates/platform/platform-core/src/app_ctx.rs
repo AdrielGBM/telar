@@ -9,6 +9,7 @@ use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
 pub struct RedrawWaker(Arc<dyn Fn() + Send + Sync>);
 
 impl RedrawWaker {
+    /// A waker that calls `f` whenever the UI loop is woken.
     pub fn new(f: impl Fn() + Send + Sync + 'static) -> Self {
         Self(Arc::new(f))
     }
@@ -44,6 +45,7 @@ impl<'a> AppCtx<'a> {
         }
     }
 
+    /// Asks for another frame once this one is done.
     pub fn request_redraw(&mut self) {
         *self.redraw_requested = true;
     }

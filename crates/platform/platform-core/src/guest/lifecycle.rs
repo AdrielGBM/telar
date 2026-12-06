@@ -14,10 +14,15 @@ use super::surface::SurfaceReport;
 /// The entries a host calls on every guest, in this order: `loaded` and `adopt_epoch`, for a library it will unmap, then `install_services`, before anything else; once every instance is released, `unloading`, unless the guest panicked, and `quiesce`, always, right before the library is unmapped. Entries a process serves itself share its epoch and are never unmapped.
 #[repr(C)]
 pub struct Lifecycle<Upper> {
+    /// Called first on a library the host will unmap, so the runtime in it leaves its threads' cleanup to the host.
     pub loaded: unsafe extern "C" fn() -> CallOutcome,
+    /// Hands the guest the host's current [`Timestamp`], which it adopts as its [`host_epoch`] so both sides count time from one moment.
     pub adopt_epoch: unsafe extern "C" fn(now: Timestamp) -> CallOutcome,
+    /// Hands the guest the host's [`HostServices`] for it to install its backends over.
     pub install_services: unsafe extern "C" fn(services: HostServices<Upper>) -> CallOutcome,
+    /// Called once every instance is released, unless the guest panicked, to free what the guest holds before its library is unmapped.
     pub unloading: unsafe extern "C" fn() -> CallOutcome,
+    /// Called last, whether or not the guest panicked: joins the threads still running its code and frees what its entries lent.
     pub quiesce: unsafe extern "C" fn() -> CallOutcome,
 }
 
@@ -98,12 +103,15 @@ pub unsafe trait Entries: Copy + 'static {
     type Upper: UpperServices;
     /// The symbol the table is exported as, ending in a nul.
     const SYMBOL: &'static [u8];
+    /// The table's layout, as [`ContractStamp`] hashes it.
     const LAYOUT: TypeLayout;
     /// The stamp a library exports beside the table, and its host refuses it without.
     const CONTRACT: ContractStamp;
 
+    /// The table's [`Lifecycle`].
     fn lifecycle(&self) -> &Lifecycle<Self::Upper>;
 
+    /// The surface report of the instances the table builds.
     fn report(&self) -> &SurfaceReport<Self::Surface>;
 }
 

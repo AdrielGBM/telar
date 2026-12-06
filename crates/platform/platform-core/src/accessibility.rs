@@ -65,10 +65,13 @@ pub struct AccessNode {
     pub id: Option<AccessId>,
     /// The node this one sits in, by its place in the same snapshot, which is always before this one. `None` for a node the window holds directly.
     pub parent: Option<usize>,
+    /// What kind of thing the node is, which decides how a reader announces it and what actions it takes.
     pub role: Role,
+    /// What a reader calls the node; empty when it has none.
     pub name: String,
     /// Window-absolute, which is the space every platform accessibility layer works in.
     pub rect: Rect,
+    /// Whether the node holds the keyboard focus.
     pub focused: bool,
     /// `false` announces "unavailable"; a control that is genuinely not there is absent instead.
     pub enabled: bool,

@@ -24,9 +24,13 @@ pub const CONTRACT_SYMBOL: &[u8] = b"telar_guest_contract\0";
 /// The size, alignment and field offsets of one `repr(C)` type of the contract, and what its fields carry, as [`type_layout!`](crate::type_layout) reads them.
 #[derive(Clone, Copy, Debug)]
 pub struct TypeLayout {
+    /// The type's name.
     pub name: &'static str,
+    /// The type's size in bytes.
     pub size: usize,
+    /// The type's alignment in bytes.
     pub align: usize,
+    /// Each field's name and byte offset, in declaration order.
     pub fields: &'static [(&'static str, usize)],
     /// Every field's [`ArgShape`] folded in order: what bytes the fields lend spell, which no offset shows.
     pub shape: u64,
@@ -34,6 +38,7 @@ pub struct TypeLayout {
 
 /// What a value handed across the boundary carries, beyond the bits of its own layout: the shape of the bytes a [`LentBytes`] lends, folded through every pointer, option and entry signature it sits in. A type crossing as itself, whose layout a stamp hashes on its own, is known by its name.
 pub trait ArgShape {
+    /// A hash of what the type carries across the boundary, which equal builds compute equal.
     const ARG_SHAPE: u64;
 }
 
@@ -211,8 +216,11 @@ impl fmt::Display for GuestKind {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ContractStamp {
+    /// The [`CONTRACT_VERSION`] the guest was built for.
     pub version: u32,
+    /// The [`GuestKind`] code the guest was built as.
     pub kind: u32,
+    /// The hash of the contract's layout, shapes and shared settings.
     pub layout: u64,
 }
 
@@ -301,9 +309,27 @@ macro_rules! export_contract_stamp {
 /// A guest built against another contract than its host's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContractMismatch {
-    Version { host: u32, guest: u32 },
-    Kind { host: u32, guest: u32 },
-    Layout { host: u64, guest: u64 },
+    /// The two were built for different [`CONTRACT_VERSION`]s.
+    Version {
+        /// The host's version.
+        host: u32,
+        /// The guest's version.
+        guest: u32,
+    },
+    /// The guest was built as another kind of guest than the host loads.
+    Kind {
+        /// The host's [`GuestKind`] code.
+        host: u32,
+        /// The guest's [`GuestKind`] code.
+        guest: u32,
+    },
+    /// The layout hashes differ: the two builds disagree on a type, a lent shape, the wire version or a shared setting.
+    Layout {
+        /// The host's layout hash.
+        host: u64,
+        /// The guest's layout hash.
+        guest: u64,
+    },
 }
 
 struct KindOf(u32);
@@ -503,14 +529,18 @@ pub fn check_entry_table<E: Entries>() {
 #[derive(Debug, thiserror::Error)]
 pub enum OpenGuestError {
     #[error("could not load the library: {0}")]
+    /// The library could not be opened.
     Open(Box<dyn std::error::Error>),
     #[error(
         "the library exports no guest contract, so it is no telar guest or was built against a telar older than this host: {0}"
     )]
+    /// The library exports no [`CONTRACT_SYMBOL`].
     Unstamped(libloading::Error),
     #[error(transparent)]
+    /// The library's contract is not the host's.
     Mismatch(#[from] ContractMismatch),
     #[error("the library is stamped as a guest but exports no entry table: {0}")]
+    /// The library is stamped as a guest but exports no table for the entries asked for.
     NoEntries(libloading::Error),
 }
 
