@@ -38,7 +38,10 @@ fn files() -> Vec<File> {
 
 /// The files whose name holds `query`.
 fn matching(query: &str) -> Vec<File> {
-    files().into_iter().filter(|file| file.name.contains(query)).collect()
+    files()
+        .into_iter()
+        .filter(|file| file.name.contains(query))
+        .collect()
 }
 
 /// `bytes` as a reader would say the size of a file.
@@ -105,9 +108,24 @@ struct Plan {
 /// The plans, cheapest first.
 fn plans() -> Vec<Plan> {
     vec![
-        Plan { name: "Starter", storage: "10 GB", gigabytes: 10, price: 0 },
-        Plan { name: "Team", storage: "1 TB", gigabytes: 1_000, price: 12 },
-        Plan { name: "Studio", storage: "200 GB", gigabytes: 200, price: 6 },
+        Plan {
+            name: "Starter",
+            storage: "10 GB",
+            gigabytes: 10,
+            price: 0,
+        },
+        Plan {
+            name: "Team",
+            storage: "1 TB",
+            gigabytes: 1_000,
+            price: 12,
+        },
+        Plan {
+            name: "Studio",
+            storage: "200 GB",
+            gigabytes: 200,
+            price: 6,
+        },
     ]
 }
 
@@ -136,7 +154,11 @@ canvas.expect_action("on_activate", 1)?;
 canvas.double_click(by_role(Role::GridCell).named("file_000.rs"))?;
 canvas.expect_action("on_activate", 2)?;
 canvas.expect_value(by_role(Role::Splitter).named("Resize Size column"), 88.0)?;
-canvas.drag(by_role(Role::Splitter).named("Resize Size column"), 24.0, 0.0)?;
+canvas.drag(
+    by_role(Role::Splitter).named("Resize Size column"),
+    24.0,
+    0.0,
+)?;
 canvas.expect_value(by_role(Role::Splitter).named("Resize Size column"), 112.0)?;
 canvas.tab_back()?;
 canvas.expect_focused(by_role(Role::Splitter).named("Resize Kind column"))?;
@@ -188,7 +210,11 @@ table on_activate:(|_| {}) label:"Tasks" width:420 height:320
             cell text:(task.due)
 
 [play]
-canvas.expect(by_role(Role::GridCell).named("Ship the release notes").nth(0))?;
+canvas.expect(
+    by_role(Role::GridCell)
+        .named("Ship the release notes")
+        .nth(0),
+)?;
 canvas.click(by_role(Role::GridCell).named("Fix the flaky test").nth(0))?;
 canvas.expect_action("on_activate", 0)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
@@ -211,14 +237,27 @@ table label:"Plans" width:360 height:160
 canvas.expect(by_role(Role::Table).named("Plans"))?;
 canvas.expect_absent(by_role(Role::Grid))?;
 canvas.click(by_role(Role::Button).named("Storage"))?;
-let first = |canvas: &mut telar::preview::Play| canvas.find_all(&by_role(Role::Cell)).into_iter().map(|cell| cell.name).step_by(3).collect::<Vec<_>>();
+let first = |canvas: &mut telar::preview::Play| {
+    canvas
+        .find_all(&by_role(Role::Cell))
+        .into_iter()
+        .map(|cell| cell.name)
+        .step_by(3)
+        .collect::<Vec<_>>()
+};
 if first(canvas) != ["Starter", "Studio", "Team"] {
-    return Err(telar::preview::PlayError::new(format!("sorted by storage, the plans read {:?}", first(canvas))));
+    return Err(telar::preview::PlayError::new(format!(
+        "sorted by storage, the plans read {:?}",
+        first(canvas)
+    )));
 }
 canvas.click(by_role(Role::Button).named("Price"))?;
 canvas.click(by_role(Role::Button).named("Price"))?;
 if first(canvas) != ["Team", "Studio", "Starter"] {
-    return Err(telar::preview::PlayError::new(format!("sorted by price the other way, the plans read {:?}", first(canvas))));
+    return Err(telar::preview::PlayError::new(format!(
+        "sorted by price the other way, the plans read {:?}",
+        first(canvas)
+    )));
 }
 canvas.expect_accessible()?;
 

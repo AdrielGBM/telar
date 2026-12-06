@@ -6,11 +6,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, Children, Clip, ClippedItem, Container, Handler, JustifyContent, Key,
-    KeyNav, KeyNavMove, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey,
-    Props, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ScrollbarStyle, ShapeStyle, Size,
-    SortDirection, StyledContainer, Text, TextAlign, TextWrap, box_item, children,
-    current_direction,
+    Accessible, AlignItems, Border, BorderRadius, Children, Clip, ClippedItem, Container, Handler,
+    JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem, LayoutScrollArea,
+    LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList, Rect, RectStyle, RwSignal,
+    ScrollbarStyle, ShapeStyle, Size, SortDirection, StyledContainer, Text, TextAlign, TextWrap,
+    box_item, children, current_direction,
     focus::{self, Role, SetPosition},
     memo, signal, track_layout, untrack,
 };
@@ -179,11 +179,7 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
     } = props;
     let declared = children.declared();
     untrack(|| declared.get()).map_err(|refused| LayoutError::Engine(refused.to_string()))?;
-    let listed = move || {
-        declared
-            .get()
-            .unwrap_or_else(|refused| panic!("{refused}"))
-    };
+    let listed = move || declared.get().unwrap_or_else(|refused| panic!("{refused}"));
     let setup = Rc::new(Setup {
         size,
         sort: sort.unwrap_or_else(|| signal(None)),
@@ -549,7 +545,13 @@ fn cell_box<K: RowKey>(table: &Table<K>, index: usize, header: bool) -> LayoutSt
         })
         .min_width(0.0)
         .padding_start(pad - if index > 0 { rule_off } else { 0.0 })
-        .padding_end(pad + if index + 1 < table.width() { rule_off } else { 0.0 });
+        .padding_end(
+            pad + if index + 1 < table.width() {
+                rule_off
+            } else {
+                0.0
+            },
+        );
     let style = match header {
         true => style.height(table.row_height),
         false => table.places.sized(style),
@@ -588,7 +590,10 @@ fn column_rule(size: ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 /// `edge` on the inline-end edge of a column's header, kept off its top and bottom so the rules between headers read as rules rather than walls.
-fn column_edge(size: ControlSize, edge: Box<dyn LayoutItem>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn column_edge(
+    size: ControlSize,
+    edge: Box<dyn LayoutItem>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let inset = shared::gap_sm(size);
     let placed = Container::new(
         LayoutStyle::row()
@@ -861,13 +866,7 @@ fn presented_cell<K: RowKey>(
         let (table, header) = (table.clone(), at.row == Line::Head);
         move || cell_box(&table, index, header)
     };
-    let paint = move |_r| {
-        row_wash(
-            TableTokens::current().radius(),
-            &None,
-            RowState::default(),
-        )
-    };
+    let paint = move |_r| row_wash(TableTokens::current().radius(), &None, RowState::default());
     let cursor = {
         let (table, at) = (table.clone(), at.clone());
         move || table.grid().shows_cursor(&at).then(|| cursor_ring(&None))
@@ -911,9 +910,10 @@ fn cell_content<K: RowKey>(
     let text = row.cell_text(index).to_string();
     let content = match column.wrap {
         true => wrapped_text(size, text, column.align)?,
-        false => cell_text(move || text.clone(), move |t| {
-            shared::control_text(size, t, 1.0)
-        })?,
+        false => cell_text(
+            move || text.clone(),
+            move |t| shared::control_text(size, t, 1.0),
+        )?,
     };
     Ok(vec![content])
 }

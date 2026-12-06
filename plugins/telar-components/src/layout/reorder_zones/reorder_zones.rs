@@ -6,16 +6,14 @@ use std::num::NonZeroU32;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, ChildrenSink, Markup, MarkupCall, MarkupEach, MarkupVirtual, RowWindow,
-    VirtualItem, memo, AreaLayout, Axis, Border, BorderRadius, Chord, Color, ConsumedKeys,
-    Container, ControlSize, Direction,
-    DragItem, DragSession,
-    DropArea, DropAreaId, DropPlace, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId,
-    Props, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, SizeDimension,
-    StyledContainer, Transform, VirtualList, VirtualRows, after_settle, box_item, chord_pressed,
-    effect,
+    Accessible, AlignItems, AreaLayout, Axis, Border, BorderRadius, ChildrenSink, Chord, Color,
+    ConsumedKeys, Container, ControlSize, Direction, DragItem, DragSession, DropArea, DropAreaId,
+    DropPlace, Key, LayoutError, LayoutItem, LayoutStyle, Markup, MarkupCall, MarkupEach,
+    MarkupVirtual, NamedKey, NodeId, Props, Reactive, ReactiveList, Rect, RectStyle, RowWindow,
+    RwSignal, ShapeStyle, SizeDimension, StyledContainer, Transform, VirtualItem, VirtualList,
+    VirtualRows, after_settle, box_item, chord_pressed, current_direction, effect,
     focus::{self, FocusId, Role, SetPosition},
-    current_direction, on_cleanup, signal, track_layout, untrack,
+    memo, on_cleanup, signal, track_layout, untrack,
 };
 
 use crate::layout::list::list::ListTokens;
@@ -622,10 +620,12 @@ impl<P: Clone + 'static> Group<P> {
                 let style = RectStyle::default()
                     .with_radius(BorderRadius::all(ListTokens::current().radius()));
                 match group.target() == Some(DropPlace::Inside(place())) {
-                    true => style.with_fill(shared::held_wash()).with_border(Border::uniform(
-                        shared::accent(),
-                        shared::border_width_strong(),
-                    )),
+                    true => style
+                        .with_fill(shared::held_wash())
+                        .with_border(Border::uniform(
+                            shared::accent(),
+                            shared::border_width_strong(),
+                        )),
                     false => match wash {
                         Some(wash) => style.with_fill(wash),
                         None => style,
@@ -887,7 +887,9 @@ impl<P: Clone + 'static> Group<P> {
             return false;
         };
         if let Some(to) = self.stepped(slot, step, &payload) {
-            let key = self.zone(slot.zone).and_then(|zone| zone.key_at(slot.index));
+            let key = self
+                .zone(slot.zone)
+                .and_then(|zone| zone.key_at(slot.index));
             self.report(Some(slot), payload, DropPlace::Between(to));
             let landed = match to.zone == slot.zone && to.index > slot.index {
                 true => Slot::new(to.zone, to.index - 1),
@@ -940,7 +942,14 @@ impl<P: Clone + 'static> Group<P> {
     /// The layout style [`DropPreview::Gap`] gives the item at `slot` of a container holding `len`, over its own `base`: the slot the carried item came out of pulled shut, and one of its size opened where the drop would land.
     ///
     /// The two are added, never chosen between: the carried item can also be the one the gap belongs to (the last of a container, dragged past the end), and choosing let one item open two holes. Both are the carried item's extent plus the container's spacing, so they cancel exactly and a container mid-drag within itself stays the size it was.
-    fn gap_style(&self, base: LayoutStyle, slot: Slot, len: usize, axis: Axis, gap: f32) -> LayoutStyle {
+    fn gap_style(
+        &self,
+        base: LayoutStyle,
+        slot: Slot,
+        len: usize,
+        axis: Axis,
+        gap: f32,
+    ) -> LayoutStyle {
         let Some(from) = self.carried() else {
             return base;
         };
@@ -1127,7 +1136,8 @@ pub fn reorder_zone<P: Clone + 'static, K: RowKey>(
     match listed.window.clone() {
         None => group.built_zone(zone, listed, shape),
         Some(_) if orientation == Axis::Horizontal => Err(LayoutError::Engine(
-            "reorder zone: a `virtual` loop runs down its scroll, so its container is `vertical`".into(),
+            "reorder zone: a `virtual` loop runs down its scroll, so its container is `vertical`"
+                .into(),
         )),
         Some(RowWindow::Fixed {
             viewport,
@@ -1210,7 +1220,9 @@ impl<K: 'static> Clone for ReorderItems<K> {
 impl<K: RowKey> Markup for ReorderItems<K> {
     type Sink = ReorderSink<K>;
 
-    fn from_recipe(recipe: impl Fn(&mut ReorderSink<K>) -> Result<(), LayoutError> + 'static) -> Self {
+    fn from_recipe(
+        recipe: impl Fn(&mut ReorderSink<K>) -> Result<(), LayoutError> + 'static,
+    ) -> Self {
         Self(Some(Rc::new(recipe)))
     }
 }

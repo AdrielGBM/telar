@@ -38,12 +38,16 @@ fn placed(edge: ResizeEdge) -> LayoutStyle {
         ResizeEdge::South | ResizeEdge::SouthWest | ResizeEdge::SouthEast => {
             style.inset_bottom(0.0)
         }
-        ResizeEdge::West | ResizeEdge::East => style.inset_top(CORNER_REACH).inset_bottom(CORNER_REACH),
+        ResizeEdge::West | ResizeEdge::East => {
+            style.inset_top(CORNER_REACH).inset_bottom(CORNER_REACH)
+        }
     };
     let style = match edge {
         ResizeEdge::West | ResizeEdge::NorthWest | ResizeEdge::SouthWest => style.inset_start(0.0),
         ResizeEdge::East | ResizeEdge::NorthEast | ResizeEdge::SouthEast => style.inset_end(0.0),
-        ResizeEdge::North | ResizeEdge::South => style.inset_start(CORNER_REACH).inset_end(CORNER_REACH),
+        ResizeEdge::North | ResizeEdge::South => {
+            style.inset_start(CORNER_REACH).inset_end(CORNER_REACH)
+        }
     };
     match edge {
         ResizeEdge::North | ResizeEdge::South => style.height(REACH),

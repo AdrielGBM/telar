@@ -45,7 +45,10 @@ nav_host nav:nav transition:NavTransition::SlideHorizontal
 
 [play]
 canvas.expect_text("Inbox")?;
-canvas.ctx().signal("screen", Screen::Inbox).set(Screen::Reply);
+canvas
+    .ctx()
+    .signal("screen", Screen::Inbox)
+    .set(Screen::Reply);
 canvas.settle()?;
 canvas.expect_text("Friday works for me.")?;
 canvas.expect_no_text("Three unread messages.")?;

@@ -12,7 +12,9 @@ fn reads(canvas: &mut telar::preview::Play, names: &[&str]) -> telar::preview::P
         .collect();
     match read == names {
         true => Ok(()),
-        false => Err(telar::preview::PlayError::new(format!("expected the items to read {names:?}, but they read {read:?}"))),
+        false => Err(telar::preview::PlayError::new(format!(
+            "expected the items to read {names:?}, but they read {read:?}"
+        ))),
     }
 }
 

@@ -1,6 +1,8 @@
 //! [`reorderable`]: a single list whose items are dragged, or stepped with the keyboard, into a different order.
 
-use telar::{Axis, ControlSize, DragSession, DropPlace, Handler, LayoutError, LayoutItem, Props, Reactive};
+use telar::{
+    Axis, ControlSize, DragSession, DropPlace, Handler, LayoutError, LayoutItem, Props, Reactive,
+};
 
 use crate::layout::reorder_zones::reorder_zones::{
     DropPreview, Reach, ReorderGroup, ReorderItems, ReorderZoneProps, Slot, reorder_zone,
@@ -41,7 +43,9 @@ pub struct ReorderableProps<K: RowKey> {
 /// A list whose items are reordered in place: a [`ReorderGroup`] of one container in a session of its own, whose moves are reported as positions in that container.
 ///
 /// The list is announced as a list under its [`label`](ReorderableProps::label) and each item as a list item that takes focus. An item is dragged along the list's axis, never past its ends, and Escape mid-drag puts it back. From the keyboard, Alt with an arrow along the list moves the focused item one place earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to the first or last place.
-pub fn reorderable<K: RowKey>(props: ReorderableProps<K>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn reorderable<K: RowKey>(
+    props: ReorderableProps<K>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ReorderableProps {
         label,
         children,

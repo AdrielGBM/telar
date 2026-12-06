@@ -5,8 +5,8 @@ use std::num::NonZeroU32;
 use telar::testing::{center, counted_press, lay_out, named, press, release, route};
 
 use crate::display::table::content::{
-    CellProps, Cells, MIN_COLUMN_WIDTH, TableColumnProps, TableRowProps, TableSink, cell, table_column,
-    table_row as row_decl,
+    CellProps, Cells, MIN_COLUMN_WIDTH, TableColumnProps, TableRowProps, TableSink, cell,
+    table_column, table_row as row_decl,
 };
 use crate::shared::selection::Selection;
 use telar::{
@@ -107,10 +107,7 @@ impl Col {
 }
 
 /// What a table holds: `columns`, then a row for each of what `rows` reads, keyed by its key.
-fn content(
-    columns: Vec<Col>,
-    rows: impl Fn() -> Vec<Row> + 'static,
-) -> TableContent<Arc<str>> {
+fn content(columns: Vec<Col>, rows: impl Fn() -> Vec<Row> + 'static) -> TableContent<Arc<str>> {
     let rows: Rc<dyn Fn() -> Vec<Row>> = Rc::new(rows);
     markup(move |table| {
         for column in &columns {
@@ -124,11 +121,19 @@ fn content(
             |table, (_, texts)| {
                 let cells: Cells = markup(move |cells| {
                     for text in &texts {
-                        MarkupCall::call(cells, CellProps::props().text(text.clone()).build(), cell)?;
+                        MarkupCall::call(
+                            cells,
+                            CellProps::props().text(text.clone()).build(),
+                            cell,
+                        )?;
                     }
                     Ok(())
                 });
-                MarkupCall::call(table, TableRowProps::props().children(cells).build(), row_decl)
+                MarkupCall::call(
+                    table,
+                    TableRowProps::props().children(cells).build(),
+                    row_decl,
+                )
             },
             0.0,
         )
@@ -1484,10 +1489,7 @@ fn a_table_whose_rows_are_neither_chosen_nor_acted_on_is_read_as_a_table() {
         .expect("a table");
     assert_eq!(table.name, "Files");
     assert!(nodes.iter().all(|node| node.role != Role::Grid));
-    assert_eq!(
-        mounted.names(Role::ColumnHeader),
-        ["Name", "Size", "Kind"]
-    );
+    assert_eq!(mounted.names(Role::ColumnHeader), ["Name", "Size", "Kind"]);
     assert_eq!(
         mounted.names(Role::Row).len(),
         81,
@@ -1498,7 +1500,11 @@ fn a_table_whose_rows_are_neither_chosen_nor_acted_on_is_read_as_a_table() {
         ["Row 0", "0", "x"],
         "each cell read as its words, and no words read apart from it"
     );
-    assert!(mounted.names(Role::Label).is_empty(), "{:?}", mounted.names(Role::Label));
+    assert!(
+        mounted.names(Role::Label).is_empty(),
+        "{:?}",
+        mounted.names(Role::Label)
+    );
     assert!(nodes.iter().all(|node| node.role != Role::GridCell));
 }
 
@@ -1569,7 +1575,12 @@ fn a_table_s_sortable_header_holds_a_button_that_sorts_by_its_column() {
         Some(SortDirection::Ascending)
     );
     let size = |table: &Grid| -> Vec<String> {
-        table.names(Role::Cell).into_iter().skip(1).step_by(3).collect()
+        table
+            .names(Role::Cell)
+            .into_iter()
+            .skip(1)
+            .step_by(3)
+            .collect()
     };
     assert_eq!(size(&table), ["9", "12", "100"], "figures sort as numbers");
     table.focus(Role::Button);
@@ -1592,16 +1603,17 @@ fn a_table_s_sortable_header_holds_a_button_that_sorts_by_its_column() {
 #[test]
 fn a_cell_drawing_something_of_its_own_is_read_by_its_text_and_sorted_by_what_it_states() {
     let files: TableContent<Arc<str>> = markup(|table| {
-        let size = TableColumnProps::props().id("size").label("Size").sortable(true).build();
+        let size = TableColumnProps::props()
+            .id("size")
+            .label("Size")
+            .sortable(true)
+            .build();
         MarkupCall::call(table, size, table_column)?;
         for (key, shown, bytes) in [("a", "1.2 MB", 1_200_000u32), ("b", "900 KB", 900_000)] {
             let cells: Cells = markup(move |cells| {
                 let drawn = Children::one(move || {
-                    let text = Text::declaring(
-                        move || format!("[{shown}]"),
-                        LayoutStyle::new(),
-                        |t| t,
-                    )?;
+                    let text =
+                        Text::declaring(move || format!("[{shown}]"), LayoutStyle::new(), |t| t)?;
                     Ok(box_item(text))
                 });
                 let props = CellProps::props()
@@ -1650,7 +1662,10 @@ fn a_rule_between_column_headers_is_drawn_and_not_read() {
         .filter(|node| node.parent == Some(header))
         .map(|node| node.role.clone())
         .collect();
-    assert_eq!(held, [Role::ColumnHeader, Role::ColumnHeader, Role::ColumnHeader]);
+    assert_eq!(
+        held,
+        [Role::ColumnHeader, Role::ColumnHeader, Role::ColumnHeader]
+    );
     let rules = grid
         .tree
         .commands()
@@ -1664,7 +1679,10 @@ fn a_rule_between_column_headers_is_drawn_and_not_read() {
             _ => false,
         })
         .count();
-    assert_eq!(rules, 2, "a rule after Name and after Size, none after Kind");
+    assert_eq!(
+        rules, 2,
+        "a rule after Name and after Size, none after Kind"
+    );
 }
 
 /// The words on either side of a rule between two columns stand as far from it, whichever way each column sets them: the rule, not where the cells' boxes meet, is where one column ends.
@@ -1697,5 +1715,8 @@ fn the_words_on_either_side_of_a_rule_stand_as_far_from_it() {
     let middle = rule.x + rule.width / 2.0;
     let before = middle - (size.x + size.width);
     let after = kind.x - middle;
-    assert!((before - after).abs() < 0.5, "{before} before the rule, {after} after it");
+    assert!(
+        (before - after).abs() < 0.5,
+        "{before} before the rule, {after} after it"
+    );
 }

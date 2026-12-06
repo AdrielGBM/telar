@@ -4,8 +4,8 @@ use std::rc::Rc;
 use telar::preview::{Play, PreviewCtx, PreviewEntry, by_role};
 use telar::testing::{lay_out_row, moved, press, release, route};
 use telar::{
-    Direction, Key, LayoutItem, LayoutStyle, MarkupCall, MarkupEach, NamedKey, RectStyle,
-    RwSignal, StyledContainer, Text, box_item, focus::Role, markup, signal,
+    Direction, Key, LayoutItem, LayoutStyle, MarkupCall, MarkupEach, NamedKey, RectStyle, RwSignal,
+    StyledContainer, Text, box_item, focus::Role, markup, signal,
 };
 
 use super::*;
@@ -89,7 +89,8 @@ fn named_strip(
         ReorderableProps::props()
             .label("Folders")
             .children(looped(items, |name: &'static str| {
-                let label = Text::declaring(move || name.to_string(), LayoutStyle::new(), |text| text)?;
+                let label =
+                    Text::declaring(move || name.to_string(), LayoutStyle::new(), |text| text)?;
                 Ok(box_item(StyledContainer::new(
                     LayoutStyle::new().width(held_width()).height(40.0),
                     |_| RectStyle::default(),
@@ -163,8 +164,10 @@ fn right_to_left_the_horizontal_arrows_are_mirrored() {
     telar::set_direction(Direction::Rtl);
     let mut play = played(gap_strip);
     play.click(item("Inbox")).unwrap();
-    play.press_with(Key::Named(NamedKey::ArrowLeft), "Alt").unwrap();
-    play.press_with(Key::Named(NamedKey::ArrowRight), "Alt").unwrap();
+    play.press_with(Key::Named(NamedKey::ArrowLeft), "Alt")
+        .unwrap();
+    play.press_with(Key::Named(NamedKey::ArrowRight), "Alt")
+        .unwrap();
     telar::set_direction(Direction::Ltr);
     assert_eq!(moves(&play), [["0", "2"], ["1", "0"]], "later, then back");
 }
@@ -174,8 +177,10 @@ fn right_to_left_the_horizontal_arrows_are_mirrored() {
 fn a_row_is_not_stepped_with_the_vertical_arrows() {
     let mut play = played(gap_strip);
     play.click(item("Inbox")).unwrap();
-    play.press_with(Key::Named(NamedKey::ArrowDown), "Alt").unwrap();
-    play.press_with(Key::Named(NamedKey::ArrowRight), "Alt").unwrap();
+    play.press_with(Key::Named(NamedKey::ArrowDown), "Alt")
+        .unwrap();
+    play.press_with(Key::Named(NamedKey::ArrowRight), "Alt")
+        .unwrap();
     assert_eq!(moves(&play), [["0", "2"]]);
 }
 
@@ -185,7 +190,8 @@ fn the_keyboard_does_not_move_an_item_the_pointer_carries() {
     let mut play = played(gap_strip);
     play.click(item("Inbox")).unwrap();
     carry(&mut play, "Inbox", 0.5 * ITEM);
-    play.press_with(Key::Named(NamedKey::ArrowRight), "Alt").unwrap();
+    play.press_with(Key::Named(NamedKey::ArrowRight), "Alt")
+        .unwrap();
     play.press_with(Key::Named(NamedKey::End), "Alt").unwrap();
     assert!(moves(&play).is_empty(), "{:?}", moves(&play));
 }

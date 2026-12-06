@@ -4,8 +4,9 @@ use std::time::Duration;
 
 use telar::testing::{advance_time, hold, key_with, lay_out, moved, named, press, release, route};
 use telar::{
-    ComponentList, Container, Key, LayoutScrollArea, MarkupCall, ModifiersState, NamedKey, Reactive,
-    RectStyle, RwSignal, ScrollViewport, StyledContainer, VirtualRows, box_item, markup, signal,
+    ComponentList, Container, Key, LayoutScrollArea, MarkupCall, ModifiersState, NamedKey,
+    Reactive, RectStyle, RwSignal, ScrollViewport, StyledContainer, VirtualRows, box_item, markup,
+    signal,
 };
 
 use super::*;
@@ -733,14 +734,18 @@ fn mount_virtual(
             let zone = reorder_zone(
                 ReorderZoneProps::props()
                     .group(group.clone())
-                    .children(looped(move || items.get(), Some(window), move |key| {
-                        counted.set(counted.get() + 1);
-                        Ok(box_item(StyledContainer::new(
-                            LayoutStyle::new().width(held_width()).height(height(key)),
-                            |_| RectStyle::default(),
-                            vec![],
-                        )?))
-                    }))
+                    .children(looped(
+                        move || items.get(),
+                        Some(window),
+                        move |key| {
+                            counted.set(counted.get() + 1);
+                            Ok(box_item(StyledContainer::new(
+                                LayoutStyle::new().width(held_width()).height(height(key)),
+                                |_| RectStyle::default(),
+                                vec![],
+                            )?))
+                        },
+                    ))
                     .build(),
             )?;
             Ok(box_item(Container::new(

@@ -4,9 +4,9 @@ use std::collections::BTreeSet;
 use crate::previews::sample::expect_names;
 use telar::preview::{Play, PlayError, PlayResult, Query, by_role, by_text};
 use telar::{
-    AreaLayout, Axis, DragSession, DropArea, DropPlace, HeadingLevel, Key, LayoutError, LayoutItem,
-    LayoutStyle, Link, Memo, NamedKey, Props, Reactive, RectStyle, Role, RwSignal, StyledContainer,
-    Text, VirtualRows, anchor, box_item, effect, signal, track_layout,
+    AreaLayout, Axis, DragSession, DropArea, DropPlace, HeadingLevel, Key, LayoutError,
+    LayoutItem, LayoutStyle, Link, Memo, NamedKey, Props, Reactive, RectStyle, Role, RwSignal,
+    StyledContainer, Text, VirtualRows, anchor, box_item, effect, signal, track_layout,
 };
 
 /// Drags what `from` finds to the point `down` of the way down what `to` finds, as a hand carries a row onto another.
@@ -161,7 +161,10 @@ fn lines_of(sections: &[Vec<usize>], folded: &BTreeSet<usize>) -> Vec<Line> {
 }
 
 /// Sentences move between and into sections, a heading staying where it is: a sentence lands in any gap but the one before the first heading, or onto a heading, at the end of its section.
-fn long_text(sections: RwSignal<Vec<Vec<usize>>>, lines: Memo<Vec<Line>>) -> ReorderGroup<usize> {
+fn long_text(
+    sections: RwSignal<Vec<Vec<usize>>>,
+    lines: Memo<Vec<Line>>,
+) -> ReorderGroup<usize> {
     let line_at = move |slot: Slot| lines.with(|lines| lines.get(slot.index).copied());
     ReorderGroup::new(&DragSession::new(), move |slot: Slot| match line_at(slot) {
         Some(Line::Sentence(id)) => Some(id),
@@ -208,7 +211,12 @@ fn section_anchor(section: usize) -> String {
 }
 
 /// Moves sentence `id` to `place` among `lines`, the text as it was shown when it was let go: after the line before a gap, or at the end of a section dropped onto its heading.
-fn move_sentence(sections: &mut [Vec<usize>], lines: &[Line], id: usize, place: DropPlace<Slot>) {
+fn move_sentence(
+    sections: &mut [Vec<usize>],
+    lines: &[Line],
+    id: usize,
+    place: DropPlace<Slot>,
+) {
     let target = match place {
         DropPlace::Inside(onto) => match lines.get(onto.index) {
             Some(Line::Heading(section)) => Target::End(*section),
@@ -245,10 +253,12 @@ enum Target {
 
 /// What the button folding section `section` says it does.
 fn fold_label(folded: RwSignal<BTreeSet<usize>>, section: usize) -> Reactive<String> {
-    Reactive::of(move || match folded.with(|folded| folded.contains(&section)) {
-        true => format!("Unfold section {section}"),
-        false => format!("Fold section {section}"),
-    })
+    Reactive::of(
+        move || match folded.with(|folded| folded.contains(&section)) {
+            true => format!("Unfold section {section}"),
+            false => format!("Fold section {section}"),
+        },
+    )
 }
 
 /// Folds section `section` away, or back.
@@ -286,7 +296,11 @@ row gap:24
 [play]
 let item = |name| by_role(Role::ListItem).named(name);
 drag_onto(canvas, item("Design"), item("Test"), 0.25)?;
-expect_names(canvas, &by_role(Role::ListItem), &["Review", "Build", "Design", "Test", "Ship"])?;
+expect_names(
+    canvas,
+    &by_role(Role::ListItem),
+    &["Review", "Build", "Design", "Test", "Ship"],
+)?;
 
 [preview "Into folders" values(entries:signal(vec![Entry::Folder("Drafts", 0), Entry::Folder("Inbox", 0), Entry::File("notes.txt"), Entry::File("todo.txt")]), group:folders(entries))]
 reorder_zone group:(group.clone()) gap:8
@@ -296,7 +310,11 @@ reorder_zone group:(group.clone()) gap:8
 [play]
 let item = |name| by_role(Role::ListItem).named(name);
 drag_onto(canvas, item("todo.txt"), item("Drafts (0)"), 0.5)?;
-expect_names(canvas, &by_role(Role::ListItem), &["Drafts (1)", "Inbox (0)", "notes.txt"])?;
+expect_names(
+    canvas,
+    &by_role(Role::ListItem),
+    &["Drafts (1)", "Inbox (0)", "notes.txt"],
+)?;
 
 [preview "Onto another widget" values(tags:signal(vec!["Draft", "Review", "Ship"]), binned:signal(0usize), session:DragSession::new(), group:ReorderGroup::new(&session, |slot: Slot| Some(slot.index)).on_drop(move |from, place| { if let DropPlace::Between(to) = place { tags.update(|tags| { telar::apply_move(tags, from, to.index); }); } }))]
 col gap:24
@@ -306,7 +324,12 @@ col gap:24
     bin session:(session.clone()) tags:tags binned:binned
 
 [play]
-drag_onto(canvas, by_role(Role::ListItem).named("Review"), by_text("Binned: 0"), 0.5)?;
+drag_onto(
+    canvas,
+    by_role(Role::ListItem).named("Review"),
+    by_text("Binned: 0"),
+    0.5,
+)?;
 expect_names(canvas, &by_role(Role::ListItem), &["Draft", "Ship"])?;
 canvas.expect_text("Binned: 1")?;
 
@@ -326,7 +349,11 @@ canvas.expect_text("Opened: Contents")?;
 canvas.tab()?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_text("Opened: Chapter one")?;
-expect_names(canvas, &by_role(Role::ListItem), &["Contents", "Chapter one", "Cover"])?;
+expect_names(
+    canvas,
+    &by_role(Role::ListItem),
+    &["Contents", "Chapter one", "Cover"],
+)?;
 
 [preview "Sections of a long text" values(sections:signal(sections()), folded:signal(BTreeSet::<usize>::new()), lines:telar::memo(move || sections.with(|sections| folded.with(|folded| lines_of(sections, folded)))), group:long_text(sections, lines), rows:anchored_rows(lines)) layout:fullscreen props:(ReorderZoneProps<usize, Line>)]
 col grow:1 min_height:0

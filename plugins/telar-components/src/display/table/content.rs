@@ -7,8 +7,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Children, LayoutError, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo, Props, Reactive,
-    memo,
+    Children, LayoutError, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo, Props, Reactive, memo,
 };
 
 use crate::shared::collection::{Collection, Entry};
@@ -275,7 +274,9 @@ impl<K: RowKey> Markup for TableContent<K> {
     type Sink = TableSink<K>;
 
     /// Content that runs `recipe` each time its table lists it.
-    fn from_recipe(recipe: impl Fn(&mut TableSink<K>) -> Result<(), LayoutError> + 'static) -> Self {
+    fn from_recipe(
+        recipe: impl Fn(&mut TableSink<K>) -> Result<(), LayoutError> + 'static,
+    ) -> Self {
         Self(Some(Rc::new(recipe)))
     }
 }

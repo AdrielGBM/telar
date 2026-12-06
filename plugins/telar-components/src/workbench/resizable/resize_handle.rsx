@@ -1,14 +1,14 @@
 [logic]
-use std::rc::Rc;
 use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use telar::{
     Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, Key, NamedKey,
-    NumericValue, Point, Rect, RwSignal, Timer, run_after,
-    Size, SurfaceAmendment, Transaction, current_direction,
+    NumericValue, Point, Rect, RwSignal, Size, SurfaceAmendment, Timer, Transaction,
+    current_direction,
     focus::{Role, Step},
-    step_factor,
+    run_after, step_factor,
 };
 
 use crate::shared;
@@ -230,7 +230,9 @@ impl Target {
                     let bottom = rect.y + rect.height - corner;
                     match at_corner(edge, rect, grab.origin, corner) {
                         true => Some(from.height + dy * reach),
-                        false => past(pointer.y - bottom).map(|past| from.height + past * reach),
+                        false => {
+                            past(pointer.y - bottom).map(|past| from.height + past * reach)
+                        }
                     }
                 });
                 (
@@ -392,7 +394,8 @@ let rule = move || tokens.get().rule_width().min(thick());
 let rule_from = move || (thick() - rule()) / 2.0;
 let own = signal(Rect::default());
 let latch = Rc::new(Latch::default());
-let (hovered, rested, dragging, cornered) = (signal(false), signal(false), signal(false), signal(false));
+let (hovered, rested, dragging, cornered) =
+    (signal(false), signal(false), signal(false), signal(false));
 let resting: Rc<Cell<Option<Timer>>> = Rc::default();
 let both = move |now: bool| {
     if let Some(corner) = corner {

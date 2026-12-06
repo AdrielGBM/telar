@@ -437,7 +437,11 @@ fn a_baked_picture_ships_at_the_address_the_module_was_baked_with() {
     std::fs::create_dir_all(package.join("assets")).unwrap();
     std::fs::create_dir_all(package.join("src")).unwrap();
     std::fs::write(package.join("assets/dot.png"), dot).unwrap();
-    std::fs::write(package.join("src/app.rsx"), "[view]\nimage src:\"dot.png\" alt:\"\"\n").unwrap();
+    std::fs::write(
+        package.join("src/app.rsx"),
+        "[view]\nimage src:\"dot.png\" alt:\"\"\n",
+    )
+    .unwrap();
     telar_baker::bake_package(&package, "test", "0.0.0").expect("the package bakes");
 
     assemble_demo(

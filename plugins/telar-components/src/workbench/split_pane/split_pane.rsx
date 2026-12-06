@@ -5,10 +5,10 @@ use std::time::Duration;
 
 use telar::{
     Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, DragAxis, Key,
-    NamedKey, NumericValue, Rect, SizeDimension, SurfaceAmendment, Transaction,
-    Timer, current_direction, drag_start, run_after,
+    NamedKey, NumericValue, Rect, SizeDimension, SurfaceAmendment, Timer, Transaction,
+    current_direction, drag_start,
     focus::{Role, Step},
-    step_factor,
+    run_after, step_factor,
 };
 
 use crate::shared;

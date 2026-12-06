@@ -1,6 +1,6 @@
 [logic]
-use telar::preview::by_role;
 use telar::Role;
+use telar::preview::by_role;
 
 [previews "Layout/List/Rows" layout:padded props:(GroupProps<&'static str>)]
 

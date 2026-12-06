@@ -4,17 +4,15 @@ use crate::core::theme::theme;
 use telar::focus::{ScopeId, register_scope, unregister_scope};
 use telar::{
     Accessible, AlignItems, App, AvailableSpace, BorderRadius, Color, Component, Container, Event,
-    EventResult, Template, Insets, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
+    EventResult, Insets, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
     NodeId, NodeVec, Reactive, Rect, RectStyle, RenderNode, Role, RwSignal, ShapeStyle,
-    SizeDimension, StyledContainer, Text, TextStyle, Transform, compute_layout, hot_signal,
-    mark_dirty, new_container, new_leaf, reset_layout_runtime, set_display, set_overlay_host,
-    signal, style_follows, transform_pointer, use_direction, use_dismiss_depth,
+    SizeDimension, StyledContainer, Template, Text, TextStyle, Transform, compute_layout,
+    hot_signal, mark_dirty, new_container, new_leaf, reset_layout_runtime, set_display,
+    set_overlay_host, signal, style_follows, transform_pointer, use_direction, use_dismiss_depth,
     use_safe_area_insets,
 };
 use telar_icons::{IconProps, icon};
-use telar_navigate::{
-    NavTransition, Navigator, PagePolicy, TabHostProps, TabStacks, tab_host,
-};
+use telar_navigate::{NavTransition, Navigator, PagePolicy, TabHostProps, TabStacks, tab_host};
 
 /// Width of the navigation rail / drawer, in px. Kept in sync with the `width:` on `sidebar.rsx`'s root.
 const SIDEBAR_W: f32 = 248.0;

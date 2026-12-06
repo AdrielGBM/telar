@@ -67,7 +67,10 @@ tab_host stacks:stacks
 [play]
 canvas.expect_text("Recent")?;
 canvas.expect_text("What changed since you were last here.")?;
-canvas.ctx().signal("screen", Screen::Root).set(Screen::Draft);
+canvas
+    .ctx()
+    .signal("screen", Screen::Root)
+    .set(Screen::Draft);
 canvas.settle()?;
 canvas.expect_text("Notes for Friday's meeting.")?;
 canvas.expect_text("Recent")?;

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use telar::preview::{Play, PlayError, PlayResult, Query};
 use telar::ImageData;
+use telar::preview::{Play, PlayError, PlayResult, Query};
 
 /// A sunset in bands, worked out rather than loaded, so a preview needs no file.
 pub(crate) fn sunset() -> Arc<ImageData> {

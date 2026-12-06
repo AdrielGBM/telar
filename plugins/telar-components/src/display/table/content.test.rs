@@ -16,7 +16,10 @@ fn cells(texts: &'static [&'static str]) -> Cells {
 }
 
 fn keyed(key: &'static str, texts: &'static [&'static str]) -> TableRowProps<&'static str> {
-    TableRowProps::props().key(key).children(cells(texts)).build()
+    TableRowProps::props()
+        .key(key)
+        .children(cells(texts))
+        .build()
 }
 
 fn listed(content: &TableContent<&'static str>) -> Vec<(&'static str, Vec<String>)> {
@@ -52,7 +55,11 @@ fn columns_and_rows_are_listed_in_the_order_written_and_a_loop_s_key_names_its_r
                 let texts = markup(move |cells| {
                     MarkupCall::call(cells, CellProps::props().text(name).build(), cell)
                 });
-                MarkupCall::call(rows, TableRowProps::props().children(texts).build(), table_row)
+                MarkupCall::call(
+                    rows,
+                    TableRowProps::props().children(texts).build(),
+                    table_row,
+                )
             },
             0.0,
         )
@@ -75,10 +82,14 @@ fn a_column_under_an_if_is_listed_while_its_condition_holds() {
     let shown = signal(true);
     let content: TableContent<&'static str> = markup(move |table| {
         MarkupCall::call(table, column("name"), table_column)?;
-        MarkupFlow::branch(table, move || shown.get(), move |table| match shown.get() {
-            true => MarkupCall::call(table, column("size"), table_column),
-            false => Ok(()),
-        })
+        MarkupFlow::branch(
+            table,
+            move || shown.get(),
+            move |table| match shown.get() {
+                true => MarkupCall::call(table, column("size"), table_column),
+                false => Ok(()),
+            },
+        )
     });
     assert_eq!(content.flatten().unwrap().columns.len(), 2);
     shown.set(false);
@@ -95,7 +106,11 @@ fn a_cell_sorts_by_the_number_its_text_reads_as_unless_it_states_its_own() {
             let props = CellProps::props().text("1.2 MB").sort(1_200_000u32).build();
             MarkupCall::call(cells, props, cell)
         });
-        MarkupCall::call(table, TableRowProps::props().key("a").children(sized).build(), table_row)
+        MarkupCall::call(
+            table,
+            TableRowProps::props().key("a").children(sized).build(),
+            table_row,
+        )
     });
     let declared = content.flatten().unwrap();
     assert_eq!(
@@ -131,7 +146,11 @@ fn two_rows_sharing_a_key_are_refused() {
         MarkupCall::call(table, keyed("a", &["One"]), table_row)?;
         MarkupCall::call(table, keyed("a", &["Two"]), table_row)
     });
-    assert!(refusal(&content).contains("share one key"), "{}", refusal(&content));
+    assert!(
+        refusal(&content).contains("share one key"),
+        "{}",
+        refusal(&content)
+    );
 }
 
 #[test]
@@ -140,7 +159,11 @@ fn two_columns_sharing_an_id_are_refused() {
         MarkupCall::call(table, column("name"), table_column)?;
         MarkupCall::call(table, column("name"), table_column)
     });
-    assert!(refusal(&content).contains("\"name\""), "{}", refusal(&content));
+    assert!(
+        refusal(&content).contains("\"name\""),
+        "{}",
+        refusal(&content)
+    );
 }
 
 #[test]
@@ -149,7 +172,11 @@ fn a_row_with_more_cells_than_columns_is_refused() {
         MarkupCall::call(table, column("name"), table_column)?;
         MarkupCall::call(table, keyed("a", &["One", "Two"]), table_row)
     });
-    assert!(refusal(&content).contains("2 cells"), "{}", refusal(&content));
+    assert!(
+        refusal(&content).contains("2 cells"),
+        "{}",
+        refusal(&content)
+    );
 }
 
 #[test]
@@ -167,5 +194,9 @@ fn a_loop_item_writing_two_rows_with_no_key_of_their_own_is_refused() {
             0.0,
         )
     });
-    assert!(refusal(&content).contains("second `table_row`"), "{}", refusal(&content));
+    assert!(
+        refusal(&content).contains("second `table_row`"),
+        "{}",
+        refusal(&content)
+    );
 }
