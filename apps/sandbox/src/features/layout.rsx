@@ -58,6 +58,17 @@ col gap:20
                 box fill:$theme.border radius:4 height:8
                 text "3.1 GB of 4 GB used" font_size:11 color:$theme.muted
         code_line code:"box pad:14 gap:8   >   row justify:between   >   text …"
+    example title:"dir — a box laid out and read in a direction of its own"
+        card gap:10
+            row gap:8 align:center
+                text "1" font_size:13 color:$theme.ink
+                text "2" font_size:13 color:$theme.ink
+                text "3" font_size:13 color:$theme.ink
+            row dir:ltr gap:8 align:center
+                text "1" font_size:13 color:$theme.primary
+                text "2" font_size:13 color:$theme.primary
+                text "3" font_size:13 color:$theme.primary
+        code_line code:"row dir:ltr   (stays left to right in a right-to-left surface; the first row follows the surface)"
     example title:"scroll — a bounded viewport that scrolls its overflowing content"
         card
             scroll height:160
@@ -69,6 +80,7 @@ col gap:20
     example title:"Attributes"
         col gap:6
             prop_row name:"direction" values:"row · col" about:"Main axis. row/col/box set a sensible default."
+            prop_row name:"dir" values:"ltr · rtl" about:"The direction the box and everything under it is laid out and read in, in place of the surface's."
             prop_row name:"gap" values:"number" about:"Space between children (also gap_x / gap_y)."
             prop_row name:"pad" values:"number" about:"Padding on all sides (also pad_x / pad_y)."
             prop_row name:"align" values:"start·center·end·stretch" about:"Cross-axis alignment of children."

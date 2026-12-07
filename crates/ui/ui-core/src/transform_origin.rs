@@ -2,7 +2,7 @@
 
 use geometry_core::{Rect, Transform};
 
-use crate::context::use_direction;
+use crate::painting::painted_direction;
 
 /// Where on a box its rotation and scale are anchored, as fractions of the box measured from its inline-start and block-start corner.
 ///
@@ -34,11 +34,11 @@ impl TransformOrigin {
         Self::new(1.0, 0.5)
     }
 
-    /// The pivot in the surface's coordinates for a box laid out as `rect`, reading the writing direction only when the horizontal fraction is not the center.
+    /// The pivot in the surface's coordinates for a box laid out as `rect`, reading the writing direction of the box being drawn, or the surface's outside one, only when the horizontal fraction is not the center.
     pub fn resolve(self, rect: Rect) -> (f32, f32) {
         let inline = match self.x == 0.5 {
             true => 0.5,
-            false if use_direction().is_rtl() => 1.0 - self.x,
+            false if painted_direction().is_rtl() => 1.0 - self.x,
             false => self.x,
         };
         (rect.x + rect.width * inline, rect.y + rect.height * self.y)

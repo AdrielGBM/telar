@@ -1,6 +1,6 @@
 //! The writing direction, and which one a locale is written in.
 
-use semantics_core::LocaleTag;
+use crate::LocaleTag;
 
 /// The direction text is written in, which layout resolves logical edges against.
 ///
@@ -28,6 +28,14 @@ const RTL_LANGUAGES: &[&str] = &[
 ];
 
 impl Direction {
+    /// Its name as a document's `dir` attribute spells it: `ltr` or `rtl`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Direction::Ltr => "ltr",
+            Direction::Rtl => "rtl",
+        }
+    }
+
     /// Whether this is [`Direction::Rtl`].
     pub fn is_rtl(self) -> bool {
         matches!(self, Direction::Rtl)

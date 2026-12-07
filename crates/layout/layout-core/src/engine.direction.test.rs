@@ -272,3 +272,117 @@ fn a_gap_margin_lands_on_the_leading_edge_of_a_reversed_row_after_a_flip() {
         );
     }
 }
+
+fn row_of_two(engine: &mut LayoutEngine) -> (NodeId, NodeId, NodeId) {
+    let first = sized(engine, 50.0);
+    let second = sized(engine, 50.0);
+    let row = engine
+        .new_container(
+            LayoutStyle::new().flex_row().width(WIDTH).height(20.0),
+            &[first, second],
+        )
+        .unwrap();
+    (row, first, second)
+}
+
+/// The two rows of a right-to-left surface, one inside a box that says left to right: `(root, inner row's first, outer row's first)`.
+fn rows_inside_and_outside_a_left_to_right_box(
+    engine: &mut LayoutEngine,
+) -> (NodeId, NodeId, NodeId, NodeId) {
+    engine.set_direction(Direction::Rtl);
+    let (inner, inner_first, _) = row_of_two(engine);
+    let island = engine
+        .new_container(LayoutStyle::new().flex_column().width(WIDTH), &[inner])
+        .unwrap();
+    engine.set_own_direction(island, Some(Direction::Ltr));
+    let (outer, outer_first, _) = row_of_two(engine);
+    let root = engine
+        .new_container(
+            LayoutStyle::new().flex_column().width(WIDTH),
+            &[island, outer],
+        )
+        .unwrap();
+    (root, island, inner_first, outer_first)
+}
+
+/// A box that says its own direction lays out everything beneath it in that direction, while the rows beside it keep the surface's.
+#[test]
+fn a_row_beneath_a_box_with_its_own_direction_follows_that_box() {
+    let mut engine = LayoutEngine::new();
+    let (root, island, inner_first, outer_first) =
+        rows_inside_and_outside_a_left_to_right_box(&mut engine);
+    lay_out(&mut engine, root);
+    assert_eq!(engine.layout(inner_first).unwrap().x, 0.0);
+    assert_eq!(engine.layout(outer_first).unwrap().x, WIDTH - 50.0);
+    assert_eq!(engine.direction_at(inner_first), Direction::Ltr);
+    assert_eq!(engine.direction_at(island), Direction::Ltr);
+    assert_eq!(engine.direction_at(outer_first), Direction::Rtl);
+}
+
+/// A box's own direction outlasts a flip of the surface's, and handing it back lets everything beneath it follow the surface again.
+#[test]
+fn a_boxs_own_direction_holds_through_a_flip_until_it_is_handed_back() {
+    let mut engine = LayoutEngine::new();
+    let (root, island, inner_first, _) = rows_inside_and_outside_a_left_to_right_box(&mut engine);
+    engine.set_direction(Direction::Ltr);
+    engine.set_direction(Direction::Rtl);
+    engine.mark_dirty(root).unwrap();
+    lay_out(&mut engine, root);
+    assert_eq!(engine.layout(inner_first).unwrap().x, 0.0);
+
+    engine.set_own_direction(island, None);
+    engine.mark_dirty(root).unwrap();
+    lay_out(&mut engine, root);
+    assert_eq!(engine.layout(inner_first).unwrap().x, WIDTH - 50.0);
+}
+
+/// A row moved out from under a box with its own direction takes the direction of the place it moves to, and one moved under it takes the box's.
+#[test]
+fn a_row_moved_across_a_box_with_its_own_direction_follows_where_it_lands() {
+    let mut engine = LayoutEngine::new();
+    engine.set_direction(Direction::Rtl);
+    let (row, first, _) = row_of_two(&mut engine);
+    let island = engine
+        .new_container(LayoutStyle::new().flex_column().width(WIDTH), &[])
+        .unwrap();
+    engine.set_own_direction(island, Some(Direction::Ltr));
+    let elsewhere = engine
+        .new_container(LayoutStyle::new().flex_column().width(WIDTH), &[])
+        .unwrap();
+    let root = engine
+        .new_container(
+            LayoutStyle::new().flex_column().width(WIDTH),
+            &[island, elsewhere],
+        )
+        .unwrap();
+
+    engine.add_child(island, row).unwrap();
+    lay_out(&mut engine, root);
+    assert_eq!(engine.layout(first).unwrap().x, 0.0);
+
+    engine.set_children(island, &[]).unwrap();
+    engine.set_children(elsewhere, &[row]).unwrap();
+    lay_out(&mut engine, root);
+    assert_eq!(engine.layout(first).unwrap().x, WIDTH - 50.0);
+}
+
+/// Logical padding resolves against the box's own direction: its start is the left edge in a left-to-right box of a right-to-left surface.
+#[test]
+fn a_boxs_start_padding_sits_on_the_start_of_its_own_direction() {
+    let mut engine = LayoutEngine::new();
+    engine.set_direction(Direction::Rtl);
+    let child = sized(&mut engine, 50.0);
+    let padded = engine
+        .new_container(
+            LayoutStyle::new()
+                .flex_column()
+                .width(WIDTH)
+                .align_items(AlignItems::START)
+                .padding_start(12.0),
+            &[child],
+        )
+        .unwrap();
+    engine.set_own_direction(padded, Some(Direction::Ltr));
+    lay_out(&mut engine, padded);
+    assert_eq!(engine.layout(child).unwrap().x, 12.0);
+}

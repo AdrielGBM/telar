@@ -24,6 +24,7 @@ fn field_node(focused: bool) -> AccessNode {
         checked: None,
         position: None,
         lang: None,
+        direction: None,
         active_descendant: None,
         controls: None,
         has_popup: None,

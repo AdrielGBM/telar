@@ -7,7 +7,6 @@
 
 #[cfg(feature = "runtime-catalog")]
 mod catalog;
-mod direction;
 mod english;
 mod installed;
 mod locale;
@@ -20,7 +19,6 @@ pub use catalog::{
     CatalogError, CatalogModel, MessageModel, PartModel, SourceProblem, flatten, is_plural_table,
     parse_message,
 };
-pub use direction::Direction;
 pub use installed::{catalog, default_locale, set_catalog, set_catalog_if_unset, t};
 pub use locale::{
     LocaleContext, current_locale, set_locale, set_surface_locale, use_locale, use_surface_locale,
@@ -31,7 +29,7 @@ pub use plural::{
     BuiltinPluralRules, PluralCategory, PluralOperands, PluralRules, plural_category,
     set_plural_rules,
 };
-pub use semantics_core::{LocaleTag, LocaleTagError, locale_tag};
+pub use semantics_core::{Direction, LocaleTag, LocaleTagError, locale_tag};
 
 /// Looks up `key` in `catalog` for the currently active locale and renders it with `args`.
 ///

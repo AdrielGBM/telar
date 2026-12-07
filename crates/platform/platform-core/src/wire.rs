@@ -443,6 +443,7 @@ wire_struct!(AccessNode {
     readonly,
     busy,
     lang,
+    direction,
     orientation,
     expanded,
     checked,

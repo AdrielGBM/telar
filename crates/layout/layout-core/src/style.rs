@@ -269,6 +269,8 @@ pub(crate) struct LogicalStyle {
     pub(crate) display_override: Option<bool>,
     /// Set by `LayoutEngine::set_min_height`: overrides `inner.min_size.height`.
     pub(crate) min_height_override: Option<f32>,
+    /// Set by `LayoutEngine::set_own_direction`: the direction this node and everything beneath it resolves against, in place of the one around it.
+    pub(crate) direction: Option<Direction>,
     /// Set by `LayoutEngine::set_leading_margin`; `(is_row, px)`, placed by the engine since which physical edge is "leading" depends on the parent's axis.
     pub(crate) leading_margin: Option<(bool, f32)>,
     /// Set by [`LayoutStyle::bordered`]: on a surface that draws strokes in whole cells, the cell its frame needs is reserved at resolution from the padding the box actually resolved to.
@@ -929,10 +931,7 @@ impl LayoutStyle {
         }
         let logical = &self.logical;
         // Taffy is told the direction on every node rather than only having a row's main axis reversed for it: a column's cross-axis alignment, a block's placement of a narrower child and a grid's columns all follow the inline direction too, and only taffy sees all of them.
-        style.direction = match direction {
-            Direction::Ltr => taffy::Direction::Ltr,
-            Direction::Rtl => taffy::Direction::Rtl,
-        };
+        style.direction = taffy_direction(direction);
         if logical.row_follows_direction || logical.row_forced {
             style.flex_direction = FlexDirection::Row;
         } else if style.flex_direction == FlexDirection::RowReverse && direction.is_rtl() {
@@ -989,6 +988,14 @@ impl LayoutStyle {
             };
         }
         style
+    }
+}
+
+/// `direction` as taffy spells it.
+pub(crate) fn taffy_direction(direction: Direction) -> taffy::Direction {
+    match direction {
+        Direction::Ltr => taffy::Direction::Ltr,
+        Direction::Rtl => taffy::Direction::Rtl,
     }
 }
 

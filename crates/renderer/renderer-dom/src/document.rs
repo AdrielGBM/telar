@@ -15,8 +15,8 @@ use std::sync::Arc;
 use geometry_core::{Insets, Rect, Transform};
 use platform_core::consumed_keys::{CONSUMED_KEYS_ATTRIBUTE, FOCUS_BOX_ATTRIBUTE};
 use platform_core::{
-    AccessId, AccessNode, Axis, Destination, HasPopup, HeadingLevel, NumericValue, Positioning,
-    SetPosition, SortDirection,
+    AccessId, AccessNode, Axis, Destination, Direction, HasPopup, HeadingLevel, NumericValue,
+    Positioning, SetPosition, SortDirection,
 };
 use renderer_core::{
     BlendMode, Color, CurrentKind, DrawCommand, Editing, Element, ElementId, Focusable,
@@ -231,6 +231,7 @@ pub(crate) struct Described {
     /// Whether the link is on a surface that keeps the links followed on it, which the browser may then follow none of.
     pub caught: bool,
     pub lang: Option<String>,
+    pub direction: Option<Direction>,
     pub anchor: Option<String>,
     pub hidden: bool,
     /// Whether the box is artwork nobody named, which [`hidden`](Self::hidden) keeps from readers as decoration though it is still drawn, unlike a box the application hid.
@@ -333,6 +334,11 @@ impl Described {
             ("rel", self.external.then(|| "noopener".to_string())),
             (CAUGHT_ATTRIBUTE, self.caught.then(String::new)),
             ("lang", self.lang.clone()),
+            (
+                "dir",
+                self.direction
+                    .map(|direction| direction.as_str().to_string()),
+            ),
             ("id", self.element_id(key)),
             ("aria-hidden", flag(self.hidden)),
             ("inert", self.inert.then(String::new)),
@@ -1837,6 +1843,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         opens_beside: matches!(destination, Some(Destination::External(uri)) if uri.is_web()),
         caught: destination.is_some() && links == SurfaceLinks::Caught,
         lang: semantics.lang.as_ref().map(ToString::to_string),
+        direction: semantics.direction,
         anchor: semantics.anchor.as_deref().map(str::to_string),
         hidden,
         decoration,
@@ -1910,6 +1917,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         opens_beside: false,
         caught: false,
         lang: node.lang.as_ref().map(ToString::to_string),
+        direction: node.direction,
         anchor: None,
         hidden: decoration,
         decoration,

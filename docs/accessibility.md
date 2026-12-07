@@ -28,6 +28,24 @@ A quoted name or language interpolates `{…}` as text does, wherever it is writ
 The language decides how the text under it is shaped, broken and cased, not only what a reader is told, so it
 is `lang:` on every tag, `.lang(|| locale_tag!("es"))` from Rust, and never a component's own prop.
 
+### A box's own direction
+
+A `box`, `row`, `col` or `grid` can say the direction it and everything under it is laid out and read in, in place
+of the surface's, with `dir:ltr` or `dir:rtl` (`.dir(Direction::Ltr)` from Rust). Code, a number or a phone field
+keeps reading left to right inside a right-to-left page this way, while everything around it keeps the surface's
+direction. The nearest one wins. Beneath the box:
+
+- a `row` runs from its start, and `start`/`end` padding, margins and insets name its left and right;
+- `stroke_start`, `radius_start` and `transform_origin:start` name the start side of the box they are drawn on;
+- the arrows that walk a row (tabs, radios, a toolbar's cursor, a grid's cells, a tree's open and close, a slider,
+  a splitter, a resize handle) move the way it reads, as `direction_at(node)` reports it;
+- a reader is told the direction: `dir` on the element in a document and in the canvas tree, AccessKit's text
+  direction on the desktop, and the focus-order check judges each step of Tab in the direction of the innermost box
+  holding both stops.
+
+A document's text inside the box is aligned and ordered by it too. The desktop and GPU shapers still take each
+paragraph's direction from its own first strong letter, as they do under the surface's direction.
+
 A call may also say what that item is with `role:`, but only in words that describe the item from outside and
 ask nothing of what it holds:
 

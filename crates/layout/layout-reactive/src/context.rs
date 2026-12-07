@@ -4,6 +4,7 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use geometry_core::Rect;
+use i18n_core::Direction;
 use layout_core::{
     AvailableSpace, Displaced, LayoutEngine, LayoutError, LayoutStyle, MeasureFn, NodeId,
     StickyAnchor,
@@ -533,7 +534,7 @@ pub fn track_parent(node: NodeId) -> Option<NodeId> {
     parent(node)
 }
 
-/// Runs `change` on the runtime, then tells whoever tracked a parent link it moved, once the runtime is no longer borrowed.
+/// Runs `change` on the runtime, then tells whoever tracked a parent link it moved, or the CSS of a node it moved across a direction, once the runtime is no longer borrowed.
 fn relinking<R>(change: impl FnOnce(&mut LayoutRuntime) -> R) -> R {
     let result = with_runtime(change);
     announce_relinks();
@@ -547,6 +548,12 @@ fn announce_relinks() {
             std::mem::take(&mut rt.reordered)
                 .into_iter()
                 .filter_map(|node| rt.children_reads.get(&node).copied()),
+        );
+        moved.extend(
+            rt.engine
+                .take_redirected()
+                .into_iter()
+                .filter_map(|node| rt.css_reads.get(&node).copied()),
         );
         moved
     });
@@ -726,6 +733,14 @@ pub fn place_layout(node: NodeId, place: Place) -> Result<(), LayoutError> {
 /// Shows or hides a node in layout flow. A hidden node takes no space (and lays out none of its subtree); mark an ancestor dirty and recompute for the change to take effect. Used for responsive layouts (e.g. collapsing a sidebar on narrow windows).
 pub fn set_display(node: NodeId, visible: bool) {
     restyle(node, |rt| rt.engine.set_display(node, visible))
+}
+
+/// Gives `node` and everything beneath it a writing direction of its own, in place of the surface's, or with `None` hands them back to it. Laid out anew on the next pass, and whoever read the [`declared_css`] of a box beneath it is told where that CSS changed.
+pub fn set_own_direction(node: NodeId, direction: Option<Direction>) {
+    relinking(|rt| {
+        rt.engine.set_own_direction(node, direction);
+        rt.engine.mark_dirty(node).ok();
+    });
 }
 
 /// Applies `change` to `node`'s style, then tells whoever read its [`declared_css`] if that CSS is no longer what they read.
@@ -1051,7 +1066,7 @@ impl LayoutRuntime {
     fn engine_css(&self, node: NodeId) -> Option<layout_core::Css> {
         self.engine.declared_style(node).map(|style| {
             style.to_css(
-                self.engine.direction(),
+                self.engine.direction_at(node),
                 self.engine.surface_size(),
                 self.engine.grid(),
             )
@@ -1414,13 +1429,12 @@ mod tests;
 ///
 /// Subscribes the caller to the surface's size when the style is written as a fraction of it: those lengths reach the document as pixels, which go stale on a resize even where the box's own rect happens not to move. And to the style itself, for the same reason: a box can stop sticking without moving.
 pub fn declared_css(node: NodeId) -> Option<layout_core::Css> {
-    let direction = crate::direction::current_direction();
     let surface = crate::surface_size::surface_size();
     let grid = crate::grid::layout_grid();
     let (css, follows_surface, drawn, read) = with_runtime(|rt| {
         let (css, follows_surface) = rt.engine.declared_style(node).map(|style| {
             (
-                style.to_css(direction, surface, grid),
+                style.to_css(rt.engine.direction_at(node), surface, grid),
                 style.is_surface_relative(),
             )
         })?;
@@ -1453,3 +1467,7 @@ pub fn declared_css(node: NodeId) -> Option<layout_core::Css> {
 #[cfg(test)]
 #[path = "context.sticky.test.rs"]
 mod sticky_tests;
+
+#[cfg(test)]
+#[path = "context.direction.test.rs"]
+mod direction_tests;

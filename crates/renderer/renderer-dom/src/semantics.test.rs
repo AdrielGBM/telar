@@ -103,6 +103,31 @@ fn split_letters_are_one_named_word_with_hidden_letters() {
     }
 }
 
+/// A box that reads left to right inside a right-to-left page says so as `dir`, and the browser lays out and reads everything under it that way.
+#[wasm_bindgen_test]
+fn a_box_with_its_own_direction_is_read_in_it() {
+    let island = rendered(&[
+        open(
+            1,
+            Semantics {
+                direction: Some(platform_core::Direction::Ltr),
+                ..Semantics::group()
+            },
+        ),
+        open(2, Semantics::group()),
+        text("+56 9 1234 5678"),
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+    ]);
+    assert_eq!(attribute(&island, "dir").as_deref(), Some("ltr"));
+    let inner = island.first_element_child().expect("the inner box");
+    assert_eq!(attribute(&inner, "dir"), None);
+    let direction = web_sys::window()
+        .and_then(|window| window.get_computed_style(&inner).ok().flatten())
+        .and_then(|style| style.get_property_value("direction").ok());
+    assert_eq!(direction.as_deref(), Some("ltr"));
+}
+
 /// A picture nobody named is decoration; a named one is an image with that name.
 #[wasm_bindgen_test]
 fn a_picture_is_read_only_when_it_is_named() {

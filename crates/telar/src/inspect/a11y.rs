@@ -101,7 +101,7 @@ impl fmt::Display for Report {
 /// - **Boundary contrast:** an enabled field, box to tick, switch, slider or select none of whose fills and edges stands the [`ContrastUse::ControlBoundary`] minimum from what it is drawn on, so nothing shows where it is. A control that draws nothing inside its own box is judged by the innermost box drawn around it, as a field by its frame. One drawn over a picture or a gradient is not judged, nor, as with text, one a scroll or a clip keeps out of view; one partly in view is judged by the part that shows.
 /// - **Target size:** an enabled control smaller than [`MIN_TARGET`] on a side whose 24 px circle, centered on it, reaches another target or another small target's circle, measured where a reader is told it stands: where the pointer reaches it, its drawn box and the part of its grown area it wins against the controls of its own layer, as far along each axis through its center as the pointer keeps finding it. Two small controls crowded together are each told only their own side of what lies between them, and a control a layer draws over is covered, not crowded.
 /// - **Hidden focusables:** a Tab stop a reader is not told about, or one collapsed to no size.
-/// - **Focus order:** a Tab stop, in the order Tab walks them, that reads before the previous one — on an earlier line and not in a later column, or earlier on the same line.
+/// - **Focus order:** a Tab stop, in the order Tab walks them, that reads before the previous one — on an earlier line and not in a later column, or earlier on the same line — in the direction of the innermost box holding both.
 /// - **Missing language:** text that neither the canvas nor anything around it gives a language.
 pub fn check(frame: &Frame, snapshot: &[AccessNode]) -> Report {
     check_over(frame, snapshot, &|_, _| frame.background)
@@ -132,7 +132,7 @@ pub(crate) fn check_over(
     target_sizes(snapshot, &mut violations);
     let stops = tab_stops(tab_order, snapshot, &walk);
     hidden_focusables(&stops, &mut violations);
-    focus_order(frame.direction, &stops, &mut violations);
+    focus_order(frame.direction, &stops, &walk, reading, &mut violations);
     missing_lang(frame, snapshot, &mut violations);
     Report { violations }
 }
@@ -642,6 +642,7 @@ fn target_sizes(snapshot: &[AccessNode], out: &mut Vec<Violation>) {
 
 /// A control Tab stops at, with what a reader is told about it when it is told anything.
 struct Stop<'a> {
+    node: NodeId,
     role: Role,
     /// Where the frame places its box.
     placed: Option<Rect>,
@@ -659,6 +660,7 @@ fn tab_stops<'a>(tab_order: &[TabStop], snapshot: &'a [AccessNode], walk: &Walk)
         .filter_map(|stop| {
             let node = stop.node?;
             Some(Stop {
+                node,
                 role: stop.role.clone(),
                 placed: walk.boxes.get(&node).copied(),
                 read: read.get(&platform_core::AccessId::own(stop.id)).copied(),
@@ -685,10 +687,26 @@ fn hidden_focusables(stops: &[Stop<'_>], out: &mut Vec<Violation>) {
     }
 }
 
-fn focus_order(direction: Direction, stops: &[Stop<'_>], out: &mut Vec<Violation>) {
-    let order: Vec<&AccessNode> = stops.iter().filter_map(|stop| stop.read).collect();
+/// Each step Tab takes is judged in the direction of the innermost box holding both its stops, the way a row laid out in that box places them.
+fn focus_order(
+    surface: Direction,
+    stops: &[Stop<'_>],
+    walk: &Walk,
+    reading: &FrameReading,
+    out: &mut Vec<Violation>,
+) {
+    let order: Vec<(NodeId, &AccessNode)> = stops
+        .iter()
+        .filter_map(|stop| Some((stop.node, stop.read?)))
+        .collect();
     for pair in order.windows(2) {
-        let [from, to] = pair else { continue };
+        let [(from_node, from), (to_node, to)] = pair else {
+            continue;
+        };
+        let direction = walk
+            .holding_both(*from_node, *to_node)
+            .and_then(|holder| reading.get(holder)?.direction)
+            .unwrap_or(surface);
         if reads_before(to.rect, from.rect, direction) {
             out.push(Violation::new(
                 Rule::FocusOrder,
@@ -768,6 +786,8 @@ struct Walk {
     boxes: HashMap<NodeId, Rect>,
     /// The clip in force where the frame draws each box, for a box whose layer shows at all: the part of the canvas it can be seen in.
     views: HashMap<NodeId, Rect>,
+    /// The box the frame first draws each box in; a box drawn in none is left out.
+    holders: HashMap<NodeId, NodeId>,
 }
 
 enum Fill {
@@ -937,6 +957,17 @@ impl Walk {
         Self::reading(frame, Some(region))
     }
 
+    /// `node` and the boxes the frame draws it in, innermost first.
+    fn lineage(&self, node: NodeId) -> impl Iterator<Item = NodeId> + '_ {
+        std::iter::successors(Some(node), |at| self.holders.get(at).copied())
+    }
+
+    /// The innermost box the frame draws both `a` and `b` in, either of them included; `None` where only the surface holds both.
+    fn holding_both(&self, a: NodeId, b: NodeId) -> Option<NodeId> {
+        let around_a: HashSet<NodeId> = self.lineage(a).collect();
+        self.lineage(b).find(|at| around_a.contains(at))
+    }
+
     fn reading(frame: &Frame, region: Option<Rect>) -> Self {
         let mut walk = Walk {
             region,
@@ -948,7 +979,9 @@ impl Walk {
             art: Vec::new(),
             boxes: HashMap::new(),
             views: HashMap::new(),
+            holders: HashMap::new(),
         };
+        let mut held: Vec<NodeId> = Vec::new();
         let unbounded = Rect::new(
             -f32::MAX / 4.0,
             -f32::MAX / 4.0,
@@ -997,6 +1030,13 @@ impl Walk {
                     if shows {
                         walk.views.entry(node).or_insert(clip);
                     }
+                    if let Some(&holder) = held.last() {
+                        walk.holders.entry(node).or_insert(holder);
+                    }
+                    held.push(node);
+                }
+                DrawCommand::PopElement => {
+                    held.pop();
                 }
                 DrawCommand::PushClip { rect, .. } => {
                     let placed = transform_clip_rect(matrix, *rect)

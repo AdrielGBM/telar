@@ -11,7 +11,7 @@ use telar::{
     DropPlace, Key, LayoutError, LayoutItem, LayoutStyle, Markup, MarkupCall, MarkupEach,
     MarkupVirtual, NamedKey, NodeId, Props, Reactive, ReactiveList, Rect, RectStyle, RowWindow,
     RwSignal, ShapeStyle, SizeDimension, StyledContainer, Transform, VirtualItem, VirtualList,
-    VirtualRows, after_settle, box_item, chord_pressed, current_direction, effect,
+    VirtualRows, after_settle, box_item, chord_pressed, direction_at, effect,
     focus::{self, FocusId, Role, SetPosition},
     memo, on_cleanup, signal, track_layout, untrack,
 };
@@ -676,12 +676,13 @@ impl<P: Clone + 'static> Group<P> {
                     ))
                 }
             })
-            .stop(Role::ListItem)
-            .on_key({
-                let group = Rc::clone(self);
-                let place = Rc::clone(&place);
-                move |key: &Key| -> bool { group.step_key(place(), axis, key) }
-            });
+            .stop(Role::ListItem);
+        let held = wrapper.layout_node();
+        let wrapper = wrapper.on_key({
+            let group = Rc::clone(self);
+            let place = Rc::clone(&place);
+            move |key: &Key| -> bool { group.step_key(place(), axis, direction_at(held), key) }
+        });
         if counted && let Some(id) = wrapper.focus_id() {
             let place = Rc::clone(&place);
             let count = count.clone();
@@ -878,8 +879,8 @@ impl<P: Clone + 'static> Group<P> {
     }
 
     /// Moves the item at `slot` of a container running along `axis` as `key` asks, if it asks for a step: Alt with an arrow along the axis one gap earlier or later, the horizontal arrows mirrored right to left, and Alt with Home or End to its container's first or last gap. A step with nowhere to go, at an end of the list, tells a reader again where the item stands, so the key is heard to have arrived. An item in the pointer's hand is left to the pointer.
-    fn step_key(self: &Rc<Self>, slot: Slot, axis: Axis, key: &Key) -> bool {
-        let Some(step) = Step::asked(axis, key) else {
+    fn step_key(self: &Rc<Self>, slot: Slot, axis: Axis, direction: Direction, key: &Key) -> bool {
+        let Some(step) = Step::asked(axis, direction, key) else {
             return false;
         };
         if self.session.carried_from().is_some() {
@@ -997,10 +998,10 @@ impl Step {
         arrows.with(ConsumedKeys::EDGES).chord(ChordModifiers::ALT)
     }
 
-    /// The step `key` asks of an item in a container running along `axis`, if any.
-    fn asked(axis: Axis, key: &Key) -> Option<Self> {
+    /// The step `key` asks of an item in a container running along `axis` and read in `direction`, if any.
+    fn asked(axis: Axis, direction: Direction, key: &Key) -> Option<Self> {
         let alt = |named| chord_pressed(&Chord::new(Key::Named(named)).with_alt(), key);
-        let forward = current_direction() != Direction::Rtl;
+        let forward = direction != Direction::Rtl;
         let (earlier, later) = match (axis, forward) {
             (Axis::Vertical, _) => (NamedKey::ArrowUp, NamedKey::ArrowDown),
             (Axis::Horizontal, true) => (NamedKey::ArrowLeft, NamedKey::ArrowRight),

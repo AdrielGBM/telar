@@ -2,7 +2,6 @@
 
 use std::rc::Rc;
 
-use i18n_core::Direction;
 use layout_core::NodeId;
 use platform_core::Cursor;
 use reactive_core::{OwnerId, RwSignal, signal};
@@ -17,8 +16,6 @@ pub struct Inherited {
     pub text: TextStyle,
     /// The mouse cursor over the place.
     pub cursor: Cursor,
-    /// The writing direction.
-    pub direction: Direction,
 }
 
 impl Inherited {
@@ -40,7 +37,6 @@ impl Inherited {
                 root.over(&base, surface_for(&root))
             },
             cursor: Cursor::Default,
-            direction: Direction::Ltr,
         }
     }
 
@@ -361,6 +357,13 @@ fn root(resolved: Inherited) -> Rc<Inherited> {
         row
     })
 }
+/// The writing direction `node` is laid out and read in: the nearest one said on it or a box above it with [`Accessible::dir`](crate::Accessible::dir), or the surface's. Subscribes the caller to each, so a widget mirroring something layout cannot flip on its own, such as which arrow moves forward, follows the box it sits in.
+pub fn direction_at(node: NodeId) -> i18n_core::Direction {
+    lineage(node)
+        .find_map(|at| crate::annotation::of(at).and_then(|annotation| annotation.direction))
+        .unwrap_or_else(layout_reactive::use_direction)
+}
+
 /// The text style `node` inherits from the nodes above it.
 pub fn inherited_text_style(node: NodeId) -> TextStyle {
     context(node).text_style()
@@ -388,3 +391,7 @@ pub(crate) fn inherited_text_style_at(node: Option<NodeId>) -> TextStyle {
 #[cfg(test)]
 #[path = "inherit.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "inherit.direction.test.rs"]
+mod direction_tests;

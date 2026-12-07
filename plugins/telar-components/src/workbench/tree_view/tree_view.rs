@@ -10,7 +10,7 @@ use telar::{
     Declared, Direction, DropPlace, Handler, JustifyContent, Key, LayoutError, LayoutItem,
     LayoutScrollArea, LayoutStyle, Memo, NamedKey, PointerButton, Props, Reactive, Rect, RectStyle,
     RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap, Toggle, Transform,
-    box_item, current_direction, effect,
+    box_item, direction_at, effect,
     focus::{self, Role, SetPosition},
     memo, signal, spawn_task, track_layout,
 };
@@ -414,6 +414,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
 
     let multiple = tree.state.selection().is_multiple();
     let (seeding, keys, cursor, ringed) = (tree.clone(), tree.clone(), tree.clone(), tree.clone());
+    let host = scroll.layout_node();
     let scroll = scroll
         .stop(Role::Tree)
         .consumes_keys(move || tree_keys(multiple) | consumes_keys)
@@ -425,7 +426,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             }
         })
         .active_descendant(move || cursor.state.cursor_control())
-        .on_key(move |key: &Key| keys.on_key(key));
+        .on_key(move |key: &Key| keys.on_key(key, direction_at(host)));
     let scroll = match tree.state.selection().is_multiple() {
         true => scroll.multiselectable(),
         false => scroll,
@@ -830,7 +831,7 @@ impl<K: RowKey> Tree<K> {
         Some(telar::anchor_rect(node, &laid))
     }
 
-    fn on_key(&self, key: &Key) -> bool {
+    fn on_key(&self, key: &Key, direction: Direction) -> bool {
         let rows = self.state.entries();
         let at = self.state.at(&rows);
         if let Some(on_key) = &self.on_key
@@ -850,7 +851,7 @@ impl<K: RowKey> Tree<K> {
         if held && walks(key) && !ranging {
             return false;
         }
-        let (opens, shuts) = match current_direction() {
+        let (opens, shuts) = match direction {
             Direction::Rtl => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
             _ => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
         };

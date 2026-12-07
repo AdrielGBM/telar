@@ -6,8 +6,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use telar::{
-    Axis, Color, Container, Key, LayoutItem, LayoutStyle, NamedKey, RectStyle, Role, RwSignal,
-    ShapeStyle, Size, SurfaceAmendment, box_item, signal,
+    Accessible, Axis, Color, Container, Key, LayoutItem, LayoutStyle, NamedKey, RectStyle, Role,
+    RwSignal, ShapeStyle, Size, SurfaceAmendment, box_item, signal,
 };
 
 use crate::workbench::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
@@ -308,6 +308,33 @@ fn right_to_left_puts_the_width_edge_on_the_left_and_mirrors_it() {
     key(&mut tree, NamedKey::ArrowLeft);
     assert_eq!(size.get(), Size::new(310.0, 200.0));
     drag(&mut tree, center(width_handle()), (-30.0, 0.0));
+    assert_eq!(size.get(), Size::new(340.0, 200.0));
+    telar::set_direction(Direction::Ltr);
+}
+
+/// Inside a box that reads left to right, a right-to-left surface leaves the width edge on the right, and Right and a drag rightward widen it.
+#[test]
+fn a_box_reading_left_to_right_keeps_the_width_edge_on_the_right() {
+    telar::set_direction(Direction::Rtl);
+    let size = signal(Size::new(300.0, 200.0));
+    fresh();
+    let mut tree = telar::testing::scoped(|| {
+        let island = Container::new(
+            LayoutStyle::new(),
+            vec![resizable(ResizableProps::props().size(size).step(10.0).build()).unwrap()],
+        )
+        .unwrap()
+        .dir(Direction::Ltr);
+        tree(box_item(island))
+    });
+    assert!(
+        height_handle().x + height_handle().width <= width_handle().x,
+        "the width edge sits right of the content the height edge spans"
+    );
+    focus::request(splitter(Axis::Vertical).id);
+    key(&mut tree, NamedKey::ArrowRight);
+    assert_eq!(size.get(), Size::new(310.0, 200.0));
+    drag(&mut tree, center(width_handle()), (30.0, 0.0));
     assert_eq!(size.get(), Size::new(340.0, 200.0));
     telar::set_direction(Direction::Ltr);
 }

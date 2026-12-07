@@ -8,7 +8,7 @@ use i18n_core::Direction;
 
 use crate::error::LayoutError;
 use crate::sticky::StickyInsets;
-use crate::style::{AvailableSpace, LayoutStyle};
+use crate::style::{AvailableSpace, LayoutStyle, taffy_direction};
 use crate::tree::{LayoutTree, PlacedFrom};
 
 /// A node in the layout tree. Ids are reused after a node is freed, so a stale one may name a live node.
@@ -46,6 +46,10 @@ pub struct LayoutEngine {
     styles: FxHashMap<NodeId, LayoutStyle>,
     /// Every node this engine currently owns. Kept because taffy has no total way to ask: `style()` indexes its slot map and panics on a freed key rather than answering, so there is nothing to guard with. See [`alive`](Self::alive) for why anything asks at all.
     live: FxHashSet<NodeId>,
+    /// The nodes that say a direction of their own, read on every climb [`direction_at`](Self::direction_at) makes, which is how a tree with none skips the climb.
+    directed: FxHashMap<NodeId, Direction>,
+    /// The nodes whose CSS a change of the direction above them, or of their own, rewrote since [`take_redirected`](Self::take_redirected) last emptied it.
+    redirected: FxHashSet<NodeId>,
     /// The insets of every sticky node as last resolved, which taffy never sees.
     sticky: FxHashMap<NodeId, StickyInsets>,
     /// The content of every scroll container: laid out inside its container, so the container is sized by it as CSS sizes an overflow box, yet walked as a root of its own, so its rects stay in the space the scroll offset indexes into.
@@ -66,6 +70,8 @@ impl LayoutEngine {
             grid: LayoutGrid::UNIT,
             styles: FxHashMap::default(),
             live: FxHashSet::default(),
+            directed: FxHashMap::default(),
+            redirected: FxHashSet::default(),
             sticky: FxHashMap::default(),
             scroll_contents: FxHashSet::default(),
             walks: FxHashMap::default(),
@@ -73,9 +79,95 @@ impl LayoutEngine {
         }
     }
 
-    /// The direction logical edges currently resolve against.
+    /// The direction logical edges resolve against wherever no box says one of its own.
     pub fn direction(&self) -> Direction {
         self.direction
+    }
+
+    /// The direction `node` resolves against: the nearest one said on it or a box above it with [`set_own_direction`](Self::set_own_direction), or the engine's [`direction`](Self::direction).
+    pub fn direction_at(&self, node: NodeId) -> Direction {
+        if self.directed.is_empty() {
+            return self.direction;
+        }
+        let mut at = Some(node);
+        while let Some(current) = at.filter(|current| self.live.contains(current)) {
+            if let Some(&direction) = self.directed.get(&current) {
+                return direction;
+            }
+            at = self.tree.parent(current);
+        }
+        self.direction
+    }
+
+    /// The direction a node built from `style` resolves against before anything holds it.
+    fn direction_of_new(&self, style: &LayoutStyle) -> Direction {
+        style.logical.direction.unwrap_or(self.direction)
+    }
+
+    /// The direction the box holding `node` resolves against, which `node` takes unless it says one of its own.
+    fn inherited_direction(&self, node: NodeId) -> Direction {
+        match self.tree.parent(node) {
+            Some(parent) => self.direction_at(parent),
+            None => self.direction,
+        }
+    }
+
+    /// Gives `node` and everything beneath it a direction of its own, in place of the one around it, or with `None` hands them back to it. Re-resolves only the nodes whose direction this changes.
+    pub fn set_own_direction(&mut self, node: NodeId, direction: Option<Direction>) {
+        if self.styles.get(&node).map(|s| s.logical.direction) == Some(direction) {
+            return;
+        }
+        let before = self.css(node);
+        self.mutate_style(node, |style| style.logical.direction = direction);
+        if self.css(node) != before {
+            self.redirected.insert(node);
+        }
+        self.redirect_children(node);
+    }
+
+    /// Takes the nodes whose CSS a change of direction rewrote since the last take: a node moved under a box with a direction of its own or out from under one, one beneath a box whose own direction changed, or that box itself.
+    pub fn take_redirected(&mut self) -> FxHashSet<NodeId> {
+        std::mem::take(&mut self.redirected)
+    }
+
+    /// `node`'s CSS as [`to_css`](LayoutStyle::to_css) resolves it where it sits now.
+    fn css(&self, node: NodeId) -> Option<crate::Css> {
+        self.styles
+            .get(&node)
+            .map(|style| style.to_css(self.direction_at(node), self.surface, self.grid))
+    }
+
+    /// Re-resolves `node`, and what it holds, wherever the direction they last resolved against is not the one in force there now: after a move under a box with a direction of its own, or out from under one.
+    fn redirect(&mut self, node: NodeId) {
+        if !self.live.contains(&node) {
+            return;
+        }
+        let resolved = self.tree.style(node).direction;
+        if resolved == taffy_direction(self.direction_at(node)) {
+            return;
+        }
+        let style = self.current_style(node);
+        self.push_style(node, &style);
+        self.redirected.insert(node);
+        self.redirect_children(node);
+    }
+
+    fn redirect_children(&mut self, parent: NodeId) {
+        for child in self.tree.children(parent).to_vec() {
+            let style = self.current_style(child);
+            match style.logical.direction {
+                None => self.redirect(child),
+                // Its own direction stands, but which edge its leading margin sits on follows the parent's.
+                Some(_) if style.logical.leading_margin.is_some() => {
+                    let before = self.tree.style(child).margin;
+                    self.push_resolved(child, &style);
+                    if self.tree.style(child).margin != before {
+                        self.redirected.insert(child);
+                    }
+                }
+                Some(_) => {}
+            }
+        }
     }
 
     /// Re-resolves every direction-dependent node against `direction`, returning whether anything changed. The caller still has to mark the tree dirty and recompute — this only rewrites styles.
@@ -147,6 +239,10 @@ impl LayoutEngine {
     /// Records the intent this node was built from, which every later push resolves again.
     fn track(&mut self, node: NodeId, style: LayoutStyle) {
         self.live.insert(node);
+        match style.logical.direction {
+            Some(direction) => self.directed.insert(node, direction),
+            None => self.directed.remove(&node),
+        };
         self.styles.insert(node, style);
     }
 
@@ -170,8 +266,12 @@ impl LayoutEngine {
 
     /// Resolves `style` and pushes it to taffy, placing what `resolve` cannot because it depends on the parent: the leading margin, whose physical edge follows the parent's axis, and the alignment of an item sized by its content.
     fn push_resolved(&mut self, node: NodeId, style: &LayoutStyle) {
-        let mut resolved = style.resolve(self.direction, self.surface, self.grid);
-        self.note_sticky(node, style);
+        let direction = style
+            .logical
+            .direction
+            .unwrap_or_else(|| self.inherited_direction(node));
+        let mut resolved = style.resolve(direction, self.surface, self.grid);
+        self.note_sticky(node, style, direction);
         if let Some((is_row, px)) = style.logical.leading_margin {
             let leading_right = is_row && self.leads_from_right(node);
             let m = taffy::LengthPercentageAuto::length(px);
@@ -245,13 +345,15 @@ impl LayoutEngine {
     fn forget(&mut self, node: NodeId) {
         self.live.remove(&node);
         self.styles.remove(&node);
+        self.directed.remove(&node);
+        self.redirected.remove(&node);
         self.sticky.remove(&node);
         self.scroll_contents.remove(&node);
         self.walks.remove(&node);
     }
 
-    fn note_sticky(&mut self, node: NodeId, style: &LayoutStyle) {
-        match style.sticky_insets(self.direction, self.surface, self.grid) {
+    fn note_sticky(&mut self, node: NodeId, style: &LayoutStyle, direction: Direction) {
+        match style.sticky_insets(direction, self.surface, self.grid) {
             Some(insets) => self.sticky.insert(node, insets),
             None => self.sticky.remove(&node),
         };
@@ -259,10 +361,12 @@ impl LayoutEngine {
 
     /// Adds a node with no children and no content of its own to measure, and returns its id.
     pub fn new_leaf(&mut self, style: LayoutStyle) -> Result<NodeId, LayoutError> {
-        let node = self
-            .tree
-            .new_leaf(style.resolve(self.direction, self.surface, self.grid));
-        self.note_sticky(node, &style);
+        let node = self.tree.new_leaf(style.resolve(
+            self.direction_of_new(&style),
+            self.surface,
+            self.grid,
+        ));
+        self.note_sticky(node, &style, self.direction_of_new(&style));
         self.track(node, style);
         Ok(node)
     }
@@ -274,10 +378,10 @@ impl LayoutEngine {
         measure: MeasureFn,
     ) -> Result<NodeId, LayoutError> {
         let node = self.tree.new_measured_leaf(
-            style.resolve(self.direction, self.surface, self.grid),
+            style.resolve(self.direction_of_new(&style), self.surface, self.grid),
             measure,
         );
-        self.note_sticky(node, &style);
+        self.note_sticky(node, &style, self.direction_of_new(&style));
         self.track(node, style);
         Ok(node)
     }
@@ -292,12 +396,13 @@ impl LayoutEngine {
             self.leave_parent(child);
         }
         let node = self.tree.new_with_children(
-            style.resolve(self.direction, self.surface, self.grid),
+            style.resolve(self.direction_of_new(&style), self.surface, self.grid),
             children,
         );
-        self.note_sticky(node, &style);
+        self.note_sticky(node, &style, self.direction_of_new(&style));
         self.track(node, style);
         self.refit_children(node);
+        self.redirect_children(node);
         Ok(node)
     }
 
@@ -323,6 +428,7 @@ impl LayoutEngine {
                 .logical
                 .leading_margin
                 .or(previous.logical.leading_margin);
+            style.logical.direction = previous.logical.direction;
         }
         if self.styles.get(&node) == Some(&style) {
             return Ok(false);
@@ -340,6 +446,7 @@ impl LayoutEngine {
         }
         self.tree.set_children(parent, children);
         self.refit_children(parent);
+        self.redirect_children(parent);
         Ok(())
     }
 
@@ -350,6 +457,7 @@ impl LayoutEngine {
         self.leave_parent(child);
         self.tree.add_child(parent, child);
         self.refit_children(parent);
+        self.redirect(child);
         Ok(())
     }
 
@@ -381,6 +489,7 @@ impl LayoutEngine {
         self.tree.set_children(host, &[content]);
         self.scroll_contents.insert(content);
         self.mutate_style(host, |style| style.logical.scrolls = true);
+        self.redirect(content);
         Ok(())
     }
 

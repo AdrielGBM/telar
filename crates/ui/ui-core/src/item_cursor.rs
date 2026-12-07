@@ -12,6 +12,7 @@ use renderer_core::RectStyle;
 use crate::children::Membership;
 use crate::context::current_direction;
 use crate::focus::{self, FocusId};
+use crate::inherit::direction_at;
 use crate::layout_item::LayoutItem;
 use crate::members::{MemberId, Members};
 use crate::styled_container::StyledContainer;
@@ -166,7 +167,12 @@ impl ItemCursor {
     }
 
     fn on_key(&self, key: &Key) -> bool {
-        let (back, forward) = match (self.0.axis, current_direction()) {
+        let direction = self
+            .0
+            .node
+            .peek()
+            .map_or_else(current_direction, direction_at);
+        let (back, forward) = match (self.0.axis, direction) {
             (Axis::Vertical, _) => (NamedKey::ArrowUp, NamedKey::ArrowDown),
             (Axis::Horizontal, Direction::Rtl) => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
             (Axis::Horizontal, _) => (NamedKey::ArrowLeft, NamedKey::ArrowRight),

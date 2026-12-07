@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use geometry_core::{Bands, Rect, Transform};
-use i18n_core::LocaleTag;
+use i18n_core::{Direction, LocaleTag};
 use layout_core::NodeId;
 use platform_core::{
     AccessAction, AccessId, AccessNode, ActionSupport, Event, Link, Role, SetPosition, SurfaceKey,
@@ -168,6 +168,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 supports: e.supports,
                 position: e.position,
                 lang: reading.scope(e.node).lang.clone(),
+                direction: reading.scope(e.node).direction,
                 active_descendant: focus::active_descendant_state(e.id)
                     .filter(|item| control_ids.contains(item))
                     .map(AccessId::own),
@@ -217,6 +218,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 rect,
                 role,
                 lang: named.lang.clone(),
+                direction: named.direction,
                 position: named.position,
                 named_box: Some(NamedBox {
                     node: named.node,
@@ -303,6 +305,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     .unwrap_or_default();
                 let node = help.said_on(AccessNode {
                     lang: piece.lang.clone(),
+                    direction: piece.direction,
                     position: piece.position,
                     value: piece
                         .named_box
@@ -403,6 +406,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 let rect = visible_rect(titled.node).filter(|rect| area(*rect) > 0.0)?;
                 let node = titled.help.clone().said_on(AccessNode {
                     lang: titled.lang.clone(),
+                    direction: titled.direction,
                     ..unaddressed(titled.role.clone(), name, rect)
                 });
                 Some(Found::holding(node, titled.node, &reading))
@@ -456,6 +460,7 @@ fn unaddressed(role: Role, name: String, rect: Rect) -> AccessNode {
         checked: None,
         position: None,
         lang: None,
+        direction: None,
         active_descendant: None,
         controls: None,
         has_popup: None,
@@ -845,6 +850,7 @@ struct Piece {
     rect: Rect,
     role: Role,
     lang: Option<LocaleTag>,
+    direction: Option<Direction>,
     /// Where a named box sits among the items of its set, as its role says it.
     position: Option<SetPosition>,
     /// The box the application named, for a piece that is one rather than a run of text.
@@ -918,6 +924,7 @@ fn controls_inside(
 struct Scope {
     hidden: bool,
     lang: Option<LocaleTag>,
+    direction: Option<Direction>,
 }
 
 /// A box the application gave a name to, and what it drew that a reader would otherwise have found.
@@ -927,6 +934,7 @@ struct Named {
     /// Whether [`label`](Self::label) is only the name it falls back on ([`Semantics::fallback_label`](renderer_core::Semantics::fallback_label)), which a box around it that lends its name replaces.
     falls_back: bool,
     lang: Option<LocaleTag>,
+    direction: Option<Direction>,
     /// What the box said it is; [`Role::Group`] for a box with no role of its own.
     role: Role,
     /// Where it sits among the items of its set, as its role says it.
@@ -962,6 +970,7 @@ struct Titled {
     node: NodeId,
     role: Role,
     lang: Option<LocaleTag>,
+    direction: Option<Direction>,
     help: Help,
     /// What each thing in it says in its name, in draw order.
     said: Vec<Said>,
@@ -1047,6 +1056,8 @@ pub struct BoxReading {
     pub name: Option<Arc<str>>,
     /// The language it is in: the nearest said on it or around it.
     pub lang: Option<LocaleTag>,
+    /// The direction it is laid out and read in: the nearest said on it or around it, `None` where none was and it is the surface's.
+    pub direction: Option<Direction>,
 }
 
 /// One bitmap or piece of vector art a frame draws, as a reader meets it.
@@ -1092,6 +1103,7 @@ impl FrameReading {
                     skipped: scope.hidden,
                     name: reading.label_of(*node).map(Arc::from),
                     lang: scope.lang.clone(),
+                    direction: scope.direction,
                 };
                 (*node, box_reading)
             })
@@ -1280,6 +1292,7 @@ impl Reading {
                     let inner = Scope {
                         hidden: scope.hidden || annotation.hides(),
                         lang: annotation.lang.or(scope.lang),
+                        direction: annotation.direction.or(scope.direction),
                     };
                     let inner_replaced = !controls.contains(&node)
                         && (replaced
@@ -1334,6 +1347,7 @@ impl Reading {
                                     node,
                                     role: role.clone(),
                                     lang: inner.lang.clone(),
+                                    direction: inner.direction,
                                     help: help.clone(),
                                     said: Vec::new(),
                                 });
@@ -1382,6 +1396,7 @@ impl Reading {
                                 label,
                                 falls_back,
                                 lang: inner.lang.clone(),
+                                direction: inner.direction,
                                 role: role.clone(),
                                 position,
                                 value,
@@ -1485,6 +1500,7 @@ impl Reading {
                         rect: placed,
                         role: Role::Label,
                         lang: scope.lang.clone(),
+                        direction: scope.direction,
                         position: None,
                         named_box: None,
                         drawn_at: Some(at),
@@ -1523,6 +1539,7 @@ impl Reading {
                             rect: placed,
                             role: Role::Link(Link::to(link.clone())),
                             lang: scope.lang.clone(),
+                            direction: scope.direction,
                             position: None,
                             named_box: None,
                             drawn_at: Some(at),

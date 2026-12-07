@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use telar::{
     Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, Key, ModifiersState,
-    NamedKey, NumericValue, Point, Rect, RwSignal, Size, SurfaceAmendment, Timer, Transaction,
-    current_direction,
+    NamedKey, NodeId, NumericValue, Point, Rect, RwSignal, Size, SurfaceAmendment, Timer,
+    Transaction, direction_at, use_direction,
     focus::{Role, Step},
     run_after, step_factor,
 };
@@ -99,8 +99,8 @@ impl ResizeEdge {
 }
 
 /// The cursor of a drag that resizes both ways at once, from the corner where the two edges meet.
-fn corner_cursor() -> Cursor {
-    match current_direction() {
+fn corner_cursor(direction: Direction) -> Cursor {
+    match direction {
         Direction::Ltr => Cursor::NwseResize,
         Direction::Rtl => Cursor::NeswResize,
     }
@@ -219,16 +219,17 @@ impl Target {
         grab: &Grab,
         pointer: Point,
         corner: Option<f32>,
+        direction: Direction,
     ) -> (Size, bool) {
         let reach = self.growth.factor() / self.scale.get();
         let (dx, dy) = grab.travel(pointer);
         let (from, rect) = (grab.from, grab.rect);
         match edge {
             ResizeEdge::End => {
-                let width = from.width + dx * outward() * reach;
+                let width = from.width + dx * outward(direction) * reach;
                 let height = corner.and_then(|corner| {
                     let bottom = rect.y + rect.height - corner;
-                    match at_corner(edge, rect, grab.origin, corner) {
+                    match at_corner(edge, rect, grab.origin, corner, direction) {
                         true => Some(from.height + dy * reach),
                         false => {
                             past(pointer.y - bottom).map(|past| from.height + past * reach)
@@ -242,13 +243,13 @@ impl Target {
             }
             ResizeEdge::Bottom => {
                 let height = from.height + dy * reach;
-                let end = match current_direction() {
+                let end = match direction {
                     Direction::Ltr => pointer.x - (rect.x + rect.width),
                     Direction::Rtl => rect.x - pointer.x,
                 };
                 let width = corner.and_then(|corner| {
-                    match at_corner(edge, rect, grab.origin, corner) {
-                        true => Some(from.width + dx * outward() * reach),
+                    match at_corner(edge, rect, grab.origin, corner, direction) {
+                        true => Some(from.width + dx * outward(direction) * reach),
                         false => past(end).map(|past| from.width + past * reach),
                     }
                 });
@@ -269,10 +270,16 @@ impl Target {
         }
     }
 
-    fn keyed(&self, edge: ResizeEdge, named: &NamedKey, held: ModifiersState) -> Option<Size> {
+    fn keyed(
+        &self,
+        edge: ResizeEdge,
+        named: &NamedKey,
+        held: ModifiersState,
+        direction: Direction,
+    ) -> Option<Size> {
         let now = self.size.get();
         let step = self.step * step_factor(held);
-        let across = step * outward();
+        let across = step * outward(direction);
         let along = |value: f32| match edge {
             ResizeEdge::Bottom => Size::new(now.width, value),
             ResizeEdge::End => Size::new(value, now.height),
@@ -293,8 +300,8 @@ impl Target {
 }
 
 /// Whether `at`, a point in the coordinates of the handle on `edge` laid out at `rect`, is within [`CORNER_REACH`] of the corner it shares, along that edge: the end handle owns the corner, running `extent` past the content's bottom, and the bottom handle stops `extent` short of it.
-fn at_corner(edge: ResizeEdge, rect: Rect, at: Point, extent: f32) -> bool {
-    match (edge, current_direction()) {
+fn at_corner(edge: ResizeEdge, rect: Rect, at: Point, extent: f32, direction: Direction) -> bool {
+    match (edge, direction) {
         (ResizeEdge::End, _) => at.y >= rect.y + rect.height - CORNER_REACH,
         (ResizeEdge::Bottom, Direction::Ltr) => {
             rect.x + rect.width + extent - at.x <= CORNER_REACH
@@ -308,8 +315,8 @@ fn past(by: f32) -> Option<f32> {
     (by > 0.0).then_some(by)
 }
 
-fn outward() -> f32 {
-    match current_direction() {
+fn outward(direction: Direction) -> f32 {
+    match direction {
         Direction::Ltr => 1.0,
         Direction::Rtl => -1.0,
     }
@@ -393,6 +400,8 @@ let thick = move || thickness.unwrap_or(tokens.get().thickness());
 let rule = move || tokens.get().rule_width().min(thick());
 let rule_from = move || (thick() - rule()) / 2.0;
 let own = signal(Rect::default());
+let handle: RwSignal<Option<NodeId>> = signal(None);
+let direction = move || handle.get().map_or_else(use_direction, direction_at);
 let latch = Rc::new(Latch::default());
 let (hovered, rested, dragging, cornered) =
     (signal(false), signal(false), signal(false), signal(false));
@@ -425,7 +434,7 @@ let drag = {
             target.size.get()
         });
         let reach = corner.map(|_| thick());
-        let (size, crossing) = target.dragged(edge, &grab, pointer, reach);
+        let (size, crossing) = target.dragged(edge, &grab, pointer, reach, direction());
         both(crossing);
         target.request(size);
     }
@@ -440,7 +449,13 @@ let pointed = move |x: f32, y: f32| {
         return;
     }
     let rect = own.peek();
-    let now = at_corner(edge, rect, Point::new(rect.x + x, rect.y + y), thick());
+    let now = at_corner(
+        edge,
+        rect,
+        Point::new(rect.x + x, rect.y + y),
+        thick(),
+        direction(),
+    );
     cornered.set(now);
     if rested.peek() {
         both(now);
@@ -472,7 +487,7 @@ let left = {
     }
 };
 let cursor = move || match cornered.get() || both_lit() {
-    true => corner_cursor(),
+    true => corner_cursor(direction()),
     false => edge.cursor(),
 };
 let label = props.label.clone();
@@ -501,7 +516,7 @@ let keys = move |key: &Key| -> bool {
     let Key::Named(named) = key else {
         return false;
     };
-    let Some(next) = target.keyed(edge, named, held) else {
+    let Some(next) = target.keyed(edge, named, held, direction()) else {
         return false;
     };
     target.request(next);
@@ -510,7 +525,7 @@ let keys = move |key: &Key| -> bool {
 let style = props.style.clone();
 
 [view]
-box role:splitter oriented:(edge.orientation()) a11y_label:(name()) valued:(reading()) stepped:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
+box role:splitter node_id:handle oriented:(edge.orientation()) a11y_label:(name()) valued:(reading()) stepped:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
         axis:(edge.runs())
         width:(edge.width(thick())) height:(edge.height(thick())) shrink:0 min_width:0
         surface:(style.clone()) track_rect:own

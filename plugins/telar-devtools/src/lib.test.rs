@@ -441,6 +441,7 @@ fn the_accessibility_tab_asks_for_the_windows_audit_and_shows_it() {
         readonly: false,
         busy: false,
         lang: None,
+        direction: None,
         orientation: None,
         expanded: None,
         checked: None,

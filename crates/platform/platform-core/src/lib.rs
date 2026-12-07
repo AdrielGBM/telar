@@ -91,7 +91,9 @@ pub use primary_scroll::{
     scroll_primary_to,
 };
 pub use route::Route;
-pub use semantics_core::{ElementId, LocaleTag, LocaleTagError, Location, SurfaceKey, locale_tag};
+pub use semantics_core::{
+    Direction, ElementId, LocaleTag, LocaleTagError, Location, SurfaceKey, locale_tag,
+};
 pub use surface_conventions::SurfaceConventions;
 pub use system_preferences::{
     ColorScheme, SystemPreferences, TextScale, UnknownColorScheme, locales_from_env,

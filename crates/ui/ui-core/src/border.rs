@@ -1,12 +1,12 @@
-//! The two box properties whose edges can be named by role rather than by side, resolved against the active writing direction.
+//! The two box properties whose edges can be named by role rather than by side, resolved against the writing direction of the box being drawn.
 //!
 //! `start`/`end` mean here what `padding_start` means in layout: the edge the text comes from, and the one it runs toward. Layout resolves its own in a pass it already had; paint has no such pass, so the flip happens inside the style closure the renderer re-runs — which is also what makes a live LTR/RTL switch repaint instead of needing the tree rebuilt.
 
 use renderer_core::BorderRadius;
 
-use crate::context::use_direction;
+use crate::painting::painted_direction;
 
-/// Per-side border widths where `start`/`end`, when given, land on left or right according to the writing direction.
+/// Per-side border widths where `start`/`end`, when given, land on left or right according to the writing direction of the box being drawn, or the surface's outside one.
 ///
 /// A logical side overrides the physical one it lands on: an author who wrote both named this edge twice, and the name that describes its *role* is the one that was talking about the current layout.
 pub fn logical_border_widths(
@@ -18,7 +18,7 @@ pub fn logical_border_widths(
     end: Option<f32>,
 ) -> [f32; 4] {
     let (mut left, mut right) = (left, right);
-    let rtl = use_direction().is_rtl();
+    let rtl = painted_direction().is_rtl();
     if let Some(w) = start {
         if rtl { right = w } else { left = w }
     }
@@ -45,7 +45,7 @@ pub fn logical_border_radius(
         bottom_right,
         bottom_left,
     };
-    let rtl = use_direction().is_rtl();
+    let rtl = painted_direction().is_rtl();
     if let Some(v) = start {
         if rtl {
             (r.top_right, r.bottom_right) = (v, v);

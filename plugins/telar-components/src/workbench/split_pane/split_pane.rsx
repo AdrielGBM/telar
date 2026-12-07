@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use telar::{
     Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, DragAxis, Key,
-    NamedKey, NumericValue, Rect, SizeDimension, SurfaceAmendment, Timer, Transaction,
-    current_direction, drag_start,
+    NamedKey, NodeId, NumericValue, Rect, RwSignal, SizeDimension, SurfaceAmendment, Timer,
+    Transaction, direction_at, drag_start, use_direction,
     focus::{Role, Step},
     run_after, step_factor,
 };
@@ -393,9 +393,10 @@ let bound_px = {
     move || unit.px(transaction.target().peek(), total())
 };
 let toward_end = sized.toward_end();
+let splitter: RwSignal<Option<NodeId>> = signal(None);
 let sign = move || {
-    let reading = match orientation == Axis::Horizontal && current_direction() == Direction::Rtl
-    {
+    let rtl = splitter.get().map_or_else(use_direction, direction_at) == Direction::Rtl;
+    let reading = match orientation == Axis::Horizontal && rtl {
         true => -1.0,
         false => 1.0,
     };
@@ -570,7 +571,7 @@ box axis:(orientation) grow:1 min_width:0 min_height:0
         if sized == SizedPane::Second
             col clip grow:1 shrink:1 min_width:0 min_height:0 track_rect:rest_rect
                 children props.first
-        box role:splitter oriented:(splitter_axis) a11y_label:(name()) valued:(reading())
+        box role:splitter node_id:splitter oriented:(splitter_axis) a11y_label:(name()) valued:(reading())
                 axis:(orientation) justify:center shrink:0
                 pad_x:(short_of_curves(orientation, Axis::Horizontal, props.radius.get())) pad_y:(short_of_curves(orientation, Axis::Vertical, props.radius.get()))
                 width:(along_split(orientation, Axis::Horizontal, $tokens.thickness())) height:(along_split(orientation, Axis::Vertical, $tokens.thickness()))

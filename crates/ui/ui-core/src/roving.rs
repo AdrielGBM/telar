@@ -10,13 +10,14 @@ use reactive_core::RwSignal;
 
 use crate::context::current_direction;
 use crate::focus::{self, FocusId};
+use crate::inherit::direction_at;
 use crate::keynav::{KeyNav, KeyNavMove, key_nav_apply};
 use crate::members::{MemberId, Members};
 
 /// Which arrows walk a [`RovingGroup`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RovingAxis {
-    /// Left and Right, read along the surface's writing direction: a row of tabs.
+    /// Left and Right, read along the writing direction the items sit in: a row of tabs.
     Horizontal,
     /// Up and Down: a column of options.
     Vertical,
@@ -150,7 +151,7 @@ impl<T: Clone + 'static> Roving for RovingGroup<T> {
     }
 
     fn key(&self, at: MemberId, key: &Key, modifiers: ModifiersState) -> bool {
-        let Some(movement) = self.0.movement(key, modifiers) else {
+        let Some(movement) = self.0.movement(at, key, modifiers) else {
             return false;
         };
         let reachable = self.0.reachable();
@@ -206,7 +207,7 @@ impl<T: Clone + 'static> Group<T> {
             .collect()
     }
 
-    fn movement(&self, key: &Key, modifiers: ModifiersState) -> Option<KeyNavMove> {
+    fn movement(&self, at: MemberId, key: &Key, modifiers: ModifiersState) -> Option<KeyNavMove> {
         let along = |nav: KeyNav| {
             nav.interpret(key, modifiers).filter(|movement| {
                 matches!(
@@ -215,7 +216,12 @@ impl<T: Clone + 'static> Group<T> {
                 )
             })
         };
-        let across = || along(KeyNav::default().horizontal().reading(current_direction()));
+        let direction = || {
+            self.control(at)
+                .and_then(focus::node_of)
+                .map_or_else(current_direction, direction_at)
+        };
+        let across = || along(KeyNav::default().horizontal().reading(direction()));
         let down = || along(KeyNav::default());
         match self.axis {
             RovingAxis::Horizontal => across(),

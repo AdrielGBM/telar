@@ -5,7 +5,7 @@
 use std::num::NonZeroU64;
 
 use geometry_core::Rect;
-use semantics_core::{LocaleTag, SurfaceKey};
+use semantics_core::{Direction, LocaleTag, SurfaceKey};
 
 /// The vocabulary itself lives a layer down, where a renderer can reach it too: the desktop announcing a checkbox and a document drawing one have to be describing the same box.
 pub use semantics_core::{
@@ -93,6 +93,8 @@ pub struct AccessNode {
     pub busy: bool,
     /// The language the node is in, where the application said. `None` is the surface's own.
     pub lang: Option<LocaleTag>,
+    /// The direction the node is laid out and read in, where a box around it said one. `None` is the surface's own.
+    pub direction: Option<Direction>,
     /// The axis a control that has one runs along: the bar of a splitter, the track of a slider. `None` for every role without an axis.
     pub orientation: Option<Axis>,
     /// Whether a tree row with rows under it shows them. `None` for a leaf and for every role that does not expand this way.

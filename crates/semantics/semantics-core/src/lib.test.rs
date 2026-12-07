@@ -189,6 +189,7 @@ fn an_annotation_names_a_box_over_what_the_widget_derived() {
         fallback_label: Some("Logo".into()),
         role: None,
         lang: Some(crate::locale_tag!("es")),
+        direction: None,
         hidden: false,
         decorative: false,
         anchor: Some("logo".into()),
@@ -246,6 +247,18 @@ fn a_language_is_an_annotation_even_without_a_name() {
     let said = Semantics::group().annotated(&annotation);
     assert_eq!(said.lang, Some(crate::locale_tag!("ja")));
     assert!(said.label.is_none());
+}
+
+/// A direction said of a box is said to a reader on its own, as a language is.
+#[test]
+fn a_direction_is_an_annotation_a_reader_is_told() {
+    let annotation = Annotation {
+        direction: Some(crate::Direction::Ltr),
+        ..Annotation::default()
+    };
+    assert!(!annotation.is_empty());
+    let said = Semantics::group().annotated(&annotation);
+    assert_eq!(said.direction, Some(crate::Direction::Ltr));
 }
 
 #[test]

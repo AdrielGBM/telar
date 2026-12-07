@@ -61,6 +61,7 @@ mod movable;
 mod named_overlay;
 pub mod overlay;
 mod page_anchor;
+mod painting;
 mod path;
 mod pointer;
 mod presence;
@@ -154,7 +155,8 @@ pub use handler::{Handler, HandlerSignature, IntoHandler};
 pub use height_index::HeightIndex;
 pub use image::{Image, ImageSource};
 pub use inherit::{
-    AuthoredText, Inherited, author, context, declare, inherited_text_style, undeclare,
+    AuthoredText, Inherited, author, context, declare, direction_at, inherited_text_style,
+    undeclare,
 };
 pub use input::Input;
 pub use input_region::{

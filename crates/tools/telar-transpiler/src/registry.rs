@@ -163,6 +163,14 @@ const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
     ),
 ];
 
+/// `dir:` — the direction a box and everything under it is laid out and read in, paired with the `Direction` variant it names.
+pub const DIR_VALUES: &[(&str, &str)] = &[("ltr", "Ltr"), ("rtl", "Rtl")];
+
+/// `dir:` on a `box`, `row`, `col` or `grid`.
+const DIR: AttrSpec = AttrSpec::keywords("dir", DIR_VALUES).doc(
+    "The direction the box and everything under it is laid out and read in, in place of the surface's: `ltr` or `rtl`. Code, a number or a phone field keeps `dir:ltr` inside a right-to-left page: its rows run left to right, `start` and `end` name its left and right, the arrow keys walk it that way and a reader is told it reads left to right, while everything around it keeps the surface's direction. The nearest one wins.",
+);
+
 /// `view_range:` — the stretch of a box's passage through the view, paired with the `ViewRange` variant it names.
 pub const VIEW_RANGE_VALUES: &[(&str, &str)] = &[
     ("cover", "Cover"),
@@ -1067,6 +1075,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         "grid" => {
             let mut specs = with(CONTAINER_PAINT);
             specs.extend_from_slice(TRANSFORM_ATTRS);
+            specs.push(DIR);
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
             specs.push(AttrSpec::free("cols").doc(
                 "The columns the grid places its children in, required on every `grid`: a count of equal columns (`cols:3`); sizes (`cols(240 25sw 1fr auto)`), each in pixels, a fraction of the surface, a share of the room left (`fr`) or `auto`, the width of what it holds; or `cols(fill 260)`, as many columns at least 260 wide as fit, sharing the room left, and `cols(fit 260)` the same with the columns nothing fills folded away. Children take the columns in order, a new row starting when one is full. Boxes that only run side by side are a `row`.",
@@ -1077,6 +1086,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         "col" | "row" | "box" => {
             let mut specs = with(CONTAINER_PAINT);
             specs.extend_from_slice(TRANSFORM_ATTRS);
+            specs.push(DIR);
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
             // A box is a grid *item* wherever its parent is a grid, so it carries the placement keys.
             specs.extend_from_slice(GRID_ITEM_ATTRS);

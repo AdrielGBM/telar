@@ -222,6 +222,7 @@ fn every_attribute_is_named_in_the_order_it_is_written() {
             "rel",
             "data-telar-caught",
             "lang",
+            "dir",
             "id",
             "aria-hidden",
             "inert",
@@ -258,6 +259,22 @@ fn every_attribute_is_named_in_the_order_it_is_written() {
             FOCUS_BOX_ATTRIBUTE,
         ]
     );
+}
+
+/// A box that said a direction of its own carries it as `dir`, where a reader and the browser both find it; a box that said none leaves it to the one around it.
+#[test]
+fn a_box_with_its_own_direction_carries_it_as_dir() {
+    let island = Described {
+        direction: Some(Direction::Ltr),
+        ..Described::default()
+    };
+    assert!(
+        island
+            .attributes(BoxKey::from(5))
+            .contains(&("dir", Some("ltr".to_string())))
+    );
+    let plain = Described::default().attributes(BoxKey::from(5));
+    assert!(plain.contains(&("dir", None)));
 }
 
 #[test]

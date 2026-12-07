@@ -307,10 +307,84 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             {
                                 let theme = theme.clone();
                             move |__m| {
-                                let __node_23 = {
+                                let __row_7 = {
+                                    let __text_3 = {
+                                        Text::declaring(
+                                            || "1".to_string(),
+                                            LayoutStyle::new(),
+                                            { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
+                                        )?
+                                    };
+                                    let __text_4 = {
+                                        Text::declaring(
+                                            || "2".to_string(),
+                                            LayoutStyle::new(),
+                                            { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
+                                        )?
+                                    };
+                                    let __text_5 = {
+                                        Text::declaring(
+                                            || "3".to_string(),
+                                            LayoutStyle::new(),
+                                            { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
+                                        )?
+                                    };
+                                    Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__text_3, __text_4, __text_5])?
+                                };
+                                MarkupNode::node(__m, __row_7);
+                                let __row_8 = {
+                                    let __text_6 = {
+                                        Text::declaring(
+                                            || "1".to_string(),
+                                            LayoutStyle::new(),
+                                            { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().primary) },
+                                        )?
+                                    };
+                                    let __text_7 = {
+                                        Text::declaring(
+                                            || "2".to_string(),
+                                            LayoutStyle::new(),
+                                            { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().primary) },
+                                        )?
+                                    };
+                                    let __text_8 = {
+                                        Text::declaring(
+                                            || "3".to_string(),
+                                            LayoutStyle::new(),
+                                            { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().primary) },
+                                        )?
+                                    };
+                                    Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__text_6, __text_7, __text_8])?
+                                };
+                                let __row_8 = __row_8.dir(::telar::Direction::Ltr);
+                                MarkupNode::node(__m, __row_8);
+                                Ok(())
+                            }
+                            }
+                        );
+                        MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
+                    }
+                    MarkupCall::call(__m, CodeLineProps::props().code("row dir:ltr   (stays left to right in a right-to-left surface; the first row follows the surface)").build(), code_line)?;
+                    Ok(())
+                }
+                }
+            );
+            example(ExampleProps::props().title("dir — a box laid out and read in a direction of its own").children(__recipe_children).build())?
+        };
+        let __node_24 = {
+            let __recipe_children = markup(
+                {
+                    let theme = theme.clone();
+                move |__m| {
+                    {
+                        let __recipe_children = markup(
+                            {
+                                let theme = theme.clone();
+                            move |__m| {
+                                let __node_26 = {
                                     let __col_2 = {
                                         let mut __slots: Vec<ChildSlot> = Vec::new();
-                                        let __node_24_build =
+                                        let __node_27_build =
                                             {
                                                 let theme = theme.clone();
                                             move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
@@ -318,38 +392,38 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                                 for i in 0..12 {
                                                     let i = i.to_owned();
                                                     let __sbox_19 = {
-                                                        let __text_3 = {
+                                                        let __text_9 = {
                                                             Text::declaring(
                                                                 { let i = i.clone(); move || format!("Scrollable item {}", i) },
                                                                 LayoutStyle::new(),
                                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                                             )?
                                                         };
-                                                        StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_3])?
+                                                        StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_9])?
                                                     };
                                                     __slots.push(ChildSlot::stat(box_item(__sbox_19)));
                                                 }
                                                 Ok(__slots)
                                             }
                                             };
-                                        let __node_24_source =
+                                        let __node_27_source =
 { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..12); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-                                        if reads_state(&__node_24_source).1 {
-                                            let __node_24 = fragment_branches(
-                                                __node_24_source,
+                                        if reads_state(&__node_27_source).1 {
+                                            let __node_27 = fragment_branches(
+                                                __node_27_source,
                                                 |__run: &u64| *__run,
-                                                move |_| __node_24_build(),
+                                                move |_| __node_27_build(),
                                                 0.0,
                                             );
-                                            __slots.push(__node_24);
+                                            __slots.push(__node_27);
                                         } else {
-                                            __slots.extend(__node_24_build()?);
+                                            __slots.extend(__node_27_build()?);
                                         }
                                         Container::from_slots(LayoutStyle::new().flex_column().gap(8.0).padding_horizontal(2.0).width(SizeDimension::Percent(1.0)), __slots)?
                                     };
                                     LayoutScrollArea::new(LayoutStyle::new().height(160.0), Box::new(__col_2))?
                                 };
-                                MarkupNode::node(__m, __node_23);
+                                MarkupNode::node(__m, __node_26);
                                 Ok(())
                             }
                             }
@@ -363,18 +437,19 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             );
             example(ExampleProps::props().title("scroll — a bounded viewport that scrolls its overflowing content").children(__recipe_children).build())?
         };
-        let __node_26 = {
+        let __node_29 = {
             let __recipe_children = markup(
                 move |__m| {
                     let __col_3 = {
-                        let __node_27 = prop_row(PropRowProps::props().name("direction").values("row · col").about("Main axis. row/col/box set a sensible default.").build())?;
-                        let __node_28 = prop_row(PropRowProps::props().name("gap").values("number").about("Space between children (also gap_x / gap_y).").build())?;
-                        let __node_29 = prop_row(PropRowProps::props().name("pad").values("number").about("Padding on all sides (also pad_x / pad_y).").build())?;
-                        let __node_30 = prop_row(PropRowProps::props().name("align").values("start·center·end·stretch").about("Cross-axis alignment of children.").build())?;
-                        let __node_31 = prop_row(PropRowProps::props().name("justify").values("start·center·between·around·evenly").about("Main-axis distribution.").build())?;
-                        let __node_32 = prop_row(PropRowProps::props().name("grow / shrink").values("number").about("How a child expands or contracts to fit.").build())?;
-                        let __node_33 = prop_row(PropRowProps::props().name("wrap").values("flag").about("Let children flow onto multiple lines.").build())?;
-                        Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_27, __node_28, __node_29, __node_30, __node_31, __node_32, __node_33])?
+                        let __node_30 = prop_row(PropRowProps::props().name("direction").values("row · col").about("Main axis. row/col/box set a sensible default.").build())?;
+                        let __node_31 = prop_row(PropRowProps::props().name("dir").values("ltr · rtl").about("The direction the box and everything under it is laid out and read in, in place of the surface's.").build())?;
+                        let __node_32 = prop_row(PropRowProps::props().name("gap").values("number").about("Space between children (also gap_x / gap_y).").build())?;
+                        let __node_33 = prop_row(PropRowProps::props().name("pad").values("number").about("Padding on all sides (also pad_x / pad_y).").build())?;
+                        let __node_34 = prop_row(PropRowProps::props().name("align").values("start·center·end·stretch").about("Cross-axis alignment of children.").build())?;
+                        let __node_35 = prop_row(PropRowProps::props().name("justify").values("start·center·between·around·evenly").about("Main-axis distribution.").build())?;
+                        let __node_36 = prop_row(PropRowProps::props().name("grow / shrink").values("number").about("How a child expands or contracts to fit.").build())?;
+                        let __node_37 = prop_row(PropRowProps::props().name("wrap").values("flag").about("Let children flow onto multiple lines.").build())?;
+                        Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_30, __node_31, __node_32, __node_33, __node_34, __node_35, __node_36, __node_37])?
                     };
                     MarkupNode::node(__m, __col_3);
                     Ok(())
@@ -382,7 +457,7 @@ pub fn layout(props: LayoutProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             );
             example(ExampleProps::props().title("Attributes").children(__recipe_children).build())?
         };
-        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_5, __node_8, __node_11, __node_14, __node_18, __node_21, __node_26])?
+        Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_5, __node_8, __node_11, __node_14, __node_18, __node_21, __node_24, __node_29])?
     };
     Ok(Box::new(__col_0))
 }

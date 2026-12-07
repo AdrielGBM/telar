@@ -390,6 +390,33 @@ fn arrows_step_the_size_and_shift_steps_further() {
     hold(false, false);
 }
 
+/// Inside a box that reads left to right, a right-to-left surface leaves the first pane on the left, so Right widens it.
+#[test]
+fn right_widens_the_first_pane_inside_a_box_reading_left_to_right() {
+    telar::set_direction(Direction::Rtl);
+    crate::test_support::fresh_layout_runtime();
+    telar::testing::reset_keyboard();
+    focus::clear();
+    let size = signal(200.0f32);
+    let split = split_pane(SplitPaneProps {
+        first: labeled("first"),
+        second: labeled("second"),
+        ..SplitPaneProps::props()
+            .size(PaneSize::Px(size.into()))
+            .step(10.0)
+            .build()
+    })
+    .unwrap();
+    let mut island = telar::Container::new(LayoutStyle::new(), vec![split])
+        .unwrap()
+        .dir(Direction::Ltr);
+    telar::testing::lay_out(island.layout_node(), WIDTH, HEIGHT);
+    focus::focus_next();
+    island.on_event(&named(NamedKey::ArrowRight));
+    telar::set_direction(Direction::Ltr);
+    assert_eq!(size.get(), 210.0);
+}
+
 #[test]
 fn home_and_end_go_to_the_limits() {
     let size = signal(200.0f32);

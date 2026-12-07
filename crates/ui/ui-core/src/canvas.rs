@@ -74,12 +74,12 @@ impl Component for Canvas {
             width: r.width,
             height: r.height,
         };
-        let inner = match &self.draw {
+        let inner = crate::painting::painting(self.leaf.node, || match &self.draw {
             Artwork::Fixed(draw) => draw(local),
             Artwork::Inheriting(draw) => {
                 draw(local, crate::inherit::inherited_text_style(self.leaf.node))
             }
-        };
+        });
         self.leaf
             .at_layout_position_as(renderer_core::Semantics::drawing, inner)
     }

@@ -1,6 +1,6 @@
-//! The writing direction: a thread-wide value every surface lays out against, and a per-surface override that takes its place on the surface that sets one.
+//! The writing direction: a thread-wide value every surface lays out against, and a per-surface override that takes its place on the surface that sets one. A box beneath either can say a direction of its own for its subtree with [`set_own_direction`](crate::set_own_direction).
 //!
-//! The value is not read by the widgets themselves — [`compute_layout`](crate::compute_layout) reconciles each surface's layout engine with it before laying out, so a flip re-resolves the existing nodes rather than rebuilding any part of the tree. The override is per surface rather than per subtree for the same reason: one layout engine resolves one direction for its whole tree.
+//! The value is not read by the widgets themselves — [`compute_layout`](crate::compute_layout) reconciles each surface's layout engine with it before laying out, so a flip re-resolves the existing nodes rather than rebuilding any part of the tree.
 
 use i18n_core::Direction;
 

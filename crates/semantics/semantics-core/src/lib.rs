@@ -18,6 +18,7 @@ use std::sync::Arc;
 
 mod colors;
 mod destination;
+mod direction;
 mod ids;
 mod keys;
 mod locale_tag;
@@ -33,6 +34,7 @@ pub use colors::ForcedColors;
 pub use icu_locale_core as __icu;
 
 pub use destination::{CurrentKind, Destination};
+pub use direction::Direction;
 pub use geometry_core::Axis;
 pub use ids::{ElementId, SurfaceKey};
 pub use keys::{ChordModifiers, ConsumedKeys};
@@ -669,6 +671,8 @@ pub struct Semantics {
     pub focusable: Option<Focusable>,
     /// The language the box and everything under it is written in, where it differs from the one around it. `None` inherits.
     pub lang: Option<LocaleTag>,
+    /// The direction the box and everything under it is laid out and read in, where it says one of its own. `None` inherits.
+    pub direction: Option<Direction>,
     /// Whether assistive technology skips the box and everything under it. Still drawn and still operable by pointer: this is what a reader is told, not what is on screen.
     pub hidden: bool,
     /// The name a [`Destination::Anchor`] reaches this box by: a place on the page.
@@ -716,6 +720,8 @@ pub struct Annotation {
     pub role: Option<Role>,
     /// The language the box and everything under it is written in. `None` leaves the one around it.
     pub lang: Option<LocaleTag>,
+    /// The direction the box and everything under it is laid out and read in. `None` leaves the one around it.
+    pub direction: Option<Direction>,
     /// Whether readers skip the box and everything under it, as [`Semantics::hidden`] says it.
     pub hidden: bool,
     /// Skipped by readers while it goes by no `label`: artwork that only decorates until whoever places it says what it means.
@@ -737,6 +743,7 @@ impl Annotation {
             && self.fallback_label.is_none()
             && self.role.is_none()
             && self.lang.is_none()
+            && self.direction.is_none()
             && !self.hidden
             && !self.decorative
             && self.anchor.is_none()
@@ -816,7 +823,7 @@ impl Semantics {
         self
     }
 
-    /// What the widget derived, with what the application said on top: its label, fallback label and language win, hiding can only be added, its role is taken only where [`Role::annotated`] allows and the keyboard does not reach the box, which keeps the role the widget made it as, and its utterance only by a live region, as [`Annotation::utterance_of`] says.
+    /// What the widget derived, with what the application said on top: its label, fallback label, language and direction win, hiding can only be added, its role is taken only where [`Role::annotated`] allows and the keyboard does not reach the box, which keeps the role the widget made it as, and its utterance only by a live region, as [`Annotation::utterance_of`] says.
     pub fn annotated(mut self, annotation: &Annotation) -> Self {
         if let Some(label) = &annotation.label {
             self.label = Some(label.clone());
@@ -829,6 +836,9 @@ impl Semantics {
         }
         if let Some(lang) = &annotation.lang {
             self.lang = Some(lang.clone());
+        }
+        if annotation.direction.is_some() {
+            self.direction = annotation.direction;
         }
         self.hidden |= annotation.hides();
         if let Some(anchor) = &annotation.anchor {

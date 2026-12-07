@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use crate::painting::painting;
 use crate::transform_origin::{TransformOrigin, box_transform_about};
 use geometry_core::{BorderRadius, Insets, Rect, Transform};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
@@ -524,7 +525,7 @@ impl StyledContainer {
 
     fn stroke_matrix(&mut self, event: &Event) -> Option<Transform> {
         let transform = self.transform.as_ref()?;
-        let current = transform(self.rect.get());
+        let current = painting(self.node, || transform(self.rect.get()));
         match event {
             Event::PointerPressed { .. } => {
                 self.stroke_frame = Some(current);
@@ -1744,12 +1745,30 @@ impl LayoutItem for StyledContainer {
     }
 
     fn painted_radius(&self) -> BorderRadius {
-        self.paint()(self.rect.get()).radius
+        painting(self.node, || self.paint()(self.rect.get()).radius)
     }
 }
 
 impl Component for StyledContainer {
     fn view(&self) -> RenderNode {
+        painting(self.node, || self.drawn())
+    }
+
+    fn on_event(&mut self, event: &Event) -> EventResult {
+        let answer = focus::deliver(event, focus::Walk::Last, || self.route(event));
+        if let Some(claim) = &self.pointer.cursor {
+            claim.drag(cursor::depth(), self.drag.has_started());
+        }
+        answer
+    }
+
+    fn debug_name(&self) -> &'static str {
+        "StyledContainer"
+    }
+}
+
+impl StyledContainer {
+    fn drawn(&self) -> RenderNode {
         debug_assert!(
             self.focusable.pending.is_empty(),
             "a box was told what a control says of itself (toggled, expanded, busy, a cursor or a shortcut) and was never made one: give it a role a person operates, or let it say nothing"
@@ -1805,20 +1824,6 @@ impl Component for StyledContainer {
         crate::element::holding(element, [placed])
     }
 
-    fn on_event(&mut self, event: &Event) -> EventResult {
-        let answer = focus::deliver(event, focus::Walk::Last, || self.route(event));
-        if let Some(claim) = &self.pointer.cursor {
-            claim.drag(cursor::depth(), self.drag.has_started());
-        }
-        answer
-    }
-
-    fn debug_name(&self) -> &'static str {
-        "StyledContainer"
-    }
-}
-
-impl StyledContainer {
     /// A terminal marks a link's cells with where it goes, so a link box says so even where nothing reads the rest of what it is. A disabled link (nowhere to go right now) carries no destination here, so it gets no OSC 8 and no accessibility URL.
     fn target_element(&self, painted: &RectStyle) -> std::sync::Arc<renderer_core::Element> {
         match &self.link {

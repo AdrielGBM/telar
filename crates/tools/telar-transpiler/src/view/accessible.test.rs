@@ -47,6 +47,29 @@ fn a11y_takes_only_the_words_it_knows() {
     );
 }
 
+/// A box says the direction it and everything under it is laid out and read in, from the closed set the language names.
+#[test]
+fn a_box_says_its_own_direction() {
+    let code = transpile("row dir:ltr\n    text \"+56 9 1234 5678\"\n");
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(
+        code.contains(".dir(::telar::Direction::Ltr)"),
+        "the row reads left to right:\n{code}"
+    );
+}
+
+/// Only `ltr` and `rtl` name a direction, and only a box, a row, a column or a grid takes one.
+#[test]
+fn dir_takes_only_the_directions_it_knows_and_only_on_a_box() {
+    for view in ["box dir:sideways\n", "text \"x\" dir:ltr\n"] {
+        let code = transpile(view);
+        assert!(
+            code.contains("compile_error!"),
+            "{view} is refused:\n{code}"
+        );
+    }
+}
+
 /// A `scroll` in markup is never a control, so its name is the one a reader hears while it is a Tab stop of its own, and a region that fits is not announced inside the box that already names it.
 #[test]
 fn a_scroll_is_named_as_a_stop() {

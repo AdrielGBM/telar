@@ -52,6 +52,22 @@ fn rtl_is_written_on_every_box_and_ltr_is_left_to_the_default() {
     assert!(!css(column).contains(";direction:"));
 }
 
+/// A box with a direction of its own says it even where it is left to right, so a document does not hand it the right to left around it.
+#[test]
+fn a_box_with_its_own_left_to_right_direction_says_so() {
+    let mut engine = crate::LayoutEngine::new();
+    engine.set_direction(Direction::Rtl);
+    let island = engine.new_leaf(LayoutStyle::new()).unwrap();
+    engine.set_own_direction(island, Some(Direction::Ltr));
+    let declared = engine.declared_style(island).unwrap();
+    assert!(
+        declared
+            .to_css(engine.direction_at(island), Size::ZERO, LayoutGrid::UNIT)
+            .as_str()
+            .contains(";direction:ltr;")
+    );
+}
+
 #[test]
 fn sizes_carry_their_unit() {
     let out = css(LayoutStyle::new()

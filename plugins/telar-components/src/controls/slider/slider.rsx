@@ -8,7 +8,7 @@ use telar::{
     ControlSize, Direction, Handler, Insets, JustifyContent, LayoutError, LayoutItem,
     LayoutStyle, Look, NodeId, NumericValue, Reactive, RectStyle, RwSignal, ShapeStyle,
     SizeDimension, StyledContainer, SurfaceAmendment, Text, Tone, Transaction, Value, Variant,
-    amend_surface, box_item, current_direction,
+    amend_surface, box_item, direction_at,
     focus::{self, FocusId, Role, Step},
     signal, use_membership,
 };
@@ -568,6 +568,7 @@ for index in 0..T::THUMBS {
     .styled_by(placed)
     .stop(Role::Slider)
     .oriented(orientation);
+    let thumb_node = thumb.layout_node();
     let thumb = telar::Accessible::a11y_label(thumb, name)
         .valued({
             let (value, said) = (value.clone(), said.clone());
@@ -592,7 +593,7 @@ for index in 0..T::THUMBS {
             let commit = Rc::clone(&commit);
             move |key: &telar::Key| {
                 use telar::NamedKey::*;
-                let rising = match (orientation, current_direction()) {
+                let rising = match (orientation, direction_at(thumb_node)) {
                     (Axis::Horizontal, Direction::Rtl) => -1.0,
                     _ => 1.0,
                 };
@@ -746,7 +747,8 @@ let lane = StyledContainer::new(
     |_r| RectStyle::default(),
     vec![track, box_item(thumbs_box)],
 )?;
-let lane_rect = telar::track_layout(lane.layout_node()).expect("the lane is registered");
+let lane_node = lane.layout_node();
+let lane_rect = telar::track_layout(lane_node).expect("the lane is registered");
 let grabbed: Rc<Cell<Option<usize>>> = Rc::default();
 let lane = lane
     .following_text(around)
@@ -764,7 +766,7 @@ let lane = lane
             let reach = |extent: f32, at: f32| {
                 ((at - thumb / 2.0) / (extent - thumb).max(1.0)).clamp(0.0, 1.0)
             };
-            let t = match (orientation, current_direction()) {
+            let t = match (orientation, direction_at(lane_node)) {
                 (Axis::Horizontal, Direction::Rtl) => 1.0 - reach(rect.width, x),
                 (Axis::Horizontal, _) => reach(rect.width, x),
                 (Axis::Vertical, _) => 1.0 - reach(rect.height, y),

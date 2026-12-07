@@ -1,10 +1,10 @@
-//! What an application says about a box for assistive technology and for a reader's forced colors: the name it goes by, what it is, the language it is in, whether a reader skips it, and whether it is color content.
+//! What an application says about a box for assistive technology and for a reader's forced colors: the name it goes by, what it is, the language and direction it is in, whether a reader skips it, and whether it is color content.
 //!
 //! Kept beside the tree rather than on each widget, so every widget that owns a layout node takes it the same way and every target reads it from the same place: a document merges it into the element it writes, and the accessibility snapshot resolves it along the frame's element nesting.
 
 use std::sync::Arc;
 
-use i18n_core::LocaleTag;
+use i18n_core::{Direction, LocaleTag};
 use layout_core::NodeId;
 use reactive_core::{RwSignal, signal};
 use renderer_core::{Annotation, Modal, Role, Utterance};
@@ -206,6 +206,15 @@ pub trait Accessible: LayoutItem + Sized {
         follow(self.layout_node(), move |annotation| {
             annotation.lang = Some(lang());
         });
+        self
+    }
+
+    /// The direction this box and everything under it is laid out and read in, in place of the surface's: code, a number or a phone field reads left to right inside a right-to-left page. Nearer boxes win, and its rows, logical edges, arrow keys and what a reader is told all follow it.
+    fn dir(self, direction: Direction) -> Self {
+        let node = self.layout_node();
+        slot(node).update(|annotation| annotation.direction = Some(direction));
+        layout_reactive::set_own_direction(node, Some(direction));
+        reactive_core::on_cleanup(move || layout_reactive::set_own_direction(node, None));
         self
     }
 

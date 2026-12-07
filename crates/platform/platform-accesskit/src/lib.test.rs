@@ -68,6 +68,7 @@ fn node(id: Option<u64>, role: Role, name: &str) -> AccessNode {
         readonly: false,
         busy: false,
         lang: None,
+        direction: None,
         orientation: None,
         expanded: None,
         checked: None,
@@ -245,6 +246,23 @@ fn a_node_in_another_language_says_which() {
     );
     assert_eq!(update.nodes[0].1.language(), Some("fr"));
     assert_eq!(update.nodes[1].1.language(), None);
+}
+
+/// A node in a box that said its own direction tells a reader which way it reads, and one that said nothing leaves it to the window.
+#[test]
+fn a_node_in_a_box_with_its_own_direction_says_which() {
+    let mut code = node(None, Role::Label, "let x = 1;");
+    code.direction = Some(Direction::Ltr);
+    let update = tree_update(
+        &[code, node(None, Role::Label, "مرحبا")],
+        window("Editor"),
+        None,
+    );
+    assert_eq!(
+        update.nodes[0].1.text_direction(),
+        Some(TextDirection::LeftToRight)
+    );
+    assert_eq!(update.nodes[1].1.text_direction(), None);
 }
 
 /// The root carries the surface's own language, and a node saying nothing about its own inherits it —

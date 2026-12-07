@@ -51,7 +51,7 @@ pub struct KeyNav {
     pub horizontal: bool,
     /// The list wraps into rows, so it uses *both* pairs of arrows: Left/Right for one tile and Up/Down for a whole row. Only a grid can, which is why it is a mode rather than the default.
     pub grid: bool,
-    /// Left/Right follow the writing direction, so in a right-to-left surface Left moves forward. Only the arrows flip: the letter keys name physical keys.
+    /// Left/Right follow the writing direction, so in a right-to-left list Left moves forward. Only the arrows flip: the letter keys name physical keys.
     pub right_to_left: bool,
 }
 

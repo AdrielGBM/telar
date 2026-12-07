@@ -15,6 +15,7 @@ use ui_tree::{
 use crate::context::{attach_overlay, track_layout, use_direction};
 use crate::dismiss::DismissRegistration;
 use crate::handler::Handler;
+use crate::inherit::direction_at;
 use crate::input_region::{
     Answering, InputHandle, receives_input, track_hidden, visible_rect, withhold,
 };
@@ -294,20 +295,20 @@ impl Anchored {
     /// The placement this reads as now, following the target's box and the surface's size; `None` while there is no target, or its box is not laid out.
     pub fn anchoring(&self) -> Option<Anchoring> {
         layout_reactive::use_surface_size();
-        let anchor = match self.target? {
+        let (anchor, direction) = match self.target? {
             AnchorTarget::Node(node) => {
                 let laid = track_layout(node)?;
                 laid.get();
-                anchor_rect(node, &laid)
+                (anchor_rect(node, &laid), direction_at(node))
             }
-            AnchorTarget::Rect(rect) => rect,
+            AnchorTarget::Rect(rect) => (rect, use_direction()),
         };
         let surface = anchor_viewport();
         let viewport = self
             .within
             .and_then(|area| surface.intersect(area))
             .unwrap_or(surface);
-        let placed = Anchoring::new(anchor, self.side, viewport, use_direction()).gap(self.gap);
+        let placed = Anchoring::new(anchor, self.side, viewport, direction).gap(self.gap);
         Some(match self.align {
             Some(align) => placed.align(align),
             None => placed,

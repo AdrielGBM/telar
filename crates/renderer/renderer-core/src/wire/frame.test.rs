@@ -144,6 +144,7 @@ fn semantics() -> Semantics {
             consumes: ConsumedKeys::ARROWS.with(ConsumedKeys::ENTER),
         }),
         lang: Some(semantics_core::locale_tag!("es")),
+        direction: Some(semantics_core::Direction::Ltr),
         hidden: true,
         anchor: Some("top".into()),
         value: Some(Value::Number {

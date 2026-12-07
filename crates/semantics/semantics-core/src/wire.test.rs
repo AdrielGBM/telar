@@ -221,6 +221,7 @@ fn every_field_set() -> Semantics {
             consumes: ConsumedKeys::SPACE,
         }),
         lang: Some(crate::locale_tag!("en")),
+        direction: Some(crate::Direction::Rtl),
         hidden: true,
         anchor: Some(Arc::from("here")),
         value: Some(Value::Number {

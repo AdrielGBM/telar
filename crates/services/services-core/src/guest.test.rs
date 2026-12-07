@@ -1219,6 +1219,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface anchor places",
     ),
     (
+        "crates/ui/ui-core/src/painting.rs",
+        "PAINTED",
+        "the box the app's own view is drawing, set only around the call that draws it",
+    ),
+    (
         "crates/ui/ui-core/src/pointer.rs",
         "OCCLUDED",
         "the app's own pointer state during dispatch",

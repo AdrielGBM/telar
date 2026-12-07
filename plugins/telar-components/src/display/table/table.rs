@@ -7,11 +7,11 @@ use std::sync::Arc;
 
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, ChordModifiers, Children, Clip, ClippedItem,
-    ConsumedKeys, Container, Handler,
+    ConsumedKeys, Container, Direction, Handler,
     JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem, LayoutScrollArea,
     LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList, Rect, RectStyle, RwSignal,
     ScrollbarStyle, ShapeStyle, Size, SortDirection, StyledContainer, Text, TextAlign, TextWrap,
-    box_item, children, current_direction,
+    box_item, children, direction_at,
     focus::{self, Role, SetPosition},
     memo, signal, track_layout, untrack,
 };
@@ -280,6 +280,7 @@ fn built<K: RowKey>(
         Some(grid) => {
             let multiple = grid.selection().is_multiple();
             let (seeding, keys, cursor) = (table.clone(), table.clone(), table.clone());
+            let host = scroll.layout_node();
             let scroll = scroll
                 .stop(Role::Grid)
                 .consumes_keys(move || grid_keys(multiple))
@@ -291,7 +292,7 @@ fn built<K: RowKey>(
                     }
                 })
                 .active_descendant(move || cursor.grid().cursor_control())
-                .on_key(move |key: &Key| keys.on_key(key));
+                .on_key(move |key: &Key| keys.on_key(key, direction_at(host)));
             let scroll = match grid.selection().is_multiple() {
                 true => scroll.multiselectable(),
                 false => scroll,
@@ -474,7 +475,7 @@ impl<K: RowKey> Table<K> {
         });
     }
 
-    fn on_key(&self, key: &Key) -> bool {
+    fn on_key(&self, key: &Key, direction: Direction) -> bool {
         let width = self.width();
         if width == 0 {
             return false;
@@ -529,7 +530,7 @@ impl<K: RowKey> Table<K> {
             }
             (key, _) => match KeyNav::default()
                 .grid()
-                .reading(current_direction())
+                .reading(direction)
                 .interpret(key, modifiers)
             {
                 Some(KeyNavMove::Next) if column + 1 < width => (line, column + 1),

@@ -326,6 +326,32 @@ fn right_to_left_reading_order_is_not_reported_as_backwards() {
     assert_eq!(found(&report_of(rtl), Rule::FocusOrder), 0);
 }
 
+/// A step between two stops is read in the direction of the innermost box holding both: here a left-to-right row, which holds a right-to-left pair after its first stop, inside a right-to-left page.
+#[test]
+fn each_step_of_tab_reads_in_the_direction_of_the_box_holding_both_stops() {
+    fn nested(_: &PreviewCtx) -> Built {
+        let pair = Container::new(
+            LayoutStyle::new().flex_row(),
+            vec![
+                button(Some("Two"), 40.0, 40.0),
+                button(Some("Three"), 40.0, 40.0),
+            ],
+        )?
+        .dir(crate::Direction::Rtl);
+        let row = Container::new(
+            LayoutStyle::new().flex_row(),
+            vec![button(Some("One"), 40.0, 40.0), box_item(pair)],
+        )?
+        .dir(crate::Direction::Ltr);
+        column(vec![box_item(row)])
+    }
+    let rtl = entry(nested)
+        .locale(const { &crate::locale_tag!("ar") })
+        .dir(crate::Direction::Rtl);
+    let report = report_of(rtl);
+    assert_eq!(found(&report, Rule::FocusOrder), 0, "{report}");
+}
+
 #[test]
 fn a_canvas_with_text_and_no_language_is_reported() {
     fn text(_: &PreviewCtx) -> Built {

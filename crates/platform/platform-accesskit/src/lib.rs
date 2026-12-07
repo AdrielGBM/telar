@@ -15,14 +15,14 @@ pub use accesskit;
 use accesskit::{
     Action, ActionData, ActionRequest, Affine, AriaCurrent, HasPopup as AkHasPopup, Invalid,
     Live as AkLive, Node, NodeId, Orientation as AkOrientation, Rect as AkRect, Role as AkRole,
-    SortDirection as AkSortDirection, TextPosition, TextSelection as AkTextSelection, Toggled,
-    TreeId, TreeInfo, TreeUpdate,
+    SortDirection as AkSortDirection, TextDirection, TextPosition,
+    TextSelection as AkTextSelection, Toggled, TreeId, TreeInfo, TreeUpdate,
 };
 use geometry_core::Size;
 use platform_core::{
-    AccessAction, AccessId, AccessNode, ActionSupport, Axis, CurrentKind, HasPopup, Live,
-    LocaleTag, NumericValue, Positioning, Role, SortDirection, TextSelection, Toggle, ToggleKind,
-    Utterance, Value, Window,
+    AccessAction, AccessId, AccessNode, ActionSupport, Axis, CurrentKind, Direction, HasPopup,
+    Live, LocaleTag, NumericValue, Positioning, Role, SortDirection, TextSelection, Toggle,
+    ToggleKind, Utterance, Value, Window,
 };
 
 /// The window itself, which every other node hangs from. A fixed id because there is exactly one and the platform needs to name it before any of its children exist.
@@ -139,6 +139,12 @@ pub fn tree_update(
         }
         if let Some(lang) = &node.lang {
             ak.set_language(lang.to_string());
+        }
+        if let Some(direction) = node.direction {
+            ak.set_text_direction(match direction {
+                Direction::Ltr => TextDirection::LeftToRight,
+                Direction::Rtl => TextDirection::RightToLeft,
+            });
         }
         if let Some(link) = node.role.link() {
             if let Some(destination) = &link.destination {

@@ -37,6 +37,7 @@ impl EventHandler<TestWindow> for TestHandler {
             readonly: false,
             busy: false,
             lang: None,
+            direction: None,
             orientation: None,
             expanded: None,
             checked: None,

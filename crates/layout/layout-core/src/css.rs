@@ -69,11 +69,12 @@ impl LayoutStyle {
         css_of(
             &self.resolve(direction, surface, grid),
             self.sticky_insets(direction, surface, grid).as_ref(),
+            self.logical.direction.is_some(),
         )
     }
 }
 
-fn css_of(style: &Style, sticky: Option<&StickyInsets>) -> Css {
+fn css_of(style: &Style, sticky: Option<&StickyInsets>, own_direction: bool) -> Css {
     let mut css = Css::default();
 
     css.push("display", display_of(style.display));
@@ -120,8 +121,11 @@ fn css_of(style: &Style, sticky: Option<&StickyInsets>) -> Css {
         }
     }
 
-    if style.direction == taffy::Direction::Rtl {
-        css.push("direction", "rtl");
+    // Said even when left to right on a box with a direction of its own, which a document would otherwise hand the right to left around it.
+    match (style.direction, own_direction) {
+        (taffy::Direction::Rtl, _) => css.push("direction", "rtl"),
+        (taffy::Direction::Ltr, true) => css.push("direction", "ltr"),
+        (taffy::Direction::Ltr, false) => {}
     }
     if style.display == Display::Flex {
         css.push("flex-direction", flex_direction_of(style.flex_direction));

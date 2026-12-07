@@ -76,6 +76,7 @@ fn access_node(name: &str, role: Role, rect: Rect) -> AccessNode {
         readonly: false,
         busy: false,
         lang: None,
+        direction: None,
         orientation: None,
         expanded: None,
         checked: None,
