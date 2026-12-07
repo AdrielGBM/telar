@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
 use layout_core::AvailableSpace;
-use platform_core::{Delivery, ScrollDelta};
+use platform_core::{Delivery, KeyboardConvention, ScrollDelta};
 use reactive_core::signal;
 use renderer_core::DrawCommand;
 use ui_tree::Component;
@@ -901,4 +901,357 @@ fn a_text_set_from_outside_puts_the_caret_at_its_end() {
     reactive_core::batch(|| {});
     assert_eq!(input.editor.caret.get(), 7);
     assert_eq!(selected(&input.editor), None);
+}
+
+const CONVENTIONS: [KeyboardConvention; 2] = [KeyboardConvention::Mac, KeyboardConvention::Pc];
+
+/// What moves and deletes by word under `convention`, with Shift held or not: Option on a Mac, Ctrl elsewhere.
+fn by_word(convention: KeyboardConvention, shift: bool) -> ModifiersState {
+    ModifiersState {
+        is_shift: shift,
+        is_ctrl: convention == KeyboardConvention::Pc,
+        is_alt: convention == KeyboardConvention::Mac,
+        is_meta: false,
+    }
+}
+
+fn holding(editor: &mut Editor, k: NamedKey, modifiers: ModifiersState) -> EventResult {
+    editor.on_event(&Event::KeyPressed {
+        key: Key::Named(k),
+        modifiers,
+        unmodified: None,
+        delivery: Delivery::Direct,
+    })
+}
+
+/// A field holding `text` with the caret at byte `at`, on a surface put on `convention`.
+fn field_under(convention: KeyboardConvention, text: &str, at: usize) -> (Input, RwSignal<String>) {
+    let (input, value) = field(text, 400.0);
+    platform_core::set_keyboard_convention(convention);
+    input.editor.caret.set(at);
+    (input, value)
+}
+
+/// **A move by word lands after the next word and before the previous one**, past the spaces and punctuation between, with Option on a Mac and Ctrl elsewhere.
+#[test]
+fn the_word_modifier_of_each_convention_moves_the_caret_a_word_at_a_time() {
+    const TEXT: &str = "¿Qué  tal?—dijo el niño.";
+    for convention in CONVENTIONS {
+        let (mut input, value) = field_under(convention, TEXT, 0);
+        let mut stops = Vec::new();
+        for _ in 0..3 {
+            holding(
+                &mut input.editor,
+                NamedKey::ArrowRight,
+                by_word(convention, false),
+            );
+            stops.push(&TEXT[..input.editor.caret.get()]);
+        }
+        assert_eq!(
+            stops,
+            ["¿Qué", "¿Qué  tal", "¿Qué  tal?—dijo"],
+            "{convention:?}"
+        );
+        holding(
+            &mut input.editor,
+            NamedKey::ArrowLeft,
+            by_word(convention, false),
+        );
+        assert_eq!(
+            &TEXT[input.editor.caret.get()..],
+            "dijo el niño.",
+            "{convention:?}"
+        );
+        holding(
+            &mut input.editor,
+            NamedKey::ArrowLeft,
+            by_word(convention, false),
+        );
+        assert_eq!(
+            &TEXT[input.editor.caret.get()..],
+            "tal?—dijo el niño.",
+            "{convention:?}"
+        );
+        assert_eq!(value.get(), TEXT);
+    }
+}
+
+/// Shift with the word modifier selects a word at a time, and the word modifier alone moves on from the end of the selection the way it points.
+#[test]
+fn shift_with_the_word_modifier_selects_by_word() {
+    const TEXT: &str = "uno dos tres cuatro";
+    for convention in CONVENTIONS {
+        let (mut input, _) = field_under(convention, TEXT, 3);
+        for _ in 0..2 {
+            holding(
+                &mut input.editor,
+                NamedKey::ArrowRight,
+                by_word(convention, true),
+            );
+        }
+        assert_eq!(
+            selected(&input.editor).as_deref(),
+            Some(" dos tres"),
+            "{convention:?}"
+        );
+        holding(
+            &mut input.editor,
+            NamedKey::ArrowRight,
+            by_word(convention, false),
+        );
+        assert_eq!(selected(&input.editor), None);
+        assert_eq!(input.editor.caret.get(), TEXT.len(), "{convention:?}");
+        for _ in 0..2 {
+            holding(
+                &mut input.editor,
+                NamedKey::ArrowLeft,
+                by_word(convention, true),
+            );
+        }
+        assert_eq!(
+            selected(&input.editor).as_deref(),
+            Some("tres cuatro"),
+            "{convention:?}"
+        );
+        holding(
+            &mut input.editor,
+            NamedKey::ArrowLeft,
+            by_word(convention, false),
+        );
+        assert_eq!(
+            &TEXT[input.editor.caret.get()..],
+            "dos tres cuatro",
+            "{convention:?}"
+        );
+    }
+}
+
+/// The word modifier with Backspace deletes back to the start of the word before, and with Delete on to the end of the word after, taking the spaces and punctuation between along.
+#[test]
+fn the_word_modifier_with_backspace_and_delete_deletes_a_word() {
+    const TEXT: &str = "uno, dos  tres";
+    let tres = TEXT.find("tres").unwrap();
+    for convention in CONVENTIONS {
+        let (mut input, value) = field_under(convention, TEXT, tres);
+        holding(
+            &mut input.editor,
+            NamedKey::Backspace,
+            by_word(convention, false),
+        );
+        assert_eq!(value.get(), "uno, tres", "{convention:?}");
+        assert_eq!(input.editor.caret.get(), "uno, ".len());
+
+        let (mut input, value) = field_under(convention, TEXT, "uno".len());
+        holding(
+            &mut input.editor,
+            NamedKey::Delete,
+            by_word(convention, false),
+        );
+        assert_eq!(value.get(), "uno  tres", "{convention:?}");
+        assert_eq!(input.editor.caret.get(), "uno".len());
+
+        let (mut input, value) = field_under(convention, "señor niño", "señor niño".len());
+        holding(
+            &mut input.editor,
+            NamedKey::Backspace,
+            by_word(convention, false),
+        );
+        assert_eq!(value.get(), "señor ", "{convention:?}");
+        assert_eq!(input.editor.caret.get(), "señor ".len());
+    }
+}
+
+/// A deletion by word with a selection deletes the selection and nothing more, as Backspace does.
+#[test]
+fn a_deletion_by_word_takes_only_the_selection_when_there_is_one() {
+    for convention in CONVENTIONS {
+        let (mut input, value) = field_under(convention, "uno dos tres", 5);
+        input.editor.anchor.set(Some(6));
+        holding(
+            &mut input.editor,
+            NamedKey::Backspace,
+            by_word(convention, false),
+        );
+        assert_eq!(value.get(), "uno ds tres", "{convention:?}");
+        assert_eq!(input.editor.caret.get(), 5);
+    }
+}
+
+/// A move or a deletion by word goes over the end of a line and the blank lines after it to the word on the other side.
+#[test]
+fn a_move_and_a_deletion_by_word_cross_line_ends() {
+    const TEXT: &str = "uno\n\n  dos";
+    for convention in CONVENTIONS {
+        let (mut input, value) = area(TEXT, 300.0);
+        platform_core::set_keyboard_convention(convention);
+        input.editor.caret.set(3);
+        holding(
+            &mut input.editor,
+            NamedKey::ArrowRight,
+            by_word(convention, false),
+        );
+        assert_eq!(input.editor.caret.get(), TEXT.len(), "{convention:?}");
+        holding(
+            &mut input.editor,
+            NamedKey::ArrowLeft,
+            by_word(convention, false),
+        );
+        assert_eq!(&TEXT[input.editor.caret.get()..], "dos", "{convention:?}");
+        holding(
+            &mut input.editor,
+            NamedKey::Backspace,
+            by_word(convention, false),
+        );
+        assert_eq!(value.get(), "dos", "{convention:?}");
+        assert_eq!(input.editor.caret.get(), 0);
+    }
+}
+
+/// A secret field does not tell its words apart: a move or a deletion by word goes to the end of the text that way.
+#[test]
+fn in_a_secret_field_a_word_reaches_the_end_of_the_text() {
+    for convention in CONVENTIONS {
+        let (mut input, value) = field_under(convention, "abre sésamo ya", "abre sé".len());
+        input.editor.set_mask('•');
+        holding(
+            &mut input.editor,
+            NamedKey::ArrowRight,
+            by_word(convention, false),
+        );
+        assert_eq!(
+            input.editor.caret.get(),
+            value.get().len(),
+            "{convention:?}"
+        );
+        input.editor.caret.set("abre sé".len());
+        holding(
+            &mut input.editor,
+            NamedKey::ArrowLeft,
+            by_word(convention, false),
+        );
+        assert_eq!(input.editor.caret.get(), 0, "{convention:?}");
+        input.editor.caret.set("abre sé".len());
+        holding(
+            &mut input.editor,
+            NamedKey::Backspace,
+            by_word(convention, false),
+        );
+        assert_eq!(value.get(), "samo ya", "{convention:?}");
+    }
+}
+
+/// Command with Backspace on a Mac deletes back to the start of the row, and is no deletion on the PC convention, where the meta key is the system's.
+#[test]
+fn command_with_backspace_on_a_mac_deletes_to_the_start_of_the_row() {
+    let command = ModifiersState {
+        is_meta: true,
+        ..ModifiersState::default()
+    };
+    let (mut input, value) = field_under(KeyboardConvention::Mac, "hola mundo", 7);
+    holding(&mut input.editor, NamedKey::Backspace, command);
+    assert_eq!(value.get(), "ndo");
+    assert_eq!(input.editor.caret.get(), 0);
+
+    let (mut input, value) = field_under(KeyboardConvention::Pc, "hola mundo", 7);
+    let result = holding(&mut input.editor, NamedKey::Backspace, command);
+    assert_eq!(result, EventResult::Ignored);
+    assert_eq!(value.get(), "hola mundo");
+}
+
+/// Alt with a caret key or a deletion key is no word move on the PC convention: the field leaves it, unmoved and unedited, to the host (back and forward through a browser's history) and to the app's shortcuts. Ctrl with one on a Mac is left alike.
+#[test]
+fn the_other_convention_s_word_modifier_is_left_to_the_host() {
+    let alt = ModifiersState {
+        is_alt: true,
+        ..ModifiersState::default()
+    };
+    let ctrl = ModifiersState {
+        is_ctrl: true,
+        ..ModifiersState::default()
+    };
+    for (convention, held) in [
+        (KeyboardConvention::Pc, alt),
+        (KeyboardConvention::Mac, ctrl),
+    ] {
+        for k in [
+            NamedKey::ArrowLeft,
+            NamedKey::ArrowRight,
+            NamedKey::Backspace,
+            NamedKey::Delete,
+        ] {
+            for shift in [false, true] {
+                let held = ModifiersState {
+                    is_shift: shift,
+                    ..held
+                };
+                let (mut input, value) = field_under(convention, "uno dos", 5);
+                let pressed = Key::Named(k.clone());
+                assert!(
+                    !focus::text_entry_takes_key(&pressed, held),
+                    "{convention:?} {k:?} {held:?}"
+                );
+                let result = holding(&mut input.editor, k.clone(), held);
+                assert_eq!(
+                    result,
+                    EventResult::Ignored,
+                    "{convention:?} {k:?} {held:?}"
+                );
+                assert_eq!(value.get(), "uno dos");
+                assert_eq!(input.editor.caret.get(), 5, "{convention:?} {k:?} {held:?}");
+            }
+        }
+    }
+}
+
+/// The shortcut guard counts a move or a deletion by word as the field's, so an app's shortcut on the same chord does not run as well.
+#[test]
+fn the_shortcut_guard_takes_the_word_chords_of_the_convention() {
+    for convention in CONVENTIONS {
+        let (_input, _) = field_under(convention, "uno dos", 3);
+        for k in [
+            NamedKey::ArrowLeft,
+            NamedKey::ArrowRight,
+            NamedKey::Backspace,
+            NamedKey::Delete,
+        ] {
+            let pressed = Key::Named(k);
+            assert!(
+                focus::text_entry_takes_key(&pressed, by_word(convention, false)),
+                "{convention:?} {pressed:?}"
+            );
+        }
+    }
+}
+
+/// A focused field declares the chords it answers under the convention in force, so a document keeps them from the browser, whose own editing of the field's text entry would apply them a second time, and hands back the rest.
+#[test]
+fn a_field_declares_the_word_chords_of_the_convention_in_force() {
+    let declared = |input: &Input| {
+        input
+            .editor
+            .semantics()
+            .focusable
+            .map(|focusable| focusable.consumes)
+            .expect("a field is focusable")
+    };
+    let mac_words =
+        ConsumedKeys::from_names("alt+left alt+right alt+shift+left alt+shift+right alt+backspace");
+    let pc_words = ConsumedKeys::from_names(
+        "ctrl+left ctrl+right ctrl+shift+left ctrl+shift+right ctrl+backspace",
+    );
+
+    let (input, _) = field_under(KeyboardConvention::Mac, "uno", 0);
+    assert!(declared(&input).contains(mac_words));
+    assert!(declared(&input).contains(ConsumedKeys::from_names(
+        "meta+left meta+right meta+backspace"
+    )));
+    assert!(!declared(&input).intersects(pc_words));
+
+    let (input, _) = field_under(KeyboardConvention::Pc, "uno", 0);
+    assert!(declared(&input).contains(pc_words));
+    assert!(!declared(&input).intersects(mac_words));
+    assert!(
+        !declared(&input).intersects(ConsumedKeys::from_names("alt+left alt+right alt+backspace")),
+        "Alt with the side arrows stays the browser's back and forward"
+    );
 }

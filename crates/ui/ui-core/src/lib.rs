@@ -14,6 +14,7 @@ mod breakpoints;
 mod canvas;
 mod cap_band;
 mod caret;
+mod caret_keys;
 mod child_host;
 mod children;
 mod composition;

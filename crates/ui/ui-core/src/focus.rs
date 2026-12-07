@@ -1241,7 +1241,7 @@ pub fn keeps(id: FocusId, keys: ConsumedKeys) -> bool {
 
 /// Whether a focused text entry would take this press as text — the guard for a global shortcut handler.
 ///
-/// Narrower than [`text_entry_focused`] on purpose: a field claims the letters and the caret keys, and nothing else. `⌘S` still saves while the caret sits in a field, and so do the function keys, because no editor here does anything with them. The list mirrors what [`crate::Input`] actually consumes, of one line or of several, and its own tests hold it to that.
+/// Narrower than [`text_entry_focused`] on purpose: a field claims the letters and the caret keys, and nothing else. `⌘S` still saves while the caret sits in a field, and so do the function keys, because no editor here does anything with them. A caret key or a deletion key is read as the editor reads it under the keyboard convention in force, so a chord the editor leaves, such as Alt with an arrow on a PC, reaches the shortcuts; the rest mirrors what [`crate::Input`] actually consumes, of one line or of several, and its own tests hold it to that.
 pub fn text_entry_takes_key(key: &Key, modifiers: ModifiersState) -> bool {
     text_entry_focused() && edits_text(key, modifiers)
 }
@@ -1251,22 +1251,11 @@ pub(crate) fn edits_text(key: &Key, modifiers: ModifiersState) -> bool {
         // A chord is a command, not text: the editors ignore it too.
         Key::Char(_) if modifiers.is_ctrl || modifiers.is_meta => false,
         Key::Char(c) => !c.is_control(),
-        _ if crate::text_editor::alt_leaves(key, &modifiers) => false,
-        Key::Named(named) => matches!(
-            named,
-            NamedKey::Space
-                | NamedKey::Backspace
-                | NamedKey::Delete
-                | NamedKey::ArrowLeft
-                | NamedKey::ArrowRight
-                | NamedKey::ArrowUp
-                | NamedKey::ArrowDown
-                | NamedKey::Home
-                | NamedKey::End
-                | NamedKey::Enter
-                | NamedKey::Escape
-                | NamedKey::Tab
-        ),
+        Key::Named(NamedKey::Space | NamedKey::Enter | NamedKey::Escape | NamedKey::Tab) => true,
+        Key::Named(_) => {
+            crate::caret_keys::CaretKey::of(key, &modifiers, platform_core::keyboard_convention())
+                .is_some()
+        }
     }
 }
 

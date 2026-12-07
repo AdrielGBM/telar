@@ -9,9 +9,8 @@ use std::rc::Rc;
 use geometry_core::{BorderRadius, Rect};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, NodeId};
 use platform_core::{
-    AccessAction, AccessId, ConsumedKeys, Event, Ime, Key, KeyboardConvention, ModifiersState,
-    NamedKey, PointerButton, PointerSource, PressCount, TextInput, TextSelection, Value,
-    keyboard_convention,
+    AccessAction, AccessId, ConsumedKeys, Event, Ime, Key, ModifiersState, NamedKey, PointerButton,
+    PointerSource, PressCount, TextInput, TextSelection, Value, keyboard_convention,
 };
 use reactive_core::{RwSignal, effect, signal};
 use renderer_core::{Color, LineHeight, RectStyle, Semantics, ShapeStyle, TextStyle, TextWrap};
@@ -21,6 +20,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::Handler;
 use crate::cap_band::CapBandCache;
 use crate::caret::Blink;
+use crate::caret_keys::{CaretKey, Deletion, Reach, Way, answered_chords};
 use crate::composition::{self, Composed, Composition, Step};
 use crate::context::mark_dirty;
 use crate::focus::{self, FocusId};
@@ -29,7 +29,8 @@ use crate::layout_leaf::LayoutLeaf;
 use crate::press_count::PressRun;
 use crate::surface_context::HomeSurface;
 use crate::text_edit::{
-    Granularity, floor_boundary, line_at, next_boundary, prev_boundary, word_at,
+    Granularity, floor_boundary, line_at, next_boundary, next_word_end, prev_boundary,
+    prev_word_start, word_at,
 };
 use crate::text_place::{CARET_WIDTH, Frame, Hit, Placed, RowCache, masked};
 use crate::visual_lines::{Affinity, VisualLines};
@@ -543,11 +544,8 @@ impl Editor {
 
     /// Applies a key while focused, editing the bound signal and/or moving the caret. Returns whether the key was consumed.
     ///
-    /// Home and End, and Command with the horizontal arrows on a Mac, go to the ends of the row on screen; the primary modifier with Home or End, and Command with the vertical arrows on a Mac, go to the ends of the text. A caret key or Backspace held with Alt is not taken ([`alt_leaves`]): the editor moves and deletes by character and row only.
+    /// A caret key or a deletion key does what [`CaretKey::of`] reads it as under the keyboard convention in force, moving by cluster, word, row or to the ends of a row or of the text; a chord of one it reads as nothing is not taken, and stays the host's and the app's shortcuts'.
     pub(crate) fn edit(&mut self, key: &Key, mods: &ModifiersState) -> EventResult {
-        if alt_leaves(key, mods) {
-            return EventResult::Ignored;
-        }
         // Before the key is even read: a caret that blinked out under the hand is missing at the one moment somebody is looking for it.
         self.blink.wake();
         let goal_x = self.goal_x.take();
@@ -563,7 +561,6 @@ impl Editor {
                 .map_or(caret, |a| floor_boundary(&text, a))
         });
         let convention = keyboard_convention();
-        let command = convention == KeyboardConvention::Mac && mods.is_meta;
         let replace = |text: &mut String, caret: usize, with: &str| {
             let at = self.take_selection(text).unwrap_or(caret);
             text.insert_str(at, with);
@@ -623,60 +620,6 @@ impl Editor {
                 focus::step_toward(mods.is_shift);
                 return EventResult::Handled;
             }
-            Key::Named(NamedKey::Backspace) => {
-                if self.selection(&text).is_none() {
-                    if caret == 0 {
-                        return EventResult::Ignored;
-                    }
-                    let prev = prev_boundary(&text, caret);
-                    text.replace_range(prev..caret, "");
-                    caret = prev;
-                } else {
-                    caret = replace(&mut text, caret, "");
-                }
-                edited = true;
-            }
-            Key::Named(NamedKey::Delete) => {
-                if self.selection(&text).is_none() {
-                    if caret >= text.len() {
-                        return EventResult::Ignored;
-                    }
-                    let next = next_boundary(&text, caret);
-                    text.replace_range(caret..next, "");
-                } else {
-                    caret = replace(&mut text, caret, "");
-                }
-                edited = true;
-            }
-            Key::Named(NamedKey::Home) if mods.is_primary(convention) => caret = 0,
-            Key::Named(NamedKey::End) if mods.is_primary(convention) => caret = text.len(),
-            Key::Named(NamedKey::ArrowUp) if command => caret = 0,
-            Key::Named(NamedKey::ArrowDown) if command => caret = text.len(),
-            Key::Named(NamedKey::ArrowLeft) if command => caret = self.row_start(&text, caret),
-            Key::Named(NamedKey::Home) => caret = self.row_start(&text, caret),
-            Key::Named(NamedKey::ArrowRight) if command => {
-                (caret, affinity) = self.row_end(&text, caret);
-            }
-            Key::Named(NamedKey::End) => (caret, affinity) = self.row_end(&text, caret),
-            // Pressing Left with three characters selected puts the caret before them, not inside them.
-            Key::Named(NamedKey::ArrowLeft) => {
-                caret = match self.selection(&text) {
-                    Some((from, _)) if !mods.is_shift => from,
-                    _ => prev_boundary(&text, caret),
-                }
-            }
-            Key::Named(NamedKey::ArrowRight) => {
-                caret = match self.selection(&text) {
-                    Some((_, to)) if !mods.is_shift => to,
-                    _ => next_boundary(&text, caret),
-                }
-            }
-            Key::Named(NamedKey::ArrowUp) if multi => {
-                (caret, affinity) = self.step_row(&text, caret, goal_x, -1);
-            }
-            Key::Named(NamedKey::ArrowDown) if multi => {
-                (caret, affinity) = self.step_row(&text, caret, goal_x, 1);
-            }
             Key::Named(NamedKey::Escape) => {
                 // Before the keyboard goes back, so a caller watching focus reads what follows as the consequence.
                 if let Some(cancel) = &self.on_cancel {
@@ -685,6 +628,27 @@ impl Editor {
                 focus::release(self.id);
                 return EventResult::Handled;
             }
+            Key::Named(_) => match CaretKey::of(key, mods, convention) {
+                Some(CaretKey::Delete(deletion)) => {
+                    if self.selection(&text).is_some() {
+                        caret = replace(&mut text, caret, "");
+                    } else {
+                        let gone = self.deleted(&text, caret, deletion);
+                        if gone.is_empty() {
+                            return EventResult::Ignored;
+                        }
+                        caret = gone.start;
+                        text.replace_range(gone, "");
+                    }
+                    edited = true;
+                }
+                Some(CaretKey::Move(Reach::Row, _)) if !multi => return EventResult::Ignored,
+                Some(CaretKey::Move(reach, way)) => {
+                    (caret, affinity) =
+                        self.moved(&text, caret, reach, way, anchor.is_some(), goal_x);
+                }
+                None => return EventResult::Ignored,
+            },
             _ => return EventResult::Ignored,
         }
         if edited {
@@ -774,6 +738,64 @@ impl Editor {
             Some(_) => (text.len(), Affinity::Downstream),
             None => (0, Affinity::Downstream),
         }
+    }
+
+    /// Where a caret key that moves by `reach` takes a caret at `caret` `way`, and the side of a wrap it stands on. Unless `extending`, a move by cluster or by word collapses a selection from its edge that way: Left with three characters selected puts the caret before them, not inside them.
+    fn moved(
+        &mut self,
+        text: &str,
+        caret: usize,
+        reach: Reach,
+        way: Way,
+        extending: bool,
+        goal_x: Option<f32>,
+    ) -> (usize, Affinity) {
+        let edge = match self.selection(text) {
+            Some((start, end)) if !extending => Some(match way {
+                Way::Back => start,
+                Way::On => end,
+            }),
+            _ => None,
+        };
+        let downstream = Affinity::Downstream;
+        match (reach, way, edge) {
+            (Reach::Cluster, _, Some(edge)) => (edge, downstream),
+            (Reach::Cluster, Way::Back, None) => (prev_boundary(text, caret), downstream),
+            (Reach::Cluster, Way::On, None) => (next_boundary(text, caret), downstream),
+            (Reach::Word, way, edge) => {
+                (self.word_edge(text, edge.unwrap_or(caret), way), downstream)
+            }
+            (Reach::RowEdge, Way::Back, _) => (self.row_start(text, caret), downstream),
+            (Reach::RowEdge, Way::On, _) => self.row_end(text, caret),
+            (Reach::Row, Way::Back, _) => self.step_row(text, caret, goal_x, -1),
+            (Reach::Row, Way::On, _) => self.step_row(text, caret, goal_x, 1),
+            (Reach::TextEdge, Way::Back, _) => (0, downstream),
+            (Reach::TextEdge, Way::On, _) => (text.len(), downstream),
+        }
+    }
+
+    /// Where a move by word `way` from `at` lands: the start of the word before or the end of the word after, or the end of the text that way in a masked field, whose words are not to be told apart.
+    fn word_edge(&self, text: &str, at: usize, way: Way) -> usize {
+        match (self.mask(), way) {
+            (Some(_), Way::Back) => 0,
+            (Some(_), Way::On) => text.len(),
+            (None, Way::Back) => prev_word_start(text, at),
+            (None, Way::On) => next_word_end(text, at),
+        }
+    }
+
+    /// The bytes `deletion` takes from a caret at `caret` with nothing selected: empty where there is nothing to take that way.
+    fn deleted(&self, text: &str, caret: usize, deletion: Deletion) -> Range<usize> {
+        let far = match deletion {
+            Deletion::Cluster(Way::Back) => prev_boundary(text, caret),
+            Deletion::Cluster(Way::On) => next_boundary(text, caret),
+            Deletion::Word(way) => self.word_edge(text, caret, way),
+            Deletion::RowStart => match self.row_start(text, caret) {
+                start if start < caret => start,
+                _ => prev_boundary(text, caret),
+            },
+        };
+        far.min(caret)..far.max(caret)
     }
 
     /// Follows the input method composing into the editor: the composition is drawn until it is committed, and a selection gives way to it as soon as it starts.
@@ -1040,12 +1062,13 @@ impl Editor {
         }
     }
 
-    /// Whether the keyboard is in the editor, and what a reader is told it is.
+    /// Whether the keyboard is in the editor, and what a reader is told it is: the keys of its role, with the chords of its caret keys and deletion keys it answers under the keyboard convention in force, and Tab where it indents.
     pub(crate) fn semantics(&self) -> Semantics {
         let role = self.role.clone();
+        let keys = role.consumed_keys() | answered_chords(keyboard_convention());
         let consumes = match self.tab_key {
-            TabKey::MovesFocus => role.consumed_keys(),
-            TabKey::Indents => role.consumed_keys() | ConsumedKeys::TAB,
+            TabKey::MovesFocus => keys,
+            TabKey::Indents => keys | ConsumedKeys::TAB,
         };
         let mut semantics = Semantics::of(role);
         focus::describe(self.id, &mut semantics, Some(consumes));
@@ -1533,23 +1556,6 @@ fn keep_in_view(scroll: f32, x: f32, width: f32, max: f32) -> f32 {
         kept = x + CARET_WIDTH - width;
     }
     kept.clamp(0.0, max.max(0.0))
-}
-
-/// Whether `key` held with `mods` is a caret key or Backspace with Alt held, which an editor leaves alone: on a Mac it asks for a word or a paragraph, which the editor has no move for, and elsewhere it is the host's (back through a browser's history), so taking it as the bare key would move the caret one character while the host acts on it too.
-pub(crate) fn alt_leaves(key: &Key, mods: &ModifiersState) -> bool {
-    mods.is_alt
-        && matches!(
-            key,
-            Key::Named(
-                NamedKey::ArrowLeft
-                    | NamedKey::ArrowRight
-                    | NamedKey::ArrowUp
-                    | NamedKey::ArrowDown
-                    | NamedKey::Home
-                    | NamedKey::End
-                    | NamedKey::Backspace
-            )
-        )
 }
 
 #[cfg(test)]

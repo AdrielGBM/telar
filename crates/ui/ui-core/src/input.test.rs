@@ -363,8 +363,10 @@ fn the_shortcut_guard_covers_every_key_this_field_edits() {
     }
 }
 
+/// Alt with a caret key or Backspace is left to the host (back and forward through a browser's history) and the app's shortcuts wherever it is no word move: with every one of them on the PC convention, and with the vertical arrows, Home and End on a Mac, where Option moves by word along the line only.
 #[test]
 fn alt_with_a_caret_key_or_backspace_is_left_to_the_host_and_the_app_s_shortcuts() {
+    use platform_core::{KeyboardConvention, set_keyboard_convention};
     let alt = ModifiersState {
         is_alt: true,
         ..ModifiersState::default()
@@ -373,24 +375,40 @@ fn alt_with_a_caret_key_or_backspace_is_left_to_the_host_and_the_app_s_shortcuts
         is_shift: true,
         ..alt
     };
-    for k in [
+    let every = vec![
         NamedKey::ArrowLeft,
         NamedKey::ArrowRight,
+        NamedKey::ArrowUp,
+        NamedKey::ArrowDown,
         NamedKey::Home,
         NamedKey::End,
         NamedKey::Backspace,
+    ];
+    let along_no_line = vec![
+        NamedKey::ArrowUp,
+        NamedKey::ArrowDown,
+        NamedKey::Home,
+        NamedKey::End,
+    ];
+    for (convention, keys) in [
+        (KeyboardConvention::Pc, every),
+        (KeyboardConvention::Mac, along_no_line),
     ] {
-        for held in [alt, shift_alt] {
-            let (mut input, value) = focused_input("hello");
-            input.editor.caret.set(2);
-            let k = Key::Named(k.clone());
-            assert!(!focus::text_entry_takes_key(&k, held), "{k:?} {held:?}");
-            assert_eq!(input.editor.edit(&k, &held), EventResult::Ignored);
-            assert_eq!(value.get(), "hello");
-            assert_eq!(input.editor.caret.get(), 2, "{k:?} {held:?}");
-            focus::clear();
+        for k in keys {
+            for held in [alt, shift_alt] {
+                let (mut input, value) = focused_input("hello");
+                set_keyboard_convention(convention);
+                input.editor.caret.set(2);
+                let k = Key::Named(k.clone());
+                assert!(!focus::text_entry_takes_key(&k, held), "{k:?} {held:?}");
+                assert_eq!(input.editor.edit(&k, &held), EventResult::Ignored);
+                assert_eq!(value.get(), "hello");
+                assert_eq!(input.editor.caret.get(), 2, "{convention:?} {k:?} {held:?}");
+                focus::clear();
+            }
         }
     }
+    set_keyboard_convention(KeyboardConvention::native());
 }
 
 #[test]

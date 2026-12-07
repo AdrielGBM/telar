@@ -1,4 +1,4 @@
-//! The arithmetic an editor does on its text and nothing else: grapheme cluster boundaries, the word or line a press lands in, and how much of it a run of presses takes.
+//! The arithmetic an editor does on its text and nothing else: grapheme cluster boundaries, where a move by word lands, the word or line a press lands in, and how much of it a run of presses takes.
 
 use std::ops::Range;
 
@@ -85,6 +85,30 @@ pub(crate) fn word_at(text: &str, under: usize) -> Range<usize> {
         .find(|(_, cluster)| class(cluster) != kind)
         .map_or(text.len(), |(i, _)| at + i);
     start..end
+}
+
+/// Whether a segment between Unicode word boundaries is a word, holding a letter or a digit, rather than a run of spaces, a line break or punctuation.
+fn is_word(segment: &str) -> bool {
+    segment.chars().any(char::is_alphanumeric)
+}
+
+/// Where a move by word back from byte `at` lands: the start of the word `at` is inside or after, past the spaces, line breaks and punctuation between, or the start of the text with no word before.
+pub(crate) fn prev_word_start(text: &str, at: usize) -> usize {
+    let at = floor_boundary(text, at);
+    text.split_word_bound_indices()
+        .rev()
+        .find(|(start, segment)| *start < at && is_word(segment))
+        .map_or(0, |(start, _)| floor_boundary(text, start))
+}
+
+/// Where a move by word on from byte `at` lands: the end of the word `at` is inside or before, past the spaces, line breaks and punctuation between, or the end of the text with no word after.
+pub(crate) fn next_word_end(text: &str, at: usize) -> usize {
+    let at = floor_boundary(text, at);
+    text.split_word_bound_indices()
+        .find(|(start, segment)| start + segment.len() > at && is_word(segment))
+        .map_or(text.len(), |(start, segment)| {
+            floor_boundary(text, start + segment.len())
+        })
 }
 
 /// The segment between Unicode word boundaries that holds byte `at`.

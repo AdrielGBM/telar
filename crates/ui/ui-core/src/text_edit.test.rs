@@ -109,3 +109,81 @@ fn a_letter_with_its_mark_is_part_of_the_word() {
         "cafe\u{301}"
     );
 }
+
+/// The places a move by word stops at from the start of `text` on, and from its end back.
+fn word_stops(text: &str) -> (Vec<&str>, Vec<&str>) {
+    let mut on = Vec::new();
+    let mut at = 0;
+    while at < text.len() {
+        at = next_word_end(text, at);
+        on.push(&text[..at]);
+    }
+    let mut back = Vec::new();
+    let mut at = text.len();
+    while at > 0 {
+        at = prev_word_start(text, at);
+        back.push(&text[at..]);
+    }
+    (on, back)
+}
+
+#[test]
+fn a_move_by_word_lands_after_the_next_word_and_before_the_previous_one() {
+    let (on, back) = word_stops("¿Qué  tal?—dijo el niño.");
+    assert_eq!(
+        on,
+        [
+            "¿Qué",
+            "¿Qué  tal",
+            "¿Qué  tal?—dijo",
+            "¿Qué  tal?—dijo el",
+            "¿Qué  tal?—dijo el niño",
+            "¿Qué  tal?—dijo el niño.",
+        ]
+    );
+    assert_eq!(
+        back,
+        [
+            "niño.",
+            "el niño.",
+            "dijo el niño.",
+            "tal?—dijo el niño.",
+            "Qué  tal?—dijo el niño.",
+            "¿Qué  tal?—dijo el niño.",
+        ]
+    );
+}
+
+#[test]
+fn a_move_by_word_from_inside_one_goes_to_its_own_ends() {
+    let text = "señorita bien";
+    let inside = text.find("ita").unwrap();
+    assert_eq!(&text[..next_word_end(text, inside)], "señorita");
+    assert_eq!(&text[prev_word_start(text, inside)..], text);
+}
+
+#[test]
+fn a_move_by_word_crosses_line_breaks_and_blank_lines() {
+    let text = "uno\n\n  dos\ntres";
+    assert_eq!(&text[..next_word_end(text, 3)], "uno\n\n  dos");
+    let dos = text.find("dos").unwrap();
+    assert_eq!(prev_word_start(text, dos), 0);
+    assert_eq!(&text[next_word_end(text, dos + 3)..], "");
+}
+
+#[test]
+fn a_number_or_a_contraction_is_one_word_to_move_over() {
+    let text = "costó 1.25 y don't";
+    let (on, _) = word_stops(text);
+    assert_eq!(
+        on,
+        ["costó", "costó 1.25", "costó 1.25 y", "costó 1.25 y don't"]
+    );
+}
+
+#[test]
+fn a_move_by_word_with_none_that_way_goes_to_the_end_of_the_text() {
+    let text = "  ¡¿…?!  ";
+    assert_eq!(next_word_end(text, 0), text.len());
+    assert_eq!(prev_word_start(text, text.len()), 0);
+}

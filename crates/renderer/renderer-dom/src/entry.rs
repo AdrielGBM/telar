@@ -798,7 +798,7 @@ fn post_key(key: Key) {
 ///
 /// While the entry holds the keyboard there are two ways for one keystroke to become text: the platform's own `keydown` listener on the host, and the `beforeinput` this element reports. Both fire, and the field received every letter twice.
 ///
-/// The split is by what the two can each see. A printable character is exactly what `beforeinput` describes better — it is the same event whether it came from a key, a soft keyboard, an input method or dictation — so it stops here. Everything else, arrows and Escape and every shortcut, produces no input event at all, and goes on up to the platform as it always did.
+/// The split is by what the two can each see. A printable character is exactly what `beforeinput` describes better — it is the same event whether it came from a key, a soft keyboard, an input method or dictation — so it stops here. Everything else, arrows and Escape and every shortcut, goes on up to the platform as it always did; the platform keeps from the browser the keys and chords the field declares, so the element does not move its own caret or delete as well. Delete, which the field takes whatever it declares, is kept from the browser here.
 ///
 /// A Tab the field does not keep is the browser's to walk, and the walk has to start from the field: the entry sits at the end of the host, so a walk from here would start past the app's last box. Handing focus to the field before the default runs is what makes the browser step from where the person sees the caret.
 fn on_key_down(event: &web_sys::Event, field: &Standing, composing: &RefCell<Composing>) {
@@ -819,6 +819,10 @@ fn on_key_down(event: &web_sys::Event, field: &Standing, composing: &RefCell<Com
     }
     if is_paste_chord(event) {
         event.stop_propagation();
+        return;
+    }
+    if event.key() == "Delete" {
+        event.prevent_default();
         return;
     }
     // A modifier held is a command, not a character, and commands stay the platform's.

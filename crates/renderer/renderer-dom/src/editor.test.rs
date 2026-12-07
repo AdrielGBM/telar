@@ -748,3 +748,77 @@ fn the_focused_field_is_read_by_the_name_the_app_gave_and_no_other() {
         Some("Nombre")
     );
 }
+
+/// A keydown of `key` with `held` sent to `target` as a browser sends it, and whether something kept its default from running.
+fn keydown(target: &web_sys::Element, key: &str, held: ModifiersState) -> bool {
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key(key);
+    init.set_shift_key(held.is_shift);
+    init.set_ctrl_key(held.is_ctrl);
+    init.set_alt_key(held.is_alt);
+    init.set_meta_key(held.is_meta);
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let event = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+        .expect("a keyboard event");
+    target.dispatch_event(&event).expect("dispatched");
+    event.default_prevented()
+}
+
+/// **A move or a deletion by word in a document is the field's alone.** The entry carries the chords the field answers under the convention in force — Option with the side arrows and Backspace on a Mac, Ctrl elsewhere — so the platform keeps them from the browser, whose own editing of the entry would move the caret or delete a second time, and hands the other convention's back. Delete, which the field takes with its modifiers too, the entry keeps from the browser itself.
+#[wasm_bindgen_test]
+fn the_word_chords_of_the_convention_are_kept_from_the_browser_s_own_editing() {
+    use platform_core::consumed_keys::CONSUMED_KEYS_ATTRIBUTE;
+    use platform_core::{ConsumedKeys, KeyboardConvention, consumes};
+    as_a_document();
+    let held = |ctrl: bool, alt: bool, shift: bool| ModifiersState {
+        is_shift: shift,
+        is_ctrl: ctrl,
+        is_alt: alt,
+        is_meta: false,
+    };
+    let option = |shift| held(false, true, shift);
+    let ctrl = |shift| held(true, false, shift);
+    for (convention, word, other) in [
+        (KeyboardConvention::Mac, option(false), ctrl(false)),
+        (KeyboardConvention::Pc, ctrl(false), option(false)),
+    ] {
+        platform_core::set_keyboard_convention(convention);
+        let page = focused_field(field_holding("uno dos tres"));
+        let entry = focused_entry();
+        let kept = ConsumedKeys::from_names(
+            &entry
+                .get_attribute(CONSUMED_KEYS_ATTRIBUTE)
+                .expect("the entry carries the field's keys"),
+        );
+        let extending = ModifiersState {
+            is_shift: true,
+            ..word
+        };
+        for k in [NamedKey::ArrowLeft, NamedKey::ArrowRight] {
+            let k = Key::Named(k);
+            assert!(
+                consumes(kept, &k, word),
+                "{convention:?} keeps {k:?} by word"
+            );
+            assert!(
+                consumes(kept, &k, extending),
+                "{convention:?} keeps Shift and {k:?} by word"
+            );
+            assert!(
+                !consumes(kept, &k, other),
+                "{convention:?} leaves {k:?} with {other:?}"
+            );
+        }
+        let backspace = Key::Named(NamedKey::Backspace);
+        assert!(consumes(kept, &backspace, word), "{convention:?}");
+        assert!(!consumes(kept, &backspace, other), "{convention:?}");
+        assert!(
+            keydown(&entry, "Delete", word),
+            "{convention:?}: the browser does not delete a word in the entry as well"
+        );
+        assert!(keydown(&entry, "Delete", ModifiersState::default()));
+        drop(page);
+    }
+    platform_core::set_keyboard_convention(KeyboardConvention::native());
+}

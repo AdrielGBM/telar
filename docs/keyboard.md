@@ -31,8 +31,9 @@ A control answers a chord only where it keeps it, on every target alike, so what
 the browser reaches the app's shortcuts everywhere else. The walking keys of a list, a tree, a table, a menu, a
 toolbar, a group that is one Tab stop and a scroll area move it only pressed alone or with Shift: Alt+← on a
 focused tab bar is the browser's back, and on the desktop an app's shortcut, not a step to the previous tab.
-A text field leaves Alt with its caret keys and Backspace alone: it moves and deletes by character and row
-only, and in a document the browser's own editing of its text entry answers them. The chords a role keeps
+A text field keeps the chords of its caret keys and Backspace it answers under the keyboard convention in
+force (see [Moving and deleting by word](#moving-and-deleting-by-word)) and leaves every other: on a PC, Alt
+with an arrow is still the browser's back and forward. The chords a role keeps
 are the ones its controls answer on purpose: Alt with the arrows of a slider or a splitter, which steps it a
 tenth as far (with Shift too, which cancels out), and Alt+↓ and Alt+↑ on a combobox, which open and shut its
 list.
@@ -51,7 +52,7 @@ Each role has a default, `Role::consumed_keys()`:
 | tree, tree item | the arrows (Up/Down walk the rows, Right/Left expand, collapse or step between parent and child), Home/End, Space, Enter. Typeahead is characters, which are never in the set |
 | status, log, alert | nothing |
 | spin button | the arrows, Enter |
-| text field | the arrows, Home/End, Space, Enter, Backspace |
+| text field | the arrows, Home/End, Space, Enter, Backspace; the field adds the chords of them it answers under the keyboard convention (see [Moving and deleting by word](#moving-and-deleting-by-word)) |
 | editable combobox | a text field's keys, Alt+Up/Down |
 | multi-line editor | a text field's keys; Tab too when it indents (see [Tab in a field of several lines](#tab-in-a-field-of-several-lines)) |
 | scroll area | everything that scrolls; a plain one only the keys for the axes it overflows (see [Scroll areas](#scroll-areas)) |
@@ -341,6 +342,35 @@ A line never wraps in a field of one line, nor in one of several whose `Lines::S
 the box's edges and scrolls sideways under it to keep the caret in view, as a horizontal wheel or swipe over it
 does too, and a field the keyboard leaves shows the start of its value again. A field of several lines in a scroll
 area brings the caret's row into view of it as the caret moves, rows typed past the bottom of the view included.
+
+### Moving and deleting by word
+
+The caret keys and the deletion keys follow the keyboard convention of the surface
+(`platform_core::keyboard_convention()`, `KeyboardConvention::Mac` or `Pc`), on every target alike:
+
+| What | Mac | PC |
+| --- | --- | --- |
+| Move to the start of the word before, or the end of the word after | Option+←, Option+→ | Ctrl+←, Ctrl+→ |
+| Select by word | Option+Shift+←, Option+Shift+→ | Ctrl+Shift+←, Ctrl+Shift+→ |
+| Delete back to the start of the word before | Option+Backspace | Ctrl+Backspace |
+| Delete on to the end of the word after | Option+Delete (fn+Option+Backspace) | Ctrl+Delete |
+| Move to the start or the end of the row | Home, End, Command+←, Command+→ | Home, End |
+| Move to the start or the end of the text | Command+↑, Command+↓, Command+Home, Command+End | Ctrl+Home, Ctrl+End |
+| Delete back to the start of the row | Command+Backspace | none |
+
+Words are drawn by Unicode word segmentation, the one a double-click uses, so a number with its separators
+(`1.25`) and a contraction (`don't`) are one word. A move or a deletion by word goes past the spaces, the
+punctuation and the line breaks between, to the end of the next word or the start of the previous one, and
+from inside a word to that word's own end or start; with no word that way, to the end of the text. Without
+Shift, a move by word with a selection goes from the selection's edge the way it points, and a deletion by word
+deletes only the selection. A secret field does not tell its words apart: a move or a deletion by word goes to
+the end of its text that way.
+
+Any other chord of a caret key or Backspace is not the field's: Alt with an arrow on a PC, Ctrl with one on a Mac,
+and Option with the vertical arrows, Home or End on a Mac move nothing and stay the host's and the app's
+shortcuts'. The field declares the chords it answers, so a document keeps exactly those from the browser and the
+browser's own editing of the text entry never moves or deletes a second time; Delete, which no host acts on
+outside an editable element, the text entry keeps from the browser itself.
 
 ### Pasting
 
