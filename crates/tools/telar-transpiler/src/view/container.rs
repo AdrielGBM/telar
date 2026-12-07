@@ -219,7 +219,6 @@ fn axis_call(
     }
 }
 
-/// The `.maybe_roving(…)` call `roving:` makes, decided when the box is built: an expression yielding an `Option` of the group the control is an item of and its place in it.
 /// `.walks(…)` for a box that walks an `ItemCursor` over its items, the cursor handed by value.
 fn walks_call(el: &Element) -> String {
     el.attributes
@@ -233,6 +232,7 @@ fn walks_call(el: &Element) -> String {
         .unwrap_or_default()
 }
 
+/// The `.maybe_roving(…)` call `roving:` makes, decided when the box is built: an expression yielding an `Option` of the group the control is an item of and its place in it.
 fn roving_call(el: &Element) -> String {
     el.attributes
         .iter()

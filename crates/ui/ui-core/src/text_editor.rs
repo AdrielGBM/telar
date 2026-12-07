@@ -1287,7 +1287,6 @@ fn answer_line_starts(
     });
 }
 
-/// Tells a reader what the editor `id` shows, as its value, and takes from one a whole text to hold and a place to put the caret or the selection, each counted in what it shows: a secret field is read, and selected in, as its mask.
 /// Puts the caret at the end of a text set from outside the editor, with nothing selected, as a field whose text is replaced does; what the editor wrote itself keeps the caret where the edit left it.
 fn caret_ends_what_is_set(shape: &Rc<Shape>, value: RwSignal<String>, caret: Caret) {
     let shape = Rc::clone(shape);
@@ -1301,6 +1300,7 @@ fn caret_ends_what_is_set(shape: &Rc<Shape>, value: RwSignal<String>, caret: Car
     });
 }
 
+/// Tells a reader what the editor `id` shows, as its value, and takes from one a whole text to hold and a place to put the caret or the selection, each counted in what it shows: a secret field is read, and selected in, as its mask.
 fn answer_readers(
     id: FocusId,
     lines: Lines,

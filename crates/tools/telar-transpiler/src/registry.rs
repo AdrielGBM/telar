@@ -747,13 +747,13 @@ pub const FONT_STYLE_VALUES: &[(&str, &str)] = &[
     ("oblique", "FontStyle::Oblique"),
 ];
 
-/// `text_case:` — the case text is shown in, paired with the `TextCase` variant each spelling is; `uppercase` and `lowercase` are CSS's words for the same two.
 /// `underline_style:` — how the underline is drawn.
 pub const UNDERLINE_STYLE_VALUES: &[(&str, &str)] = &[
     ("solid", "::telar::DecorationStyle::Solid"),
     ("wavy", "::telar::DecorationStyle::Wavy"),
 ];
 
+/// `text_case:` — the case text is shown in, paired with the `TextCase` variant each spelling is; `uppercase` and `lowercase` are CSS's words for the same two.
 pub const TEXT_CASE_VALUES: &[(&str, &str)] = &[
     ("upper", "TextCase::Upper"),
     ("uppercase", "TextCase::Upper"),
