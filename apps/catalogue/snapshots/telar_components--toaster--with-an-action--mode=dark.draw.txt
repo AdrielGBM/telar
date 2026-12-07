@@ -54,12 +54,14 @@ element group
         end
       end
       element group
-        element group
+        layer opacity=0
           element group
-            element button
-              element group
-                matrix 1,0,0,1,756,528
-                  path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#00000000
+            element group
+              element button
+                element group
+                  matrix 1,0,0,1,756,528
+                    path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                  end
                 end
               end
             end

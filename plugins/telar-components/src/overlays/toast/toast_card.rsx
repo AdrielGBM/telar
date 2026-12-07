@@ -97,6 +97,5 @@ row node_id:card on_hover:(move |inside| hovered.set(inside)) shown:($in_view) a
                     button label:(action.label.to_string()) size:buttons variant:soft tone:ink on_press:(acted(action.clone(), dismiss))
         None
             row
-    // Its ink is withdrawn rather than its opacity, since a box at zero opacity takes no input and is told to no reader.
-    row shrink:0 color:(if revealed() { $text.ink } else { Color::TRANSPARENT })
+    row shrink:0 opacity:(if revealed() { 1.0 } else { 0.0 }) reachable_when_faded
         button icon:Mark::Close label:(dismiss_label()) variant:ghost tone:ink size:buttons on_press:dismiss
