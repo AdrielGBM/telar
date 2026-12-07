@@ -390,11 +390,22 @@ impl ViewGen<'_> {
         }
         errors.extend(input_contradictions(el));
         errors.extend(super::look::flag_error(el));
-        let input = ["input_opaque", "input_transparent", "focus_start"]
-            .into_iter()
-            .filter(|key| el.attributes.iter().any(|a| a.key == *key))
-            .map(|key| format!(".{key}()"))
-            .collect::<String>();
+        let has = |key: &str| el.attributes.iter().any(|a| a.key == key);
+        if has("reachable_when_faded") && !has("opacity") {
+            errors.push(
+                "`reachable_when_faded` keeps a box reachable while its `opacity:` is 0: it needs `opacity:` on the same box".to_string(),
+            );
+        }
+        let input = [
+            "input_opaque",
+            "input_transparent",
+            "focus_start",
+            "reachable_when_faded",
+        ]
+        .into_iter()
+        .filter(|key| has(key))
+        .map(|key| format!(".{key}()"))
+        .collect::<String>();
         let inert = self.predicate_call(el, "inert");
         let ringed = self.predicate_call(el, "ringed_by_frame");
         let roving = roving_call(el);

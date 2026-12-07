@@ -345,6 +345,104 @@ fn fading_to_nothing_lets_go_of_the_hover_and_the_focus_inside() {
     assert!(!hovered.get(), "and the hover it was showing goes with it");
 }
 
+/// A button named `name` drawing its name, counting its presses into `on_press`.
+fn named_button(name: &'static str, on_press: impl Fn() + 'static) -> StyledContainer {
+    let words = crate::text::Text::new(
+        move || name.to_string(),
+        LayoutStyle::new().width(40.0).height(16.0),
+        || TextStyle::new(12.0, Color::BLACK),
+    )
+    .unwrap();
+    boxed(LayoutStyle::new().padding_all(4.0), vec![Box::new(words)])
+        .stop(focus::Role::Button)
+        .on_press(on_press)
+}
+
+/// A plain box at opacity 0 holding the button `Hidden` at the left, and one kept reachable holding the button `Copy` at the right, each counting its presses.
+fn faded_pair() -> (ui_tree::ComponentList, Rc<Cell<u32>>, Rc<Cell<u32>>) {
+    let (hidden_taps, on_hidden) = counter();
+    let (copy_taps, on_copy) = counter();
+    let plain = boxed(
+        placed(0.0, 0.0, 100.0),
+        vec![Box::new(named_button("Hidden", on_hidden))],
+    )
+    .with_opacity(|| 0.0);
+    let reachable = boxed(
+        placed(200.0, 0.0, 100.0),
+        vec![Box::new(named_button("Copy", on_copy))],
+    )
+    .with_opacity(|| 0.0)
+    .reachable_when_faded();
+    let root = Container::new(full(), vec![Box::new(plain), Box::new(reachable)]).unwrap();
+    lay_out(&root);
+    (ui_tree::ComponentList::new(root), hidden_taps, copy_taps)
+}
+
+fn tap_tree(tree: &ui_tree::ComponentList, x: f64, y: f64) {
+    tree.dispatch(&press_with(x, y, PointerButton::Primary));
+    tree.dispatch(&release_with(x, y, PointerButton::Primary));
+}
+
+fn read_buttons(tree: &ui_tree::ComponentList) -> Vec<String> {
+    crate::accessibility::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.role == focus::Role::Button)
+        .map(|node| node.name)
+        .collect()
+}
+
+fn focused_name(tree: &ui_tree::ComponentList) -> Option<String> {
+    crate::accessibility::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.focused)
+        .map(|node| node.name)
+}
+
+#[test]
+fn a_box_faded_but_reachable_keeps_its_controls_in_the_tab_order_and_the_reading() {
+    reset_layout_runtime();
+    focus::clear();
+    let (tree, _, _) = faded_pair();
+
+    assert_eq!(
+        read_buttons(&tree),
+        ["Copy"],
+        "a reader is told of the faded but reachable button, and of nothing in the plain faded box"
+    );
+    focus::focus_next();
+    assert_eq!(
+        focused_name(&tree).as_deref(),
+        Some("Copy"),
+        "Tab reaches it"
+    );
+    focus::focus_next();
+    assert_eq!(
+        focused_name(&tree).as_deref(),
+        Some("Copy"),
+        "and passes the plain faded box's button by"
+    );
+}
+
+#[test]
+fn the_pointer_reaches_a_box_faded_but_reachable() {
+    reset_layout_runtime();
+    focus::clear();
+    let (tree, hidden_taps, copy_taps) = faded_pair();
+
+    tap_tree(&tree, 210.0, 10.0);
+    assert_eq!(
+        copy_taps.get(),
+        1,
+        "a press over the faded but reachable button presses it"
+    );
+    tap_tree(&tree, 10.0, 10.0);
+    assert_eq!(
+        hidden_taps.get(),
+        0,
+        "one over the plain faded box's button does not"
+    );
+}
+
 #[test]
 fn a_transparent_box_cuts_its_rect_out_of_the_opaque_box_around_it() {
     reset_layout_runtime();

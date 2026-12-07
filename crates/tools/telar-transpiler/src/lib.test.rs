@@ -1840,6 +1840,39 @@ fn static_opacity_still_supported_as_closure() {
 }
 
 #[test]
+fn a_faded_box_is_kept_reachable_only_when_it_says_so() {
+    let src = "[logic]\nlet shown = signal(0.0f32);\n[view]\nrow opacity:$shown reachable_when_faded\n    text \"x\"\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    assert!(code.contains(".reachable_when_faded()"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+
+    let plain = "[view]\nrow opacity:0.0\n    text \"x\"\n";
+    let code = transpile_source(plain, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(!code.contains(".reachable_when_faded()"), "{code}");
+}
+
+#[test]
+fn reachable_when_faded_needs_an_opacity_to_fade_by() {
+    let src = "[view]\nbox width:20 reachable_when_faded\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    assert!(
+        code.contains("compile_error!") && code.contains("needs `opacity:`"),
+        "{code}"
+    );
+
+    let classed = "[style]\n@ghost\n    opacity: 0\n[view]\nrow @ghost reachable_when_faded\n    text \"x\"\n";
+    let code = transpile_source(classed, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains(".reachable_when_faded()") && !code.contains("compile_error!"),
+        "an opacity from a class fades the box as well:\n{code}"
+    );
+}
+
+#[test]
 fn transition_fill_from_class_is_wired_without_false_error() {
     let src = "[style]\n@card\n    fill: #3d78fa\n    radius: 12\n[view]\ncol @card transition(fill 150ms)\n    text \"x\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;

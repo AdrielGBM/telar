@@ -392,6 +392,32 @@ test; a browser still measures each element at its laid-out rect for its own acc
 link's `<a>` where it is drawn, while a press in the grown area around it is followed by Telar (see
 [docs/links.md](links.md#the-document-target)).
 
+## Controls drawn only when wanted
+
+A box whose `opacity:` reaches zero is gone for every way in: the pointer passes through it to what is beneath,
+Tab passes it by, focus inside it is let go, and a reader is told nothing of it. A control drawn only while it is
+wanted, such as a copy button shown while the pointer is over a code block, still has to be found by the keyboard
+and a reader, so its box says `reachable_when_faded` (`StyledContainer::reachable_when_faded` from Rust): at any
+opacity, it and what it holds are hit by the pointer, reached by Tab and in the reader's tree. Bringing it into
+view is the box's own to say, from the pointer over the region and the keyboard inside it:
+
+```text
+[logic]
+let hovered = signal(false);
+let block = signal(None::<NodeId>);
+let revealed = move || hovered.get() || block.get().is_some_and(focus::shows_focus_within);
+
+[view]
+col node_id:block on_hover:(move |inside| hovered.set(inside))
+    text "{code}"
+    row opacity:(if revealed() { 1.0 } else { 0.0 }) reachable_when_faded
+        button icon:"lucide:copy" label:"Copy" on_press:copy
+```
+
+`focus::shows_focus_within` reads true while focus inside the region is shown, as after Tab; a press on the
+control comes with the pointer over it, which shows it already. `reachable_when_faded` needs `opacity:` on the same
+box, a build error otherwise.
+
 ## Lists that open from a control
 
 A list that drops from a control is one of two things, and the catalog says which. A `menu` and a
@@ -518,8 +544,8 @@ being dismissed: it is out of the tree, a reader hears none of it and Tab passes
 comes back in its place, with the time it had left, once a newer one goes.
 
 A notice's dismiss button is drawn only while the pointer is over the notice or the keyboard is inside it, its room
-kept while it is not. It is a Tab stop and in the reader's tree all the while: only its ink is withdrawn, since a box
-whose opacity reaches zero takes no input and is told to no reader.
+kept while it is not. It is a Tab stop, in the reader's tree and pressed where it stands all the while: its box is
+faded rather than taken away (see [Controls drawn only when wanted](#controls-drawn-only-when-wanted)).
 
 In a play the page behind a modal layer is not in the tree either; a tap that puts the layer away is
 `click_outside` (see [previews.md](previews.md#play)).

@@ -284,6 +284,16 @@ impl PointerHooks {
     }
 }
 
+/// What a box whose opacity is zero is to the pointer, the keyboard and a reader.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum WhenFaded {
+    /// Out of all three, as a box that is not there.
+    #[default]
+    Unreachable,
+    /// Hit, reached by Tab and read as it is at any other opacity.
+    Reachable,
+}
+
 /// The box's place in the focus order, when it has one.
 #[derive(Default)]
 struct Focusable {
@@ -315,6 +325,7 @@ pub struct StyledContainer {
     disabled_source: Option<Box<dyn Fn() -> bool>>,
     // A closure, so `view()` re-reads it and a `transition:opacity` resolves per render. `None` is opaque.
     opacity: Option<Rc<dyn Fn() -> f32>>,
+    when_faded: WhenFaded,
     // Re-read by `view()` like the opacity. `None` composites normally.
     blend: Option<Box<dyn Fn() -> BlendMode>>,
     // Re-read by `view()` like the opacity. `None` blurs nothing.
@@ -407,6 +418,7 @@ impl StyledContainer {
             state: StateStyle::default(),
             disabled_source: None,
             opacity: None,
+            when_faded: WhenFaded::Unreachable,
             blend: None,
             backdrop_blur: None,
             transform: None,
@@ -530,7 +542,17 @@ impl StyledContainer {
 
     fn receives_input(&self) -> bool {
         !self.inert.as_ref().is_some_and(|inert| inert())
-            && self.opacity.as_ref().is_none_or(|opacity| opacity() > 0.0)
+            && (self.when_faded == WhenFaded::Reachable
+                || self.opacity.as_ref().is_none_or(|opacity| opacity() > 0.0))
+    }
+
+    /// What says whether the box is drawn enough to take input, or `None` when its opacity never takes it out.
+    fn shown_gate(&self) -> Option<Rc<dyn Fn() -> bool>> {
+        let opacity = self
+            .opacity
+            .clone()
+            .filter(|_| self.when_faded == WhenFaded::Unreachable)?;
+        Some(Rc::new(move || opacity() > 0.0))
     }
 
     fn swallows(&self, rect: Rect, x: f64, y: f64) -> bool {
@@ -739,9 +761,16 @@ impl StyledContainer {
         })
     }
 
-    /// Sets the box's opacity, from `0.0` to `1.0`, read each time it is drawn; it applies to the box and everything inside it.
+    /// Sets the box's opacity, from `0.0` to `1.0`, read each time it is drawn; it applies to the box and everything inside it. At `0.0` the box and everything in it take no pointer, are passed by Tab and are told to no reader, unless it is [`reachable_when_faded`](Self::reachable_when_faded).
     pub fn with_opacity(mut self, opacity: impl Fn() -> f32 + 'static) -> Self {
         self.opacity = Some(Rc::new(opacity));
+        self.publish_gate();
+        self
+    }
+
+    /// Keeps the box and everything in it hit by the pointer, reached by Tab and told to a reader while its opacity is `0.0`: a control drawn only while the pointer is over it or focus is inside it, such as a copy button over a code block, which the keyboard and a reader still have to find.
+    pub fn reachable_when_faded(mut self) -> Self {
+        self.when_faded = WhenFaded::Reachable;
         self.publish_gate();
         self
     }
@@ -1349,10 +1378,7 @@ impl StyledContainer {
     }
 
     fn publish_gate(&mut self) {
-        let shown = self
-            .opacity
-            .clone()
-            .map(|opacity| -> Rc<dyn Fn() -> bool> { Rc::new(move || opacity() > 0.0) });
+        let shown = self.shown_gate();
         self.registration.gate(self.node, self.inert.clone(), shown);
     }
 

@@ -392,6 +392,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::num("shadow_blur"),
     AttrSpec::color("shadow_color"),
     AttrSpec::free("opacity"),
+    AttrSpec::flag("reachable_when_faded").doc(
+        "Keeps the box and what it holds hit by the pointer, reached by Tab and told to a reader while its `opacity:` is 0, which otherwise takes them out of all three: a control drawn only while the pointer is over it or focus is inside it, as a code block's copy button is, written `opacity:(if revealed() { 1.0 } else { 0.0 }) reachable_when_faded` with `revealed` reading an `on_hover:` signal and `focus::shows_focus_within`. Needs `opacity:` on the same box.",
+    ),
     AttrSpec::keywords("blend", BLEND_VALUES).doc(
         "Composites the box and everything inside it onto what is beneath it through a blend mode, as CSS `mix-blend-mode` does: `multiply`/`screen` for a texture over a wallpaper, `normal` (the default) to cover it plainly. Ignored in TUI, which has no notion of a backdrop to blend against.",
     ),
