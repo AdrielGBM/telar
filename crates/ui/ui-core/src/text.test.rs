@@ -494,6 +494,60 @@ fn a_restyled_text_is_measured_again() {
     assert!(large > small * 2.0, "small={small} large={large}");
 }
 
+/// A row 40 tall that leaves its children at the top, holding a text that never restyles and one laid out by `layout`, followed: the two drawn as `(plain, followed)`, laid out again on each call.
+fn beside_a_plain_text(
+    layout: impl Fn() -> LayoutStyle + Copy + 'static,
+) -> impl Fn() -> (Rect, Rect) {
+    reset_layout_runtime();
+    let style = || TextStyle::new(14.0, Color::BLACK);
+    let plain = Text::new(|| "Plain".to_string(), LayoutStyle::new(), style).unwrap();
+    let followed = Text::new(|| "Followed".to_string(), layout(), style)
+        .unwrap()
+        .styled_by(layout);
+    let root = new_container(
+        LayoutStyle::new()
+            .flex_row()
+            .width(400.0)
+            .height(40.0)
+            .align_items(layout_core::AlignItems::START),
+        &[plain.layout_node(), followed.layout_node()],
+    )
+    .unwrap();
+    move || {
+        relayout_if_dirty();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(40.0),
+        )
+        .unwrap();
+        (
+            drawn_line(&plain.view()).unwrap(),
+            drawn_line(&followed.view()).unwrap(),
+        )
+    }
+}
+
+/// A layout value that reads state is followed, as a box's is: the text is laid out again at the width it reads now, rather than at the one it was built with.
+#[test]
+fn a_layout_value_that_reads_state_is_followed() {
+    let width = signal(80.0f32);
+    let drawn = beside_a_plain_text(move || LayoutStyle::new().width(width.get()));
+    assert_eq!(drawn().1.width, 80.0);
+    width.set(200.0);
+    assert_eq!(drawn().1.width, 200.0);
+}
+
+/// A followed layout keeps what a text takes by default: restyled, it still fills its row across and stands on the line a text beside it stands on.
+#[test]
+fn a_followed_layout_keeps_the_text_across_its_row() {
+    let width = signal(80.0f32);
+    let drawn = beside_a_plain_text(move || LayoutStyle::new().width(width.get()));
+    width.set(200.0);
+    let (plain, followed) = drawn();
+    assert_eq!(followed.y, plain.y);
+}
+
 /// A text whose word "team" links to `/team`, laid out in a row 600 wide, the point in the middle of that word, and the point at the start of the line, beside it.
 fn team_link() -> (Text, (f64, f64), (f64, f64)) {
     use renderer_core::{Declared, Span};

@@ -298,7 +298,6 @@ impl ViewGen<'_> {
         let style = self.make_layout_style(&el.tag, &el.attributes);
         // A computed layout prop makes the whole style reactive: `LayoutStyle` is a value handed to the tree once, not a closure the renderer re-runs, so the node keeps an effect that re-resolves it.
         let reactive = self.reactive_layout_values(&el.tag, &el.attributes);
-        let raw: Vec<&str> = reactive.iter().map(String::as_str).collect();
         // A box that reads its own text keeps a signal of it, which its layout, paint and states read as they read any other state.
         let reads_text = crate::style::reads_box_text(&style)
             || el
@@ -308,10 +307,7 @@ impl ViewGen<'_> {
         let styled_by = if reactive.is_empty() && !reads_text {
             String::new()
         } else {
-            format!(
-                ".styled_by({})",
-                self.owning(&raw, &format!("move || {style}"))
-            )
+            self.styled_by_call(&reactive, &style)
         };
         let styled_by = match reads_text {
             true => format!(

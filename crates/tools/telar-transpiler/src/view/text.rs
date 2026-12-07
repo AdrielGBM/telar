@@ -6,7 +6,7 @@ use std::fmt::Write;
 use telar_parser::{Attr, Element, Value, ViewNode};
 
 use crate::registry;
-use crate::style::{PropCall, layout_prop_call, number_or};
+use crate::style::number_or;
 use crate::theme_access::ThemeAccess;
 
 use super::signals::emit_transition_prelude;
@@ -65,7 +65,8 @@ impl ViewGen<'_> {
             .as_ref()
             .map_or_else(String::new, |spans| format!("{pad}        {spans},\n"));
 
-        let layout_style = text_layout_style(attrs, self.theme_access);
+        let layout_style = self.make_layout_style("text", attrs);
+        let styled_by = self.text_styled_by(attrs, &layout_style);
 
         // The content closure takes copies of its own: block locals it moved would be gone before the style closure, built after it, clones them.
         let content_fn = match content_clones.is_empty() {
@@ -94,7 +95,7 @@ impl ViewGen<'_> {
              {pad}        {layout_style},\n\
              {fit_arg}\
              {pad}        {style},\n\
-             {pad}    )?\n\
+             {pad}    )?{styled_by}\n\
              {pad}}};"
         );
         ChildEmit::Simple { name: var, code }
@@ -109,7 +110,8 @@ impl ViewGen<'_> {
         let mut hoists: Vec<String> = Vec::new();
         let attrs = el.attributes.as_slice();
         let style = self.text_style(attrs, &transitions, &mut hoists, &mut errors);
-        let layout_style = text_layout_style(attrs, self.theme_access);
+        let layout_style = self.make_layout_style("text", attrs);
+        let styled_by = self.text_styled_by(attrs, &layout_style);
         let fit = fit_closure(self, attrs, &mut errors);
         let (constructor, fit_arg) = fit_constructor("Text::runs", "Text::runs_fitting", fit, &pad);
         if attrs.iter().any(|a| a.key == "spans") {
@@ -204,7 +206,7 @@ impl ViewGen<'_> {
              {pad}        {layout_style},\n\
              {fit_arg}\
              {pad}        {style},\n\
-             {pad}    )?\n\
+             {pad}    )?{styled_by}\n\
              {pad}}};"
         );
         ChildEmit::Simple { name: var, code }
@@ -217,6 +219,15 @@ impl ViewGen<'_> {
             false => self
                 .interpolation(content, start, true)
                 .closure(|text| format!("{text:?}.to_string()")),
+        }
+    }
+
+    /// The `.styled_by(…)` a `text` wears when a layout value it is given reads state, as a box does: nothing when every one is a literal.
+    fn text_styled_by(&self, attrs: &[Attr], layout_style: &str) -> String {
+        let reactive = self.reactive_layout_values("text", attrs);
+        match reactive.is_empty() {
+            true => String::new(),
+            false => self.styled_by_call(&reactive, layout_style),
         }
     }
 
@@ -654,55 +665,6 @@ fn font_family_stack_piece(name: &str) -> String {
         Some(variant) => variant.to_string(),
         None => format!("FontFamily::named({name:?})"),
     }
-}
-
-/// The layout a `text` asks for: the keys that place it among its siblings, and a `height:` that pins the box over what it measures. Everything that styles the glyphs is the text style's, not the box's.
-fn text_layout_style(attrs: &[Attr], theme: ThemeAccess) -> String {
-    let mut extra = String::new();
-    for a in attrs {
-        if matches!(
-            a.key.as_str(),
-            "font_size"
-                | "font_family"
-                | "color"
-                | "font_weight"
-                | "font_style"
-                | "text_align"
-                | "lines"
-                | "ellipsis"
-                | "spans"
-                | "text_wrap"
-                | "height"
-                | "line_height"
-                | "letter_spacing"
-                | "raster"
-                | "font_variation"
-                | "font_features"
-                | "text_case"
-                | "underline"
-                | "underline_style"
-                | "underline_offset"
-                | "underline_thickness"
-                | "underline_color"
-        ) {
-            continue;
-        }
-        if let PropCall::Call(call) = layout_prop_call(&a.key, a.value.text(), theme) {
-            extra.push_str(&call);
-        }
-    }
-    // A leaf measures its own height from the wrapped content; an explicit `height:` pins the box over that.
-    let explicit_height = attrs
-        .iter()
-        .find(|a| a.key == "height")
-        .and_then(
-            |a| match layout_prop_call("height", a.value.text(), theme) {
-                PropCall::Call(call) => Some(call),
-                _ => None,
-            },
-        )
-        .unwrap_or_default();
-    format!("LayoutStyle::new(){explicit_height}{extra}")
 }
 
 /// Which of the two style types a run of text-property modifiers is chained onto: a `text`'s own `TextStyle`, which resolves a length where it stands, or the `Declared` a container or a span says for what lies beneath it, which the tree resolves.

@@ -372,11 +372,7 @@ impl Text {
             crate::text_metrics::measure_in(&content, spans.as_deref(), input.width, &s)
         });
 
-        // Stretch overrides any parent align-items, so text fills the cross axis instead of collapsing to 0, unless the text says where it stands.
-        let (node, rect) = crate::context::new_measured_leaf(
-            layout_style.align_self_stretch_unless_set(),
-            measure,
-        )?;
+        let (node, rect) = crate::context::new_measured_leaf(leaf_layout(layout_style), measure)?;
         node_cell.set(Some(node));
         // Reads what the measure reads, so it subscribes to exactly what the measure depends on, and compares before dirtying: a signal re-set to its own value, or a color change, would otherwise cost a shaping pass and a relayout for nothing.
         let dirty_content = Rc::clone(&content_fn);
@@ -438,6 +434,17 @@ impl Text {
         let height = crate::text_metrics::single_line_box(style_fn().font_size);
         Text::new(content_fn, LayoutStyle::new().height(height), style_fn)
     }
+
+    /// Keeps the text's layout style in step with the reactive state it was built from, as [`StyledContainer::styled_by`](crate::StyledContainer::styled_by) keeps a box's: `style` runs now and again whenever a signal it read changes. Give the constructor the same builder, so the text starts at the style it will settle on.
+    pub fn styled_by(self, style: impl Fn() -> LayoutStyle + 'static) -> Self {
+        crate::styled_container::style_follows(self.leaf.node, move || leaf_layout(style()));
+        self
+    }
+}
+
+/// The layout a text's node takes for `style`: stretched across its parent's cross axis unless the text says where it stands, since a measured leaf left to the parent's `align_items` collapses to nothing across.
+fn leaf_layout(style: LayoutStyle) -> LayoutStyle {
+    style.align_self_stretch_unless_set()
 }
 
 impl Text {

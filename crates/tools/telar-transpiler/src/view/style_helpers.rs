@@ -359,6 +359,15 @@ impl ViewGen<'_> {
             .collect()
     }
 
+    /// The `.styled_by(…)` that keeps a box's or a text's layout at `style`, re-resolved whenever what the `reactive` values read changes.
+    pub(super) fn styled_by_call(&self, reactive: &[String], style: &str) -> String {
+        let raw: Vec<&str> = reactive.iter().map(String::as_str).collect();
+        format!(
+            ".styled_by({})",
+            self.owning(&raw, &format!("move || {style}"))
+        )
+    }
+
     /// The statement that keeps `var`'s layout at `style` while it reads a value worked out at run time, for a widget built from a style it is handed once, as a field and a scroll are: empty when every layout value is a literal.
     pub(super) fn style_follows_call(
         &self,

@@ -1127,6 +1127,25 @@ fn a_computed_layout_value_is_re_resolved_even_without_a_sigil() {
     assert!(!flat.contains(".styled_by("), "{flat}");
 }
 
+/// A `text` follows a layout value that reads state as a box does, through the same `styled_by`, and keeps none for one that cannot change.
+#[test]
+fn a_text_s_layout_value_that_reads_state_is_re_resolved_as_a_box_s_is() {
+    let src = "[logic]\nlet wide = signal(80.0f32);\n[view]\ntext \"x\" width:$wide pad:4\n";
+    let out = crate::transpile_source(src, "demo", None, None).unwrap();
+    assert!(
+        out.rust_code.contains(
+            ")?.styled_by({ let wide = wide.clone(); move || LayoutStyle::new().declaring_if((&::telar::Handed(wide.get())).declared(), |__s, __v| __s.width(__v)).padding_all(4.0) })"
+        ),
+        "{}",
+        out.rust_code
+    );
+
+    let flat = crate::transpile_source("[view]\ntext \"x\" width:80 pad:4\n", "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(!flat.contains(".styled_by("), "{flat}");
+}
+
 #[test]
 fn a_fraction_of_the_surface_needs_no_effect_of_its_own() {
     let out = crate::transpile_source(
