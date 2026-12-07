@@ -151,7 +151,7 @@ jobs:
         env:
           CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: ${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang
 
-  # The only job that compiles the document renderer, the WebGPU one and the web platform at all: they are `cfg`'d to nothing off wasm.
+  # The only job that lints the document renderer, the WebGPU one and the web platform at all: they are `cfg`'d to nothing off wasm.
   check-web:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -162,7 +162,9 @@ jobs:
       - uses: ./.github/actions/rust
         with:
           targets: wasm32-unknown-unknown
-      - run: cargo check -p sandbox --lib --target wasm32-unknown-unknown --features telar/web
+          components: clippy
+      - run: cargo clippy -p telar-renderer-dom -p telar-platform-web -p telar-renderer-web --target wasm32-unknown-unknown --all-targets -- -D warnings
+      - run: cargo clippy -p sandbox --lib --target wasm32-unknown-unknown --features telar/web -- -D warnings
 
   # Only a browser can say whether CSS lands boxes where Taffy computed them, so this is where that claim is checked; see `crates/renderer/renderer-dom/src/layout_parity.test.rs`.
   parity-web-dom:
