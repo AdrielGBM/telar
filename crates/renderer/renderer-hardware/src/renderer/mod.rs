@@ -210,7 +210,8 @@ pub struct SharedGpu {
     pub queue: Queue,
 }
 
-pub(crate) static SHARED_GPU: std::sync::OnceLock<SharedGpu> = std::sync::OnceLock::new();
+/// Opened by whichever caller reaches [`shared_gpu`] first while every other awaits that same opening, so one instance, adapter and device exist per process.
+pub(crate) static SHARED_GPU: async_lock::OnceCell<SharedGpu> = async_lock::OnceCell::new();
 
 // Keeps a swapchain from being rebuilt while any window is advancing one: the WSI beneath a shared device does not take being driven from several threads at once, and reconfiguring one window's swapchain while a sibling sits inside its acquire loses the device — which is every window at once. A read/write lock rather than a mutex, because acquire and present are meant to run concurrently and only a rebuild excludes them; a mutex serialized every window's presentation behind a dragged window's reconfigure. Taken around each call rather than held across a frame: the acquire path reconfigures on `Lost`, and a read guard still held there would deadlock against the write it needs.
 static SWAPCHAIN: std::sync::RwLock<()> = std::sync::RwLock::new(());
@@ -268,10 +269,12 @@ fn instance_flags() -> wgpu::InstanceFlags {
     }
 }
 
+/// The process-wide GPU, opened on the first call and awaited by every concurrent one. A failed opening leaves the slot empty, so the next caller tries again.
 async fn shared_gpu(backends: wgpu::Backends) -> Result<&'static SharedGpu, RendererError> {
-    if let Some(gpu) = SHARED_GPU.get() {
-        return Ok(gpu);
-    }
+    SHARED_GPU.get_or_try_init(|| open_gpu(backends)).await
+}
+
+async fn open_gpu(backends: wgpu::Backends) -> Result<SharedGpu, RendererError> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
         backends,
         flags: instance_flags(),
@@ -306,14 +309,12 @@ async fn shared_gpu(backends: wgpu::Backends) -> Result<&'static SharedGpu, Rend
         .await
         .map_err(|e| RendererError::Backend(format!("GPU device request failed: {}", e)))?;
 
-    // A concurrent initializer may have won the race; keep whichever landed first. Dropping the loser's handles is safe, since no surface is bound to them.
-    let _ = SHARED_GPU.set(SharedGpu {
+    Ok(SharedGpu {
         instance,
         adapter,
         device,
         queue,
-    });
-    Ok(SHARED_GPU.get().expect("shared GPU just set"))
+    })
 }
 
 /// What of the target a draw may touch: where its clip meets the frame's damage.

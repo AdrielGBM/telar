@@ -22,6 +22,7 @@ renderer-cache = { workspace = true }
 renderer-core = { workspace = true }
 renderer-text = { workspace = true }
 
+async-lock = "3.4.2"
 bytemuck = { workspace = true, features = ["derive"] }
 lru = { workspace = true }
 lyon = "1.0.19"
@@ -72,6 +73,10 @@ path = "src/headless_smoke.test.rs"
 [[test]]
 name = "image_blend"
 path = "src/image_blend.test.rs"
+
+[[test]]
+name = "shared_gpu"
+path = "src/shared_gpu.test.rs"
 
 [[test]]
 name = "text_decoration"
