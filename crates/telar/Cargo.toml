@@ -468,6 +468,10 @@ name = "path_lays_out"
 path = "src/path_lays_out.test.rs"
 
 [[test]]
+name = "pointer_hover_flow"
+path = "src/pointer_hover_flow.test.rs"
+
+[[test]]
 name = "system_preferences_flow"
 path = "src/system_preferences_flow.test.rs"
 

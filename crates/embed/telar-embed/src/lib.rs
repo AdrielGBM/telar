@@ -31,7 +31,7 @@ use std::time::Duration;
 use web_time::Instant;
 
 use geometry_core::{Rect, Size, Transform};
-use platform_core::{AppCtx, Event, SystemPreferences, WindowCommand};
+use platform_core::{AppCtx, Event, PointerHover, SystemPreferences, WindowCommand};
 #[doc(hidden)]
 pub use platform_core::{SurfaceConventions, UriSchemes};
 use renderer_core::{Color, DrawCommand};
@@ -244,6 +244,12 @@ impl EmbedInstance {
         self.canvas.with_entered(|| {
             preferences_core::set_system_preferences(preferences.clone());
         })
+    }
+
+    /// Write whether the pointer can hover into the guest's own copy of the store its views read.
+    pub fn set_pointer_hover(&self, hover: PointerHover) {
+        self.canvas
+            .with_entered(|| ui_core::set_pointer_hover(hover))
     }
 
     /// Run the guest's due timers, its finished tasks and then its per-frame background-work hook, forwarding the host's `ctx` (so a guest worker thread can wake the host loop via `ctx.redraw_waker()`, just as an in-process app does).

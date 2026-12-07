@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use platform_core::{
     Event, EventHandler, FixedLocation, HistorySink, KeyboardConvention, Location, LocationSource,
-    MultiSurfacePlatform, Platform, PlatformError, SurfaceConventions, SurfaceId,
+    MultiSurfacePlatform, Platform, PlatformError, PointerHover, SurfaceConventions, SurfaceId,
     SystemPreferences, Window, WindowConfig,
 };
 
@@ -35,6 +35,7 @@ pub struct HeadlessPlatform {
     sink: Option<FrameSink>,
     surface_sink: Option<SurfaceFrameSink>,
     system_preferences: SystemPreferences,
+    pointer_hover: PointerHover,
     resizes: Vec<(u32, u32)>,
     location: Vec<Location>,
     location_sink: Option<HistorySink>,
@@ -45,7 +46,7 @@ pub struct HeadlessPlatform {
 }
 
 impl HeadlessPlatform {
-    /// A `width`×`height` offscreen surface at scale 1.0, one render frame, and every system preference unknown.
+    /// A `width`×`height` offscreen surface at scale 1.0, one render frame, every system preference unknown and a pointer that hovers.
     pub fn new(width: u32, height: u32) -> Self {
         Self {
             width,
@@ -54,6 +55,7 @@ impl HeadlessPlatform {
             sink: None,
             surface_sink: None,
             system_preferences: SystemPreferences::default(),
+            pointer_hover: PointerHover::Available,
             resizes: Vec::new(),
             location: Vec::new(),
             location_sink: None,
@@ -79,6 +81,12 @@ impl HeadlessPlatform {
     /// The preferences every surface is told the user has, delivered before it first resumes. There is no user here to ask, so a test or a prerender declares them; left alone, every field is unknown.
     pub fn with_system_preferences(mut self, preferences: SystemPreferences) -> Self {
         self.system_preferences = preferences;
+        self
+    }
+
+    /// Whether every surface is told its pointer can hover, delivered before it first resumes; [`PointerHover::Available`] unless declared, as a seat's mouse does.
+    pub fn with_pointer_hover(mut self, hover: PointerHover) -> Self {
+        self.pointer_hover = hover;
         self
     }
 
@@ -179,6 +187,12 @@ impl Platform for HeadlessPlatform {
             },
             &window,
         );
+        handler.on_event(
+            Event::PointerHoverChanged {
+                hover: self.pointer_hover,
+            },
+            &window,
+        );
         let resumed = handler.on_resume(&window);
         handler.about_to_wait();
         if !resumed {
@@ -262,6 +276,7 @@ impl MultiSurfacePlatform for HeadlessPlatform {
         let frames = self.frames.max(1);
         let sink = self.surface_sink.clone();
         let preferences = self.system_preferences;
+        let hover = self.pointer_hover;
 
         // Build every handler and window up front, on this thread.
         let mut states: Vec<(SurfaceId, HeadlessWindow, H)> = Vec::with_capacity(surfaces.len());
@@ -284,6 +299,7 @@ impl MultiSurfacePlatform for HeadlessPlatform {
                     },
                     window,
                 );
+                handler.on_event(Event::PointerHoverChanged { hover }, window);
                 handler.on_resume(window)
             }));
             let _ =

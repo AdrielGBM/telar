@@ -356,6 +356,14 @@ impl crate::app_runtime::AppRuntime for HotApp {
             .call(|entries| unsafe { (entries.set_surface_maximized)(maximized) });
     }
 
+    // The host keeps its copy too, for the devtools that live on this side.
+    fn set_pointer_hover(&self, hover: platform_core::PointerHover) {
+        ui_core::set_pointer_hover(hover);
+        self.library().send(&hover, |entries, hover| unsafe {
+            (entries.set_pointer_hover)(hover)
+        });
+    }
+
     fn set_surface_conventions(&self, conventions: platform_core::SurfaceConventions) {
         self.library()
             .send(&conventions, |entries, conventions| unsafe {

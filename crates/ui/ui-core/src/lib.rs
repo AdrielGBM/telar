@@ -199,8 +199,8 @@ pub use overlay::{
 pub use page_anchor::PageAnchor;
 pub use path::Path;
 pub use pointer::{
-    PointerButtons, covered, observe_pointer, pointer_buttons, pointer_position, reset_pointer,
-    transform_pointer,
+    PointerButtons, covered, observe_pointer, pointer_buttons, pointer_hover, pointer_position,
+    reset_pointer, set_pointer_hover, transform_pointer, use_pointer_hover,
 };
 pub use presence::{Presence, Transition, exits_in_flight};
 pub use press_count::count_press;

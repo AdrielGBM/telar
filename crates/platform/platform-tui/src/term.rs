@@ -11,6 +11,7 @@ use crossterm::event::{
 use crossterm::style::Print;
 use crossterm::terminal::{EnterAlternateScreen, LeaveAlternateScreen};
 use crossterm::{Command, QueueableCommand, cursor};
+use platform_core::PointerHover;
 
 // XTWINOPS: push the icon name and window title on entry and pop them on the way out, so the titles the app sets leave with it. A terminal without a title stack ignores both.
 const SAVE_TITLE: &str = "\x1b[22;0t";
@@ -126,6 +127,15 @@ impl<'a, T: Terminal> Session<'a, T> {
     pub fn reports_key_releases(&self) -> bool {
         self.terminal.reports_key_releases_natively()
             || self.entered.keyboard_enhanced.load(Ordering::SeqCst)
+    }
+
+    /// Whether the pointer can hover on the terminal: only while it reports the mouse, whose capture asks for every motion, buttons held or not.
+    pub fn pointer_hover(&self) -> PointerHover {
+        if self.entered.mouse.load(Ordering::SeqCst) {
+            PointerHover::Available
+        } else {
+            PointerHover::Unavailable
+        }
     }
 }
 

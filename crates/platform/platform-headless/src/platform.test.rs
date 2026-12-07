@@ -2,8 +2,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use platform_core::{
-    ColorScheme, Event, EventHandler, MultiSurfacePlatform, Platform, SurfaceId, SystemPreferences,
-    TextScale, Window, WindowConfig,
+    ColorScheme, Event, EventHandler, MultiSurfacePlatform, Platform, PointerHover, SurfaceId,
+    SystemPreferences, TextScale, Window, WindowConfig,
 };
 
 use super::HeadlessPlatform;
@@ -12,6 +12,7 @@ use crate::HeadlessWindow;
 #[derive(Debug, PartialEq)]
 enum Step {
     Preferences(SystemPreferences),
+    Hover(PointerHover),
     Resumed,
 }
 
@@ -24,8 +25,12 @@ impl EventHandler<HeadlessWindow> for Recorder {
     }
 
     fn on_event(&mut self, event: Event, _window: &HeadlessWindow) {
-        if let Event::SystemPreferencesChanged { preferences } = event {
-            self.0.borrow_mut().push(Step::Preferences(preferences));
+        match event {
+            Event::SystemPreferencesChanged { preferences } => {
+                self.0.borrow_mut().push(Step::Preferences(preferences))
+            }
+            Event::PointerHoverChanged { hover } => self.0.borrow_mut().push(Step::Hover(hover)),
+            _ => {}
         }
     }
 
@@ -54,7 +59,11 @@ fn declared_preferences_arrive_before_the_first_resume() {
         .unwrap();
     assert_eq!(
         *log.borrow(),
-        [Step::Preferences(declared()), Step::Resumed]
+        [
+            Step::Preferences(declared()),
+            Step::Hover(PointerHover::Available),
+            Step::Resumed
+        ]
     );
 }
 
@@ -68,6 +77,7 @@ fn undeclared_preferences_are_unknown_rather_than_defaulted() {
         *log.borrow(),
         [
             Step::Preferences(SystemPreferences::default()),
+            Step::Hover(PointerHover::Available),
             Step::Resumed
         ]
     );
@@ -79,6 +89,7 @@ fn every_surface_is_told_before_it_resumes() {
     let factory_log = log.clone();
     HeadlessPlatform::new(4, 4)
         .with_system_preferences(declared())
+        .with_pointer_hover(PointerHover::Unavailable)
         .run_surfaces(
             vec![
                 (SurfaceId(1), WindowConfig::default()),
@@ -91,8 +102,10 @@ fn every_surface_is_told_before_it_resumes() {
         *log.borrow(),
         [
             Step::Preferences(declared()),
+            Step::Hover(PointerHover::Unavailable),
             Step::Resumed,
             Step::Preferences(declared()),
+            Step::Hover(PointerHover::Unavailable),
             Step::Resumed,
         ]
     );

@@ -145,6 +145,16 @@ fn a_terminal_with_neither_native_releases_nor_keyboard_enhancement_reports_none
 }
 
 #[test]
+fn the_pointer_hovers_only_on_a_terminal_reporting_the_mouse() {
+    let entered = Entered::new();
+    let tracked = Session::enter_with(&entered, RecordingTerminal::default(), true).unwrap();
+    assert_eq!(tracked.pointer_hover(), PointerHover::Available);
+    drop(tracked);
+    let untracked = Session::enter_with(&entered, RecordingTerminal::default(), false).unwrap();
+    assert_eq!(untracked.pointer_hover(), PointerHover::Unavailable);
+}
+
+#[test]
 fn a_terminal_without_keyboard_enhancement_is_never_asked_for_it() {
     let entered = Entered::new();
     let terminal = RecordingTerminal::default();

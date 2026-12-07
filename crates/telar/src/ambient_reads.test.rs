@@ -35,6 +35,7 @@ fn every_ambient_value_a_view_reads_is_state() {
         ("use_high_contrast", read(crate::use_high_contrast)),
         ("use_preferred_locales", read(crate::use_preferred_locales)),
         ("use_text_scale", read(crate::use_text_scale)),
+        ("use_pointer_hover", read(crate::use_pointer_hover)),
     ]
     .into_iter()
     .filter_map(|(name, read)| (!read).then_some(name))

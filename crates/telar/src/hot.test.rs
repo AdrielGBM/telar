@@ -388,3 +388,32 @@ fn the_window_s_conventions_cross_into_the_library_that_builds_its_tree() {
     assert_eq!(CONVENTIONS.get(), Some(cells));
     drop(app);
 }
+
+thread_local! {
+    static HOVER: std::cell::Cell<Option<platform_core::PointerHover>> = const { std::cell::Cell::new(None) };
+}
+
+unsafe extern "C" fn record_hover(hover: LentBytes<platform_core::PointerHover>) -> CallOutcome {
+    HOVER.set(Some(unsafe { hover.read() }));
+    CallOutcome::OK
+}
+
+/// The library's views read its own copy of the store, so whether the pointer can hover has to cross into it, and the host's devtools read the host's.
+#[test]
+fn whether_the_pointer_hovers_crosses_into_the_library_and_stays_on_this_side() {
+    let entries = HotEntries {
+        set_pointer_hover: record_hover,
+        ..HotEntries::serving(build_blank)
+    };
+    let app = HotApp::start(entries, None);
+    crate::app_runtime::AppRuntime::set_pointer_hover(
+        &app,
+        platform_core::PointerHover::Unavailable,
+    );
+    assert_eq!(HOVER.get(), Some(platform_core::PointerHover::Unavailable));
+    assert_eq!(
+        ui_core::pointer_hover(),
+        platform_core::PointerHover::Unavailable
+    );
+    drop(app);
+}

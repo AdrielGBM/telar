@@ -1,9 +1,10 @@
-//! Pointer state and dispatch: which buttons are down, what is occluded, and how an event reaches children.
+//! Pointer state and dispatch: which buttons are down, whether the pointer can hover, what is occluded, and how an event reaches children.
 
 use std::cell::Cell;
 
 use geometry_core::{Rect, Transform};
-use platform_core::{Event, PointerButton};
+use platform_core::{Event, PointerButton, PointerHover};
+use reactive_core::{RwSignal, detached, signal};
 use ui_tree::EventResult;
 
 use crate::input_region;
@@ -57,6 +58,26 @@ reactive_core::dropless_thread_local! {
         Cell::new(PointerButtons { primary: false, secondary: false, auxiliary: false })
     };
     static POSITION: Cell<Option<(f32, f32)>> = const { Cell::new(None) };
+    static HOVER: RwSignal<PointerHover> = detached(|| signal(PointerHover::Available));
+}
+
+/// Records whether the pointer can hover, as the platform reported it. The runner calls this; a test or a tool without one can call it to stand in for the platform.
+pub fn set_pointer_hover(hover: PointerHover) {
+    HOVER.with(|current| {
+        if current.peek() != hover {
+            current.set(hover);
+        }
+    });
+}
+
+/// Reactive read of whether the pointer can hover: [`PointerHover::Available`] until the platform reports otherwise.
+pub fn use_pointer_hover() -> PointerHover {
+    HOVER.with(|hover| hover.get())
+}
+
+/// Non-reactive [`use_pointer_hover`], for event handlers and bridges.
+pub fn pointer_hover() -> PointerHover {
+    HOVER.with(|hover| hover.peek())
 }
 
 /// Records what `event` says about the buttons and where the pointer is. The runner calls this for every event before dispatch, so a handler running on this very event already sees the state it establishes.

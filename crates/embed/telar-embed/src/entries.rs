@@ -5,7 +5,7 @@ use std::time::Duration;
 use platform_core::guest::{
     CWaker, ContractStamp, Entries, FrameCtx, Handle, LentBytes, Timestamp,
 };
-use platform_core::{Event, SurfaceConventions, SystemPreferences, UriSchemes};
+use platform_core::{Event, PointerHover, SurfaceConventions, SystemPreferences, UriSchemes};
 use renderer_core::Color;
 use renderer_core::wire::{DrawList, Pixels};
 
@@ -38,6 +38,7 @@ platform_core::entry_table! {
         next_timer_due: fn(Handle<GuestInstance>, *mut Timestamp, *mut bool);
         drain_window_commands: fn(Handle<GuestInstance>, *mut LentBytes<WindowCommands>);
         set_system_preferences: fn(Handle<GuestInstance>, LentBytes<SystemPreferences>);
+        set_pointer_hover: fn(Handle<GuestInstance>, LentBytes<PointerHover>);
         activate: fn(Handle<GuestInstance>);
         clear_color: fn(Handle<GuestInstance>, *mut LentBytes<Option<Color>>);
         title: fn(Handle<GuestInstance>, *mut LentBytes<String>);

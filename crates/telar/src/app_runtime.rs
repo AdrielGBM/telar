@@ -153,6 +153,11 @@ pub trait AppRuntime: 'static {
         ui_core::set_surface_maximized(maximized);
     }
 
+    /// Reports whether the pointer can hover into the store [`use_pointer_hover`](crate::use_pointer_hover) reads.
+    fn set_pointer_hover(&self, hover: platform_core::PointerHover) {
+        ui_core::set_pointer_hover(hover);
+    }
+
     /// Hands over the history the platform stands on, in the store [`location_history`](crate::location_history) reads and a following navigator adopts.
     fn set_location_history(&self, history: &[platform_core::Location]) {
         platform_core::receive_location_history(history.to_vec());

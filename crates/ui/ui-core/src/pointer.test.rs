@@ -453,3 +453,27 @@ fn the_pointer_is_where_the_last_move_press_or_release_put_it() {
     reset_pointer();
     assert_eq!(pointer_position(), None);
 }
+
+#[test]
+fn the_pointer_is_taken_to_hover_until_the_platform_says_otherwise() {
+    assert_eq!(pointer_hover(), PointerHover::Available);
+}
+
+#[test]
+fn a_reader_of_pointer_hover_follows_each_report_that_changes_it() {
+    let seen = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let sink = seen.clone();
+    reactive_core::effect(move || sink.borrow_mut().push(use_pointer_hover()));
+    set_pointer_hover(PointerHover::Unavailable);
+    set_pointer_hover(PointerHover::Unavailable);
+    set_pointer_hover(PointerHover::Available);
+    assert_eq!(
+        *seen.borrow(),
+        [
+            PointerHover::Available,
+            PointerHover::Unavailable,
+            PointerHover::Available
+        ]
+    );
+    assert_eq!(pointer_hover(), PointerHover::Available);
+}

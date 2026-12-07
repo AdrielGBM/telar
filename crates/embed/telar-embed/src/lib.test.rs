@@ -101,6 +101,14 @@ fn the_export_macro_builds_a_table_that_answers_in_bytes() {
         "the whole snapshot crosses, not only the scheme"
     );
     preferences_core::set_system_preferences(SystemPreferences::default());
+    let touch = wire_core::encode(&platform_core::PointerHover::Unavailable);
+    let outcome =
+        unsafe { (TELAR_EMBED_ENTRIES.set_pointer_hover)(instance, LentBytes::lend(&touch)) };
+    assert_eq!(outcome.status(), CallOutcome::RETURNED);
+    assert_eq!(
+        ui_core::pointer_hover(),
+        platform_core::PointerHover::Unavailable
+    );
     let outcome = unsafe { (TELAR_EMBED_ENTRIES.release)(instance) };
     assert_eq!(outcome.status(), CallOutcome::RETURNED);
 }

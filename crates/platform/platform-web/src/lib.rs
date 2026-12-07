@@ -10,6 +10,7 @@
 
 mod clipboard;
 mod dom;
+mod hover;
 mod keyboard;
 mod location;
 mod log;
@@ -24,6 +25,7 @@ mod window;
 
 pub use clipboard::WebClipboard;
 pub use dom::{host as host_element, page_setting, safe_area_insets, set_document_language};
+pub use hover::{hover_of, read as read_pointer_hover};
 pub use keyboard::keyboard_convention;
 pub use location::WebLocation;
 pub use log::install_console_logging;

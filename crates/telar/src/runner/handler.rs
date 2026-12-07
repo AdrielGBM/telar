@@ -1,7 +1,8 @@
 //! The frame loop: one surface's [`EventHandler`](platform_core::EventHandler), from resume to teardown.
 
 use platform_core::{
-    Delivery, Event, EventHandler, PointerButton, SystemPreferences, Window, WindowCommand,
+    Delivery, Event, EventHandler, PointerButton, PointerHover, SystemPreferences, Window,
+    WindowCommand,
 };
 use reactive_core::{FlushNotifyHandle, set_flush_notify};
 use renderer_core::RenderBackend;
@@ -64,6 +65,8 @@ where
     pub(super) frame_text: Vec<renderer_core::DrawCommand>,
     // The snapshot last applied, so the theme hears only a changed scheme and a hot swap can hand the new runtime what the old one knew.
     pub(super) system_preferences: Option<SystemPreferences>,
+    // The hover last applied, so a hot swap can hand the new runtime what the old one knew.
+    pub(super) pointer_hover: Option<PointerHover>,
     // Only the surface that owns the app's address has one; a window opened beside it moves no history.
     pub(super) location: Option<super::location::LocationBinding>,
     // `None` where the entry point named no window title, which leaves the app's part of the derived title unset.
@@ -165,6 +168,7 @@ where
         command_buf_pool: Vec::new(),
         frame_text: Vec::new(),
         system_preferences: None,
+        pointer_hover: None,
         location: None,
         title: None,
         hydration: None,
@@ -427,6 +431,25 @@ where
         }
     }
 
+    /// Writes whether the pointer can hover into the app's runtime, batched as a snapshot of the preferences is.
+    fn apply_pointer_hover(&mut self, hover: PointerHover) {
+        let app = &self.app;
+        app.event_batch(|| app.set_pointer_hover(hover));
+        self.pointer_hover = Some(hover);
+    }
+
+    /// Hands a freshly loaded runtime the hover the previous one had been told, since its own copy starts out at the default.
+    #[cfg(all(
+        feature = "dev",
+        not(target_os = "android"),
+        not(target_arch = "wasm32")
+    ))]
+    fn replay_pointer_hover(&mut self) {
+        if let Some(hover) = self.pointer_hover {
+            self.apply_pointer_hover(hover);
+        }
+    }
+
     /// Drops the previous tree and builds the app's UI again, then fits it to the surface as [`fit_tree_to`](Self::fit_tree_to) does.
     fn mount_tree(&mut self, window: &W) {
         // Dropped before the new one is built: an effect from the outgoing tree re-running mid-assembly would write into widgets nothing is drawing any more.
@@ -436,6 +459,7 @@ where
         let (width, height) = match &hydration {
             Some(hydration) => {
                 self.apply_system_preferences(hydration.preferences.clone());
+                self.apply_pointer_hover(super::hydration::PAGE_POINTER_HOVER);
                 hydration.restore();
                 hydration.surface
             }
@@ -460,6 +484,9 @@ where
     fn catch_up_with(&mut self, hydration: super::hydration::Hydration) {
         if let Some(reported) = hydration.reported {
             self.apply_system_preferences(reported);
+        }
+        if let Some(hover) = hydration.reported_pointer_hover {
+            self.apply_pointer_hover(hover);
         }
         crate::user_preferences::follow_stored_choices();
         super::hydration::settle_motion(self.app.as_ref(), &mut self.loop_batch);
@@ -654,6 +681,7 @@ where
         self.install_task_waker();
         // Preferences before the snapshot: the incoming `follow_system` re-drives the mode as its scheme goes from unknown to known, and a mode the user picked by hand must land after that to survive the reload.
         self.replay_system_preferences();
+        self.replay_pointer_hover();
         if let Some(blob) = snapshot {
             self.app.hot_restore(&blob);
         }
@@ -1169,6 +1197,15 @@ where
                     return;
                 }
                 self.apply_system_preferences(preferences.clone());
+                window.request_redraw();
+                return;
+            }
+            Event::PointerHoverChanged { hover } => {
+                if let Some(hydration) = self.hydration.as_mut() {
+                    hydration.reported_pointer_hover = Some(*hover);
+                    return;
+                }
+                self.apply_pointer_hover(*hover);
                 window.request_redraw();
                 return;
             }

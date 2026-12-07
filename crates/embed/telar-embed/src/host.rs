@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use geometry_core::{Size, Transform};
 use platform_core::guest::{CWaker, CallOutcome, FrameCtx, Handle, LentBytes, Timestamp};
-use platform_core::{AppCtx, Event, PointerButton, SystemPreferences, WindowCommand};
+use platform_core::{AppCtx, Event, PointerButton, PointerHover, SystemPreferences, WindowCommand};
 use renderer_core::Color;
 use renderer_core::wire::FrameDecoder;
 use services_core::guest::GuestLibrary;
@@ -105,6 +105,7 @@ impl LoadedEmbed {
         };
         // A guest starts with a store of its own that knows nothing, and a host only forwards changes; without this one opened mid-session would draw light on a dark desktop until the user next changed a setting.
         embed.set_system_preferences(&preferences_core::system_preferences());
+        embed.set_pointer_hover(ui_core::pointer_hover());
         match embed.stopped() {
             Some(stop) => Err(stop.clone()),
             None => Ok(embed),
@@ -355,6 +356,14 @@ impl LoadedEmbed {
             .send(preferences, |entries, preferences| unsafe {
                 (entries.set_system_preferences)(instance, preferences)
             });
+    }
+
+    /// Tells the guest whether the pointer can hover. [`load_embedded`] seeds it with the host's own; call this as the host's [`use_pointer_hover`](ui_core::use_pointer_hover) changes so the guest follows.
+    pub fn set_pointer_hover(&self, hover: PointerHover) {
+        let instance = self.instance;
+        self.library.send(&hover, |entries, hover| unsafe {
+            (entries.set_pointer_hover)(instance, hover)
+        });
     }
 
     /// Tells the guest its content became visible, which may focus a field of its own: the focus stop then takes focus, so the keys reach it.

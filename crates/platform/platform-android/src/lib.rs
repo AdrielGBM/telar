@@ -10,6 +10,8 @@ mod adpf;
 #[cfg(target_os = "android")]
 pub mod fonts;
 #[cfg(target_os = "android")]
+mod hover;
+#[cfg(target_os = "android")]
 mod insets;
 #[cfg(target_os = "android")]
 mod intent;

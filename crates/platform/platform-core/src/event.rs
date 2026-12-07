@@ -389,6 +389,11 @@ pub enum Event {
         /// The preferences as they stand now.
         preferences: crate::SystemPreferences,
     },
+    /// Whether the surface's primary pointer can hover: sent once before the surface's first resume, so its first layout already follows it, and again whenever it changes, as a mouse is plugged into a tablet.
+    PointerHoverChanged {
+        /// Whether it can hover now.
+        hover: PointerHover,
+    },
     /// The platform moved the app's history by itself — back or forward in a browser, a link opened into the running app, an address edited by hand — and this is the whole of it now, root-first.
     ///
     /// A fact, like [`BoxScrolled`](Self::BoxScrolled): the address has already changed, and the app's pages are what need to follow. The runner consumes it; the tree never sees it.
@@ -472,6 +477,15 @@ pub enum PointerSource {
         /// Identifies this finger among the ones down at once.
         id: u64,
     },
+}
+
+/// Whether the pointer a person mostly points with can rest over something without pressing it, which decides whether anything can be left for hover to reveal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PointerHover {
+    /// A mouse, a trackpad or a pen held above the screen: what is under it hears it before it presses.
+    Available,
+    /// A finger on a touch screen, or no pointer at all: nothing hears the pointer until it presses, so what hover would reveal has to be shown.
+    Unavailable,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

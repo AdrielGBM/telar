@@ -12,8 +12,8 @@ use crate::{
     DragIcon, DragOutcome, DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId,
     FollowedBy, FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention,
     Link, Location, MimeType, ModifiersState, NamedKey, NumericValue, Opening, OutgoingDrag,
-    PointerButton, PointerSource, PressCount, ResizeEdge, Role, ScrollDelta, SetPosition,
-    SortDirection, SurfaceKey, SystemPreferences, TextDeletion, TextInput, TextScale,
+    PointerButton, PointerHover, PointerSource, PressCount, ResizeEdge, Role, ScrollDelta,
+    SetPosition, SortDirection, SurfaceKey, SystemPreferences, TextDeletion, TextInput, TextScale,
     TextSelection, TextWay, Toggle, Value, WindowCommand, WindowConfig, WindowPosition,
 };
 
@@ -229,6 +229,12 @@ fn every_event() -> Vec<Event> {
         Event::SystemPreferencesChanged {
             preferences: preferences(),
         },
+        Event::PointerHoverChanged {
+            hover: PointerHover::Available,
+        },
+        Event::PointerHoverChanged {
+            hover: PointerHover::Unavailable,
+        },
         Event::LocationChanged { history: history() },
         Event::DragOver {
             x: 12.5,
@@ -283,12 +289,12 @@ fn every_event_round_trips() {
         tags.insert(encode(&event)[0]);
         round_trip(event);
     }
-    assert_eq!(tags.len(), 32);
+    assert_eq!(tags.len(), 33);
     assert_eq!(
-        decode::<Event>(&[32]),
+        decode::<Event>(&[33]),
         Err(WireError::Tag {
             of: "Event",
-            tag: 32
+            tag: 33
         })
     );
 }
@@ -299,8 +305,9 @@ fn every_named_key_has_a_tag_of_its_own() {
 }
 
 #[test]
-fn every_pointer_button_and_cursor_has_a_tag_of_its_own() {
+fn every_pointer_button_hover_and_cursor_has_a_tag_of_its_own() {
     every_tag_decodes_to_a_value_of_its_own::<PointerButton>(3, "PointerButton");
+    every_tag_decodes_to_a_value_of_its_own::<PointerHover>(2, "PointerHover");
     every_tag_decodes_to_a_value_of_its_own::<Cursor>(15, "Cursor");
 }
 

@@ -286,6 +286,12 @@ impl Platform for WebPlatform {
             },
             &window,
         );
+        handler.on_event(
+            Event::PointerHoverChanged {
+                hover: crate::hover::read(),
+            },
+            &window,
+        );
         let resumed = handler.on_resume(&window);
         handler.about_to_wait();
         if !resumed {
@@ -471,6 +477,14 @@ fn install_listeners(
     listeners.push(listen(&viewport, "languagechange", true, |_| {
         push_preferences()
     }));
+    if let Some(list) = crate::preferences::media_query(crate::hover::HOVER_QUERY) {
+        let target: web_sys::EventTarget = list.into();
+        listeners.push(listen(&target, "change", true, |_| {
+            push([Event::PointerHoverChanged {
+                hover: crate::hover::read(),
+            }])
+        }));
+    }
 
     listeners
 }

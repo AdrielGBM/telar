@@ -299,6 +299,15 @@ pub(super) extern "C" fn set_surface_maximized(maximized: bool) -> CallOutcome {
     guest_entry(|| crate::set_surface_maximized(maximized))
 }
 
+pub(super) unsafe extern "C" fn set_pointer_hover(
+    hover: LentBytes<crate::PointerHover>,
+) -> CallOutcome {
+    guest_entry(|| {
+        let hover: crate::PointerHover = unsafe { hover.read() };
+        crate::set_pointer_hover(hover);
+    })
+}
+
 pub(super) unsafe extern "C" fn set_surface_conventions(
     conventions: LentBytes<crate::SurfaceConventions>,
 ) -> CallOutcome {

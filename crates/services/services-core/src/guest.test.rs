@@ -1234,6 +1234,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own pointer state during dispatch",
     ),
     (
+        "crates/ui/ui-core/src/pointer.rs",
+        "HOVER",
+        "the platform's value, which the host hands this copy's signal through the `set_pointer_hover` entry on every change",
+    ),
+    (
         "crates/ui/ui-core/src/press_count.rs",
         "COUNTER",
         "the last press the runner counted, which only a host's runner consults: a guest is handed presses already counted",

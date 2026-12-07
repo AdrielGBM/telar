@@ -1,6 +1,6 @@
 //! What Android's answers mean, kept apart from the JNI that fetches them so it can be tested off-device.
 
-use platform_core::LocaleTag;
+use platform_core::{LocaleTag, PointerHover};
 
 /// `LocaleList.toLanguageTags()`: BCP 47 tags joined by commas, most preferred first.
 pub(crate) fn split_language_tags(tags: &str) -> Vec<LocaleTag> {
@@ -27,6 +27,15 @@ pub(crate) fn configuration_locale(
 /// "Remove animations" in the accessibility settings is `animator_duration_scale` set to 0; a slower or faster scale is a preference about speed, not a request for less motion.
 pub(crate) fn animator_scale_reduces_motion(scale: f32) -> bool {
     scale == 0.0
+}
+
+/// A finger is the primary pointer wherever the device has a touch screen for one, mouse or not, so the pointer hovers only on a device without one that has a mouse attached; a remote's directional pad does not hover either.
+pub fn pointer_hover(finger_touch: bool, mouse: bool) -> PointerHover {
+    if mouse && !finger_touch {
+        PointerHover::Available
+    } else {
+        PointerHover::Unavailable
+    }
 }
 
 #[cfg(test)]

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use platform_core::{
     Event, EventHandler, FullscreenMode, KeyPairing, MultiSurfacePlatform, Platform, PlatformError,
-    SurfaceId, SystemPreferences, Window, WindowConfig, WindowPosition,
+    PointerHover, SurfaceId, SystemPreferences, Window, WindowConfig, WindowPosition,
 };
 use winit::application::ApplicationHandler;
 use winit::event::{StartCause, WindowEvent};
@@ -16,6 +16,11 @@ use winit::window::{Fullscreen, WindowAttributes, WindowId, WindowLevel};
 use platform_winit::{DragSeat, SurfaceIntent, TouchDrag, WinitWindow, map_window_event};
 
 use crate::system_preferences::PreferencesTracker;
+
+/// What a desktop window is told about its pointer before it first resumes: winit names no device behind the pointer, and a desktop is pointed at with a mouse or a trackpad.
+const DESKTOP_POINTER_HOVER: Event = Event::PointerHoverChanged {
+    hover: PointerHover::Available,
+};
 
 // Winit user-event payloads injected from background threads (via EventLoopProxy) to wake the loop.
 enum UserEvent {
@@ -184,6 +189,7 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
         let preferences = self.preferences.refresh(&window);
         self.handler
             .on_event(Event::SystemPreferencesChanged { preferences }, &window);
+        self.handler.on_event(DESKTOP_POINTER_HOVER, &window);
         if !self.handler.on_resume(&window) {
             event_loop.exit();
             return;
@@ -468,6 +474,7 @@ fn resume_surface(surface: &mut SurfaceRunner, preferences: SystemPreferences) -
         surface
             .handler
             .on_event(Event::SystemPreferencesChanged { preferences }, &window);
+        surface.handler.on_event(DESKTOP_POINTER_HOVER, &window);
         surface.handler.on_resume(&window)
     }));
     surface.pace = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

@@ -7,8 +7,8 @@ use platform_core::guest::{
 use std::time::Duration;
 
 use platform_core::{
-    AccessAudit, Event, Location, SurfaceConventions, SystemPreferences, UriSchemes, WindowCommand,
-    WindowConfig,
+    AccessAudit, Event, Location, PointerHover, SurfaceConventions, SystemPreferences, UriSchemes,
+    WindowCommand, WindowConfig,
 };
 use renderer_core::wire::{DrawList, Pixels};
 use renderer_core::{Color, FontFamily};
@@ -56,6 +56,7 @@ platform_core::entry_table! {
         set_surface_size: fn(f32, f32);
         set_safe_area_insets: fn(f32, f32, f32, f32);
         set_surface_maximized: fn(bool);
+        set_pointer_hover: fn(LentBytes<PointerHover>);
         set_surface_conventions: fn(LentBytes<SurfaceConventions>);
         set_surface_uri_schemes: fn(LentBytes<UriSchemes>);
         drain_window_commands: fn(*mut LentBytes<Vec<WindowCommand>>);

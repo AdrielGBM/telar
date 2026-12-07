@@ -2,8 +2,8 @@
 
 use android_activity::AndroidApp;
 use platform_core::{
-    Event, EventHandler, KeyPairing, Platform, PlatformError, SystemPreferences, Window,
-    WindowConfig,
+    Event, EventHandler, KeyPairing, Platform, PlatformError, PointerHover, SystemPreferences,
+    Window, WindowConfig,
 };
 
 // `ANativeWindow_setFrameRate` is API 30+ and may live in libnativewindow.so on some OEM devices, so it is resolved at runtime to avoid a hard dlopen failure where the NDK stub does not match the runtime library.
@@ -234,6 +234,8 @@ struct AndroidRunner<H: EventHandler<AndroidWindow>> {
     preferences: Option<SystemPreferences>,
     // The safe area last reported, for the same reason.
     safe_area: Option<geometry_core::Insets>,
+    // Whether the pointer could hover when last reported, for the same reason.
+    pointer_hover: Option<PointerHover>,
     last_preferences_poll: Option<std::time::Instant>,
     #[cfg(target_os = "android")]
     choreographer: Option<choreographer::Choreographer>,
@@ -268,6 +270,15 @@ impl<H: EventHandler<AndroidWindow>> AndroidRunner<H> {
         }
     }
 
+    /// Reports whether the pointer can hover when that changed: a mouse plugged in or unplugged.
+    fn reread_pointer_hover(&mut self, window: &AndroidWindow) {
+        let hover = crate::hover::read(&self.app);
+        if self.pointer_hover.replace(hover) != Some(hover) {
+            self.handler
+                .on_event(Event::PointerHoverChanged { hover }, window);
+        }
+    }
+
     fn reread_preferences(&mut self) {
         self.last_preferences_poll = Some(std::time::Instant::now());
         // Suspended means nothing to tell, and `resumed` reads and reports afresh.
@@ -275,6 +286,7 @@ impl<H: EventHandler<AndroidWindow>> AndroidRunner<H> {
             return;
         };
         self.reread_safe_area(&window);
+        self.reread_pointer_hover(&window);
         let preferences = crate::preferences::read(&self.app);
         if self.preferences.as_ref() == Some(&preferences) {
             return;
@@ -384,6 +396,8 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                     .on_event(Event::SystemPreferencesChanged { preferences }, &window);
                 self.safe_area = None;
                 self.reread_safe_area(&window);
+                self.pointer_hover = None;
+                self.reread_pointer_hover(&window);
                 if !self.handler.on_resume(&window) {
                     event_loop.exit();
                     return;
@@ -487,6 +501,7 @@ impl Platform for AndroidPlatform {
             app: self.app,
             preferences: None,
             safe_area: None,
+            pointer_hover: None,
             last_preferences_poll: None,
             #[cfg(target_os = "android")]
             choreographer,

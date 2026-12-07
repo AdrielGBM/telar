@@ -21,10 +21,10 @@ use crate::{
     ActionSupport, ColorScheme, Cursor, Delivery, DragActions, DragData, DragIcon, DragOffer,
     DragOutcome, DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId, FollowedBy,
     FullscreenMode, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, LocationFormat,
-    MimeType, ModifiersState, NamedKey, Opening, OutgoingDrag, PointerButton, PointerSource,
-    PressCount, Representation, ResizeEdge, ScrollDelta, SurfaceConventions, SystemPreferences,
-    TextDeletion, TextInput, TextScale, TextSelection, TextWay, WindowCommand, WindowConfig,
-    WindowPosition,
+    MimeType, ModifiersState, NamedKey, Opening, OutgoingDrag, PointerButton, PointerHover,
+    PointerSource, PressCount, Representation, ResizeEdge, ScrollDelta, SurfaceConventions,
+    SystemPreferences, TextDeletion, TextInput, TextScale, TextSelection, TextWay, WindowCommand,
+    WindowConfig, WindowPosition,
 };
 
 wire_struct!(crate::build_report::SourceSpot {
@@ -126,6 +126,10 @@ wire_enum!(PointerButton {
     Primary = 0,
     Secondary = 1,
     Auxiliary = 2
+});
+wire_enum!(PointerHover {
+    Available = 0,
+    Unavailable = 1
 });
 wire_enum!(Ime {
     Enabled = 0,
@@ -239,6 +243,7 @@ wire_enum!(Event {
     SelectionMoved { selection } = 29,
     Paste { text } = 30,
     Delete { deletion } = 31,
+    PointerHoverChanged { hover } = 32,
 });
 
 impl Shaped for MimeType {

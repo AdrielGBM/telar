@@ -49,3 +49,11 @@ fn only_removed_animations_count_as_reduced_motion() {
     assert!(!animator_scale_reduces_motion(1.0));
     assert!(!animator_scale_reduces_motion(10.0));
 }
+
+#[test]
+fn the_pointer_hovers_only_with_a_mouse_and_no_touch_screen_to_point_with() {
+    assert_eq!(pointer_hover(false, true), PointerHover::Available);
+    assert_eq!(pointer_hover(true, true), PointerHover::Unavailable);
+    assert_eq!(pointer_hover(true, false), PointerHover::Unavailable);
+    assert_eq!(pointer_hover(false, false), PointerHover::Unavailable);
+}

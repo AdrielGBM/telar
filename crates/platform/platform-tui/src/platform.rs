@@ -6,7 +6,7 @@ use std::time::Duration;
 use geometry_core::{CellSize, LayoutGrid};
 use platform_core::{
     Event, EventHandler, Key, KeyboardConvention, ModifiersState, Platform, PlatformError,
-    SurfaceConventions, WindowConfig,
+    PointerHover, SurfaceConventions, WindowConfig,
 };
 
 use crate::map::Mapper;
@@ -114,7 +114,7 @@ impl Platform for TuiPlatform {
             mode.reports_key_releases(),
         );
 
-        let result = self.drive(&mut handler, &window, &mut mapper);
+        let result = self.drive(&mut handler, &window, &mut mapper, mode.pointer_hover());
 
         // The handler owns the renderer, whose thread writes to the terminal this is about to restore. Dropping it here joins that thread first, so the last frame cannot land after the alternate screen is gone.
         handler.on_suspend();
@@ -130,6 +130,7 @@ impl TuiPlatform {
         handler: &mut H,
         window: &TuiWindow,
         mapper: &mut Mapper,
+        hover: PointerHover,
     ) -> Result<(), PlatformError> {
         handler.new_events();
         handler.on_event(
@@ -138,6 +139,7 @@ impl TuiPlatform {
             },
             window,
         );
+        handler.on_event(Event::PointerHoverChanged { hover }, window);
         let resumed = handler.on_resume(window);
         handler.about_to_wait();
         if !resumed {

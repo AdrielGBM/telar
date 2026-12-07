@@ -103,3 +103,7 @@ path = "src/shortcut_keys.test.rs"
 [[test]]
 name = "shortcut_keys_canvas"
 path = "src/shortcut_keys.canvas.test.rs"
+
+[[test]]
+name = "hover"
+path = "src/hover.test.rs"

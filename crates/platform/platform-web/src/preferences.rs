@@ -68,7 +68,7 @@ pub fn read() -> SystemPreferences {
 }
 
 // A browser that does not know a media feature parses the whole query to `not all`, which is how "unsupported" is told apart from "does not match".
-fn matches(query: &str) -> Option<bool> {
+pub(crate) fn matches(query: &str) -> Option<bool> {
     let list = media_query(query)?;
     (list.media() != "not all").then(|| list.matches())
 }

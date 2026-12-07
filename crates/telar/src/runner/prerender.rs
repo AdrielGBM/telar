@@ -99,6 +99,7 @@ pub fn prerender_page<A: App>(
         ..platform_core::SurfaceConventions::default()
     });
     app.set_system_preferences(&system_preferences(&request.preferences));
+    app.set_pointer_hover(super::hydration::PAGE_POINTER_HOVER);
     let size = geometry_core::Size::new(surface.width as f32, surface.height as f32);
     app.set_surface_size(size);
     app.set_location_history(&[location_of(&request.page)]);

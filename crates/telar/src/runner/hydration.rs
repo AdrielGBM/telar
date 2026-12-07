@@ -2,11 +2,14 @@
 //!
 //! The state is the [`STATE_ELEMENT_ID`] script `cargo telar build --prerender` writes (`telar_project::PrerenderState`). The browser reads it (`platform_web::served_state`) without the packaging crate or a JSON parser of the app's own; `hydration.test.rs` holds the packager to the format it reads.
 
-use platform_core::SystemPreferences;
+use platform_core::{PointerHover, SystemPreferences};
 use telar_project::{STATE_ELEMENT_ID, STATE_VERSION};
 
 /// How many rounds of instant motion the first tree is given to reach the frame the page was written from, for an animation that starts another as it ends.
 const SETTLE_ROUNDS: usize = 8;
+
+/// Whether the pointer can hover, as a prerendered page is written and the first tree that takes it over is built: the page is served to every browser, and the one that takes it over reports its own from then on.
+pub(crate) const PAGE_POINTER_HOVER: PointerHover = PointerHover::Available;
 
 /// What a prerendered page was built from, as the first tree is built from it.
 #[cfg_attr(
@@ -22,6 +25,8 @@ pub(crate) struct Hydration {
     signals: Vec<(String, String)>,
     /// What the platform reports before the tree is built, held back until it has been built from what the page assumed.
     pub(crate) reported: Option<SystemPreferences>,
+    /// Whether the pointer can hover as the platform reports it before the tree is built, held back likewise.
+    pub(crate) reported_pointer_hover: Option<PointerHover>,
 }
 
 #[cfg_attr(
@@ -62,6 +67,7 @@ impl Hydration {
             locale,
             signals,
             reported: None,
+            reported_pointer_hover: None,
         })
     }
 

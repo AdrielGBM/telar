@@ -7,8 +7,8 @@ use platform_core::guest::{
     guest_entry, host_epoch,
 };
 use platform_core::{
-    AccessAction, AccessNode, ConsumedKeys, Event, SurfaceConventions, SystemPreferences,
-    TextInput, UriSchemes,
+    AccessAction, AccessNode, ConsumedKeys, Event, PointerHover, SurfaceConventions,
+    SystemPreferences, TextInput, UriSchemes,
 };
 use renderer_core::Color;
 use renderer_core::wire::{DrawList, Pixels};
@@ -231,6 +231,16 @@ pub(crate) unsafe extern "C" fn set_system_preferences(
         unsafe { instance.get() }
             .instance
             .set_system_preferences(&preferences);
+    })
+}
+
+pub(crate) unsafe extern "C" fn set_pointer_hover(
+    instance: Handle<GuestInstance>,
+    hover: LentBytes<PointerHover>,
+) -> CallOutcome {
+    guest_entry(|| {
+        let hover: PointerHover = unsafe { hover.read() };
+        unsafe { instance.get() }.instance.set_pointer_hover(hover);
     })
 }
 
