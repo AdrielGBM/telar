@@ -407,7 +407,9 @@ let on_key = {
                     None => false,
                 }
             }
-            (Key::Named(NamedKey::ArrowDown), None) => {
+            (Key::Named(NamedKey::ArrowDown), None)
+                if modifiers.is_plain() || modifiers == shared::ALT =>
+            {
                 let nothing_held = untrack(|| chosen.with(Vec::is_empty));
                 open_at(match (modifiers.is_alt, nothing_held) {
                     (false, true) => Landing::First,
@@ -415,7 +417,7 @@ let on_key = {
                 });
                 true
             }
-            (Key::Named(NamedKey::ArrowUp), None) if !modifiers.is_alt => {
+            (Key::Named(NamedKey::ArrowUp), None) if modifiers.is_plain() => {
                 open_at(Landing::Last);
                 true
             }
@@ -430,7 +432,7 @@ let on_key = {
                 dropped.open.set(false);
                 true
             }
-            (Key::Named(NamedKey::ArrowUp), Some(_)) if modifiers.is_alt => {
+            (Key::Named(NamedKey::ArrowUp), Some(_)) if modifiers == shared::ALT => {
                 dropped.open.set(false);
                 true
             }

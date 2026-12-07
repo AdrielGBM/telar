@@ -12,15 +12,26 @@ host acts on by default: `TAB`, `SPACE`, `ENTER`, `BACKSPACE`, the four arrows, 
 and `END`, with groups such as `ARROWS`, `ACTIVATION` (Space and Enter) and `SCROLLING`. Characters are never
 in it: no host scrolls or moves focus with one.
 
-A key of the set is kept pressed alone or with Shift or Alt held: those vary what the key does (extend a
-selection, step finer, move by a word), and Telar's controls answer them. A key held with Ctrl or Meta
-(Command on a Mac) is the host's command (copy, reload, a new tab) and stays the host's unless the set names
-that chord. The set also holds chords, made with `chord` and the `ChordModifiers` held (`SHIFT`, `CTRL`, `ALT`,
-`META`): `ConsumedKeys::HOME.chord(ChordModifiers::ALT)` keeps Alt+Home, and neither Home nor Shift+Alt+Home,
-because a chord is kept only with exactly the modifiers it names. That is how a box keeps a modified key and
-leaves the bare one: an item of a `reorder_zone` keeps Alt with the two arrows along its zone (both arrows of
-a row, whichever way it is written), Alt+Home and Alt+End, which move it, while Home, End and the bare arrows
-still scroll the page and Alt+← and Alt+→ in a column still go back and forward in the browser's history.
+A key of the set is kept pressed alone or with Shift held: Shift varies what the key does (extend a
+selection, step further), and Telar's controls answer it. A key held with Ctrl, Alt or Meta (Command on a
+Mac) is a chord, and stays the host's (copy, reload, back and forward through the browser's history with
+Alt+← and Alt+→) unless the set names that chord. The set holds chords too, made with `chord` and the
+`ChordModifiers` held (`SHIFT`, `CTRL`, `ALT`, `META`): `ConsumedKeys::HOME.chord(ChordModifiers::ALT)`
+keeps Alt+Home, and neither Home nor Shift+Alt+Home, because a chord is kept only with exactly the modifiers
+it names. That is how a box keeps a modified key and leaves the bare one: an item of a `reorder_zone` keeps
+Alt with the two arrows along its zone (both arrows of a row, whichever way it is written), Alt+Home and
+Alt+End, which move it, while Home, End and the bare arrows still scroll the page and Alt+← and Alt+→ in a
+column still go back and forward in the browser's history.
+
+A control answers a chord only where it keeps it, on every target alike, so what a document hands back to
+the browser reaches the app's shortcuts everywhere else. The walking keys of a list, a tree, a table, a menu, a
+toolbar, a group that is one Tab stop and a scroll area move it only pressed alone or with Shift: Alt+← on a
+focused tab bar is the browser's back, and on the desktop an app's shortcut, not a step to the previous tab.
+A text field leaves Alt with its caret keys and Backspace alone: it moves and deletes by character and row
+only, and in a document the browser's own editing of its text entry answers them. The chords a role keeps
+are the ones its controls answer on purpose: Alt with the arrows of a slider or a splitter, which steps it a
+tenth as far (with Shift too, which cancels out), and Alt+↓ and Alt+↑ on a combobox, which open and shut its
+list.
 
 Each role has a default, `Role::consumed_keys()`:
 
@@ -28,13 +39,16 @@ Each role has a default, `Role::consumed_keys()`:
 | --- | --- |
 | button, checkbox, radio, switch, tab, disclosure | Space, Enter |
 | link | nothing: a document follows it on Enter by itself and scrolls on Space |
-| menu item, combobox | Space, Enter, Up/Down, Home/End |
-| slider | the arrows, Home/End, PageUp/PageDown (a tenth of the range) |
-| splitter, toolbar | the arrows |
+| menu item, list box, option | Space, Enter, Up/Down, Home/End |
+| combobox | Space, Enter, Up/Down, Home/End, Alt+Up/Down (open and shut its list) |
+| slider | the arrows, Home/End, PageUp/PageDown (a tenth of the range); Alt and Shift+Alt with the arrows (a finer step) |
+| splitter | the arrows, Home/End, Enter; Alt and Shift+Alt with the arrows (a finer step) |
+| toolbar | the arrows |
 | tree, tree item | the arrows (Up/Down walk the rows, Right/Left expand, collapse or step between parent and child), Home/End, Space, Enter. Typeahead is characters, which are never in the set |
 | status, log, alert | nothing |
 | spin button | the arrows, Enter |
 | text field | the arrows, Home/End, Space, Enter, Backspace |
+| editable combobox | a text field's keys, Alt+Up/Down |
 | multi-line editor | a text field's keys; Tab too when it indents (see [Tab in a field of several lines](#tab-in-a-field-of-several-lines)) |
 | scroll area | everything that scrolls; a plain one only the keys for the axes it overflows (see [Scroll areas](#scroll-areas)) |
 | everything else | nothing |
@@ -44,8 +58,9 @@ State adjusts it (`ui_core::focus::focusable_of`):
 - A control that is disabled, hidden or outside an open modal keeps nothing and is not a Tab stop.
 - A control inside a modal that holds focus also keeps Tab, because stepping inside the trap is Telar's.
 - A widget whose keys depend on its own state declares them with `StyledContainer::consumes_keys(|| ...)`,
-  re-read every render. The dropdown keeps only Down, Space and Enter while closed, and walks rows with
-  Up/Down, Home and End while open. The toolbar keeps Enter for every item and Space only while its cursor
+  re-read every render. A menu button keeps only Down, Space and Enter while its menu is shut, and walks
+  rows with the arrows, Home and End while it is open. A select keeps Up/Down, Home, End, Space and Enter, with Alt+Down while its list is
+  shut, which opens it, and Alt+Up while it is open, which chooses and shuts. The toolbar keeps Enter for every item and Space only while its cursor
   rests on an item whose role keeps it (`focus::keeps`), so on an item that is a link Space scrolls the page. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on.
 
 A control that answers a key it did not declare fights the host for that key on web-dom. That is the rule to
@@ -142,7 +157,7 @@ keeps its role's keys, answers them with `on_key` first, and scrolls with the ke
 | Target | Behavior |
 | --- | --- |
 | web-dom | The browser owns Tab and scrolling. The reconciler writes each focusable box's set to `data-telar-keys`, its identity to `data-telar-focus`, and `tabindex="0"` for Tab stops (`-1` for other focusables). The platform's `keydown` listener reads the set from the element the key was sent to and calls `preventDefault` only for a key or chord that element keeps, read with the modifiers held as [the declaration](#the-declaration) says. Otherwise the browser's default runs. |
-| web (canvas) | Nothing on a canvas is a native control, so the platform keeps Tab, Space, the arrows, Page Up/Down, Home, End and Backspace whenever the surface has focus (`WebPlatformConfig::owns_keyboard`), read as a declaration is, so a key held with Ctrl or Meta stays the browser's. Telar walks its own Tab order, except at its ends: see [Where Tab goes at the ends](#where-tab-goes-at-the-ends). |
+| web (canvas) | Nothing on a canvas is a native control, so the platform keeps Tab, Space, the arrows, Page Up/Down, Home, End and Backspace whenever the surface has focus (`WebPlatformConfig::owns_keyboard`), read as a declaration is, so a key held with Ctrl or Meta stays the browser's; the same keys with Alt, and with Shift and Alt, are kept too, since the platform cannot ask which box holds focus in time and a control in it may answer them. Telar walks its own Tab order, except at its ends: see [Where Tab goes at the ends](#where-tab-goes-at-the-ends). |
 | desktop, Android, TUI, headless | Unchanged. No native default action competes for the keys, so every key reaches the app and Telar walks its own Tab order, wrapping at its ends. The declaration is still built, so a future backend with native focus can read it. |
 
 ## Where Tab goes at the ends

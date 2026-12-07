@@ -1,7 +1,8 @@
 //! Browser input, in Telar's event vocabulary.
 
 use platform_core::{
-    ConsumedKeys, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource, ScrollDelta,
+    ChordModifiers, ConsumedKeys, Event, Key, ModifiersState, NamedKey, PointerButton,
+    PointerSource, ScrollDelta,
 };
 
 /// Builds a [`ModifiersState`] from the four flags a DOM event carries.
@@ -146,8 +147,12 @@ fn function_key(n: u8) -> Option<Key> {
 
 /// The keys whose browser default would fight a surface that owns the keyboard for them — see `WebPlatformConfig::owns_keyboard`.
 ///
-/// Tab moves focus out of the surface, the arrows and space scroll the page, and Backspace navigates back in some browsers — all while the app is using them. Only suppressed while the surface has focus, which is what keeps the rest of the page usable, and read as any box's declaration is, so a key held with Ctrl or Meta stays the browser's command. A document surface asks the focused box instead.
-pub const OWNED_KEYBOARD_KEEPS: ConsumedKeys = ConsumedKeys::SCROLLING
+/// Tab moves focus out of the surface, the arrows and space scroll the page, and Backspace navigates back in some browsers — all while the app is using them. Only suppressed while the surface has focus, which is what keeps the rest of the page usable, and read as any box's declaration is, so a key held with Ctrl or Meta stays the browser's command. The same keys with Alt held, and with Alt and Shift, are kept too: the surface cannot tell the browser which box holds focus in time, and a control in it may answer them (a slider stepping finer, an item moved through its list) where the browser would leave the page. A document surface asks the focused box instead.
+pub const OWNED_KEYBOARD_KEEPS: ConsumedKeys = OWNED_KEYS
+    .with(OWNED_KEYS.chord(ChordModifiers::ALT))
+    .with(OWNED_KEYS.chord(ChordModifiers::ALT.with(ChordModifiers::SHIFT)));
+
+const OWNED_KEYS: ConsumedKeys = ConsumedKeys::SCROLLING
     .with(ConsumedKeys::TAB)
     .with(ConsumedKeys::BACKSPACE);
 

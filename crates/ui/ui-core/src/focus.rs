@@ -1241,6 +1241,7 @@ fn edits_text(key: &Key, modifiers: ModifiersState) -> bool {
         // A chord is a command, not text: the editors ignore it too.
         Key::Char(_) if modifiers.is_ctrl || modifiers.is_meta => false,
         Key::Char(c) => !c.is_control(),
+        _ if crate::text_editor::alt_leaves(key, &modifiers) => false,
         Key::Named(named) => matches!(
             named,
             NamedKey::Space

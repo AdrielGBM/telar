@@ -3,10 +3,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 use telar::{
-    Anchored, Border, BorderRadius, Color, ConsumedKeys, Container, Handler, HasPopup, Key,
-    LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Overlay, PressAway, Reactive,
-    ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, box_item, children,
-    effect,
+    Anchored, Border, BorderRadius, ChordModifiers, Color, ConsumedKeys, Container, Handler,
+    HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Overlay, PressAway,
+    Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, box_item,
+    children, effect,
     focus::{self, FocusId, Role},
     memo, signal, track_layout, untrack,
 };
@@ -185,8 +185,11 @@ impl Anchor {
     }
 }
 
-/// Moves the cursor of the open list `options` as `key` asks, and answers whether it did: the vertical arrows step, going round at either end, Home and End go to the ends, and, in a list with no search field, a character typed finds a row by how its label starts, a space only inside a query under way.
+/// Moves the cursor of the open list `options` as `key` asks, and answers whether it did: the vertical arrows step, going round at either end, Home and End go to the ends, all of them pressed plain, and, in a list with no search field, a character typed finds a row by how its label starts, a space only inside a query under way.
 pub(crate) fn steer<T: RowKey>(options: &Options<T>, key: &Key) -> bool {
+    if super::walk_chord(key, telar::modifiers()) {
+        return false;
+    }
     let rows = options.shown();
     let at = options
         .state
@@ -400,7 +403,7 @@ pub(crate) fn drop_list<T: RowKey>(
     Ok(holder)
 }
 
-/// Makes `trigger` the combobox that opens `props`' list: a press opens and shuts it, and the keys the select-only combobox pattern gives it. Shut, Down, Up, Enter and Space open it on the choice held, Home and End on the first and last row, and a character on the first row it starts. Open, the arrows and the edges move the cursor without choosing, a character finds a row, Enter, Space, Alt+Up and Tab choose the row under the cursor (Tab moving on, as a field keeps what was typed when it is left), and Escape shuts it with nothing chosen.
+/// Makes `trigger` the combobox that opens `props`' list: a press opens and shuts it, and the keys the select-only combobox pattern gives it. Shut, Down, Up, Alt+Down, Enter and Space open it on the choice held, Home and End on the first and last row, and a character on the first row it starts. Open, the arrows and the edges move the cursor without choosing, a character finds a row, Enter, Space, Alt+Up and Tab choose the row under the cursor (Tab moving on, as a field keeps what was typed when it is left), and Escape shuts it with nothing chosen.
 ///
 /// A list searched by typing opens with the keyboard in its field, which a character typed on the shut trigger starts the search in: the same keys walk and choose from there, but for a space, which is typed.
 pub(crate) fn list_box<T: RowKey>(
@@ -469,9 +472,12 @@ pub(crate) fn list_box<T: RowKey>(
                     return false;
                 }
                 match key {
-                    Key::Named(NamedKey::ArrowDown | NamedKey::ArrowUp) => open_at(Landing::Chosen),
-                    Key::Named(NamedKey::Home) => open_at(Landing::First),
-                    Key::Named(NamedKey::End) => open_at(Landing::Last),
+                    Key::Named(NamedKey::ArrowDown) if mods.is_plain() || mods == shared::ALT => {
+                        open_at(Landing::Chosen)
+                    }
+                    Key::Named(NamedKey::ArrowUp) if mods.is_plain() => open_at(Landing::Chosen),
+                    Key::Named(NamedKey::Home) if mods.is_plain() => open_at(Landing::First),
+                    Key::Named(NamedKey::End) if mods.is_plain() => open_at(Landing::Last),
                     Key::Char(c) if is_typed(*c) => open_at(Landing::Typed(*c)),
                     // Enter and Space fall through to the press, which opens it.
                     _ => return false,
@@ -481,7 +487,7 @@ pub(crate) fn list_box<T: RowKey>(
             match key {
                 // `dispatch_overlays` only dismisses when nothing holds focus: right for a field, which blurs itself first, and wrong here, where the focused thing is the control the list belongs to.
                 Key::Named(NamedKey::Escape) => open.set(false),
-                Key::Named(NamedKey::ArrowUp) if mods.is_alt => choose_cursor(),
+                Key::Named(NamedKey::ArrowUp) if mods == shared::ALT => choose_cursor(),
                 key if steer(&options, key) => {}
                 Key::Named(NamedKey::Tab) => {
                     dropped.tab_on(mods.is_shift);
@@ -505,8 +511,15 @@ pub(crate) fn list_box<T: RowKey>(
             .expanded(move || open.get())
             .on_focus(move |now| trigger_focused.set(now))
             .on_any_key(move |key: &Key| on_key(key))
-            .consumes_keys(|| {
-                ConsumedKeys::VERTICAL_ARROWS | ConsumedKeys::EDGES | ConsumedKeys::ACTIVATION
+            .consumes_keys(move || {
+                let toggles = match open.get() {
+                    true => ConsumedKeys::ARROW_UP,
+                    false => ConsumedKeys::ARROW_DOWN,
+                };
+                ConsumedKeys::VERTICAL_ARROWS
+                    | ConsumedKeys::EDGES
+                    | ConsumedKeys::ACTIVATION
+                    | toggles.chord(ChordModifiers::ALT)
             })
             .controls(move || open_list.get())
             // A select keeps the keyboard while its list is open, so it is what points a reader at the row the cursor is on.

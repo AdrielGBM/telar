@@ -270,13 +270,17 @@ impl<K: RowKey> Options<K> {
                 }
                 return true;
             }
-            Key::Named(NamedKey::PageDown) => self.state.page(&rows, at, true),
-            Key::Named(NamedKey::PageUp) => self.state.page(&rows, at, false),
+            Key::Named(NamedKey::PageDown) if modifiers.is_plain() => {
+                self.state.page(&rows, at, true)
+            }
+            Key::Named(NamedKey::PageUp) if modifiers.is_plain() => {
+                self.state.page(&rows, at, false)
+            }
             Key::Char(c) if !c.is_control() && !modifiers.is_ctrl && !modifiers.is_meta => {
                 self.state.seek(*c, &rows, at);
                 return true;
             }
-            key => match KeyNav::default().interpret(key) {
+            key => match KeyNav::default().interpret(key, modifiers) {
                 Some(KeyNavMove::Cancel | KeyNavMove::Activate) | None => return false,
                 Some(KeyNavMove::First) => rows.first(),
                 Some(KeyNavMove::Last) => rows.last(),

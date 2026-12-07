@@ -4,8 +4,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use telar::{
-    Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, Key, NamedKey,
-    NumericValue, Point, Rect, RwSignal, Size, SurfaceAmendment, Timer, Transaction,
+    Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, Key, ModifiersState,
+    NamedKey, NumericValue, Point, Rect, RwSignal, Size, SurfaceAmendment, Timer, Transaction,
     current_direction,
     focus::{Role, Step},
     run_after, step_factor,
@@ -269,9 +269,9 @@ impl Target {
         }
     }
 
-    fn keyed(&self, edge: ResizeEdge, named: &NamedKey) -> Option<Size> {
+    fn keyed(&self, edge: ResizeEdge, named: &NamedKey, held: ModifiersState) -> Option<Size> {
         let now = self.size.get();
-        let step = self.step * step_factor(telar::modifiers());
+        let step = self.step * step_factor(held);
         let across = step * outward();
         let along = |value: f32| match edge {
             ResizeEdge::Bottom => Size::new(now.width, value),
@@ -497,10 +497,14 @@ let stepped = {
     }
 };
 let keys = move |key: &Key| -> bool {
+    let held = telar::modifiers();
     let Key::Named(named) = key else {
         return false;
     };
-    let Some(next) = target.keyed(edge, named) else {
+    if !telar::consumes(Role::Splitter.consumed_keys(), key, held) {
+        return false;
+    }
+    let Some(next) = target.keyed(edge, named, held) else {
         return false;
     };
     target.request(next);

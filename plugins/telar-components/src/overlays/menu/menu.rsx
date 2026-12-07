@@ -147,7 +147,7 @@ let opener = {
                 return keys.is_some_and(|keys| keys(key));
             }
             match key {
-                Key::Named(NamedKey::ArrowDown) if focused => {
+                Key::Named(NamedKey::ArrowDown) if focused && telar::modifiers().is_plain() => {
                     seed.set(true);
                     open.set(true);
                     true

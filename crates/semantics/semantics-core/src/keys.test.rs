@@ -84,6 +84,32 @@ fn a_slider_keeps_the_arrows_and_not_space() {
 }
 
 #[test]
+fn only_the_roles_whose_controls_answer_alt_keep_a_chord_of_it() {
+    let every =
+        ConsumedKeys::SCROLLING | ConsumedKeys::TAB | ConsumedKeys::ENTER | ConsumedKeys::BACKSPACE;
+    let with_alt = every.chord(ChordModifiers::ALT);
+    let keeping_alt: Vec<Role> = ALL_ROLES
+        .into_iter()
+        .filter(|role| role.consumed_keys().intersects(with_alt))
+        .collect();
+    assert_eq!(
+        keeping_alt,
+        vec![
+            Role::Slider,
+            Role::ComboBox,
+            Role::EditableComboBox,
+            Role::Splitter
+        ]
+    );
+    assert_eq!(
+        Role::ComboBox
+            .consumed_keys()
+            .without(Role::Option.consumed_keys()),
+        ConsumedKeys::VERTICAL_ARROWS.chord(ChordModifiers::ALT)
+    );
+}
+
+#[test]
 fn a_text_field_keeps_its_caret_keys() {
     let keys = Role::TextInput.consumed_keys();
     assert!(keys.contains(ConsumedKeys::ARROWS | ConsumedKeys::EDGES | ConsumedKeys::SPACE));
@@ -192,7 +218,11 @@ fn the_workbench_roles_keep_the_keys_that_walk_them() {
     assert_eq!(Role::Toolbar.consumed_keys(), ConsumedKeys::ARROWS);
     assert_eq!(
         Role::Splitter.consumed_keys(),
-        ConsumedKeys::ARROWS | ConsumedKeys::EDGES | ConsumedKeys::ENTER
+        ConsumedKeys::ARROWS
+            | ConsumedKeys::EDGES
+            | ConsumedKeys::ENTER
+            | ConsumedKeys::ARROWS.chord(ChordModifiers::ALT)
+            | ConsumedKeys::ARROWS.chord(ChordModifiers::ALT | ChordModifiers::SHIFT)
     );
     for role in [Role::Tree, Role::TreeItem] {
         let keys = role.consumed_keys();

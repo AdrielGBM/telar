@@ -88,12 +88,54 @@ fn nothing_focused_keeps_nothing() {
 }
 
 #[test]
-fn a_key_is_kept_with_shift_or_alt_held_too() {
+fn a_key_is_kept_with_shift_held_too() {
     let keys = Role::TextInput.consumed_keys();
+    assert!(consumes(keys, &named(NamedKey::ArrowLeft), SHIFT));
+    assert!(consumes(keys, &named(NamedKey::End), SHIFT));
+}
+
+#[test]
+fn a_key_held_with_alt_is_the_host_s_unless_the_box_names_that_chord() {
+    let shift_alt = holding(true, false, true, false);
+    for keys in [
+        Role::ScrollArea.consumed_keys(),
+        Role::Tree.consumed_keys(),
+        Role::Tab.consumed_keys() | ConsumedKeys::HORIZONTAL_ARROWS,
+        Role::TextInput.consumed_keys(),
+    ] {
+        for key in [NamedKey::ArrowLeft, NamedKey::ArrowRight, NamedKey::Home] {
+            assert!(
+                !consumes(keys, &named(key.clone()), ALT),
+                "{keys:?} {key:?}"
+            );
+            assert!(
+                !consumes(keys, &named(key.clone()), shift_alt),
+                "{keys:?} {key:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_slider_keeps_alt_with_its_arrows_for_a_finer_step_and_nothing_else() {
+    let keys = Role::Slider.consumed_keys();
     let left = named(NamedKey::ArrowLeft);
-    assert!(consumes(keys, &left, SHIFT));
     assert!(consumes(keys, &left, ALT));
     assert!(consumes(keys, &left, holding(true, false, true, false)));
+    assert!(!consumes(keys, &named(NamedKey::PageUp), ALT));
+    assert!(!consumes(keys, &named(NamedKey::Home), ALT));
+}
+
+#[test]
+fn a_combobox_keeps_alt_with_up_and_down_which_open_and_shut_its_list() {
+    for keys in [
+        Role::ComboBox.consumed_keys(),
+        Role::EditableComboBox.consumed_keys(),
+    ] {
+        assert!(consumes(keys, &named(NamedKey::ArrowDown), ALT));
+        assert!(consumes(keys, &named(NamedKey::ArrowUp), ALT));
+        assert!(!consumes(keys, &named(NamedKey::Home), ALT));
+    }
 }
 
 #[test]

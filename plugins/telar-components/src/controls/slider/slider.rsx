@@ -596,7 +596,11 @@ for index in 0..T::THUMBS {
                     (Axis::Horizontal, Direction::Rtl) => -1.0,
                     _ => 1.0,
                 };
-                let factor = telar::step_factor(telar::modifiers());
+                let held = telar::modifiers();
+                if !telar::consumes(Role::Slider.consumed_keys(), key, held) {
+                    return false;
+                }
+                let factor = telar::step_factor(held);
                 match key {
                     telar::Key::Named(ArrowUp) => shift(stride * factor),
                     telar::Key::Named(ArrowDown) => shift(-stride * factor),

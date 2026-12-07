@@ -377,7 +377,8 @@ let go_to: Rc<dyn Fn(f32)> = {
 }
 let keys = {
     let (step_by, go_to) = (Rc::clone(&step_by), Rc::clone(&go_to));
-    move |key: &Key, _modifiers: ModifiersState| match key {
+    move |key: &Key, modifiers: ModifiersState| match key {
+        _ if shared::walk_chord(key, modifiers) => false,
         Key::Named(NamedKey::ArrowUp) => step_by(1.0) || true,
         Key::Named(NamedKey::ArrowDown) => step_by(-1.0) || true,
         Key::Named(NamedKey::PageUp) => step_by(PAGE) || true,

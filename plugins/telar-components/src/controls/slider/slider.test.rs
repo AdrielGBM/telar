@@ -173,6 +173,51 @@ fn a_reader_steps_the_slider_and_sets_it_to_a_step() {
     );
 }
 
+/// Alt with an arrow steps a slider a tenth as far as the arrow does, a chord the slider keeps from a host; Alt with Page Up or Home is the host's, and moves nothing.
+#[test]
+fn alt_with_an_arrow_steps_finer_and_alt_with_the_paging_and_edge_keys_is_left_to_the_host() {
+    crate::test_support::fresh_layout_runtime();
+    telar::testing::reset_keyboard();
+    telar::focus::clear();
+    let value = signal(50.0f32);
+    let mut widget = slider(SliderProps::props().value(value).range(0.0..=100.0).build()).unwrap();
+    telar::focus::focus_next();
+    let mut press_holding = |key: NamedKey, alt: bool| {
+        let held = telar::testing::hold(false, alt);
+        widget.on_event(&telar::testing::key_with(telar::Key::Named(key), held));
+    };
+
+    press_holding(NamedKey::ArrowRight, false);
+    let step = value.peek() - 50.0;
+    assert!(step > 0.0);
+    press_holding(NamedKey::ArrowRight, true);
+    let fine = value.peek() - 50.0 - step;
+    assert!(
+        (fine - step / 10.0).abs() < 1e-3,
+        "{fine} is a tenth of {step}"
+    );
+
+    let before = value.peek();
+    for key in [NamedKey::PageUp, NamedKey::Home, NamedKey::End] {
+        press_holding(key, true);
+    }
+    assert_eq!(value.peek(), before);
+
+    let kept = telar::focus::Role::Slider.consumed_keys();
+    let alt = telar::testing::hold(false, true);
+    assert!(telar::consumes(
+        kept,
+        &telar::Key::Named(NamedKey::ArrowRight),
+        alt
+    ));
+    assert!(!telar::consumes(
+        kept,
+        &telar::Key::Named(NamedKey::PageUp),
+        alt
+    ));
+    telar::testing::reset_keyboard();
+}
+
 #[test]
 fn a_page_of_a_stepped_slider_is_whole_steps() {
     crate::test_support::fresh_layout_runtime();

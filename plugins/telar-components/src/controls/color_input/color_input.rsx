@@ -120,7 +120,9 @@ let frame = {
         .styled_by(face_box)
         .on_press(move || open.update(|shown| *shown = !*shown))
         .on_any_key(move |key: &Key| {
-            let opens = matches!(key, Key::Named(NamedKey::ArrowDown));
+            let held = telar::modifiers();
+            let opens = matches!(key, Key::Named(NamedKey::ArrowDown))
+                && (held.is_plain() || held == shared::ALT);
             if opens {
                 open.set(true);
             }

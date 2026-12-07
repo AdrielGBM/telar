@@ -216,8 +216,8 @@ pub use platform_core::{
     FullscreenMode, HasPopup, Key, KeySequence, KeySequenceError, KeyboardConvention, MimeType,
     MimeTypeError, NamedKey, NumericValue, NumericValueError, OutgoingDrag, Representation,
     ResizeEdge, ScrollDelta, SortDirection, SurfaceConventions, TAP_SLOP, Toggle, Value,
-    WindowCommand, WindowConfig, WindowPosition, keyboard_convention, push_window_command,
-    take_window_commands,
+    WindowCommand, WindowConfig, WindowPosition, consumes, keyboard_convention,
+    push_window_command, take_window_commands,
 };
 // The seam for an application rendering its own GPU content: it borrows the device Telar draws with, and re-exports the `wgpu` both sides must agree on. Two `wgpu` versions in one binary are two incompatible `Device` types, and the error names neither crate.
 #[cfg(feature = "hardware")]

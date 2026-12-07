@@ -32,11 +32,17 @@ pub fn key_member(key: &Key) -> ConsumedKeys {
     }
 }
 
-/// Whether a box declaring `keys` keeps a press of `key` with `modifiers` held for itself: as a key of the set while neither Ctrl nor Meta is held, or as a chord of the set with exactly these modifiers.
+impl ModifiersState {
+    /// Whether a key pressed with these modifiers held is still the key itself rather than a chord of it: nothing held, or Shift alone, which only varies what the key does (extends a selection, steps further). Ctrl, Alt and Meta make it a chord, which a box keeps, and should answer, only where it names that chord.
+    pub fn is_plain(&self) -> bool {
+        !(self.is_ctrl || self.is_alt || self.is_meta)
+    }
+}
+
+/// Whether a box declaring `keys` keeps a press of `key` with `modifiers` held for itself: as a key of the set while the press [is plain](ModifiersState::is_plain), or as a chord of the set with exactly these modifiers.
 pub fn consumes(keys: ConsumedKeys, key: &Key, modifiers: ModifiersState) -> bool {
     let member = key_member(key);
-    let command = modifiers.is_ctrl || modifiers.is_meta;
-    let as_key = !command && keys.intersects(member);
+    let as_key = modifiers.is_plain() && keys.intersects(member);
     as_key || held(modifiers).is_some_and(|held| keys.intersects(member.chord(held)))
 }
 

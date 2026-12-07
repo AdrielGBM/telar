@@ -1979,7 +1979,7 @@ impl StyledContainer {
                 if let Some((group, member)) = &self.focusable.roving
                     && self.focusable.id.is_some_and(focus::is_key_target)
                     && input_region::receives_input(self.node)
-                    && group.key(*member, key)
+                    && group.key(*member, key, *modifiers)
                 {
                     return EventResult::Handled;
                 }

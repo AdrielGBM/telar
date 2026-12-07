@@ -369,6 +369,66 @@ fn the_keys_of_an_open_select_move_the_cursor_and_choose_only_when_told() {
     assert!(!is_open());
 }
 
+/// The keys the select keeps from a host now, as a document is told them.
+fn kept(tree: &ComponentList) -> telar::ConsumedKeys {
+    tree.commands()
+        .iter()
+        .find_map(|command| match command {
+            telar::DrawCommand::PushElement { element }
+                if element.semantics.role == Role::ComboBox =>
+            {
+                element
+                    .semantics
+                    .focusable
+                    .as_ref()
+                    .map(|keys| keys.consumes)
+            }
+            _ => None,
+        })
+        .expect("the select is a control a document can focus")
+}
+
+/// Alt+Down opens a shut select, as the select-only combobox pattern has it, and the shut select keeps that chord from a host and not Alt+Up; Alt with Home, Ctrl with Down, and Alt+Down on an open list are not taken.
+#[test]
+fn alt_with_down_opens_a_shut_select_and_is_the_only_alt_chord_it_keeps_while_shut() {
+    let was = telar::testing::set_element_capture(true);
+    let mut tree = mounted(
+        SelectProps::props()
+            .value(signal(Some(Size::Small)))
+            .children(sizes())
+            .build(),
+    );
+    telar::focus::focus_next();
+    let (down, up, home) = (
+        Key::Named(NamedKey::ArrowDown),
+        Key::Named(NamedKey::ArrowUp),
+        Key::Named(NamedKey::Home),
+    );
+    let held = |alt, ctrl| ModifiersState {
+        is_alt: alt,
+        is_ctrl: ctrl,
+        ..ModifiersState::default()
+    };
+
+    let shut = kept(&tree);
+    assert!(telar::consumes(shut, &down, held(true, false)));
+    assert!(!telar::consumes(shut, &up, held(true, false)));
+    assert!(!telar::consumes(shut, &home, held(true, false)));
+    assert!(!telar::consumes(shut, &down, held(false, true)));
+    for (key, modifiers) in [(&home, held(true, false)), (&down, held(false, true))] {
+        route(&mut tree, &key_with(key.clone(), modifiers));
+        settle(&tree);
+        assert!(!is_open(), "{key:?} with {modifiers:?} leaves it shut");
+    }
+
+    alt(&mut tree, NamedKey::ArrowDown);
+    assert!(is_open(), "Alt+Down opens it");
+    assert_eq!(cursor(), Some(0), "on the choice held");
+    alt(&mut tree, NamedKey::ArrowDown);
+    assert_eq!(cursor(), Some(0), "Alt+Down on an open list moves nothing");
+    telar::testing::set_element_capture(was);
+}
+
 /// Tab on an open select chooses the row under the cursor and takes the keyboard on, as a field keeps what was typed when it is left.
 #[test]
 fn tab_chooses_the_row_under_the_cursor_and_moves_on() {

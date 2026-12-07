@@ -5,7 +5,7 @@
 //! The important half of the contract is the negative one: **everything [`KeyNav::interpret`] returns `None` for must still reach a focused text field as typing.** A list that swallows `j` cannot also be searched, which is why the letter keys (h/j/k/l) are off unless a caller asks for them.
 
 use i18n_core::Direction;
-use platform_core::{Key, NamedKey};
+use platform_core::{Key, ModifiersState, NamedKey};
 
 /// A default vertical list: arrows, Home/End, Enter and Escape, and no letter keys (h/j/k/l).
 impl Default for KeyNav {
@@ -75,8 +75,14 @@ impl KeyNav {
         self
     }
 
-    /// What `key` asks the list to do, or `None` when it is not a navigation key — which is the important half of the contract: everything this returns `None` for must still reach a focused text field as typing.
-    pub fn interpret(self, key: &Key) -> Option<KeyNavMove> {
+    /// What `key`, pressed with `modifiers` held, asks the list to do, or `None` when it is not a navigation key — which is the important half of the contract: everything this returns `None` for must still reach a focused text field as typing. The arrows, Home and End move the list only [pressed plain](ModifiersState::is_plain): with Ctrl, Alt or Meta held they are the host's (Alt with an arrow goes back through a browser's history) or an app shortcut's.
+    pub fn interpret(self, key: &Key, modifiers: ModifiersState) -> Option<KeyNavMove> {
+        if let Key::Named(named) = key
+            && !matches!(named, NamedKey::Enter | NamedKey::Escape)
+            && !modifiers.is_plain()
+        {
+            return None;
+        }
         let (forward, back) = if self.horizontal {
             match self.right_to_left {
                 true => (NamedKey::ArrowLeft, NamedKey::ArrowRight),

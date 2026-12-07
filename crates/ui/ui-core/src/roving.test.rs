@@ -3,9 +3,10 @@ use layout_core::NodeId;
 use layout_core::{AvailableSpace, LayoutStyle};
 use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey};
 use reactive_core::{RwSignal, signal};
-use renderer_core::RectStyle;
+use renderer_core::{DrawCommand, RectStyle};
 
 use super::*;
+use crate::EventResult;
 use crate::container::Container;
 use crate::context::{compute_layout, reset_layout_runtime, set_direction};
 use crate::focus::{
@@ -108,13 +109,76 @@ impl Page {
     }
 
     fn key(&mut self, key: NamedKey) {
+        self.key_with(key, ModifiersState::default());
+    }
+
+    fn key_with(&mut self, key: NamedKey, modifiers: ModifiersState) -> EventResult {
         self.tree.on_event(&Event::KeyPressed {
             key: Key::Named(key),
-            modifiers: ModifiersState::default(),
+            modifiers,
             unmodified: None,
             delivery: Delivery::Direct,
-        });
+        })
     }
+
+    /// The keys the item `id` keeps from a host, as a document is told them.
+    fn kept_by(&self, id: FocusId) -> ConsumedKeys {
+        let element = renderer_core::ElementId(crate::focus::node_of(id).unwrap().into());
+        self.tree
+            .commands()
+            .iter()
+            .find_map(|command| match command {
+                DrawCommand::PushElement { element: drawn } if drawn.id == element => {
+                    drawn.semantics.focusable.as_ref().map(|keys| keys.consumes)
+                }
+                _ => None,
+            })
+            .expect("the item is a control a document can focus")
+    }
+}
+
+/// Alt with an arrow goes back or forward through a browser's history, so a group walked by the bare arrows neither walks on it nor keeps it from the host; Shift varies nothing here, and walks as the bare arrow does.
+#[test]
+fn alt_with_an_arrow_neither_walks_the_group_nor_is_kept_from_the_host() {
+    let was = ui_tree::set_element_capture(true);
+    let chosen = signal(Some(0));
+    let mut page = Page::new(RovingAxis::Horizontal, chosen);
+    focus_next();
+    focus_next();
+    let alt = ModifiersState {
+        is_alt: true,
+        ..ModifiersState::default()
+    };
+    let shift = ModifiersState {
+        is_shift: true,
+        ..ModifiersState::default()
+    };
+    let kept = page.kept_by(page.items[0]);
+    for key in [NamedKey::ArrowRight, NamedKey::ArrowLeft, NamedKey::End] {
+        assert!(!platform_core::consumes(
+            kept,
+            &Key::Named(key.clone()),
+            alt
+        ));
+        assert_eq!(
+            page.key_with(key.clone(), alt),
+            EventResult::Ignored,
+            "{key:?}"
+        );
+        assert_eq!((current(), chosen.get()), (Some(page.items[0]), Some(0)));
+    }
+    assert!(platform_core::consumes(
+        kept,
+        &Key::Named(NamedKey::ArrowRight),
+        shift
+    ));
+    assert_eq!(
+        page.key_with(NamedKey::ArrowRight, shift),
+        EventResult::Handled
+    );
+    assert_eq!((current(), chosen.get()), (Some(page.items[1]), Some(1)));
+    ui_tree::set_element_capture(was);
+    clear();
 }
 
 #[test]

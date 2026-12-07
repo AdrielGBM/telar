@@ -471,7 +471,8 @@ impl<K: RowKey> Table<K> {
             .unwrap_or((first, 0));
         let modifiers = telar::modifiers();
         let multiple = grid.selection().is_multiple();
-        let corner = modifiers.is_ctrl || modifiers.is_meta;
+        let corner = !modifiers.is_alt && (modifiers.is_ctrl || modifiers.is_meta);
+        let plain = modifiers.is_plain();
         let (to, column) = match (key, line) {
             (Key::Char('a' | 'A'), _)
                 if multiple && modifiers.is_primary(telar::keyboard_convention()) =>
@@ -501,18 +502,18 @@ impl<K: RowKey> Table<K> {
             (Key::Named(NamedKey::End), _) if corner => {
                 (rows.last().map_or(Line::Head, Line::Entry), width - 1)
             }
-            (Key::Named(NamedKey::Home), _) => (line, 0),
-            (Key::Named(NamedKey::End), _) => (line, width - 1),
-            (Key::Named(NamedKey::PageDown), _) => {
+            (Key::Named(NamedKey::Home), _) if plain => (line, 0),
+            (Key::Named(NamedKey::End), _) if plain => (line, width - 1),
+            (Key::Named(NamedKey::PageDown), _) if plain => {
                 (grid.page_line(&rows, line, true).unwrap_or(line), column)
             }
-            (Key::Named(NamedKey::PageUp), _) => {
+            (Key::Named(NamedKey::PageUp), _) if plain => {
                 (grid.page_line(&rows, line, false).unwrap_or(line), column)
             }
             (key, _) => match KeyNav::default()
                 .grid()
                 .reading(current_direction())
-                .interpret(key)
+                .interpret(key, modifiers)
             {
                 Some(KeyNavMove::Next) if column + 1 < width => (line, column + 1),
                 Some(KeyNavMove::Next) => (rows.step_line(line, true), 0),

@@ -283,11 +283,12 @@ impl Rows {
             .run
             .with(|run| run.as_ref().map_or(0, |run| run.steps.len()));
         let last = steps.saturating_sub(1);
+        let plain = telar::modifiers().is_plain();
         match key {
-            Key::Named(NamedKey::ArrowDown) => self.go_to((index + 1).min(last)),
-            Key::Named(NamedKey::ArrowUp) => self.go_to(index.saturating_sub(1)),
-            Key::Named(NamedKey::Home) => self.go_to(0),
-            Key::Named(NamedKey::End) => self.go_to(last),
+            Key::Named(NamedKey::ArrowDown) if plain => self.go_to((index + 1).min(last)),
+            Key::Named(NamedKey::ArrowUp) if plain => self.go_to(index.saturating_sub(1)),
+            Key::Named(NamedKey::Home) if plain => self.go_to(0),
+            Key::Named(NamedKey::End) if plain => self.go_to(last),
             Key::Named(NamedKey::Escape) if self.interactions.picked().is_some() => {
                 self.interactions.back_to_live();
                 true

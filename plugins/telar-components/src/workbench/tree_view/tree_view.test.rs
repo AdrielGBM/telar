@@ -842,6 +842,22 @@ fn an_arrow_with_a_modifier_held_is_the_tree_s_only_as_shift_in_a_multiple_tree(
     assert_eq!(pointed(&tree).as_deref(), Some("Layout"));
 }
 
+/// Alt with Left or Right goes back or forward through a browser's history; the tree walks and opens on the bare arrows only, so it leaves that chord to the host rather than keep it.
+#[test]
+fn alt_with_a_side_arrow_is_not_kept_from_the_host() {
+    let kept = crate::test_support::declared_keys(Role::Tree, || {
+        Mounted::focused(catalog(), |props| props).tree
+    });
+    let [kept] = kept[..] else {
+        panic!("one tree declares its keys, not {kept:?}")
+    };
+    for arrow in [NamedKey::ArrowLeft, NamedKey::ArrowRight] {
+        let arrow = Key::Named(arrow);
+        assert!(telar::consumes(kept, &arrow, ModifiersState::default()));
+        assert!(!telar::consumes(kept, &arrow, alt()), "{arrow:?}");
+    }
+}
+
 fn secondary(pressed: bool, x: f64, y: f64) -> Event {
     let (button, source) = (PointerButton::Secondary, telar::PointerSource::Mouse);
     match pressed {

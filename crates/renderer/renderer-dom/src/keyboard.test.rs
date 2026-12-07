@@ -28,6 +28,8 @@ const PLAIN: u64 = 105;
 const TRAPPED: u64 = 106;
 const PARAGRAPH: u64 = 107;
 const REORDERED: u64 = 108;
+const SCROLLER: u64 = 109;
+const TREE: u64 = 110;
 
 const NONE: ModifiersState = ModifiersState {
     is_shift: false,
@@ -184,6 +186,14 @@ fn render(focused: u64) {
             (ConsumedKeys::VERTICAL_ARROWS | ConsumedKeys::EDGES).chord(ChordModifiers::ALT),
             focused,
         ),
+        control(
+            SCROLLER,
+            Role::ScrollArea,
+            false,
+            Role::ScrollArea.consumed_keys(),
+            focused,
+        ),
+        control(TREE, Role::Tree, false, Role::Tree.consumed_keys(), focused),
     ];
     let mut commands = Vec::new();
     for element in boxes {
@@ -389,11 +399,35 @@ fn a_chord_stays_the_browser_s_even_on_a_box_that_keeps_the_key() {
 }
 
 #[wasm_bindgen_test]
-fn a_key_a_box_keeps_is_kept_with_shift_or_alt_held_too() {
+fn a_key_a_box_keeps_is_kept_with_shift_held_too() {
+    render(SLIDER);
+    for id in [SLIDER, FIELD, SCROLLER, TREE] {
+        let target: web_sys::EventTarget = element(id).into();
+        assert!(press_holding(&target, "ArrowRight", SHIFT), "box {id}");
+    }
+}
+
+#[wasm_bindgen_test]
+fn alt_with_a_side_arrow_goes_back_or_forward_in_the_history_on_a_box_that_keeps_only_the_arrow() {
+    render(SCROLLER);
+    for id in [SCROLLER, TREE, FIELD] {
+        let target: web_sys::EventTarget = element(id).into();
+        for key in ["ArrowLeft", "ArrowRight"] {
+            assert!(press(&target, key), "box {id} keeps {key}");
+            assert!(
+                !press_holding(&target, key, ALT),
+                "box {id} leaves Alt+{key}"
+            );
+        }
+    }
+}
+
+#[wasm_bindgen_test]
+fn a_slider_keeps_alt_with_its_arrows_which_step_it_finer_and_leaves_alt_with_paging() {
     render(SLIDER);
     let slider: web_sys::EventTarget = element(SLIDER).into();
-    assert!(press_holding(&slider, "ArrowRight", SHIFT));
     assert!(press_holding(&slider, "ArrowRight", ALT));
+    assert!(!press_holding(&slider, "PageDown", ALT));
 }
 
 #[wasm_bindgen_test]

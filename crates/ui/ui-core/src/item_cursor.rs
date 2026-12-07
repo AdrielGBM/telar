@@ -18,7 +18,7 @@ use crate::styled_container::StyledContainer;
 
 /// The cursor a box walks over its items while it keeps the keyboard, which a box takes with [`StyledContainer::walks`] and its items join as members ([`Children::build_with_membership`](crate::Children::build_with_membership), `member_of:` in a view).
 ///
-/// The box is the focus stop and the items are what the cursor rests on: each item draws the cursor where it rests and is reached through it ([`StyledContainer::presented`]), so the tab order holds one entry however many items there are. The arrows of the cursor's axis walk the items in the order they are drawn, past those hidden or disabled, wrapping at either end; Home and End jump to the first and the last; Enter presses the item under the cursor, and Space one whose role keeps it, so a link is followed on Enter alone.
+/// The box is the focus stop and the items are what the cursor rests on: each item draws the cursor where it rests and is reached through it ([`StyledContainer::presented`]), so the tab order holds one entry however many items there are. The arrows of the cursor's axis walk the items in the order they are drawn, past those hidden or disabled, wrapping at either end; Home and End jump to the first and the last; all of these pressed alone or with Shift, so with Ctrl, Alt or Meta held they stay the host's and the app's shortcuts'; Enter presses the item under the cursor, and Space one whose role keeps it, so a link is followed on Enter alone.
 #[derive(Clone)]
 pub struct ItemCursor(Rc<State>);
 
@@ -172,13 +172,15 @@ impl ItemCursor {
             (Axis::Horizontal, _) => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
         };
         let Key::Named(named) = key else { return false };
+        let plain = crate::keyboard::modifiers().is_plain();
         match named {
+            NamedKey::Enter => self.press(ConsumedKeys::ENTER),
+            NamedKey::Space => self.press(ConsumedKeys::SPACE),
+            _ if !plain => false,
             named if *named == forward => self.step(1),
             named if *named == back => self.step(-1),
             NamedKey::Home => self.move_to(self.reachable().first().copied()),
             NamedKey::End => self.move_to(self.reachable().last().copied()),
-            NamedKey::Enter => self.press(ConsumedKeys::ENTER),
-            NamedKey::Space => self.press(ConsumedKeys::SPACE),
             _ => false,
         }
     }

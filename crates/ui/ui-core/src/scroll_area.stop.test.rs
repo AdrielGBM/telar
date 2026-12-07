@@ -269,6 +269,32 @@ fn an_area_that_overflows_across_scrolls_with_the_side_arrows() {
     );
 }
 
+/// Alt with an arrow goes back or forward through a browser's history, so an area that scrolls with the bare arrow neither takes it nor keeps it from the host.
+#[test]
+fn alt_with_a_side_arrow_is_neither_scrolled_by_nor_kept_by_a_focused_area() {
+    reset_layout_runtime();
+    focus::clear();
+    let _document = AsADocument::new();
+    let wide = Container::new(LayoutStyle::new().width(1000.0).height(40.0), vec![]).unwrap();
+    let (area, viewport) = area(wide);
+    let (mut tree, node) = mounted(area);
+    focus::focus_next();
+    let alt = ModifiersState {
+        is_alt: true,
+        ..ModifiersState::default()
+    };
+    let kept = the_stop(&tree, node).expect("the area is a stop").consumes;
+    for arrow in [NamedKey::ArrowLeft, NamedKey::ArrowRight] {
+        assert!(!platform_core::consumes(
+            kept,
+            &Key::Named(arrow.clone()),
+            alt
+        ));
+        assert_eq!(tree.on_event(&key(arrow, alt)), EventResult::Ignored);
+    }
+    assert_eq!(viewport.peek_offset(), (0.0, 0.0));
+}
+
 #[test]
 fn the_keyboard_rings_it_and_a_press_focuses_it_without_a_ring() {
     reset_layout_runtime();

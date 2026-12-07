@@ -99,9 +99,9 @@
 98	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1530..1535	2915	`level`
+1564..1569	2915	`level`
 1164..1169	3866	`|| ()`
-1204..1494	3949	`|key: &Key| -> bool { if !focused.get() { return false; } match key { Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => { level.set((level.get() + 1).min(10)); true } Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => { level.set((level.get() - 1).max(0)); true } _ => false } }`
-1130..1152	4290	`|now| focused.set(now)`
-1618..1625	4546	`outline`
-1838..1845	5289	`pressed`
+1204..1528	3949	`|key: &Key| -> bool { if !focused.get() || !telar::modifiers().is_plain() { return false; } match key { Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => { level.set((level.get() + 1).min(10)); true } Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => { level.set((level.get() - 1).max(0)); true } _ => false } }`
+1130..1152	4324	`|now| focused.set(now)`
+1652..1659	4580	`outline`
+1872..1879	5323	`pressed`

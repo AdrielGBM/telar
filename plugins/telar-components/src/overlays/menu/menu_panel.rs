@@ -361,6 +361,9 @@ impl Menu {
     }
 
     fn on_key(self: &Rc<Self>, key: &Key) -> bool {
+        if shared::walk_chord(key, telar::modifiers()) {
+            return false;
+        }
         let level = self.state.open_path_now().len();
         let Some(rows) = self.rows_at(level) else {
             return false;

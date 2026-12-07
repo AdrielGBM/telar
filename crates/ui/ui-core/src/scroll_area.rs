@@ -1370,11 +1370,8 @@ impl LayoutScrollArea {
         }
     }
 
-    /// Where a key held by this scroll moves its content, clamped to how far the content goes; `None` for a key that does not scroll, or scrolls an axis the content fits along.
+    /// Where a key held by this scroll moves its content, clamped to how far the content goes; `None` for a key that does not scroll, scrolls an axis the content fits along, or is held with Ctrl, Alt or Meta, which leave it to the host and the app's shortcuts as the area leaves it to them on every target.
     fn keyed_offset(&self, key: &Key, modifiers: ModifiersState) -> Option<(f32, f32)> {
-        if modifiers.is_ctrl || modifiers.is_alt || modifiers.is_meta {
-            return None;
-        }
         let viewport = self.leaf.rect.peek();
         let content = self.core.content_rect_signal.peek();
         if !platform_core::consumes(scrolling_keys(viewport, content), key, modifiers) {

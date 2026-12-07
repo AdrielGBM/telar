@@ -167,17 +167,19 @@ fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutErr
             .on_clear(|| {})
             .focus_id(focus)
             .on_submit(move || submit.select_first_match())
-            .on_key(Rc::new(move |key: &Key, _modifiers| match key {
-                Key::Named(NamedKey::ArrowDown) => {
-                    keys.focus_tree();
-                    true
-                }
-                Key::Named(NamedKey::Escape) if search.with(String::is_empty) => {
-                    keys.focus_tree();
-                    true
-                }
-                _ => false,
-            }))
+            .on_key(Rc::new(
+                move |key: &Key, modifiers: telar::ModifiersState| match key {
+                    Key::Named(NamedKey::ArrowDown) if modifiers.is_plain() => {
+                        keys.focus_tree();
+                        true
+                    }
+                    Key::Named(NamedKey::Escape) if search.with(String::is_empty) => {
+                        keys.focus_tree();
+                        true
+                    }
+                    _ => false,
+                },
+            ))
             .build(),
     )?;
     telar::place_item(field.layout_node(), |style| {

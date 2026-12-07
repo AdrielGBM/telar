@@ -364,6 +364,36 @@ fn the_shortcut_guard_covers_every_key_this_field_edits() {
 }
 
 #[test]
+fn alt_with_a_caret_key_or_backspace_is_left_to_the_host_and_the_app_s_shortcuts() {
+    let alt = ModifiersState {
+        is_alt: true,
+        ..ModifiersState::default()
+    };
+    let shift_alt = ModifiersState {
+        is_shift: true,
+        ..alt
+    };
+    for k in [
+        NamedKey::ArrowLeft,
+        NamedKey::ArrowRight,
+        NamedKey::Home,
+        NamedKey::End,
+        NamedKey::Backspace,
+    ] {
+        for held in [alt, shift_alt] {
+            let (mut input, value) = focused_input("hello");
+            input.editor.caret.set(2);
+            let k = Key::Named(k.clone());
+            assert!(!focus::text_entry_takes_key(&k, held), "{k:?} {held:?}");
+            assert_eq!(input.editor.edit(&k, &held), EventResult::Ignored);
+            assert_eq!(value.get(), "hello");
+            assert_eq!(input.editor.caret.get(), 2, "{k:?} {held:?}");
+            focus::clear();
+        }
+    }
+}
+
+#[test]
 fn autofocus_makes_a_field_typable_without_a_tap() {
     reset_layout_runtime();
     focus::clear();

@@ -463,16 +463,20 @@ fn axis_control(
 
 /// What a key does on the slider for `own`: the arrows move the axis they point along and hand focus to its slider, so a reader hears the value that moved; Home and End take `own` to its ends.
 fn area_key(picker: &Picker, own: Axis, sliders: [Option<FocusId>; 2], key: &Key) -> bool {
+    let held = telar::modifiers();
     let Key::Named(named) = key else {
         return false;
     };
+    if !telar::consumes(Role::Slider.consumed_keys(), key, held) {
+        return false;
+    }
     let hsv = picker.hsv.peek();
     let (axis, next) = match named {
         NamedKey::Home => (own, own.set(hsv, 0.0)),
         NamedKey::End => (own, own.set(hsv, 1.0)),
         arrow => match Axis::of_arrow(arrow) {
             Some((axis, way)) => {
-                let step = KEY_STEP * step_factor(telar::modifiers()) * way;
+                let step = KEY_STEP * step_factor(held) * way;
                 (axis, axis.set(hsv, axis.of(hsv) + step))
             }
             None => return false,

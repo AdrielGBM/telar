@@ -73,7 +73,7 @@ pub(crate) const CHORDS: usize = 15;
 
 /// A set of the keys a host acts on by default, and of chords of them, as the focused box declares it keeps them.
 ///
-/// A key of the set is kept pressed alone or with Shift or Alt held, which vary what the key does (select, step finer, move by a word) rather than make it a command; a press with Ctrl or Meta held is the host's command (copy, reload, a new tab) unless the set names that chord. A chord, made with [`chord`](Self::chord), is kept only with exactly the modifiers it names, so a box can keep Alt+Home while bare Home still scrolls the host.
+/// A key of the set is kept pressed alone or with Shift held, which varies what the key does (extend a selection, step further) rather than make it another key; a press with Ctrl, Alt or Meta held is the host's (copy, reload, back through the history) unless the set names that chord. A chord, made with [`chord`](Self::chord), is kept only with exactly the modifiers it names, so a box can keep Alt+Home while bare Home still scrolls the host, and a slider keeps Alt with its arrows, which step it finer, while Alt with Page Up stays the host's.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 pub struct ConsumedKeys {
     pub(crate) keys: u16,
@@ -284,9 +284,12 @@ impl std::ops::BitOr for ConsumedKeys {
 impl Role {
     /// The keys a focused, enabled control of this role keeps, as Telar's own controls of that role use them.
     ///
-    /// A widget whose keys depend on its state — a dropdown that only walks rows while open — declares its own set instead; this is the answer for the ones that said nothing. No role keeps Tab, so it moves focus out of every control: a multi-line editor that types it declares it for itself.
+    /// A widget whose keys depend on its state — a dropdown that only walks rows while open — declares its own set instead; this is the answer for the ones that said nothing. No role keeps Tab, so it moves focus out of every control: a multi-line editor that types it declares it for itself. The only chords a role keeps are those its controls answer: Alt with the arrows of a slider or a splitter, which step it finer (with Shift too, the two cancelling out), and Alt with Up and Down on a combobox, which open and shut its list.
     pub fn consumed_keys(&self) -> ConsumedKeys {
+        use ChordModifiers as M;
         use ConsumedKeys as K;
+        let finer = K::ARROWS.chord(M::ALT) | K::ARROWS.chord(M::ALT.with(M::SHIFT));
+        let text = K::ARROWS | K::EDGES | K::SPACE | K::ENTER | K::BACKSPACE;
         match self {
             Self::Button
             | Self::CheckBox
@@ -299,19 +302,20 @@ impl Role {
             | Self::MenuItemCheckBox
             | Self::MenuItemRadio
             | Self::ListBox
-            | Self::Option
-            | Self::ComboBox => K::ACTIVATION | K::VERTICAL_ARROWS | K::EDGES,
+            | Self::Option => K::ACTIVATION | K::VERTICAL_ARROWS | K::EDGES,
+            Self::ComboBox => {
+                K::ACTIVATION | K::VERTICAL_ARROWS | K::EDGES | K::VERTICAL_ARROWS.chord(M::ALT)
+            }
             Self::Toolbar => K::ARROWS,
-            Self::Slider => K::ARROWS | K::PAGING | K::EDGES,
-            Self::Splitter => K::ARROWS | K::EDGES | K::ENTER,
+            Self::Slider => K::ARROWS | K::PAGING | K::EDGES | finer,
+            Self::Splitter => K::ARROWS | K::EDGES | K::ENTER | finer,
             Self::Tree | Self::TreeItem => K::ARROWS | K::EDGES | K::ENTER | K::SPACE,
             Self::Grid | Self::Row | Self::GridCell | Self::ColumnHeader => {
                 K::ARROWS | K::EDGES | K::PAGING | K::ENTER | K::SPACE
             }
             Self::SpinButton => K::ARROWS | K::ENTER,
-            Self::TextInput | Self::MultilineTextInput | Self::EditableComboBox => {
-                K::ARROWS | K::EDGES | K::SPACE | K::ENTER | K::BACKSPACE
-            }
+            Self::TextInput | Self::MultilineTextInput => text,
+            Self::EditableComboBox => text | K::VERTICAL_ARROWS.chord(M::ALT),
             Self::ScrollArea => K::SCROLLING,
             Self::Group
             | Self::Banner

@@ -5,7 +5,7 @@
 use std::rc::{Rc, Weak};
 
 use layout_core::NodeId;
-use platform_core::{ConsumedKeys, Key};
+use platform_core::{ConsumedKeys, Key, ModifiersState};
 use reactive_core::RwSignal;
 
 use crate::context::current_direction;
@@ -35,7 +35,7 @@ impl RovingAxis {
     }
 }
 
-/// Items that are one stop in the tab order between them: Tab lands on the item chosen, or the first while none is, and the next Tab leaves the group; the arrows, Home and End move focus along the items in the order they are drawn, wrapping at either end, and choose the item they reach. Both pass over an item out of reach, disabled or hidden.
+/// Items that are one stop in the tab order between them: Tab lands on the item chosen, or the first while none is, and the next Tab leaves the group; the arrows, Home and End, pressed alone or with Shift, move focus along the items in the order they are drawn, wrapping at either end, and choose the item they reach. Both pass over an item out of reach, disabled or hidden.
 ///
 /// Each item joins as a member where it is built ([`claim`](Self::claim)), saying whether it is the one chosen and how to choose it, and its control is the item through [`StyledContainer::roving`](crate::StyledContainer::roving). A press or a reader moving to an item gives it focus directly, and the item holding focus is the group's stop, so Tab leaves from wherever focus is.
 pub struct RovingGroup<T: 'static = ()>(Rc<Group<T>>);
@@ -76,8 +76,8 @@ pub(crate) trait Roving {
     fn keys(&self) -> ConsumedKeys;
     /// Makes the control `id` one Tab reaches only while it is the group's stop.
     fn rove(&self, id: FocusId);
-    /// Moves focus from the item `at` to the one `key` asks for and chooses it, reporting whether `key` is one the group walks with.
-    fn key(&self, at: MemberId, key: &Key) -> bool;
+    /// Moves focus from the item `at` to the one `key`, pressed with `modifiers` held, asks for and chooses it, reporting whether it is a press the group walks with: one of its keys pressed plain.
+    fn key(&self, at: MemberId, key: &Key, modifiers: ModifiersState) -> bool;
 }
 
 impl<T: Clone + 'static> RovingGroup<T> {
@@ -149,8 +149,8 @@ impl<T: Clone + 'static> Roving for RovingGroup<T> {
         self.0.axis.keys()
     }
 
-    fn key(&self, at: MemberId, key: &Key) -> bool {
-        let Some(movement) = self.0.movement(key) else {
+    fn key(&self, at: MemberId, key: &Key, modifiers: ModifiersState) -> bool {
+        let Some(movement) = self.0.movement(key, modifiers) else {
             return false;
         };
         let reachable = self.0.reachable();
@@ -206,9 +206,9 @@ impl<T: Clone + 'static> Group<T> {
             .collect()
     }
 
-    fn movement(&self, key: &Key) -> Option<KeyNavMove> {
+    fn movement(&self, key: &Key, modifiers: ModifiersState) -> Option<KeyNavMove> {
         let along = |nav: KeyNav| {
-            nav.interpret(key).filter(|movement| {
+            nav.interpret(key, modifiers).filter(|movement| {
                 matches!(
                     movement,
                     KeyNavMove::Next | KeyNavMove::Previous | KeyNavMove::First | KeyNavMove::Last

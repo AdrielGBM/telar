@@ -32,6 +32,33 @@ pub use telar::MIN_TARGET;
 
 use telar::ControlSize;
 
+/// Alt held alone: what a combobox opens its list with on Down and shuts it with on Up.
+pub(crate) const ALT: telar::ModifiersState = telar::ModifiersState {
+    is_shift: false,
+    is_ctrl: false,
+    is_alt: true,
+    is_meta: false,
+};
+
+/// Whether `key` held with `modifiers` is a key a list or a menu walks with (an arrow, Home, End, Page Up or Page Down) made a chord by Ctrl, Alt or Meta, which the list leaves to the host and the app's shortcuts rather than walk on as the bare key: Alt with an arrow goes back through a browser's history.
+pub(crate) fn walk_chord(key: &telar::Key, modifiers: telar::ModifiersState) -> bool {
+    use telar::NamedKey as N;
+    !modifiers.is_plain()
+        && matches!(
+            key,
+            telar::Key::Named(
+                N::ArrowUp
+                    | N::ArrowDown
+                    | N::ArrowLeft
+                    | N::ArrowRight
+                    | N::Home
+                    | N::End
+                    | N::PageUp
+                    | N::PageDown
+            )
+        )
+}
+
 /// What a reader hears a link named: its `label`, followed by a note that it leaves the application when `leaves`.
 pub fn link_name(label: String, leaves: bool) -> String {
     match leaves {

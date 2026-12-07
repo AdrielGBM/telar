@@ -543,8 +543,11 @@ impl Editor {
 
     /// Applies a key while focused, editing the bound signal and/or moving the caret. Returns whether the key was consumed.
     ///
-    /// Home and End, and Command with the horizontal arrows on a Mac, go to the ends of the row on screen; the primary modifier with Home or End, and Command with the vertical arrows on a Mac, go to the ends of the text.
+    /// Home and End, and Command with the horizontal arrows on a Mac, go to the ends of the row on screen; the primary modifier with Home or End, and Command with the vertical arrows on a Mac, go to the ends of the text. A caret key or Backspace held with Alt is not taken ([`alt_leaves`]): the editor moves and deletes by character and row only.
     pub(crate) fn edit(&mut self, key: &Key, mods: &ModifiersState) -> EventResult {
+        if alt_leaves(key, mods) {
+            return EventResult::Ignored;
+        }
         // Before the key is even read: a caret that blinked out under the hand is missing at the one moment somebody is looking for it.
         self.blink.wake();
         let goal_x = self.goal_x.take();
@@ -1530,6 +1533,23 @@ fn keep_in_view(scroll: f32, x: f32, width: f32, max: f32) -> f32 {
         kept = x + CARET_WIDTH - width;
     }
     kept.clamp(0.0, max.max(0.0))
+}
+
+/// Whether `key` held with `mods` is a caret key or Backspace with Alt held, which an editor leaves alone: on a Mac it asks for a word or a paragraph, which the editor has no move for, and elsewhere it is the host's (back through a browser's history), so taking it as the bare key would move the caret one character while the host acts on it too.
+pub(crate) fn alt_leaves(key: &Key, mods: &ModifiersState) -> bool {
+    mods.is_alt
+        && matches!(
+            key,
+            Key::Named(
+                NamedKey::ArrowLeft
+                    | NamedKey::ArrowRight
+                    | NamedKey::ArrowUp
+                    | NamedKey::ArrowDown
+                    | NamedKey::Home
+                    | NamedKey::End
+                    | NamedKey::Backspace
+            )
+        )
 }
 
 #[cfg(test)]
