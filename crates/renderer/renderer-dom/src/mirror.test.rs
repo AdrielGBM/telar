@@ -502,3 +502,46 @@ fn a_focused_row_that_moves_keeps_focus_without_losing_it() {
     drop(mirror);
     host.remove();
 }
+
+/// A focused control that moves under another parent, or whose element is made again because its kind changed, leaves the document's focus on its element when the snapshot is shown.
+fn focused_control_changes(before: &[AccessNode], after: &[AccessNode]) {
+    let (host, drawing) = host_with_drawing();
+    let mut mirror = AccessMirror::before(&drawing).expect("a mirror beside the canvas");
+    host.focus().expect("the surface takes focus");
+    mirror.show(before);
+    let held = document().active_element().expect("something holds focus");
+    assert_eq!(held.get_attribute("aria-label").as_deref(), Some("Save"));
+
+    mirror.show(after);
+
+    let active = document().active_element().expect("something holds focus");
+    assert!(
+        active.is_same_node(Some(named(&host, "Save").as_ref())),
+        "the control's element holds the document's focus, not {}",
+        active.tag_name()
+    );
+    drop(mirror);
+    host.remove();
+}
+
+fn panes(holder: usize, role: Role) -> Vec<AccessNode> {
+    let mut nodes = vec![
+        node(Role::Group, "First", None),
+        node(Role::Group, "Second", None),
+    ];
+    nodes.push(AccessNode {
+        focused: true,
+        ..control(7, role, "Save", Some(holder))
+    });
+    nodes
+}
+
+#[wasm_bindgen_test]
+fn a_focused_control_moved_under_another_parent_keeps_the_documents_focus() {
+    focused_control_changes(&panes(0, Role::Button), &panes(1, Role::Button));
+}
+
+#[wasm_bindgen_test]
+fn a_focused_control_whose_element_is_replaced_keeps_the_documents_focus() {
+    focused_control_changes(&panes(0, Role::Button), &panes(0, Role::ListItem));
+}

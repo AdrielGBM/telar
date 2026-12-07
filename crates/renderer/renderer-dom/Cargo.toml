@@ -153,3 +153,7 @@ path = "src/mirror.test.rs"
 [[test]]
 name = "order_focus"
 path = "src/order.focus.test.rs"
+
+[[test]]
+name = "refocus"
+path = "src/refocus.test.rs"
