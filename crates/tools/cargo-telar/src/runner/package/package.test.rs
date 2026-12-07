@@ -138,3 +138,16 @@ fn the_release_build_forwards_the_cargo_arguments_verbatim() {
         ]
     );
 }
+
+#[test]
+fn two_packages_of_one_workspace_package_into_different_directories() {
+    let root = Path::new("/workspace");
+    let catalogue = package_dist_dir(root, "catalogue");
+    let sandbox = package_dist_dir(root, "sandbox");
+    assert_ne!(catalogue, sandbox);
+    assert_ne!(
+        apk_notice_path(&catalogue, "catalogue"),
+        apk_notice_path(&sandbox, "sandbox")
+    );
+    assert!(apk_notice_path(&catalogue, "catalogue").starts_with(&catalogue));
+}

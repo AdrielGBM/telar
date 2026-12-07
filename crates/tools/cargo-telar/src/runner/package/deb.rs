@@ -1,12 +1,12 @@
 //! Packaging a Debian `.deb`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::super::config::{Maintainer, MaintainerSource, TelarSection, resolve_package};
 use super::{
-    create_dir_or_exit, desktop_entry_file, dist_dir, doc_dir, run_bundler_tool, run_release_build,
-    stage_binary, stage_icon_notice, write_or_exit,
+    create_dir_or_exit, desktop_entry_file, doc_dir, package_dist_dir, run_bundler_tool,
+    run_release_build, stage_binary, stage_icon_notice, write_or_exit,
 };
 
 // Maps Rust's target arch name to the Debian architecture label; unknown arches pass through unchanged.
@@ -117,6 +117,11 @@ fn stage_deb(
     stage_icon_notice(package_dir, &doc_dir(staging, package_name));
 }
 
+/// The tree `dpkg-deb` packs, inside the package's own directory.
+fn deb_staging_dir(package_dist_dir: &Path) -> PathBuf {
+    package_dist_dir.join("deb-staging")
+}
+
 pub(crate) fn build_deb(cargo_args: Vec<String>, config: TelarSection) -> ! {
     // Resolved before the build: failing on a missing manifest field after a full release compile wastes the one thing the author cannot get back.
     let manifest = resolve_package(&cargo_args).unwrap_or_else(|error| error.exit());
@@ -146,8 +151,8 @@ pub(crate) fn build_deb(cargo_args: Vec<String>, config: TelarSection) -> ! {
         .unwrap_or_else(|| format!("{package_name} (built with rsx)"));
     let arch = deb_architecture(std::env::consts::ARCH);
 
-    let dist_dir = dist_dir(&resolved.workspace_root);
-    let staging = dist_dir.join("deb-staging").join(&package_name);
+    let dist_dir = package_dist_dir(&resolved.workspace_root, &package_name);
+    let staging = deb_staging_dir(&dist_dir);
     stage_deb(
         &staging,
         &bin_path,

@@ -30,3 +30,13 @@ fn the_icon_notice_lands_in_the_appdirs_doc_directory() {
         Some(super::super::tests::NOTICE)
     );
 }
+
+#[test]
+fn two_packages_of_one_workspace_stage_in_different_directories() {
+    let root = Path::new("/workspace");
+    let catalogue = appdir_path(&package_dist_dir(root, "catalogue"), "catalogue");
+    let sandbox = appdir_path(&package_dist_dir(root, "sandbox"), "sandbox");
+    assert_ne!(catalogue, sandbox);
+    assert!(catalogue.starts_with(super::super::dist_dir(root).join("catalogue")));
+    assert!(sandbox.starts_with(super::super::dist_dir(root).join("sandbox")));
+}

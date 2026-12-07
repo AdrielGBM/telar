@@ -5,7 +5,7 @@ use std::process::Command;
 
 use super::super::config::TelarSection;
 use super::{
-    create_dir_or_exit, dist_dir, run_bundler_tool, run_release_build, stage_icon_notice,
+    create_dir_or_exit, package_dist_dir, run_bundler_tool, run_release_build, stage_icon_notice,
     write_or_exit,
 };
 
@@ -74,6 +74,11 @@ fn stage_nsis(
     script_path
 }
 
+/// Where `makensis` reads its script and files from, inside the package's own directory.
+fn nsis_staging_dir(package_dist_dir: &Path) -> PathBuf {
+    package_dist_dir.join("nsis-staging")
+}
+
 pub(crate) fn build_nsis(cargo_args: Vec<String>, config: TelarSection) -> ! {
     // The installer wraps the host-built .exe, so it must be produced on a Windows host (no cross-compilation).
     if !cfg!(target_os = "windows") {
@@ -86,10 +91,10 @@ pub(crate) fn build_nsis(cargo_args: Vec<String>, config: TelarSection) -> ! {
     let package_name = resolved.name.clone();
     let version = resolved.version.clone();
 
-    let dist_dir = dist_dir(&resolved.workspace_root);
+    let dist_dir = package_dist_dir(&resolved.workspace_root, &package_name);
     let installer_path = dist_dir.join(format!("{package_name}_{version}_setup.exe"));
     let script_path = stage_nsis(
-        &dist_dir.join("nsis-staging"),
+        &nsis_staging_dir(&dist_dir),
         &bin_path,
         &resolved.package_dir,
         &package_name,

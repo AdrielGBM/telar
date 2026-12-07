@@ -63,3 +63,13 @@ fn the_icon_notice_is_installed_beside_the_exe_and_uninstalled() {
         "the notice is installed into the install directory:\n{script}"
     );
 }
+
+#[test]
+fn two_packages_of_one_workspace_stage_in_different_directories() {
+    let root = Path::new("/workspace");
+    let catalogue = nsis_staging_dir(&package_dist_dir(root, "catalogue"));
+    let sandbox = nsis_staging_dir(&package_dist_dir(root, "sandbox"));
+    assert_ne!(catalogue, sandbox);
+    assert!(catalogue.starts_with(super::super::dist_dir(root).join("catalogue")));
+    assert!(sandbox.starts_with(super::super::dist_dir(root).join("sandbox")));
+}

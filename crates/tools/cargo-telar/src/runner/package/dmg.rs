@@ -1,11 +1,11 @@
 //! Packaging a macOS `.dmg`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::super::config::{TelarSection, default_app_id};
 use super::{
-    create_dir_or_exit, dist_dir, run_bundler_tool, run_release_build, stage_binary,
+    create_dir_or_exit, package_dist_dir, run_bundler_tool, run_release_build, stage_binary,
     stage_icon_notice, write_or_exit,
 };
 
@@ -50,6 +50,11 @@ fn stage_app_bundle(
     stage_icon_notice(package_dir, &contents.join("Resources"));
 }
 
+/// Where the `.app` bundle is staged for `hdiutil`, inside the package's own directory.
+fn dmg_staging_dir(package_dist_dir: &Path) -> PathBuf {
+    package_dist_dir.join("dmg-staging")
+}
+
 pub(crate) fn build_dmg(cargo_args: Vec<String>, config: TelarSection) -> ! {
     // hdiutil only exists on macOS and rsx does not cross-compile, so the bundle must be produced on a mac host.
     if !cfg!(target_os = "macos") {
@@ -62,8 +67,8 @@ pub(crate) fn build_dmg(cargo_args: Vec<String>, config: TelarSection) -> ! {
     let package_name = resolved.name.clone();
     let version = resolved.version.clone();
 
-    let dist_dir = dist_dir(&resolved.workspace_root);
-    let staging = dist_dir.join("dmg-staging");
+    let dist_dir = package_dist_dir(&resolved.workspace_root, &package_name);
+    let staging = dmg_staging_dir(&dist_dir);
     stage_app_bundle(
         &staging,
         &bin_path,

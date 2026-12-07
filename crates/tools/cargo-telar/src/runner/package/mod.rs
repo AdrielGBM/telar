@@ -28,6 +28,11 @@ pub(crate) fn dist_dir(workspace_root: &Path) -> PathBuf {
     telar_project::find_target_dir(workspace_root).join("telar-dist")
 }
 
+/// Everything one package's builds write, staging and finished artifacts alike, so two packages built in one workspace never share a path.
+pub(crate) fn package_dist_dir(workspace_root: &Path, package_name: &str) -> PathBuf {
+    dist_dir(workspace_root).join(package_name)
+}
+
 // Reports success, forwards the tool's exit code, or exits 1 with an install hint when the binary is missing. Diverges, since every bundler ends here.
 fn run_bundler_tool(
     cmd: &mut Command,
@@ -99,7 +104,7 @@ pub(crate) fn build_desktop_dir(cargo_args: Vec<String>, config: TelarSection) -
     let (bin_path, resolved) = run_release_build(cargo_args, config);
     let package_name = resolved.name.clone();
 
-    let dist_dir = dist_dir(&resolved.workspace_root).join(&package_name);
+    let dist_dir = package_dist_dir(&resolved.workspace_root, &package_name);
     stage_desktop_dir(&dist_dir, &bin_path, &resolved.package_dir, &package_name);
 
     eprintln!(

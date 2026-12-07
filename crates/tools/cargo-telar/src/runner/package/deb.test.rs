@@ -145,3 +145,13 @@ fn a_plain_name_and_address_passes_and_reaches_the_control_file() {
     };
     assert!(validate_maintainer(&from_authors).is_ok());
 }
+
+#[test]
+fn two_packages_of_one_workspace_stage_in_different_directories() {
+    let root = Path::new("/workspace");
+    let catalogue = deb_staging_dir(&package_dist_dir(root, "catalogue"));
+    let sandbox = deb_staging_dir(&package_dist_dir(root, "sandbox"));
+    assert_ne!(catalogue, sandbox);
+    assert!(catalogue.starts_with(super::super::dist_dir(root).join("catalogue")));
+    assert!(sandbox.starts_with(super::super::dist_dir(root).join("sandbox")));
+}

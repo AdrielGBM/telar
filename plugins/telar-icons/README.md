@@ -132,7 +132,7 @@ wrote none ships nothing:
 | `--format appimage` | `usr/share/doc/<name>/` inside the AppDir |
 | `--format dmg` | `<name>.app/Contents/Resources/` |
 | `--format nsis` | The install directory, beside the `.exe`; the uninstaller removes it |
-| `--format apk` | Beside the APK, as `target/telar-dist/<name>-ICONS-LICENSES.txt` |
+| `--format apk` | Beside the APK, as `target/telar-dist/<name>/<name>-ICONS-LICENSES.txt` |
 
 ### In the app
 

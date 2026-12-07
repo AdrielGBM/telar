@@ -8,7 +8,7 @@ use telar_project::protocol::RENDERER_BACKEND_VAR;
 use super::config::{
     ResolvedPackage, TelarSection, default_app_id, resolve_package, split_android_flag,
 };
-use super::package::{apk_notice_path, copy_icon_notice, dist_dir};
+use super::package::{apk_notice_path, copy_icon_notice, package_dist_dir};
 
 pub(crate) fn resolve_ndk_root() -> Option<String> {
     if let Ok(v) = std::env::var("ANDROID_NDK_ROOT")
@@ -163,7 +163,7 @@ pub(crate) fn build_android_package(cargo_args: Vec<String>, config: TelarSectio
 
     let resolved = resolve_package(&rest).unwrap_or_else(|error| error.exit());
     let apk = apk_path(&resolved, &rest);
-    let dist_dir = dist_dir(&resolved.workspace_root);
+    let dist_dir = package_dist_dir(&resolved.workspace_root, &resolved.name);
     let _ = std::fs::create_dir_all(&dist_dir);
     if !apk.exists() {
         eprintln!(

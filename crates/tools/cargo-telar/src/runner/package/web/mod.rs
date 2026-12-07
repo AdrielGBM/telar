@@ -6,7 +6,7 @@ use std::process::Command;
 use i18n_core::{LocaleTag, locale_tag};
 use telar_project::{FontDeclaration, PageLocation, WebHost, WebSection};
 
-use super::{dist_dir, tool_missing};
+use super::{package_dist_dir, tool_missing};
 use crate::runner::artifacts::{self, build_with_diagnostics, with_json_messages};
 use crate::runner::cli::{Target, WebRenderer};
 use crate::runner::config::{
@@ -375,7 +375,7 @@ fn point_glue_at(glue: &Path, module: &str) -> Result<(), String> {
 
 /// Where a package's site is written when no output is named, apart from every other package's so two servers in one workspace never share a build.
 pub(crate) fn default_site_dir(workspace_root: &Path, package_name: &str) -> PathBuf {
-    dist_dir(workspace_root).join(package_name).join("web")
+    package_dist_dir(workspace_root, package_name).join("web")
 }
 
 /// Where a build into `out` is assembled: beside it, so swapping it in is a rename.

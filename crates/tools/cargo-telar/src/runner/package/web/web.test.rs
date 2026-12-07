@@ -535,8 +535,8 @@ fn two_packages_of_one_workspace_build_to_different_sites() {
     let catalogue = default_site_dir(root, "catalogue");
     let sandbox = default_site_dir(root, "sandbox");
     assert_ne!(catalogue, sandbox);
-    assert!(catalogue.starts_with(dist_dir(root).join("catalogue")));
-    assert!(sandbox.starts_with(dist_dir(root).join("sandbox")));
+    assert!(catalogue.starts_with(super::super::dist_dir(root).join("catalogue")));
+    assert!(sandbox.starts_with(super::super::dist_dir(root).join("sandbox")));
     assert_ne!(
         staging_beside(&catalogue).unwrap(),
         staging_beside(&sandbox).unwrap()

@@ -35,3 +35,13 @@ fn the_icon_notice_lands_in_the_bundles_resources() {
         Some(super::super::tests::NOTICE)
     );
 }
+
+#[test]
+fn two_packages_of_one_workspace_stage_in_different_directories() {
+    let root = Path::new("/workspace");
+    let catalogue = dmg_staging_dir(&package_dist_dir(root, "catalogue"));
+    let sandbox = dmg_staging_dir(&package_dist_dir(root, "sandbox"));
+    assert_ne!(catalogue, sandbox);
+    assert!(catalogue.starts_with(super::super::dist_dir(root).join("catalogue")));
+    assert!(sandbox.starts_with(super::super::dist_dir(root).join("sandbox")));
+}

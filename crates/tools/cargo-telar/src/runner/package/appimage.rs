@@ -1,12 +1,12 @@
 //! Packaging a Linux AppImage.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::super::config::TelarSection;
 use super::{
-    create_dir_or_exit, desktop_entry_file, dist_dir, doc_dir, run_bundler_tool, run_release_build,
-    set_executable, stage_binary, stage_icon_notice, write_or_exit,
+    create_dir_or_exit, desktop_entry_file, doc_dir, package_dist_dir, run_bundler_tool,
+    run_release_build, set_executable, stage_binary, stage_icon_notice, write_or_exit,
 };
 
 // Minimal valid 1x1 transparent PNG; appimagetool requires an icon, and rsx apps carry their own assets so a real icon is unnecessary.
@@ -43,14 +43,19 @@ fn stage_appdir(appdir: &Path, bin_path: &Path, package_dir: &Path, package_name
     stage_icon_notice(package_dir, &doc_dir(appdir, package_name));
 }
 
+/// The AppDir `appimagetool` packs, inside the package's own directory.
+fn appdir_path(package_dist_dir: &Path, package_name: &str) -> PathBuf {
+    package_dist_dir.join(format!("{package_name}.AppDir"))
+}
+
 pub(crate) fn build_appimage(cargo_args: Vec<String>, config: TelarSection) -> ! {
     let (bin_path, resolved) = run_release_build(cargo_args, config);
     let package_name = resolved.name.clone();
     // appimagetool wants the host arch label (x86_64/aarch64), which is exactly what Rust reports.
     let arch = std::env::consts::ARCH;
 
-    let dist_dir = dist_dir(&resolved.workspace_root);
-    let appdir = dist_dir.join(format!("{package_name}.AppDir"));
+    let dist_dir = package_dist_dir(&resolved.workspace_root, &package_name);
+    let appdir = appdir_path(&dist_dir, &package_name);
     stage_appdir(&appdir, &bin_path, &resolved.package_dir, &package_name);
 
     let appimage_path = dist_dir.join(format!("{package_name}-{arch}.AppImage"));

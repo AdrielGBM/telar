@@ -426,10 +426,10 @@ jobs:
         with:
           name: telar-dist-${{ matrix.os }}
           path: |
-            target/telar-dist/*.deb
-            target/telar-dist/*.AppImage
-            target/telar-dist/*.dmg
-            target/telar-dist/*_setup.exe
+            target/telar-dist/*/*.deb
+            target/telar-dist/*/*.AppImage
+            target/telar-dist/*/*.dmg
+            target/telar-dist/*/*_setup.exe
           if-no-files-found: ignore
 
   # The one check branch protection and the release gate need to name: it fails when any job above failed, was canceled or was skipped.

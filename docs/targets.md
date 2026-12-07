@@ -157,7 +157,7 @@ cargo telar build --target android --format apk
 ```
 
 An APK carries only the `assets` directory its manifest names, so the license notice of the baked icons lands
-beside it, as `target/telar-dist/<name>-ICONS-LICENSES.txt`. The same text is compiled into the app for an "Open source licenses" screen: `telar_icons::licenses()`.
+beside it, as `target/telar-dist/<name>/<name>-ICONS-LICENSES.txt`. The same text is compiled into the app for an "Open source licenses" screen: `telar_icons::licenses()`.
 
 A `NativeActivity`, with both renderers behind it. `opt-level = "z"` in `[profile.release]` is worth more
 here than anywhere else.
