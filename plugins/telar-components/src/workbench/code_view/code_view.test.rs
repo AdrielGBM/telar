@@ -355,6 +355,23 @@ fn the_numbers_count_from_the_first_line_and_are_not_heard() {
     assert!(!bare.drawn().iter().any(|text| text == "1"));
 }
 
+/// Code reads left to right in a right-to-left surface too: its lines run from the left, its copy button stands at its right end, and a reader is told both read left to right.
+#[test]
+fn code_reads_left_to_right_in_a_right_to_left_surface() {
+    telar::set_direction(telar::Direction::Rtl);
+    let mounted = Mounted::new(source_props().build());
+    let heard = mounted.heard();
+    let line = heard
+        .iter()
+        .find(|node| node.name == "fn main() {")
+        .expect("the first line is heard");
+    let copy = mounted.button("Copy").expect("a Copy button");
+    assert!(line.rect.x < copy.rect.x, "{heard:?}");
+    assert_eq!(line.direction, Some(telar::Direction::Ltr));
+    assert_eq!(copy.direction, Some(telar::Direction::Ltr));
+    telar::set_direction(telar::Direction::Ltr);
+}
+
 /// A line a change added or removed carries its sign beside its number and is heard as added or removed, so it does not rest on its color alone.
 #[test]
 fn an_added_or_removed_line_shows_its_sign_and_is_heard_as_such() {

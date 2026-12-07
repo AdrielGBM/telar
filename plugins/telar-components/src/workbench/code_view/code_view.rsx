@@ -30,7 +30,7 @@ pub struct CodeViewTokens {
     pub pad: Option<f32>,
 }
 
-/// Source shown as it is written, in a monospace face, with the runs its caller marked in their token colors: the source of a preview, a docs snippet, a tool's output, the excerpt a build error points into.
+/// Source shown as it is written, in a monospace face, with the runs its caller marked in their token colors: the source of a preview, a docs snippet, a tool's output, the excerpt a build error points into. It reads left to right whatever the surface's direction, header and actions included, as code does.
 ///
 /// It reads nothing itself: [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text, [`marks`](Self::marks) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls.
 ///
@@ -175,7 +175,7 @@ let floating_room = signal(telar::Rect::default());
 [view]
 col role:(role) a11y_label:(block_name.as_ref().map(Reactive::get).unwrap_or_default()) node_id:block
         fill:(ground($props.tone)) stroke:(frame($props.tone)) stroke_width:(shared::border_width())
-        radius:($tokens.radius()) surface:(props.style.clone()) clip:true
+        radius:($tokens.radius()) surface:(props.style.clone()) clip:true dir:ltr
     if headed
         row align:center gap:(shared::gap_md(size)) pad_x:($tokens.pad(size)) pad_y:(shared::gap_sm(size))
             row grow:1 min_width:0 align:center gap:(shared::gap_sm(size)) color:(shared::muted())
