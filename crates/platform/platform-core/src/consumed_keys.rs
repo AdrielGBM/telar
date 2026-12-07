@@ -1,6 +1,6 @@
-//! Reading a focused box's [`ConsumedKeys`] against the keys a backend actually receives.
+//! Reading the [`ConsumedKeys`] a box declares against the keys a backend actually receives.
 
-use crate::{Key, ModifiersState, NamedKey};
+use crate::{Chord, Key, KeyboardConvention, ModifiersState, NamedKey};
 
 pub use semantics_core::{ChordModifiers, ConsumedKeys};
 
@@ -10,11 +10,45 @@ pub const CONSUMED_KEYS_ATTRIBUTE: &str = "data-telar-keys";
 /// The attribute a document backend writes a focusable box's identity to, so a focus move the host made on its own can be reported as the box it landed on.
 pub const FOCUS_BOX_ATTRIBUTE: &str = "data-telar-focus";
 
+const FUNCTION_KEYS: [NamedKey; 12] = [
+    NamedKey::F1,
+    NamedKey::F2,
+    NamedKey::F3,
+    NamedKey::F4,
+    NamedKey::F5,
+    NamedKey::F6,
+    NamedKey::F7,
+    NamedKey::F8,
+    NamedKey::F9,
+    NamedKey::F10,
+    NamedKey::F11,
+    NamedKey::F12,
+];
+
+const NAMED_KEYS: [NamedKey; 12] = [
+    NamedKey::Tab,
+    NamedKey::Space,
+    NamedKey::Enter,
+    NamedKey::Backspace,
+    NamedKey::ArrowUp,
+    NamedKey::ArrowDown,
+    NamedKey::ArrowLeft,
+    NamedKey::ArrowRight,
+    NamedKey::PageUp,
+    NamedKey::PageDown,
+    NamedKey::Home,
+    NamedKey::End,
+];
+
 /// The member of [`ConsumedKeys`] that stands for `key`; empty for a key no host acts on by default.
 pub fn key_member(key: &Key) -> ConsumedKeys {
-    let Key::Named(named) = key else {
-        return ConsumedKeys::EMPTY;
+    let named = match key {
+        Key::Char(c) => return ConsumedKeys::character(*c),
+        Key::Named(named) => named,
     };
+    if let Some(at) = FUNCTION_KEYS.iter().position(|function| function == named) {
+        return ConsumedKeys::function_key(at as u8 + 1);
+    }
     match named {
         NamedKey::Tab => ConsumedKeys::TAB,
         NamedKey::Space => ConsumedKeys::SPACE,
@@ -32,6 +66,15 @@ pub fn key_member(key: &Key) -> ConsumedKeys {
     }
 }
 
+/// One key for each member a [`ConsumedKeys`] can hold, as a backend reports it: the named keys, the function keys, then every printable ASCII character but the capitals, which are their letters' keys.
+pub fn member_keys() -> impl Iterator<Item = Key> {
+    let named = NAMED_KEYS.into_iter().chain(FUNCTION_KEYS).map(Key::Named);
+    let characters = ('!'..='~')
+        .filter(|c| !c.is_ascii_uppercase())
+        .map(Key::Char);
+    named.chain(characters)
+}
+
 impl ModifiersState {
     /// Whether a key pressed with these modifiers held is still the key itself rather than a chord of it: nothing held, or Shift alone, which only varies what the key does (extends a selection, steps further). Ctrl, Alt and Meta make it a chord, which a box keeps, and should answer, only where it names that chord.
     pub fn is_plain(&self) -> bool {
@@ -39,11 +82,31 @@ impl ModifiersState {
     }
 }
 
-/// Whether a box declaring `keys` keeps a press of `key` with `modifiers` held for itself: as a key of the set while the press [is plain](ModifiersState::is_plain), or as a chord of the set with exactly these modifiers.
+/// The key a press is matched against shortcuts and declared keys by: with Alt held, `unmodified`, what the layout makes of the physical key with no modifier applied, since the layout may have composed the press into another character (Option+S is `ß` on a Mac); otherwise the key the press reported.
+pub fn chord_key<'a>(
+    key: &'a Key,
+    unmodified: Option<&'a Key>,
+    modifiers: ModifiersState,
+) -> &'a Key {
+    match (modifiers.is_alt, unmodified) {
+        (true, Some(unmodified)) => unmodified,
+        _ => key,
+    }
+}
+
+/// Whether a box declaring `keys` keeps a press of `key` with `modifiers` held: as a key of the set while the press [is plain](ModifiersState::is_plain), or as a chord of the set with exactly these modifiers. `key` is the one [`chord_key`] reads.
 pub fn consumes(keys: ConsumedKeys, key: &Key, modifiers: ModifiersState) -> bool {
+    keys.intersects(press_keys(key, modifiers))
+}
+
+/// The keys that keep a press of `key` with `modifiers` held: the key itself while the press [is plain](ModifiersState::is_plain), which a set keeps alone or with Shift alike, and with Shift held the chord of it too; otherwise only the chord of exactly these modifiers.
+pub fn press_keys(key: &Key, modifiers: ModifiersState) -> ConsumedKeys {
     let member = key_member(key);
-    let as_key = modifiers.is_plain() && keys.intersects(member);
-    as_key || held(modifiers).is_some_and(|held| keys.intersects(member.chord(held)))
+    let chord = held(modifiers).map_or(ConsumedKeys::EMPTY, |held| member.chord(held));
+    match modifiers.is_plain() {
+        true => member | chord,
+        false => chord,
+    }
 }
 
 fn held(modifiers: ModifiersState) -> Option<ChordModifiers> {
@@ -57,6 +120,28 @@ fn held(modifiers: ModifiersState) -> Option<ChordModifiers> {
     .filter(|(held, _)| *held)
     .map(|(_, modifier)| modifier)
     .reduce(ChordModifiers::with)
+}
+
+impl Chord {
+    /// The keys a shortcut table answering this chord keeps from the host under `convention`, so that every press [`matches`](Self::matches) reads as the chord is kept and as little else as a set can say.
+    ///
+    /// A character other than a letter is matched whether or not Shift typed it, unless the chord names Shift, so both are kept; a chord holding no modifier but Shift at most is kept as the key, which a set keeps alone and with Shift alike. Empty for a chord on a key no host acts on by default.
+    pub fn consumed_keys(&self, convention: KeyboardConvention) -> ConsumedKeys {
+        let member = key_member(self.key());
+        let held = self.modifiers(convention);
+        let kept = |modifiers: ModifiersState| match self::held(modifiers) {
+            None => member,
+            Some(held) => member.chord(held),
+        };
+        if self.shift_counts() || held.is_plain() {
+            return kept(held);
+        }
+        let with = |shift| ModifiersState {
+            is_shift: shift,
+            ..held
+        };
+        kept(with(false)) | kept(with(true))
+    }
 }
 
 #[cfg(test)]

@@ -1173,6 +1173,8 @@ pub(crate) trait Keyboard {
     fn text_entry_focused(&self) -> Option<bool>;
 
     fn keeps(&self, keys: ConsumedKeys) -> Option<bool>;
+
+    fn shortcut_keys(&self) -> Option<ConsumedKeys>;
 }
 
 /// Hands the keyboard questions about `id` on to `keyboard` while `id` holds focus: a frame's stop holds focus here while a field inside it has the caret, and a shortcut table or the dismiss stack asking whether somebody is typing has to hear about that field, not about the stop.
@@ -1210,6 +1212,14 @@ fn delegated(id: FocusId) -> Option<Rc<dyn Keyboard>> {
     with_focus_ref(|s| s.entry(id)?.keyboard.clone())
 }
 
+/// What the shortcut tables of the surface drawn behind the focused stop answer, while that stop holds the keyboard; nothing otherwise. See [`crate::shortcut_keys`].
+pub(crate) fn shortcut_keys_inside() -> ConsumedKeys {
+    key_target()
+        .and_then(delegated)
+        .and_then(|keyboard| keyboard.shortcut_keys())
+        .unwrap_or_default()
+}
+
 /// Whether the focused widget — during a key's dispatch, the one the key belongs to — keeps `keys` for itself, as a control of its role uses them: a button acts on Enter, a slider on the arrows and nothing else. `false` with nothing focused. Reactive, like [`current`].
 ///
 /// What decides whether a key may go past focus to whatever would take it otherwise, such as the dismiss stack's Enter.
@@ -1236,7 +1246,7 @@ pub fn text_entry_takes_key(key: &Key, modifiers: ModifiersState) -> bool {
     text_entry_focused() && edits_text(key, modifiers)
 }
 
-fn edits_text(key: &Key, modifiers: ModifiersState) -> bool {
+pub(crate) fn edits_text(key: &Key, modifiers: ModifiersState) -> bool {
     match key {
         // A chord is a command, not text: the editors ignore it too.
         Key::Char(_) if modifiers.is_ctrl || modifiers.is_meta => false,

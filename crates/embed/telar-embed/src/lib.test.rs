@@ -235,6 +235,9 @@ impl ForeignSurface for Silent {
     fn keeps(&self, _keys: platform_core::ConsumedKeys) -> bool {
         false
     }
+    fn shortcut_keys(&self) -> platform_core::ConsumedKeys {
+        platform_core::ConsumedKeys::EMPTY
+    }
 }
 
 #[test]

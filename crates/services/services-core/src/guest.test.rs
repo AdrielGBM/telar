@@ -699,6 +699,16 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "where the links followed on each of the app's own surfaces go, which whatever makes a surface states for it",
     ),
     (
+        "crates/ui/ui-core/src/shortcut_keys.rs",
+        "TABLES",
+        "the app's own per-surface shortcut tables, which a host reads through the surface report",
+    ),
+    (
+        "crates/ui/ui-core/src/shortcut_keys.rs",
+        "TEXT_EDITS",
+        "worked out once from the editing rule, and the same in every copy of the runtime",
+    ),
+    (
         "crates/services/services-core/src/guest.rs",
         "HOST_THREADS",
         "where a guest keeps the table its spawner starts threads through",

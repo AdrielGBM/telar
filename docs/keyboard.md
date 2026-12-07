@@ -9,8 +9,12 @@ given its role and its state, and a target that shares the keyboard with a host 
 
 `ConsumedKeys` (in `telar-semantics-core`, re-exported as `telar::ConsumedKeys`) is a set of the keys some
 host acts on by default: `TAB`, `SPACE`, `ENTER`, `BACKSPACE`, the four arrows, `PAGE_UP`/`PAGE_DOWN`, `HOME`
-and `END`, with groups such as `ARROWS`, `ACTIVATION` (Space and Enter) and `SCROLLING`. Characters are never
-in it: no host scrolls or moves focus with one.
+and `END`, with groups such as `ARROWS`, `ACTIVATION` (Space and Enter) and `SCROLLING`. It also holds the
+function keys (`ConsumedKeys::function_key(5)`) and the printable ASCII characters
+(`ConsumedKeys::character('k')`, a letter in either case being one key), which a host answers in chords:
+Ctrl+K searches, Alt+1 switches tabs, Shift+F10 opens its context menu. A box rarely keeps a bare character,
+since typing one starts no default action outside a text field; a chord of one is what an app's shortcuts
+answer (see [Shortcut tables](#shortcut-tables)).
 
 A key of the set is kept pressed alone or with Shift held: Shift varies what the key does (extend a
 selection, step further), and Telar's controls answer it. A key held with Ctrl, Alt or Meta (Command on a
@@ -84,9 +88,14 @@ presses without being a place the keyboard should stop.
 
 A box declares its keys with `consumes_keys:`, in place of what its role keeps. It takes key names separated
 by commas or spaces (`up`, `down`, `left`, `right`, `space`, `enter`, `tab`, `backspace`, `pageup`, `pagedown`,
-`home`, `end`) or groups (`arrows`, `vertical-arrows`, `horizontal-arrows`, `activation`, `paging`, `edges`,
-`scrolling`, `none`), and chords of either after the modifiers held with them, joined by `+` (`alt+up`,
-`ctrl+shift+home`, `alt+vertical-arrows`; the modifiers are `ctrl`, `alt`, `shift` and `meta`). These are the
+`home`, `end`, a letter such as `k`, a digit as `digit1`, a function key as `f1` to `f12`, and punctuation by
+its word: `exclamation`, `quote`, `hash`, `dollar`, `percent`, `ampersand`, `apostrophe`, `paren-left`,
+`paren-right`, `asterisk`, `plus`, `comma`, `minus`, `period`, `slash`, `colon`, `semicolon`, `less`,
+`equals`, `greater`, `question`, `at`, `bracket-left`, `backslash`, `bracket-right`, `caret`, `underscore`,
+`backquote`, `brace-left`, `bar`, `brace-right` and `tilde`) or groups (`arrows`, `vertical-arrows`,
+`horizontal-arrows`, `activation`, `paging`, `edges`, `scrolling`, `none`), and chords of either after the
+modifiers held with them, joined by `+` (`alt+up`, `ctrl+shift+home`, `alt+vertical-arrows`, `ctrl+k`; the
+modifiers are `ctrl`, `alt`, `shift` and `meta`). These are the
 same names `ConsumedKeys::named` reads, and the ones `data-telar-keys` holds. A misspelled name is a compile
 error. A `$`-reading expression that yields a `ConsumedKeys` is re-read every render:
 
@@ -103,6 +112,30 @@ buttons written as boxes with a role.
 
 The result reaches the renderer as `Semantics::focusable`: whether Tab stops on the box right now, and the
 set it keeps. A box that cannot hold focus has `None`.
+
+## Shortcut tables
+
+A shortcut table (`StyledContainer::on_any_key`, `on_any_key:` in `.rsx`) hears a key wherever focus is, so
+what it answers belongs to no one box and no focused element can declare it. It declares its keys itself with
+`StyledContainer::shortcut_keys(|| ...)` (`shortcut_keys:` in `.rsx`, which takes the names `consumes_keys:`
+takes and needs an `on_any_key:` beside it), re-read every frame. `Chord::consumed_keys(convention)` gives
+the keys a `Chord` matches under a keyboard convention, so a table built from its bindings declares exactly
+what it answers: `Mod` is Ctrl or Command as the convention says, and a symbol that ignores Shift is kept with
+and without it. A table answering nothing in some state declares nothing then, as the workshop does while its
+command menu is open.
+
+`telar::shortcut_keys()` is what a surface's tables answer now: each declaration whose box takes input and
+is not disabled, with what the tables of a surface drawn behind a focus stop answer while that stop holds
+the keyboard (a frame, a canvas, a foreign or guest surface), less every press a focused text entry takes as
+text or as a caret move (`/` and Alt+1 are typed, Ctrl+K and Alt+← are not), which every table stands aside
+for. The runner reports it to the window after every frame (`Window::set_shortcut_keys`), with the
+devtools' chords, as it reports where Tab leaves; a platform that must decide in the key event whether a key
+is the host's keeps those keys on top of what the focused box keeps. The focused box still hears its keys
+first: this changes what the host is denied, not the order in which the app answers.
+
+Declaring a chord takes it from the host for as long as the table answers it, so a table declares only the
+chords it means to take: the workshop's Alt+← and Alt+→ walk its previews instead of the browser's history,
+and a `context_menu` keeps Shift+F10 only while focus is inside its target.
 
 ## Groups that are one Tab stop
 
@@ -156,8 +189,8 @@ keeps its role's keys, answers them with `on_key` first, and scrolls with the ke
 
 | Target | Behavior |
 | --- | --- |
-| web-dom | The browser owns Tab and scrolling. The reconciler writes each focusable box's set to `data-telar-keys`, its identity to `data-telar-focus`, and `tabindex="0"` for Tab stops (`-1` for other focusables). The platform's `keydown` listener reads the set from the element the key was sent to and calls `preventDefault` only for a key or chord that element keeps, read with the modifiers held as [the declaration](#the-declaration) says. Otherwise the browser's default runs. |
-| web (canvas) | Nothing on a canvas is a native control, so the platform keeps Tab, Space, the arrows, Page Up/Down, Home, End and Backspace whenever the surface has focus (`WebPlatformConfig::owns_keyboard`), read as a declaration is, so a key held with Ctrl or Meta stays the browser's; the same keys with Alt, and with Shift and Alt, are kept too, since the platform cannot ask which box holds focus in time and a control in it may answer them. Telar walks its own Tab order, except at its ends: see [Where Tab goes at the ends](#where-tab-goes-at-the-ends). |
+| web-dom | The browser owns Tab and scrolling. The reconciler writes each focusable box's set to `data-telar-keys`, its identity to `data-telar-focus`, and `tabindex="0"` for Tab stops (`-1` for other focusables). The platform's `keydown` listener reads the set from the element the key was sent to and calls `preventDefault` only for a key or chord that element keeps or the app's [shortcut tables](#shortcut-tables) answer, read with the modifiers held as [the declaration](#the-declaration) says; with Alt held, a character the layout composed (Option+S types `ß` on a Mac) is read from the physical key, as a table matches it. Otherwise the browser's default runs. |
+| web (canvas) | Nothing on a canvas is a native control, so the platform keeps Tab, Space, the arrows, Page Up/Down, Home, End and Backspace whenever the surface has focus (`WebPlatformConfig::owns_keyboard`), read as a declaration is, so a key held with Ctrl or Meta stays the browser's; the same keys with Alt, and with Shift and Alt, are kept too, since the platform cannot ask which box holds focus in time and a control in it may answer them. On top of those it keeps what the app's [shortcut tables](#shortcut-tables) answer, so a Ctrl or Alt chord with a letter is the browser's unless a table takes it. Telar walks its own Tab order, except at its ends: see [Where Tab goes at the ends](#where-tab-goes-at-the-ends). |
 | desktop, Android, TUI, headless | Unchanged. No native default action competes for the keys, so every key reaches the app and Telar walks its own Tab order, wrapping at its ends. The declaration is still built, so a future backend with native focus can read it. |
 
 ## Where Tab goes at the ends
@@ -394,7 +427,7 @@ carried from one field to the next. A document target reads the caret off the fi
 `crates/renderer/renderer-dom/src/keyboard.test.rs` checks this contract in a browser: which keys are
 prevented where, which boxes are Tab stops, that an unconsumed Tab never reaches the app, that a native focus
 move is reported, that focus leaving for the page or for a link inside a paragraph clears the app's, and which
-focused elements keep the browser's outline. `plugins/telar-components/src/audit.test.rs` checks that a
+focused elements keep the browser's outline. `crates/platform/platform-web/src/shortcut_keys.test.rs` and `shortcut_keys.canvas.test.rs` check that a chord the app's shortcut tables answer is prevented wherever focus is, on a document and on a canvas, that one nobody answers is not, and that the focused element still keeps its own; `ui-core`'s `shortcut_keys.test.rs` covers which declarations count, and the workshop's `keymap.test.rs` that every chord of its keymap is declared. `plugins/telar-components/src/audit.test.rs` checks that a
 keyboard-focused control wears Telar's ring in the document (see [accessibility.md](accessibility.md#audits)).
 `crates/renderer/renderer-dom/src/controls.test.rs` sends Space and Enter to a switch and a toggle button
 written as boxes with a role, and checks that the page keeps neither, that the platform hands each to the

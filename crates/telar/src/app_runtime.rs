@@ -128,6 +128,11 @@ pub trait AppRuntime: 'static {
         ui_core::focus::tab_leaves()
     }
 
+    /// The keys and chords the application's shortcut tables answer now wherever focus is, read against the registries this application's widgets live in. See [`ui_core::shortcut_keys`].
+    fn shortcut_keys(&self) -> platform_core::ConsumedKeys {
+        ui_core::shortcut_keys()
+    }
+
     /// Reports the user's system preferences into the store [`use_system_preferences`](crate::use_system_preferences) reads, which the theme's `follow_system` and the motion engine follow from there.
     fn set_system_preferences(&self, preferences: &SystemPreferences) {
         preferences_core::set_system_preferences(preferences.clone());

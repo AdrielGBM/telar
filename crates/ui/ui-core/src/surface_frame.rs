@@ -162,6 +162,10 @@ impl Keyboard for Weak<NestedCanvas> {
     fn keeps(&self, keys: ConsumedKeys) -> Option<bool> {
         Some(self.upgrade()?.keeps(keys))
     }
+
+    fn shortcut_keys(&self) -> Option<ConsumedKeys> {
+        Some(self.upgrade()?.shortcut_keys())
+    }
 }
 
 impl Inside for Weak<NestedCanvas> {

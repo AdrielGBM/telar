@@ -86,6 +86,10 @@ impl ReportsSurface for Field {
     fn keeps(&self, _keys: platform_core::ConsumedKeys) -> bool {
         self.focused
     }
+
+    fn shortcut_keys(&self) -> platform_core::ConsumedKeys {
+        platform_core::ConsumedKeys::EMPTY
+    }
 }
 
 mod guest {

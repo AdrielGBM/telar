@@ -170,6 +170,16 @@ fn the_chords_toggle_the_overlay_and_still_reach_the_app() {
 }
 
 #[test]
+fn the_chords_it_answers_are_the_keys_it_keeps_from_the_host() {
+    let dev = devtools();
+    let held = telar::ChordModifiers::CTRL | telar::ChordModifiers::SHIFT;
+    let chords = ConsumedKeys::character('b').chord(held)
+        | ConsumedKeys::character('d').chord(held)
+        | ConsumedKeys::character('i').chord(held);
+    assert_eq!(dev.shortcut_keys(), chords);
+}
+
+#[test]
 fn the_panel_names_the_backend_that_is_drawing_and_follows_a_switch() {
     let mut dev = devtools();
     dev.on_event(&chord('d'));

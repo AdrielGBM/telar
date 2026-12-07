@@ -20,8 +20,8 @@ segment (`/es/projects`); `bind_location_locale` is the seam the facade's `follo
 active locale in step through. See
 [docs/location.md](https://github.com/AdrielGBM/telar/blob/main/docs/location.md#the-locale-in-the-location).
 
-It also defines how a key, with the modifiers held, is matched against a focused box's declared `ConsumedKeys`: `key_member`,
-`consumes` and `ModifiersState::is_plain` (a key held alone or with Shift, the only way a key of the set is kept), plus the two attributes a document backend writes for its platform to read. It also defines
+It also defines how a key, with the modifiers held, is matched against a declared `ConsumedKeys`: `key_member`,
+`press_keys`, `consumes`, `chord_key` (the physical key with Alt held) and `ModifiersState::is_plain` (a key held alone or with Shift, the only way a key of the set is kept), `Chord::consumed_keys` (what a chord matches, as a set), plus the two attributes a document backend writes for its platform to read. It also defines
 `Event::BoxFocused`, sent when the surface moved focus to a box on its own. See
 [docs/keyboard.md](https://github.com/AdrielGBM/telar/blob/main/docs/keyboard.md).
 

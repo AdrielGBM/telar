@@ -7,7 +7,7 @@ use std::borrow::Cow;
 use crate::SegmentNodeInfo;
 use platform_core::build_report::BuildReport;
 use platform_core::guest::GuestStop;
-use platform_core::{AccessNode, AccessViolation, Event};
+use platform_core::{AccessNode, AccessViolation, ConsumedKeys, Event};
 use renderer_core::DrawCommand;
 
 /// What a dev overlay asks the runner to do.
@@ -65,6 +65,11 @@ pub trait DevOverlay: Default + 'static {
     fn on_event(&mut self, event: &Event) -> OverlayResponse {
         let _ = event;
         OverlayResponse::IGNORED
+    }
+
+    /// The keys and chords the overlay answers in [`on_event`](Self::on_event) wherever focus is, which the runner reports with the app's own so a platform keeps them from its host.
+    fn shortcut_keys(&self) -> ConsumedKeys {
+        ConsumedKeys::EMPTY
     }
 
     /// Whether the overlay wants frames while the app is idle, which the runner then presents at its keepalive cadence.

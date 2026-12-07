@@ -76,6 +76,25 @@ fn a_signal_reading_expression_is_re_read_every_render() {
 }
 
 #[test]
+fn a_shortcut_table_names_the_chords_it_answers() {
+    let code = transpiled(
+        "col on_any_key:(|_k: &Key| false) shortcut_keys:(alt+left ctrl+k slash)\n    text \"x\"\n",
+    );
+    assert!(
+        code.contains(
+            ".shortcut_keys(|| ::telar::ConsumedKeys::ARROW_LEFT.chord(::telar::ChordModifiers::ALT) | ::telar::ConsumedKeys::character('k').chord(::telar::ChordModifiers::CTRL) | ::telar::ConsumedKeys::character('/'))"
+        ),
+        "{code}"
+    );
+}
+
+#[test]
+fn shortcut_keys_without_a_table_to_answer_them_is_an_error() {
+    let code = transpiled("col shortcut_keys:(alt+left)\n    text \"x\"\n");
+    assert!(code.contains("needs the `on_any_key:`"), "{code}");
+}
+
+#[test]
 fn declaring_keys_makes_a_plain_col_a_styled_container() {
     let code = transpiled("col consumes_keys:arrows\n    text \"x\"\n");
     assert!(code.contains("StyledContainer::new("), "{code}");

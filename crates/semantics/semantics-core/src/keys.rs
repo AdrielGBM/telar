@@ -1,6 +1,6 @@
-//! Which keys, and which chords of them, a focused box keeps for itself.
+//! Which keys, and which chords of them, a box keeps from the host: a focused control for itself, or a shortcut table wherever the keyboard is.
 //!
-//! A key a control does not use still means something to whatever hosts the surface: Tab moves focus through a document, the arrows and Space scroll it, Alt with an arrow goes back or forward through its history. The declaration lets a target hand exactly those keys back instead of guessing per key for the whole surface. Only keys some host gives a default action to are named; no host scrolls or moves focus with a character.
+//! A key a control does not use still means something to whatever hosts the surface: Tab moves focus through a document, the arrows and Space scroll it, Alt with an arrow goes back or forward through its history, Ctrl with a letter or Alt with a digit runs a command of the host's own. The declaration lets a target hand exactly those keys back instead of guessing per key for the whole surface.
 
 use crate::Role;
 
@@ -71,13 +71,24 @@ impl std::ops::BitOr for ChordModifiers {
 /// Every combination of held modifiers a chord can name: each of the four held or not, less the one where none is.
 pub(crate) const CHORDS: usize = 15;
 
-/// A set of the keys a host acts on by default, and of chords of them, as the focused box declares it keeps them.
+/// One bit per key a set can hold: the named keys, then the function keys, then the characters.
+pub(crate) type Members = u128;
+
+const FUNCTION_KEYS: u32 = 12;
+const FIRST_FUNCTION_BIT: u32 = 12;
+const FIRST_CHARACTER_BIT: u32 = FIRST_FUNCTION_BIT + FUNCTION_KEYS;
+const FIRST_CHARACTER: char = '!';
+const LAST_CHARACTER: char = '~';
+
+/// A set of the keys a host acts on by default, and of chords of them, as a box declares it keeps them.
 ///
 /// A key of the set is kept pressed alone or with Shift held, which varies what the key does (extend a selection, step further) rather than make it another key; a press with Ctrl, Alt or Meta held is the host's (copy, reload, back through the history) unless the set names that chord. A chord, made with [`chord`](Self::chord), is kept only with exactly the modifiers it names, so a box can keep Alt+Home while bare Home still scrolls the host, and a slider keeps Alt with its arrows, which step it finer, while Alt with Page Up stays the host's.
+///
+/// The keys are the named ones a host scrolls, moves focus or navigates with, the function keys, and every printable ASCII character, a letter in either case being one key: a host runs commands of its own on chords of them (a tab switched on Alt with a digit, a search on Ctrl with a letter, a find on a slash), which a shortcut the app answers has to be able to keep.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 pub struct ConsumedKeys {
-    pub(crate) keys: u16,
-    pub(crate) chords: [u16; CHORDS],
+    pub(crate) keys: Members,
+    pub(crate) chords: [Members; CHORDS],
 }
 
 impl ConsumedKeys {
@@ -152,11 +163,64 @@ impl ConsumedKeys {
         (Self::EMPTY, "none"),
     ];
 
-    const fn key(bit: u16) -> Self {
+    // Words, so a name stays one token wherever names are listed: `+` joins a chord's keys, and commas and spaces part the names.
+    const PUNCTUATION: [(char, &'static str); 32] = [
+        ('!', "exclamation"),
+        ('"', "quote"),
+        ('#', "hash"),
+        ('$', "dollar"),
+        ('%', "percent"),
+        ('&', "ampersand"),
+        ('\'', "apostrophe"),
+        ('(', "paren-left"),
+        (')', "paren-right"),
+        ('*', "asterisk"),
+        ('+', "plus"),
+        (',', "comma"),
+        ('-', "minus"),
+        ('.', "period"),
+        ('/', "slash"),
+        (':', "colon"),
+        (';', "semicolon"),
+        ('<', "less"),
+        ('=', "equals"),
+        ('>', "greater"),
+        ('?', "question"),
+        ('@', "at"),
+        ('[', "bracket-left"),
+        ('\\', "backslash"),
+        (']', "bracket-right"),
+        ('^', "caret"),
+        ('_', "underscore"),
+        ('`', "backquote"),
+        ('{', "brace-left"),
+        ('|', "bar"),
+        ('}', "brace-right"),
+        ('~', "tilde"),
+    ];
+
+    const fn key(bits: Members) -> Self {
         Self {
-            keys: bit,
+            keys: bits,
             chords: [0; CHORDS],
         }
+    }
+
+    /// The function key F`number`, for `number` from 1 to 12; empty for any other, which no host gives a command to.
+    pub const fn function_key(number: u8) -> Self {
+        if number == 0 || number as u32 > FUNCTION_KEYS {
+            return Self::EMPTY;
+        }
+        Self::key(1 << (FIRST_FUNCTION_BIT + number as u32 - 1))
+    }
+
+    /// The key that types `c`, a letter in either case being one key; empty for a character outside printable ASCII, which no host gives a command to.
+    pub const fn character(c: char) -> Self {
+        let c = c.to_ascii_lowercase();
+        if (c as u32) < FIRST_CHARACTER as u32 || (c as u32) > LAST_CHARACTER as u32 {
+            return Self::EMPTY;
+        }
+        Self::key(1 << (FIRST_CHARACTER_BIT + c as u32 - FIRST_CHARACTER as u32))
     }
 
     /// Each key and chord of this set as a chord with `held` held as well, kept only with exactly those modifiers: `ConsumedKeys::HOME.chord(ChordModifiers::ALT)` keeps Alt+Home, and neither Home nor Shift+Alt+Home.
@@ -228,16 +292,52 @@ impl ConsumedKeys {
         !self.intersects(self)
     }
 
-    /// The set spelled as space-separated names, the form a target that has to write it down stores it in: a key by its name (`home`), a chord by the modifiers it holds and its key's name joined with `+` (`alt+home`, `ctrl+shift+end`).
-    pub fn to_names(self) -> String {
-        let keys = Self::NAMES
+    /// Every key a set can hold, one at a time, with the name [`to_names`](Self::to_names) writes it by.
+    fn members() -> impl Iterator<Item = (Self, String)> {
+        let named = Self::NAMES
             .iter()
+            .map(|(key, name)| (*key, name.to_string()));
+        let functions = (1..=FUNCTION_KEYS as u8)
+            .map(|number| (Self::function_key(number), format!("f{number}")));
+        let characters = (FIRST_CHARACTER..=LAST_CHARACTER)
+            .filter(|c| !c.is_ascii_uppercase())
+            .map(|c| (Self::character(c), Self::character_name(c)));
+        named.chain(functions).chain(characters)
+    }
+
+    fn character_name(c: char) -> String {
+        match Self::PUNCTUATION.iter().find(|(typed, _)| *typed == c) {
+            Some((_, word)) => word.to_string(),
+            None if c.is_ascii_digit() => format!("digit{c}"),
+            None => c.to_string(),
+        }
+    }
+
+    /// The character a key's name stands for, as [`to_names`](Self::to_names) spells it: a letter by itself (`k`), a digit after `digit` (`digit1`), punctuation by its word (`slash`, `equals`, `plus`). `None` for a name that is no character's.
+    pub fn character_named(name: &str) -> Option<char> {
+        if let Some((typed, _)) = Self::PUNCTUATION.iter().find(|(_, word)| *word == name) {
+            return Some(*typed);
+        }
+        let (digit, bare) = match name.strip_prefix("digit") {
+            Some(rest) => (true, rest),
+            None => (false, name),
+        };
+        let mut chars = bare.chars();
+        match (chars.next(), chars.next()) {
+            (Some(c), None) if digit && c.is_ascii_digit() => Some(c),
+            (Some(c), None) if !digit && c.is_ascii_lowercase() => Some(c),
+            _ => None,
+        }
+    }
+
+    /// The set spelled as space-separated names, the form a target that has to write it down stores it in: a key by its name (`home`, `f5`, `k`, `digit1`, `slash`), a chord by the modifiers it holds and its key's name joined with `+` (`alt+home`, `ctrl+shift+end`, `ctrl+k`).
+    pub fn to_names(self) -> String {
+        let keys = Self::members()
             .filter(|(key, _)| self.contains(*key))
-            .map(|(_, name)| name.to_string());
+            .map(|(_, name)| name);
         let chords = (0..CHORDS).flat_map(|slot| {
             let held = ChordModifiers::of_slot(slot);
-            Self::NAMES
-                .iter()
+            Self::members()
                 .filter(move |(key, _)| self.contains(key.chord(held)))
                 .map(move |(_, name)| format!("{}{name}", held.prefix()))
         });
@@ -252,17 +352,13 @@ impl ConsumedKeys {
             .fold(Self::EMPTY, Self::with)
     }
 
-    /// The keys one name stands for: a single key as [`to_names`](Self::to_names) spells it, one of the groups an author reaches for (`arrows`, `vertical-arrows`, `horizontal-arrows`, `activation`, `paging`, `edges`, `scrolling`, `none`), or either as a chord, after the modifiers held with it (`alt+home`, `ctrl+alt+vertical-arrows`).
+    /// The keys one name stands for: a single key as [`to_names`](Self::to_names) spells it, one of the groups an author reaches for (`arrows`, `vertical-arrows`, `horizontal-arrows`, `activation`, `paging`, `edges`, `scrolling`, `none`), or either as a chord, after the modifiers held with it (`alt+home`, `ctrl+alt+vertical-arrows`, `alt+digit1`).
     pub fn named(word: &str) -> Option<Self> {
         let (held, name) = match word.rsplit_once('+') {
             Some((held, name)) => (Some(held), name),
             None => (None, word),
         };
-        let keys = Self::NAMES
-            .iter()
-            .chain(Self::GROUPS.iter())
-            .find(|(_, known)| *known == name)
-            .map(|(key, _)| *key)?;
+        let keys = Self::key_named(name)?;
         let Some(held) = held else {
             return Some(keys);
         };
@@ -270,6 +366,21 @@ impl ConsumedKeys {
         let first = modifiers.next()??;
         let held = modifiers.try_fold(first, |all, one| Some(all.with(one?)))?;
         Some(keys.chord(held))
+    }
+
+    fn key_named(name: &str) -> Option<Self> {
+        let listed = Self::NAMES
+            .iter()
+            .chain(Self::GROUPS.iter())
+            .find(|(_, known)| *known == name)
+            .map(|(key, _)| *key);
+        let function = || {
+            let number = name.strip_prefix('f')?.parse::<u8>().ok()?;
+            Some(Self::function_key(number))
+                .filter(|key| !key.is_empty() && name == format!("f{number}"))
+        };
+        let character = || Self::character_named(name).map(Self::character);
+        listed.or_else(function).or_else(character)
     }
 }
 

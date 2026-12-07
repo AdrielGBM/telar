@@ -130,6 +130,12 @@ impl<E: Entries<Upper = UpperTable>> ForeignSurface for GuestSurface<E> {
         })
     }
 
+    fn shortcut_keys(&self) -> ConsumedKeys {
+        self.read(|entries, surface, keys| unsafe {
+            (entries.report().shortcut_keys)(surface, keys)
+        })
+    }
+
     fn access_audit(&self, background: Option<Color>) -> Option<AccessAudit> {
         (self.audit?)(&self.library, self.surface.get()?, background)
     }

@@ -23,8 +23,9 @@ const CTRL: ModifiersState = holding(false, true, false, false);
 const ALT: ModifiersState = holding(false, false, true, false);
 
 #[test]
-fn a_character_is_never_kept_from_the_host() {
+fn a_character_is_kept_only_by_a_set_that_names_it() {
     assert!(!alone(ConsumedKeys::SCROLLING, &Key::Char('a')));
+    assert!(alone(ConsumedKeys::character('a'), &Key::Char('A')));
     assert!(!alone(
         Role::MultilineTextInput.consumed_keys(),
         &Key::Char(' ')
@@ -34,7 +35,8 @@ fn a_character_is_never_kept_from_the_host() {
 #[test]
 fn a_key_no_host_acts_on_is_never_kept() {
     assert!(key_member(&named(NamedKey::Escape)).is_empty());
-    assert!(key_member(&named(NamedKey::F5)).is_empty());
+    assert!(key_member(&named(NamedKey::F13)).is_empty());
+    assert!(key_member(&Key::Char('é')).is_empty());
 }
 
 #[test]
@@ -176,4 +178,118 @@ fn a_chord_of_several_modifiers_needs_all_of_them() {
     assert!(consumes(keys, &down, holding(true, false, true, false)));
     assert!(!consumes(keys, &down, ALT));
     assert!(!consumes(keys, &down, SHIFT));
+}
+
+const META: ModifiersState = holding(false, false, false, true);
+
+fn chord(text: &str, convention: KeyboardConvention) -> ConsumedKeys {
+    Chord::parse(text)
+        .expect("a chord")
+        .consumed_keys(convention)
+}
+
+#[test]
+fn every_member_key_is_a_key_of_its_own() {
+    let members: Vec<ConsumedKeys> = member_keys().map(|key| key_member(&key)).collect();
+    assert_eq!(members.len(), 12 + 12 + 94 - 26);
+    let all = members.iter().fold(ConsumedKeys::EMPTY, |all, key| {
+        assert!(!all.intersects(*key), "{}", key.to_names());
+        all | *key
+    });
+    assert!(all.contains(ConsumedKeys::SCROLLING | ConsumedKeys::TAB | ConsumedKeys::BACKSPACE));
+}
+
+#[test]
+fn a_chord_keeps_the_presses_it_matches_and_no_other_chord() {
+    for convention in [KeyboardConvention::Pc, KeyboardConvention::Mac] {
+        for text in [
+            "Alt+←",
+            "Alt+1",
+            "Alt+S",
+            "Alt+Shift+G",
+            "Mod+K",
+            "Ctrl+Shift+I",
+            "/",
+            "?",
+            "Alt+=",
+            "Alt++",
+            "Alt+-",
+            "Shift+F10",
+            "F5",
+        ] {
+            let parsed = Chord::parse(text).expect("a chord");
+            let keys = parsed.consumed_keys(convention);
+            assert!(!keys.is_empty(), "{text}");
+            for key in member_keys() {
+                for bits in 0..16u8 {
+                    let modifiers =
+                        holding(bits & 1 != 0, bits & 2 != 0, bits & 4 != 0, bits & 8 != 0);
+                    let typed = match (&key, modifiers.is_shift) {
+                        (Key::Char(c), true) if c.is_ascii_lowercase() => {
+                            Key::Char(c.to_ascii_uppercase())
+                        }
+                        _ => key.clone(),
+                    };
+                    if parsed.matches(&typed, modifiers, convention) {
+                        assert!(
+                            consumes(keys, &typed, modifiers),
+                            "{text} keeps {typed:?} with {modifiers:?}"
+                        );
+                    } else if !modifiers.is_plain() {
+                        assert!(
+                            !consumes(keys, &typed, modifiers),
+                            "{text} leaves {typed:?} with {modifiers:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_primary_modifier_is_kept_as_the_convention_holds_it() {
+    let k = Key::Char('k');
+    assert!(consumes(chord("Mod+K", KeyboardConvention::Pc), &k, CTRL));
+    assert!(!consumes(chord("Mod+K", KeyboardConvention::Pc), &k, META));
+    assert!(consumes(chord("Mod+K", KeyboardConvention::Mac), &k, META));
+    assert!(!consumes(chord("Mod+K", KeyboardConvention::Mac), &k, CTRL));
+}
+
+#[test]
+fn a_symbol_chord_is_kept_however_shift_typed_it_and_a_letter_chord_only_as_named() {
+    let plus = chord("Alt++", KeyboardConvention::Pc);
+    assert!(consumes(plus, &Key::Char('+'), ALT));
+    assert!(consumes(
+        plus,
+        &Key::Char('+'),
+        holding(true, false, true, false)
+    ));
+    let grid = chord("Alt+G", KeyboardConvention::Pc);
+    assert!(consumes(grid, &Key::Char('g'), ALT));
+    assert!(!consumes(
+        grid,
+        &Key::Char('G'),
+        holding(true, false, true, false)
+    ));
+}
+
+#[test]
+fn a_chord_on_a_key_no_host_acts_on_keeps_nothing() {
+    assert!(chord("Alt+Escape", KeyboardConvention::Pc).is_empty());
+    assert!(chord("Alt+NumAdd", KeyboardConvention::Pc).is_empty());
+}
+
+#[test]
+fn alt_reads_the_key_the_layout_makes_without_modifiers() {
+    let composed = Key::Char('ß');
+    let unmodified = Key::Char('s');
+    assert_eq!(chord_key(&composed, Some(&unmodified), ALT), &unmodified);
+    assert_eq!(chord_key(&composed, Some(&unmodified), CTRL), &composed);
+    assert_eq!(chord_key(&composed, None, ALT), &composed);
+    assert!(consumes(
+        chord("Alt+S", KeyboardConvention::Mac),
+        chord_key(&composed, Some(&unmodified), ALT),
+        ALT
+    ));
 }

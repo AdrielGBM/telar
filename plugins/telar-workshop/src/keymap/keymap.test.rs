@@ -730,3 +730,57 @@ fn a_shortcut_that_changes_the_preview_announces_it_through_the_canvas_title() {
     workshop.alt_arrow(NamedKey::ArrowDown);
     assert!(announced(&workshop).contains(&"Inputs/Button / Secondary".to_string()));
 }
+
+#[test]
+fn every_chord_the_keymap_answers_is_kept_from_the_host() {
+    let workshop = Workshop::open(entries());
+    let kept = workshop.runtime.shortcut_keys();
+    let convention = telar::keyboard_convention();
+    for action in ACTIONS {
+        for chord in action.bindings() {
+            assert!(
+                kept.contains(chord.consumed_keys(convention)),
+                "{action:?} on {}",
+                chord.text(convention)
+            );
+        }
+    }
+    let alt = telar::ChordModifiers::ALT;
+    assert!(
+        kept.contains(ConsumedKeys::ARROW_LEFT.chord(alt)),
+        "Alt+← goes back no more"
+    );
+    assert!(
+        kept.contains(ConsumedKeys::character('1').chord(alt)),
+        "nor does Alt+1 switch tabs"
+    );
+    assert!(
+        !kept
+            .intersects(ConsumedKeys::PAGE_UP.chord(alt) | ConsumedKeys::character('q').chord(alt)),
+        "a chord no action names stays the host's"
+    );
+}
+
+#[test]
+fn the_host_keeps_no_chord_while_the_keymap_stands_aside() {
+    let mut workshop = Workshop::open(entries());
+    workshop.type_text("?");
+    assert_eq!(
+        workshop.runtime.shortcut_keys(),
+        ConsumedKeys::character('?'),
+        "while the shortcuts overlay is open only `?` runs"
+    );
+    workshop.type_text("?");
+    workshop.type_text("/");
+    assert!(workshop.dialogs().len() == 1, "the command menu is open");
+    assert_eq!(workshop.runtime.shortcut_keys(), ConsumedKeys::EMPTY);
+    workshop.key(NamedKey::Escape);
+    assert!(!workshop.runtime.shortcut_keys().is_empty());
+    workshop.state().focus_search();
+    settle(&workshop.tree);
+    assert_eq!(
+        workshop.runtime.shortcut_keys(),
+        ConsumedKeys::EMPTY,
+        "a field in the chrome has the caret"
+    );
+}

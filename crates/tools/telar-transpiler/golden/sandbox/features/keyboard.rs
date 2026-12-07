@@ -83,8 +83,9 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
             let __recipe_children = markup(
                 move |__m| {
                     let __col_1 = {
-                        let __node_7 = prop_row(PropRowProps::props().name("consumes_keys").values("arrows · up · down · left · right · space · enter · tab · pageup · pagedown · home · end · activation · paging · edges · scrolling · none · alt+… · ctrl+… · shift+… · meta+…").about("The keys this box keeps while focused, in place of what its role keeps: each alone or with Shift held, and a chord such as alt+up only with exactly its modifiers held; Alt with an arrow stays the browser's (back and forward) unless the box names that chord. Names are comma- or space-separated; a $-reading expression that yields a ConsumedKeys is re-read every render.").build())?;
-                        Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_7])?
+                        let __node_7 = prop_row(PropRowProps::props().name("consumes_keys").values("arrows · up · down · left · right · space · enter · tab · pageup · pagedown · home · end · activation · paging · edges · scrolling · none · a letter · digit1 · f5 · slash, equals, plus… · alt+… · ctrl+… · shift+… · meta+…").about("The keys this box keeps while focused, in place of what its role keeps: each alone or with Shift held, and a chord such as alt+up only with exactly its modifiers held; Alt with an arrow stays the browser's (back and forward) unless the box names that chord. Names are comma- or space-separated; a $-reading expression that yields a ConsumedKeys is re-read every render.").build())?;
+                        let __node_8 = prop_row(PropRowProps::props().name("shortcut_keys").values("the names consumes_keys takes").about("The keys and chords this box's on_any_key table answers wherever focus is, kept from the browser while the box takes input: a declared ctrl+k is no longer the browser's search. A focused text field still types what it takes as text. Needs an on_any_key beside it; a $-reading expression is re-read every frame.").build())?;
+                        Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_7, __node_8])?
                     };
                     MarkupNode::node(__m, __col_1);
                     Ok(())

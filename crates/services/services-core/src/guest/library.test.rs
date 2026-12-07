@@ -60,6 +60,10 @@ impl ReportsSurface for Blank {
     fn keeps(&self, _: platform_core::ConsumedKeys) -> bool {
         false
     }
+
+    fn shortcut_keys(&self) -> platform_core::ConsumedKeys {
+        platform_core::ConsumedKeys::EMPTY
+    }
 }
 
 platform_core::entry_table! {

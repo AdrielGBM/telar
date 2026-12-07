@@ -442,9 +442,10 @@ pub use ui_core::{
     on_relayout, open_overlay, overlay_state, overlay_viewport, place_item, pointer_buttons,
     pointer_position, provide_theme, register_transaction, register_transaction_within,
     relayout_if_dirty, remove_node, requested_cursor, set_children, set_direction, set_display,
-    set_min_height, set_overlay_host, shortcut_key, single_line_box, step_factor, style_follows,
-    track_document_order, track_hidden, track_inside, track_layout, transform_pointer, undeclare,
-    use_context, use_direction, use_dismiss_depth, use_membership, visible_rect, visible_window,
+    set_min_height, set_overlay_host, shortcut_key, shortcut_keys, single_line_box, step_factor,
+    style_follows, track_document_order, track_hidden, track_inside, track_layout,
+    transform_pointer, undeclare, use_context, use_direction, use_dismiss_depth, use_membership,
+    visible_rect, visible_window,
 };
 #[cfg(feature = "async-assets")]
 pub use ui_core::{

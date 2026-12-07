@@ -300,3 +300,107 @@ fn a_chord_name_reads_as_its_keys_with_the_modifiers_held() {
         assert_eq!(ConsumedKeys::named(unknown), None, "{unknown}");
     }
 }
+
+#[test]
+fn a_letter_is_one_key_in_either_case() {
+    assert_eq!(ConsumedKeys::character('K'), ConsumedKeys::character('k'));
+    assert_ne!(ConsumedKeys::character('k'), ConsumedKeys::character('j'));
+    assert!(!ConsumedKeys::character('k').intersects(ConsumedKeys::SCROLLING | ConsumedKeys::TAB));
+}
+
+#[test]
+fn a_character_no_host_gives_a_command_to_is_no_key() {
+    for typed in [' ', 'é', '\n', '€'] {
+        assert!(ConsumedKeys::character(typed).is_empty(), "{typed:?}");
+    }
+    for number in [0, 13] {
+        assert!(ConsumedKeys::function_key(number).is_empty(), "f{number}");
+    }
+}
+
+#[test]
+fn every_printable_character_and_function_key_is_a_key_of_its_own() {
+    let characters = ('!'..='~').filter(|c| !c.is_ascii_uppercase());
+    let keys: Vec<ConsumedKeys> = characters
+        .map(ConsumedKeys::character)
+        .chain((1..=12).map(ConsumedKeys::function_key))
+        .chain([ConsumedKeys::SCROLLING
+            | ConsumedKeys::TAB
+            | ConsumedKeys::BACKSPACE
+            | ConsumedKeys::ENTER])
+        .collect();
+    for (at, key) in keys.iter().enumerate() {
+        assert!(!key.is_empty());
+        for other in &keys[at + 1..] {
+            assert!(
+                !key.intersects(*other),
+                "{} and {}",
+                key.to_names(),
+                other.to_names()
+            );
+        }
+    }
+}
+
+#[test]
+fn characters_and_function_keys_are_named_as_one_token_each() {
+    let keys = ConsumedKeys::character('k')
+        | ConsumedKeys::character('1')
+        | ConsumedKeys::character('/')
+        | ConsumedKeys::character('+')
+        | ConsumedKeys::character(',')
+        | ConsumedKeys::function_key(5);
+    assert_eq!(keys.to_names(), "f5 plus comma slash digit1 k");
+    let chords = ConsumedKeys::character('1').chord(ChordModifiers::ALT)
+        | ConsumedKeys::character('k').chord(ChordModifiers::CTRL)
+        | ConsumedKeys::function_key(10).chord(ChordModifiers::SHIFT);
+    assert_eq!(chords.to_names(), "shift+f10 ctrl+k alt+digit1");
+}
+
+#[test]
+fn every_key_survives_being_written_down_and_read_back_alone_and_as_a_chord() {
+    let every = ('!'..='~')
+        .map(ConsumedKeys::character)
+        .chain((1..=12).map(ConsumedKeys::function_key))
+        .fold(
+            ConsumedKeys::SCROLLING
+                | ConsumedKeys::TAB
+                | ConsumedKeys::BACKSPACE
+                | ConsumedKeys::ENTER,
+            ConsumedKeys::with,
+        );
+    for keys in [
+        every,
+        every.chord(ChordModifiers::ALT),
+        every.chord(ChordModifiers::CTRL | ChordModifiers::SHIFT),
+        every | every.chord(ChordModifiers::META | ChordModifiers::ALT),
+    ] {
+        assert_eq!(ConsumedKeys::from_names(&keys.to_names()), keys);
+    }
+}
+
+#[test]
+fn a_character_s_name_reads_back_as_the_character() {
+    assert_eq!(ConsumedKeys::character_named("k"), Some('k'));
+    assert_eq!(ConsumedKeys::character_named("digit0"), Some('0'));
+    assert_eq!(ConsumedKeys::character_named("question"), Some('?'));
+    for unknown in ["K", "0", "digit", "digitk", "dk", "kk", "home", "f5"] {
+        assert_eq!(ConsumedKeys::character_named(unknown), None, "{unknown}");
+    }
+    assert_eq!(
+        ConsumedKeys::named("ctrl+shift+k"),
+        Some(ConsumedKeys::character('k').chord(ChordModifiers::CTRL | ChordModifiers::SHIFT))
+    );
+    assert_eq!(
+        ConsumedKeys::named("f12"),
+        Some(ConsumedKeys::function_key(12))
+    );
+    for unknown in ["f0", "f13", "f05", "alt+f"] {
+        assert_ne!(
+            ConsumedKeys::named(unknown),
+            Some(ConsumedKeys::function_key(5)),
+            "{unknown}"
+        );
+    }
+    assert_eq!(ConsumedKeys::named("f13"), None);
+}

@@ -455,6 +455,11 @@ impl SurfaceCanvas {
         self.with_entered(|| crate::focus::focused_keeps(keys))
     }
 
+    /// [`shortcut_keys`](crate::shortcut_keys) inside, which the tree around counts while its stop for the canvas holds focus.
+    pub fn shortcut_keys(&self) -> ConsumedKeys {
+        self.with_entered(crate::shortcut_keys::shortcut_keys)
+    }
+
     /// Drains what the tree asked of the window — a pointer shape, a title bar's drag. The surface has no window of its own, so whoever holds it decides which of these reach the real one.
     pub fn take_window_commands(&self) -> Vec<WindowCommand> {
         self.with_entered(platform_core::take_window_commands)

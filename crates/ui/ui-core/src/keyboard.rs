@@ -90,14 +90,12 @@ pub fn shortcut_key(key: &Key) -> Key {
     })
 }
 
-/// Whether the press that reported `key` is `chord`, with the modifiers held now, under the active surface's keyboard convention. With Alt held it is matched on [`shortcut_key`], since the layout may have composed the key into another character.
+/// Whether the press that reported `key` is `chord`, with the modifiers held now, under the active surface's keyboard convention. With Alt held it is matched on [`shortcut_key`], since the layout may have composed the key into another character, as [`platform_core::chord_key`] reads it for a platform keeping the chord from its host.
 pub fn chord_pressed(chord: &Chord, key: &Key) -> bool {
     let modifiers = modifiers();
-    let convention = platform_core::keyboard_convention();
-    match modifiers.is_alt {
-        true => chord.matches(&shortcut_key(key), modifiers, convention),
-        false => chord.matches(key, modifiers, convention),
-    }
+    let unmodified = shortcut_key(key);
+    let matched = platform_core::chord_key(key, Some(&unmodified), modifiers);
+    chord.matches(matched, modifiers, platform_core::keyboard_convention())
 }
 
 /// Whether `key` went down during this frame. False for a key the OS is repeating, which is what makes it the one to drive a once-per-press action while [`key_held`] drives a continuous one.

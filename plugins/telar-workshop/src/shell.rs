@@ -57,7 +57,11 @@ pub(crate) fn shell_in(
         |_| RectStyle::default().with_fill(use_workbench_tokens().backdrop),
         regions,
     )?
-    .on_any_key(move |key: &Key| keymap.on_key(key));
+    .on_any_key({
+        let keymap = keymap.clone();
+        move |key: &Key| keymap.on_key(key)
+    })
+    .shortcut_keys(move || keymap.shortcut_keys());
     Ok(box_item(root))
 }
 

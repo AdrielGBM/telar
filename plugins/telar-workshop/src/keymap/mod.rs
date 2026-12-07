@@ -1,6 +1,6 @@
 //! The workshop's keyboard: the shortcuts it answers anywhere, the command menu that finds every preview and runs every command, and the `?` overlay listing the shortcuts.
 //!
-//! Its chords hold Alt, so they never meet the devtools' Ctrl+Shift ones. While the keyboard is inside the canvas, a key reaches the preview first and a shortcut runs only on a key the preview left, so a control there that takes an Alt chord keeps it. None fires while a text entry has the caret, in the chrome or inside a canvas: the keys are the field's.
+//! Its chords hold Alt, so they never meet the devtools' Ctrl+Shift ones. While the keyboard is inside the canvas, a key reaches the preview first and a shortcut runs only on a key the preview left, so a control there that takes an Alt chord keeps it. None fires while a text entry has the caret, in the chrome or inside a canvas: the keys are the field's. What it answers is declared on the shell's shortcut table, so a host that shares the keyboard, a browser drawing the workshop as a page, keeps those chords from its own commands.
 
 telar::rsx_modules!();
 
@@ -11,7 +11,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::preview::PreviewEntry;
-use telar::{Chord, Direction, Key, LayoutError, LayoutItem, RwSignal, focus, signal};
+use telar::{
+    Chord, ConsumedKeys, Direction, Key, LayoutError, LayoutItem, RwSignal, focus, signal,
+};
 
 use self::help::{HelpProps, help};
 use crate::canvas_toolbar::locales;
@@ -283,6 +285,21 @@ impl Keymap {
         }
         self.run(action);
         true
+    }
+
+    /// The keys and chords [`on_key`](Self::on_key) answers now, which a host sharing the keyboard keeps from its own commands (Alt with an arrow going through its history, Alt with a digit switching its tabs): none while a text entry has the caret or the command menu is open, and only `?` while the shortcuts overlay is.
+    pub(crate) fn shortcut_keys(&self) -> ConsumedKeys {
+        if focus::text_entry_focused() || self.commands.peek() {
+            return ConsumedKeys::EMPTY;
+        }
+        let convention = telar::keyboard_convention();
+        ACTIONS
+            .into_iter()
+            .filter(|action| !self.shortcuts.peek() || *action == Action::Shortcuts)
+            .flat_map(Action::bindings)
+            .fold(ConsumedKeys::EMPTY, |keys, chord| {
+                keys | chord.consumed_keys(convention)
+            })
     }
 
     pub(crate) fn run(&self, action: Action) {

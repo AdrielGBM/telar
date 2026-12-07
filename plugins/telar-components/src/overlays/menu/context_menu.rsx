@@ -7,8 +7,9 @@ use crate::shared::collection::Mode;
 use crate::shared::declared_rows::Rows;
 use crate::shared::popup;
 use telar::{
-    AnchorAlign, Anchored, ControlSize, Handler, Key, Membership, NamedKey, NodeId,
-    PointerButton, Rect, Side, focus, memo, pointer_position, track_layout, untrack,
+    AnchorAlign, Anchored, ChordModifiers, ConsumedKeys, ControlSize, Handler, Key, Membership,
+    NamedKey, NodeId, PointerButton, Rect, Side, focus, memo, pointer_position, track_layout,
+    untrack,
 };
 
 /// How a context menu was asked for, which says where it opens and where its cursor starts: with a secondary press, at the pointer and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
@@ -135,6 +136,10 @@ let asks_at_pointer = move |button: PointerButton| {
         asked.set(Some(MenuPlace::At(pointer_position().unwrap_or_default())));
     }
 };
+let keyboard_keys = move || match area.peek().is_some_and(focus::holds_within) && asked.peek().is_none() {
+    true => ConsumedKeys::function_key(10).chord(ChordModifiers::SHIFT),
+    false => ConsumedKeys::EMPTY,
+};
 let asks_from_keyboard = {
     let context = context.clone();
     move |key: &Key| {
@@ -213,7 +218,7 @@ let panel = {
 
 [view]
 col
-    col node_id:area grow:1 min_width:0 min_height:0 on_alt_press:asks_at_pointer on_any_key:(move |key: &Key| asks_from_keyboard(key))
+    col node_id:area grow:1 min_width:0 min_height:0 on_alt_press:asks_at_pointer on_any_key:(move |key: &Key| asks_from_keyboard(key)) shortcut_keys:(keyboard_keys())
         children props.target member_of:context
     if $asked.is_some()
         overlay on_dismiss:close owned_by:area

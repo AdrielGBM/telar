@@ -76,6 +76,7 @@ mod scroll_page;
 mod scroll_timeline;
 mod scroll_viewports;
 mod serial;
+mod shortcut_keys;
 mod step;
 mod styled_container;
 mod surface;
@@ -213,6 +214,7 @@ pub use scroll_timeline::{
     use_scroll_viewport,
 };
 pub use scroll_viewports::{enclosing_scroll_viewport, scroll_viewports_of, use_primary_scroll};
+pub use shortcut_keys::shortcut_keys;
 pub use step::{COARSE_STEP, FINE_STEP, step_factor};
 pub use styled_container::{
     IntoLinkTarget, IntoReachedBy, IntoRole, IntoToggled, KeyAnswer, LinkTarget, StyledContainer,

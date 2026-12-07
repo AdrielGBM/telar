@@ -1,6 +1,6 @@
 //! `Surface` — one RSX surface's complete per-surface world.
 //!
-//! A surface (a window, or a Wayland layer-surface) owns a set of thread-local worlds: its layout tree, its size and layout grid, its keyboard convention and wheel, overlay registry, dismiss stack, overlay names, focus state, input region, force-tick, title, default font family, the URI schemes its links go to and whether they go out of it at all, text measurer, window-command queue, and the writing direction, locale, theme mode and high contrast it overrides the thread's with. Several surfaces share one UI thread and one reactive runtime, so those worlds are swappable: the runner activates a surface with [`Surface::with_entered`] around its build/event/frame, and the reactive flush re-enters the surface that owns each effect through the hook this module installs into reactive-core.
+//! A surface (a window, or a Wayland layer-surface) owns a set of thread-local worlds: its layout tree, its size and layout grid, its keyboard convention and wheel, overlay registry, dismiss stack, overlay names, focus state, the keys its shortcut tables answer, input region, force-tick, title, default font family, the URI schemes its links go to and whether they go out of it at all, text measurer, window-command queue, and the writing direction, locale, theme mode and high contrast it overrides the thread's with. Several surfaces share one UI thread and one reactive runtime, so those worlds are swappable: the runner activates a surface with [`Surface::with_entered`] around its build/event/frame, and the reactive flush re-enters the surface that owns each effect through the hook this module installs into reactive-core.
 //!
 //! Single-window apps never build a `Surface`: the reactive current-surface stays `None`, every effect captures no surface, and entering none is a no-op — so they run against the ambient thread-local worlds exactly as before, at zero added cost.
 
@@ -33,6 +33,7 @@ use crate::input_region::InputRegionContext;
 use crate::named_overlay::NamedOverlaysContext;
 use crate::presence::ExitsContext;
 use crate::scroll_viewports::ViewportsContext;
+use crate::shortcut_keys::ShortcutTablesContext;
 use crate::surface_font::SurfaceFontContext;
 use crate::surface_links::SurfaceLinksContext;
 use crate::surface_title::SurfaceTitleContext;
@@ -82,6 +83,7 @@ surface_worlds! {
     dismiss: DismissContext,
     named_overlays: NamedOverlaysContext,
     focus: FocusContext,
+    shortcut_tables: ShortcutTablesContext,
     input_region: InputRegionContext,
     exits: ExitsContext,
     cascade: CascadeContext,

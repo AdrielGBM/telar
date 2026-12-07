@@ -9,7 +9,7 @@ use wire_core::{
     wire_struct,
 };
 
-use crate::keys::CHORDS;
+use crate::keys::{CHORDS, Members};
 use crate::{
     ConsumedKeys, CurrentKind, Destination, ElementId, Focusable, ForcedColors, HasPopup,
     HeadingLevel, Link, LocaleTag, Location, Modal, NumericValue, Role, RouteAddress, Semantics,
@@ -246,27 +246,46 @@ impl Wire for RouteAddress {
     }
 }
 
+/// The keys of one place in a [`ConsumedKeys`], as two halves each spelled as a varint: the named keys sit in the low bits and most sets hold nothing else, so a set of them stays a few bytes.
+struct MemberBits(Members);
+
+impl Shaped for MemberBits {
+    const SHAPE: u64 = fold_shape(shape_named("MemberBits"), u128::BITS as u64);
+}
+
+impl Wire for MemberBits {
+    fn put(&self, w: &mut Writer) {
+        w.varint(self.0 as u64);
+        w.varint((self.0 >> 64) as u64);
+    }
+    fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
+        let low = Members::from(r.varint()?);
+        let high = Members::from(r.varint()?);
+        Ok(MemberBits(low | high << 64))
+    }
+}
+
 impl Shaped for ConsumedKeys {
     const SHAPE: u64 = fold_shape(
-        fold_shape(shape_named("ConsumedKeys"), u16::SHAPE),
-        <Vec<(u8, u16)>>::SHAPE,
+        fold_shape(shape_named("ConsumedKeys"), MemberBits::SHAPE),
+        <Vec<(u8, MemberBits)>>::SHAPE,
     );
 }
 
 /// Spelled as its keys, then only the chords it holds, each as the slot of its modifiers and its keys: most sets hold none, and a focusable box sends its set every frame.
 impl Wire for ConsumedKeys {
     fn put(&self, w: &mut Writer) {
-        self.keys.put(w);
-        let chords: Vec<(u8, u16)> = (0..CHORDS)
+        MemberBits(self.keys).put(w);
+        let chords: Vec<(u8, MemberBits)> = (0..CHORDS)
             .filter(|slot| self.chords[*slot] != 0)
-            .map(|slot| (slot as u8, self.chords[slot]))
+            .map(|slot| (slot as u8, MemberBits(self.chords[slot])))
             .collect();
         chords.put(w);
     }
     fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
-        let keys = u16::take(r)?;
+        let MemberBits(keys) = MemberBits::take(r)?;
         let mut chords = [0; CHORDS];
-        for (slot, held) in Vec::<(u8, u16)>::take(r)? {
+        for (slot, MemberBits(held)) in Vec::<(u8, MemberBits)>::take(r)? {
             *chords
                 .get_mut(usize::from(slot))
                 .ok_or(WireError::Invalid("a chord's modifiers"))? = held;

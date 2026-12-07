@@ -26,8 +26,8 @@ fn a_reading_whose_range_runs_backwards_does_not_decode() {
 
 #[test]
 fn a_chord_holding_a_modifier_there_is_none_of_does_not_decode() {
-    let mut bytes = encode(&0u16);
-    bytes.extend(encode(&vec![(15u8, 1u16)]));
+    let mut bytes = encode(&MemberBits(0));
+    bytes.extend(encode(&vec![(15u8, MemberBits(1))]));
     assert_eq!(
         decode::<ConsumedKeys>(&bytes),
         Err(WireError::Invalid("a chord's modifiers"))
@@ -118,6 +118,12 @@ fn every_reading_value_round_trips() {
             | ConsumedKeys::EDGES.chord(crate::ChordModifiers::ALT)
             | ConsumedKeys::HOME.chord(crate::ChordModifiers::CTRL | crate::ChordModifiers::SHIFT),
     });
+    round_trip(
+        ConsumedKeys::character('/')
+            | ConsumedKeys::character('~').chord(crate::ChordModifiers::META)
+            | ConsumedKeys::function_key(12)
+                .chord(crate::ChordModifiers::ALT | crate::ChordModifiers::SHIFT),
+    );
 }
 
 #[test]
@@ -368,6 +374,10 @@ fn the_bytes_of_every_semantic_value_are_pinned_to_the_wire_version() {
         ConsumedKeys::END,
         ConsumedKeys::HOME.chord(crate::ChordModifiers::ALT),
         ConsumedKeys::END.chord(crate::ChordModifiers::META | crate::ChordModifiers::SHIFT),
+        ConsumedKeys::function_key(12),
+        ConsumedKeys::character('~').chord(crate::ChordModifiers::CTRL),
+        ConsumedKeys::character('k')
+            | ConsumedKeys::character('1').chord(crate::ChordModifiers::ALT),
     ] {
         bytes.extend(encode(&keys));
     }

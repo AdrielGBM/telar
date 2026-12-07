@@ -70,6 +70,10 @@ impl ForeignSurface for Fake {
     fn keeps(&self, keys: ConsumedKeys) -> bool {
         self.text_entry_focused() && ConsumedKeys::ENTER.contains(keys)
     }
+
+    fn shortcut_keys(&self) -> ConsumedKeys {
+        ConsumedKeys::EMPTY
+    }
 }
 
 fn key(n: u64) -> SurfaceKey {

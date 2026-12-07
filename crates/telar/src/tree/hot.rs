@@ -136,6 +136,10 @@ impl ReportsSurface for HotTree {
     fn keeps(&self, keys: ConsumedKeys) -> bool {
         ui_core::focus::focused_keeps(keys)
     }
+
+    fn shortcut_keys(&self) -> ConsumedKeys {
+        ui_core::shortcut_keys()
+    }
 }
 
 #[cfg(test)]

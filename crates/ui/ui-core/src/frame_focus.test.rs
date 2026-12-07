@@ -26,6 +26,10 @@ impl Keyboard for Caret {
     fn keeps(&self, _keys: platform_core::ConsumedKeys) -> Option<bool> {
         None
     }
+
+    fn shortcut_keys(&self) -> Option<platform_core::ConsumedKeys> {
+        None
+    }
 }
 
 impl Inside for Caret {

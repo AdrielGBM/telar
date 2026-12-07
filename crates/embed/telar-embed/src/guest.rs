@@ -331,4 +331,8 @@ impl ReportsSurface for GuestInstance {
     fn keeps(&self, keys: ConsumedKeys) -> bool {
         self.instance.canvas.keeps(keys)
     }
+
+    fn shortcut_keys(&self) -> ConsumedKeys {
+        self.instance.canvas.shortcut_keys()
+    }
 }

@@ -415,7 +415,10 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Hears every key pressed, whether or not the box holds focus: a shortcut table for the whole view. It stands aside while a field takes the press as text, and while a canvas drawn inside the view holds the keys it hears only those the canvas left. A closure taking a `&Key` and answering whether it took it, or an `Option` of one a component may not have been handed. For a control, `on_key:` hears keys only while the box holds focus.",
     ),
     AttrSpec::free("consumes_keys").doc(
-        "Keys and chords this box keeps while it holds focus, in place of what its role keeps: names such as `arrows`, `up`, `space`, `tab`, or a chord such as `alt+up` or `ctrl+shift+home` that is kept only with exactly those modifiers held, separated by commas or spaces, or a `$`-reading expression that yields a `ConsumedKeys`, or an `Option` of one whose `None` keeps what the role keeps. A key is kept alone or with Shift or Alt held, and with Ctrl or Meta held only as a chord named. A document target hands every other key back to the page, so Tab, scrolling and the page's own shortcuts keep working.",
+        "Keys and chords this box keeps while it holds focus, in place of what its role keeps, separated by commas or spaces: names such as `arrows`, `up`, `space`, `tab`, `home`, a letter (`k`), a digit (`digit1`), a function key (`f5`) or punctuation by its word (`slash`, `equals`, `plus`), or a chord of one such as `alt+up` or `ctrl+shift+home`, kept only with exactly those modifiers held; or a `$`-reading expression that yields a `ConsumedKeys`, or an `Option` of one whose `None` keeps what the role keeps. A key is kept alone or with Shift held, and with Ctrl, Alt or Meta held only as a chord named. A document target hands every other key back to the page, so Tab, scrolling and the page's own shortcuts keep working.",
+    ),
+    AttrSpec::free("shortcut_keys").doc(
+        "Keys and chords the box's `on_any_key:` table answers wherever focus is, named as `consumes_keys:` names them (`alt+left`, `ctrl+k`, `alt+digit1`, `slash`, `shift+f10`) or a `$`-reading expression that yields a `ConsumedKeys`, re-read every frame. A document target keeps them from the page while the box takes input, so Alt with an arrow no longer goes back through the history while the table answers it; a field with the caret still types what it takes as text.",
     ),
     AttrSpec::free("on_key").doc(
         "Hears the keys pressed while the box holds focus, for a control: the box hears keys only while it holds focus, so two splitters on one screen do not both answer the arrows. A closure taking a `&Key` and answering whether it took it, or an `Option` of one. Needs a box that takes focus, such as a role a person operates.",
@@ -1342,7 +1345,7 @@ mod role_tests;
 #[path = "registry.vocabulary.test.rs"]
 mod vocabulary_tests;
 
-/// The names `consumes_keys:` takes, and the `ConsumedKeys` constant each one is.
+/// The names of keys and groups `consumes_keys:` and `shortcut_keys:` take, and the `ConsumedKeys` constant each one is; a letter, a digit, a function key and punctuation are spelled through [`key_expression`] instead.
 ///
 /// Written here for the same reason as [`ROLE_VALUES`]: the transpiler emits a path. `every_key_name_is_one_the_runtime_reads` holds it to `ConsumedKeys::named`.
 pub const KEY_VALUES: &[(&str, &str)] = &[
@@ -1368,7 +1371,7 @@ pub const KEY_VALUES: &[(&str, &str)] = &[
     ("none", "EMPTY"),
 ];
 
-/// The modifiers a chord named in `consumes_keys:` may hold, and the `ChordModifiers` constant each one is; `every_key_name_is_one_the_runtime_reads` holds it to `ChordModifiers::named`.
+/// The modifiers a chord named in `consumes_keys:` or `shortcut_keys:` may hold, and the `ChordModifiers` constant each one is; `every_key_name_is_one_the_runtime_reads` holds it to `ChordModifiers::named`.
 pub const MODIFIER_VALUES: &[(&str, &str)] = &[
     ("ctrl", "CTRL"),
     ("alt", "ALT"),
@@ -1376,13 +1379,16 @@ pub const MODIFIER_VALUES: &[(&str, &str)] = &[
     ("meta", "META"),
 ];
 
-/// The expression `name` spells in `consumes_keys:`: a key or a group as its `ConsumedKeys` constant, or a chord of one, after the modifiers held with it (`alt+home`), as that constant made a chord; `None` for a word nothing answers to.
+/// The expression `name` spells in `consumes_keys:` or `shortcut_keys:`: a key or a group as its `ConsumedKeys` constant, a character or a function key as the set of it, or a chord of either, after the modifiers held with it (`alt+home`, `ctrl+k`), as that set made a chord; `None` for a word nothing answers to.
 pub fn key_expression(name: &str) -> Option<String> {
     let (held, key) = match name.rsplit_once('+') {
         Some((held, key)) => (Some(held), key),
         None => (None, name),
     };
-    let keys = format!("::telar::ConsumedKeys::{}", keyword(KEY_VALUES, key)?);
+    let keys = match keyword(KEY_VALUES, key) {
+        Some(constant) => format!("::telar::ConsumedKeys::{constant}"),
+        None => single_key_expression(key)?,
+    };
     let Some(held) = held else {
         return Some(keys);
     };
@@ -1394,6 +1400,17 @@ pub fn key_expression(name: &str) -> Option<String> {
         })
         .collect::<Option<Vec<_>>>()?;
     Some(format!("{keys}.chord({})", modifiers.join(" | ")))
+}
+
+/// A character as `ConsumedKeys::character` of it, or a function key as `ConsumedKeys::function_key` of its number, for a name `ConsumedKeys::named` reads as that one key.
+fn single_key_expression(name: &str) -> Option<String> {
+    use semantics_core::ConsumedKeys;
+    if let Some(c) = ConsumedKeys::character_named(name) {
+        return Some(format!("::telar::ConsumedKeys::character({c:?})"));
+    }
+    let number = name.strip_prefix('f')?.parse::<u8>().ok()?;
+    (ConsumedKeys::named(name) == Some(ConsumedKeys::function_key(number)))
+        .then(|| format!("::telar::ConsumedKeys::function_key({number})"))
 }
 
 #[cfg(test)]

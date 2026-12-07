@@ -46,6 +46,9 @@ pub trait ForeignSurface {
     /// What [`focus::focused_keeps`](crate::focus::focused_keeps) answers inside, which the host asks while its stop holds focus.
     fn keeps(&self, keys: ConsumedKeys) -> bool;
 
+    /// What [`shortcut_keys`](crate::shortcut_keys) answers inside, which the host counts while its stop holds focus.
+    fn shortcut_keys(&self) -> ConsumedKeys;
+
     /// The surface checked where its world is, for an inspector; `None` for one that cannot check itself, which an inspector reads unchecked.
     fn access_audit(&self, _background: Option<Color>) -> Option<AccessAudit> {
         None
@@ -207,6 +210,10 @@ impl Keyboard for Placed {
 
     fn keeps(&self, keys: ConsumedKeys) -> Option<bool> {
         Some(self.source.upgrade()?.keeps(keys))
+    }
+
+    fn shortcut_keys(&self) -> Option<ConsumedKeys> {
+        Some(self.source.upgrade()?.shortcut_keys())
     }
 }
 

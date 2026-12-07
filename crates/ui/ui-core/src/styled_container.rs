@@ -347,6 +347,7 @@ pub struct StyledContainer {
     role: Option<renderer_core::Role>,
     link: Option<Rc<dyn Fn() -> Option<Destination>>>,
     link_token: Option<u64>,
+    shortcut_table: Option<crate::shortcut_keys::TableId>,
     current: Option<Rc<dyn Fn() -> bool>>,
     // Where a box that is no control sits; a control keeps it in the focus order with the rest of its state.
     position: Option<Rc<dyn Fn() -> focus::SetPosition>>,
@@ -429,6 +430,7 @@ impl StyledContainer {
             role: None,
             link: None,
             link_token: None,
+            shortcut_table: None,
             current: None,
             position: None,
             sort: None,
@@ -1619,6 +1621,17 @@ impl StyledContainer {
         self
     }
 
+    /// Declares which keys, and which chords of them, this box's shortcut table ([`on_any_key`](Self::on_any_key)) answers wherever focus is. Read after every frame, so the answer may follow state: nothing while a menu the table stands aside for is open.
+    ///
+    /// A target that shares the keyboard with its host decides whether to keep a key from the host before the app has heard it, so a table answering a chord it did not declare fights the host for it there: Alt with an arrow goes through the history, Ctrl with a letter or Alt with a digit runs a command of the host's own. What the table answers counts while the box takes input, less what a focused text entry takes as text; a control declares the keys it keeps while focused with [`consumes_keys`](Self::consumes_keys) instead. Build the set from the chords the table matches with [`Chord::consumed_keys`](platform_core::Chord::consumed_keys).
+    pub fn shortcut_keys(mut self, keys: impl Fn() -> ConsumedKeys + 'static) -> Self {
+        if let Some(table) = self.shortcut_table.take() {
+            crate::shortcut_keys::withdraw(table);
+        }
+        self.shortcut_table = Some(crate::shortcut_keys::declare(self.node, Rc::new(keys)));
+        self
+    }
+
     /// Fire `f(&key)` on the keys pressed while this box holds focus, for a control: `f` hears keys only while this box holds focus, so two sliders on one screen do not both answer the arrows. The box must be focusable — see [`stop`](Self::stop); one that is not never hears a key through this.
     pub fn on_key<A: KeyAnswer>(self, f: impl Fn(&Key) -> A + 'static) -> Self {
         self.maybe_on_key(Some(f))
@@ -2006,6 +2019,9 @@ impl Drop for StyledContainer {
             crate::link::unregister_link(self.home, self.node, token);
         }
         self.home.with_entered(|| {
+            if let Some(table) = self.shortcut_table {
+                crate::shortcut_keys::withdraw(table);
+            }
             if let Some(id) = self.focusable.id {
                 focus::unregister(id);
             }

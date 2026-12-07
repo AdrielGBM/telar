@@ -96,6 +96,13 @@ impl ReportsSurface for Field {
     fn keeps(&self, keys: ConsumedKeys) -> bool {
         self.focused && ConsumedKeys::ENTER.contains(keys)
     }
+
+    fn shortcut_keys(&self) -> ConsumedKeys {
+        match self.focused {
+            true => ConsumedKeys::character('k').chord(crate::ChordModifiers::CTRL),
+            false => ConsumedKeys::EMPTY,
+        }
+    }
 }
 
 const SERVED: SurfaceReport<Field> = SurfaceReport::serving();
@@ -145,6 +152,10 @@ fn every_answer_crosses_as_what_the_surface_said() {
             LentBytes::lend(&tab_key),
             kept
         )));
+        assert_eq!(
+            reads::<ConsumedKeys>(|keys| (SERVED.shortcut_keys)(surface, keys)),
+            ConsumedKeys::character('k').chord(crate::ChordModifiers::CTRL)
+        );
         let nodes: Vec<AccessNode> = reads(|nodes| (SERVED.access_snapshot)(surface, nodes));
         assert_eq!(nodes.len(), 1);
         assert!(nodes[0].focused);
@@ -191,9 +202,9 @@ fn every_answer_crosses_as_what_the_surface_said() {
 fn the_report_is_hashed_entry_by_entry_with_what_each_takes() {
     assert_eq!(
         SURFACE_REPORT_LAYOUT.size,
-        9 * std::mem::size_of::<unsafe extern "C" fn() -> CallOutcome>()
+        10 * std::mem::size_of::<unsafe extern "C" fn() -> CallOutcome>()
     );
-    assert_eq!(SURFACE_REPORT_LAYOUT.fields.len(), 9);
+    assert_eq!(SURFACE_REPORT_LAYOUT.fields.len(), 10);
     assert!(
         SURFACE_REPORT_LAYOUT
             .fields

@@ -50,7 +50,9 @@ pub use chord::{
     Chord, ChordError, KeySequence, KeySequenceError, KeyboardConvention,
     KeyboardConventionContext, keyboard_convention, set_keyboard_convention,
 };
-pub use consumed_keys::{ChordModifiers, ConsumedKeys, consumes, key_member};
+pub use consumed_keys::{
+    ChordModifiers, ConsumedKeys, chord_key, consumes, key_member, member_keys, press_keys,
+};
 pub use destination::{
     DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, FollowedBy, IntoDestination, Opening,
     RouteAddress, Uri, UriError, UriSchemes, address_of, anchor, external, in_locale,

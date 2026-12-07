@@ -1132,6 +1132,45 @@ fn the_context_menu_key_outside_the_target_opens_nothing() {
     assert_eq!(shown_rows(), 2, "asked from inside it");
 }
 
+/// Shift+F10 also asks the page for its own menu, so the target keeps it from the page while the keyboard is inside it, and only then.
+#[test]
+fn the_target_keeps_shift_f10_from_the_host_only_while_the_keyboard_is_inside() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let button = |label: &'static str| {
+        crate::controls::button::button::button(
+            crate::controls::button::button::ButtonProps::props()
+                .label(label)
+                .on_press(|| {})
+                .build(),
+        )
+    };
+    let outside = button("Elsewhere").unwrap();
+    let target = Children::one(move || button("Document"));
+    let menu = context_menu(
+        ContextMenuProps::props()
+            .target(target)
+            .children(rows(&["Cut", "Copy"]))
+            .build(),
+    )
+    .unwrap();
+    let column = telar::Container::column(telar::children![outside, menu]).unwrap();
+    lay_out_in_window(column.layout_node());
+    let tree = ComponentList::new(column);
+    settle(&tree);
+    let shift_f10 = telar::ConsumedKeys::function_key(10).chord(telar::ChordModifiers::SHIFT);
+    telar::focus::focus_next();
+    assert!(
+        !telar::shortcut_keys().intersects(shift_f10),
+        "the keyboard is outside"
+    );
+    telar::focus::focus_next();
+    assert!(
+        telar::shortcut_keys().contains(shift_f10),
+        "the keyboard is inside"
+    );
+}
+
 /// A button drawn as an icon names itself in a tooltip, which goes while the menu it opens is open: the menu stands where the hint would, and is what the person is looking at.
 #[test]
 fn a_trigger_s_tooltip_goes_while_its_menu_is_open() {

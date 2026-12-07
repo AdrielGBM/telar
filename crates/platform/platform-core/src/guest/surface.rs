@@ -33,6 +33,9 @@ pub trait ReportsSurface: 'static {
 
     /// Whether the control holding focus inside keeps `keys` for itself, so the host's dismiss stack leaves them to it.
     fn keeps(&self, keys: ConsumedKeys) -> bool;
+
+    /// What the shortcut tables inside answer wherever the keyboard is, which the host keeps from its own host as well while its stop holds focus.
+    fn shortcut_keys(&self) -> ConsumedKeys;
 }
 
 /// Declares [`SurfaceReport`], its `serving` constructor and the layout the stamp hashes from one list, so an entry's signature is hashed as it is declared.
@@ -85,6 +88,7 @@ surface_report! {
     holds_focus: fn(*mut bool);
     text_entry_focused: fn(*mut bool);
     keeps: fn(LentBytes<ConsumedKeys>, *mut bool);
+    shortcut_keys: fn(*mut LentBytes<ConsumedKeys>);
 }
 
 impl<T> Clone for SurfaceReport<T> {
@@ -182,6 +186,16 @@ unsafe extern "C" fn keeps<T: ReportsSurface>(
         let keys: ConsumedKeys = unsafe { keys.read() };
         let keeps = unsafe { surface.get() }.keeps(keys);
         unsafe { kept.write(keeps) };
+    })
+}
+
+unsafe extern "C" fn shortcut_keys<T: ReportsSurface>(
+    surface: Handle<T>,
+    keys: *mut LentBytes<ConsumedKeys>,
+) -> CallOutcome {
+    guest_entry(|| {
+        let answered = unsafe { surface.get() }.shortcut_keys();
+        unsafe { keys.write(LentBytes::answer(&answered)) };
     })
 }
 

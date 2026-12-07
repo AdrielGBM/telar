@@ -95,3 +95,11 @@ path = "src/idle.test.rs"
 [[test]]
 name = "tab_leaves"
 path = "src/tab_leaves.test.rs"
+
+[[test]]
+name = "shortcut_keys"
+path = "src/shortcut_keys.test.rs"
+
+[[test]]
+name = "shortcut_keys_canvas"
+path = "src/shortcut_keys.canvas.test.rs"

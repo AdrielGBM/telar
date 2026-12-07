@@ -541,6 +541,14 @@ impl ViewGen<'_> {
         let on_hover = self.event_call(el, "on_hover");
         let on_pointer_move = self.event_call(el, "on_pointer_move");
         let on_any_key = self.hook_call(el, "on_any_key");
+        let shortcut_keys = keys_call(self, el, "shortcut_keys", &mut errors);
+        if on_any_key.is_empty() && !shortcut_keys.is_empty() {
+            errors.push(
+                "`shortcut_keys:` names what a shortcut table answers, so it needs the `on_any_key:` that answers them".to_string(),
+            );
+        }
+        // Declared with the table it describes, so wherever a box keeps its table it keeps the declaration too.
+        let on_any_key = format!("{on_any_key}{shortcut_keys}");
         let on_key = self.hook_call(el, "on_key");
         let on_double_press = self.event_call(el, "on_double_press");
         let on_drag = self.event_call(el, "on_drag");
@@ -559,7 +567,7 @@ impl ViewGen<'_> {
         let on_focus = self.event_call(el, "on_focus");
         let on_long_press = self.event_call(el, "on_long_press");
         let on_alt_press = self.event_call(el, "on_alt_press");
-        let consumes_keys = consumes_keys_call(self, el, &mut errors);
+        let consumes_keys = keys_call(self, el, "consumes_keys", &mut errors);
         let anchored = self.reading_call(
             el,
             "anchored",
@@ -1201,10 +1209,15 @@ fn split_outside_delimiters(value: &str) -> Vec<(usize, &str)> {
     tokens
 }
 
-/// `.consumes_keys(..)` for a box that names the keys it keeps: a list of names checked here, so a misspelled key is a compile error rather than a key silently handed back to the page, or a `$`-reading expression re-read every render.
-fn consumes_keys_call(generator: &ViewGen, el: &Element, errors: &mut Vec<String>) -> String {
+/// `.consumes_keys(..)` for a box that names the keys it keeps while focused, or `.shortcut_keys(..)` for one whose shortcut table names the keys it answers, as `attribute` says: a list of names checked here, so a misspelled key is a compile error rather than a key silently handed back to the page, or a `$`-reading expression re-read every render.
+fn keys_call(
+    generator: &ViewGen,
+    el: &Element,
+    attribute: &str,
+    errors: &mut Vec<String>,
+) -> String {
     let theme = generator.theme_access;
-    let Some(attr) = el.attributes.iter().find(|a| a.key == "consumes_keys") else {
+    let Some(attr) = el.attributes.iter().find(|a| a.key == attribute) else {
         return String::new();
     };
     let raw = attr.value.text().trim();
@@ -1221,7 +1234,7 @@ fn consumes_keys_call(generator: &ViewGen, el: &Element, errors: &mut Vec<String
     if !names {
         let read = substitute_reads(value, theme);
         return format!(
-            ".consumes_keys({})",
+            ".{attribute}({})",
             generator.owning(&[value], &format!("move || {read}"))
         );
     }
@@ -1243,7 +1256,7 @@ fn consumes_keys_call(generator: &ViewGen, el: &Element, errors: &mut Vec<String
                     .map(|(name, _)| *name)
                     .collect();
                 errors.push(format!(
-                    "`consumes_keys` does not know the key `{name}`; expected one of: {}, or one held after modifiers joined by `+` ({})",
+                    "`{attribute}` does not know the key `{name}`; expected one of: {}, a letter, a digit as `digit1`, a function key as `f5`, punctuation by its word (`slash`, `equals`, `plus`), or one held after modifiers joined by `+` ({})",
                     known.join(", "),
                     modifiers.join(", ")
                 ));
@@ -1253,7 +1266,7 @@ fn consumes_keys_call(generator: &ViewGen, el: &Element, errors: &mut Vec<String
     if constants.is_empty() {
         constants.push("::telar::ConsumedKeys::EMPTY".to_string());
     }
-    format!(".consumes_keys(|| {})", constants.join(" | "))
+    format!(".{attribute}(|| {})", constants.join(" | "))
 }
 
 const ORIGIN_KEYWORDS: &[(&str, &str)] = &[("start", "0.0"), ("center", "0.5"), ("end", "1.0")];

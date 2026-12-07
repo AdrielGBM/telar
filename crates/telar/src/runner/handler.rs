@@ -74,6 +74,8 @@ where
     pub(super) text_input: Option<platform_core::TextInput>,
     // What the window was last told about Tab leaving the app, so it hears only a change.
     pub(super) tab_leaves: platform_core::TabLeaves,
+    // What the window was last told the app's and its overlay's shortcuts answer, so it hears only a change.
+    pub(super) shortcut_keys: platform_core::ConsumedKeys,
     pub(super) conventions: platform_core::SurfaceConventions,
     pub(super) uri_schemes: platform_core::UriSchemes,
     #[cfg(all(
@@ -168,6 +170,7 @@ where
         hydration: None,
         text_input: None,
         tab_leaves: platform_core::TabLeaves::default(),
+        shortcut_keys: platform_core::ConsumedKeys::EMPTY,
         conventions: platform_core::SurfaceConventions::default(),
         uri_schemes: platform_core::UriSchemes::default(),
         #[cfg(all(
@@ -322,6 +325,15 @@ where
         if leaves != self.tab_leaves {
             window.set_tab_leaves(leaves);
             self.tab_leaves = leaves;
+        }
+    }
+
+    /// Tells the window which keys the app's shortcut tables and the dev overlay answer wherever focus is now that a frame settled, when that changed: a platform that decides about a key before the app hears it keeps these from its host too.
+    fn report_shortcut_keys(&mut self, window: &W) {
+        let keys = self.app.shortcut_keys() | self.dev.shortcut_keys();
+        if keys != self.shortcut_keys {
+            window.set_shortcut_keys(keys);
+            self.shortcut_keys = keys;
         }
     }
 
@@ -1220,6 +1232,7 @@ where
         }
         self.report_text_input(window);
         self.report_tab_leaves(window);
+        self.report_shortcut_keys(window);
     }
 
     fn suspend(&mut self) {
@@ -1287,6 +1300,7 @@ where
         self.apply_window_commands(window);
         self.text_input = None;
         self.tab_leaves = platform_core::TabLeaves::default();
+        self.shortcut_keys = platform_core::ConsumedKeys::EMPTY;
         self.pacer.presentation_owed = true;
 
         let w = window.clone();

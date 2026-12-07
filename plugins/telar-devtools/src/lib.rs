@@ -31,8 +31,8 @@ pub use workbench::{
 use std::borrow::Cow;
 
 use telar::{
-    AccessNode, AccessViolation, BuildOutcome, Chord, DevAction, DevOverlay, DrawCommand, Event,
-    GuestStop, Key, ModifiersState, OverlayResponse, SegmentNodeInfo, Size,
+    AccessNode, AccessViolation, BuildOutcome, Chord, ConsumedKeys, DevAction, DevOverlay,
+    DrawCommand, Event, GuestStop, Key, ModifiersState, OverlayResponse, SegmentNodeInfo, Size,
 };
 
 use inspect::WindowSource;
@@ -145,6 +145,21 @@ impl DevOverlay for DevTools {
             Built::Ready(overlay) => overlay.is_dirty() || self.meter.is_stale(self.clock.now()),
             _ => false,
         }
+    }
+
+    fn shortcut_keys(&self) -> ConsumedKeys {
+        let panels = !matches!(self.overlay, Built::Failed);
+        [
+            (SWITCH_RENDERER_CHORD, true),
+            (SHOW_PANEL_CHORD, panels),
+            (SHOW_INSPECTOR_CHORD, panels),
+        ]
+        .into_iter()
+        .filter(|(_, answered)| *answered)
+        .filter_map(|(chord, _)| Chord::parse(chord).ok())
+        .fold(ConsumedKeys::EMPTY, |keys, chord| {
+            keys | chord.consumed_keys(telar::keyboard_convention())
+        })
     }
 
     fn on_event(&mut self, event: &Event) -> OverlayResponse {

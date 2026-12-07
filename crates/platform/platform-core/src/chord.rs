@@ -220,11 +220,16 @@ impl Chord {
         {
             return false;
         }
-        let shift_counts = match &self.key {
+        (!self.shift_counts() || wanted.is_shift == modifiers.is_shift)
+            && fold(key.clone()) == self.key
+    }
+
+    /// Whether the press must hold Shift exactly as the chord does: for a named key, a letter, or a chord that names Shift; any other character is matched however Shift typed it.
+    pub(crate) fn shift_counts(&self) -> bool {
+        match &self.key {
             Key::Char(c) => c.is_alphabetic() || self.shift,
             Key::Named(_) => true,
-        };
-        (!shift_counts || wanted.is_shift == modifiers.is_shift) && fold(key.clone()) == self.key
+        }
     }
 
     /// The chord as `convention` shows it, one entry per key: `["Ctrl", "Shift", "Z"]`, or `["⇧", "⌘", "Z"]` on a Mac.
