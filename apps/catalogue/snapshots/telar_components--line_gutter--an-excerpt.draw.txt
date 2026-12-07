@@ -5,10 +5,8 @@ element group
     element group
       element group
         element group
-          element group
-            matrix 1,0,0,1,16,16
-              text 0,0 32.2x50.4 "998\n999\n1000" size=14 family=sans-serif weight=400 color=#616680ff align=end wrap=none lang=en
-            end
+          matrix 1,0,0,1,16,16
+            text 0,0 32.2x50.4 "998\n999\n1000" size=14 family=sans-serif weight=400 color=#616680ff align=end wrap=none lang=en
           end
         end
       end

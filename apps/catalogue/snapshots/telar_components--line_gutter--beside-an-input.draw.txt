@@ -11,10 +11,8 @@ element group
               matrix 1,0,0,1,24,24
                 element group
                   element group
-                    element group
-                      matrix 1,0,0,1,0,0
-                        text 0,0 9.05x67.2 "1\n2\n3\n4" size=14 family=sans-serif weight=400 color=#616680ff align=end wrap=none lang=en
-                      end
+                    matrix 1,0,0,1,0,0
+                      text 0,0 9.05x67.2 "1\n2\n3\n4" size=14 family=sans-serif weight=400 color=#616680ff align=end wrap=none lang=en
                     end
                   end
                   element group
