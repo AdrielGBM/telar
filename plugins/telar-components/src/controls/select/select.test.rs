@@ -388,7 +388,7 @@ fn kept(tree: &ComponentList) -> telar::ConsumedKeys {
         .expect("the select is a control a document can focus")
 }
 
-/// Alt+Down opens a shut select, as the select-only combobox pattern has it, and the shut select keeps that chord from a host and not Alt+Up; Alt with Home, Ctrl with Down, and Alt+Down on an open list are not taken.
+/// Alt+Down opens a shut select, as the select-only combobox pattern has it, and the shut select keeps that chord from a host and not Alt+Up; Alt with Home, Ctrl with Down, and Alt+Down on an open list are not taken. Open, it keeps Alt+Up, the arrows, Escape and Tab, which it answers while its list holds the reach.
 #[test]
 fn alt_with_down_opens_a_shut_select_and_is_the_only_alt_chord_it_keeps_while_shut() {
     let was = telar::testing::set_element_capture(true);
@@ -424,6 +424,24 @@ fn alt_with_down_opens_a_shut_select_and_is_the_only_alt_chord_it_keeps_while_sh
     alt(&mut tree, NamedKey::ArrowDown);
     assert!(is_open(), "Alt+Down opens it");
     assert_eq!(cursor(), Some(0), "on the choice held");
+    let open = kept(&tree);
+    assert!(
+        telar::consumes(open, &up, held(true, false)),
+        "the open select keeps from a host the Alt+Up that chooses the row, though its list holds the reach"
+    );
+    for key in [
+        &down,
+        &up,
+        &home,
+        &Key::Named(NamedKey::Escape),
+        &Key::Named(NamedKey::Tab),
+    ] {
+        assert!(
+            telar::consumes(open, key, ModifiersState::default()),
+            "{key:?}"
+        );
+    }
+    assert!(!telar::consumes(open, &down, held(true, false)));
     alt(&mut tree, NamedKey::ArrowDown);
     assert_eq!(cursor(), Some(0), "Alt+Down on an open list moves nothing");
     telar::testing::set_element_capture(was);

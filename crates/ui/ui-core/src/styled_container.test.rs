@@ -141,13 +141,15 @@ fn a_control_s_own_key_handler_goes_first_and_what_it_leaves_still_presses_it() 
     let heard: Rc<std::cell::RefCell<Vec<NamedKey>>> = Rc::default();
     let log = heard.clone();
     let (mut card, fired) = pressable_control(|card| {
-        card.stop(focus::Role::Tab).on_key(move |key: &Key| {
-            let Key::Named(named) = key else {
-                return false;
-            };
-            log.borrow_mut().push(named.clone());
-            *named == NamedKey::ArrowRight
-        })
+        card.stop(focus::Role::Tab)
+            .consumes_keys(|| ConsumedKeys::ACTIVATION | ConsumedKeys::ARROWS)
+            .on_key(move |key: &Key| {
+                let Key::Named(named) = key else {
+                    return false;
+                };
+                log.borrow_mut().push(named.clone());
+                *named == NamedKey::ArrowRight
+            })
     });
 
     assert_eq!(
@@ -3413,4 +3415,168 @@ fn a_box_that_takes_focus_is_no_stop_and_a_press_on_it_gives_it_the_keyboard() {
     assert_eq!(focus::current(), dialog.focus_id());
     assert!(semantics_of(&dialog).focused);
     focus::clear();
+}
+
+fn pressed(key: Key, modifiers: platform_core::ModifiersState) -> Event {
+    Event::KeyPressed {
+        key,
+        modifiers,
+        unmodified: None,
+        delivery: Delivery::Direct,
+    }
+}
+
+const ALT: platform_core::ModifiersState = platform_core::ModifiersState {
+    is_shift: false,
+    is_ctrl: false,
+    is_alt: true,
+    is_meta: false,
+};
+
+/// A slider in a side panel, with a shortcut table at the root and another on a sibling drawn before the panel, each recording what it heard into `heard` by name.
+fn panel_with_slider(
+    heard: &Rc<std::cell::RefCell<Vec<&'static str>>>,
+) -> (StyledContainer, FocusId) {
+    let note = |name: &'static str| {
+        let heard = Rc::clone(heard);
+        move |key: &Key| {
+            heard.borrow_mut().push(name);
+            matches!(key, Key::Named(NamedKey::ArrowLeft | NamedKey::PageUp))
+        }
+    };
+    let sized = || LayoutStyle::new().width(40.0).height(20.0);
+    let sibling = StyledContainer::new(sized(), |_r| RectStyle::default(), vec![])
+        .unwrap()
+        .on_any_key(note("sibling table"));
+    let slider = StyledContainer::new(sized(), |_r| RectStyle::default(), vec![])
+        .unwrap()
+        .stop(focus::Role::Slider)
+        .on_key(note("slider"));
+    let id = slider.focus_id().expect("a control is focusable");
+    let panel = Container::new(LayoutStyle::new().flex_column(), vec![Box::new(slider)]).unwrap();
+    let root = StyledContainer::new(
+        LayoutStyle::new().flex_column().width(100.0).height(100.0),
+        |_r| RectStyle::default(),
+        vec![Box::new(sibling), Box::new(panel)],
+    )
+    .unwrap()
+    .on_any_key(note("root table"));
+    compute_layout(
+        root.layout_node(),
+        AvailableSpace::Definite(100.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    (root, id)
+}
+
+/// The focused control answers a key before any shortcut table, the one around it or one drawn before it elsewhere in the tree, and a table hears only what the control left: Alt+← steps a slider in a side panel finer rather than running the app's back.
+#[test]
+fn the_focused_control_answers_before_every_shortcut_table() {
+    reset_layout_runtime();
+    focus::clear();
+    let heard = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let (mut root, slider) = panel_with_slider(&heard);
+    focus::request(slider);
+
+    assert_eq!(
+        root.on_event(&pressed(Key::Named(NamedKey::ArrowLeft), ALT)),
+        EventResult::Handled
+    );
+    assert_eq!(
+        *heard.borrow(),
+        ["slider"],
+        "the slider took it, so no table heard it"
+    );
+
+    heard.borrow_mut().clear();
+    assert_eq!(
+        root.on_event(&pressed(Key::Named(NamedKey::PageUp), ALT)),
+        EventResult::Handled
+    );
+    assert_eq!(
+        *heard.borrow(),
+        ["root table"],
+        "a chord the slider does not keep is never offered to it, and the tables hear it in the order the tree holds them"
+    );
+
+    heard.borrow_mut().clear();
+    focus::clear();
+    root.on_event(&pressed(Key::Named(NamedKey::ArrowLeft), ALT));
+    assert_eq!(
+        *heard.borrow(),
+        ["root table"],
+        "with no control focused, the table answers"
+    );
+}
+
+/// A control's own key handler is offered only the keys and chords it keeps, so it never acts on a key a host sharing the keyboard acts on as well; a key no set can name is offered as it is.
+#[test]
+fn a_control_is_offered_only_the_keys_it_keeps() {
+    let heard: Rc<std::cell::RefCell<Vec<Key>>> = Rc::default();
+    let log = Rc::clone(&heard);
+    let (mut card, _) = pressable_control(|card| {
+        card.stop(focus::Role::Button).on_key(move |key: &Key| {
+            log.borrow_mut().push(key.clone());
+            true
+        })
+    });
+    let plain = platform_core::ModifiersState::default();
+    let ctrl = platform_core::ModifiersState {
+        is_ctrl: true,
+        ..plain
+    };
+
+    for (key, modifiers) in [
+        (Key::Named(NamedKey::ArrowDown), plain),
+        (Key::Char('k'), plain),
+        (Key::Named(NamedKey::Escape), plain),
+        (Key::Named(NamedKey::Space), ctrl),
+    ] {
+        assert_eq!(
+            card.on_event(&pressed(key.clone(), modifiers)),
+            EventResult::Ignored,
+            "{key:?} with {modifiers:?} is the host's"
+        );
+    }
+    assert!(heard.borrow().is_empty(), "{:?}", heard.borrow());
+    card.on_event(&pressed(Key::Named(NamedKey::Space), plain));
+    card.on_event(&pressed(Key::Char('ñ'), plain));
+    assert_eq!(
+        *heard.borrow(),
+        [Key::Named(NamedKey::Space), Key::Char('ñ')],
+        "a key the button keeps, and one no set names"
+    );
+}
+
+/// A key the control declares is offered to it, and a chord read from the key under the layout when Alt composed another character.
+#[test]
+fn a_declared_key_is_offered_and_alt_reads_the_key_under_the_layout() {
+    let heard: Rc<std::cell::RefCell<Vec<Key>>> = Rc::default();
+    let log = Rc::clone(&heard);
+    let (mut card, _) = pressable_control(|card| {
+        card.stop(focus::Role::Button)
+            .consumes_keys(|| {
+                ConsumedKeys::ESCAPE
+                    | ConsumedKeys::character('s').chord(platform_core::ChordModifiers::ALT)
+            })
+            .on_key(move |key: &Key| {
+                log.borrow_mut().push(key.clone());
+                true
+            })
+    });
+    card.on_event(&pressed(
+        Key::Named(NamedKey::Escape),
+        platform_core::ModifiersState::default(),
+    ));
+    card.on_event(&Event::KeyPressed {
+        key: Key::Char('ß'),
+        modifiers: ALT,
+        unmodified: Some(Key::Char('s')),
+        delivery: Delivery::Direct,
+    });
+    assert_eq!(
+        *heard.borrow(),
+        [Key::Named(NamedKey::Escape), Key::Char('ß')]
+    );
 }

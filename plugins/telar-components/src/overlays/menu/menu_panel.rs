@@ -97,7 +97,6 @@ pub(crate) struct Built {
     pub(crate) panel: Box<dyn LayoutItem>,
     /// The panels its submenus open, laid over the menu beside it: inside the row they hang off, they would scroll with the panel and be cut off at its edge.
     pub(crate) layers: Box<dyn LayoutItem>,
-    pub(crate) keys: Keys,
     /// The first panel's list.
     pub(crate) list: FocusId,
     /// What holds the keyboard while the first panel is the deepest open: its search field, else its list.
@@ -274,6 +273,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
                 cursor: menu.cursor_node(&root),
                 keyboard: popup::Keyboard::Held {
                     pointed: menu.pointed(&root),
+                    keys: menu.keys(),
                 },
                 search,
             };
@@ -311,7 +311,6 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
     Ok(Built {
         panel: box_item(panel),
         layers: box_item(layers),
-        keys: menu.keys(),
         list,
         keyboard,
         deepest,
@@ -992,6 +991,7 @@ impl Menu {
                     cursor: self.cursor_node(&panel),
                     keyboard: popup::Keyboard::Held {
                         pointed: self.pointed(&panel),
+                        keys: self.keys(),
                     },
                     search: None,
                 };
@@ -1147,46 +1147,30 @@ impl Arrows {
     }
 }
 
-/// Who answers the keys a menu's panels take.
-pub(crate) enum KeysAnswered {
-    /// The control that opened the menu, which hands the keys on itself.
-    ByOpener,
-    /// The overlay the panels are shown in.
-    ByOverlay,
-}
-
-/// A menu's panels as the overlay it opens in holds them, built by `build`: the keyboard taken onto its first panel, with its ring when the keyboard opened the menu, and kept on the deepest panel open, the one the keys go to; `keys` says whether the panels answer their keys here or the opener hands them on.
+/// A menu's panels as the overlay it opens in holds them, built by `build`: the keyboard taken onto its first panel, with its ring when the keyboard opened the menu, and kept on the deepest panel open, whose list answers the keys.
 pub(crate) fn content(
     build: impl FnOnce() -> Result<Built, LayoutError>,
-    keys: KeysAnswered,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let Built {
         panel,
         layers,
-        keys: panel_keys,
         keyboard,
         deepest,
         from_keyboard,
         ..
     } = build()?;
-    let held = layer(
-        LayoutStyle::new().absolute_fill(),
-        vec![panel, layers],
-        keys,
-        panel_keys,
-    )?;
+    let held = layer(LayoutStyle::new().absolute_fill(), vec![panel, layers])?;
     take_keyboard(vec![held.layout_node()], keyboard, deepest, from_keyboard);
     Ok(box_item(held))
 }
 
-/// A menu whose first panel stands on a card of its caller's, built by `build`: that panel, for the caller to place on its card, and the layer its submenus open in, for the caller to lay over everything, which answers the panels' keys. The keyboard is taken onto the first panel and kept on the deepest open, as [`content`] keeps it.
+/// A menu whose first panel stands on a card of its caller's, built by `build`: that panel, for the caller to place on its card, and the layer its submenus open in, for the caller to lay over everything. The keyboard is taken onto the first panel and kept on the deepest open, as [`content`] keeps it.
 pub(crate) fn hosted(
     build: impl FnOnce() -> Result<Built, LayoutError>,
 ) -> Result<(Box<dyn LayoutItem>, Box<dyn LayoutItem>), LayoutError> {
     let Built {
         panel,
         layers,
-        keys,
         keyboard,
         deepest,
         from_keyboard,
@@ -1197,24 +1181,18 @@ pub(crate) fn hosted(
         .absolute()
         .inset_top(0.0)
         .inset_start(0.0);
-    let held = layer(corner, vec![layers], KeysAnswered::ByOverlay, keys)?;
+    let held = layer(corner, vec![layers])?;
     let within = vec![panel.layout_node(), held.layout_node()];
     take_keyboard(within, keyboard, deepest, from_keyboard);
     Ok((panel, box_item(held)))
 }
 
-/// The layer `panels` stand in over everything, laid out as `style` says, which answers `panel_keys` where `keys` says the overlay does.
+/// The layer `panels` stand in over everything, laid out as `style` says.
 fn layer(
     style: LayoutStyle,
     panels: Vec<Box<dyn LayoutItem>>,
-    keys: KeysAnswered,
-    panel_keys: Keys,
 ) -> Result<StyledContainer, LayoutError> {
-    let held = StyledContainer::new(style, |_| RectStyle::default(), panels)?;
-    Ok(match keys {
-        KeysAnswered::ByOverlay => held.on_any_key(move |key: &Key| panel_keys(key)),
-        KeysAnswered::ByOpener => held,
-    })
+    StyledContainer::new(style, |_| RectStyle::default(), panels)
 }
 
 /// Takes the keyboard onto `keyboard`, with its ring when the keyboard opened the menu, and keeps it on the deepest panel open while it stays `within` the menu.

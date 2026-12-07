@@ -22,6 +22,8 @@ unicode-linebreak = "0.1.5"
 unicode-segmentation = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+services-core = { workspace = true }
+
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "HtmlCanvasElement", "ImageData", "NodeList", "TextMetrics", "CssStyleDeclaration", "Document", "DomRect", "Element", "AddEventListenerOptions", "EventTarget", "HtmlElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "HtmlHeadElement", "Node", "Text", "Window", "Location", "FocusEvent", "FontFaceSet", "MouseEvent", "HtmlAnchorElement", "NamedNodeMap", "Attr", "HtmlCollection", "CompositionEvent", "HtmlInputElement", "Event", "FocusOptions", "ClipboardEvent", "DataTransfer"] }
@@ -36,7 +38,7 @@ ui-core = { workspace = true }
 ui-tree = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 wasm-bindgen-test = { workspace = true }
-web-sys = { workspace = true, features = ["KeyboardEventInit", "EventInit", "NodeList", "FocusEvent", "FontFace", "FontFaceSet", "Blob", "BlobPropertyBag", "Url", "MouseEvent", "MouseEventInit", "PointerEvent", "PointerEventInit", "MutationObserver", "MutationObserverInit", "MutationRecord", "Range", "CompositionEvent", "CompositionEventInit", "InputEventInit"] }
+web-sys = { workspace = true, features = ["KeyboardEventInit", "EventInit", "NodeList", "FocusEvent", "FontFace", "FontFaceSet", "Blob", "BlobPropertyBag", "Url", "MouseEvent", "MouseEventInit", "PointerEvent", "PointerEventInit", "MutationObserver", "MutationObserverInit", "MutationRecord", "Range", "CompositionEvent", "CompositionEventInit", "InputEventInit", "ClipboardEventInit", "DataTransfer", "ClipboardEvent"] }
 
 [[test]]
 name = "layout_parity"
@@ -137,6 +139,10 @@ path = "src/text_area_wrap.test.rs"
 [[test]]
 name = "composition"
 path = "src/composition.test.rs"
+
+[[test]]
+name = "entry_edits"
+path = "src/entry_edits.test.rs"
 
 [[test]]
 name = "text_area_entry"

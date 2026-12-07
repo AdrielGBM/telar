@@ -21,7 +21,6 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let level = telar::signal_auto!(5i32);
-    let focused = telar::signal_auto!(false);
     let pressed = telar::signal_auto!(0i32);
 
     let __col_0 = {
@@ -32,7 +31,6 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
                     let pressed = pressed.clone();
                     let theme = theme.clone();
                     let level = level.clone();
-                    let focused = focused.clone();
                 move |__m| {
                     {
                         let __recipe_children = markup(
@@ -40,7 +38,6 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                 let pressed = pressed.clone();
                                 let theme = theme.clone();
                                 let level = level.clone();
-                                let focused = focused.clone();
                             move |__m| {
                                 let __row_0 = {
                                     let __node_3 = button(ButtonProps::props().label("Before").on_press({ let pressed = pressed.clone(); move || pressed.update(|__v| *__v += 1) }).build())?;
@@ -52,7 +49,7 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
                                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                             )?
                                         };
-                                        StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(16.0).padding_vertical(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?.focus_style({ let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().primary), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }).on_press(move || ()).on_any_key({ let level = level.clone(); let focused = focused.clone(); move |key: &Key| -> bool { if !focused.get() || !telar::modifiers().is_plain() { return false; } match key { Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => { level.set((level.get() + 1).min(10)); true } Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => { level.set((level.get() - 1).max(0)); true } _ => false } } }).on_focus({ let focused = focused.clone(); move |now| focused.set(now) }).consumes_keys(|| ::telar::ConsumedKeys::ARROWS).stop(::telar::Role::Slider)
+                                        StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(16.0).padding_vertical(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?.focus_style({ let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().primary), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }).on_press(move || ()).on_key({ let level = level.clone(); move |key: &Key| -> bool { if !telar::modifiers().is_plain() { return false; } match key { Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => { level.set((level.get() + 1).min(10)); true } Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => { level.set((level.get() - 1).max(0)); true } _ => false } } }).consumes_keys(|| ::telar::ConsumedKeys::ARROWS).stop(::telar::Role::Slider)
                                     };
                                     let __node_4 = button(ButtonProps::props().label("After").variant(::telar::kw::outline).on_press({ let pressed = pressed.clone(); move || pressed.update(|__v| *__v += 1) }).build())?;
                                     Container::new(LayoutStyle::new().flex_row().gap(12.0).flex_wrap().align_items(AlignItems::CENTER), children![__node_3, __sbox_0, __node_4])?
@@ -72,7 +69,7 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
                         );
                         MarkupCall::call(__m, CardProps::props().gap(::telar::Int(12)).children(__recipe_children).build(), card)?;
                     }
-                    MarkupCall::call(__m, CodeLineProps::props().code("box role:slider focus_style(…) consumes_keys:arrows on_any_key:(|key| …)").build(), code_line)?;
+                    MarkupCall::call(__m, CodeLineProps::props().code("box role:slider focus_style(…) consumes_keys:arrows on_key:(|key| …)").build(), code_line)?;
                     Ok(())
                 }
                 }
@@ -83,7 +80,7 @@ pub fn keyboard(props: KeyboardProps) -> Result<Box<dyn LayoutItem>, LayoutError
             let __recipe_children = markup(
                 move |__m| {
                     let __col_1 = {
-                        let __node_7 = prop_row(PropRowProps::props().name("consumes_keys").values("arrows · up · down · left · right · space · enter · tab · pageup · pagedown · home · end · activation · paging · edges · scrolling · none · a letter · digit1 · f5 · slash, equals, plus… · alt+… · ctrl+… · shift+… · meta+…").about("The keys this box keeps while focused, in place of what its role keeps: each alone or with Shift held, and a chord such as alt+up only with exactly its modifiers held; Alt with an arrow stays the browser's (back and forward) unless the box names that chord. Names are comma- or space-separated; a $-reading expression that yields a ConsumedKeys is re-read every render.").build())?;
+                        let __node_7 = prop_row(PropRowProps::props().name("consumes_keys").values("arrows · up · down · left · right · space · enter · tab · escape · delete · pageup · pagedown · home · end · activation · paging · edges · scrolling · characters · none · a letter · digit1 · f5 · slash, equals, plus… · alt+… · ctrl+… · shift+… · meta+…").about("The keys this box keeps while focused, in place of what its role keeps, and the only ones its on_key handler is offered: each alone or with Shift held, and a chord such as alt+up only with exactly its modifiers held; Alt with an arrow stays the browser's (back and forward) unless the box names that chord. Names are comma- or space-separated; a $-reading expression that yields a ConsumedKeys is re-read every render.").build())?;
                         let __node_8 = prop_row(PropRowProps::props().name("shortcut_keys").values("the names consumes_keys takes").about("The keys and chords this box's on_any_key table answers wherever focus is, kept from the browser while the box takes input: a declared ctrl+k is no longer the browser's search. A focused text field still types what it takes as text. Needs an on_any_key beside it; a $-reading expression is re-read every frame.").build())?;
                         Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__node_7, __node_8])?
                     };

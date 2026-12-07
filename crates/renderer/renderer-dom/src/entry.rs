@@ -2,7 +2,7 @@
 //!
 //! Telar owns the text: the field is its widget, the caret is its own, and the value lives in a signal. What it does not own is *how characters are produced*. A browser gives that job to an editable element, and only to an editable element — a soft keyboard rises for one, an input method composes into one, a password manager fills one, dictation writes into one. A page that draws its fields itself gets none of that, and there is no key event to substitute for it: an IME reports `keydown` with a key that means "ask the input method", and the text arrives later, as a composition, addressed to a field.
 //!
-//! So there is one, parked at the caret of whichever field holds the keyboard and invisible on top of it, which is where an input method opens its candidates. It is the element a screen reader reads, since it is the one that is focused, so it mirrors the field: an `<input>` for a field of one line and a `<textarea>` for one of several, holding what the field shows with the field's selection, written again after every change to the field. It never changes on its own account. Every edit the browser reports is prevented before it lands and goes back through the platform's own event queue as the keys the field would have received anyway, which is what lets the whole editing path — selection, undo, the caret — stay exactly where it was; the field's next frame writes the result back. A caret or a selection moved in it by a reader or a selection handle goes back the same way, as [`Event::SelectionMoved`].
+//! So there is one, parked at the caret of whichever field holds the keyboard and invisible on top of it, which is where an input method opens its candidates. It is the element a screen reader reads, since it is the one that is focused, so it mirrors the field: an `<input>` for a field of one line and a `<textarea>` for one of several, holding what the field shows with the field's selection, written again after every change to the field. It never changes on its own account. Every edit the browser reports is prevented before it lands and goes back through the platform's own event queue as the keys or the deletion the field would have received anyway, which is what lets the whole editing path — selection, undo, the caret — stay exactly where it was; the field's next frame writes the result back. A caret or a selection moved in it by a reader or a selection handle goes back the same way, as [`Event::SelectionMoved`].
 //!
 //! A composition is the one thing it holds for a while: the browser composes into the element, over the field's selection, and the entry reports each step of it to the field as [`Ime::Preedit`] and its end as one [`Ime::Commit`], swallowing whatever a browser goes on to report as an edit of its own, so a composed word is typed once.
 
@@ -12,12 +12,13 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use platform_core::consumed_keys::CONSUMED_KEYS_ATTRIBUTE;
 use platform_core::{
-    ConsumedKeys, Delivery, Event, Ime, Key, ModifiersState, NamedKey, TextSelection,
+    ConsumedKeys, Delivery, Event, Ime, Key, ModifiersState, NamedKey, TextDeletion, TextSelection,
 };
 use renderer_core::Editing;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 
+use crate::browser_edits;
 use crate::paint;
 
 /// Off the page, not `display:none`: a hidden element cannot be focused, and one with no size gives an input method nowhere to put its candidate window. It is over the field and invisible instead. One line that never wraps, so what is composed into it runs along the caret's line and the candidates follow it there.
@@ -146,6 +147,10 @@ impl Editable {
         }
         node.dyn_ref::<web_sys::HtmlTextAreaElement>()
             .map(|lines| Self::Lines(lines.clone()))
+    }
+
+    fn is_secret(&self) -> bool {
+        matches!(self, Self::Line(line) if line.type_() == "password")
     }
 
     fn value(&self) -> String {
@@ -290,6 +295,8 @@ impl TextEntry {
                 let composing = composing.clone();
                 move |event| on_paste(event, &composing)
             }),
+            listen(target, "copy", false, on_copy),
+            listen(target, "cut", false, on_copy),
             listen(target, "input", false, {
                 let (field, shown, composing) = (field.clone(), shown.clone(), composing.clone());
                 move |event| on_input(event, &field, &shown, &composing)
@@ -587,9 +594,28 @@ fn on_paste(event: &web_sys::Event, composing: &RefCell<Composing>) {
     platform_core::post_event(Event::Paste { text });
 }
 
-/// The edits a browser reports before making them, as the keys the field would have received.
+/// A copy or a cut the browser makes of the element's selection, which is the field's, handed to the app's clipboard service too, so an app reading the clipboard finds what was copied on every target. The element of a secret field holds only the mask, and a browser copies nothing from it.
+fn on_copy(event: &web_sys::Event) {
+    let Some(target) = event.target().as_ref().and_then(Editable::of) else {
+        return;
+    };
+    if target.is_secret() {
+        return;
+    }
+    let Some((start, end, _)) = target.selection() else {
+        return;
+    };
+    let units: Vec<u16> = target.value().encode_utf16().collect();
+    let end = (end as usize).min(units.len());
+    let start = (start as usize).min(end);
+    if start < end {
+        services_core::set_clipboard_text(&String::from_utf16_lossy(&units[start..end]));
+    }
+}
+
+/// The edits a browser reports before making them, as the keys or the deletion the field would have received.
 ///
-/// `beforeinput` rather than `keydown` because this is where the ones a key never named arrive: a deletion from a soft keyboard, a line dictated, a paste. The default is prevented in every case — the element shows what the field shows, and only the field's next frame changes that.
+/// `beforeinput` rather than `keydown` because this is where the ones a key never named arrive: a deletion from a soft keyboard, a line dictated, a paste, a cut. A deletion goes to the field as the deletion it is ([`browser_edits::deletion`]), which it answers as it answers the keys that ask for as much, and a cut deletes the selection the browser has just copied. The default is prevented in every case — the element shows what the field shows, and only the field's next frame changes that.
 fn on_before_input(event: &web_sys::Event, composing: &RefCell<Composing>) {
     let Some(event) = event.dyn_ref::<web_sys::InputEvent>() else {
         return;
@@ -620,13 +646,9 @@ fn on_before_input(event: &web_sys::Event, composing: &RefCell<Composing>) {
             event.prevent_default();
             post_key(Key::Named(NamedKey::Enter));
         }
-        "deleteContentBackward" | "deleteWordBackward" | "deleteSoftLineBackward" => {
+        kind if let Some(deletion) = browser_edits::deletion(kind) => {
             event.prevent_default();
-            post_key(Key::Named(NamedKey::Backspace));
-        }
-        "deleteContentForward" | "deleteWordForward" => {
-            event.prevent_default();
-            post_key(Key::Named(NamedKey::Delete));
+            platform_core::post_event(Event::Delete { deletion });
         }
         // Everything else is an edit this field has no key for, a composition's own deletion among them. Prevented rather than let through, which would leave the element showing what the field does not.
         _ => event.prevent_default(),
@@ -662,7 +684,9 @@ fn on_input(
     match shown.inserted_by(&value) {
         Some(inserted) if echo.as_deref() == Some(inserted.as_str()) => {}
         Some(inserted) if inserted.is_empty() => {
-            post_key(Key::Named(NamedKey::Delete));
+            platform_core::post_event(Event::Delete {
+                deletion: TextDeletion::Selection,
+            });
             return;
         }
         Some(inserted) => {
@@ -798,7 +822,7 @@ fn post_key(key: Key) {
 ///
 /// While the entry holds the keyboard there are two ways for one keystroke to become text: the platform's own `keydown` listener on the host, and the `beforeinput` this element reports. Both fire, and the field received every letter twice.
 ///
-/// The split is by what the two can each see. A printable character is exactly what `beforeinput` describes better — it is the same event whether it came from a key, a soft keyboard, an input method or dictation — so it stops here. Everything else, arrows and Escape and every shortcut, goes on up to the platform as it always did; the platform keeps from the browser the keys and chords the field declares, so the element does not move its own caret or delete as well. Delete, which the field takes whatever it declares, is kept from the browser here.
+/// The split is by what the two can each see. A printable character is exactly what `beforeinput` describes better — it is the same event whether it came from a key, a soft keyboard, an input method or dictation — so it stops here. Everything else, arrows and Escape and every shortcut, goes on up to the platform as it always did; the platform keeps from the browser the keys and chords the field declares, so the element does not move its own caret or delete as well. The clipboard chords the field answers stop here too, though it declares them: the browser copies and cuts the entry's selection, which is the field's, and [`on_copy`] hands it to the app's clipboard as well; a paste comes over as its event, without the page asking for the clipboard, and a cut's deletion comes back through `beforeinput`.
 ///
 /// A Tab the field does not keep is the browser's to walk, and the walk has to start from the field: the entry sits at the end of the host, so a walk from here would start past the app's last box. Handing focus to the field before the default runs is what makes the browser step from where the person sees the caret.
 fn on_key_down(event: &web_sys::Event, field: &Standing, composing: &RefCell<Composing>) {
@@ -817,12 +841,8 @@ fn on_key_down(event: &web_sys::Event, field: &Standing, composing: &RefCell<Com
         }
         return;
     }
-    if is_paste_chord(event) {
+    if is_clipboard_chord(event) {
         event.stop_propagation();
-        return;
-    }
-    if event.key() == "Delete" {
-        event.prevent_default();
         return;
     }
     // A modifier held is a command, not a character, and commands stay the platform's.
@@ -834,8 +854,18 @@ fn on_key_down(event: &web_sys::Event, field: &Standing, composing: &RefCell<Com
     }
 }
 
-fn is_paste_chord(event: &web_sys::KeyboardEvent) -> bool {
-    (event.ctrl_key() || event.meta_key()) && event.key().eq_ignore_ascii_case("v")
+fn is_clipboard_chord(event: &web_sys::KeyboardEvent) -> bool {
+    let modifiers = ModifiersState {
+        is_shift: event.shift_key(),
+        is_ctrl: event.ctrl_key(),
+        is_alt: event.alt_key(),
+        is_meta: event.meta_key(),
+    };
+    browser_edits::is_clipboard_chord(
+        &event.key(),
+        modifiers,
+        platform_core::keyboard_convention(),
+    )
 }
 
 fn field_keeps_tab(event: &web_sys::KeyboardEvent) -> bool {

@@ -6,7 +6,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, Children, Clip, ClippedItem, Container, Handler,
+    Accessible, AlignItems, Border, BorderRadius, ChordModifiers, Children, Clip, ClippedItem,
+    ConsumedKeys, Container, Handler,
     JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem, LayoutScrollArea,
     LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList, Rect, RectStyle, RwSignal,
     ScrollbarStyle, ShapeStyle, Size, SortDirection, StyledContainer, Text, TextAlign, TextWrap,
@@ -277,9 +278,11 @@ fn built<K: RowKey>(
 
     let scroll = match &table.grid {
         Some(grid) => {
+            let multiple = grid.selection().is_multiple();
             let (seeding, keys, cursor) = (table.clone(), table.clone(), table.clone());
             let scroll = scroll
                 .stop(Role::Grid)
+                .consumes_keys(move || grid_keys(multiple))
                 .reserve_bar()
                 .focus_ring(|| None)
                 .on_focus(move |now| {
@@ -317,6 +320,20 @@ fn built<K: RowKey>(
         setup.empty_label.clone(),
         setup.empty.clone(),
     )
+}
+
+/// What a table's grid keeps on top of its role's keys: Home and End with Ctrl or Command, Shift or not, for the first and the last cell, and in a table choosing several rows A with the primary modifier alone held, which chooses every one.
+fn grid_keys(multiple: bool) -> ConsumedKeys {
+    use ChordModifiers as M;
+    let corners = [M::CTRL, M::META, M::CTRL.with(M::META)]
+        .into_iter()
+        .flat_map(|held| [held, held.with(M::SHIFT)])
+        .fold(ConsumedKeys::EMPTY, |keys, held| keys | ConsumedKeys::EDGES.chord(held));
+    let every = match multiple {
+        true => ConsumedKeys::character('a').chord(telar::keyboard_convention().primary_chord()),
+        false => ConsumedKeys::EMPTY,
+    };
+    corners | every
 }
 
 /// The row on `line` of a table of `rows` rows under its header, as the table counts its lines: the header first.
@@ -475,7 +492,7 @@ impl<K: RowKey> Table<K> {
         let plain = modifiers.is_plain();
         let (to, column) = match (key, line) {
             (Key::Char('a' | 'A'), _)
-                if multiple && modifiers.is_primary(telar::keyboard_convention()) =>
+                if multiple && modifiers == telar::keyboard_convention().primary() =>
             {
                 grid.choose_all(&rows);
                 return true;

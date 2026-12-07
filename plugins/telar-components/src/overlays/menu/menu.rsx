@@ -1,8 +1,8 @@
 [logic]
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::overlays::menu::menu_panel::{self, Config, Keys, KeysAnswered, Spec};
+use crate::overlays::menu::menu_panel::{self, Config, Spec};
 use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::Rows;
@@ -135,30 +135,19 @@ let color = props
     .map(|tone| Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink())));
 // Opening with the down arrow lands on the first row, as a native menu button does; opening with a press highlights nothing.
 let seed: Rc<Cell<bool>> = Rc::default();
-// The keys of the panel open now: the trigger answers them, since it lives for the menu's whole life and the panel is rebuilt on every open.
-let held: Rc<RefCell<Option<Keys>>> = Rc::default();
 let opener = {
-    let (held, seed) = (Rc::clone(&held), Rc::clone(&seed));
+    let seed = Rc::clone(&seed);
     TriggerContext::menu(
         open,
-        move |key: &Key, focused: bool| {
-            if open.peek() {
-                let keys = held.borrow().clone();
-                return keys.is_some_and(|keys| keys(key));
+        move |key: &Key| match key {
+            Key::Named(NamedKey::ArrowDown) if !open.peek() && telar::modifiers().is_plain() => {
+                seed.set(true);
+                open.set(true);
+                true
             }
-            match key {
-                Key::Named(NamedKey::ArrowDown) if focused && telar::modifiers().is_plain() => {
-                    seed.set(true);
-                    open.set(true);
-                    true
-                }
-                _ => false,
-            }
+            _ => false,
         },
-        move || match open.get() {
-            true => ConsumedKeys::ARROWS | ConsumedKeys::EDGES | ConsumedKeys::ACTIVATION,
-            false => ConsumedKeys::ARROW_DOWN | ConsumedKeys::ACTIVATION,
-        },
+        || ConsumedKeys::ARROW_DOWN | ConsumedKeys::ACTIVATION,
     )
 };
 let open_list = opener.controls();
@@ -171,11 +160,7 @@ let search = props.search.then(|| {
     )
 });
 let panel = {
-    let (rows, on_activate, held) = (
-        props.children.clone(),
-        props.on_activate.clone(),
-        Rc::clone(&held),
-    );
+    let (rows, on_activate) = (props.children.clone(), props.on_activate.clone());
     Children::one(move || {
         let trigger = anchor
             .peek()
@@ -191,10 +176,9 @@ let panel = {
         });
         let look = tokens.or(MenuTokens::current());
         let offset = memo(move || tokens.or(MenuTokens::current()).offset(size));
-        let (rows, on_activate, held, seed, search) = (
+        let (rows, on_activate, seed, search) = (
             rows.clone(),
             on_activate.clone(),
-            Rc::clone(&held),
             Rc::clone(&seed),
             search.clone(),
         );
@@ -219,16 +203,14 @@ let panel = {
                 },
                 config,
             )?;
-            held.replace(Some(built.keys.clone()));
             open_list.set(Some(built.list));
             Ok(built)
         };
-        menu_panel::content(build, KeysAnswered::ByOpener)
+        menu_panel::content(build)
     })
 };
 effect(move || {
     if !open.get() {
-        held.replace(None);
         if open_list.peek().is_some() {
             open_list.set(None);
         }

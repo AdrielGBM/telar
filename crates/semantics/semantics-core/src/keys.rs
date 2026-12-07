@@ -75,7 +75,7 @@ pub(crate) const CHORDS: usize = 15;
 pub(crate) type Members = u128;
 
 const FUNCTION_KEYS: u32 = 12;
-const FIRST_FUNCTION_BIT: u32 = 12;
+const FIRST_FUNCTION_BIT: u32 = 14;
 const FIRST_CHARACTER_BIT: u32 = FIRST_FUNCTION_BIT + FUNCTION_KEYS;
 const FIRST_CHARACTER: char = '!';
 const LAST_CHARACTER: char = '~';
@@ -84,7 +84,7 @@ const LAST_CHARACTER: char = '~';
 ///
 /// A key of the set is kept pressed alone or with Shift held, which varies what the key does (extend a selection, step further) rather than make it another key; a press with Ctrl, Alt or Meta held is the host's (copy, reload, back through the history) unless the set names that chord. A chord, made with [`chord`](Self::chord), is kept only with exactly the modifiers it names, so a box can keep Alt+Home while bare Home still scrolls the host, and a slider keeps Alt with its arrows, which step it finer, while Alt with Page Up stays the host's.
 ///
-/// The keys are the named ones a host scrolls, moves focus or navigates with, the function keys, and every printable ASCII character, a letter in either case being one key: a host runs commands of its own on chords of them (a tab switched on Alt with a digit, a search on Ctrl with a letter, a find on a slash), which a shortcut the app answers has to be able to keep.
+/// The keys are the named ones a host scrolls, moves focus, navigates or edits with, Escape and Delete among them, the function keys, and every printable ASCII character, a letter in either case being one key: a host runs commands of its own on chords of them (a tab switched on Alt with a digit, a search on Ctrl with a letter, a find on a slash), which a shortcut the app answers has to be able to keep.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 pub struct ConsumedKeys {
     pub(crate) keys: Members,
@@ -118,6 +118,10 @@ impl ConsumedKeys {
     pub const HOME: Self = Self::key(1 << 10);
     /// The End key.
     pub const END: Self = Self::key(1 << 11);
+    /// The Escape key.
+    pub const ESCAPE: Self = Self::key(1 << 12);
+    /// The Delete key, which deletes forward.
+    pub const DELETE: Self = Self::key(1 << 13);
 
     /// Up and down.
     pub const VERTICAL_ARROWS: Self = Self::ARROW_UP.with(Self::ARROW_DOWN);
@@ -131,13 +135,19 @@ impl ConsumedKeys {
     pub const EDGES: Self = Self::HOME.with(Self::END);
     /// What pressing a control means: the two keys that do what a tap does.
     pub const ACTIVATION: Self = Self::SPACE.with(Self::ENTER);
+    /// Every printable ASCII character, each typed alone or with Shift: what a list typing ahead to a row answers.
+    pub const CHARACTERS: Self = Self::key(
+        (((1 << (LAST_CHARACTER as u32 - FIRST_CHARACTER as u32 + 1)) - 1)
+            & !(((1 << 26) - 1) << ('A' as u32 - FIRST_CHARACTER as u32)))
+            << FIRST_CHARACTER_BIT,
+    );
     /// Everything a host scrolls with.
     pub const SCROLLING: Self = Self::ARROWS
         .with(Self::PAGING)
         .with(Self::EDGES)
         .with(Self::SPACE);
 
-    const NAMES: [(Self, &'static str); 12] = [
+    const NAMES: [(Self, &'static str); 14] = [
         (Self::TAB, "tab"),
         (Self::SPACE, "space"),
         (Self::ENTER, "enter"),
@@ -150,9 +160,11 @@ impl ConsumedKeys {
         (Self::PAGE_DOWN, "pagedown"),
         (Self::HOME, "home"),
         (Self::END, "end"),
+        (Self::ESCAPE, "escape"),
+        (Self::DELETE, "delete"),
     ];
 
-    const GROUPS: [(Self, &'static str); 8] = [
+    const GROUPS: [(Self, &'static str); 9] = [
         (Self::ARROWS, "arrows"),
         (Self::VERTICAL_ARROWS, "vertical-arrows"),
         (Self::HORIZONTAL_ARROWS, "horizontal-arrows"),
@@ -160,6 +172,7 @@ impl ConsumedKeys {
         (Self::PAGING, "paging"),
         (Self::EDGES, "edges"),
         (Self::SCROLLING, "scrolling"),
+        (Self::CHARACTERS, "characters"),
         (Self::EMPTY, "none"),
     ];
 
@@ -400,7 +413,8 @@ impl Role {
         use ChordModifiers as M;
         use ConsumedKeys as K;
         let finer = K::ARROWS.chord(M::ALT) | K::ARROWS.chord(M::ALT.with(M::SHIFT));
-        let text = K::ARROWS | K::EDGES | K::SPACE | K::ENTER | K::BACKSPACE;
+        let text =
+            K::ARROWS | K::EDGES | K::SPACE | K::ENTER | K::BACKSPACE | K::DELETE | K::ESCAPE;
         match self {
             Self::Button
             | Self::CheckBox

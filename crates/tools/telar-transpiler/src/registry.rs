@@ -412,16 +412,16 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("on_hover"),
     AttrSpec::free("on_pointer_move"),
     AttrSpec::free("on_any_key").doc(
-        "Hears every key pressed, whether or not the box holds focus: a shortcut table for the whole view. It stands aside while a field takes the press as text, and while a canvas drawn inside the view holds the keys it hears only those the canvas left. A closure taking a `&Key` and answering whether it took it, or an `Option` of one a component may not have been handed. For a control, `on_key:` hears keys only while the box holds focus.",
+        "Hears every key pressed, whether or not the box holds focus: a shortcut table for the whole view. It hears a key only once the focused control, wherever it is, left it, a canvas drawn inside the view among them, and stands aside while a field takes the press as text. A closure taking a `&Key` and answering whether it took it, or an `Option` of one a component may not have been handed. For a control, `on_key:` hears keys only while the box holds focus.",
     ),
     AttrSpec::free("consumes_keys").doc(
-        "Keys and chords this box keeps while it holds focus, in place of what its role keeps, separated by commas or spaces: names such as `arrows`, `up`, `space`, `tab`, `home`, a letter (`k`), a digit (`digit1`), a function key (`f5`) or punctuation by its word (`slash`, `equals`, `plus`), or a chord of one such as `alt+up` or `ctrl+shift+home`, kept only with exactly those modifiers held; or a `$`-reading expression that yields a `ConsumedKeys`, or an `Option` of one whose `None` keeps what the role keeps. A key is kept alone or with Shift held, and with Ctrl, Alt or Meta held only as a chord named. A document target hands every other key back to the page, so Tab, scrolling and the page's own shortcuts keep working.",
+        "Keys and chords this box keeps while it holds focus, in place of what its role keeps, and the only ones its `on_key:` is offered, separated by commas or spaces: names such as `arrows`, `up`, `space`, `tab`, `home`, `escape`, `delete`, `characters` (every printable character), a letter (`k`), a digit (`digit1`), a function key (`f5`) or punctuation by its word (`slash`, `equals`, `plus`), or a chord of one such as `alt+up` or `ctrl+shift+home`, kept only with exactly those modifiers held; or a `$`-reading expression that yields a `ConsumedKeys`, or an `Option` of one whose `None` keeps what the role keeps. A key is kept alone or with Shift held, and with Ctrl, Alt or Meta held only as a chord named. A document target hands every other key back to the page, so Tab, scrolling and the page's own shortcuts keep working.",
     ),
     AttrSpec::free("shortcut_keys").doc(
         "Keys and chords the box's `on_any_key:` table answers wherever focus is, named as `consumes_keys:` names them (`alt+left`, `ctrl+k`, `alt+digit1`, `slash`, `shift+f10`) or a `$`-reading expression that yields a `ConsumedKeys`, re-read every frame. A document target keeps them from the page while the box takes input, so Alt with an arrow no longer goes back through the history while the table answers it; a field with the caret still types what it takes as text.",
     ),
     AttrSpec::free("on_key").doc(
-        "Hears the keys pressed while the box holds focus, for a control: the box hears keys only while it holds focus, so two splitters on one screen do not both answer the arrows. A closure taking a `&Key` and answering whether it took it, or an `Option` of one. Needs a box that takes focus, such as a role a person operates.",
+        "Hears the keys pressed while the box holds focus, for a control, before any `on_any_key:` table: the box hears keys only while it holds focus, so two splitters on one screen do not both answer the arrows, and only the keys it keeps, those of its role or what `consumes_keys:` names. A closure taking a `&Key` and answering whether it took it, or an `Option` of one. Needs a box that takes focus, such as a role a person operates.",
     ),
     AttrSpec::free("on_double_press").doc(
         "Runs on the second primary press of a run on the box, after `on_press:`: a splitter folding its pane away on a double-click. The keyboard never runs it.",
@@ -1142,7 +1142,10 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "How many lines the field holds, decided when it is built: an expression yielding a `Lines`. `Lines::One` (the default) never wraps and runs `on_submit` on Enter; `Lines::Several { wrap, tab_key }` breaks the line on Enter, grows with the rows it is drawn in, and says whether a long line wraps and what Tab does.",
                 ),
                 AttrSpec::free("on_key").doc(
-                    "Hears every key pressed while the field holds the keyboard, before the field acts on it: a closure `|key, modifiers| …` answering `true` to take the key, or an `Option` of one a component may not have been handed.",
+                    "Hears the keys pressed while the field holds the keyboard, before the field acts on it: a closure `|key, modifiers| …` answering `true` to take the key, or an `Option` of one a component may not have been handed. It is offered the keys the field keeps, those it edits with, and those `consumes_keys:` names.",
+                ),
+                AttrSpec::free("consumes_keys").doc(
+                    "Keys and chords the field's `on_key:` answers on top of those the field keeps, named as a box's `consumes_keys:` names them (`tab`, `paging`, `alt+down`) or a `$`-reading expression that yields a `ConsumedKeys`, re-read every frame: the hook is offered no other key, and a document target keeps exactly these and the field's own from the page.",
                 ),
                 AttrSpec::free("on_paste").doc(
                     "Hears the paste about to happen, however it was asked for: a closure taking a `PasteRequest` and answering a `PasteAnswer`, or an `Option` of one a component may not have been handed. Without it the field inserts what was pasted.",
@@ -1361,6 +1364,8 @@ pub const KEY_VALUES: &[(&str, &str)] = &[
     ("pagedown", "PAGE_DOWN"),
     ("home", "HOME"),
     ("end", "END"),
+    ("escape", "ESCAPE"),
+    ("delete", "DELETE"),
     ("arrows", "ARROWS"),
     ("vertical-arrows", "VERTICAL_ARROWS"),
     ("horizontal-arrows", "HORIZONTAL_ARROWS"),
@@ -1368,6 +1373,7 @@ pub const KEY_VALUES: &[(&str, &str)] = &[
     ("paging", "PAGING"),
     ("edges", "EDGES"),
     ("scrolling", "SCROLLING"),
+    ("characters", "CHARACTERS"),
     ("none", "EMPTY"),
 ];
 

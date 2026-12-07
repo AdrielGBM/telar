@@ -31,8 +31,8 @@ reactive_local::dropless_thread_local! {
     static KEYS: ManuallyDrop<RefCell<KeyPairing<String>>> = ManuallyDrop::new(RefCell::new(KeyPairing::default()));
     // Which Tab the app said would leave it, so a keydown can be decided before the app has heard it.
     static TAB_LEAVES: std::cell::Cell<platform_core::TabLeaves> = const { std::cell::Cell::new(platform_core::TabLeaves { forward: false, backward: false }) };
-    // What the app's shortcuts answer wherever focus is, as it last said, so a keydown can be decided before the app has heard it.
-    static SHORTCUT_KEYS: std::cell::Cell<platform_core::ConsumedKeys> = const { std::cell::Cell::new(platform_core::ConsumedKeys::EMPTY) };
+    // What the app keeps from the page, as it last said, so a keydown can be decided before the app has heard it.
+    static KEPT_KEYS: std::cell::Cell<platform_core::KeptKeys> = const { std::cell::Cell::new(platform_core::KeptKeys { focused: platform_core::ConsumedKeys::EMPTY, shortcuts: platform_core::ConsumedKeys::EMPTY }) };
 }
 
 struct Frame {
@@ -169,7 +169,7 @@ pub struct WebPlatformConfig {
     pub owns_context_menu: bool,
     /// Whether every key the app might use is the app's, whatever holds focus.
     ///
-    /// Set where the app draws pixels: nothing on a canvas is a native control, so Tab and the arrows are never the page's, but for a Tab the app says would leave it (see [`Window::set_tab_leaves`](platform_core::Window::set_tab_leaves)). A document is the other case: the browser walks its own Tab order through the boxes and scrolls with the arrows, and the focused box's declared [`ConsumedKeys`](platform_core::ConsumedKeys) decide which keys it keeps. Either way the keys the app's shortcuts answer (see [`Window::set_shortcut_keys`](platform_core::Window::set_shortcut_keys)) are kept too.
+    /// Set where the app draws pixels: nothing on a canvas is a native control, so Tab and the arrows are never the page's, but for a Tab the app says would leave it (see [`Window::set_tab_leaves`](platform_core::Window::set_tab_leaves)). A document is the other case: the browser walks its own Tab order through the boxes and scrolls with the arrows, and the focused box's declared [`ConsumedKeys`](platform_core::ConsumedKeys) decide which keys it keeps. Either way the keys the app's shortcuts answer are kept too, and on a canvas those the focused control keeps, as the app last reported them (see [`Window::set_kept_keys`](platform_core::Window::set_kept_keys)), on top of the ones a canvas always keeps.
     pub owns_keyboard: bool,
     /// How the pointer, wheel and key input this reports reaches the app: [`Delivery::Document`] where the app is drawn as a document, whose elements answer some of it by themselves, and [`Delivery::Direct`] where it draws pixels, which answer nothing.
     pub delivery: Delivery,
@@ -583,8 +583,8 @@ pub(crate) fn set_tab_leaves(leaves: platform_core::TabLeaves) {
     TAB_LEAVES.with(|current| current.set(leaves));
 }
 
-pub(crate) fn set_shortcut_keys(keys: platform_core::ConsumedKeys) {
-    SHORTCUT_KEYS.with(|current| current.set(keys));
+pub(crate) fn set_kept_keys(kept: platform_core::KeptKeys) {
+    KEPT_KEYS.with(|current| current.set(kept));
 }
 
 fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sys::KeyboardEvent) {
@@ -614,11 +614,12 @@ fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sy
             leaves.forward
         }
     };
+    let kept = KEPT_KEYS.with(std::cell::Cell::get);
     let focused = match owns_keyboard {
-        true => map::OWNED_KEYBOARD_KEEPS,
+        true => map::OWNED_KEYBOARD_KEEPS | kept.focused,
         false => kept_by_target(event),
     };
-    let keys = focused | SHORTCUT_KEYS.with(std::cell::Cell::get);
+    let keys = focused | kept.shortcuts;
     let unmodified = match key {
         Key::Char(c) if !c.is_ascii() => platform_core::unmodified_key_of_code(&code),
         _ => None,

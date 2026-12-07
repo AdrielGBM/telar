@@ -5,9 +5,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 use telar::{
-    AlignItems, Anchored, Color, Container, ControlSize, JustifyContent, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, NodeId, Rect, RectStyle, ScrollViewport, ShapeStyle,
-    StyledContainer, Timer, box_item, children, effect,
+    AlignItems, Anchored, Color, ConsumedKeys, Container, ControlSize, JustifyContent, Key,
+    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, NodeId, Rect, RectStyle,
+    ScrollViewport, ShapeStyle, StyledContainer, Timer, box_item, children, effect,
     focus::{FocusId, Role},
     memo,
 };
@@ -69,9 +69,10 @@ pub(crate) enum Width {
 
 /// Where the keyboard is while a list is open, which is what the widget it belongs to is: the two patterns a list that drops from a control comes in.
 pub(crate) enum Keyboard {
-    /// A menu's: the list is a menu that takes focus as it opens, unless a search field over it takes it, and points a reader at the row its cursor is on, `pointed`.
+    /// A menu's: the list is a menu that takes focus as it opens, unless a search field over it takes it, answers `keys` while it holds focus, and points a reader at the row its cursor is on, `pointed`.
     Held {
         pointed: Rc<dyn Fn() -> Option<FocusId>>,
+        keys: Rc<dyn Fn(&Key) -> bool>,
     },
     /// A select's or a combobox's: focus stays on the control that opened the list, which names the list as what it controls and points into it itself. The list is a list box of options, announced and no Tab stop, which says it takes several of them where `multiselectable`.
     Stays { multiselectable: bool },
@@ -84,6 +85,11 @@ pub(crate) struct Opened {
     /// The list's own control: what a menu hands focus to, and what a select's control names as the one it controls.
     pub list: FocusId,
 }
+
+/// What a menu's list keeps on top of its role's keys: Left and Right, which open a submenu and go back from one, Escape, which closes one or the menu, and the characters it finds a row by.
+const MENU_KEYS: ConsumedKeys = ConsumedKeys::HORIZONTAL_ARROWS
+    .with(ConsumedKeys::ESCAPE)
+    .with(ConsumedKeys::CHARACTERS);
 
 /// A panel holding what `content` builds in the view its rows scroll in, set where `place` says: as tall as the rows are up to the room it has there, and never wider than that room.
 ///
@@ -113,11 +119,13 @@ pub(crate) fn popup(
     let (view, cursor, keyboard, search) =
         handed.expect("a scroll area builds its content before it returns");
     let scroll = match keyboard {
-        Keyboard::Held { pointed } => {
+        Keyboard::Held { pointed, keys } => {
             let resting = pointed.clone();
             // The cursor's row wears the ring while there is one, so the menu wears it only while its cursor rests on no row.
             scroll
                 .stop(Role::Menu)
+                .consumes_keys(|| MENU_KEYS)
+                .on_key(move |key: &Key| keys(key))
                 .focus_ring(move || resting().is_none().then(crate::shared::focus_ring))
                 .active_descendant(move || pointed())
         }

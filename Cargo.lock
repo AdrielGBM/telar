@@ -6415,6 +6415,7 @@ dependencies = [
  "telar-reactive-core",
  "telar-reactive-local",
  "telar-renderer-core",
+ "telar-services-core",
  "telar-ui-core",
  "telar-ui-tree",
  "tracing",

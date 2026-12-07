@@ -1,6 +1,5 @@
 //! [`TriggerContext`]: the membership a component gives the control in its `trigger` slot, which opens and shuts what the component shows when pressed and tells a reader what it opens.
 
-use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::focus::{self, FocusId};
@@ -16,14 +15,13 @@ use telar::{ConsumedKeys, HasPopup, Key, Membership, Reactive, RwSignal, effect,
 #[derive(Clone)]
 pub struct TriggerContext(Rc<Opener>);
 
-type Keys = Rc<dyn Fn(&Key, bool) -> bool>;
+type Keys = Rc<dyn Fn(&Key) -> bool>;
 
 struct Opener {
     open: RwSignal<bool>,
     popup: Option<HasPopup>,
     disabled: Reactive<bool>,
     controls: RwSignal<Option<FocusId>>,
-    held: Cell<Option<RwSignal<Option<FocusId>>>>,
     keys: Option<Keys>,
     consumes: Option<Rc<dyn Fn() -> ConsumedKeys>>,
     caret: bool,
@@ -37,7 +35,6 @@ impl Opener {
             popup,
             disabled,
             controls: signal(None),
-            held: Cell::new(None),
             keys: None,
             consumes: None,
             caret: false,
@@ -57,10 +54,10 @@ impl TriggerContext {
         )))
     }
 
-    /// The membership for a menu that shows while `open` holds, dropped under the control, which draws the mark that says so: it answers `keys` through the control, told whether the control holds focus, since keys reach every control that listens, and the control keeps what `consumes` reads.
+    /// The membership for a menu that shows while `open` holds, dropped under the control, which draws the mark that says so: it answers `keys` through the control while the control holds focus, and the control keeps what `consumes` reads, which `keys` is offered.
     pub(crate) fn menu(
         open: RwSignal<bool>,
-        keys: impl Fn(&Key, bool) -> bool + 'static,
+        keys: impl Fn(&Key) -> bool + 'static,
         consumes: impl Fn() -> ConsumedKeys + 'static,
     ) -> Self {
         Self(Rc::new(Opener {
@@ -83,7 +80,6 @@ impl TriggerContext {
 
     /// Makes the control whose focus id is written into `held` the one that opens what the component shows, followed to a new id when it is built again. Said by a control being built.
     pub fn claim(&self, held: RwSignal<Option<FocusId>>) {
-        self.0.held.set(Some(held));
         let (popup, open, controls) = (self.0.popup, self.0.open, self.0.controls);
         effect(move || {
             let Some(id) = held.get() else {
@@ -112,18 +108,9 @@ impl TriggerContext {
         self.0.disabled.get()
     }
 
-    /// Hands `key` to the overlay: whether it took it.
+    /// Hands `key`, pressed while the control holds focus, to what the component shows: whether it took it.
     pub fn key(&self, key: &Key) -> bool {
-        let Some(keys) = &self.0.keys else {
-            return false;
-        };
-        let focused = self
-            .0
-            .held
-            .get()
-            .and_then(|held| held.peek())
-            .is_some_and(focus::is_focused);
-        keys(key, focused)
+        self.0.keys.as_ref().is_some_and(|keys| keys(key))
     }
 
     /// The keys the control keeps while it holds focus, `None` while the overlay leaves them to what the control is.

@@ -184,8 +184,8 @@ impl crate::guest::ReportsSurface for u32 {
         false
     }
 
-    fn keeps(&self, _: crate::ConsumedKeys) -> bool {
-        false
+    fn kept_keys(&self) -> crate::ConsumedKeys {
+        crate::ConsumedKeys::EMPTY
     }
 
     fn shortcut_keys(&self) -> crate::ConsumedKeys {

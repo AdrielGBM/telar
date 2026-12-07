@@ -791,12 +791,14 @@ fn commanded(shape: impl FnOnce(Builder) -> Builder) -> (Mounted, Heard) {
     let heard = Heard::default();
     let hearing = heard.clone();
     let tree = Mounted::focused(catalog(), move |props| {
-        shape(props).on_key(Rc::new(move |key: &Key, node: Option<&Node>| {
-            hearing
-                .borrow_mut()
-                .push((key.clone(), node.map(|node| node.id.to_string())));
-            *key == Key::Named(NamedKey::F2)
-        }))
+        shape(props)
+            .on_key(Rc::new(move |key: &Key, node: Option<&Node>| {
+                hearing
+                    .borrow_mut()
+                    .push((key.clone(), node.map(|node| node.id.to_string())));
+                *key == Key::Named(NamedKey::F2)
+            }))
+            .consumes_keys(telar::ConsumedKeys::function_key(2))
     });
     (tree, heard)
 }
@@ -805,6 +807,7 @@ fn commanded(shape: impl FnOnce(Builder) -> Builder) -> (Mounted, Heard) {
 fn the_app_hears_each_key_first_with_the_node_the_keyboard_is_on() {
     let (mut tree, heard) = commanded(|props| props);
     tree.key(NamedKey::F2);
+    tree.key(NamedKey::F3);
     tree.key(NamedKey::ArrowDown);
     tree.key(NamedKey::F2);
     assert_eq!(
@@ -814,7 +817,7 @@ fn the_app_hears_each_key_first_with_the_node_the_keyboard_is_on() {
             (Key::Named(NamedKey::ArrowDown), Some("inputs".to_string())),
             (Key::Named(NamedKey::F2), Some("layout".to_string())),
         ],
-        "a key the app leaves is the tree's: the arrow moved the cursor"
+        "a key the app leaves is the tree's: the arrow moved the cursor; and one neither declared, F3, reaches neither"
     );
 }
 

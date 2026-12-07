@@ -2,7 +2,7 @@
 use std::rc::Rc;
 
 use crate::overlays::menu::menu::MenuTokens;
-use crate::overlays::menu::menu_panel::{self, Config, KeysAnswered, Spec};
+use crate::overlays::menu::menu_panel::{self, Config, Spec};
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::Rows;
 use crate::shared::popup;
@@ -212,7 +212,7 @@ let panel = {
                 config,
             )
         };
-        menu_panel::content(build, KeysAnswered::ByOverlay)
+        menu_panel::content(build)
     })
 };
 

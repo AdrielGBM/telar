@@ -3,8 +3,8 @@
 use std::ops::Range;
 use std::rc::Rc;
 use telar::{
-    Children, ControlSize, Key, LayoutError, LayoutItem, LayoutStyle, Reactive, ReactiveList,
-    RwSignal, SizeDimension, box_item, focus::FocusId, place_item,
+    Children, ConsumedKeys, ControlSize, Key, LayoutError, LayoutItem, LayoutStyle, Reactive,
+    ReactiveList, RwSignal, SizeDimension, box_item, focus::FocusId, place_item,
 };
 
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
@@ -81,6 +81,7 @@ pub(crate) fn head(
             .placeholder(searching.placeholder.clone())
             .size(size)
             .on_key(Rc::new(move |key: &Key, _| keys(key)))
+            .consumes_keys(ConsumedKeys::TAB)
             .active_descendant(pointing)
             .controls(controls)
             .focus_id(field)

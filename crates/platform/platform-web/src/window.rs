@@ -142,8 +142,8 @@ impl Window for WebWindow {
         crate::platform::set_tab_leaves(leaves);
     }
 
-    fn set_shortcut_keys(&self, keys: platform_core::ConsumedKeys) {
-        crate::platform::set_shortcut_keys(keys);
+    fn set_kept_keys(&self, kept: platform_core::KeptKeys) {
+        crate::platform::set_kept_keys(kept);
     }
 
     fn set_cursor(&self, cursor: Cursor) {

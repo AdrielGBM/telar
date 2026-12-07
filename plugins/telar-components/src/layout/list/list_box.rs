@@ -5,7 +5,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, Children, Clip, ClippedItem, Color, Container, ControlSize, Declared,
+    Accessible, AlignItems, Children, Clip, ClippedItem, Color, ConsumedKeys, Container, ControlSize, Declared,
     Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem, LayoutScrollArea,
     LayoutStyle, Memo, NamedKey, Props, Reactive, Span, StyledContainer, Text, TextWrap,
     VirtualList, box_item,
@@ -99,10 +99,12 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
     })?;
     let list = made.expect("a scroll area builds its content before it returns");
 
+    let multiple = list.state.selection().is_multiple();
     let (seeding, keys, cursor, ringed) = (list.clone(), list.clone(), list.clone(), list.clone());
     let scroll = scroll
         .stop(Role::ListBox)
         .reserve_bar()
+        .consumes_keys(move || list_keys(multiple))
         .focus_ring(move || ringed.state.own_ring(&None))
         .on_focus(move |now| {
             if now {
@@ -245,7 +247,7 @@ impl<K: RowKey> Options<K> {
             |rows: &RowCollection<K>, index, gesture| self.state.choose(rows, index, gesture);
         let target = match key {
             Key::Char('a' | 'A')
-                if multiple && modifiers.is_primary(telar::keyboard_convention()) =>
+                if multiple && modifiers == telar::keyboard_convention().primary() =>
             {
                 self.state.choose_all(&rows);
                 return true;
@@ -540,6 +542,15 @@ impl<K: RowKey> Options<K> {
         .a11y_hidden();
         Ok(box_item(content))
     }
+}
+
+/// What a list keeps on top of its role's keys: Page Up and Page Down, the characters it seeks a row by, and in a list choosing several A with the primary modifier alone held, which chooses every row.
+fn list_keys(multiple: bool) -> ConsumedKeys {
+    let every = match multiple {
+        true => ConsumedKeys::character('a').chord(telar::keyboard_convention().primary_chord()),
+        false => ConsumedKeys::EMPTY,
+    };
+    ConsumedKeys::PAGING | ConsumedKeys::CHARACTERS | every
 }
 
 /// The row offered to create an option of `typed`, called by the localized `telar_components.create` message.

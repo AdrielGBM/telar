@@ -3,7 +3,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 use telar::{
-    FocusId, Input, Key, Lines, ModifiersState, NamedKey, TextLength, TextStyle, Variant,
+    ConsumedKeys, FocusId, Input, Key, Lines, ModifiersState, NamedKey, TextLength, TextStyle, Variant,
     untrack, use_membership,
 };
 
@@ -493,6 +493,10 @@ let input = Input::declaring(
 )?
 .combo_box(move || dropped.open.get(), opener)
 .on_key(on_key)
+.consumes_keys(move || match dropped.open.get() {
+    true => ConsumedKeys::TAB,
+    false => ConsumedKeys::EMPTY,
+})
 .active_descendant(move || {
     dropped
         .open

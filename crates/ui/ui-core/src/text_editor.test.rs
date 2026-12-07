@@ -1255,3 +1255,104 @@ fn a_field_declares_the_word_chords_of_the_convention_in_force() {
         "Alt with the side arrows stays the browser's back and forward"
     );
 }
+
+fn pressed(k: NamedKey, modifiers: ModifiersState) -> Event {
+    Event::KeyPressed {
+        key: Key::Named(k),
+        modifiers,
+        unmodified: None,
+        delivery: Delivery::Direct,
+    }
+}
+
+/// What `event` leaves of "uno dos tres" with the caret after "uno do" and, when `anchor` is given, the selection running from it: the text, the caret, and whether the field took the event.
+fn deleting(event: &Event, anchor: Option<usize>) -> (String, usize, bool) {
+    let (mut input, value) = field("uno dos tres", 300.0);
+    input.editor.caret.set(6);
+    input.editor.anchor.set(anchor);
+    let took = input.editor.on_event(event) == EventResult::Handled;
+    (value.get(), input.editor.caret.get(), took)
+}
+
+/// **A deletion asked for as such deletes as much as the keys that ask for the same, under either convention, and with a selection exactly the selection.** A browser reports a word deleted from a soft keyboard or a menu, or a cut, as the edit rather than as keys; the field takes it through the one path its own deletion keys take.
+#[test]
+fn a_deletion_request_deletes_as_much_as_its_keys_and_with_a_selection_exactly_the_selection() {
+    use KeyboardConvention::{Mac, Pc};
+    let held = |ctrl: bool, alt: bool, meta: bool| ModifiersState {
+        is_ctrl: ctrl,
+        is_alt: alt,
+        is_meta: meta,
+        ..ModifiersState::default()
+    };
+    let plain = ModifiersState::default();
+    let word = |convention| match convention {
+        Mac => held(false, true, false),
+        Pc => held(true, false, false),
+    };
+    for convention in [Mac, Pc] {
+        platform_core::set_keyboard_convention(convention);
+        let row_start = match convention {
+            Mac => Some(pressed(NamedKey::Backspace, held(false, false, true))),
+            Pc => None,
+        };
+        for (deletion, left, keys) in [
+            (
+                TextDeletion::Cluster(TextWay::Back),
+                ("uno ds tres", 5),
+                Some(pressed(NamedKey::Backspace, plain)),
+            ),
+            (
+                TextDeletion::Cluster(TextWay::On),
+                ("uno do tres", 6),
+                Some(pressed(NamedKey::Delete, plain)),
+            ),
+            (
+                TextDeletion::Word(TextWay::Back),
+                ("uno s tres", 4),
+                Some(pressed(NamedKey::Backspace, word(convention))),
+            ),
+            (
+                TextDeletion::Word(TextWay::On),
+                ("uno do tres", 6),
+                Some(pressed(NamedKey::Delete, word(convention))),
+            ),
+            (TextDeletion::RowStart, ("s tres", 0), row_start),
+        ] {
+            let asked = Event::Delete { deletion };
+            let (text, caret, took) = deleting(&asked, None);
+            assert!(took, "{convention:?}: {deletion:?}");
+            assert_eq!((text.as_str(), caret), left, "{convention:?}: {deletion:?}");
+            if let Some(keys) = &keys {
+                assert_eq!(
+                    deleting(keys, None),
+                    deleting(&asked, None),
+                    "{convention:?}: {deletion:?} deletes as its keys do"
+                );
+                assert_eq!(
+                    deleting(keys, Some(9)),
+                    deleting(&asked, Some(9)),
+                    "{convention:?}: {deletion:?} with a selection deletes as its keys do"
+                );
+            }
+            assert_eq!(
+                deleting(&asked, Some(9)),
+                ("uno dores".to_string(), 6, true),
+                "{convention:?}: {deletion:?} with a selection takes exactly the selection"
+            );
+        }
+        let cut = Event::Delete {
+            deletion: TextDeletion::Selection,
+        };
+        assert_eq!(
+            deleting(&cut, Some(9)),
+            ("uno dores".to_string(), 6, true),
+            "{convention:?}: a cut takes the selection"
+        );
+        assert_eq!(
+            deleting(&cut, None),
+            ("uno dos tres".to_string(), 6, false),
+            "{convention:?}: a cut with nothing selected deletes nothing"
+        );
+    }
+    platform_core::set_keyboard_convention(KeyboardConvention::native());
+}

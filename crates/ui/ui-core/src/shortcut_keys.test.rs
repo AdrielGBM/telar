@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use layout_core::LayoutStyle;
-use platform_core::{ChordModifiers, ConsumedKeys, Key, ModifiersState};
+use platform_core::{ChordModifiers, ConsumedKeys, Key, KeyboardConvention, ModifiersState};
 use renderer_core::RectStyle;
 
 use super::*;
@@ -92,7 +92,10 @@ fn a_focused_field_keeps_what_it_types_from_every_table_but_not_their_commands()
 
 #[test]
 fn what_a_field_takes_is_exactly_what_it_edits() {
-    for key in platform_core::member_keys() {
+    for (convention, key) in [KeyboardConvention::Mac, KeyboardConvention::Pc]
+        .into_iter()
+        .flat_map(|convention| platform_core::member_keys().map(move |key| (convention, key)))
+    {
         for held in 0..16u8 {
             let modifiers = ModifiersState {
                 is_shift: held & 1 != 0,
@@ -101,9 +104,9 @@ fn what_a_field_takes_is_exactly_what_it_edits() {
                 is_meta: held & 8 != 0,
             };
             assert_eq!(
-                platform_core::consumes(*TEXT_EDITS, &key, modifiers),
-                focus::edits_text(&key, modifiers),
-                "{key:?} with {modifiers:?}"
+                platform_core::consumes(focus::text_edits(convention), &key, modifiers),
+                focus::edits_text(&key, modifiers, convention),
+                "{key:?} with {modifiers:?} under {convention:?}"
             );
         }
     }
@@ -116,8 +119,8 @@ impl Keyboard for Inside {
         Some(false)
     }
 
-    fn keeps(&self, _keys: ConsumedKeys) -> Option<bool> {
-        Some(false)
+    fn kept_keys(&self) -> Option<ConsumedKeys> {
+        Some(ConsumedKeys::EMPTY)
     }
 
     fn shortcut_keys(&self) -> Option<ConsumedKeys> {
@@ -148,7 +151,7 @@ fn a_surface_behind_a_focused_stop_adds_what_its_tables_answer() {
 
 #[test]
 fn a_named_key_held_with_alt_is_no_edit_but_space_is() {
-    let edits = *TEXT_EDITS;
+    let edits = focus::text_edits(KeyboardConvention::Pc);
     assert!(!edits.intersects(alt(ConsumedKeys::ARROWS | ConsumedKeys::EDGES)));
     assert!(edits.contains(alt(ConsumedKeys::SPACE)));
     assert!(edits.contains(ConsumedKeys::ARROWS | ConsumedKeys::character('a')));

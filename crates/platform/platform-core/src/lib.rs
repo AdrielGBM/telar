@@ -51,7 +51,8 @@ pub use chord::{
     KeyboardConventionContext, keyboard_convention, set_keyboard_convention,
 };
 pub use consumed_keys::{
-    ChordModifiers, ConsumedKeys, chord_key, consumes, key_member, member_keys, press_keys,
+    ChordModifiers, ConsumedKeys, KeptKeys, chord_key, consumes, key_member, member_keys,
+    press_keys,
 };
 pub use destination::{
     DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, FollowedBy, IntoDestination, Opening,
@@ -96,7 +97,7 @@ pub use system_preferences::{
     ColorScheme, SystemPreferences, TextScale, UnknownColorScheme, locales_from_env,
     platform_locales, posix_locale_to_bcp47, system_locales_from_env,
 };
-pub use text_input::{Ime, TextInput};
+pub use text_input::{Ime, TextDeletion, TextInput, TextWay};
 pub use window::{
     Cursor, EventHandler, FullscreenMode, MultiSurfacePlatform, Platform, ResizeEdge, SurfaceId,
     UnknownWindowOption, Window, WindowConfig, WindowPosition, window_waker,

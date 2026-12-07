@@ -6,7 +6,9 @@ use geometry_core::{Insets, Rect, Size};
 use i18n_core::Direction;
 use i18n_core::{Catalog, Entry, Message};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, SizeDimension};
-use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
+use platform_core::{
+    ConsumedKeys, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
+};
 use reactive_core::{RwSignal, effect, signal};
 use renderer_core::{Color, DrawCommand, RectStyle, ShapeStyle};
 use ui_tree::ComponentList;
@@ -718,7 +720,8 @@ fn letter(c: char) -> Event {
 fn keyed_canvas(focused: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let control = swatch(Color::BLACK, LayoutStyle::new().width(20.0).height(20.0))?
         .on_focus(move |now| focused.set(now))
-        .on_key(|key: &Key| *key == Key::Char('x'));
+        .on_key(|key: &Key| *key == Key::Char('x'))
+        .consumes_keys(|| ConsumedKeys::character('x'));
     let table = StyledContainer::new(fill(), |_| RectStyle::default(), vec![boxed(control)])?
         .on_any_key(|key: &Key| *key == Key::Char('y'));
     Ok(boxed(table))

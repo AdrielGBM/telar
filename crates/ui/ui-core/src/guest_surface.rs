@@ -123,11 +123,8 @@ impl<E: Entries<Upper = UpperTable>> ForeignSurface for GuestSurface<E> {
         })
     }
 
-    fn keeps(&self, keys: ConsumedKeys) -> bool {
-        let keys = encode(&keys);
-        self.ask(|entries, surface, kept| unsafe {
-            (entries.report().keeps)(surface, LentBytes::lend(&keys), kept)
-        })
+    fn kept_keys(&self) -> ConsumedKeys {
+        self.read(|entries, surface, keys| unsafe { (entries.report().kept_keys)(surface, keys) })
     }
 
     fn shortcut_keys(&self) -> ConsumedKeys {

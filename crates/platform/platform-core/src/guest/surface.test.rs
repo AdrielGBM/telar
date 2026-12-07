@@ -93,8 +93,11 @@ impl ReportsSurface for Field {
         self.focused
     }
 
-    fn keeps(&self, keys: ConsumedKeys) -> bool {
-        self.focused && ConsumedKeys::ENTER.contains(keys)
+    fn kept_keys(&self) -> ConsumedKeys {
+        match self.focused {
+            true => ConsumedKeys::ENTER,
+            false => ConsumedKeys::EMPTY,
+        }
     }
 
     fn shortcut_keys(&self) -> ConsumedKeys {
@@ -140,18 +143,10 @@ fn every_answer_crosses_as_what_the_surface_said() {
         assert!(asks(|took| (SERVED.arrive)(surface, false, took)));
         assert!(asks(|holds| (SERVED.holds_focus)(surface, holds)));
         assert!(asks(|typing| (SERVED.text_entry_focused)(surface, typing)));
-        let enter = wire_core::encode(&ConsumedKeys::ENTER);
-        assert!(asks(|kept| (SERVED.keeps)(
-            surface,
-            LentBytes::lend(&enter),
-            kept
-        )));
-        let tab_key = wire_core::encode(&ConsumedKeys::TAB);
-        assert!(!asks(|kept| (SERVED.keeps)(
-            surface,
-            LentBytes::lend(&tab_key),
-            kept
-        )));
+        assert_eq!(
+            reads::<ConsumedKeys>(|keys| (SERVED.kept_keys)(surface, keys)),
+            ConsumedKeys::ENTER
+        );
         assert_eq!(
             reads::<ConsumedKeys>(|keys| (SERVED.shortcut_keys)(surface, keys)),
             ConsumedKeys::character('k').chord(crate::ChordModifiers::CTRL)
@@ -215,7 +210,7 @@ fn the_report_is_hashed_entry_by_entry_with_what_each_takes() {
         SURFACE_REPORT_LAYOUT
             .fields
             .iter()
-            .any(|(field, _)| *field == "keeps: fn(Handle, LentBytes<ConsumedKeys>, *mut bool, )"),
+            .any(|(field, _)| *field == "kept_keys: fn(Handle, *mut LentBytes<ConsumedKeys>, )"),
         "each entry is hashed with the signature it is declared with"
     );
 }

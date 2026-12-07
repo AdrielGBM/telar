@@ -753,6 +753,9 @@ fn a_key_that_moves_focus_to_a_field_is_not_typed_into_it() {
     )
     .unwrap()
     .stop(focus::Role::Tree)
+    .consumes_keys(|| {
+        focus::Role::Tree.consumed_keys() | platform_core::ConsumedKeys::character('/')
+    })
     .on_key(move |key: &Key| {
         if matches!(key, Key::Char('/')) {
             focus::request(field_focus);
@@ -1336,4 +1339,97 @@ fn a_field_s_text_follows_the_size_it_draws_at() {
     assert_eq!((text.get().em, text.get().line), (10.0, 20.0));
     size.set(12.0);
     assert_eq!((text.get().em, text.get().line), (12.0, 24.0));
+}
+
+/// A field answers the clipboard chords with the primary modifier alone held and keeps no other chord of their letters, so Mod+Shift+V, Mod+Alt+C and the like reach the app's shortcut tables while the field has the caret, under either convention.
+#[test]
+fn a_clipboard_letter_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts() {
+    use crate::layout_item::box_item;
+    use crate::styled_container::StyledContainer;
+    use platform_core::KeyboardConvention;
+    for convention in [KeyboardConvention::Mac, KeyboardConvention::Pc] {
+        platform_core::set_keyboard_convention(convention);
+        reset_layout_runtime();
+        focus::clear();
+        let value = signal("uno dos".to_string());
+        let field = Input::new(
+            value,
+            Lines::One,
+            LayoutStyle::new().width(200.0).height(20.0),
+            || TextStyle::new(14.0, Color::BLACK),
+        )
+        .unwrap();
+        let field_focus = field.focus_id();
+        let heard: Rc<RefCell<Vec<Key>>> = Rc::default();
+        let log = Rc::clone(&heard);
+        let root = StyledContainer::new(
+            LayoutStyle::new().flex_column().width(200.0).height(100.0),
+            |_| RectStyle::default(),
+            vec![box_item(field)],
+        )
+        .unwrap()
+        .on_any_key(move |key: &Key| {
+            log.borrow_mut().push(key.clone());
+            true
+        });
+        compute_layout(
+            root.layout_node(),
+            AvailableSpace::Definite(200.0),
+            AvailableSpace::Definite(100.0),
+        )
+        .unwrap();
+        let mut tree = ui_tree::ComponentList::new(root);
+        focus::request(field_focus);
+        let primary = convention.primary();
+        let press = |letter: char, modifiers: ModifiersState| Event::KeyPressed {
+            key: Key::Char(letter),
+            modifiers,
+            unmodified: None,
+            delivery: Delivery::Direct,
+        };
+
+        tree.on_event(&press('a', primary));
+        assert!(
+            heard.borrow().is_empty(),
+            "{convention:?}: the primary modifier alone with A selects all in the field"
+        );
+        for (letter, more) in [
+            (
+                'v',
+                ModifiersState {
+                    is_shift: true,
+                    ..primary
+                },
+            ),
+            (
+                'c',
+                ModifiersState {
+                    is_alt: true,
+                    ..primary
+                },
+            ),
+            (
+                'a',
+                ModifiersState {
+                    is_shift: true,
+                    ..primary
+                },
+            ),
+        ] {
+            heard.borrow_mut().clear();
+            tree.on_event(&press(letter, more));
+            assert_eq!(
+                *heard.borrow(),
+                [Key::Char(letter)],
+                "{convention:?}: {letter} with {more:?} is the app's shortcut"
+            );
+        }
+        assert_eq!(
+            value.get(),
+            "uno dos",
+            "{convention:?}: the field typed nothing"
+        );
+    }
+    platform_core::set_keyboard_convention(KeyboardConvention::native());
+    focus::clear();
 }

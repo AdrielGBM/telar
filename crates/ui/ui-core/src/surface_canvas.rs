@@ -450,9 +450,9 @@ impl SurfaceCanvas {
         self.with_entered(crate::focus::text_entry_focused)
     }
 
-    /// [`focus::focused_keeps`](crate::focus::focused_keeps) inside, which the tree around asks while its stop for the canvas holds focus.
-    pub fn keeps(&self, keys: ConsumedKeys) -> bool {
-        self.with_entered(|| crate::focus::focused_keeps(keys))
+    /// [`focus::focused_kept_keys`](crate::focus::focused_kept_keys) inside, which the tree around asks while its stop for the canvas holds focus.
+    pub fn kept_keys(&self) -> ConsumedKeys {
+        self.with_entered(crate::focus::focused_kept_keys)
     }
 
     /// [`shortcut_keys`](crate::shortcut_keys) inside, which the tree around counts while its stop for the canvas holds focus.

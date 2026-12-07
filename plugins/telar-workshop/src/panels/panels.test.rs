@@ -926,3 +926,53 @@ fn the_fields_of_the_value_column_end_together() {
     assert_eq!(end(Role::SpinButton, "size"), label);
     assert_eq!(end(Role::TextInput, "tint"), label);
 }
+
+const LEVEL: &str = "fake--level--all";
+
+fn level_control() -> ControlKind {
+    ControlKind::FLOAT.range(0.0, 1.0).slider()
+}
+
+static LEVEL_ARGS: [ArgSpec; 1] = [ArgSpec::new("level").control(level_control)];
+
+fn level(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let level: f32 = ctx.arg("level", 0.5);
+    line(format!("level={level}"))
+}
+
+/// The level slider's reading, as a reader hears it.
+fn reading(workshop: &Workshop) -> f64 {
+    workshop
+        .control(Role::Slider, "level")
+        .value
+        .as_ref()
+        .and_then(telar::Value::reading)
+        .map(|value| value.now())
+        .expect("a slider reads as a number")
+}
+
+/// A slider in a side panel steps finer on Alt with an arrow: the focused control answers before the workshop's shortcut table, which binds Alt+← to the previous component and hears only what the slider left.
+#[test]
+fn alt_with_an_arrow_steps_a_panel_s_slider_finer_rather_than_change_the_component() {
+    let mut entries = entries();
+    entries.push(PreviewEntry::new(LEVEL, "level", "All", level).args(&LEVEL_ARGS));
+    let mut workshop = Workshop::open(entries, LEVEL);
+    workshop.click(Role::Slider, "level");
+    let before = reading(&workshop);
+    let alt = ModifiersState {
+        is_alt: true,
+        ..ModifiersState::default()
+    };
+    workshop.dispatch(key_with(Key::Named(NamedKey::ArrowLeft), alt));
+    let after = reading(&workshop);
+    assert!(
+        after < before && before - after < 0.05 - 1e-6,
+        "a step finer than a plain arrow's, from {before} to {after}"
+    );
+    assert!(
+        texts(&workshop.tree)
+            .iter()
+            .any(|drawn| drawn.starts_with("level=")),
+        "the component and its preview stay where they were"
+    );
+}

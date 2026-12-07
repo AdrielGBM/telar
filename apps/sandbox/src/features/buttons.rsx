@@ -48,11 +48,11 @@ col gap:20
                     text "Stroke + radius" font_size:13 color:$theme.ink
             text "Each box carries its own hover_style(...) — different hovers in one file, no signals." font_size:12 color:$theme.muted
         code_line code:"box fill:$theme.surface_alt hover_style(fill:$theme.primary)      (swap style while hovered)"
-    example title:"Event callbacks — on_hover (a bool) and on_key (global shortcut)"
+    example title:"Event callbacks — on_hover (a bool) and on_any_key (a shortcut wherever focus is)"
         card gap:10
             box fill:$theme.surface_alt radius:10 pad:16 on_hover:(|h| hovering.set(h))
                 text "hover me — hovering: {$hovering}" font_size:14 color:$theme.ink
-            col on_any_key:(|_k| $keys += 1)
-                text "keys pressed anywhere: {$keys}" font_size:14 color:$theme.muted
-            text "on_hover fires with true/false; on_key has no per-widget focus, so it fires for every key." font_size:12 color:$theme.muted
-        code_line code:"box on_hover(|h| hovering.set(h))   ·   col on_key(|k| …)"
+            col on_any_key:(|key: &Key| -> bool { let shortcut = *key == Key::Char('k'); if shortcut { keys.update(|count| *count += 1); } shortcut }) shortcut_keys:k
+                text "K pressed anywhere: {$keys}" font_size:14 color:$theme.muted
+            text "on_hover fires with true/false; on_any_key hears a key wherever focus is, once the focused control left it, and shortcut_keys keeps the keys it answers from the browser." font_size:12 color:$theme.muted
+        code_line code:"box on_hover(|h| hovering.set(h))   ·   col on_any_key(|k| …) shortcut_keys:k"

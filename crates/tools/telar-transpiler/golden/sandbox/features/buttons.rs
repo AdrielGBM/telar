@@ -225,17 +225,17 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                 let __col_1 = {
                                     let __text_7 = {
                                         Text::declaring(
-                                            { let keys = keys.clone(); move || format!("keys pressed anywhere: {}", keys.get()) },
+                                            { let keys = keys.clone(); move || format!("K pressed anywhere: {}", keys.get()) },
                                             LayoutStyle::new(),
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                                         )?
                                     };
-                                    StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_7])?.on_any_key({ let keys = keys.clone(); move |_k| keys.update(|__v| *__v += 1) })
+                                    StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_7])?.on_any_key({ let keys = keys.clone(); move |key: &Key| -> bool { let shortcut = *key == Key::Char('k'); if shortcut { keys.update(|count| *count += 1); } shortcut } }).shortcut_keys(|| ::telar::ConsumedKeys::character('k'))
                                 };
                                 MarkupNode::node(__m, __col_1);
                                 let __text_8 = {
                                     Text::declaring(
-                                        || "on_hover fires with true/false; on_key has no per-widget focus, so it fires for every key.".to_string(),
+                                        || "on_hover fires with true/false; on_any_key hears a key wherever focus is, once the focused control left it, and shortcut_keys keeps the keys it answers from the browser.".to_string(),
                                         LayoutStyle::new(),
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                     )?
@@ -247,12 +247,12 @@ pub fn buttons(props: ButtonsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                         );
                         MarkupCall::call(__m, CardProps::props().gap(::telar::Int(10)).children(__recipe_children).build(), card)?;
                     }
-                    MarkupCall::call(__m, CodeLineProps::props().code("box on_hover(|h| hovering.set(h))   ·   col on_key(|k| …)").build(), code_line)?;
+                    MarkupCall::call(__m, CodeLineProps::props().code("box on_hover(|h| hovering.set(h))   ·   col on_any_key(|k| …) shortcut_keys:k").build(), code_line)?;
                     Ok(())
                 }
                 }
             );
-            example(ExampleProps::props().title("Event callbacks — on_hover (a bool) and on_key (global shortcut)").children(__recipe_children).build())?
+            example(ExampleProps::props().title("Event callbacks — on_hover (a bool) and on_any_key (a shortcut wherever focus is)").children(__recipe_children).build())?
         };
         Container::new(LayoutStyle::new().flex_column().gap(20.0), children![__node_0, __node_1, __node_10, __node_16, __node_19, __node_22])?
     };

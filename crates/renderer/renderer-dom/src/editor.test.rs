@@ -518,12 +518,6 @@ async fn presses_and_drags_in_the_document_select_the_letters_under_them() {
             letter.y + letter.height * 0.5,
         )
     };
-    let replay = |page: &mut Page| {
-        let events = RECORDED.with(|recorded| std::mem::take(&mut *recorded.borrow_mut()));
-        for event in events {
-            page.send(event);
-        }
-    };
     let typed_over = |page: &mut Page, c: char| {
         page.send(key(Key::Char(c)));
         let typed = value.get();
@@ -749,23 +743,7 @@ fn the_focused_field_is_read_by_the_name_the_app_gave_and_no_other() {
     );
 }
 
-/// A keydown of `key` with `held` sent to `target` as a browser sends it, and whether something kept its default from running.
-fn keydown(target: &web_sys::Element, key: &str, held: ModifiersState) -> bool {
-    let init = web_sys::KeyboardEventInit::new();
-    init.set_key(key);
-    init.set_shift_key(held.is_shift);
-    init.set_ctrl_key(held.is_ctrl);
-    init.set_alt_key(held.is_alt);
-    init.set_meta_key(held.is_meta);
-    init.set_bubbles(true);
-    init.set_cancelable(true);
-    let event = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
-        .expect("a keyboard event");
-    target.dispatch_event(&event).expect("dispatched");
-    event.default_prevented()
-}
-
-/// **A move or a deletion by word in a document is the field's alone.** The entry carries the chords the field answers under the convention in force — Option with the side arrows and Backspace on a Mac, Ctrl elsewhere — so the platform keeps them from the browser, whose own editing of the entry would move the caret or delete a second time, and hands the other convention's back. Delete, which the field takes with its modifiers too, the entry keeps from the browser itself.
+/// **A move or a deletion by word in a document is the field's alone.** The entry carries the chords the field answers under the convention in force — Option with the side arrows, Backspace and Delete on a Mac, Ctrl elsewhere — so the platform keeps them from the browser, whose own editing of the entry would move the caret or delete a second time, and hands the other convention's back.
 #[wasm_bindgen_test]
 fn the_word_chords_of_the_convention_are_kept_from_the_browser_s_own_editing() {
     use platform_core::consumed_keys::CONSUMED_KEYS_ATTRIBUTE;
@@ -810,15 +788,30 @@ fn the_word_chords_of_the_convention_are_kept_from_the_browser_s_own_editing() {
                 "{convention:?} leaves {k:?} with {other:?}"
             );
         }
-        let backspace = Key::Named(NamedKey::Backspace);
-        assert!(consumes(kept, &backspace, word), "{convention:?}");
-        assert!(!consumes(kept, &backspace, other), "{convention:?}");
-        assert!(
-            keydown(&entry, "Delete", word),
-            "{convention:?}: the browser does not delete a word in the entry as well"
-        );
-        assert!(keydown(&entry, "Delete", ModifiersState::default()));
+        for k in [NamedKey::Backspace, NamedKey::Delete] {
+            let k = Key::Named(k);
+            assert!(
+                consumes(kept, &k, word),
+                "{convention:?} keeps {k:?} by word"
+            );
+            assert!(
+                !consumes(kept, &k, other),
+                "{convention:?} leaves {k:?} with {other:?}"
+            );
+            assert!(
+                consumes(kept, &k, ModifiersState::default()),
+                "{convention:?}"
+            );
+        }
         drop(page);
     }
     platform_core::set_keyboard_convention(KeyboardConvention::native());
+}
+
+/// What the platform heard since this was last asked, handed to `page` as a runner hands it on.
+fn replay(page: &mut Page) {
+    let events = RECORDED.with(|recorded| std::mem::take(&mut *recorded.borrow_mut()));
+    for event in events {
+        page.send(event);
+    }
 }

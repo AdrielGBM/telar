@@ -9,8 +9,9 @@ use std::rc::Rc;
 use geometry_core::{BorderRadius, Rect};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, NodeId};
 use platform_core::{
-    AccessAction, AccessId, ConsumedKeys, Event, Ime, Key, ModifiersState, NamedKey, PointerButton,
-    PointerSource, PressCount, TextInput, TextSelection, Value, keyboard_convention,
+    AccessAction, AccessId, ConsumedKeys, Event, Ime, Key, KeyboardConvention, ModifiersState,
+    NamedKey, PointerButton, PointerSource, PressCount, TextDeletion, TextInput, TextSelection,
+    TextWay, Value, keyboard_convention,
 };
 use reactive_core::{RwSignal, effect, signal};
 use renderer_core::{Color, LineHeight, RectStyle, Semantics, ShapeStyle, TextStyle, TextWrap};
@@ -20,7 +21,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::Handler;
 use crate::cap_band::CapBandCache;
 use crate::caret::Blink;
-use crate::caret_keys::{CaretKey, Deletion, Reach, Way, answered_chords};
+use crate::caret_keys::{CaretKey, Reach};
 use crate::composition::{self, Composed, Composition, Step};
 use crate::context::mark_dirty;
 use crate::focus::{self, FocusId};
@@ -269,6 +270,8 @@ pub(crate) struct Editor {
     pub(crate) on_submit: Option<Handler>,
     pub(crate) on_cancel: Option<Handler>,
     pub(crate) on_key: Option<Box<KeyHandler>>,
+    /// The keys [`on_key`](Self::on_key) hears on top of those the field edits with. See [`Input::consumes_keys`](crate::Input::consumes_keys).
+    pub(crate) heard: Option<Rc<dyn Fn() -> ConsumedKeys>>,
     pub(crate) on_paste: Option<Box<PasteHandler>>,
     pub(crate) tab_key: TabKey,
     pub(crate) underlines: Option<Box<dyn Fn() -> Vec<Underline>>>,
@@ -404,7 +407,7 @@ impl Editor {
                 composition.settle(value, caret);
             }
         });
-        Ok(Self {
+        let editor = Self {
             value,
             home: HomeSurface::here(),
             caret,
@@ -423,6 +426,7 @@ impl Editor {
             on_submit: None,
             on_cancel: None,
             on_key: None,
+            heard: None,
             on_paste: None,
             tab_key: match lines {
                 Lines::One => TabKey::MovesFocus,
@@ -436,7 +440,9 @@ impl Editor {
             role,
             on_press: None,
             _input: input,
-        })
+        };
+        editor.declare_kept();
+        Ok(editor)
     }
 
     /// The muted hint shown while the value is empty, wrapped as the text would be.
@@ -542,6 +548,29 @@ impl Editor {
         self.tab_key == TabKey::Indents && !mods.is_shift && !mods.is_ctrl
     }
 
+    /// What a key the field does not keep does: Tab still moves focus out of it, the one key every focusable answers whatever it keeps, and any other is left to the host and the app's shortcuts.
+    fn leave(&self, key: &Key, mods: &ModifiersState) -> EventResult {
+        match key {
+            Key::Named(NamedKey::Tab) => {
+                focus::step_toward(mods.is_shift);
+                EventResult::Handled
+            }
+            _ => EventResult::Ignored,
+        }
+    }
+
+    /// Tells the focus order which keys the field keeps, as [`kept_keys`] reads them under the keyboard convention in force when they are asked about.
+    pub(crate) fn declare_kept(&self) {
+        let (tab_key, heard) = (self.tab_key, self.heard.clone());
+        focus::declare_keys(
+            self.id,
+            Rc::new(move |role: &focus::Role| {
+                let heard = heard.as_ref().map_or(ConsumedKeys::EMPTY, |keys| keys());
+                Some(kept_keys(role, tab_key, keyboard_convention()) | heard)
+            }),
+        );
+    }
+
     /// Applies a key while focused, editing the bound signal and/or moving the caret. Returns whether the key was consumed.
     ///
     /// A caret key or a deletion key does what [`CaretKey::of`] reads it as under the keyboard convention in force, moving by cluster, word, row or to the ends of a row or of the text; a chord of one it reads as nothing is not taken, and stays the host's and the app's shortcuts'.
@@ -567,18 +596,18 @@ impl Editor {
             at + with.len()
         };
         match key {
-            Key::Char('a') | Key::Char('A') if mods.is_primary(convention) => {
+            Key::Char('a') | Key::Char('A') if *mods == convention.primary() => {
                 self.select(0, text.len(), Affinity::Downstream);
                 return EventResult::Handled;
             }
-            Key::Char('c') | Key::Char('C') if mods.is_primary(convention) => {
+            Key::Char('c') | Key::Char('C') if *mods == convention.primary() => {
                 let Some(selected) = self.selected_text(&text) else {
                     return EventResult::Ignored;
                 };
                 services_core::set_clipboard_text(&selected);
                 return EventResult::Handled;
             }
-            Key::Char('x') | Key::Char('X') if mods.is_primary(convention) => {
+            Key::Char('x') | Key::Char('X') if *mods == convention.primary() => {
                 let Some(selected) = self.selected_text(&text) else {
                     return EventResult::Ignored;
                 };
@@ -586,7 +615,7 @@ impl Editor {
                 caret = replace(&mut text, caret, "");
                 edited = true;
             }
-            Key::Char('v') | Key::Char('V') if mods.is_primary(convention) => {
+            Key::Char('v') | Key::Char('V') if *mods == convention.primary() => {
                 return match services_core::clipboard_text() {
                     Some(pasted) => self.paste(&pasted),
                     None => EventResult::Ignored,
@@ -629,19 +658,7 @@ impl Editor {
                 return EventResult::Handled;
             }
             Key::Named(_) => match CaretKey::of(key, mods, convention) {
-                Some(CaretKey::Delete(deletion)) => {
-                    if self.selection(&text).is_some() {
-                        caret = replace(&mut text, caret, "");
-                    } else {
-                        let gone = self.deleted(&text, caret, deletion);
-                        if gone.is_empty() {
-                            return EventResult::Ignored;
-                        }
-                        caret = gone.start;
-                        text.replace_range(gone, "");
-                    }
-                    edited = true;
-                }
+                Some(CaretKey::Delete(deletion)) => return self.delete(deletion),
                 Some(CaretKey::Move(Reach::Row, _)) if !multi => return EventResult::Ignored,
                 Some(CaretKey::Move(reach, way)) => {
                     (caret, affinity) =
@@ -660,6 +677,30 @@ impl Editor {
         // An anchor that caught up with the caret is no selection, and keeping it would make the next unshifted arrow collapse to a range of nothing. An edit drops it outright: kept, the anchor sat where the caret was before the letter went in, so the next keystroke replaced what had just been typed.
         self.anchor
             .set(anchor.filter(|anchor| *anchor != caret && !edited));
+        EventResult::Handled
+    }
+
+    /// Deletes as `deletion` asks: exactly the selection when there is one, and otherwise as much from the caret as it says. A deletion key and a deletion the platform reports as the edit both come here, so they delete alike.
+    pub(crate) fn delete(&mut self, deletion: TextDeletion) -> EventResult {
+        self.blink.wake();
+        self.goal_x = None;
+        let mut text = self.value.get();
+        let caret = match self.take_selection(&mut text) {
+            Some(at) => at,
+            None => {
+                let gone = self.deleted(&text, self.caret_at(&text), deletion);
+                if gone.is_empty() {
+                    return EventResult::Ignored;
+                }
+                text.replace_range(gone.clone(), "");
+                gone.start
+            }
+        };
+        self.shape.wrote(&text);
+        self.value.set(text);
+        self.caret.set(caret);
+        self.affinity.set(Affinity::Downstream);
+        self.anchor.set(None);
         EventResult::Handled
     }
 
@@ -746,51 +787,52 @@ impl Editor {
         text: &str,
         caret: usize,
         reach: Reach,
-        way: Way,
+        way: TextWay,
         extending: bool,
         goal_x: Option<f32>,
     ) -> (usize, Affinity) {
         let edge = match self.selection(text) {
             Some((start, end)) if !extending => Some(match way {
-                Way::Back => start,
-                Way::On => end,
+                TextWay::Back => start,
+                TextWay::On => end,
             }),
             _ => None,
         };
         let downstream = Affinity::Downstream;
         match (reach, way, edge) {
             (Reach::Cluster, _, Some(edge)) => (edge, downstream),
-            (Reach::Cluster, Way::Back, None) => (prev_boundary(text, caret), downstream),
-            (Reach::Cluster, Way::On, None) => (next_boundary(text, caret), downstream),
+            (Reach::Cluster, TextWay::Back, None) => (prev_boundary(text, caret), downstream),
+            (Reach::Cluster, TextWay::On, None) => (next_boundary(text, caret), downstream),
             (Reach::Word, way, edge) => {
                 (self.word_edge(text, edge.unwrap_or(caret), way), downstream)
             }
-            (Reach::RowEdge, Way::Back, _) => (self.row_start(text, caret), downstream),
-            (Reach::RowEdge, Way::On, _) => self.row_end(text, caret),
-            (Reach::Row, Way::Back, _) => self.step_row(text, caret, goal_x, -1),
-            (Reach::Row, Way::On, _) => self.step_row(text, caret, goal_x, 1),
-            (Reach::TextEdge, Way::Back, _) => (0, downstream),
-            (Reach::TextEdge, Way::On, _) => (text.len(), downstream),
+            (Reach::RowEdge, TextWay::Back, _) => (self.row_start(text, caret), downstream),
+            (Reach::RowEdge, TextWay::On, _) => self.row_end(text, caret),
+            (Reach::Row, TextWay::Back, _) => self.step_row(text, caret, goal_x, -1),
+            (Reach::Row, TextWay::On, _) => self.step_row(text, caret, goal_x, 1),
+            (Reach::TextEdge, TextWay::Back, _) => (0, downstream),
+            (Reach::TextEdge, TextWay::On, _) => (text.len(), downstream),
         }
     }
 
     /// Where a move by word `way` from `at` lands: the start of the word before or the end of the word after, or the end of the text that way in a masked field, whose words are not to be told apart.
-    fn word_edge(&self, text: &str, at: usize, way: Way) -> usize {
+    fn word_edge(&self, text: &str, at: usize, way: TextWay) -> usize {
         match (self.mask(), way) {
-            (Some(_), Way::Back) => 0,
-            (Some(_), Way::On) => text.len(),
-            (None, Way::Back) => prev_word_start(text, at),
-            (None, Way::On) => next_word_end(text, at),
+            (Some(_), TextWay::Back) => 0,
+            (Some(_), TextWay::On) => text.len(),
+            (None, TextWay::Back) => prev_word_start(text, at),
+            (None, TextWay::On) => next_word_end(text, at),
         }
     }
 
     /// The bytes `deletion` takes from a caret at `caret` with nothing selected: empty where there is nothing to take that way.
-    fn deleted(&self, text: &str, caret: usize, deletion: Deletion) -> Range<usize> {
+    fn deleted(&self, text: &str, caret: usize, deletion: TextDeletion) -> Range<usize> {
         let far = match deletion {
-            Deletion::Cluster(Way::Back) => prev_boundary(text, caret),
-            Deletion::Cluster(Way::On) => next_boundary(text, caret),
-            Deletion::Word(way) => self.word_edge(text, caret, way),
-            Deletion::RowStart => match self.row_start(text, caret) {
+            TextDeletion::Selection => caret,
+            TextDeletion::Cluster(TextWay::Back) => prev_boundary(text, caret),
+            TextDeletion::Cluster(TextWay::On) => next_boundary(text, caret),
+            TextDeletion::Word(way) => self.word_edge(text, caret, way),
+            TextDeletion::RowStart => match self.row_start(text, caret) {
                 start if start < caret => start,
                 _ => prev_boundary(text, caret),
             },
@@ -1040,6 +1082,11 @@ impl Editor {
             {
                 self.paste(text)
             }
+            Event::Delete { deletion }
+                if focus::is_key_target(self.id) && !self.composition.is_active() =>
+            {
+                self.delete(*deletion)
+            }
             Event::SelectionMoved { selection } if focus::is_key_target(self.id) => {
                 match focus::perform(self.id, AccessAction::SetSelection(*selection)) {
                     true => EventResult::Handled,
@@ -1052,7 +1099,15 @@ impl Editor {
             {
                 EventResult::Handled
             }
-            Event::KeyPressed { key, modifiers, .. } if focus::is_key_target(self.id) => {
+            Event::KeyPressed {
+                key,
+                modifiers,
+                unmodified,
+                ..
+            } if focus::is_key_target(self.id) => {
+                if !focus::offers(self.id, key, unmodified.as_ref(), *modifiers) {
+                    return self.leave(key, modifiers);
+                }
                 if self.on_key.as_ref().is_some_and(|f| f(key, *modifiers)) {
                     return EventResult::Handled;
                 }
@@ -1064,14 +1119,8 @@ impl Editor {
 
     /// Whether the keyboard is in the editor, and what a reader is told it is: the keys of its role, with the chords of its caret keys and deletion keys it answers under the keyboard convention in force, and Tab where it indents.
     pub(crate) fn semantics(&self) -> Semantics {
-        let role = self.role.clone();
-        let keys = role.consumed_keys() | answered_chords(keyboard_convention());
-        let consumes = match self.tab_key {
-            TabKey::MovesFocus => keys,
-            TabKey::Indents => keys | ConsumedKeys::TAB,
-        };
-        let mut semantics = Semantics::of(role);
-        focus::describe(self.id, &mut semantics, Some(consumes));
+        let mut semantics = Semantics::of(self.role.clone());
+        focus::describe(self.id, &mut semantics);
         semantics
     }
 
@@ -1193,6 +1242,26 @@ impl Drop for Editor {
             focus::unregister(self.id);
         });
     }
+}
+
+/// The letters an editor answers with the primary modifier alone held: select all, copy, cut and paste.
+const CLIPBOARD_KEYS: ConsumedKeys = ConsumedKeys::character('a')
+    .with(ConsumedKeys::character('c'))
+    .with(ConsumedKeys::character('x'))
+    .with(ConsumedKeys::character('v'));
+
+/// The keys a field of `role` keeps under `convention`: every key and chord it takes as text or as a caret move, those of its role, and the clipboard and select-all chords it answers, with Tab only where `tab_key` says it indents.
+fn kept_keys(role: &focus::Role, tab_key: TabKey, convention: KeyboardConvention) -> ConsumedKeys {
+    let tab = Key::Named(NamedKey::Tab);
+    let every_tab = ModifiersState::every()
+        .map(|mods| platform_core::press_keys(&tab, mods))
+        .fold(ConsumedKeys::EMPTY, ConsumedKeys::with);
+    let clipboard = CLIPBOARD_KEYS.chord(convention.primary_chord());
+    let indent = match tab_key {
+        TabKey::MovesFocus => ConsumedKeys::EMPTY,
+        TabKey::Indents => ConsumedKeys::TAB,
+    };
+    focus::text_edits(convention).without(every_tab) | role.consumed_keys() | clipboard | indent
 }
 
 /// Tells a reader where each row the editor `id` draws its text in begins after the first, so it moves through the text line by line as it is drawn, a row the width wrapped included.

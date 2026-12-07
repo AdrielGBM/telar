@@ -2936,6 +2936,36 @@ fn input_takes_its_lines_hooks_accent_and_what_a_reader_hears() {
     }
 }
 
+/// The keys a field's hook answers on top of what the field keeps are named as a box names its keys, checked here, or read from an expression.
+#[test]
+fn an_input_names_the_keys_its_hook_answers() {
+    let named = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text on_key:(|_key, _modifiers| false) consumes_keys:tab,paging\n";
+    let code = crate::transpile_source(named, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains(
+            ".consumes_keys(|| ::telar::ConsumedKeys::TAB | ::telar::ConsumedKeys::PAGING)"
+        ),
+        "{code}"
+    );
+    let read = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text consumes_keys:(keys.get())\n";
+    let code = crate::transpile_source(read, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(code.contains(".consumes_keys("), "{code}");
+    assert!(code.contains("keys.get()"), "{code}");
+    let unknown =
+        "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text consumes_keys:tabb\n";
+    let code = crate::transpile_source(unknown, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains("compile_error!(\"`consumes_keys` does not know the key `tabb`"),
+        "{code}"
+    );
+}
+
 #[test]
 fn an_input_of_one_line_unless_it_says_otherwise() {
     let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text\n";

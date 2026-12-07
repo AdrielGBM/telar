@@ -234,7 +234,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
             role:button disabled:(unavailable()) busy:$props.loading toggled:toggle surface:surface
             reached_by:reach keyboard_cursor:((at_cursor() && !unavailable()).then(shared::focus_ring))
             keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
-            to:props.to on_any_key:answer consumes_keys:(kept()) on_press:press
+            to:props.to on_key:answer consumes_keys:(kept()) on_press:press
         if $props.loading
             spinner size:size a11y:hidden
         else

@@ -29,7 +29,7 @@ use crate::press::PressGesture;
 use crate::surface_context::HomeSurface;
 
 /// The bool is [`KeyAnswer::took`], resolved at the builder so dispatch has one shape to call.
-type KeyTable = Box<dyn Fn(&Key) -> bool>;
+type KeyTable = Rc<dyn Fn(&Key) -> bool>;
 
 type TransformFn = dyn Fn(Rect) -> Option<Transform>;
 
@@ -296,7 +296,7 @@ struct Focusable {
     // Set by `on_key`: the key handler answers only while this box holds focus.
     keys_need_focus: bool,
     // Set by `consumes_keys`; `None` keeps what the role keeps.
-    consumes: Option<Box<dyn Fn() -> Option<ConsumedKeys>>>,
+    consumes: Option<Rc<dyn Fn() -> Option<ConsumedKeys>>>,
     // Set by `presented`: something else holds the keyboard for this box, so a tap leaves focus where it is.
     presented: bool,
     roving: Option<(Rc<dyn crate::roving::Roving>, crate::MemberId)>,
@@ -469,7 +469,7 @@ impl StyledContainer {
         semantics.click_through = !self.occludes();
         // Read inside `view()`, so what a reader is told and what is drawn are the same frame.
         match self.focusable.id {
-            Some(id) => focus::describe(id, &mut semantics, self.declared_keys()),
+            Some(id) => focus::describe(id, &mut semantics),
             None => {
                 semantics.disabled = focus::disabled_at(self.node);
                 semantics.orientation = self.orientation;
@@ -971,6 +971,7 @@ impl StyledContainer {
     ) -> Self {
         let group: Rc<dyn crate::roving::Roving> = Rc::new(group.clone());
         self.focusable.roving = Some((Rc::clone(&group), member));
+        self.declare_kept();
         self.once_registered(move |id| group.rove(id))
     }
 
@@ -1007,6 +1008,32 @@ impl StyledContainer {
         for declare in std::mem::take(&mut self.focusable.pending) {
             declare(id);
         }
+        self.declare_kept();
+    }
+
+    /// Tells the focus order which keys the control keeps in place of its role's: those it declared, and those of the roving group it is an item of on top of them. Nothing until the box is registered as a control, which declares them then.
+    fn declare_kept(&self) {
+        let Some(id) = self.focusable.id else {
+            return;
+        };
+        let consumes = self.focusable.consumes.clone();
+        let roving = self
+            .focusable
+            .roving
+            .as_ref()
+            .map(|(group, _)| Rc::clone(group));
+        focus::declare_keys(
+            id,
+            Rc::new(move |role: &focus::Role| {
+                let declared = consumes.as_ref().and_then(|keys| keys());
+                match &roving {
+                    Some(group) => {
+                        Some(declared.unwrap_or_else(|| role.consumed_keys()) | group.keys())
+                    }
+                    None => declared,
+                }
+            }),
+        );
     }
 
     /// Declares that this control carries an on/off state, and how to read it: checked on a checkbox, radio or switch, pressed on a button (a toggle button), selected on a tab and expanded on a disclosure, as [`Role::toggle_kind`](renderer_core::Role::toggle_kind) says.
@@ -1604,7 +1631,7 @@ impl StyledContainer {
 
     /// Fire `f(&key)` on every key press, whether or not this box holds focus: a shortcut table for the whole view. A control hears its keys with [`on_key`](Self::on_key) instead.
     ///
-    /// It stands aside while a text entry holds focus and the press is text it would take ([`focus::text_entry_takes_key`]) — so a shortcut on `3` does not also fire when the user types `3` into a field, while `⌘S` still reaches it. While the keys belong to a surface drawn behind a focus stop — a [`SurfaceFrame`](crate::SurfaceFrame)'s canvas, a foreign or guest surface — it hears a key only once the boxes it holds, that surface among them, left it, so a control or a table in there that takes the key keeps it from the table out here. Read the modifiers with [`crate::modifiers`]: key events carry them, but pointer events do not, so the state registry is the one answer that works everywhere.
+    /// It hears only what the focused control left: the control holding focus answers a key first, wherever it is in the tree, and the tables hear what it did not take, in the order the tree holds them, so a slider stepping finer on Alt+← keeps that chord from a table that goes back on it. A surface drawn behind a focus stop — a [`SurfaceFrame`](crate::SurfaceFrame)'s canvas, a foreign or guest surface — is one such control: the boxes and tables inside it answer first. It also stands aside while a text entry holds focus and the press is text it would take ([`focus::text_entry_takes_key`]) — so a shortcut on `3` does not also fire when the user types `3` into a field, while `⌘S` still reaches it. Read the modifiers with [`crate::modifiers`]: key events carry them, but pointer events do not, so the state registry is the one answer that works everywhere.
     ///
     /// Return `bool` from `f` rather than `()` to say whether it took the key — see [`KeyAnswer`]. That is what a table binding a key the runtime also uses needs: `Tab` enters the focus order when nothing claims it, so a handler that answers `()` gets both its own action and the focus move.
     pub fn on_any_key<A: KeyAnswer>(self, f: impl Fn(&Key) -> A + 'static) -> Self {
@@ -1617,7 +1644,7 @@ impl StyledContainer {
         f: Option<impl Fn(&Key) -> A + 'static>,
     ) -> Self {
         let Some(f) = f else { return self };
-        self.on_key = Some(Box::new(move |key| f(key).took()));
+        self.on_key = Some(Rc::new(move |key| f(key).took()));
         self
     }
 
@@ -1632,7 +1659,7 @@ impl StyledContainer {
         self
     }
 
-    /// Fire `f(&key)` on the keys pressed while this box holds focus, for a control: `f` hears keys only while this box holds focus, so two sliders on one screen do not both answer the arrows. The box must be focusable — see [`stop`](Self::stop); one that is not never hears a key through this.
+    /// Fire `f(&key)` on the keys pressed while this box holds focus, for a control: `f` hears keys only while this box holds focus, so two sliders on one screen do not both answer the arrows, and before any shortcut table ([`on_any_key`](Self::on_any_key)) hears them. It is offered only the keys and chords the box keeps, those of its role or what [`consumes_keys`](Self::consumes_keys) declares, so a handler never acts on a key a host sharing the keyboard acts on as well; a key no set can name, a character beyond ASCII among them, is offered as it is. The box must be focusable — see [`stop`](Self::stop); one that is not never hears a key through this.
     pub fn on_key<A: KeyAnswer>(self, f: impl Fn(&Key) -> A + 'static) -> Self {
         self.maybe_on_key(Some(f))
     }
@@ -1646,12 +1673,13 @@ impl StyledContainer {
 
     /// Declares which keys, and which chords of them, this box keeps while it holds focus, in place of what its [`stop`](Self::stop) role keeps, or `None` to keep what the role keeps. Re-read every render, so the answer may follow state: a dropdown walks rows with the arrows only while it is open.
     ///
-    /// A target that shares the keyboard with its host lets the host act on every key the focused box does not keep — Tab moves focus, the arrows scroll, Alt with an arrow goes through the history — so a box that answers a key or a chord it did not declare fights the host for it there. [`ConsumedKeys`] says which modifiers a key is kept with.
+    /// A target that shares the keyboard with its host lets the host act on every key the focused box does not keep — Tab moves focus, the arrows scroll, Alt with an arrow goes through the history — so the box's [`on_key`](Self::on_key) is offered only these, and the activation keys press it only as kept. [`ConsumedKeys`] says which modifiers a key is kept with.
     pub fn consumes_keys<K: Into<Option<ConsumedKeys>>>(
         mut self,
         keys: impl Fn() -> K + 'static,
     ) -> Self {
-        self.focusable.consumes = Some(Box::new(move || keys().into()));
+        self.focusable.consumes = Some(Rc::new(move || keys().into()));
+        self.declare_kept();
         self
     }
 
@@ -1752,7 +1780,7 @@ impl Component for StyledContainer {
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {
-        let answer = self.route(event);
+        let answer = focus::deliver(event, focus::Walk::Last, || self.route(event));
         if let Some(claim) = &self.pointer.cursor {
             claim.drag(cursor::depth(), self.drag.has_started());
         }
@@ -1796,45 +1824,29 @@ impl StyledContainer {
         self.on_key.is_some() && !self.focusable.keys_need_focus
     }
 
-    /// Whether the box's key handler took `key`. Not while a field has the caret: a shortcut table would otherwise fire on every letter typed. Nor from a subtree that is out of the layout flow: a key carries no position to miss the box with, so the chain is the only thing that can keep the shortcuts of a table nobody can see from firing.
-    fn answers_key(&self, key: &Key, modifiers: ModifiersState) -> bool {
-        self.on_key.as_ref().is_some_and(|cb| {
-            (!self.focusable.keys_need_focus || self.focusable.id.is_some_and(focus::is_key_target))
-                && !focus::text_entry_takes_key(key, modifiers)
-                && input_region::receives_input(self.node)
-                && cb(key)
-        })
+    /// Whether the control's own key handler ([`on_key`](Self::on_key)) took `key`, which it is offered only while the control holds the keyboard and only as a key or a chord the control keeps ([`focus::offers`]).
+    fn answers_focused_key(
+        &self,
+        id: FocusId,
+        key: &Key,
+        unmodified: Option<&Key>,
+        modifiers: ModifiersState,
+    ) -> bool {
+        self.focusable.keys_need_focus
+            && focus::is_key_target(id)
+            && focus::offers(id, key, unmodified, modifiers)
+            && self.on_key.as_ref().is_some_and(|answer| answer(key))
     }
 
-    /// Whether `key` fires the press of a focused control: an activation key it keeps, so a key it hands back to its host is never also taken here. A link keeps neither, since a document follows it by itself, and is followed on Enter alone everywhere else: Space scrolls the page it sits on.
-    fn activated_by(&self, key: &Key) -> bool {
+    /// Whether `key` pressed with `modifiers` fires the press of a focused control: an activation key it keeps, held as it keeps it, so a key or a chord it hands back to its host is never also taken here. A link keeps neither, since a document follows it by itself, and is followed on Enter alone everywhere else, with whatever modifiers ask for a view beside this one: Space scrolls the page it sits on.
+    fn activated_by(&self, id: FocusId, key: &Key, modifiers: ModifiersState) -> bool {
         match key {
-            Key::Named(NamedKey::Enter) => {
-                self.link.is_some() || self.kept_keys().contains(ConsumedKeys::ENTER)
+            Key::Named(NamedKey::Enter) if self.link.is_some() => true,
+            Key::Named(NamedKey::Enter | NamedKey::Space) => {
+                platform_core::consumes(focus::kept_keys(id), key, modifiers)
             }
-            Key::Named(NamedKey::Space) => self.kept_keys().contains(ConsumedKeys::SPACE),
             _ => false,
         }
-    }
-
-    /// The keys the box keeps while it holds focus, as it declared them or as its role keeps them.
-    fn kept_keys(&self) -> ConsumedKeys {
-        self.declared_keys().unwrap_or_else(|| self.role_keys())
-    }
-
-    /// The keys the box says it keeps in place of its role's: those it declared, and those of the roving group it is an item of on top of them. `None` where it said nothing.
-    fn declared_keys(&self) -> Option<ConsumedKeys> {
-        let declared = self.focusable.consumes.as_ref().and_then(|keys| keys());
-        match &self.focusable.roving {
-            Some((group, _)) => Some(declared.unwrap_or_else(|| self.role_keys()) | group.keys()),
-            None => declared,
-        }
-    }
-
-    fn role_keys(&self) -> ConsumedKeys {
-        self.role
-            .as_ref()
-            .map_or(ConsumedKeys::EMPTY, |role| role.consumed_keys())
     }
 
     fn route(&mut self, event: &Event) -> EventResult {
@@ -1963,19 +1975,17 @@ impl StyledContainer {
             Event::KeyPressed {
                 key,
                 modifiers,
+                unmodified,
                 delivery,
-                ..
             } => {
-                // A surface drawn behind a focus stop keeps shortcut tables of its own that nothing asked from out here can see, so it has to be offered the key before a table around it may act on it.
-                if self.is_shortcut_table() && focus::key_belongs_inside() {
-                    if self.dispatch_children(event) == EventResult::Handled
-                        || self.answers_key(key, *modifiers)
-                    {
-                        return EventResult::Handled;
-                    }
-                    return EventResult::Ignored;
+                if self.is_shortcut_table()
+                    && let Some(table) = &self.on_key
+                {
+                    focus::wait_with_table(self.node, Rc::clone(table));
                 }
-                if self.answers_key(key, *modifiers) {
+                if let Some(id) = self.focusable.id
+                    && self.answers_focused_key(id, key, unmodified.as_ref(), *modifiers)
+                {
                     return EventResult::Handled;
                 }
                 if let Some(id) = self.focusable.id
@@ -2000,7 +2010,7 @@ impl StyledContainer {
                 if self.focusable.activates
                     && let Some(id) = self.focusable.id
                     && focus::is_key_target(id)
-                    && self.activated_by(key)
+                    && self.activated_by(id, key, *modifiers)
                     && (self.press.element_answered(*delivery)
                         || focus::perform(id, focus::AccessAction::Activate))
                 {

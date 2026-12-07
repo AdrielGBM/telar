@@ -23,7 +23,8 @@ use crate::{
     FullscreenMode, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, LocationFormat,
     MimeType, ModifiersState, NamedKey, Opening, OutgoingDrag, PointerButton, PointerSource,
     PressCount, Representation, ResizeEdge, ScrollDelta, SurfaceConventions, SystemPreferences,
-    TextInput, TextScale, TextSelection, WindowCommand, WindowConfig, WindowPosition,
+    TextDeletion, TextInput, TextScale, TextSelection, TextWay, WindowCommand, WindowConfig,
+    WindowPosition,
 };
 
 wire_struct!(crate::build_report::SourceSpot {
@@ -132,6 +133,13 @@ wire_enum!(Ime {
     Commit(text) = 2,
     Disabled = 3,
 });
+wire_enum!(TextWay { Back = 0, On = 1 });
+wire_enum!(TextDeletion {
+    Selection = 0,
+    Cluster(way) = 1,
+    Word(way) = 2,
+    RowStart = 3,
+});
 wire_enum!(ColorScheme {
     Light = 0,
     Dark = 1
@@ -230,6 +238,7 @@ wire_enum!(Event {
     DragEnded { outcome } = 28,
     SelectionMoved { selection } = 29,
     Paste { text } = 30,
+    Delete { deletion } = 31,
 });
 
 impl Shaped for MimeType {

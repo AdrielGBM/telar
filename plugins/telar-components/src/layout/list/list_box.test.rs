@@ -480,3 +480,94 @@ fn a_hint_fades_the_ink_of_the_region_its_list_stands_in() {
         .expect("the row drew its hint");
     assert_eq!(ink, declared.with_alpha(shared::QUIET_ALPHA));
 }
+
+/// A list choosing several chooses every row on A with the primary modifier alone held and keeps no other chord of A, so Mod+Shift+A and Mod+Alt+A reach the app's shortcut tables while the list holds focus, under either convention.
+#[test]
+fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use telar::{Key, KeyboardConvention, LayoutStyle, ModifiersState, RectStyle, StyledContainer};
+    for convention in [KeyboardConvention::Mac, KeyboardConvention::Pc] {
+        crate::test_support::fresh_layout_runtime();
+        telar::focus::clear();
+        telar::set_surface_conventions(telar::SurfaceConventions {
+            keyboard: convention,
+            ..telar::SurfaceConventions::default()
+        });
+        let chosen = signal(Default::default());
+        let built = list(
+            ListProps::props()
+                .children(looped(signal(fruit())))
+                .selection(Selection::Many {
+                    rows: chosen,
+                    active: None,
+                })
+                .label("Fruit")
+                .build(),
+        )
+        .expect("the rows are declared");
+        let heard: Rc<RefCell<Vec<Key>>> = Rc::default();
+        let log = Rc::clone(&heard);
+        let app = StyledContainer::new(
+            LayoutStyle::new().flex_column().width(240.0).height(300.0),
+            |_| RectStyle::default(),
+            vec![telar::box_item(built)],
+        )
+        .expect("the app's box builds")
+        .on_any_key(move |key: &Key| {
+            log.borrow_mut().push(key.clone());
+            true
+        });
+        lay_out(app.layout_node(), 240.0, 300.0);
+        let mut tree = ComponentList::new(app);
+        let settle = |tree: &ComponentList| {
+            for _ in 0..8 {
+                relayout_if_dirty();
+                let _ = tree.commands();
+            }
+        };
+        settle(&tree);
+        let list_box = telar::focus::exposed()
+            .into_iter()
+            .find(|exposed| exposed.role == Role::ListBox)
+            .expect("a list box");
+        telar::focus::request(list_box.id);
+        settle(&tree);
+        let primary = convention.primary();
+
+        for more in [
+            ModifiersState {
+                is_shift: true,
+                ..primary
+            },
+            ModifiersState {
+                is_alt: true,
+                ..primary
+            },
+        ] {
+            heard.borrow_mut().clear();
+            route(&mut tree, &key_with(Key::Char('a'), more));
+            assert_eq!(
+                *heard.borrow(),
+                [Key::Char('a')],
+                "{convention:?}: A with {more:?} is the app's shortcut"
+            );
+            assert!(chosen.get().is_empty(), "{convention:?}: nothing was chosen");
+        }
+
+        heard.borrow_mut().clear();
+        route(&mut tree, &key_with(Key::Char('a'), primary));
+        assert!(
+            heard.borrow().is_empty(),
+            "{convention:?}: the list took the primary modifier alone with A"
+        );
+        let mut every: Vec<String> = chosen.get().into_iter().collect();
+        every.sort();
+        assert_eq!(
+            every,
+            ["apple", "blueberry", "cherry"],
+            "{convention:?}: every row that can be chosen is"
+        );
+    }
+    telar::set_surface_conventions(telar::SurfaceConventions::default());
+}

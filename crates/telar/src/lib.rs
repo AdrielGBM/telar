@@ -229,7 +229,8 @@ pub use texture_ui::{TextureUi, TextureUiError};
 #[cfg(feature = "runtime")]
 pub use platform_core::{
     Delivery, EventHandler, Ime, KeyPairing, ModifiersState, MultiSurfacePlatform, Platform,
-    PlatformError, PointerButton, PointerSource, PressCount, SurfaceId, TextInput, Window,
+    PlatformError, PointerButton, PointerSource, PressCount, SurfaceId, TextDeletion, TextInput,
+    TextWay, Window,
 };
 #[cfg(all(
     feature = "runtime",

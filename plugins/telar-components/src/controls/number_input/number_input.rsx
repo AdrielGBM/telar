@@ -543,7 +543,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 accent:(props.tone.get().color(telar::use_theme_tokens().ink()))
                 height:(shared::control_height(size)) grow:1 min_width:0
                 on_submit:(|| commit_draft()) on_cancel:(|| show())
-                on_key:(|key, modifiers| keys(key, modifiers))
+                on_key:(|key, modifiers| keys(key, modifiers)) consumes_keys:paging
                 role:spinbutton valued:(reading()) stepped:(|direction| stepped(direction)) assigned:(|value| assigned(value))
                 scrubbed:(|event| scrub(event))
                 described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())

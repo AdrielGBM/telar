@@ -3,10 +3,9 @@
 //! A [shortcut table](crate::StyledContainer::on_any_key) hears keys whatever holds focus, so what it answers is the surface's, not one box's: a declaration made with [`StyledContainer::shortcut_keys`](crate::StyledContainer::shortcut_keys) counts while its box takes input, and a surface drawn behind a focus stop adds its own while it holds the keyboard. The runner reports the answer after every frame.
 
 use std::rc::Rc;
-use std::sync::LazyLock;
 
 use layout_core::NodeId;
-use platform_core::{ConsumedKeys, ModifiersState};
+use platform_core::{ConsumedKeys, KeptKeys};
 
 use crate::focus;
 use crate::roster::Roster;
@@ -68,28 +67,18 @@ pub fn shortcut_keys() -> ConsumedKeys {
         .iter()
         .fold(focus::shortcut_keys_inside(), |all, keys| all | keys());
     match focus::text_entry_focused() {
-        true => answered.without(*TEXT_EDITS),
+        true => answered.without(focus::text_edits(platform_core::keyboard_convention())),
         false => answered,
     }
 }
 
-/// Every press a focused text entry takes as text or as a caret move, as [`focus::text_entry_takes_key`] judges it, among the keys a set can hold.
-static TEXT_EDITS: LazyLock<ConsumedKeys> = LazyLock::new(|| {
-    platform_core::member_keys()
-        .flat_map(|key| {
-            (0..16u8).filter_map(move |held| {
-                let modifiers = ModifiersState {
-                    is_shift: held & 1 != 0,
-                    is_ctrl: held & 2 != 0,
-                    is_alt: held & 4 != 0,
-                    is_meta: held & 8 != 0,
-                };
-                focus::edits_text(&key, modifiers)
-                    .then(|| platform_core::press_keys(&key, modifiers))
-            })
-        })
-        .fold(ConsumedKeys::EMPTY, ConsumedKeys::with)
-});
+/// What the active surface keeps from the host it shares the keyboard with now: what the focused control keeps ([`focus::focused_kept_keys`]) and what its shortcut tables answer wherever the keyboard is ([`shortcut_keys`]). The runner reports it after every frame.
+pub fn kept_keys() -> KeptKeys {
+    KeptKeys {
+        focused: focus::focused_kept_keys(),
+        shortcuts: shortcut_keys(),
+    }
+}
 
 #[cfg(test)]
 #[path = "shortcut_keys.test.rs"]

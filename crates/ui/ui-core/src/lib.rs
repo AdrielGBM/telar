@@ -215,7 +215,7 @@ pub use scroll_timeline::{
     use_scroll_viewport,
 };
 pub use scroll_viewports::{enclosing_scroll_viewport, scroll_viewports_of, use_primary_scroll};
-pub use shortcut_keys::shortcut_keys;
+pub use shortcut_keys::{kept_keys, shortcut_keys};
 pub use step::{COARSE_STEP, FINE_STEP, step_factor};
 pub use styled_container::{
     IntoLinkTarget, IntoReachedBy, IntoRole, IntoToggled, KeyAnswer, LinkTarget, StyledContainer,
@@ -277,5 +277,7 @@ pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
     if decided {
         return EventResult::Handled;
     }
-    ui_tree::dispatch_overlays(event)
+    focus::deliver(event, focus::Walk::BeforeTree, || {
+        ui_tree::dispatch_overlays(event)
+    })
 }

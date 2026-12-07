@@ -185,6 +185,23 @@ impl Anchor {
     }
 }
 
+/// What a dropdown's trigger keeps while its list is `open` or shut: the vertical arrows, Home, End, Enter, Space and the characters it finds a row by either way; shut, Alt+Down, which opens it; open, Alt+Up, which chooses the row under the cursor, Escape, which shuts it, and Tab, which chooses that row and moves on.
+fn trigger_keys(open: bool) -> ConsumedKeys {
+    let either = ConsumedKeys::VERTICAL_ARROWS
+        | ConsumedKeys::EDGES
+        | ConsumedKeys::ACTIVATION
+        | ConsumedKeys::CHARACTERS;
+    match open {
+        true => {
+            either
+                | ConsumedKeys::ARROW_UP.chord(ChordModifiers::ALT)
+                | ConsumedKeys::ESCAPE
+                | ConsumedKeys::TAB
+        }
+        false => either | ConsumedKeys::ARROW_DOWN.chord(ChordModifiers::ALT),
+    }
+}
+
 /// Moves the cursor of the open list `options` as `key` asks, and answers whether it did: the vertical arrows step, going round at either end, Home and End go to the ends, all of them pressed plain, and, in a list with no search field, a character typed finds a row by how its label starts, a space only inside a query under way.
 pub(crate) fn steer<T: RowKey>(options: &Options<T>, key: &Key) -> bool {
     if super::walk_chord(key, telar::modifiers()) {
@@ -436,8 +453,6 @@ pub(crate) fn list_box<T: RowKey>(
     });
     let anchor = Anchor::default();
 
-    // Key events are broadcast, so without this a bare Enter would open every select on the page.
-    let trigger_focused = signal(false);
     let open_at = {
         let landing = landing.clone();
         move |at: Landing| {
@@ -468,7 +483,7 @@ pub(crate) fn list_box<T: RowKey>(
             let mods = telar::modifiers();
             let options = shown.peek().filter(|_| open.peek());
             let Some(options) = options else {
-                if open.peek() || !trigger_focused.peek() {
+                if open.peek() {
                     return false;
                 }
                 match key {
@@ -509,18 +524,8 @@ pub(crate) fn list_box<T: RowKey>(
             .stop(Role::ComboBox)
             .has_popup(HasPopup::ListBox)
             .expanded(move || open.get())
-            .on_focus(move |now| trigger_focused.set(now))
-            .on_any_key(move |key: &Key| on_key(key))
-            .consumes_keys(move || {
-                let toggles = match open.get() {
-                    true => ConsumedKeys::ARROW_UP,
-                    false => ConsumedKeys::ARROW_DOWN,
-                };
-                ConsumedKeys::VERTICAL_ARROWS
-                    | ConsumedKeys::EDGES
-                    | ConsumedKeys::ACTIVATION
-                    | toggles.chord(ChordModifiers::ALT)
-            })
+            .on_key(move |key: &Key| on_key(key))
+            .consumes_keys(move || trigger_keys(open.get()))
             .controls(move || open_list.get())
             // A select keeps the keyboard while its list is open, so it is what points a reader at the row the cursor is on.
             .active_descendant(move || {

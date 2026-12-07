@@ -23,7 +23,7 @@ impl Keyboard for Caret {
         None
     }
 
-    fn keeps(&self, _keys: platform_core::ConsumedKeys) -> Option<bool> {
+    fn kept_keys(&self) -> Option<platform_core::ConsumedKeys> {
         None
     }
 

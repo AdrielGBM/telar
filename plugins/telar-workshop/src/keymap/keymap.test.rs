@@ -734,7 +734,7 @@ fn a_shortcut_that_changes_the_preview_announces_it_through_the_canvas_title() {
 #[test]
 fn every_chord_the_keymap_answers_is_kept_from_the_host() {
     let workshop = Workshop::open(entries());
-    let kept = workshop.runtime.shortcut_keys();
+    let kept = workshop.runtime.kept_keys().shortcuts;
     let convention = telar::keyboard_convention();
     for action in ACTIONS {
         for chord in action.bindings() {
@@ -766,20 +766,20 @@ fn the_host_keeps_no_chord_while_the_keymap_stands_aside() {
     let mut workshop = Workshop::open(entries());
     workshop.type_text("?");
     assert_eq!(
-        workshop.runtime.shortcut_keys(),
+        workshop.runtime.kept_keys().shortcuts,
         ConsumedKeys::character('?'),
         "while the shortcuts overlay is open only `?` runs"
     );
     workshop.type_text("?");
     workshop.type_text("/");
     assert!(workshop.dialogs().len() == 1, "the command menu is open");
-    assert_eq!(workshop.runtime.shortcut_keys(), ConsumedKeys::EMPTY);
+    assert_eq!(workshop.runtime.kept_keys().shortcuts, ConsumedKeys::EMPTY);
     workshop.key(NamedKey::Escape);
-    assert!(!workshop.runtime.shortcut_keys().is_empty());
+    assert!(!workshop.runtime.kept_keys().shortcuts.is_empty());
     workshop.state().focus_search();
     settle(&workshop.tree);
     assert_eq!(
-        workshop.runtime.shortcut_keys(),
+        workshop.runtime.kept_keys().shortcuts,
         ConsumedKeys::EMPTY,
         "a field in the chrome has the caret"
     );

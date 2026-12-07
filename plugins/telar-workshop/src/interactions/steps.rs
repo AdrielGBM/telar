@@ -6,9 +6,9 @@ use std::rc::Rc;
 use telar::focus::{self, FocusId};
 use telar::preview::Frame;
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, Color, Container, Key, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, NamedKey, Reactive, ReactiveList, RectStyle, Role, ShapeStyle,
-    StyledContainer, Text, box_item, children, use_theme_tokens,
+    Accessible, AlignItems, Border, BorderRadius, Color, ConsumedKeys, Container, Key, LayoutError,
+    LayoutItem, LayoutScrollArea, LayoutStyle, NamedKey, Reactive, ReactiveList, RectStyle, Role,
+    ShapeStyle, StyledContainer, Text, box_item, children, use_theme_tokens,
 };
 use telar::{ControlSize, Variant};
 use telar_components::{ButtonProps, Mark, SwitchProps, TagProps, button, metrics, switch, tag};
@@ -277,6 +277,15 @@ impl Rows {
         true
     }
 
+    /// What a step's line keeps: Enter and Space, which pick it, the vertical arrows, Home and End, which walk the steps, and Escape while a step is picked, which goes back to live.
+    fn kept_keys(&self) -> ConsumedKeys {
+        let back = match self.interactions.picked().is_some() {
+            true => ConsumedKeys::ESCAPE,
+            false => ConsumedKeys::EMPTY,
+        };
+        ConsumedKeys::ACTIVATION | ConsumedKeys::VERTICAL_ARROWS | ConsumedKeys::EDGES | back
+    }
+
     fn on_key(&self, index: usize, key: &Key) -> bool {
         let steps = self
             .interactions
@@ -356,7 +365,7 @@ fn line(
         return Ok(box_item(line.role(Role::ListItem).a11y_label(label)));
     }
     let interactions = rows.interactions.clone();
-    let keys = Rc::clone(rows);
+    let (keys, kept) = (Rc::clone(rows), Rc::clone(rows));
     let line = line
         .stop(Role::Button)
         .toggled(picked.clone())
@@ -365,7 +374,8 @@ fn line(
             true => interactions.back_to_live(),
             false => interactions.pick(Some(index)),
         })
-        .on_key(move |key: &Key| keys.on_key(index, key));
+        .on_key(move |key: &Key| keys.on_key(index, key))
+        .consumes_keys(move || kept.kept_keys());
     rows.built(index, line.focus_id());
     Ok(box_item(line))
 }

@@ -501,9 +501,6 @@ let keys = move |key: &Key| -> bool {
     let Key::Named(named) = key else {
         return false;
     };
-    if !telar::consumes(Role::Splitter.consumed_keys(), key, held) {
-        return false;
-    }
     let Some(next) = target.keyed(edge, named, held) else {
         return false;
     };

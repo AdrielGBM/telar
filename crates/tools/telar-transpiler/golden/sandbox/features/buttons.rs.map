@@ -268,6 +268,7 @@
 1563..1568	5370	`ghost`
 1579..1595	5422	`|| clicks.set(0)`
 1964..1970	7149	`clicks`
-3285..3293	14622	`hovering`
-3217..3236	15268	`|h| hovering.set(h)`
-3418..3422	15665	`keys`
+3302..3310	14622	`hovering`
+3234..3253	15268	`|h| hovering.set(h)`
+3554..3558	15662	`keys`
+3371..3492	16179	`|key: &Key| -> bool { let shortcut = *key == Key::Char('k'); if shortcut { keys.update(|count| *count += 1); } shortcut }`

@@ -511,9 +511,6 @@ let keys = {
         let Key::Named(named) = key else {
             return false;
         };
-        if !telar::consumes(Role::Splitter.consumed_keys(), key, held) {
-            return false;
-        }
         let grows = match (orientation, named) {
             (Axis::Horizontal, NamedKey::ArrowRight) => sign(),
             (Axis::Horizontal, NamedKey::ArrowLeft) => -sign(),

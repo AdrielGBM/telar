@@ -34,7 +34,7 @@ fn a_character_is_kept_only_by_a_set_that_names_it() {
 
 #[test]
 fn a_key_no_host_acts_on_is_never_kept() {
-    assert!(key_member(&named(NamedKey::Escape)).is_empty());
+    assert!(key_member(&named(NamedKey::Insert)).is_empty());
     assert!(key_member(&named(NamedKey::F13)).is_empty());
     assert!(key_member(&Key::Char('é')).is_empty());
 }
@@ -191,12 +191,19 @@ fn chord(text: &str, convention: KeyboardConvention) -> ConsumedKeys {
 #[test]
 fn every_member_key_is_a_key_of_its_own() {
     let members: Vec<ConsumedKeys> = member_keys().map(|key| key_member(&key)).collect();
-    assert_eq!(members.len(), 12 + 12 + 94 - 26);
+    assert_eq!(members.len(), 14 + 12 + 94 - 26);
     let all = members.iter().fold(ConsumedKeys::EMPTY, |all, key| {
         assert!(!all.intersects(*key), "{}", key.to_names());
         all | *key
     });
-    assert!(all.contains(ConsumedKeys::SCROLLING | ConsumedKeys::TAB | ConsumedKeys::BACKSPACE));
+    assert!(all.contains(
+        ConsumedKeys::SCROLLING
+            | ConsumedKeys::TAB
+            | ConsumedKeys::BACKSPACE
+            | ConsumedKeys::ESCAPE
+            | ConsumedKeys::DELETE
+            | ConsumedKeys::CHARACTERS
+    ));
 }
 
 #[test]
@@ -276,7 +283,7 @@ fn a_symbol_chord_is_kept_however_shift_typed_it_and_a_letter_chord_only_as_name
 
 #[test]
 fn a_chord_on_a_key_no_host_acts_on_keeps_nothing() {
-    assert!(chord("Alt+Escape", KeyboardConvention::Pc).is_empty());
+    assert!(chord("Alt+Insert", KeyboardConvention::Pc).is_empty());
     assert!(chord("Alt+NumAdd", KeyboardConvention::Pc).is_empty());
 }
 
@@ -292,4 +299,13 @@ fn alt_reads_the_key_the_layout_makes_without_modifiers() {
         chord_key(&composed, Some(&unmodified), ALT),
         ALT
     ));
+}
+
+#[test]
+fn escape_and_delete_are_kept_as_a_box_declares_them() {
+    assert_eq!(key_member(&named(NamedKey::Escape)), ConsumedKeys::ESCAPE);
+    assert_eq!(key_member(&named(NamedKey::Delete)), ConsumedKeys::DELETE);
+    let field = ConsumedKeys::DELETE | ConsumedKeys::DELETE.chord(ChordModifiers::CTRL);
+    assert!(consumes(field, &named(NamedKey::Delete), CTRL));
+    assert!(!consumes(field, &named(NamedKey::Delete), ALT));
 }

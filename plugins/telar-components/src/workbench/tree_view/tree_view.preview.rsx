@@ -5,7 +5,7 @@ use std::rc::Rc;
 use crate::previews::sample::expect_names;
 use crate::shared::{PictureProps, picture};
 use telar::preview::{Play, PlayResult, Query, by_role};
-use telar::{ControlSize, DragSession, Key, NamedKey, Role, Toggle};
+use telar::{ConsumedKeys, ControlSize, DragSession, Key, NamedKey, Role, Toggle};
 
 /// The layers of the file open in the editor, a frame's groups holding what is drawn in them.
 fn layers() -> Vec<TreeNode<&'static str>> {
@@ -374,7 +374,7 @@ canvas.expect_toggled(signup, true)?;
 canvas.expect_accessible()?;
 
 [preview "Drag" values(layers:signal(arranged())) props:(TreeViewProps<Layer>) matrix:themes]
-tree_view items:layers expanded:(signal(HashSet::from([Layer::Group("Header")]))) drag:(rearranging(layers)) on_key:(deleting(layers)) label:"Layers" width:260 height:300
+tree_view items:layers expanded:(signal(HashSet::from([Layer::Group("Header")]))) drag:(rearranging(layers)) on_key:(deleting(layers)) consumes_keys:(ConsumedKeys::DELETE) label:"Layers" width:260 height:300
 
 [play]
 let row = |name| by_role(Role::TreeItem).named(name);

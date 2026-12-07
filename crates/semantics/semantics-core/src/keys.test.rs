@@ -404,3 +404,31 @@ fn a_character_s_name_reads_back_as_the_character() {
     }
     assert_eq!(ConsumedKeys::named("f13"), None);
 }
+
+#[test]
+fn the_characters_are_every_printable_character_a_set_can_hold() {
+    let every = ('!'..='~')
+        .map(ConsumedKeys::character)
+        .fold(ConsumedKeys::EMPTY, ConsumedKeys::with);
+    assert_eq!(ConsumedKeys::CHARACTERS, every);
+    assert!(
+        !ConsumedKeys::CHARACTERS.intersects(ConsumedKeys::SPACE | ConsumedKeys::function_key(1))
+    );
+    assert_eq!(
+        ConsumedKeys::named("characters"),
+        Some(ConsumedKeys::CHARACTERS)
+    );
+}
+
+#[test]
+fn escape_and_delete_are_keys_of_their_own() {
+    assert_eq!(
+        ConsumedKeys::from_names("escape delete"),
+        ConsumedKeys::ESCAPE | ConsumedKeys::DELETE
+    );
+    assert_eq!(
+        (ConsumedKeys::ESCAPE | ConsumedKeys::DELETE.chord(ChordModifiers::CTRL)).to_names(),
+        "escape ctrl+delete"
+    );
+    assert!(!ConsumedKeys::ESCAPE.intersects(ConsumedKeys::DELETE | ConsumedKeys::function_key(1)));
+}

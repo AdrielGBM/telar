@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use layout_core::{LayoutError, LayoutStyle, NodeId};
-use platform_core::{Event, Key, ModifiersState};
+use platform_core::{ConsumedKeys, Event, Key, ModifiersState};
 use reactive_core::{RwSignal, effect};
 use renderer_core::TextStyle;
 use ui_tree::{Component, EventResult, RenderNode};
@@ -101,6 +101,13 @@ impl Input {
     /// What a field with suggestions under it needs: while they show, the arrows walk them and Enter, Tab and Escape choose or close them — keys the field uses itself, which a handler around it never hears because a focused field keeps them.
     pub fn on_key(mut self, f: impl Fn(&Key, ModifiersState) -> bool + 'static) -> Self {
         self.editor.on_key = Some(Box::new(f));
+        self
+    }
+
+    /// Declares the keys and chords [`on_key`](Self::on_key) answers on top of those the field edits with, as `keys` answers for the state the field is in: the hook is offered no other, so a host sharing the keyboard keeps exactly these from its own commands. A field with suggestions under it keeps Tab while they show, and a number keeps Page Up and Page Down.
+    pub fn consumes_keys(mut self, keys: impl Fn() -> ConsumedKeys + 'static) -> Self {
+        self.editor.heard = Some(Rc::new(keys));
+        self.editor.declare_kept();
         self
     }
 

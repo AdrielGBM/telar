@@ -328,8 +328,8 @@ impl ReportsSurface for GuestInstance {
         self.instance.canvas.text_entry_focused()
     }
 
-    fn keeps(&self, keys: ConsumedKeys) -> bool {
-        self.instance.canvas.keeps(keys)
+    fn kept_keys(&self) -> ConsumedKeys {
+        self.instance.canvas.kept_keys()
     }
 
     fn shortcut_keys(&self) -> ConsumedKeys {

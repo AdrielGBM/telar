@@ -8,13 +8,15 @@ given its role and its state, and a target that shares the keyboard with a host 
 ## The declaration
 
 `ConsumedKeys` (in `telar-semantics-core`, re-exported as `telar::ConsumedKeys`) is a set of the keys some
-host acts on by default: `TAB`, `SPACE`, `ENTER`, `BACKSPACE`, the four arrows, `PAGE_UP`/`PAGE_DOWN`, `HOME`
-and `END`, with groups such as `ARROWS`, `ACTIVATION` (Space and Enter) and `SCROLLING`. It also holds the
-function keys (`ConsumedKeys::function_key(5)`) and the printable ASCII characters
-(`ConsumedKeys::character('k')`, a letter in either case being one key), which a host answers in chords:
-Ctrl+K searches, Alt+1 switches tabs, Shift+F10 opens its context menu. A box rarely keeps a bare character,
-since typing one starts no default action outside a text field; a chord of one is what an app's shortcuts
-answer (see [Shortcut tables](#shortcut-tables)).
+host acts on by default, and the keys a control answers: `TAB`, `SPACE`, `ENTER`, `BACKSPACE`, `DELETE`,
+`ESCAPE`, the four arrows, `PAGE_UP`/`PAGE_DOWN`, `HOME` and `END`, with groups such as `ARROWS`, `ACTIVATION`
+(Space and Enter) and `SCROLLING`. It also holds the function keys (`ConsumedKeys::function_key(5)`) and the
+printable ASCII characters (`ConsumedKeys::character('k')`, a letter in either case being one key, and
+`CHARACTERS` all of them), which a host answers in chords: Ctrl+K searches, Alt+1 switches tabs, Shift+F10
+opens its context menu. A box keeps a bare character when it answers one, as a list finds a row by the letters
+typed; a chord of one is what an app's shortcuts answer (see [Shortcut tables](#shortcut-tables)). A key the
+set has no name for (an arrow on the number pad's own code, a media key) is offered to the focused control
+whatever it keeps.
 
 A key of the set is kept pressed alone or with Shift held: Shift varies what the key does (extend a
 selection, step further), and Telar's controls answer it. A key held with Ctrl, Alt or Meta (Command on a
@@ -52,7 +54,7 @@ Each role has a default, `Role::consumed_keys()`:
 | tree, tree item | the arrows (Up/Down walk the rows, Right/Left expand, collapse or step between parent and child), Home/End, Space, Enter. Typeahead is characters, which are never in the set |
 | status, log, alert | nothing |
 | spin button | the arrows, Enter |
-| text field | the arrows, Home/End, Space, Enter, Backspace; the field adds the chords of them it answers under the keyboard convention (see [Moving and deleting by word](#moving-and-deleting-by-word)) |
+| text field | the arrows, Home/End, Space, Enter, Backspace, Delete, Escape; the field adds the chords of them it answers under the keyboard convention (see [Moving and deleting by word](#moving-and-deleting-by-word)), and select-all, copy, cut and paste on the primary modifier alone |
 | editable combobox | a text field's keys, Alt+Up/Down |
 | multi-line editor | a text field's keys; Tab too when it indents (see [Tab in a field of several lines](#tab-in-a-field-of-several-lines)) |
 | scroll area | everything that scrolls; a plain one only the keys for the axes it overflows (see [Scroll areas](#scroll-areas)) |
@@ -63,18 +65,27 @@ State adjusts it (`ui_core::focus::focusable_of`):
 - A control that is disabled, hidden or outside an open modal keeps nothing and is not a Tab stop.
 - A control inside a modal that holds focus also keeps Tab, because stepping inside the trap is Telar's.
 - A widget whose keys depend on its own state declares them with `StyledContainer::consumes_keys(|| ...)`,
-  re-read every render. A menu button keeps only Down, Space and Enter while its menu is shut, and walks
-  rows with the arrows, Home and End while it is open. A select keeps Up/Down, Home, End, Space and Enter, with Alt+Down while its list is
-  shut, which opens it, and Alt+Up while it is open, which chooses and shuts. The toolbar keeps Enter for every item and Space only while its cursor
+  re-read every render. A menu button keeps only Down, Space and Enter, which open its menu; the open menu
+  takes focus, and its list keeps the arrows, Home, End, Space, Enter, Escape and the characters it finds a
+  row by. A select keeps Up/Down, Home, End, Space, Enter and the characters it finds a row by, with Alt+Down
+  while its list is shut, which opens it, and Alt+Up, Escape and Tab while it is open, which choose or shut it.
+  Its trigger keeps those while the open list holds the keyboard in a trap, since the trap was opened from it.
+  The toolbar keeps Enter for every item and Space only while its cursor
   rests on an item whose role keeps it (`focus::keeps`), so on an item that is a link Space scrolls the page. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on.
 
-A control that answers a key it did not declare fights the host for that key on web-dom. That is the rule to
-remember when writing a custom control with `on_key`. Telar keeps to it for the press: a control is
-pressed only by the Space or Enter it keeps, so a `role:slider` with `on_press` leaves both to the host, and a
+A control that answered a key it did not declare would fight the host for that key on web-dom, so it is
+never offered one, on every target alike: a focused control's `on_key` hears only the keys and chords it
+keeps, its role's or the ones it declares, and every other press goes on to the app's
+[shortcut tables](#shortcut-tables) and then to the host. A custom control that answers Escape, Delete or a
+letter declares it. The press keeps to the same rule: a control is pressed only by the Space or Enter it keeps,
+with the modifiers it keeps them with, so a `role:slider` with `on_press` leaves both to the host, and a
 button declaring `consumes_keys:enter` is pressed by Enter alone. A link keeps neither and is still followed
 on Enter where no document does it.
 
-A control's own `on_key` hears its keys first, and the press answers only what the handler leaves. An item of
+The focused control answers first, before any shortcut table, wherever it sits: on a page, in a side panel,
+in a dialog or inside a surface drawn in a frame. So Alt+← on a focused slider steps it finer even where a
+table answers Alt+← (the workshop's previous preview), and the table hears Alt+← everywhere the focused
+control does not keep it. A control's own `on_key` hears its keys first, and the press answers only what the handler leaves. An item of
 a [group that is one Tab stop](#groups-that-are-one-tab-stop) is walked with the arrows its handler leaves, and
 a tab or a radio a reader moved to is chosen by Enter and Space; a dropdown trigger takes Enter and Space to
 confirm its highlighted row while its list is open, and leaves them to the press, which opens it, while it is
@@ -88,13 +99,13 @@ Tab order. A box with `on_press` and no role still answers only the pointer: a s
 presses without being a place the keyboard should stop.
 
 A box declares its keys with `consumes_keys:`, in place of what its role keeps. It takes key names separated
-by commas or spaces (`up`, `down`, `left`, `right`, `space`, `enter`, `tab`, `backspace`, `pageup`, `pagedown`,
-`home`, `end`, a letter such as `k`, a digit as `digit1`, a function key as `f1` to `f12`, and punctuation by
+by commas or spaces (`up`, `down`, `left`, `right`, `space`, `enter`, `tab`, `backspace`, `delete`, `escape`,
+`pageup`, `pagedown`, `home`, `end`, a letter such as `k`, a digit as `digit1`, a function key as `f1` to `f12`, and punctuation by
 its word: `exclamation`, `quote`, `hash`, `dollar`, `percent`, `ampersand`, `apostrophe`, `paren-left`,
 `paren-right`, `asterisk`, `plus`, `comma`, `minus`, `period`, `slash`, `colon`, `semicolon`, `less`,
 `equals`, `greater`, `question`, `at`, `bracket-left`, `backslash`, `bracket-right`, `caret`, `underscore`,
 `backquote`, `brace-left`, `bar`, `brace-right` and `tilde`) or groups (`arrows`, `vertical-arrows`,
-`horizontal-arrows`, `activation`, `paging`, `edges`, `scrolling`, `none`), and chords of either after the
+`horizontal-arrows`, `activation`, `paging`, `edges`, `scrolling`, `characters`, `none`), and chords of either after the
 modifiers held with them, joined by `+` (`alt+up`, `ctrl+shift+home`, `alt+vertical-arrows`, `ctrl+k`; the
 modifiers are `ctrl`, `alt`, `shift` and `meta`). These are the
 same names `ConsumedKeys::named` reads, and the ones `data-telar-keys` holds. A misspelled name is a compile
@@ -107,6 +118,10 @@ box focus_style(…) consumes_keys:(alt+vertical-arrows alt+edges) on_key:(|key|
 box focus_style(…) consumes_keys:(if $open { ConsumedKeys::ARROWS } else { ConsumedKeys::EMPTY })
 ```
 
+A field declares the keys its `on_key` answers beyond a field's own the same way, `consumes_keys:` on `input`
+and `text_input` (`Input::consumes_keys` in Rust): a search field whose hook moves on with Tab declares `tab`.
+A `tree_view` takes `consumes_keys` for the keys its `on_key` answers on a row, such as Delete.
+
 The sandbox's Keyboard page (`apps/sandbox/src/features/keyboard.rsx`) shows a custom control that keeps the
 arrows next to plain buttons, and its Controls with state page (`controls.rsx`) a button, a switch and toggle
 buttons written as boxes with a role.
@@ -116,8 +131,10 @@ set it keeps. A box that cannot hold focus has `None`.
 
 ## Shortcut tables
 
-A shortcut table (`StyledContainer::on_any_key`, `on_any_key:` in `.rsx`) hears a key wherever focus is, so
-what it answers belongs to no one box and no focused element can declare it. It declares its keys itself with
+A shortcut table (`StyledContainer::on_any_key`, `on_any_key:` in `.rsx`) hears a key wherever focus is
+inside its box, once the focused control has left it: the tables met on the way to the focused control are
+offered the key after it, the one nearest the root first. What a table answers belongs to no one box and no
+focused element can declare it. It declares its keys itself with
 `StyledContainer::shortcut_keys(|| ...)` (`shortcut_keys:` in `.rsx`, which takes the names `consumes_keys:`
 takes and needs an `on_any_key:` beside it), re-read every frame. `Chord::consumed_keys(convention)` gives
 the keys a `Chord` matches under a keyboard convention, so a table built from its bindings declares exactly
@@ -129,10 +146,11 @@ command menu is open.
 is not disabled, with what the tables of a surface drawn behind a focus stop answer while that stop holds
 the keyboard (a frame, a canvas, a foreign or guest surface), less every press a focused text entry takes as
 text or as a caret move (`/` and Alt+1 are typed, Ctrl+K and Alt+← are not), which every table stands aside
-for. The runner reports it to the window after every frame (`Window::set_shortcut_keys`), with the
-devtools' chords, as it reports where Tab leaves; a platform that must decide in the key event whether a key
-is the host's keeps those keys on top of what the focused box keeps. The focused box still hears its keys
-first: this changes what the host is denied, not the order in which the app answers.
+for. `telar::kept_keys()` pairs it with what the focused control keeps, and the runner reports both to the
+window after every frame (`Window::set_kept_keys`), the shortcuts with the devtools' chords, as it reports
+where Tab leaves; a platform that must decide in the key event whether a key is the host's keeps them on top
+of what the focused element keeps, and a canvas, which has no element per control, keeps what the focused
+control does from the report.
 
 Declaring a chord takes it from the host for as long as the table answers it, so a table declares only the
 chords it means to take: the workshop's Alt+← and Alt+→ walk its previews instead of the browser's history,
@@ -184,14 +202,15 @@ It keeps only the keys for the axes its content overflows, so a block that only 
 Down, the paging keys and Space to the page around it, and a key held with Ctrl, Alt or Command is left to the
 app's shortcuts. A press inside it focuses it as a tap does, without a ring, which is also what a browser does
 with the element, and Tab or the app focusing it shows the ring. A control scroll area (a tree, a list box)
-keeps its role's keys, answers them with `on_key` first, and scrolls with the keys it leaves.
+keeps its role's keys and the ones it declares with `consumes_keys` (a list box adds the paging keys and the
+characters it finds a row by), answers them with `on_key` first, and scrolls with the keys it leaves.
 
 ## Per target
 
 | Target | Behavior |
 | --- | --- |
 | web-dom | The browser owns Tab and scrolling. The reconciler writes each focusable box's set to `data-telar-keys`, its identity to `data-telar-focus`, and `tabindex="0"` for Tab stops (`-1` for other focusables). The platform's `keydown` listener reads the set from the element the key was sent to and calls `preventDefault` only for a key or chord that element keeps or the app's [shortcut tables](#shortcut-tables) answer, read with the modifiers held as [the declaration](#the-declaration) says; with Alt held, a character the layout composed (Option+S types `ß` on a Mac) is read from the physical key, as a table matches it. Otherwise the browser's default runs. |
-| web (canvas) | Nothing on a canvas is a native control, so the platform keeps Tab, Space, the arrows, Page Up/Down, Home, End and Backspace whenever the surface has focus (`WebPlatformConfig::owns_keyboard`), read as a declaration is, so a key held with Ctrl or Meta stays the browser's; the same keys with Alt, and with Shift and Alt, are kept too, since the platform cannot ask which box holds focus in time and a control in it may answer them. On top of those it keeps what the app's [shortcut tables](#shortcut-tables) answer, so a Ctrl or Alt chord with a letter is the browser's unless a table takes it. Telar walks its own Tab order, except at its ends: see [Where Tab goes at the ends](#where-tab-goes-at-the-ends). |
+| web (canvas) | Nothing on a canvas is a native control, so the platform keeps Tab, Space, the arrows, Page Up/Down, Home, End and Backspace whenever the surface has focus (`WebPlatformConfig::owns_keyboard`), read as a declaration is, so a key held with Ctrl or Meta stays the browser's; the same keys with Alt, and with Shift and Alt, are kept too. On top of those it keeps what the focused control keeps and what the app's [shortcut tables](#shortcut-tables) answer, as the runner reported them after the last frame (`Window::set_kept_keys`), so Command+← in a focused field on a Mac moves its caret rather than going back in the history, so a Ctrl or Alt chord with a letter is the browser's unless a table takes it. Telar walks its own Tab order, except at its ends: see [Where Tab goes at the ends](#where-tab-goes-at-the-ends). |
 | desktop, Android, TUI, headless | Unchanged. No native default action competes for the keys, so every key reaches the app and Telar walks its own Tab order, wrapping at its ends. The declaration is still built, so a future backend with native focus can read it. |
 
 ## Where Tab goes at the ends
@@ -335,7 +354,7 @@ letter under it, a drag selects from there (on a mouse; a finger drags the page)
 (a number with its separators, `1.25` or `1,000`, is one), a triple-click takes the line in a field of several
 and the whole value in a field of one, and Shift with a press extends the
 selection. A drag after a double- or triple-click goes on by whole words or lines. `Shift` with the arrows,
-Home and End, and `Mod+A`, select from the keyboard; copy, cut and paste are on the primary modifier.
+Home and End, and `Mod+A`, select from the keyboard; copy, cut and paste are on the primary modifier. The field answers `Mod+A`, `Mod+C`, `Mod+X` and `Mod+V` with nothing else held, so `Mod+Shift+V` and the like stay the app's shortcuts and the host's while a field has the caret.
 
 A line never wraps in a field of one line, nor in one of several whose `Lines::Several` says
 `TextWrap::NoWrap`: one longer than the box is cut at
@@ -369,8 +388,15 @@ the end of its text that way.
 Any other chord of a caret key or Backspace is not the field's: Alt with an arrow on a PC, Ctrl with one on a Mac,
 and Option with the vertical arrows, Home or End on a Mac move nothing and stay the host's and the app's
 shortcuts'. The field declares the chords it answers, so a document keeps exactly those from the browser and the
-browser's own editing of the text entry never moves or deletes a second time; Delete, which no host acts on
-outside an editable element, the text entry keeps from the browser itself.
+browser's own editing of the text entry never moves or deletes a second time.
+
+A deletion that arrives with no key, from a soft keyboard, a menu or a chord the browser answers itself, is
+reported by the text entry as the browser's edit (`beforeinput`), and goes to the field as a deletion
+(`Event::Delete` with a `TextDeletion`) rather than as keys: a cluster or a word back or on
+(`deleteContentBackward`, `deleteContentForward`, `deleteWordBackward`, `deleteWordForward`), the row back to
+its start (`deleteSoftLineBackward`), or the selection a cut took (`deleteByCut`). The field's own deletion keys
+resolve to the same deletions, so both delete alike, and with a selection every deletion takes exactly the
+selection.
 
 ### Pasting
 
@@ -392,9 +418,17 @@ A hook on `on_key` would not do this: it sees `Mod+V` only, never a paste from a
 
 | Target | A paste is reported as |
 | --- | --- |
-| web-dom | The `paste` event of the hidden element the browser types into, so a menu, `Shift+Insert` and a middle click reach the hook as `Mod+V` does. `Mod+V` itself is kept from the platform, so the text is not pasted twice |
+| web-dom | The `paste` event of the hidden element the browser types into, so a menu, `Shift+Insert`, a middle click and `Mod+V` reach the hook alike: `Mod+V` is left to the browser, which pastes through that event |
 | desktop | The primary modifier with `V`, read from the system clipboard. A middle-click paste from the primary selection is not reported: the window system gives the program no such event |
 | TUI | The terminal's bracketed paste, whole |
+
+On web-dom the field declares the clipboard chords as it does everywhere, yet its hidden element lets the
+browser run `Mod+C`, `Mod+X` and `Mod+V` rather than handing them to the app: the browser copies and cuts the
+element's selection, which is the field's, reports a cut as the deletion it makes, and hands a paste over as
+above, which is the one way a page is given the clipboard without asking for it. What the browser copies or cuts the
+element hands to the app's clipboard service too (`set_clipboard_text`), so an app reading it finds the same
+text on every target; the element of a secret field holds only its mask, and nothing is copied from it. `Mod+A`
+is the field's, which selects all, and kept from the browser.
 
 ### Tab in a field of several lines
 
@@ -467,7 +501,9 @@ field as steps and one commit, that it stays with the field it began in, that wh
 straight into the entry is typed, and that the entry is an `input` or a `textarea` as the field is.
 `crates/renderer/renderer-dom/src/editor.test.rs` checks that the focused entry holds the field's text and
 selection after typing, is a password showing the mask for a secret field, and goes by the field's name or
-none. `crates/renderer/renderer-dom/src/text_area_entry.test.rs` checks the entry stands on the row a wrapped area
+none. `crates/renderer/renderer-dom/src/entry_edits.test.rs` checks that each deletion a browser reports
+deletes as much as its keys and with a selection exactly the selection, that the clipboard chords are left to
+the browser while a paste reaches the field, and that a copy or a cut reaches the app's clipboard. `crates/renderer/renderer-dom/src/text_area_entry.test.rs` checks the entry stands on the row a wrapped area
 has its caret on. `ui-core`'s `input.test.rs`, `text_area.test.rs`, `composition.test.rs` and
 `text_input.test.rs` cover what a field does with each `Ime` event and the caret it reports.
 

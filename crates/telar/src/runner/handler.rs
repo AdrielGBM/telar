@@ -74,8 +74,8 @@ where
     pub(super) text_input: Option<platform_core::TextInput>,
     // What the window was last told about Tab leaving the app, so it hears only a change.
     pub(super) tab_leaves: platform_core::TabLeaves,
-    // What the window was last told the app's and its overlay's shortcuts answer, so it hears only a change.
-    pub(super) shortcut_keys: platform_core::ConsumedKeys,
+    // What the window was last told the app and its overlay keep from the host, so it hears only a change.
+    pub(super) kept_keys: platform_core::KeptKeys,
     pub(super) conventions: platform_core::SurfaceConventions,
     pub(super) uri_schemes: platform_core::UriSchemes,
     #[cfg(all(
@@ -170,7 +170,7 @@ where
         hydration: None,
         text_input: None,
         tab_leaves: platform_core::TabLeaves::default(),
-        shortcut_keys: platform_core::ConsumedKeys::EMPTY,
+        kept_keys: platform_core::KeptKeys::default(),
         conventions: platform_core::SurfaceConventions::default(),
         uri_schemes: platform_core::UriSchemes::default(),
         #[cfg(all(
@@ -328,12 +328,16 @@ where
         }
     }
 
-    /// Tells the window which keys the app's shortcut tables and the dev overlay answer wherever focus is now that a frame settled, when that changed: a platform that decides about a key before the app hears it keeps these from its host too.
-    fn report_shortcut_keys(&mut self, window: &W) {
-        let keys = self.app.shortcut_keys() | self.dev.shortcut_keys();
-        if keys != self.shortcut_keys {
-            window.set_shortcut_keys(keys);
-            self.shortcut_keys = keys;
+    /// Tells the window which keys the app keeps from its host now that a frame settled, when that changed: what its focused control keeps, and what its shortcut tables and the dev overlay answer wherever focus is. A platform that decides about a key before the app hears it keeps these from its host too.
+    fn report_kept_keys(&mut self, window: &W) {
+        let app = self.app.kept_keys();
+        let kept = platform_core::KeptKeys {
+            shortcuts: app.shortcuts | self.dev.shortcut_keys(),
+            ..app
+        };
+        if kept != self.kept_keys {
+            window.set_kept_keys(kept);
+            self.kept_keys = kept;
         }
     }
 
@@ -1140,6 +1144,7 @@ where
                 | Event::KeyReleased { .. }
                 | Event::Ime(_)
                 | Event::Paste { .. }
+                | Event::Delete { .. }
                 | Event::PointerMoved { .. }
                 | Event::PointerPressed { .. }
                 | Event::PointerReleased { .. }
@@ -1232,7 +1237,7 @@ where
         }
         self.report_text_input(window);
         self.report_tab_leaves(window);
-        self.report_shortcut_keys(window);
+        self.report_kept_keys(window);
     }
 
     fn suspend(&mut self) {
@@ -1300,7 +1305,7 @@ where
         self.apply_window_commands(window);
         self.text_input = None;
         self.tab_leaves = platform_core::TabLeaves::default();
-        self.shortcut_keys = platform_core::ConsumedKeys::EMPTY;
+        self.kept_keys = platform_core::KeptKeys::default();
         self.pacer.presentation_owed = true;
 
         let w = window.clone();

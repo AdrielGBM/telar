@@ -1167,6 +1167,13 @@ impl LayoutScrollArea {
         focus::register_scroller(focus, leaf.node, move || {
             overflows(viewport.peek(), content_rect_signal.peek())
         });
+        let scrolled = leaf.rect;
+        focus::declare_keys(
+            focus,
+            Rc::new(move |_: &focus::Role| {
+                Some(scrolling_keys(scrolled.get(), content_rect_signal.get()))
+            }),
+        );
 
         Ok(Self {
             leaf,
@@ -1193,6 +1200,7 @@ impl LayoutScrollArea {
     pub fn stop(mut self, role: focus::Role) -> Self {
         if let Some(id) = self.focus {
             focus::host_scroller(id, role.clone());
+            focus::declare_keys(id, Rc::new(|_: &focus::Role| None));
             self.host = Some(Host {
                 role,
                 presented: false,
@@ -1240,6 +1248,17 @@ impl LayoutScrollArea {
     pub fn focus_ring(mut self, ring: impl Fn() -> Option<FocusRing> + 'static) -> Self {
         if let Some(host) = &mut self.host {
             host.ring = Some(Box::new(ring));
+        }
+        self
+    }
+
+    /// Declares the keys and chords this control keeps on top of those of its role, as `keys` answers for the state it is in: its [`on_key`](Self::on_key) is offered no other, and nor is its scroll, so a list that pages with Page Up and Page Down says so here. See [`StyledContainer::consumes_keys`](crate::StyledContainer::consumes_keys).
+    pub fn consumes_keys(self, keys: impl Fn() -> ConsumedKeys + 'static) -> Self {
+        if let (Some(_), Some(id)) = (&self.host, self.focus) {
+            focus::declare_keys(
+                id,
+                Rc::new(move |role: &focus::Role| Some(role.consumed_keys() | keys())),
+            );
         }
         self
     }
@@ -1416,11 +1435,9 @@ impl Component for LayoutScrollArea {
         let element = crate::element::for_target(self.leaf.node, role.clone(), || {
             let mut semantics = renderer_core::Semantics::of(role);
             match (&self.host, self.focus) {
-                (Some(_), Some(id)) => focus::describe(id, &mut semantics, None),
+                (Some(_), Some(id)) => focus::describe(id, &mut semantics),
                 (None, Some(id)) if focus::tracks_scroll_stop(id) => {
-                    let keys =
-                        scrolling_keys(self.leaf.rect.get(), self.core.content_rect_signal.get());
-                    focus::describe(id, &mut semantics, Some(keys));
+                    focus::describe(id, &mut semantics);
                 }
                 _ => {}
             }
@@ -1461,11 +1478,16 @@ impl Component for LayoutScrollArea {
             self.core.follow(*x, *y);
             return EventResult::Handled;
         }
-        if let Event::KeyPressed { key, modifiers, .. } = event
-            && self.focus.is_some_and(focus::is_key_target)
+        if let Event::KeyPressed {
+            key,
+            modifiers,
+            unmodified,
+            ..
+        } = event
+            && let Some(id) = self.focus.filter(|id| focus::is_key_target(*id))
+            && focus::offers(id, key, unmodified.as_ref(), *modifiers)
         {
             if let Some(keys) = self.host.as_ref().and_then(|host| host.keys.as_ref())
-                && !focus::text_entry_takes_key(key, *modifiers)
                 && crate::input_region::receives_input(self.leaf.node)
                 && keys(key)
             {

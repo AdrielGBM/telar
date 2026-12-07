@@ -159,8 +159,8 @@ impl Keyboard for Weak<NestedCanvas> {
         Some(self.upgrade()?.text_entry_focused())
     }
 
-    fn keeps(&self, keys: ConsumedKeys) -> Option<bool> {
-        Some(self.upgrade()?.keeps(keys))
+    fn kept_keys(&self) -> Option<ConsumedKeys> {
+        Some(self.upgrade()?.kept_keys())
     }
 
     fn shortcut_keys(&self) -> Option<ConsumedKeys> {

@@ -9,7 +9,7 @@ use crate::layout::control_part::control_part::ControlPartContext;
 use crate::shared;
 use crate::strings;
 use telar::{
-    BoxText, ControlSize, FocusId, Key, Lines, ModifiersState, PasteAnswer, PasteRequest,
+    BoxText, ConsumedKeys, ControlSize, FocusId, Key, Lines, ModifiersState, PasteAnswer, PasteRequest,
     SizeDimension, TabKey, TextWrap, Tone, Variant, use_membership,
 };
 
@@ -107,9 +107,12 @@ pub struct Props {
     /// Whether the input is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it takes no typing, pointer or assistive press, is skipped by Tab, is announced as disabled, and draws muted: its frame, its text and what its slots hold.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Hears every key pressed while the field holds the keyboard, before the field acts on it; answering `true` takes the key from the field. What a field that walks a list of suggestions under it needs: the arrows and Enter are keys a focused field keeps for itself.
+    /// Hears the keys pressed while the field holds the keyboard, before the field acts on it; answering `true` takes the key from the field. What a field that walks a list of suggestions under it needs: the arrows and Enter are keys a focused field keeps for itself. It is offered only those and the ones [`consumes_keys`](Self::consumes_keys) names.
     #[props(some, default)]
     pub on_key: Option<InputKeyHandler>,
+    /// The keys and chords [`on_key`](Self::on_key) answers on top of those a field keeps (what it types and edits with, Enter, Escape and the clipboard chords): the hook is offered no other key, so one that accepts a suggestion on Tab names `ConsumedKeys::TAB` here.
+    #[props(default)]
+    pub consumes_keys: ConsumedKeys,
     /// Hears the paste about to happen, with the pasted text, the input's current text and the byte range the paste replaces, however it was asked for (the shortcut or, where the target reports it, a menu or a middle click; see `docs/keyboard.md`), and answers [`PasteAnswer::Insert`] with the text to put in place of the selection or [`PasteAnswer::HandledByApp`] when the application took the paste itself and nothing is inserted. `None` (the default) inserts what was pasted. A paste it transforms is one change of `value`.
     #[props(some, default)]
     pub on_paste: Option<InputPasteHandler>,
@@ -397,6 +400,7 @@ input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()
                     font_size:(size.text_scale())em accent:(marked()) min_height:(rows as f32 * $lines_text.line)
                     focus_id:line track_text:lines_text
                     on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
+                    consumes_keys:(props.consumes_keys)
                     on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))
                     described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
                     active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
@@ -407,6 +411,7 @@ input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()
                 height:(shared::control_height(size)) grow:(if slotted { 1.0 } else { 0.0 }) min_width:(floor(slotted))
                 on_submit:props.on_submit
                 on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
+                consumes_keys:(props.consumes_keys)
                 on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))
                 described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
                 active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))

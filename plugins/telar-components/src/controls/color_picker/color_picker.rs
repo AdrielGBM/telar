@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use telar::{
     Accessible, AlignItems, Binding, Border, BorderRadius, Canvas, Children, Clip, ClippedItem,
-    Color, Container, Cursor, Gradient, Handler, Key, LayoutError, LayoutItem, LayoutStyle,
+    Color, ConsumedKeys, Container, Cursor, Gradient, Handler, Key, LayoutError, LayoutItem, LayoutStyle,
     MarkupCall, ModifiersState, NamedKey, NumericValue, Paint, Point, Props, Reactive, Rect,
     RectStyle, RenderNode, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer,
     SurfaceAmendment, Text, Tone, Variant, amend_surface, box_item, box_transform, children,
@@ -467,9 +467,6 @@ fn area_key(picker: &Picker, own: Axis, sliders: [Option<FocusId>; 2], key: &Key
     let Key::Named(named) = key else {
         return false;
     };
-    if !telar::consumes(Role::Slider.consumed_keys(), key, held) {
-        return false;
-    }
     let hsv = picker.hsv.peek();
     let (axis, next) = match named {
         NamedKey::Home => (own, own.set(hsv, 0.0)),
@@ -860,6 +857,7 @@ fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, Layout
             .size(picker.size)
             .maybe_on_submit(Some(apply))
             .on_key(on_key)
+            .consumes_keys(ConsumedKeys::TAB)
             .disabled(Reactive::of(move || disabled()))
             .build(),
     )?;

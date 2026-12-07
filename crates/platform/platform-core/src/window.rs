@@ -292,8 +292,8 @@ pub trait Window {
     fn set_text_input(&self, _input: Option<crate::TextInput>) {}
     /// Tells the window which of Tab and Shift+Tab would leave the application now, called when the answer changes. A window whose platform decides about a Tab before the application has seen it needs this to hand the key to whatever lies around; the default does nothing.
     fn set_tab_leaves(&self, _leaves: crate::TabLeaves) {}
-    /// Tells the window which keys and chords the application's shortcuts answer now wherever focus is, called when the answer changes. A window whose platform decides whether to keep a key from its host before the application has seen it keeps these as well as what the focused control keeps; the default does nothing.
-    fn set_shortcut_keys(&self, _keys: crate::ConsumedKeys) {}
+    /// Tells the window which keys and chords the application keeps from its host now, called when the answer changes: what the focused control keeps and what its shortcut tables answer wherever focus is. A window whose platform decides whether to keep a key from its host before the application has seen it keeps the shortcuts' wherever focus is, and the focused control's where it cannot ask that control itself; the default does nothing.
+    fn set_kept_keys(&self, _kept: crate::KeptKeys) {}
     /// A handle that asks this window for a frame, usable from any thread.
     ///
     /// `None` where a window cannot hand one out: a browser surface redraws through a callback that never leaves the thread that registered it. Such a platform installs a process-global [`set_loop_waker`](crate::set_loop_waker) instead, which is what the runtime prefers anyway. A window that is `Clone + Send + Sync` answers this with [`window_waker`].

@@ -31,8 +31,8 @@ pub trait ReportsSurface: 'static {
     /// What the host's shortcut tables and dismiss stack ask before they act on a key its stop holds.
     fn text_entry_focused(&self) -> bool;
 
-    /// Whether the control holding focus inside keeps `keys` for itself, so the host's dismiss stack leaves them to it.
-    fn keeps(&self, keys: ConsumedKeys) -> bool;
+    /// The keys and chords the control holding focus inside keeps for itself: the host's dismiss stack leaves them to it, and a host that cannot ask the control in time keeps them from its own host.
+    fn kept_keys(&self) -> ConsumedKeys;
 
     /// What the shortcut tables inside answer wherever the keyboard is, which the host keeps from its own host as well while its stop holds focus.
     fn shortcut_keys(&self) -> ConsumedKeys;
@@ -87,7 +87,7 @@ surface_report! {
     blur: fn();
     holds_focus: fn(*mut bool);
     text_entry_focused: fn(*mut bool);
-    keeps: fn(LentBytes<ConsumedKeys>, *mut bool);
+    kept_keys: fn(*mut LentBytes<ConsumedKeys>);
     shortcut_keys: fn(*mut LentBytes<ConsumedKeys>);
 }
 
@@ -177,15 +177,13 @@ unsafe extern "C" fn text_entry_focused<T: ReportsSurface>(
     })
 }
 
-unsafe extern "C" fn keeps<T: ReportsSurface>(
+unsafe extern "C" fn kept_keys<T: ReportsSurface>(
     surface: Handle<T>,
-    keys: LentBytes<ConsumedKeys>,
-    kept: *mut bool,
+    keys: *mut LentBytes<ConsumedKeys>,
 ) -> CallOutcome {
     guest_entry(|| {
-        let keys: ConsumedKeys = unsafe { keys.read() };
-        let keeps = unsafe { surface.get() }.keeps(keys);
-        unsafe { kept.write(keeps) };
+        let kept = unsafe { surface.get() }.kept_keys();
+        unsafe { keys.write(LentBytes::answer(&kept)) };
     })
 }
 

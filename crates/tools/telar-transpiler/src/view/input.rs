@@ -93,6 +93,7 @@ impl ViewGen<'_> {
                     | "secret"
                     | "lines"
                     | "on_key"
+                    | "consumes_keys"
                     | "on_paste"
                     | "described"
                     | "invalid"
@@ -149,6 +150,7 @@ impl ViewGen<'_> {
             self.event_call(el, "on_submit"),
             self.event_call(el, "on_cancel"),
             self.hook_call(el, "on_key"),
+            super::container::keys_call(self, el, "consumes_keys", &mut errors),
             self.hook_call(el, "on_paste"),
             self.hook_call(el, "scrubbed"),
             self.spin_call(el, &mut errors),

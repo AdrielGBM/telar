@@ -11,7 +11,7 @@ language, reactive signals and a self-contained renderer.
 `WebPlatformConfig::owns_keyboard` chooses how keys are shared with the page. On a canvas the app keeps Tab,
 Space, the arrows and the paging keys whenever the surface has focus. On a document only the keys the focused
 box declares (`data-telar-keys`), and only the chords it names, are prevented, so the browser's Tab walk, keyboard scrolling and its own shortcuts keep working.
-On both, the keys the app's shortcut tables answer (`Window::set_shortcut_keys`, reported after every frame) are prevented too, wherever focus is.
+On both, the keys the focused control keeps and the ones the app's shortcut tables answer (`Window::set_kept_keys`, reported after every frame) are prevented too, wherever focus is.
 A Tab left to the browser is not delivered as a key. On a canvas that is the Tab the app says would run off either end of its focus order: the web always states `FocusBoundary::Release`, so the browser moves focus out of the surface there. See [docs/keyboard.md](https://github.com/AdrielGBM/telar/blob/main/docs/keyboard.md).
 
 The host carries `data-telar-idle` (`IDLE_ATTRIBUTE`) while the loop has no frame coming: nothing queued,

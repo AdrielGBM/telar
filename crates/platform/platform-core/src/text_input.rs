@@ -78,6 +78,28 @@ fn utf16_to_byte(text: &str, units: u32) -> usize {
     text.len()
 }
 
+/// Which way along a field's text an edit goes, or the caret moves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextWay {
+    /// Toward the start of the text.
+    Back,
+    /// Toward its end.
+    On,
+}
+
+/// How much of a field's text a deletion takes. With a selection, every deletion takes exactly the selection; these say how much it takes from the caret without one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextDeletion {
+    /// The selection alone, and nothing without one: what a cut deletes once the selection is copied.
+    Selection,
+    /// One grapheme cluster that way.
+    Cluster(TextWay),
+    /// Back to the start of the word before, or on to the end of the word after, the spaces, line breaks and punctuation between included.
+    Word(TextWay),
+    /// Back to the start of the row on screen, or the cluster before the caret when it stands there.
+    RowStart,
+}
+
 #[cfg(test)]
 #[path = "text_input.test.rs"]
 mod tests;

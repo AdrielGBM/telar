@@ -25,7 +25,7 @@ const FUNCTION_KEYS: [NamedKey; 12] = [
     NamedKey::F12,
 ];
 
-const NAMED_KEYS: [NamedKey; 12] = [
+const NAMED_KEYS: [NamedKey; 14] = [
     NamedKey::Tab,
     NamedKey::Space,
     NamedKey::Enter,
@@ -38,6 +38,8 @@ const NAMED_KEYS: [NamedKey; 12] = [
     NamedKey::PageDown,
     NamedKey::Home,
     NamedKey::End,
+    NamedKey::Escape,
+    NamedKey::Delete,
 ];
 
 /// The member of [`ConsumedKeys`] that stands for `key`; empty for a key no host acts on by default.
@@ -62,6 +64,8 @@ pub fn key_member(key: &Key) -> ConsumedKeys {
         NamedKey::PageDown => ConsumedKeys::PAGE_DOWN,
         NamedKey::Home => ConsumedKeys::HOME,
         NamedKey::End => ConsumedKeys::END,
+        NamedKey::Escape => ConsumedKeys::ESCAPE,
+        NamedKey::Delete => ConsumedKeys::DELETE,
         _ => ConsumedKeys::EMPTY,
     }
 }
@@ -79,6 +83,16 @@ impl ModifiersState {
     /// Whether a key pressed with these modifiers held is still the key itself rather than a chord of it: nothing held, or Shift alone, which only varies what the key does (extends a selection, steps further). Ctrl, Alt and Meta make it a chord, which a box keeps, and should answer, only where it names that chord.
     pub fn is_plain(&self) -> bool {
         !(self.is_ctrl || self.is_alt || self.is_meta)
+    }
+
+    /// Every combination of Shift, Ctrl, Alt and Meta held, nothing held among them.
+    pub fn every() -> impl Iterator<Item = Self> {
+        (0..16u8).map(|held| Self {
+            is_shift: held & 1 != 0,
+            is_ctrl: held & 2 != 0,
+            is_alt: held & 4 != 0,
+            is_meta: held & 8 != 0,
+        })
     }
 }
 
@@ -142,6 +156,15 @@ impl Chord {
         };
         kept(with(false)) | kept(with(true))
     }
+}
+
+/// What an application keeps from the host it shares the keyboard with, as it reports after every frame through [`Window::set_kept_keys`](crate::Window::set_kept_keys).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct KeptKeys {
+    /// The keys and chords the focused control keeps for itself, for a platform that cannot ask the focused control before it decides about a key.
+    pub focused: ConsumedKeys,
+    /// The keys and chords the application's shortcut tables answer wherever focus is.
+    pub shortcuts: ConsumedKeys,
 }
 
 #[cfg(test)]

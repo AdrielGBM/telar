@@ -13,8 +13,8 @@ use crate::{
     FollowedBy, FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention,
     Link, Location, MimeType, ModifiersState, NamedKey, NumericValue, Opening, OutgoingDrag,
     PointerButton, PointerSource, PressCount, ResizeEdge, Role, ScrollDelta, SetPosition,
-    SortDirection, SurfaceKey, SystemPreferences, TextInput, TextScale, TextSelection, Toggle,
-    Value, WindowCommand, WindowConfig, WindowPosition,
+    SortDirection, SurfaceKey, SystemPreferences, TextDeletion, TextInput, TextScale,
+    TextSelection, TextWay, Toggle, Value, WindowCommand, WindowConfig, WindowPosition,
 };
 
 fn round_trip<T: Wire + PartialEq + Debug>(value: T) {
@@ -217,6 +217,12 @@ fn every_event() -> Vec<Event> {
         Event::Paste {
             text: "line one\nline two".into(),
         },
+        Event::Delete {
+            deletion: TextDeletion::Word(TextWay::Back),
+        },
+        Event::Delete {
+            deletion: TextDeletion::Selection,
+        },
         Event::SafeAreaChanged {
             insets: Insets::new(44.0, 0.0, 34.0, 0.0),
         },
@@ -277,12 +283,12 @@ fn every_event_round_trips() {
         tags.insert(encode(&event)[0]);
         round_trip(event);
     }
-    assert_eq!(tags.len(), 31);
+    assert_eq!(tags.len(), 32);
     assert_eq!(
-        decode::<Event>(&[31]),
+        decode::<Event>(&[32]),
         Err(WireError::Tag {
             of: "Event",
-            tag: 31
+            tag: 32
         })
     );
 }

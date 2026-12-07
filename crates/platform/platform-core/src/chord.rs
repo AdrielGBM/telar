@@ -51,6 +51,14 @@ impl KeyboardConvention {
             is_meta: matches!(self, Self::Mac),
         }
     }
+
+    /// The primary modifier as a chord of a key set names it, for a set keeping a key pressed with it alone: [`ChordModifiers::META`](crate::ChordModifiers::META) on a Mac, [`ChordModifiers::CTRL`](crate::ChordModifiers::CTRL) elsewhere.
+    pub const fn primary_chord(self) -> crate::ChordModifiers {
+        match self {
+            Self::Mac => crate::ChordModifiers::META,
+            Self::Pc => crate::ChordModifiers::CTRL,
+        }
+    }
 }
 
 reactive_local::surface_local! {

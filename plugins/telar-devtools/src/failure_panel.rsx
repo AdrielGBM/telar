@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use telar::{
-    BuildError, Key, NamedKey, NoteKind, SourceSpot, Timer, Tone, run_after, set_clipboard_text,
+    BuildError, ConsumedKeys, Key, NamedKey, NoteKind, SourceSpot, Timer, Tone, run_after, set_clipboard_text,
 };
 use telar_components::{ButtonProps, CodeMark, CodeViewProps, LineMark, button, code_view};
 
@@ -59,6 +59,14 @@ fn note_kind(kind: NoteKind) -> String {
     })
 }
 
+/// What the panel answers wherever focus is: Escape, which folds it away, while it can be folded.
+fn folding_keys(foldable: bool) -> ConsumedKeys {
+    match foldable {
+        true => ConsumedKeys::ESCAPE,
+        false => ConsumedKeys::EMPTY,
+    }
+}
+
 let at = signal(0usize);
 let errors = props.errors.clone();
 effect({
@@ -101,7 +109,7 @@ let on_key = move |key: &Key| match &fold {
 let open = props.on_open.clone();
 
 [view]
-col theme:(workbench_theme()) role:dialog a11y_label:$props.title on_any_key:(move |key: &Key| on_key(key)) shrink:1 min_height:0 input_opaque
+col theme:(workbench_theme()) role:dialog a11y_label:$props.title on_any_key:(move |key: &Key| on_key(key)) shortcut_keys:(folding_keys(foldable)) shrink:1 min_height:0 input_opaque
         gap:WORKBENCH_GRID pad:(WORKBENCH_GRID * 2.0) fill:(use_workbench_tokens().panel_background)
         stroke:(use_workbench_tokens().border_subtle) stroke_width:$theme.border_width radius:$theme.radius_surface
     row align:center gap:WORKBENCH_GRID

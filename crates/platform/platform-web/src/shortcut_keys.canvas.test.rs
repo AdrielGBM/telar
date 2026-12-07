@@ -1,11 +1,12 @@
-//! Which keys a canvas surface keeps from the page for the app's shortcuts, against a real browser: what the app said its shortcut tables answer, on top of the keys a canvas always keeps.
+//! Which keys a canvas surface keeps from the page, against a real browser: the ones a canvas always keeps, and on top of them what the app last reported its focused control keeps and its shortcut tables answer.
 
 #![cfg(target_arch = "wasm32")]
 
 use std::cell::RefCell;
 
 use platform_core::{
-    ChordModifiers, ConsumedKeys, Event, EventHandler, Platform, Window, WindowConfig,
+    ChordModifiers, ConsumedKeys, Event, EventHandler, KeptKeys, ModifiersState, Platform, Window,
+    WindowConfig,
 };
 use telar_platform_web::{WebPlatform, WebPlatformConfig, WebWindow};
 use wasm_bindgen::JsCast;
@@ -30,11 +31,24 @@ impl EventHandler<WebWindow> for Idle {
     fn on_redraw(&mut self, _window: &WebWindow) {}
 }
 
-fn ctrl_prevented(host: &web_sys::HtmlElement, key: &str, code: &str) -> bool {
+const CTRL: ModifiersState = ModifiersState {
+    is_shift: false,
+    is_ctrl: true,
+    is_alt: false,
+    is_meta: false,
+};
+const META: ModifiersState = ModifiersState {
+    is_ctrl: false,
+    is_meta: true,
+    ..CTRL
+};
+
+fn prevented(host: &web_sys::HtmlElement, key: &str, code: &str, held: ModifiersState) -> bool {
     let init = web_sys::KeyboardEventInit::new();
     init.set_key(key);
     init.set_code(code);
-    init.set_ctrl_key(true);
+    init.set_ctrl_key(held.is_ctrl);
+    init.set_meta_key(held.is_meta);
     init.set_bubbles(true);
     init.set_cancelable(true);
     let event =
@@ -46,7 +60,7 @@ fn ctrl_prevented(host: &web_sys::HtmlElement, key: &str, code: &str) -> bool {
 }
 
 #[wasm_bindgen_test]
-fn a_canvas_keeps_the_chords_the_app_s_shortcuts_answer_and_no_other() {
+fn a_canvas_keeps_what_the_app_reports_its_focused_control_and_its_shortcuts_keep() {
     let document = web_sys::window().unwrap().document().unwrap();
     let host: web_sys::HtmlElement = document.create_element("div").unwrap().dyn_into().unwrap();
     document.body().unwrap().append_child(&host).unwrap();
@@ -60,13 +74,27 @@ fn a_canvas_keeps_the_chords_the_app_s_shortcuts_answer_and_no_other() {
     let window = WINDOW.with(|kept| kept.borrow().clone()).expect("resumed");
 
     assert!(
-        !ctrl_prevented(&host, "k", "KeyK"),
+        !prevented(&host, "k", "KeyK", CTRL),
         "the page's search until the app answers it"
     );
-    window.set_shortcut_keys(ConsumedKeys::character('k').chord(ChordModifiers::CTRL));
-    assert!(ctrl_prevented(&host, "k", "KeyK"));
     assert!(
-        !ctrl_prevented(&host, "j", "KeyJ"),
+        !prevented(&host, "ArrowLeft", "ArrowLeft", META),
+        "back through the history until a field holding the keyboard keeps it"
+    );
+    window.set_kept_keys(KeptKeys {
+        shortcuts: ConsumedKeys::character('k').chord(ChordModifiers::CTRL),
+        focused: ConsumedKeys::HORIZONTAL_ARROWS.chord(ChordModifiers::META),
+    });
+    assert!(prevented(&host, "k", "KeyK", CTRL));
+    assert!(
+        prevented(&host, "ArrowLeft", "ArrowLeft", META),
+        "Command with an arrow moves the caret to the row's end in the field focused"
+    );
+    assert!(
+        !prevented(&host, "j", "KeyJ", CTRL),
         "a chord nobody answers"
     );
+
+    window.set_kept_keys(KeptKeys::default());
+    assert!(!prevented(&host, "ArrowLeft", "ArrowLeft", META));
 }

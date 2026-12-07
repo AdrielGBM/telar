@@ -12,6 +12,7 @@
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
 mod box_key;
+mod browser_edits;
 mod document;
 mod html;
 mod markup;

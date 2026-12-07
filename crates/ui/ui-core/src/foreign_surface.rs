@@ -43,8 +43,8 @@ pub trait ForeignSurface {
     /// What [`focus::text_entry_focused`](crate::focus::text_entry_focused) answers inside, which the host asks while its stop holds focus.
     fn text_entry_focused(&self) -> bool;
 
-    /// What [`focus::focused_keeps`](crate::focus::focused_keeps) answers inside, which the host asks while its stop holds focus.
-    fn keeps(&self, keys: ConsumedKeys) -> bool;
+    /// What [`focus::focused_kept_keys`](crate::focus::focused_kept_keys) answers inside, which the host asks while its stop holds focus.
+    fn kept_keys(&self) -> ConsumedKeys;
 
     /// What [`shortcut_keys`](crate::shortcut_keys) answers inside, which the host counts while its stop holds focus.
     fn shortcut_keys(&self) -> ConsumedKeys;
@@ -208,8 +208,8 @@ impl Keyboard for Placed {
         Some(self.source.upgrade()?.text_entry_focused())
     }
 
-    fn keeps(&self, keys: ConsumedKeys) -> Option<bool> {
-        Some(self.source.upgrade()?.keeps(keys))
+    fn kept_keys(&self) -> Option<ConsumedKeys> {
+        Some(self.source.upgrade()?.kept_keys())
     }
 
     fn shortcut_keys(&self) -> Option<ConsumedKeys> {

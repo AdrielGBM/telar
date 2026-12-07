@@ -83,8 +83,11 @@ impl ReportsSurface for Field {
         self.focused
     }
 
-    fn keeps(&self, _keys: platform_core::ConsumedKeys) -> bool {
-        self.focused
+    fn kept_keys(&self) -> platform_core::ConsumedKeys {
+        match self.focused {
+            true => platform_core::ConsumedKeys::ENTER,
+            false => platform_core::ConsumedKeys::EMPTY,
+        }
     }
 
     fn shortcut_keys(&self) -> platform_core::ConsumedKeys {

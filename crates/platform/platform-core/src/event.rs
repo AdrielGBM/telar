@@ -243,6 +243,11 @@ pub enum Event {
         /// The pasted text.
         text: String,
     },
+    /// A deletion in the field that holds the keyboard that the platform reports as the edit rather than as the keys that asked for it: a word deleted from a soft keyboard, a row deleted from a menu, a cut. The field deletes exactly as much as it would for the keys that ask for the same.
+    Delete {
+        /// How much the deletion takes.
+        deletion: crate::TextDeletion,
+    },
     /// The held modifier keys changed, and this is the authoritative reading.
     ///
     /// It has to be its own event because the key events cannot carry the news: a bare `Shift` press maps to no [`Key`] at all, so a chord that never types a character would be invisible. The platform also re-sends this when the window regains focus, which is what makes it safe to trust — a state reconstructed from presses and releases goes wrong exactly when the user alt-tabs mid-chord.

@@ -1209,8 +1209,8 @@ fn split_outside_delimiters(value: &str) -> Vec<(usize, &str)> {
     tokens
 }
 
-/// `.consumes_keys(..)` for a box that names the keys it keeps while focused, or `.shortcut_keys(..)` for one whose shortcut table names the keys it answers, as `attribute` says: a list of names checked here, so a misspelled key is a compile error rather than a key silently handed back to the page, or a `$`-reading expression re-read every render.
-fn keys_call(
+/// `.consumes_keys(..)` for a box that names the keys it keeps while focused or a field the keys its hook answers on top of its own, or `.shortcut_keys(..)` for one whose shortcut table names the keys it answers, as `attribute` says: a list of names checked here, so a misspelled key is a compile error rather than a key silently handed back to the page, or a `$`-reading expression re-read every render.
+pub(super) fn keys_call(
     generator: &ViewGen,
     el: &Element,
     attribute: &str,

@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, BoxText, Children, Clip, ClippedItem, Container,
+    Accessible, AlignItems, Border, BorderRadius, BoxText, Children, Clip, ClippedItem, ConsumedKeys, Container,
     Declared, Direction, DropPlace, Handler, JustifyContent, Key, LayoutError, LayoutItem,
     LayoutScrollArea, LayoutStyle, Memo, NamedKey, PointerButton, Props, Reactive, Rect, RectStyle,
     RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap, Toggle, Transform,
@@ -254,9 +254,12 @@ pub struct TreeViewProps<K: RowKey> {
     /// Fired with the row a context menu is asked about, before the menu opens, so its rows can say what they act on. Inside the `target` of a [`context_menu`](crate::context_menu), a secondary press on a row, or the context-menu key or Shift+F10 on the row the keyboard is on, opens that menu, at the pointer or under the row, and the row takes the keyboard cursor first, so it reads as the one the menu is about. Outside one, a secondary press is left to what is behind the tree.
     #[props(some, default)]
     pub on_context: Option<Handler<fn(TreeNode<K>)>>,
-    /// Asked first about every key the tree hears, with the node the keyboard is on, and answering whether it took the key: the app's own commands, such as F2, Delete or Alt+↑, ahead of the tree's. The tree walks only on bare arrows, Home, End, Page Up and Page Down, and bound to a [`Selection::Many`] on Shift with them, so any other combination with a modifier held is never the tree's.
+    /// Asked first about every key the tree hears, with the node the keyboard is on, and answering whether it took the key: the app's own commands, such as F2, Delete or Alt+↑, ahead of the tree's. It hears only the keys the tree keeps and those [`consumes_keys`](Self::consumes_keys) names. The tree walks only on bare arrows, Home, End, Page Up and Page Down, and bound to a [`Selection::Many`] on Shift with them, so any other combination with a modifier held is never the tree's.
     #[props(some, default)]
     pub on_key: Option<TreeKeyHandler<K>>,
+    /// The keys and chords [`on_key`](Self::on_key) answers on top of the tree's own: a key the tree keeps is offered to the handler first, and one neither keeps reaches neither, so an app's F2 or Delete is named here (`ConsumedKeys::function_key(2) | ConsumedKeys::DELETE`).
+    #[props(default)]
+    pub consumes_keys: ConsumedKeys,
     /// Whether a branch can be selected. Off, a click, Enter or Space on a branch opens or shuts it instead, for a tree whose selection only ever names a leaf, and such a branch is never activated. On by default.
     #[props(default = true)]
     pub select_branches: bool,
@@ -295,6 +298,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         on_activate,
         on_context,
         on_key,
+        consumes_keys,
         select_branches,
         row,
         drag,
@@ -408,9 +412,11 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
     })?;
     let tree = made.expect("a scroll area builds its content before it returns");
 
+    let multiple = tree.state.selection().is_multiple();
     let (seeding, keys, cursor, ringed) = (tree.clone(), tree.clone(), tree.clone(), tree.clone());
     let scroll = scroll
         .stop(Role::Tree)
+        .consumes_keys(move || tree_keys(multiple) | consumes_keys)
         .reserve_bar()
         .focus_ring(move || ringed.state.own_ring(&None))
         .on_focus(move |now| {
@@ -855,7 +861,7 @@ impl<K: RowKey> Tree<K> {
         };
         match key {
             Key::Char('a' | 'A')
-                if multiple && modifiers.is_primary(telar::keyboard_convention()) =>
+                if multiple && modifiers == telar::keyboard_convention().primary() =>
             {
                 self.state.choose_all(&rows);
             }
@@ -927,6 +933,15 @@ impl<K: RowKey> Tree<K> {
         }
         true
     }
+}
+
+/// What a tree keeps on top of its role's keys: Page Up and Page Down, the characters it seeks a row by, and in a tree choosing several A with the primary modifier alone held, which chooses every row.
+fn tree_keys(multiple: bool) -> ConsumedKeys {
+    let every = match multiple {
+        true => ConsumedKeys::character('a').chord(telar::keyboard_convention().primary_chord()),
+        false => ConsumedKeys::EMPTY,
+    };
+    ConsumedKeys::PAGING | ConsumedKeys::CHARACTERS | every
 }
 
 /// Whether `key` is one the tree walks its rows with, which it takes bare only, or with Shift where [`ranges`] says.

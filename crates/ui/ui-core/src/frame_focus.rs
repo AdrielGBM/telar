@@ -45,7 +45,8 @@ impl KeyRoute {
             Event::KeyReleased { .. }
             | Event::Ime(_)
             | Event::SelectionMoved { .. }
-            | Event::Paste { .. } => false,
+            | Event::Paste { .. }
+            | Event::Delete { .. } => false,
             _ => return None,
         };
         Some(match (holds_keys, tab) {
