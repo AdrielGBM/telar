@@ -4,7 +4,7 @@ element group
   element group
     element group
       element group
-        element fieldgroup
+        element namedgroup
           element group
             element group
               matrix 1,0,0,1,298,272

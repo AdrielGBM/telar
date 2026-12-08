@@ -336,7 +336,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
     let faded = Rc::clone(&unavailable);
     let picker_box = StyledContainer::new(column(), |_| RectStyle::default(), rows)?
         .styled_by(column)
-        .role(Role::FieldGroup)
+        .role(Role::NamedGroup)
         .a11y_label(move || named.get())
         .described({
             let field = field.clone();

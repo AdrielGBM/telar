@@ -1012,10 +1012,10 @@ fn a_control_is_described_invalid_and_required_once_it_is_a_control() {
 #[test]
 fn a_box_no_one_operates_is_described_on_itself() {
     let code = transpiled(
-        "col role:fieldgroup a11y_label:\"Export\" described:(Some(String::from(\"Choose one\"))) invalid:$open\n    text \"x\"\n",
+        "col role:namedgroup a11y_label:\"Export\" described:(Some(String::from(\"Choose one\"))) invalid:$open\n    text \"x\"\n",
     );
     assert!(code.contains("StyledContainer::"), "{code}");
-    assert!(code.contains(".role(::telar::Role::FieldGroup)"), "{code}");
+    assert!(code.contains(".role(::telar::Role::NamedGroup)"), "{code}");
     assert!(
         code.contains(".described(move || Some(String::from(\"Choose one\")))"),
         "{code}"
@@ -1076,7 +1076,7 @@ fn a_branch_of_several_boxes_inside_an_axis_read_at_build_is_a_build_error() {
 fn required_on_a_box_no_one_operates_is_a_build_error() {
     for view in [
         "col required\n    text \"x\"\n",
-        "col role:fieldgroup a11y_label:\"Export\" required:$open\n    text \"x\"\n",
+        "col role:namedgroup a11y_label:\"Export\" required:$open\n    text \"x\"\n",
     ] {
         let code = transpiled(view);
         assert!(

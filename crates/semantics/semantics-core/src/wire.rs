@@ -68,7 +68,7 @@ wire_enum!(Role {
     KeyboardInput = 48,
     Alert = 49,
     RadioGroup = 50,
-    FieldGroup = 51,
+    NamedGroup = 51,
     Separator = 52,
     AlertDialog = 53,
     EditableComboBox = 54,

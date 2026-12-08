@@ -24,7 +24,7 @@ field_group label:"Field group" orientation:vertical size:size label_hidden:fals
     checkbox label:"Second" size:size
 
 [play]
-canvas.expect(by_role(Role::FieldGroup).named("Field group"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Field group"))?;
 canvas.expect_text("Field group")?;
 canvas.expect_absent(by_role(Role::Label).named("Field group"))?;
 
@@ -48,7 +48,7 @@ field_group label:"Show on canvas" description:"Drawn over the canvas while you 
     checkbox label:"Grid"
 
 [play]
-let group = by_role(Role::FieldGroup).named("Show on canvas");
+let group = by_role(Role::NamedGroup).named("Show on canvas");
 let grid = by_role(Role::CheckBox).named("Grid");
 canvas.expect_described(group.clone(), "Drawn over the canvas while you edit")?;
 canvas.expect_invalid(group, false)?;
@@ -68,7 +68,7 @@ field_group label:"Show on canvas" orientation:horizontal
     checkbox label:"Grid"
 
 [play]
-canvas.expect(by_role(Role::FieldGroup).named("Show on canvas"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Show on canvas"))?;
 canvas.tab()?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::CheckBox).named("Guides"))?;
@@ -81,7 +81,7 @@ field_group label:"Snapping"
         checkbox label:"Snap to objects"
 
 [play]
-canvas.expect(by_role(Role::FieldGroup).named("Snapping"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Snapping"))?;
 canvas.expect_described(
     by_role(Role::CheckBox).named("Snap to grid"),
     "Objects snap to the 8 px grid as you move them",
@@ -99,7 +99,7 @@ field_group label:"Export" required error:(layers.with(none_chosen))
         checkbox label:"{LAYERS[index]}" selected:(layers.holds(LAYERS[index]))
 
 [play]
-let group = by_role(Role::FieldGroup).named("Export");
+let group = by_role(Role::NamedGroup).named("Export");
 let logo = by_role(Role::CheckBox).named("Logo");
 canvas.expect_required(group.clone(), false)?;
 canvas.expect_invalid(group.clone(), true)?;
@@ -129,8 +129,8 @@ field_group label:"Export"
         checkbox label:"PDF"
 
 [play]
-canvas.expect(by_role(Role::FieldGroup).named("Export"))?;
-canvas.expect(by_role(Role::FieldGroup).named("Formats"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Export"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Formats"))?;
 canvas.tab()?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::CheckBox).named("PNG"))?;

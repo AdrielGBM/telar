@@ -452,7 +452,7 @@ impl Role {
             | Self::Section
             | Self::Form
             | Self::Search
-            | Self::FieldGroup
+            | Self::NamedGroup
             | Self::Heading(_)
             | Self::List
             | Self::ListItem

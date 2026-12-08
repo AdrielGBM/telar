@@ -68,7 +68,7 @@ element group
         clip 12,12 294x270
           matrix 1,0,0,1,12,12
             element group
-              element fieldgroup
+              element namedgroup
                 element group
                   rect 0,0 294x182 fill=#004fffff radius=10
                   element slider

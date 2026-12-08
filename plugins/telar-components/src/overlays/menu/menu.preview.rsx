@@ -128,7 +128,7 @@ let layer = by_role(Role::Button).named("Layer");
 canvas.click(layer)?;
 canvas.expect_inside(
     by_role(Role::MenuItem).named("Move to folder…"),
-    by_role(Role::FieldGroup).named("Arrange"),
+    by_role(Role::NamedGroup).named("Arrange"),
 )?;
 canvas.expect_described(by_role(Role::MenuItem).containing("Delete"), None)?;
 canvas.expect_accessible()?;
@@ -194,7 +194,7 @@ canvas.type_text(field.clone(), "sign-in page")?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Sign-in form"))?;
 canvas.expect_inside(
     by_role(Role::MenuItem).named("Sign-in form"),
-    by_role(Role::FieldGroup).named("Sign-in page"),
+    by_role(Role::NamedGroup).named("Sign-in page"),
 )?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Password reset"))?;

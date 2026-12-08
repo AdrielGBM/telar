@@ -74,7 +74,7 @@ pub enum Role {
     /// A form whose purpose is searching.
     Search,
     /// A set of controls under one name, such as a form's field group or the rows of a list or a menu under their heading: a reader entering it hears its name and what describes it, and what it holds is read inside it. Never a region a reader jumps to, and never a wrapper that lends its name to the one control inside it.
-    FieldGroup,
+    NamedGroup,
     /// A heading, and how deep.
     Heading(HeadingLevel),
     /// A list of comparable things, and one of them.
@@ -321,7 +321,7 @@ impl Role {
             Self::Section => "section",
             Self::Form => "form",
             Self::Search => "search",
-            Self::FieldGroup => "fieldgroup",
+            Self::NamedGroup => "namedgroup",
             Self::Heading(_) => "heading",
             Self::List => "list",
             Self::ListItem => "listitem",
@@ -452,7 +452,7 @@ impl Role {
             "section" => Self::Section,
             "form" => Self::Form,
             "search" => Self::Search,
-            "fieldgroup" => Self::FieldGroup,
+            "namedgroup" => Self::NamedGroup,
             "heading" | "h1" => Self::Heading(HeadingLevel::One),
             "h2" => Self::Heading(HeadingLevel::Two),
             "h3" => Self::Heading(HeadingLevel::Three),

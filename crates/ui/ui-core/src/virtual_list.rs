@@ -694,7 +694,7 @@ fn group_box<Item: VirtualItem>(
         move |slot, k| synced.sync(slot, k),
     )?;
     let group = Container::new(stacked(), vec![Box::new(rows)])?
-        .role(Role::FieldGroup)
+        .role(Role::NamedGroup)
         .a11y_label(move || name.clone());
     Ok(Box::new(group))
 }

@@ -10,7 +10,7 @@ element group
               clip 270,150 260x300
                 matrix 1,0,0,1,270,150
                   element group
-                    element fieldgroup
+                    element namedgroup
                       element group
                         element group
                           element group
@@ -55,7 +55,7 @@ element group
                         rect 6,94 248x1 fill=#dbdeedff
                       end
                     end
-                    element fieldgroup
+                    element namedgroup
                       element group
                         element group
                           element group

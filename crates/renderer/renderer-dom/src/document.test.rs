@@ -2778,7 +2778,7 @@ fn a_field_group_is_a_named_group_that_says_what_describes_it() {
         label: Some("Show on canvas".into()),
         description: Some("Drawn over the canvas".into()),
         invalid: true,
-        ..Semantics::of(Role::FieldGroup)
+        ..Semantics::of(Role::NamedGroup)
     };
     let frame = describe_frame(
         &[
@@ -2820,7 +2820,7 @@ fn a_group_of_options_is_a_named_group_holding_them() {
     };
     let group = Semantics {
         label: Some("Darken".into()),
-        ..Semantics::of(Role::FieldGroup)
+        ..Semantics::of(Role::NamedGroup)
     };
     let frame = describe_frame(
         &[

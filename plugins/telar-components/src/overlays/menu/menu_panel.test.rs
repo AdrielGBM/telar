@@ -1543,7 +1543,7 @@ fn a_group_s_heading_is_heard_as_the_name_of_a_group_around_its_rows() {
             let group = node
                 .parent
                 .map(|parent| &nodes[parent])
-                .filter(|parent| parent.role == Role::FieldGroup)
+                .filter(|parent| parent.role == Role::NamedGroup)
                 .map(|group| group.name.as_str());
             let place = node
                 .position
@@ -1572,7 +1572,7 @@ fn a_group_s_heading_is_heard_as_the_name_of_a_group_around_its_rows() {
         heard,
         [
             (Role::MenuItem, "Deshacer"),
-            (Role::FieldGroup, "Portapapeles")
+            (Role::NamedGroup, "Portapapeles")
         ],
         "the heading is not said as a node of its own"
     );

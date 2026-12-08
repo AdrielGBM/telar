@@ -15,7 +15,7 @@ list label:"Actions" width:240 height:220
         item key:"zoom-out" label:"Zoom out"
 
 [play]
-let group = |name| by_role(Role::FieldGroup).named(name);
+let group = |name| by_role(Role::NamedGroup).named(name);
 canvas.expect_inside(by_role(Role::Option).named("Redo"), group("Edit"))?;
 canvas.expect_inside(by_role(Role::Option).named("Zoom in"), group("View"))?;
 canvas.expect_described(by_role(Role::Option).named("Zoom in"), None)?;

@@ -140,7 +140,7 @@ canvas.click(chosen.clone())?;
 canvas.expect_text("Raster")?;
 canvas.expect_inside(
     by_role(Role::Option).named("PNG 1x"),
-    by_role(Role::FieldGroup).named("Raster"),
+    by_role(Role::NamedGroup).named("Raster"),
 )?;
 canvas.expect_described(by_role(Role::Option).named("PNG 1x"), "72 dpi")?;
 canvas.expect_disabled(by_role(Role::Option).named("EPS"), true)?;

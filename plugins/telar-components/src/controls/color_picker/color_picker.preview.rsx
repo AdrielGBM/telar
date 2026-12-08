@@ -54,6 +54,6 @@ field description:FILL_DESCRIPTION error:(if fill.get() == Color::WHITE { Some(S
     color_picker label:"Fill" value:fill
 
 [play]
-let fill = by_role(Role::FieldGroup).named("Fill");
+let fill = by_role(Role::NamedGroup).named("Fill");
 canvas.expect_invalid(fill.clone(), true)?;
 canvas.expect_described(fill, format!("{FILL_DESCRIPTION} {FILL_ERROR}").as_str())?;

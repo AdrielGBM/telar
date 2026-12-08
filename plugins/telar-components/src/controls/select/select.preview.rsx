@@ -92,7 +92,7 @@ canvas.expect_text("Darken")?;
 canvas.expect_described(by_role(Role::Option).named("Normal"), "Default")?;
 canvas.expect_inside(
     by_role(Role::Option).named("Multiply"),
-    by_role(Role::FieldGroup).named("Darken"),
+    by_role(Role::NamedGroup).named("Darken"),
 )?;
 canvas.expect_described(by_role(Role::Option).named("Multiply"), None)?;
 canvas.expect_disabled(by_role(Role::Option).named("Color burn"), true)?;

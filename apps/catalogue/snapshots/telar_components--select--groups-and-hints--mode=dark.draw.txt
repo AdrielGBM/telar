@@ -71,7 +71,7 @@ element group
                     rect 6,40 162x1 fill=#3d4252ff
                   end
                 end
-                element fieldgroup
+                element namedgroup
                   element group
                     element group
                       element group
@@ -128,7 +128,7 @@ element group
                     rect 6,175 162x1 fill=#3d4252ff
                   end
                 end
-                element fieldgroup
+                element namedgroup
                   element group
                     element group
                       element group

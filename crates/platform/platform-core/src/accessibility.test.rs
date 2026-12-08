@@ -430,7 +430,7 @@ fn a_busy_control_is_read_as_busy() {
 /// A set of controls under one name is read as a group, with whether it is invalid and what describes it, and its controls inside it.
 #[test]
 fn a_field_group_is_read_as_a_group_around_its_controls() {
-    let mut group = node(Role::FieldGroup, "Export");
+    let mut group = node(Role::NamedGroup, "Export");
     group.invalid = true;
     group.description = Some(String::from("Required. Choose at least one"));
     let mut logo = node(Role::CheckBox, "Logo");

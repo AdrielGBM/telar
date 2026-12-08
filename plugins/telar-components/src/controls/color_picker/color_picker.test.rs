@@ -560,7 +560,7 @@ fn in_a_field_the_picker_is_described_and_invalid_and_its_parts_are_not() {
     let nodes = exposed(&tree);
     let group = nodes
         .iter()
-        .find(|node| node.role == Role::FieldGroup && node.name == "Fill")
+        .find(|node| node.role == Role::NamedGroup && node.name == "Fill")
         .expect("the picker is a group named by its label");
     assert!(group.invalid);
     assert_eq!(

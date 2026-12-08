@@ -376,7 +376,7 @@ fn grouped_options(mounted: &Mounted) -> Vec<(String, Option<String>, Option<(u3
             let group = node
                 .parent
                 .map(|parent| &nodes[parent])
-                .filter(|parent| parent.role == Role::FieldGroup)
+                .filter(|parent| parent.role == Role::NamedGroup)
                 .map(|group| group.name.clone());
             let place = node
                 .position
@@ -434,7 +434,7 @@ fn a_reader_hears_each_group_of_a_windowed_list_around_its_rows() {
     let groups: Vec<String> = mounted
         .read()
         .into_iter()
-        .filter(|node| node.role == Role::FieldGroup)
+        .filter(|node| node.role == Role::NamedGroup)
         .map(|node| node.name)
         .collect();
     assert_eq!(groups, ["Fruit", "Tools"]);

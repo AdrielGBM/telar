@@ -467,7 +467,7 @@ fn grouped(_: &PreviewCtx) -> Built {
     .stop(Role::CheckBox)
     .toggled(|| false);
     let export = Container::new(LayoutStyle::new().flex_column(), vec![box_item(logo)])?
-        .role(Role::FieldGroup)
+        .role(Role::NamedGroup)
         .a11y_label(|| "Export");
     let alone = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
@@ -485,7 +485,7 @@ fn grouped(_: &PreviewCtx) -> Built {
 #[test]
 fn a_play_reads_which_node_holds_another() {
     let mut play = Play::mount(&entry(grouped)).unwrap();
-    let export = by_role(Role::FieldGroup).named("Export");
+    let export = by_role(Role::NamedGroup).named("Export");
     play.expect_inside(by_role(Role::CheckBox).named("Logo"), export.clone())
         .unwrap();
     let error = play

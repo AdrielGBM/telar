@@ -2468,7 +2468,7 @@ fn a_heading_is_not_named_by_what_a_toolbar_or_a_landmark_inside_it_holds() {
             box_item(words("Orders")),
             box_item(boxed(Role::Toolbar, vec![box_item(pressable("Edit"))])),
             box_item(boxed(Role::Navigation, vec![box_item(words("Places"))])),
-            box_item(boxed(Role::FieldGroup, vec![box_item(pressable("Pick"))])),
+            box_item(boxed(Role::NamedGroup, vec![box_item(pressable("Pick"))])),
             box_item(boxed(Role::Section, vec![box_item(words("this"))])),
             box_item(boxed(Role::List, vec![box_item(words("week"))])),
         ],
@@ -2486,7 +2486,7 @@ fn a_heading_is_not_named_by_what_a_toolbar_or_a_landmark_inside_it_holds() {
         [
             (Role::Toolbar, ""),
             (Role::Navigation, ""),
-            (Role::FieldGroup, "")
+            (Role::NamedGroup, "")
         ]
     );
     assert_eq!(
@@ -2498,7 +2498,7 @@ fn a_heading_is_not_named_by_what_a_toolbar_or_a_landmark_inside_it_holds() {
         [(Role::Label, "Places")]
     );
     assert_eq!(
-        held(&nodes, Some(at(&nodes, Role::FieldGroup, ""))),
+        held(&nodes, Some(at(&nodes, Role::NamedGroup, ""))),
         [(Role::Button, "Pick")]
     );
 }
@@ -2849,7 +2849,7 @@ fn a_field_group_holds_its_controls_under_its_name_and_says_what_describes_it() 
         ],
     )
     .unwrap()
-    .role(Role::FieldGroup)
+    .role(Role::NamedGroup)
     .described(|| Some(String::from("Drawn over the canvas")))
     .invalid(move || invalid.get())
     .a11y_label(|| "Show on canvas");
@@ -2859,7 +2859,7 @@ fn a_field_group_holds_its_controls_under_its_name_and_says_what_describes_it() 
         vec![box_item(drawn_checkbox("Grid"))],
     )
     .unwrap()
-    .role(Role::FieldGroup)
+    .role(Role::NamedGroup)
     .a11y_label(|| "Grid lines");
     let root = Container::new(
         LayoutStyle::new().flex_column(),
@@ -2871,11 +2871,11 @@ fn a_field_group_holds_its_controls_under_its_name_and_says_what_describes_it() 
     assert_eq!(
         held(&nodes, None),
         [
-            (Role::FieldGroup, "Show on canvas"),
-            (Role::FieldGroup, "Grid lines"),
+            (Role::NamedGroup, "Show on canvas"),
+            (Role::NamedGroup, "Grid lines"),
         ]
     );
-    let shown = at(&nodes, Role::FieldGroup, "Show on canvas");
+    let shown = at(&nodes, Role::NamedGroup, "Show on canvas");
     assert_eq!(
         held(&nodes, Some(shown)),
         [(Role::CheckBox, "Rulers"), (Role::CheckBox, "Guides")]
@@ -2885,7 +2885,7 @@ fn a_field_group_holds_its_controls_under_its_name_and_says_what_describes_it() 
         Some("Drawn over the canvas")
     );
     assert!(nodes[shown].invalid);
-    let lone = at(&nodes, Role::FieldGroup, "Grid lines");
+    let lone = at(&nodes, Role::NamedGroup, "Grid lines");
     assert_eq!(held(&nodes, Some(lone)), [(Role::CheckBox, "Grid")]);
     assert!(!nodes[lone].invalid);
     assert_eq!(nodes[lone].description, None);

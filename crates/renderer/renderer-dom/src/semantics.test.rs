@@ -779,7 +779,7 @@ fn a_heading_holding_named_boxes_and_toolbars_is_named_in_the_document_as_on_eve
                     box_item(words("Orders")),
                     box_item(boxed(Role::Toolbar, vec![box_item(button("Edit"))])),
                     box_item(boxed(Role::Navigation, vec![box_item(words("Places"))])),
-                    box_item(boxed(Role::FieldGroup, vec![box_item(button("Pick"))])),
+                    box_item(boxed(Role::NamedGroup, vec![box_item(button("Pick"))])),
                     box_item(boxed(Role::Section, vec![box_item(words("this"))])),
                     box_item(boxed(Role::List, vec![box_item(words("week"))])),
                 ],

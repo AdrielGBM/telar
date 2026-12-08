@@ -2174,8 +2174,8 @@ fn aria_current(current: CurrentKind) -> &'static str {
 pub(crate) fn aria_role(role: &Role) -> Option<&'static str> {
     match role {
         Role::Group => None,
-        // `fieldgroup` is no ARIA role: a set of controls under one name is what ARIA calls a `group`.
-        Role::FieldGroup => Some("group"),
+        // `namedgroup` is no ARIA role: a set of controls under one name is what ARIA calls a `group`.
+        Role::NamedGroup => Some("group"),
         // A splitter is the separator a person moves: ARIA has one role for both, focusable and carrying a value when it is moved.
         Role::Splitter => Some("separator"),
         // A picture with a name; without one it is hidden instead, which `describe` decides.

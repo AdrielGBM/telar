@@ -10,7 +10,7 @@ element group
               text 0,1 294x14.28 "Text color" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
             end
           end
-          element fieldgroup
+          element namedgroup
             element group
               rect 253,188 294x182 fill=#0033ffff radius=10
               element slider

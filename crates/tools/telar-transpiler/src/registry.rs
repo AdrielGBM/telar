@@ -1294,7 +1294,7 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("section", "Section"),
     ("form", "Form"),
     ("search", "Search"),
-    ("fieldgroup", "FieldGroup"),
+    ("namedgroup", "NamedGroup"),
     ("h1", "Heading(::telar::HeadingLevel::One)"),
     ("h2", "Heading(::telar::HeadingLevel::Two)"),
     ("h3", "Heading(::telar::HeadingLevel::Three)"),

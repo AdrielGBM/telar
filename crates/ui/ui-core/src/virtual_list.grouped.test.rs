@@ -126,7 +126,7 @@ impl Mounted {
         nodes
             .iter()
             .enumerate()
-            .filter(|(_, node)| node.role == Role::FieldGroup)
+            .filter(|(_, node)| node.role == Role::NamedGroup)
             .map(|(at, group)| {
                 let held = nodes
                     .iter()
@@ -146,7 +146,7 @@ impl Mounted {
             .filter(|node| node.role == Role::Option)
             .filter(|node| {
                 node.parent
-                    .is_none_or(|parent| nodes[parent].role != Role::FieldGroup)
+                    .is_none_or(|parent| nodes[parent].role != Role::NamedGroup)
             })
             .map(|node| node.name.clone())
             .collect()

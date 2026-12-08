@@ -221,7 +221,7 @@ fn a_group_heading_is_no_choice_and_names_a_group_around_the_choices_under_it() 
             let group = node
                 .parent
                 .map(|parent| &nodes[parent])
-                .filter(|parent| parent.role == Role::FieldGroup)
+                .filter(|parent| parent.role == Role::NamedGroup)
                 .map(|group| group.name.as_str());
             let place = node
                 .position

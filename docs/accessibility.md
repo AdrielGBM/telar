@@ -332,7 +332,7 @@ name marks a required field after it, a `checkbox` after its label and a `text_i
 mark a reader skips: the control is announced required instead. A `text_input` keeps its count of what was typed
 at the end of the field's line, which a reader hears as the count's own words ("12 of 40 characters").
 
-A `field_group` is a `fieldgroup`: a set of controls under one name. Its `label` is its
+A `field_group` is a `namedgroup`: a set of controls under one name. Its `label` is its
 legend and its name; the legend is drawn and hidden from readers, who hear the name on the group. A reader
 entering it hears its name and whether it is invalid, then what describes it: that a choice in it is required
 (the catalog's "Required.", in the reader's locale), its description and its error. A group is not filled in
@@ -875,7 +875,7 @@ that control's name. A box with no role of its own that draws words of its own i
 words, though, and the controls and named boxes inside it still count after its name, as a document says that name
 as text there and keeps the controls. A box given no name that a browser does not look into while naming a heading
 adds nothing of what it holds: a `banner`, `navigation`, `main`, `complementary`, `search`, `form`, `article`,
-`fieldgroup`, `dialog`, `alertdialog`, `tablist`, `tabpanel`, `radiogroup`, `menu`, `listbox`, `tree`, `grid`,
+`namedgroup`, `dialog`, `alertdialog`, `tablist`, `tabpanel`, `radiogroup`, `menu`, `listbox`, `tree`, `grid`,
 `table`, `row`, `toolbar`, `status`, `log`, `alert`, `progressbar` or `separator` (a progress bar with a reading still
 says it), while a `contentinfo`, which a document writes as `<footer>`, an unnamed `section`, a `list` and its items
 are looked into. Such a box is still a node inside the heading, with what it holds. The heading holds the link runs,

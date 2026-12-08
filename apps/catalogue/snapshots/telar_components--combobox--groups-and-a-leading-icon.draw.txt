@@ -71,7 +71,7 @@ element group
             element group
               element group
               end
-              element fieldgroup
+              element namedgroup
                 element group
                   element group
                     element group

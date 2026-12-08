@@ -99,7 +99,7 @@ fn the_legend_names_the_group_and_is_not_read_twice() {
         .filter(|node| node.name == "Show on canvas")
         .map(|node| &node.role)
         .collect();
-    assert_eq!(named, [&Role::FieldGroup]);
+    assert_eq!(named, [&Role::NamedGroup]);
     ink_of(&tree, "Show on canvas");
 }
 

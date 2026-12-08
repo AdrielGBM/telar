@@ -10,7 +10,7 @@ element group
               text 0,2 331x16.07 "Accent" size=13.39 family=sans-serif weight=400 color=#616680ff lang=en
             end
           end
-          element fieldgroup
+          element namedgroup
             element group
               rect 235,124 331x205 fill=#00ff5cff radius=10
               element slider

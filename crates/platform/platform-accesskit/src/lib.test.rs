@@ -585,7 +585,7 @@ fn a_field_group_is_published_as_a_group_around_its_controls_with_what_describes
     let group = AccessNode {
         description: Some(String::from("Choose at least one")),
         invalid: true,
-        ..node(None, Role::FieldGroup, "Export")
+        ..node(None, Role::NamedGroup, "Export")
     };
     let checkbox = AccessNode {
         parent: Some(0),
@@ -1522,7 +1522,7 @@ fn a_group_of_options_says_the_size_of_its_own_set() {
     };
     let nodes = [
         node(Some(1), Role::ListBox, "Blend mode"),
-        inside(0, node(None, Role::FieldGroup, "Darken")),
+        inside(0, node(None, Role::NamedGroup, "Darken")),
         inside(1, option(2, 1)),
         inside(1, option(3, 2)),
     ];

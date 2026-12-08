@@ -225,7 +225,7 @@ pub fn transcript(nodes: &[AccessNode]) -> String {
         if !matches!(node.role, Role::Label | Role::KeyboardInput) {
             let role = match &node.role {
                 Role::Drawing => "image",
-                Role::FieldGroup => "group",
+                Role::NamedGroup => "group",
                 role => role.as_str(),
             };
             if !node.name.is_empty() {

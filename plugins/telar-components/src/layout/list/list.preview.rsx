@@ -205,7 +205,7 @@ canvas.expect(by_role(Role::ListBox).named("Fonts"))?;
 canvas.expect_text("In this file")?;
 canvas.expect_text("Team library")?;
 canvas.expect_toggled(font("Vessel Serif"), true)?;
-let group = |name| by_role(Role::FieldGroup).named(name);
+let group = |name| by_role(Role::NamedGroup).named(name);
 canvas.expect_inside(font("Vessel Serif"), group("Team library"))?;
 canvas.expect_inside(font("Mirro Mono"), group("In this file"))?;
 canvas.click(font("Mirro Mono"))?;

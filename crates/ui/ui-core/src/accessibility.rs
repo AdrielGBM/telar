@@ -532,7 +532,7 @@ fn holds_structure(role: &Role) -> bool {
         Role::TabList
             | Role::TabPanel
             | Role::RadioGroup
-            | Role::FieldGroup
+            | Role::NamedGroup
             | Role::Menu
             | Role::ListBox
             | Role::Tree
@@ -585,7 +585,7 @@ fn closes_a_name(role: &Role) -> bool {
             | Role::Search
             | Role::Article
             | Role::Form
-            | Role::FieldGroup
+            | Role::NamedGroup
             | Role::Dialog
             | Role::AlertDialog
             | Role::TabList

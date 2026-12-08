@@ -327,7 +327,7 @@ fn the_bytes_of_every_semantic_value_are_pinned_to_the_wire_version() {
         Role::KeyboardInput,
         Role::Alert,
         Role::RadioGroup,
-        Role::FieldGroup,
+        Role::NamedGroup,
         Role::Separator,
     ];
     let mut bytes: Vec<u8> = roles.iter().flat_map(encode).collect();

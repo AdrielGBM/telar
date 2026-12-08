@@ -155,7 +155,7 @@ const ALL_ROLES: [Role; 49] = [
     Role::Section,
     Role::Form,
     Role::Search,
-    Role::FieldGroup,
+    Role::NamedGroup,
     Role::Heading(HeadingLevel::One),
     Role::List,
     Role::ListItem,

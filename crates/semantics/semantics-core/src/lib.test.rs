@@ -48,7 +48,7 @@ fn a_role_reads_back_as_the_name_it_was_written_with() {
         "alert",
         "label",
         "group",
-        "fieldgroup",
+        "namedgroup",
         "splitter",
     ] {
         let role = Role::parse(name).unwrap_or_else(|| panic!("`{name}` should parse"));

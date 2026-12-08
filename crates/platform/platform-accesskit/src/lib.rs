@@ -490,7 +490,7 @@ fn role_of(role: &Role) -> AkRole {
         Role::Section => AkRole::Section,
         Role::Form => AkRole::Form,
         Role::Search => AkRole::Search,
-        Role::FieldGroup => AkRole::Group,
+        Role::NamedGroup => AkRole::Group,
         Role::Separator => AkRole::Splitter,
         Role::Heading(_) => AkRole::Heading,
         Role::List => AkRole::List,
