@@ -4,6 +4,7 @@ use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::marker::PhantomData;
 use std::rc::Rc;
+use std::time::Duration;
 
 use geometry_core::{Color, NON_TEXT_CONTRAST};
 use reactive_core::{RwSignal, detached, signal};
@@ -108,6 +109,26 @@ pub trait ThemeTokens: 'static {
     /// The family code is set in, a code block's lines and their numbers: the generic monospace family unless the theme names a face it ships, first in a stack that falls back to the generic.
     fn font_family_mono(&self) -> FontFamily {
         FontFamily::Monospace
+    }
+    /// How long a panel set beside what opened it takes to arrive or leave: a popover, a menu, a select's list, a tooltip.
+    fn motion_short(&self) -> Duration {
+        Duration::from_millis(150)
+    }
+    /// How long a dialog, a notice or a disclosure's body takes to arrive or leave, and a fade nothing else names.
+    fn motion_medium(&self) -> Duration {
+        Duration::from_millis(200)
+    }
+    /// How long a panel crossing in from the window's edge takes to arrive or leave: a drawer.
+    fn motion_long(&self) -> Duration {
+        Duration::from_millis(250)
+    }
+    /// How far in px a panel set beside what opened it travels out of it as it arrives, and back as it leaves.
+    fn motion_shift(&self) -> f32 {
+        4.0
+    }
+    /// The scale a dialog grows from as it arrives and shrinks back to as it leaves.
+    fn motion_zoom(&self) -> f32 {
+        0.96
     }
     /// Base gap between adjacent things in px, and the unit a component derives its own padding from.
     fn spacing(&self) -> f32 {

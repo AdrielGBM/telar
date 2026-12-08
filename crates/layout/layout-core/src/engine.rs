@@ -285,6 +285,7 @@ impl LayoutEngine {
                 resolved.margin.top = m;
             }
         }
+        self.tree.set_height_share(node, style.logical.height_share);
         self.fall_back_from_stretch(node, &mut resolved);
         self.tree.set_style(node, resolved);
     }
@@ -424,6 +425,7 @@ impl LayoutEngine {
                 .logical
                 .min_height_override
                 .or(previous.logical.min_height_override);
+            style.logical.height_share = previous.logical.height_share;
             style.logical.leading_margin = style
                 .logical
                 .leading_margin
@@ -596,6 +598,20 @@ impl LayoutEngine {
         self.mutate_style(node, |style| {
             style.logical.min_height_override = height;
         });
+    }
+
+    /// Lays `node` out at `fraction` of the height it would take, everything it holds laid out whole inside it, or as tall as it takes again with `None`: a box opening or shutting over a few frames.
+    pub fn set_height_share(&mut self, node: NodeId, fraction: Option<f32>) {
+        self.mutate_style(node, |style| {
+            style.logical.height_share = fraction.map(|fraction| fraction.clamp(0.0, 1.0));
+        });
+    }
+
+    /// The share of its height [`set_height_share`](Self::set_height_share) last laid `node` out at, `None` for a node as tall as it takes.
+    pub fn height_share(&self, node: NodeId) -> Option<f32> {
+        self.styles
+            .get(&node)
+            .and_then(|style| style.logical.height_share)
     }
 
     /// Turns `node` into a flex row after construction, registering it as direction-following so a later RTL flip reverses it like an authored `flex_row`. What a reconciling list calls when it learns — from the container it is being attached to — that its items run horizontally.

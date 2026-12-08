@@ -829,6 +829,11 @@ pub fn set_scroll_gutter(host: NodeId, width: f32) {
     with_runtime(|rt| rt.engine.set_scroll_gutter(host, width))
 }
 
+/// Lays `node` out at `fraction` of the height it takes, what it holds laid out whole inside it and cut off past it, or as tall as it takes again with `None`: a box opening or shutting over a few frames. See [`LayoutEngine::set_height_share`](layout_core::LayoutEngine::set_height_share).
+pub fn set_height_share(node: NodeId, fraction: Option<f32>) {
+    restyle(node, |rt| rt.engine.set_height_share(node, fraction))
+}
+
 /// Sets `node`'s minimum height to `px` after the initial layout (dirtying it, which propagates up), so a content-measured leaf grows to at least `px` even when its content is shorter. A scrolling editor uses it to fill its viewport so a click anywhere in the empty area — not just over the text — lands on the leaf.
 pub fn set_min_height(node: NodeId, px: f32) {
     with_runtime(|rt| rt.engine.set_min_height(node, Some(px)))
@@ -1064,13 +1069,24 @@ impl LayoutRuntime {
 
     /// `node`'s declared CSS against the direction, surface and grid the engine last resolved with, which reads no signal.
     fn engine_css(&self, node: NodeId) -> Option<layout_core::Css> {
-        self.engine.declared_style(node).map(|style| {
-            style.to_css(
-                self.engine.direction_at(node),
-                self.engine.surface_size(),
-                self.engine.grid(),
-            )
-        })
+        self.engine
+            .declared_style(node)
+            .map(|style| {
+                style.to_css(
+                    self.engine.direction_at(node),
+                    self.engine.surface_size(),
+                    self.engine.grid(),
+                )
+            })
+            .map(|css| self.height_share_css(node, css))
+    }
+
+    /// `css` held at the height layout gave `node`, while it is laid out at a share of the height it takes.
+    fn height_share_css(&self, node: NodeId, css: layout_core::Css) -> layout_core::Css {
+        match self.engine.height_share(node) {
+            Some(_) => css.cut_to(self.engine.layout(node).map_or(0.0, |rect| rect.height)),
+            None => css,
+        }
     }
 
     /// The signals a node is made with, under the owner making it, so they are freed with what built the node: its rect, and the generation its display is tracked by.
@@ -1447,18 +1463,20 @@ pub fn declared_css(node: NodeId) -> Option<layout_core::Css> {
             Some(content) => css.sized_by_content(content),
             None => css,
         };
+        let cut = rt.engine.height_share(node).is_some();
+        let css = rt.height_share_css(node, css);
         let read = *rt
             .css_reads
             .entry(node)
             .or_insert_with(|| reactive_core::in_surface_world(|| signal(0u64)));
-        Some((css, follows_surface, content.is_some(), read))
+        Some((css, follows_surface, content.is_some() || cut, read))
     })?;
     let _ = read.get();
     if follows_surface {
         crate::surface_size::use_surface_size();
     }
     if drawn {
-        // What it measured to is laid out, not declared: measuring differently moves its rect and no style.
+        // What it measured to, or the share of its height it is laid out at, is laid out, not declared: either moves its rect and no style.
         let _ = track_layout(node).map(|rect| rect.get());
     }
     Some(css)

@@ -120,6 +120,60 @@ pub fn rect_of(tree: &ComponentList, needle: &str) -> Option<Rect> {
     })
 }
 
+/// Where a text is drawn and how opaque, as [`drawn_text`] finds it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Drawn {
+    /// Its rect, moved, grown or shrunk by every transform drawn around it.
+    pub rect: Rect,
+    /// The product of the opacities of the layers drawn around it.
+    pub opacity: f32,
+}
+
+/// Where the first text drawing `needle` is drawn and how opaque, through every transform and layer around it: what someone looking sees of a surface partway through its entrance or its exit.
+pub fn drawn_text(tree: &ComponentList, needle: &str) -> Option<Drawn> {
+    drawn_where(tree, |command| match command {
+        DrawCommand::Text { rect, text, .. } if text.contains(needle) => Some(*rect),
+        _ => None,
+    })
+}
+
+/// [`drawn_text`] for the first command `found` answers a rect for: a box found by its paint, say.
+pub fn drawn_where(
+    tree: &ComponentList,
+    found: impl Fn(&DrawCommand) -> Option<Rect>,
+) -> Option<Drawn> {
+    let mut matrices = vec![geometry_core::Transform::IDENTITY];
+    let mut opacities = vec![1.0_f32];
+    for command in tree.commands().iter() {
+        let (matrix, opacity) = (*matrices.last()?, *opacities.last()?);
+        match command {
+            DrawCommand::PushMatrix { transform } => matrices.push(transform.then(matrix)),
+            DrawCommand::PopMatrix => {
+                matrices.pop();
+            }
+            DrawCommand::PushLayer { opacity: layer, .. } => opacities.push(opacity * layer),
+            DrawCommand::PopLayer => {
+                opacities.pop();
+            }
+            command => {
+                let Some(rect) = found(command) else {
+                    continue;
+                };
+                let from = matrix.apply(geometry_core::Point::new(rect.x, rect.y));
+                let to = matrix.apply(geometry_core::Point::new(
+                    rect.x + rect.width,
+                    rect.y + rect.height,
+                ));
+                return Some(Drawn {
+                    rect: Rect::new(from.x, from.y, to.x - from.x, to.y - from.y),
+                    opacity,
+                });
+            }
+        }
+    }
+    None
+}
+
 /// A primary mouse button going down at `(x, y)`.
 pub fn press(x: impl Into<f64>, y: impl Into<f64>) -> Event {
     Event::PointerPressed {
@@ -255,11 +309,24 @@ pub fn advance_time(by: Duration) {
     crate::fire_timers();
 }
 
+reactive_core::dropless_thread_local! {
+    // Where the frames `play_motion` drew last left the clock, which the next play goes on from, so time a test plays never runs backward however little passed on the wall clock meanwhile.
+    static MOTION_CLOCK: std::cell::Cell<Option<web_time::Instant>> = const { std::cell::Cell::new(None) };
+}
+
+/// Plays every animation in flight for `by`, as the runner's frames would, without the test waiting it out: what a test reads partway through an entrance or an exit.
+pub fn play_motion(by: Duration) {
+    let now = web_time::Instant::now();
+    let start = MOTION_CLOCK.get().map_or(now, |clock| clock.max(now));
+    let end = start + by;
+    motion_core::tick(start);
+    motion_core::tick(end);
+    MOTION_CLOCK.set(Some(end));
+}
+
 /// Plays every animation in flight to its end, as the runner's frames would over the next few seconds, without the test waiting them out.
 pub fn settle_motion() {
-    let now = web_time::Instant::now();
-    motion_core::tick(now);
-    motion_core::tick(now + Duration::from_secs(5));
+    play_motion(Duration::from_secs(5));
 }
 
 /// Lays `node` out as the only child of a `width`×`height` column, on a surface that size as the runner lays a window out, and answers its absolute rect.

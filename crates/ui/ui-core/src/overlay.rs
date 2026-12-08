@@ -22,6 +22,7 @@ use crate::input_region::{
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
 use crate::presence::Departure;
+use crate::surface::Edge;
 use crate::surface_context::HomeSurface;
 
 /// Which side of the thing it belongs to a panel opens on, written the way the line reads: [`Start`](Self::Start) and [`End`](Self::End) are the left and the right in a left-to-right surface and the other way round in a right-to-left one.
@@ -188,6 +189,17 @@ impl Anchoring {
         match vertical {
             true => Rect::new(cross, main, across_size, along),
             false => Rect::new(main, cross, along, across_size),
+        }
+    }
+
+    /// The side of a panel [`place`](Self::place) set at `placed` that faces the anchor: its top for a panel that opened below it, its left for one that opened to its right.
+    pub fn facing(&self, placed: Rect) -> Edge {
+        let (anchor, panel) = (self.anchor, placed);
+        match self.side.vertical() {
+            true if panel.y + panel.height / 2.0 >= anchor.y + anchor.height / 2.0 => Edge::Top,
+            true => Edge::Bottom,
+            false if panel.x + panel.width / 2.0 >= anchor.x + anchor.width / 2.0 => Edge::Left,
+            false => Edge::Right,
         }
     }
 

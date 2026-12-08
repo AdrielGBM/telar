@@ -1,6 +1,7 @@
 //! The token set a theme is read through while the person asked for more contrast: the theme's own answers, with every color the catalog draws text or a control's boundary in pushed far enough from what it is drawn on, the surfaces made opaque and the keyboard's ring widened.
 
 use std::rc::Rc;
+use std::time::Duration;
 
 use geometry_core::{BODY_TEXT_CONTRAST, Color, ENHANCED_TEXT_CONTRAST, NON_TEXT_CONTRAST};
 use renderer_core::{Declared, FontFamily};
@@ -123,6 +124,21 @@ impl ThemeTokens for HighContrast {
     }
     fn font_family_mono(&self) -> FontFamily {
         self.0.font_family_mono()
+    }
+    fn motion_short(&self) -> Duration {
+        self.0.motion_short()
+    }
+    fn motion_medium(&self) -> Duration {
+        self.0.motion_medium()
+    }
+    fn motion_long(&self) -> Duration {
+        self.0.motion_long()
+    }
+    fn motion_shift(&self) -> f32 {
+        self.0.motion_shift()
+    }
+    fn motion_zoom(&self) -> f32 {
+        self.0.motion_zoom()
     }
     fn spacing(&self) -> f32 {
         self.0.spacing()

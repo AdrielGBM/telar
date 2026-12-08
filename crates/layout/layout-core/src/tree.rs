@@ -8,7 +8,7 @@ use slotmap::{DefaultKey, SecondaryMap, SlotMap};
 use taffy::{
     BlockContext, Cache, CacheTree, ClearState, Display, Layout, LayoutBlockContainer,
     LayoutFlexboxContainer, LayoutGridContainer, LayoutInput, LayoutOutput, LayoutPartialTree,
-    NodeId, RunMode, Style, TraversePartialTree, TraverseTree, compute_block_layout,
+    NodeId, RunMode, SizingMode, Style, TraversePartialTree, TraverseTree, compute_block_layout,
     compute_cached_layout, compute_flexbox_layout, compute_grid_layout, compute_hidden_layout,
     compute_root_layout,
 };
@@ -33,6 +33,10 @@ struct Node {
     has_measure: bool,
     /// The content of a scroll container: laid out inside it, but reaching nothing on its behalf.
     scroll_content: bool,
+    /// The share of its height it is laid out at, what it holds laid out whole inside it.
+    height_share: Option<f32>,
+    /// The style its parent lays it out by while it is laid out at a share of its height: sized by what it answers rather than by what it declares, and neither grown nor shrunk, so the share it answers is the room it takes.
+    as_item: Option<Style>,
     /// How far right and down the boxes under it reach, rounded, from its own top-left: every box but those of a hidden subtree or a scroll container's content, which reach only as far as the container.
     reach: (f32, f32),
     /// Its unrounded layout, or that of something under it, or the list of its children, changed since it was last rounded. Every ancestor of a stale node is stale too.
@@ -57,6 +61,8 @@ impl Node {
             rounded: Layout::new(),
             has_measure: false,
             scroll_content: false,
+            height_share: None,
+            as_item: None,
             reach: (0.0, 0.0),
             stale: true,
             rounded_from: None,
@@ -175,10 +181,26 @@ impl LayoutTree {
     }
 
     pub(crate) fn set_style(&mut self, node: NodeId, style: Style) {
-        self.node_mut(node).style = style;
+        let data = self.node_mut(node);
+        data.as_item = data.height_share.map(|_| sized_by_answer(&style));
+        data.style = style;
         self.mark_dirty(node);
         // Whether it is shown decides how far its parent reaches, whatever layout makes of it.
         self.mark_stale(node);
+    }
+
+    pub(crate) fn set_height_share(&mut self, node: NodeId, height_share: Option<f32>) {
+        let data = self.node_mut(node);
+        data.as_item = height_share.map(|_| sized_by_answer(&data.style));
+        data.height_share = height_share;
+        self.mark_dirty(node);
+        self.mark_stale(node);
+    }
+
+    /// The style `node`'s parent lays it out by.
+    fn item_style(&self, node: NodeId) -> &Style {
+        let data = self.node(node);
+        data.as_item.as_ref().unwrap_or(&data.style)
     }
 
     /// Marks `node` as the content of a scroll container, before it is hung from one.
@@ -371,26 +393,54 @@ where
             return compute_hidden_layout(self, node);
         }
         compute_cached_layout(self, node, inputs, |pass, node, inputs| {
-            let has_children = !pass.tree.node(node).children.is_empty();
-            match (pass.tree.node(node).style.display, has_children) {
-                (Display::None, _) => compute_hidden_layout(pass, node),
-                (Display::Block, true) => compute_block_layout(pass, node, inputs, block_ctx),
-                (Display::FlowRoot, true) => compute_block_layout(pass, node, inputs, None),
-                (Display::Flex, true) => compute_flexbox_layout(pass, node, inputs),
-                (Display::Grid, true) => compute_grid_layout(pass, node, inputs),
-                (_, false) => {
-                    let key = DefaultKey::from(node);
-                    let tree = &mut *pass.tree;
-                    let style = &tree.nodes[key].style;
-                    let measure = if tree.nodes[key].has_measure {
-                        tree.measures.get_mut(key)
-                    } else {
-                        None
-                    };
-                    (pass.measure)(inputs, measure, style)
-                }
+            let Some(fraction) = pass.tree.node(node).height_share else {
+                return pass.lay_out_whole(node, inputs, block_ctx);
+            };
+            // Its own size, not its content's, even where the parent asks only what its content takes: the parent sizes it by this answer alone.
+            let whole = LayoutInput {
+                known_dimensions: taffy::Size {
+                    height: None,
+                    ..inputs.known_dimensions
+                },
+                sizing_mode: SizingMode::InherentSize,
+                ..inputs
+            };
+            let laid = pass.lay_out_whole(node, whole, block_ctx);
+            LayoutOutput {
+                size: taffy::Size {
+                    height: laid.size.height * fraction,
+                    ..laid.size
+                },
+                ..laid
             }
         })
+    }
+
+    fn lay_out_whole(
+        &mut self,
+        node: NodeId,
+        inputs: LayoutInput,
+        block_ctx: Option<&mut BlockContext<'_>>,
+    ) -> LayoutOutput {
+        let has_children = !self.tree.node(node).children.is_empty();
+        match (self.tree.node(node).style.display, has_children) {
+            (Display::None, _) => compute_hidden_layout(self, node),
+            (Display::Block, true) => compute_block_layout(self, node, inputs, block_ctx),
+            (Display::FlowRoot, true) => compute_block_layout(self, node, inputs, None),
+            (Display::Flex, true) => compute_flexbox_layout(self, node, inputs),
+            (Display::Grid, true) => compute_grid_layout(self, node, inputs),
+            (_, false) => {
+                let key = DefaultKey::from(node);
+                let tree = &mut *self.tree;
+                let style = &tree.nodes[key].style;
+                let measure = if tree.nodes[key].has_measure {
+                    tree.measures.get_mut(key)
+                } else {
+                    None
+                };
+                (self.measure)(inputs, measure, style)
+            }
+        }
     }
 }
 
@@ -476,7 +526,7 @@ where
     }
 
     fn get_block_child_style(&self, child: NodeId) -> Self::BlockItemStyle<'_> {
-        &self.tree.node(child).style
+        self.tree.item_style(child)
     }
 
     fn compute_block_child_layout(
@@ -508,7 +558,7 @@ where
     }
 
     fn get_flexbox_child_style(&self, child: NodeId) -> Self::FlexboxItemStyle<'_> {
-        &self.tree.node(child).style
+        self.tree.item_style(child)
     }
 }
 
@@ -531,7 +581,31 @@ where
     }
 
     fn get_grid_child_style(&self, child: NodeId) -> Self::GridItemStyle<'_> {
-        &self.tree.node(child).style
+        self.tree.item_style(child)
+    }
+}
+
+/// `style` with its height left to what the box answers and its flexing turned off.
+fn sized_by_answer(style: &Style) -> Style {
+    let auto = taffy::Dimension::auto();
+    Style {
+        size: taffy::Size {
+            height: auto,
+            ..style.size
+        },
+        min_size: taffy::Size {
+            height: taffy::LengthPercentageAuto::auto(),
+            ..style.min_size
+        },
+        max_size: taffy::Size {
+            height: taffy::LengthPercentageAuto::auto(),
+            ..style.max_size
+        },
+        flex_basis: auto,
+        flex_grow: 0.0,
+        flex_shrink: 0.0,
+        aspect_ratio: None,
+        ..style.clone()
     }
 }
 

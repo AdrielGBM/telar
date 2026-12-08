@@ -238,6 +238,19 @@ impl<T: Lerp + 'static> Animated<T> {
         self.register();
     }
 
+    /// Puts the value at `to` and rests it there, publishing it at once: for a value that has to start over from somewhere without animating there.
+    pub fn jump(&self, to: T) {
+        let (signal, value) = {
+            let shared = self.inner();
+            let mut inner = shared.borrow_mut();
+            inner.target = to;
+            inner.snap_to_target();
+            inner.full_span = 0.0;
+            (inner.signal, inner.current.clone())
+        };
+        signal.set(value);
+    }
+
     /// Shifts the value by `delta` and publishes it immediately, keeping the current target — for following a layout move without a visible jump. No-op under a zero time scale.
     pub fn displace(&self, delta: T) {
         if delta.magnitude_sq() <= NOOP_EPS_SQ || ticker::scale() <= 0.0 {

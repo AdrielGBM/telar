@@ -116,6 +116,8 @@ fn return_type(token: &str) -> TokenStream2 {
         Some(TokenType::FontFamily) => quote!(::telar::FontFamily),
         Some(TokenType::Length) => quote!(f32),
         Some(TokenType::Weight) => quote!(u16),
+        Some(TokenType::Duration) => quote!(::std::time::Duration),
+        Some(TokenType::Factor) => quote!(f32),
         Some(TokenType::Color) | None => quote!(::telar::Color),
     }
 }

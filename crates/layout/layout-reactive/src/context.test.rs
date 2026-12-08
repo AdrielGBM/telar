@@ -1199,6 +1199,32 @@ fn a_document_is_told_the_size_a_drawn_leaf_measured_to_and_not_a_text_leaf() {
     assert!(!declared_css(text).unwrap().as_str().contains("contain"));
 }
 
+/// A document lays a box at a share of its height out at the height layout gave it, cutting off what it holds past that, and as it declared itself again once it is whole.
+#[test]
+fn a_document_is_told_the_height_a_box_at_a_share_of_it_was_laid_out_at() {
+    reset_layout_runtime();
+    let (inner, _) = new_leaf(LayoutStyle::new().height(40.0)).unwrap();
+    let opening = new_container(LayoutStyle::column(), &[inner]).unwrap();
+    let root = new_container(LayoutStyle::column().width(200.0), &[opening]).unwrap();
+    set_height_share(opening, Some(0.25));
+    compute_layout(
+        root,
+        AvailableSpace::Definite(200.0),
+        AvailableSpace::Definite(400.0),
+    )
+    .unwrap();
+    let css = declared_css(opening).unwrap();
+    assert!(
+        css.as_str().contains("height:10px;") && css.as_str().contains("overflow:clip;"),
+        "{css}"
+    );
+
+    set_height_share(opening, None);
+    relayout_if_dirty();
+    let css = declared_css(opening).unwrap();
+    assert!(!css.as_str().contains("overflow:clip"), "{css}");
+}
+
 #[test]
 fn a_new_measurement_generation_relays_measured_text_once() {
     use std::cell::Cell;

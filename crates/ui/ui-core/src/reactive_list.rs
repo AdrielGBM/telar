@@ -173,6 +173,7 @@ impl ReactiveList {
             move |item: Item, k: u64| build(held.hold(item, k)),
             keyer,
             move |item: &Item, k: u64| values.sync(item, k),
+            every_row(),
         )
     }
 
@@ -194,15 +195,18 @@ impl ReactiveList {
             move |item, _| build(item),
             keyer,
             |_, _| {},
+            every_row(),
         )
     }
 
-    pub(crate) fn build_with_sync<Item, S, B, KeyFn, Sync>(
+    /// The list every constructor builds, its rows playing their entrances and exits as `churn` tells.
+    pub(crate) fn build_with_sync<Item, S, B, KeyFn, Sync, Arrived, Removed>(
         container_style: LayoutStyle,
         source: S,
         build: B,
         keyer: KeyFn,
         sync: Sync,
+        churn: Churn<Arrived, Removed>,
     ) -> Result<Self, LayoutError>
     where
         Item: 'static,
@@ -210,6 +214,8 @@ impl ReactiveList {
         B: Fn(Item, u64) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
         KeyFn: Fn(&Item, usize) -> u64 + 'static,
         Sync: Fn(&Item, u64) + 'static,
+        Arrived: Fn(&Item) -> bool + 'static,
+        Removed: Fn(u64) -> bool + 'static,
     {
         let node = new_container(container_style, &[])?;
         let rect = track_layout(node).expect("list container is registered");
@@ -233,7 +239,17 @@ impl ReactiveList {
             let items = source();
             let entering = !initial.replace(false);
             serial.run(items, |items| {
-                reconcile(&eff_state, items, entering, &keyer, &build, &sync)
+                reconcile(
+                    &eff_state,
+                    items,
+                    entering,
+                    Rows {
+                        keyer: &keyer,
+                        build: &build,
+                        sync: &sync,
+                        churn: &churn,
+                    },
+                )
             });
             eff_version.update(|v| *v = v.wrapping_add(1));
         });
@@ -275,18 +291,48 @@ fn watch_departures(state: &Rc<RefCell<ListState>>, version: RwSignal<u64>) {
     );
 }
 
-fn reconcile<Item, KeyFn, B, Sync>(
+/// Which of the rows a list builds or stops building came into the list or were taken out of it, and so play their entrances and exits, rather than only coming into or leaving what the list builds now, which happens at once.
+pub(crate) struct Churn<Arrived, Removed> {
+    /// Whether the item of a row about to be built is new to the list.
+    pub(crate) arrived: Arrived,
+    /// Whether the row held under a key the source stopped returning was taken out of the list.
+    pub(crate) removed: Removed,
+}
+
+/// The churn of a list that builds all its items: every row built after the list first was arrives, and every row left out was taken out.
+fn every_row<Item>() -> Churn<impl Fn(&Item) -> bool, impl Fn(u64) -> bool> {
+    Churn {
+        arrived: |_: &Item| true,
+        removed: |_| true,
+    }
+}
+
+/// What a list makes its rows with.
+struct Rows<'a, KeyFn, B, Sync, Arrived, Removed> {
+    keyer: &'a KeyFn,
+    build: &'a B,
+    sync: &'a Sync,
+    churn: &'a Churn<Arrived, Removed>,
+}
+
+fn reconcile<Item, KeyFn, B, Sync, Arrived, Removed>(
     state: &Rc<RefCell<ListState>>,
     items: Vec<Item>,
     entering: bool,
-    keyer: &KeyFn,
-    build: &B,
-    sync: &Sync,
+    rows: Rows<'_, KeyFn, B, Sync, Arrived, Removed>,
 ) where
     KeyFn: Fn(&Item, usize) -> u64,
     B: Fn(Item, u64) -> Result<Box<dyn LayoutItem>, LayoutError>,
     Sync: Fn(&Item, u64),
+    Arrived: Fn(&Item) -> bool,
+    Removed: Fn(u64) -> bool,
 {
+    let Rows {
+        keyer,
+        build,
+        sync,
+        churn,
+    } = rows;
     let (container, started, layout, old_keys, old_children) = {
         let mut st = state.borrow_mut();
         st.reconciling = true;
@@ -321,6 +367,7 @@ fn reconcile<Item, KeyFn, B, Sync>(
                 existing
             }
             None => {
+                let entering = entering && (churn.arrived)(&item);
                 let opened = RefCell::new(None);
                 let mut built = pass
                     .build_child(|| {
@@ -348,7 +395,13 @@ fn reconcile<Item, KeyFn, B, Sync>(
         departure.come_back();
     }
 
-    if keep_departures(&old_keys, &mut old, &mut children, &mut keys) {
+    if keep_departures(
+        &old_keys,
+        &mut old,
+        &mut children,
+        &mut keys,
+        &churn.removed,
+    ) {
         started.update(|n| *n = n.wrapping_add(1));
     }
 
@@ -393,12 +446,13 @@ impl Drop for Building<'_> {
     }
 }
 
-/// Moves each removed row that has an exit to play out of `old` and back into the list, next to the row it followed, so it leaves from the place it held. Answers whether any exit started.
+/// Moves each row taken out of the list, as `removed` tells it, that has an exit to play out of `old` and back into the list, next to the row it followed, so it leaves from the place it held. Answers whether any exit started.
 fn keep_departures(
     old_keys: &[u64],
     old: &mut HashMap<u64, Child>,
     children: &mut TrackedChildren,
     keys: &mut Vec<u64>,
+    removed: impl Fn(u64) -> bool,
 ) -> bool {
     let present: HashSet<u64> = keys.iter().copied().collect();
     let mut after: HashMap<Option<u64>, Vec<(u64, Child)>> = HashMap::new();
@@ -412,6 +466,9 @@ fn keep_departures(
         let Some(child) = old.get_mut(&k) else {
             continue;
         };
+        if !removed(k) {
+            continue;
+        }
         let already = child.is_leaving();
         if !already && !child.departure().is_some_and(Departure::leave) {
             continue;

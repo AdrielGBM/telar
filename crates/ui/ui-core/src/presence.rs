@@ -9,14 +9,17 @@ use layout_core::{LayoutError, LayoutStyle, NodeId};
 use motion_core::{Animated, Easing, Tween, plays_instantly, tween};
 use platform_core::Event;
 use reactive_core::{OwnerId, ReadSignal, RwSignal, current_owner, effect, on_cleanup, signal};
+use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::context::{mark_dirty, new_container, set_children, set_display, track_layout};
+use crate::context::{
+    mark_dirty, new_container, set_children, set_display, set_layout_style, track_layout,
+};
 use crate::input_region::InputHandle;
 use crate::layout_item::{BuildPass, Child, LayoutItem, dispose_child};
 use crate::pointer::dispatch_container_event;
 use crate::serial::Serial;
-use crate::surface::{ENTER_MS, Edge, slide_matrix};
+use crate::surface::{Edge, slide_matrix};
 
 reactive_core::surface_local! {
     /// Per surface, because what a host waits on before unmapping is its own window's exits.
@@ -39,24 +42,61 @@ pub(crate) fn reset_exits() {
     }
 }
 
-/// How a box arrives and leaves: it fades, and optionally slides in from an edge, over one tween that the exit plays in reverse.
+/// How a box arrives and leaves, over one tween that the exit plays in reverse: it fades and travels, grows or opens in as it arrives, and goes back the way it came as it leaves.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Transition {
-    slide: Option<(Edge, f32)>,
+    travel: Travel,
+    leaves_fading: bool,
     tween: Tween,
+}
+
+/// What a box does as it comes and goes besides fading, or in place of it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Travel {
+    Still,
+    Slide(Edge, f32),
+    Emerge(f32),
+    Cross(Edge),
+    Zoom(f32),
+    Collapse,
 }
 
 impl Transition {
     /// Fades in and out. A zero-length tween means no animation: the box appears and goes at once.
     pub fn fade(tween: Tween) -> Self {
-        Self { slide: None, tween }
+        Self::playing(Travel::Still, tween)
     }
 
     /// Fades while traveling `distance` px in from `edge`, and back out toward it.
     pub fn slide(edge: Edge, distance: f32, tween: Tween) -> Self {
+        Self::playing(Travel::Slide(edge, distance), tween)
+    }
+
+    /// Fades while traveling `distance` px out of the target an `anchored:` box is set beside, from whichever side of it the box was set on, and back into it as it leaves; a box set beside nothing only fades.
+    pub fn emerge(distance: f32, tween: Tween) -> Self {
+        Self::playing(Travel::Emerge(distance), tween)
+    }
+
+    /// Fades while traveling in across its own width or height from `edge`, and back out over it as it leaves: a panel pinned to that edge of the window.
+    pub fn cross(edge: Edge, tween: Tween) -> Self {
+        Self::playing(Travel::Cross(edge), tween)
+    }
+
+    /// Fades while growing from `from` of its size about its middle, and shrinks back to it as it leaves.
+    pub fn zoom(from: f32, tween: Tween) -> Self {
+        Self::playing(Travel::Zoom(from), tween)
+    }
+
+    /// Opens from no height to the height it takes and shuts back to none, what it holds laid out whole and cut off past the share shown, so the boxes after it move along as it does; it does not fade. The page is laid out again on every frame it plays.
+    pub fn collapse(tween: Tween) -> Self {
+        Self::playing(Travel::Collapse, tween)
+    }
+
+    /// The same arrival, leaving by fading where it stands rather than going back the way it came.
+    pub fn leaves_fading(self) -> Self {
         Self {
-            slide: Some((edge, distance)),
-            tween,
+            leaves_fading: true,
+            ..self
         }
     }
 
@@ -65,20 +105,71 @@ impl Transition {
         self.tween.duration
     }
 
-    fn frame(&self, progress: f32) -> (Transform, f32) {
+    fn playing(travel: Travel, tween: Tween) -> Self {
+        Self {
+            travel,
+            leaves_fading: false,
+            tween,
+        }
+    }
+
+    fn frame(&self, progress: f32, leaving: bool, stance: Stance) -> (Transform, f32) {
         let p = progress.clamp(0.0, 1.0);
-        let matrix = self.slide.map_or(Transform::IDENTITY, |(edge, distance)| {
-            slide_matrix(edge, distance * (1.0 - p))
-        });
-        (matrix, p)
+        let away = 1.0 - p;
+        let travel = match leaving && self.leaves_fading {
+            true => Travel::Still,
+            false => self.travel,
+        };
+        let rect = stance.rect;
+        let matrix = match travel {
+            Travel::Still | Travel::Collapse => Transform::IDENTITY,
+            Travel::Slide(edge, distance) => slide_matrix(edge, distance * away),
+            Travel::Emerge(distance) => stance.facing.map_or(Transform::IDENTITY, |edge| {
+                slide_matrix(edge, distance * away)
+            }),
+            Travel::Cross(edge) => slide_matrix(edge, extent_toward(edge, rect) * away),
+            Travel::Zoom(from) => {
+                let scale = from + (1.0 - from) * p;
+                Transform::scale_around(
+                    scale,
+                    scale,
+                    rect.x + rect.width / 2.0,
+                    rect.y + rect.height / 2.0,
+                )
+            }
+        };
+        let opacity = match self.travel {
+            Travel::Collapse => 1.0,
+            _ => p,
+        };
+        (matrix, opacity)
+    }
+}
+
+/// How far a box crosses to stand wholly past `edge` of where it rests.
+fn extent_toward(edge: Edge, rect: Rect) -> f32 {
+    match edge {
+        Edge::Top | Edge::Bottom => rect.height,
+        Edge::Left | Edge::Right => rect.width,
+        Edge::Center => 0.0,
     }
 }
 
 impl Default for Transition {
-    /// The surface transition's timing, faded.
+    /// A fade over the theme's medium pace as it is when the box is built: what `presence:fade` declares.
     fn default() -> Self {
-        Self::fade(tween(Duration::from_millis(ENTER_MS), Easing::EaseOut))
+        let pace = reactive_core::untrack(|| use_theme_tokens().motion_medium());
+        Self::fade(tween(pace, Easing::EaseOut))
     }
+}
+
+/// Where a box is drawn, which how it comes and goes is worked out from.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Stance {
+    /// Its laid-out rect, where its own transform moves it.
+    pub(crate) rect: Rect,
+    /// The side of it that faces the target it is set beside, when it is set beside one.
+    pub(crate) facing: Option<Edge>,
 }
 
 /// One box's arrival and departure. Created under the box's owner, so its state and the exit it counts are released with the box however it goes.
@@ -94,7 +185,7 @@ pub(crate) struct Mount {
 impl Mount {
     /// A mount that plays its entrance when `entering`, and starts settled otherwise or while animations play instantly.
     pub(crate) fn new(transition: Transition, entering: bool) -> Self {
-        let animates = entering && !transition.tween.duration.is_zero() && !plays_instantly();
+        let animates = entering && !plays_nothing(&transition);
         // Built away from its goal and retargeted, because an `Animated` born settled never registers with the ticker and nothing would schedule the frames that carry it in.
         let progress = Animated::new(if animates { 0.0 } else { 1.0 }, transition.tween);
         progress.retarget(1.0);
@@ -110,10 +201,7 @@ impl Mount {
 
     /// Starts the exit, answering whether there is one to wait for. `false` means there is nothing to play, or animations play instantly, and the caller removes the box now.
     pub(crate) fn leave(&self) -> bool {
-        if self.transition.tween.duration.is_zero()
-            || plays_instantly()
-            || self.progress.read().peek() <= 0.0
-        {
+        if plays_nothing(&self.transition) || self.progress.read().peek() <= 0.0 {
             return false;
         }
         if !self.leaving.peek() {
@@ -133,7 +221,28 @@ impl Mount {
         }
         self.leaving.set(false);
         self.uncount();
-        self.progress.retarget(1.0);
+        self.arrive();
+    }
+
+    /// Puts the box where it stands before it arrives, at once: a box built hidden, which plays its entrance the first time it is shown.
+    pub(crate) fn rest_away(&self) {
+        self.progress.jump(0.0);
+    }
+
+    /// Plays the entrance from wherever the box stands, or puts it in place at once where nothing is played. A box on its way out is left to [`come_back`](Self::come_back).
+    pub(crate) fn arrive(&self) {
+        if self.leaving.peek() {
+            return;
+        }
+        match plays_nothing(&self.transition) {
+            true => self.progress.jump(1.0),
+            false => self.progress.retarget(1.0),
+        }
+    }
+
+    /// The exit has played and the box is kept: it stops holding the surface's exits up.
+    pub(crate) fn rest(&self) {
+        self.uncount();
     }
 
     fn uncount(&self) {
@@ -159,24 +268,51 @@ impl Mount {
     }
 
     /// Whether the box ever moves as it comes and goes, so its pointer has to follow where it is drawn.
-    pub(crate) fn slides(&self) -> bool {
-        self.transition.slide.is_some()
+    pub(crate) fn moves(&self) -> bool {
+        !matches!(self.transition.travel, Travel::Still | Travel::Collapse)
     }
 
-    /// The transform and opacity to draw the box with, subscribing the caller to the progress.
-    pub(crate) fn frame(&self) -> (Transform, f32) {
+    /// Whether the box travels out of the target it is set beside, so where it is drawn has to know which side of it that is.
+    pub(crate) fn emerges(&self) -> bool {
+        matches!(self.transition.travel, Travel::Emerge(_))
+    }
+
+    /// Whether the box opens and shuts its height as it comes and goes.
+    pub(crate) fn collapses(&self) -> bool {
+        matches!(self.transition.travel, Travel::Collapse)
+    }
+
+    /// The share of its height a box that [`collapses`](Self::collapses) is laid out at now, `None` once it is open; subscribes the caller to the progress.
+    pub(crate) fn height_share(&self) -> Option<f32> {
+        if !self.collapses() || !self.progress.is_alive() {
+            return None;
+        }
+        let at = self.progress.get();
+        (at < 1.0).then_some(at.max(0.0))
+    }
+
+    /// The transform and opacity to draw the box with where it stands as `stance` says, subscribing the caller to the progress.
+    pub(crate) fn frame(&self, stance: Stance) -> (Transform, f32) {
         if !self.progress.is_alive() {
             return (Transform::IDENTITY, 1.0);
         }
-        self.transition.frame(self.progress.get())
+        self.transition
+            .frame(self.progress.get(), self.is_leaving(), stance)
     }
 
-    pub(crate) fn frame_now(&self) -> (Transform, f32) {
+    pub(crate) fn frame_now(&self, stance: Stance) -> (Transform, f32) {
         if !self.progress.is_alive() {
             return (Transform::IDENTITY, 1.0);
         }
-        self.transition.frame(self.progress.read().peek())
+        let leaving = self.leaving.is_alive() && self.leaving.peek();
+        self.transition
+            .frame(self.progress.read().peek(), leaving, stance)
     }
+}
+
+/// Whether `transition` plays at all now: not when it takes no time, nor while animations play instantly.
+fn plays_nothing(transition: &Transition) -> bool {
+    transition.tween.duration.is_zero() || plays_instantly()
 }
 
 /// What a host waits on before it takes out something it holds, read by [`watch_exits`].
@@ -223,6 +359,19 @@ impl Departure {
         // The build's owner is fresh, so it has provided nothing yet.
         let _ = services_core::provide(departure.clone());
         departure
+    }
+
+    /// A departure of one box that is shown and hidden in place rather than built and taken out: its own `mount`, and `node` as what it shuts to input and to readers while it leaves. Provided to nothing, so what is built under the box declares its exits to whatever host holds the box.
+    pub(crate) fn of_box(node: NodeId, mount: Mount) -> Self {
+        Self(Rc::new(DepartureState {
+            entering: false,
+            parent: None,
+            mounts: RefCell::new(vec![mount]),
+            leaving: signal(false),
+            owner: current_owner(),
+            handed: RefCell::new(vec![node]),
+            hold: RefCell::default(),
+        }))
     }
 
     /// The departure around the build running now, if a host opened one.
@@ -278,6 +427,13 @@ impl Departure {
             self.0.leaving.set(true);
         }
         plays
+    }
+
+    /// The exits have played and the host keeps what was built: they stop holding the surface up, and turn back from where they stand once it is shown again.
+    pub(crate) fn rest(&self) {
+        for mount in self.live_mounts() {
+            mount.rest();
+        }
     }
 
     /// Takes every exit back from wherever it had got to.
@@ -338,6 +494,93 @@ pub(crate) fn watch_exits<E: Exit>(
             finished(done);
         }
     });
+}
+
+/// Keeps a box at the style its `shown:` declares, as [`style_follows`](crate::style_follows) does, and plays the box's presence as that style shows and hides it once [`play`](Self::play) is given one, whichever the box declared first.
+pub(crate) struct ShownFollower(Rc<Following>);
+
+struct Following {
+    node: NodeId,
+    declared: RefCell<Option<LayoutStyle>>,
+    played: RefCell<Option<Played>>,
+}
+
+#[derive(Clone)]
+struct Played {
+    mount: Mount,
+    departure: Departure,
+    held: RwSignal<bool>,
+}
+
+impl ShownFollower {
+    /// Restyles `node` with `style` now, and again whenever a signal it read changes.
+    pub(crate) fn new(node: NodeId, style: impl Fn() -> LayoutStyle + 'static) -> Self {
+        let following = Rc::new(Following {
+            node,
+            declared: RefCell::default(),
+            played: RefCell::default(),
+        });
+        {
+            let following = Rc::clone(&following);
+            effect(move || following.declare(style()));
+        }
+        Self(following)
+    }
+
+    /// Plays `mount` as the style shows and hides the box from now on: declared hidden, the box stays in flow, drawn and inert, until `mount` has played its exit; declared shown again, it plays its entrance, or turns back from wherever its exit had got to. A box hidden as `mount` is given plays its entrance the first time it is shown.
+    pub(crate) fn play(&self, mount: Mount) {
+        let following = &self.0;
+        if following
+            .declared
+            .borrow()
+            .as_ref()
+            .is_some_and(|style| !style.is_shown())
+        {
+            mount.rest_away();
+        }
+        let played = Played {
+            mount,
+            departure: Departure::of_box(following.node, mount),
+            held: signal(false),
+        };
+        *following.played.borrow_mut() = Some(played.clone());
+        let following = Rc::clone(following);
+        effect(move || {
+            if played.held.get() && played.departure.has_left() {
+                played.departure.rest();
+                played.held.set(false);
+                following.restyle(false);
+            }
+        });
+    }
+}
+
+impl Following {
+    fn declare(&self, style: LayoutStyle) {
+        let played = self.played.borrow().clone();
+        let holds = played
+            .as_ref()
+            .is_some_and(|played| match style.is_shown() {
+                true => {
+                    played.departure.come_back();
+                    played.mount.arrive();
+                    false
+                }
+                false => played.departure.leave(),
+            });
+        *self.declared.borrow_mut() = Some(style);
+        if let Some(played) = played {
+            played.held.set(holds);
+        }
+        self.restyle(holds);
+    }
+
+    fn restyle(&self, holds: bool) {
+        let Some(style) = self.declared.borrow().clone() else {
+            return;
+        };
+        let _ = set_layout_style(self.node, if holds { style.shown(true) } else { style });
+    }
 }
 
 type Build = Rc<dyn Fn() -> Result<Box<dyn LayoutItem>, LayoutError>>;
@@ -546,3 +789,11 @@ impl Component for Presence {
 #[cfg(test)]
 #[path = "presence.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "presence.shown.test.rs"]
+mod shown;
+
+#[cfg(test)]
+#[path = "presence.transition.test.rs"]
+mod transition;

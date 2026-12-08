@@ -55,8 +55,7 @@ pub enum Edge {
     Center,
 }
 
-/// Enter-animation duration and slide travel.
-pub(crate) const ENTER_MS: u64 = 200;
+/// How far a surface slides in from its edge.
 const SLIDE_DISTANCE: f32 = 24.0;
 
 #[derive(Clone, Copy)]
@@ -112,7 +111,7 @@ pub struct SurfaceTransition {
 impl SurfaceTransition {
     /// A transition already on its way in. Constructed away from its goal and retargeted at once, never *at* it: an `Animated` born settled registers with no ticker, so nothing would schedule the frames that carry it in.
     pub fn enter() -> Self {
-        let duration = Duration::from_millis(ENTER_MS);
+        let duration = reactive_core::untrack(|| use_theme_tokens().motion_medium());
         let progress = Animated::new(0.0, tween(duration, Easing::EaseOut));
         progress.retarget(1.0);
         Self { progress, duration }

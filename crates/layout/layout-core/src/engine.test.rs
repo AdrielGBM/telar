@@ -950,3 +950,74 @@ fn a_walk_of_what_moved_reaches_the_changed_row_and_nothing_beside_it() {
     );
     assert_eq!(held, walk_everything(&engine, root));
 }
+
+/// A box laid out at a share of its height takes only that share in its column, so what follows it moves up by the rest, while what it holds keeps the size and place it would have whole; with the share taken away it is as tall as it takes again, whatever style it declared meanwhile.
+#[test]
+fn a_box_at_a_share_of_its_height_gives_up_the_rest_and_holds_its_content_whole() {
+    let mut engine = LayoutEngine::new();
+    let inner = engine
+        .new_leaf(LayoutStyle::new().width(50.0).height(40.0))
+        .unwrap();
+    let opening = engine
+        .new_container(LayoutStyle::column().padding_all(5.0), &[inner])
+        .unwrap();
+    let after = engine
+        .new_leaf(LayoutStyle::new().width(50.0).height(10.0))
+        .unwrap();
+    let root = engine
+        .new_container(LayoutStyle::column(), &[opening, after])
+        .unwrap();
+    lay_out(&mut engine, root);
+    assert_eq!(engine.layout(after).unwrap().y, 50.0, "whole, it takes 50");
+
+    engine.set_height_share(opening, Some(0.5));
+    lay_out(&mut engine, root);
+    assert_eq!(engine.layout(opening).unwrap().height, 25.0);
+    assert_eq!(
+        engine.layout(after).unwrap().y,
+        25.0,
+        "half of it is given up"
+    );
+    let held = engine.layout(inner).unwrap();
+    assert_eq!(
+        (held.y, held.height),
+        (5.0, 40.0),
+        "its content is laid out whole"
+    );
+
+    engine
+        .set_style(opening, LayoutStyle::column().padding_all(10.0))
+        .unwrap();
+    lay_out(&mut engine, root);
+    assert_eq!(
+        engine.layout(opening).unwrap().height,
+        30.0,
+        "a style declared meanwhile keeps the share"
+    );
+
+    engine.set_height_share(opening, None);
+    lay_out(&mut engine, root);
+    assert_eq!(engine.layout(after).unwrap().y, 60.0, "and whole again");
+}
+
+/// A box that declares its height is laid out at a share of it as one sized by what it holds is, the boxes after it moving up by the rest.
+#[test]
+fn a_box_of_a_declared_height_at_a_share_of_it_gives_up_the_rest() {
+    let mut engine = LayoutEngine::new();
+    let opening = engine
+        .new_leaf(LayoutStyle::new().width(50.0).height(40.0).flex_shrink(0.0))
+        .unwrap();
+    let after = engine
+        .new_leaf(LayoutStyle::new().width(50.0).height(10.0))
+        .unwrap();
+    let root = engine
+        .new_container(LayoutStyle::column().height(100.0), &[opening, after])
+        .unwrap();
+    lay_out(&mut engine, root);
+    assert_eq!(engine.layout(after).unwrap().y, 40.0);
+
+    engine.set_height_share(opening, Some(0.5));
+    lay_out(&mut engine, root);
+    assert_eq!(engine.layout(opening).unwrap().height, 20.0);
+    assert_eq!(engine.layout(after).unwrap().y, 20.0);
+}

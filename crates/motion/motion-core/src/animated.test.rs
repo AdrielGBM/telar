@@ -115,6 +115,25 @@ fn same_target_retarget_does_not_restart_the_tween() {
 }
 
 #[test]
+fn a_jump_in_flight_rests_where_it_lands_and_a_later_leg_runs_its_full_length() {
+    let base = fresh();
+    let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
+    a.retarget(1.0);
+    tick(base);
+    tick(base + Duration::from_millis(100));
+    a.jump(0.0);
+    assert_eq!(a.get(), 0.0, "published at once");
+    assert!(a.is_settled(), "and resting there");
+    tick(base + Duration::from_millis(150));
+    assert_eq!(a.get(), 0.0, "nothing carries it on");
+
+    a.retarget(1.0);
+    tick(base + Duration::from_millis(200));
+    tick(base + Duration::from_millis(300));
+    assert!((a.get() - 0.5).abs() < 1e-4, "{}", a.get());
+}
+
+#[test]
 fn scale_zero_jumps_straight_to_target() {
     let base = fresh();
     set_scale(0.0);

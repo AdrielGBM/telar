@@ -39,6 +39,16 @@ impl Css {
         self
     }
 
+    /// These declarations for a box laid out at a share of its height, `height` as layout worked it out: held at that height whatever it declares, with what it holds cut off past it, as layout lays it out whole inside.
+    pub fn cut_to(mut self, height: f32) -> Self {
+        let height = format!("{}px", format_number(height));
+        for property in ["height", "min-height", "max-height"] {
+            self.push(property, &height);
+        }
+        self.push("overflow", "clip");
+        self
+    }
+
     /// The declarations as CSS text.
     pub fn as_str(&self) -> &str {
         &self.0

@@ -236,8 +236,22 @@ Two consequences worth knowing:
 ### F8. A box plays its exit before it goes
 
 `presence:` says how a box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and
-taken out: `presence:fade`, or an expression yielding a `Transition` (`Transition::fade`, `Transition::slide`).
-The code-level form is `StyledContainer::presence`.
+taken out, and as a `shown:` on the same box shows and hides it: `presence:fade`, or an expression yielding a
+`Transition`. The code-level form is `StyledContainer::presence`. Every transition plays one tween, in on arrival
+and back out on departure:
+
+| Transition | Besides fading |
+| --- | --- |
+| `Transition::fade` | nothing |
+| `Transition::slide(edge, distance, tween)` | travels `distance` px in from `edge` |
+| `Transition::emerge(distance, tween)` | travels `distance` px out of the target an `anchored:` box is set beside, from whichever side it was set on, so it follows a flip and the writing direction |
+| `Transition::cross(edge, tween)` | travels in across its own width or height from `edge`: a panel pinned to that edge |
+| `Transition::zoom(from, tween)` | grows from `from` of its size about its middle |
+| `Transition::collapse(tween)` | opens its height from none, without fading, so what follows it moves along |
+
+`.leaves_fading()` keeps the arrival and makes the box leave by fading where it stands. The theme's motion tokens
+(`motion_short`, `motion_medium`, `motion_long` for durations, `motion_shift` for a distance, `motion_zoom` for a
+scale) are what the components' transitions are built from, so a theme retimes them all at once.
 
 ```rsx
 if $open
@@ -255,12 +269,21 @@ a branch with none goes at once, as before. Meanwhile it is drawn and nothing el
 - Shown again mid-exit, the same branch turns back from where it had got to, with its state, its focus and its
   barrier restored; it is never built a second time beside itself.
 
+A box hidden by its own `shown:` is kept in flow the same way, drawn and inert, until it has played its exit, and
+plays its entrance as it is shown again; one hidden from the start plays it the first time it is shown. A windowed
+list's rows play theirs only as their items come into the list or are taken out of it: rows scrolled into or out of
+the window come and go at once.
+
 An overlay is drawn apart from where it is declared, above every layer and transform around it, so `presence:`
 goes on the boxes it holds (a scrim, a panel) rather than on `overlay`. A branch built as its host is first
 built does not play its entrance; one shown later does.
 
 Reduced motion, or a time scale of zero, plays both halves at once: an exit then takes the branch out in the
 same frame, exactly as if no presence had been declared.
+
+A collapsing box is the one transition that moves layout: what it holds is laid out whole and the box takes its
+share of that height, so the page is laid out again on every frame it plays, as [F5](#f5-what-can-be-animated-and-why-the-line-is-there)
+warns, and only while it plays.
 
 ## Still open
 

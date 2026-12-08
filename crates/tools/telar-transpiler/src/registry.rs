@@ -114,7 +114,7 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
         "Stays in the flow but sticks to the edges its insets name while the nearest scroll viewport scrolls, never leaving its parent. `sticky inset_top:0` pins a header; `sticky:$pinned` follows state, and switched off the box is an ordinary one in the flow whose insets wait for it to stick again.",
     ),
     AttrSpec::boolean("shown").doc(
-        "Whether the node is in flow, re-resolved from what it reads — unlike `display:none`, which could not undo itself.",
+        "Whether the node is in flow, re-resolved from what it reads — unlike `display:none`, which could not undo itself. With `presence:` on the same box, hiding it plays its exit first and showing it plays its entrance.",
     ),
     AttrSpec::num("gap"),
     AttrSpec::num("gap_x"),
@@ -173,7 +173,7 @@ const DIR: AttrSpec = AttrSpec::keywords("dir", DIR_VALUES).doc(
 
 /// `presence:` on a `box`, `row`, `col` or `grid`.
 const PRESENCE: AttrSpec = AttrSpec::keywords_or_expression("presence", PRESENCE_VALUES).doc(
-    "How the box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and taken out: `fade`, or an expression yielding a `Transition`, `presence:(Transition::slide(Edge::Bottom, 8.0, tween(Duration::from_millis(150), Easing::EaseOut)))`. Taken out, the branch stays drawn until the box has played its exit, taking no pointer, passed by Tab and told to no reader, and an `overlay` in it gives the keyboard back and lets go of the page at once; shown again before that, it turns back. A box drawn with the view itself starts settled, and reduced motion plays both halves at once.",
+    "How the box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and taken out, and as a `shown:` on the same box shows and hides it: `fade`, or an expression yielding a `Transition`, `presence:(Transition::slide(Edge::Bottom, 8.0, tween(Duration::from_millis(150), Easing::EaseOut)))`. Taken out or hidden, the box stays drawn, and in flow, until it has played its exit, taking no pointer, passed by Tab and told to no reader, and an `overlay` in it gives the keyboard back and lets go of the page at once; shown again before that, it turns back. A box drawn with the view itself starts settled, and reduced motion plays both halves at once.",
 );
 
 /// `view_range:` — the stretch of a box's passage through the view, paired with the `ViewRange` variant it names.

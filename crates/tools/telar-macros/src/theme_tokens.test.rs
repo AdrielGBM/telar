@@ -124,6 +124,8 @@ fn the_shared_token_table_is_exactly_the_trait() {
                 Some(TokenType::Weight) => "u16",
                 Some(TokenType::Declared) => "Declared",
                 Some(TokenType::FontFamily) => "FontFamily",
+                Some(TokenType::Duration) => "Duration",
+                Some(TokenType::Factor) => "f32",
                 None => "not a token",
             };
             (token.to_string(), ty.to_string())

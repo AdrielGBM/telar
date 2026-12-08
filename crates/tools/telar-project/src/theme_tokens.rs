@@ -53,6 +53,11 @@ pub const DERIVED: &[&str] = &[
     "inverse_ink",
     "overlay",
     "thumb",
+    "motion_short",
+    "motion_medium",
+    "motion_long",
+    "motion_shift",
+    "motion_zoom",
 ];
 
 /// Tokens a silent theme does not contradict, because their built-in adds nothing to the screen rather than asserting a number beside one the theme chose. `root` is the theme's row at the top of the document: say nothing and the document keeps its own, which is exactly right. `font_family_mono` is the generic monospace family: say nothing and code is set in the one the platform has.
@@ -81,6 +86,7 @@ const LENGTHS: &[&str] = &[
     "spacing_lg",
     "spacing_xl",
     "icon_size",
+    "motion_shift",
 ];
 
 /// What a token's method returns.
@@ -96,6 +102,10 @@ pub enum TokenType {
     Declared,
     /// A `FontFamily`.
     FontFamily,
+    /// A `Duration`.
+    Duration,
+    /// An `f32` that is a factor, not a length.
+    Factor,
 }
 
 /// Every token, in declaration order of the three groups.
@@ -117,6 +127,8 @@ pub fn token_type(name: &str) -> Option<TokenType> {
         "root" => TokenType::Declared,
         "font_family_mono" => TokenType::FontFamily,
         "font_weight_strong" => TokenType::Weight,
+        "motion_short" | "motion_medium" | "motion_long" => TokenType::Duration,
+        "motion_zoom" => TokenType::Factor,
         _ if LENGTHS.contains(&name) => TokenType::Length,
         _ => TokenType::Color,
     })

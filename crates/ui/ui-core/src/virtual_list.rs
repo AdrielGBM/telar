@@ -22,7 +22,7 @@ use crate::height_index::HeightIndex;
 use crate::keyed_values::KeyedValues;
 use crate::layout_item::LayoutItem;
 use crate::link::{AnchorRegistration, register_anchor};
-use crate::reactive_list::ReactiveList;
+use crate::reactive_list::{Churn, ReactiveList};
 use crate::scroll_area::ScrollViewport;
 use crate::scroll_viewports::scroll_viewports_of;
 use crate::styled_container::StyledContainer;
@@ -95,9 +95,19 @@ enum Placed<Item> {
 /// The rows and spacers each group box holds now, by the key of its run.
 type GroupSlots<Item> = Vec<(u64, Vec<Slot<Item>>)>;
 
+/// The keys of the items a list holds and of the runs of its groups, which a row built or no longer built is looked up in to tell whether its item came into the list or was taken out, or the window only moved.
+#[derive(Default)]
+struct Present {
+    rows: HashSet<u64>,
+    groups: HashSet<u64>,
+}
+
 /// The items a source last returned, with the run of a group each stands in: rows next to each other in one group make one run, held in one box.
 struct Stored<Item> {
     items: Vec<Item>,
+    /// The key of each item, by its index.
+    keys: Vec<u64>,
+    present: Rc<Present>,
     runs: Vec<Option<usize>>,
     groups: Vec<(u64, Arc<str>)>,
 }
@@ -106,6 +116,8 @@ impl<Item> Default for Stored<Item> {
     fn default() -> Self {
         Self {
             items: Vec::new(),
+            keys: Vec::new(),
+            present: Rc::default(),
             runs: Vec::new(),
             groups: Vec::new(),
         }
@@ -113,8 +125,17 @@ impl<Item> Default for Stored<Item> {
 }
 
 impl<Item> Stored<Item> {
-    /// `items`, each in the group `group` says, the runs keyed by their group, its name and how many runs of that group come before, so a group a foreign row splits makes boxes of their own.
-    fn new(items: Vec<Item>, group: impl Fn(&Item) -> Option<RowGroup>) -> Self {
+    /// `items`, each under the key `key` gives it and in the group `group` says, the runs keyed by their group, its name and how many runs of that group come before, so a group a foreign row splits makes boxes of their own.
+    fn new(
+        items: Vec<Item>,
+        group: impl Fn(&Item) -> Option<RowGroup>,
+        key: impl Fn(usize, &Item) -> u64,
+    ) -> Self {
+        let keys: Vec<u64> = items
+            .iter()
+            .enumerate()
+            .map(|(at, item)| key(at, item))
+            .collect();
         let mut runs = Vec::with_capacity(items.len());
         let mut groups: Vec<(u64, Arc<str>)> = Vec::new();
         let mut seen: HashMap<u64, usize> = HashMap::new();
@@ -133,8 +154,14 @@ impl<Item> Stored<Item> {
             }
             previous = current;
         }
+        let present = Rc::new(Present {
+            rows: keys.iter().copied().collect(),
+            groups: groups.iter().map(|(key, _)| *key).collect(),
+        });
         Self {
             items,
+            keys,
+            present,
             runs,
             groups,
         }
@@ -257,18 +284,11 @@ impl VirtualList {
         G: Fn(&Item) -> Option<RowGroup> + 'static,
         B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
+        let items = stored_items(source, group, move |_, item| hash_key(&key(item)), |_| {});
         let origin = signal(0.0);
         let kept = signal(None);
-        let slots = fixed_slots(
-            viewport,
-            origin,
-            kept,
-            row_height,
-            overscan,
-            stored_items(source, group, |_| {}),
-            move |_, item| hash_key(&key(item)),
-        );
-        let list = by_value(container_style, slots, origin, None, build)?;
+        let slots = fixed_slots(viewport, origin, kept, row_height, overscan, items);
+        let list = by_value(container_style, slots, origin, None, items, build)?;
         Ok(Self { list, kept })
     }
 
@@ -286,18 +306,11 @@ impl VirtualList {
         S: Fn() -> Vec<Item> + 'static,
         B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
+        let items = stored_items(source, |_| None, |at, _| at as u64, |_| {});
         let origin = signal(0.0);
         let kept = signal(None);
-        let slots = fixed_slots(
-            viewport,
-            origin,
-            kept,
-            row_height,
-            overscan,
-            stored_items(source, |_| None, |_| {}),
-            |at, _| at as u64,
-        );
-        let list = by_handle(container_style, slots, origin, None, build)?;
+        let slots = fixed_slots(viewport, origin, kept, row_height, overscan, items);
+        let list = by_handle(container_style, slots, origin, None, items, build)?;
         Ok(Self { list, kept })
     }
 
@@ -353,10 +366,16 @@ impl VirtualList {
         B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         let kept = signal(None);
-        let slots = measured_slots(&rows.0, overscan, kept, source, group, move |_, item| {
-            hash_key(&key(item))
-        });
-        let list = by_value(container_style, slots, rows.0.origin, Some(rows.0), build)?;
+        let items = measured_items(&rows.0, source, group, move |_, item| hash_key(&key(item)));
+        let slots = measured_slots(&rows.0, overscan, kept, items);
+        let list = by_value(
+            container_style,
+            slots,
+            rows.0.origin,
+            Some(rows.0),
+            items,
+            build,
+        )?;
         Ok(Self { list, kept })
     }
 
@@ -374,15 +393,16 @@ impl VirtualList {
         B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         let kept = signal(None);
-        let slots = measured_slots(
-            &rows.0,
-            overscan,
-            kept,
-            source,
-            |_| None,
-            |at, _| hash_key(&at),
-        );
-        let list = by_handle(container_style, slots, rows.0.origin, Some(rows.0), build)?;
+        let items = measured_items(&rows.0, source, |_| None, |at, _| hash_key(&at));
+        let slots = measured_slots(&rows.0, overscan, kept, items);
+        let list = by_handle(
+            container_style,
+            slots,
+            rows.0.origin,
+            Some(rows.0),
+            items,
+            build,
+        )?;
         Ok(Self { list, kept })
     }
 
@@ -484,7 +504,6 @@ fn fixed_slots<Item: VirtualItem>(
     row_height: f32,
     overscan: usize,
     items: RwSignal<Stored<Item>>,
-    key: impl Fn(usize, &Item) -> u64 + 'static,
 ) -> impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static {
     let (_, offset_y) = viewport.offset();
     move || {
@@ -509,7 +528,7 @@ fn fixed_slots<Item: VirtualItem>(
                 |skipped| skipped.len() as f32 * row_height,
                 |at| Slot::Row {
                     at,
-                    key: key(at, &items[at]),
+                    key: stored.keys[at],
                     item: items[at].clone(),
                 },
             );
@@ -519,28 +538,24 @@ fn fixed_slots<Item: VirtualItem>(
     }
 }
 
-/// The window of a list whose rows are measured, and the rows `kept` keeps built, between the spacers standing for the rows around them, each run of the rows `group` puts in one group held in its box, with each row's key handed to `rows` so its height is remembered under it.
+/// The items of a measured list, their keys handed to `rows` so each row's height is remembered under its key.
+fn measured_items<Item: 'static>(
+    rows: &Rc<Rows>,
+    source: impl Fn() -> Vec<Item> + 'static,
+    group: impl Fn(&Item) -> Option<RowGroup> + 'static,
+    key: impl Fn(usize, &Item) -> u64 + 'static,
+) -> RwSignal<Stored<Item>> {
+    let rows = Rc::clone(rows);
+    stored_items(source, group, key, move |keys| rows.adopt(keys.to_vec()))
+}
+
+/// The window of a list whose rows are measured, and the rows `kept` keeps built, between the spacers standing for the rows around them, each run of a group's rows held in its box.
 fn measured_slots<Item: VirtualItem>(
     rows: &Rc<Rows>,
     overscan: f32,
     kept: RwSignal<KeptRows>,
-    source: impl Fn() -> Vec<Item> + 'static,
-    group: impl Fn(&Item) -> Option<RowGroup> + 'static,
-    key: impl Fn(usize, &Item) -> u64 + 'static,
+    items: RwSignal<Stored<Item>>,
 ) -> impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static {
-    let items = {
-        let rows = Rc::clone(rows);
-        stored_items(source, group, move |fresh: &[Item]| {
-            rows.adopt(
-                fresh
-                    .iter()
-                    .enumerate()
-                    .map(|(at, item)| key(at, item))
-                    .collect(),
-            );
-        })
-    };
-
     let (_, offset_y) = rows.viewport.offset();
     let rows = Rc::clone(rows);
     move || {
@@ -581,6 +596,7 @@ fn by_value<Item: VirtualItem>(
     slots: impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static,
     origin: RwSignal<f32>,
     measured: Option<Rc<Rows>>,
+    items: RwSignal<Stored<Item>>,
     build: impl Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
 ) -> Result<ReactiveList, LayoutError> {
     reconciled(
@@ -589,6 +605,10 @@ fn by_value<Item: VirtualItem>(
         origin,
         SlotBuilder {
             measured,
+            items,
+            built: Rc::default(),
+            before: RefCell::default(),
+            latest: RefCell::default(),
             build: Box::new(move |at, item, _| build(at, item)),
             sync: Box::new(|_, _| {}),
         },
@@ -601,6 +621,7 @@ fn by_handle<Item: VirtualItem>(
     slots: impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static,
     origin: RwSignal<f32>,
     measured: Option<Rc<Rows>>,
+    items: RwSignal<Stored<Item>>,
     build: impl Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
 ) -> Result<ReactiveList, LayoutError> {
     let values = KeyedValues::new();
@@ -611,6 +632,10 @@ fn by_handle<Item: VirtualItem>(
         origin,
         SlotBuilder {
             measured,
+            items,
+            built: Rc::default(),
+            before: RefCell::default(),
+            latest: RefCell::default(),
             build: Box::new(move |at, item, k| build(at, held.hold(item, k))),
             sync: Box::new(move |item, k| values.sync(item, k)),
         },
@@ -618,8 +643,15 @@ fn by_handle<Item: VirtualItem>(
 }
 
 /// How the rows and spacers of a list are built and kept up to date, whether the list holds them directly or a group's box does.
-struct SlotBuilder<Item> {
+struct SlotBuilder<Item: 'static> {
     measured: Option<Rc<Rows>>,
+    items: RwSignal<Stored<Item>>,
+    /// What each row and group box the list holds was built for, by the key the list holds it under, so one no longer built can be told taken out from scrolled away.
+    built: Rc<RefCell<HashMap<u64, Built>>>,
+    /// The keys the list held when it built its window before the build under way, which tell a row whose item came into the list from one scrolled into the window.
+    before: RefCell<Rc<Present>>,
+    /// The keys the list holds as of the build under way.
+    latest: RefCell<Rc<Present>>,
     build: Box<dyn Fn(usize, Item, u64) -> Result<Box<dyn LayoutItem>, LayoutError>>,
     sync: Box<dyn Fn(&Item, u64)>,
 }
@@ -630,6 +662,7 @@ impl<Item: VirtualItem> SlotBuilder<Item> {
             Slot::Gap { height, .. } => spacer(height),
             Slot::Row { at, key, item } => {
                 let row = (self.build)(at, item, k)?;
+                self.note(k, Built::Row(key));
                 if let Some(rows) = &self.measured {
                     rows.watch(at, key, row.layout_node());
                 }
@@ -643,6 +676,55 @@ impl<Item: VirtualItem> SlotBuilder<Item> {
             (self.sync)(item, k);
         }
     }
+
+    /// Records that the row or box held under `k` was built for `built`, until it is disposed.
+    fn note(&self, k: u64, built: Built) {
+        self.built.borrow_mut().insert(k, built);
+        let record = Rc::clone(&self.built);
+        on_cleanup(move || {
+            record.borrow_mut().remove(&k);
+        });
+    }
+
+    /// Starts a build of the window: a row is new against the keys the list held at the build before this one.
+    fn advance(&self) {
+        let now = self.items.peek_with(|stored| Rc::clone(&stored.present));
+        let previous = self.latest.replace(now);
+        self.before.replace(previous);
+    }
+
+    /// Whether the row about to be built for `slot` came into the list, and so plays its entrance, rather than into the window. A spacer has no entrance either way.
+    fn arrived(&self, slot: &Slot<Item>) -> bool {
+        match slot {
+            Slot::Gap { .. } => false,
+            Slot::Row { key, .. } => !self.before.borrow().rows.contains(key),
+        }
+    }
+
+    /// Whether the box about to be built for the run of a group `key` names came into the list with that run, rather than into the window.
+    fn group_arrived(&self, key: u64) -> bool {
+        !self.before.borrow().groups.contains(&key)
+    }
+
+    /// Whether the row or group box held under `k`, which the window no longer holds, went because its item or its group was taken out of the list, and so plays its exit, rather than because it was scrolled out of the window. A spacer has no exit either way.
+    fn removed(&self, k: u64) -> bool {
+        let Some(built) = self.built.borrow().get(&k).copied() else {
+            return true;
+        };
+        self.items.peek_with(|stored| match built {
+            Built::Row(key) => !stored.present.rows.contains(&key),
+            Built::Group(key) => !stored.present.groups.contains(&key),
+        })
+    }
+}
+
+/// What a row or a group box of a windowed list was built for.
+#[derive(Clone, Copy)]
+enum Built {
+    /// The item with this key.
+    Row(u64),
+    /// A run of the group with this key.
+    Group(u64),
 }
 
 fn reconciled<Item: VirtualItem>(
@@ -653,17 +735,26 @@ fn reconciled<Item: VirtualItem>(
 ) -> Result<ReactiveList, LayoutError> {
     let builder = Rc::new(builder);
     let boxes: RwSignal<GroupSlots<Item>> = signal(Vec::new());
-    let made = Rc::clone(&builder);
+    let (window, made, synced, entered) = (
+        Rc::clone(&builder),
+        Rc::clone(&builder),
+        Rc::clone(&builder),
+        Rc::clone(&builder),
+    );
     let list = ReactiveList::build_with_sync(
         container_style,
         move || {
+            window.advance();
             let (placed, held) = slots();
             boxes.set(held);
             placed
         },
         move |placed, k| match placed {
             Placed::Slot(slot) => made.build(slot, k),
-            Placed::Group { key, name } => group_box(key, name, boxes, Rc::clone(&made)),
+            Placed::Group { key, name } => {
+                made.note(k, Built::Group(key));
+                group_box(key, name, boxes, Rc::clone(&made))
+            }
         },
         |placed, _| match placed {
             Placed::Slot(slot) => slot_key(slot),
@@ -671,8 +762,15 @@ fn reconciled<Item: VirtualItem>(
         },
         move |placed, k| {
             if let Placed::Slot(slot) = placed {
-                builder.sync(slot, k);
+                synced.sync(slot, k);
             }
+        },
+        Churn {
+            arrived: move |placed: &Placed<Item>| match placed {
+                Placed::Slot(slot) => entered.arrived(slot),
+                Placed::Group { key, .. } => entered.group_arrived(*key),
+            },
+            removed: move |k| builder.removed(k),
         },
     )?;
     follow_origin(origin, list.layout_node());
@@ -686,7 +784,11 @@ fn group_box<Item: VirtualItem>(
     boxes: RwSignal<GroupSlots<Item>>,
     builder: Rc<SlotBuilder<Item>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let synced = Rc::clone(&builder);
+    let (synced, entered, departing) = (
+        Rc::clone(&builder),
+        Rc::clone(&builder),
+        Rc::clone(&builder),
+    );
     let rows = ReactiveList::build_with_sync(
         stacked(),
         move || {
@@ -701,6 +803,10 @@ fn group_box<Item: VirtualItem>(
         move |slot, k| builder.build(slot, k),
         |slot, _| slot_key(slot),
         move |slot, k| synced.sync(slot, k),
+        Churn {
+            arrived: move |slot: &Slot<Item>| entered.arrived(slot),
+            removed: move |k| departing.removed(k),
+        },
     )?;
     let group = Container::new(stacked(), vec![Box::new(rows)])?
         .role(Role::NamedGroup)
@@ -743,17 +849,18 @@ pub trait VirtualItem: Clone + 'static {}
 
 impl<Item: Clone + 'static> VirtualItem for Item {}
 
-/// The items `source` returns, each in the group `group` says, taken again whenever what it reads changes and handed to `adopt` before the list sees them, so a window moved by a scroll or a cursor is cut from them without running the source.
+/// The items `source` returns, each under the key `key` gives it and in the group `group` says, taken again whenever what it reads changes, their keys handed to `adopt` before the list sees them, so a window moved by a scroll or a cursor is cut from them without running the source.
 fn stored_items<Item: 'static>(
     source: impl Fn() -> Vec<Item> + 'static,
     group: impl Fn(&Item) -> Option<RowGroup> + 'static,
-    adopt: impl Fn(&[Item]) + 'static,
+    key: impl Fn(usize, &Item) -> u64 + 'static,
+    adopt: impl Fn(&[u64]) + 'static,
 ) -> RwSignal<Stored<Item>> {
     let items = signal(Stored::default());
     effect(move || {
-        let fresh = source();
-        adopt(&fresh);
-        items.set(Stored::new(fresh, &group));
+        let stored = Stored::new(source(), &group, &key);
+        adopt(&stored.keys);
+        items.set(stored);
     });
     items
 }
@@ -1251,3 +1358,7 @@ mod tests;
 #[cfg(test)]
 #[path = "virtual_list.grouped.test.rs"]
 mod grouped;
+
+#[cfg(test)]
+#[path = "virtual_list.exit.test.rs"]
+mod exit;

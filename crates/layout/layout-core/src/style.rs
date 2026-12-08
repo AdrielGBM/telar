@@ -278,6 +278,8 @@ pub(crate) struct LogicalStyle {
     pub(crate) display_override: Option<bool>,
     /// Set by `LayoutEngine::set_min_height`: overrides `inner.min_size.height`.
     pub(crate) min_height_override: Option<f32>,
+    /// Set by `LayoutEngine::set_height_share`: the share of its own height the node is laid out at, what it holds laid out whole inside it.
+    pub(crate) height_share: Option<f32>,
     /// Set by `LayoutEngine::set_own_direction`: the direction this node and everything beneath it resolves against, in place of the one around it.
     pub(crate) direction: Option<Direction>,
     /// Set by `LayoutEngine::set_leading_margin`; `(is_row, px)`, placed by the engine since which physical edge is "leading" depends on the parent's axis.
