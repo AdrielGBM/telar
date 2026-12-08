@@ -129,6 +129,29 @@ fn follow(node: NodeId, amend: impl Fn(&mut Annotation) + 'static) {
     });
 }
 
+/// Takes `node` and everything under it out of what a reader is told while `gone` reads true, and out of the modal layer it is part of, so what that layer shut out is reached again at once. Both come back as they were when `gone` reads false again, a box that says it is hidden of its own staying hidden.
+pub(crate) fn withdrawn_while(node: NodeId, gone: impl Fn() -> bool + 'static) {
+    let annotation = slot(node);
+    let withdrawn: std::cell::Cell<Option<(bool, Option<Modal>)>> = std::cell::Cell::new(None);
+    reactive_core::effect(move || {
+        let gone = gone();
+        match (gone, withdrawn.get()) {
+            (true, None) => annotation.update(|annotation| {
+                withdrawn.set(Some((annotation.hidden, annotation.modal.take())));
+                annotation.hidden = true;
+            }),
+            (false, Some((hidden, modal))) => {
+                withdrawn.set(None);
+                annotation.update(|annotation| {
+                    annotation.hidden = hidden;
+                    annotation.modal = modal;
+                });
+            }
+            _ => {}
+        }
+    });
+}
+
 /// Keeps `node`'s name at what `read` answers, `None` or an empty name being none.
 pub(crate) fn label_follows<S: Into<Arc<str>>>(
     node: NodeId,

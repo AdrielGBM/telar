@@ -1,6 +1,6 @@
 //! [`Overlay`]: a top layer — content laid out out-of-flow, hoisted to the top at compose time, and hit-tested ahead of the tree.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use geometry_core::{Rect, Size};
@@ -21,6 +21,7 @@ use crate::input_region::{
 };
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
+use crate::presence::Departure;
 use crate::surface_context::HomeSurface;
 
 /// Which side of the thing it belongs to a panel opens on, written the way the line reads: [`Start`](Self::Start) and [`End`](Self::End) are the left and the right in a left-to-right surface and the other way round in a right-to-left one.
@@ -437,16 +438,30 @@ pub struct Overlay {
 /// What closes a dismissable overlay, and where on the dismiss stack it stands: within the control it was opened from once that is named, within its own content until then.
 struct Dismissal {
     dismiss: Handler,
-    registration: std::cell::Cell<Option<DismissRegistration>>,
+    registration: Cell<Option<DismissRegistration>>,
+    within: Cell<Option<NodeId>>,
 }
 
 impl Dismissal {
     fn register_within(&self, node: NodeId) {
         drop(self.registration.take());
+        self.within.set(Some(node));
         self.registration.set(Some(DismissRegistration::within(
             node,
             self.dismiss.clone(),
         )));
+    }
+
+    /// Takes the overlay off the dismiss stack while it plays its exit, so Escape and Back reach what is under it.
+    fn withdraw(&self) {
+        drop(self.registration.take());
+    }
+
+    /// Puts an overlay turned back mid-exit on top of the dismiss stack again.
+    fn restore(&self) {
+        if let Some(node) = self.within.get() {
+            self.register_within(node);
+        }
     }
 }
 
@@ -521,11 +536,17 @@ impl Overlay {
         let dismissal = dismiss.map(|(dismiss, _)| {
             let dismissal = Rc::new(Dismissal {
                 dismiss,
-                registration: std::cell::Cell::new(None),
+                registration: Cell::new(None),
+                within: Cell::new(None),
             });
             dismissal.register_within(content);
             dismissal
         });
+        let departure = Departure::current();
+        let leaving = {
+            let departure = departure.clone();
+            move || departure.as_ref().is_some_and(Departure::is_leaving)
+        };
 
         // The sink shares the same child handles as the widget.
         let sink: Rc<dyn OverlaySink> = Rc::new(OverlaySinkImpl {
@@ -536,24 +557,49 @@ impl Overlay {
         });
         let overlay_id = register_overlay(sink);
         // Named by node rather than by the ids inside it: the children were built before this overlay existed, so ancestry has to answer at the moment Tab is pressed.
-        let focus_scope = crate::focus::register_scope(content, || true, blocking);
+        let focus_scope = crate::focus::register_scope(content, move || !leaving(), blocking);
         let mut input = InputHandle::new();
         if blocking {
             input.answer(content, content_rect.read_only(), Answering::Watches);
         }
 
         let attached = attach_overlay(content);
+        let back = Rc::new(Cell::new(back));
         if dismissal.is_some() {
-            if !crate::focus::holds_within(content) {
-                crate::focus::pass_to_first_in(content);
-            }
+            take_keyboard(content);
+            let back = Rc::clone(&back);
             // Registered after the content is attached, so it runs while the content still hangs where the keyboard is asked about.
-            reactive_core::on_cleanup(move || {
-                if let Some(back) = back
-                    && crate::focus::left_within(content)
-                {
-                    back.restore();
+            reactive_core::on_cleanup(move || give_keyboard_back(content, back.get()));
+        }
+        if let Some(departure) = departure {
+            let gone = {
+                let departure = departure.clone();
+                move || departure.is_leaving()
+            };
+            for child in &children {
+                crate::annotation::withdrawn_while(child.node(), gone.clone());
+            }
+            let dismissal = dismissal.clone();
+            let shown = Cell::new(true);
+            reactive_core::effect(move || {
+                let leaving = departure.is_leaving();
+                if shown.replace(!leaving) == !leaving {
+                    return;
                 }
+                let Some(dismissal) = &dismissal else {
+                    return;
+                };
+                reactive_core::untrack(|| match leaving {
+                    true => {
+                        dismissal.withdraw();
+                        give_keyboard_back(content, back.get());
+                    }
+                    false => {
+                        back.set(crate::focus::remember());
+                        take_keyboard(content);
+                        dismissal.restore();
+                    }
+                });
             });
         }
         if attached {
@@ -591,6 +637,22 @@ impl Overlay {
                 _input: input,
             })
         }
+    }
+}
+
+/// Takes the keyboard into `content` as a dismissable overlay opens, unless what it holds took it already.
+fn take_keyboard(content: NodeId) {
+    if !crate::focus::holds_within(content) {
+        crate::focus::pass_to_first_in(content);
+    }
+}
+
+/// Gives the keyboard back to `back` as a dismissable overlay goes, unless it went somewhere else while the overlay was open.
+fn give_keyboard_back(content: NodeId, back: Option<crate::focus::Remembered>) {
+    if let Some(back) = back
+        && crate::focus::left_within(content)
+    {
+        back.restore();
     }
 }
 
@@ -672,3 +734,7 @@ impl Drop for Overlay {
 #[cfg(test)]
 #[path = "overlay.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "overlay.exit.test.rs"]
+mod exit_tests;

@@ -422,12 +422,11 @@ fn a_list_row_removed_and_added_back_mid_exit_keeps_its_identity() {
             |n: &u32| *n,
             move |_| {
                 builds.set(builds.get() + 1);
-                leaf()
+                faded_leaf()
             },
             0.0,
         )
         .unwrap()
-        .with_transition(fade())
     };
     let baseline = crate::context::live_node_count();
     let before = row_nodes(&list);
@@ -470,12 +469,11 @@ fn a_failed_pass_leaves_a_returning_row_leaving() {
         |n: &u32| *n,
         |n| match n {
             100.. => panic!("row {n} failed"),
-            _ => leaf(),
+            _ => faded_leaf(),
         },
         0.0,
     )
-    .unwrap()
-    .with_transition(fade());
+    .unwrap();
     let before = row_nodes(&list);
     items.set(vec![1, 3]);
     assert!(list.state.borrow().children[1].is_leaving());
@@ -495,23 +493,61 @@ fn a_failed_pass_leaves_a_returning_row_leaving() {
     assert_eq!(row_nodes(&list), vec![before[0], before[2]], "and it went");
 }
 
+/// A row whose box fades as it comes and goes.
+fn faded_leaf() -> Result<Box<dyn LayoutItem>, LayoutError> {
+    Ok(crate::layout_item::box_item(
+        crate::styled_container::StyledContainer::new(
+            LayoutStyle::new().width(10.0).height(10.0),
+            |_| renderer_core::RectStyle::default(),
+            vec![],
+        )?
+        .presence(fade()),
+    ))
+}
+
+/// The opacities of the layers the tree draws, one per box drawn faded.
+fn drawn_opacities(tree: &ui_tree::ComponentList) -> Vec<f32> {
+    tree.commands()
+        .iter()
+        .filter_map(|command| match command {
+            renderer_core::DrawCommand::PushLayer { opacity, .. } => Some(*opacity),
+            _ => None,
+        })
+        .collect()
+}
+
 #[test]
-fn a_list_row_added_after_the_transition_plays_its_entrance() {
+fn a_row_added_after_the_list_is_built_plays_its_entrance() {
     reset_layout_runtime();
+    motion_core::reset();
     let items = signal(vec![1u32]);
-    let list = ReactiveList::new(move || items.get(), |n: &u32| *n, |_| leaf(), 0.0)
-        .unwrap()
-        .with_transition(fade());
+    let tree = ui_tree::ComponentList::new(
+        ReactiveList::new(move || items.get(), |n: &u32| *n, |_| faded_leaf(), 0.0).unwrap(),
+    );
     assert!(
-        list.state.borrow().children[0].mount().is_none(),
-        "a row built before the transition appears settled"
+        drawn_opacities(&tree).is_empty(),
+        "a row built with the list appears settled"
     );
 
     items.set(vec![1, 2]);
-    let arriving = list.state.borrow().children[1].mount().expect("presented");
-    assert_eq!(arriving.frame_now().1, 0.0, "starts transparent");
+    assert_eq!(
+        drawn_opacities(&tree),
+        vec![0.0],
+        "a row added later starts transparent"
+    );
     play(web_time::Instant::now(), EXIT_MS + 50);
-    assert_eq!(arriving.frame_now().1, 1.0, "and arrives");
+    assert!(drawn_opacities(&tree).is_empty(), "and arrives");
+}
+
+#[test]
+fn a_row_whose_boxes_declare_no_exit_goes_at_once() {
+    reset_layout_runtime();
+    let items = signal(vec![1u32, 2]);
+    let list = ReactiveList::new(move || items.get(), |n: &u32| *n, |_| leaf(), 0.0).unwrap();
+    let before = row_nodes(&list);
+    items.set(vec![1]);
+    assert_eq!(row_nodes(&list), vec![before[0]]);
+    assert_eq!(crate::presence::exits_in_flight().get(), 0);
 }
 
 /// A departed key's value handle goes with its row: a keyed list churning distinct keys for weeks holds only what is on screen.
@@ -550,11 +586,10 @@ fn a_keyed_row_that_returns_mid_exit_keeps_its_value_handle() {
             |row: &Row| row.0,
             move |held| {
                 seen.set(Some(held));
-                leaf()
+                faded_leaf()
             },
         )
         .unwrap()
-        .with_transition(fade())
     };
     let held = seen.get().expect("built");
 
@@ -804,6 +839,27 @@ mod layout_animation {
         ReactiveList::new(move || items.get(), |n: &u32| *n, |_| leaf(), 0.0).unwrap()
     }
 
+    /// The opacity a row's own drawing composites at: its outermost layer's, or fully opaque without one.
+    fn drawn_opacity(node: &ui_tree::RenderNode) -> f32 {
+        use ui_tree::RenderNode;
+        match node {
+            RenderNode::Layer { opacity, .. } => *opacity,
+            RenderNode::Element { children, .. }
+            | RenderNode::Group { children }
+            | RenderNode::Transform { children, .. }
+            | RenderNode::Clip { children, .. } => children
+                .iter()
+                .map(drawn_opacity)
+                .find(|opacity| *opacity < 1.0)
+                .unwrap_or(1.0),
+            _ => 1.0,
+        }
+    }
+
+    fn faded_list(items: RwSignal<Vec<u32>>) -> ReactiveList {
+        ReactiveList::new(move || items.get(), |n: &u32| *n, |_| faded_leaf(), 0.0).unwrap()
+    }
+
     fn row(list: &ReactiveList, index: usize) -> Child {
         list.state.borrow().children[index].clone()
     }
@@ -943,9 +999,7 @@ mod layout_animation {
     fn rows_after_a_leaving_row_close_its_gap_as_it_leaves() {
         fresh();
         let items = signal(vec![1u32, 2, 3]);
-        let list = keyed_list(items)
-            .with_transition(fade())
-            .animate_layout(slide());
+        let list = faded_list(items).animate_layout(slide());
         lay_out(&list);
         let height = || track_layout(list.layout_node()).unwrap().peek().height;
         assert_eq!(height(), 30.0);
@@ -976,7 +1030,7 @@ mod layout_animation {
             "sliding up: {}",
             drawn_y(&last)
         );
-        let (_, opacity) = leaving.mount().unwrap().frame_now();
+        let opacity = drawn_opacity(&leaving.item.borrow().view());
         assert!(close(opacity, 0.5), "alongside the fade: {opacity}");
         assert_eq!(layout_reactive::layout_passes(), passes);
 
@@ -989,7 +1043,7 @@ mod layout_animation {
     fn without_animated_layout_a_leaving_row_keeps_its_space_to_the_end() {
         fresh();
         let items = signal(vec![1u32, 2, 3]);
-        let list = keyed_list(items).with_transition(fade());
+        let list = faded_list(items);
         lay_out(&list);
         items.set(vec![1, 3]);
         relayout_if_dirty();
@@ -1007,9 +1061,7 @@ mod layout_animation {
     fn a_row_back_mid_exit_takes_its_space_back_smoothly() {
         fresh();
         let items = signal(vec![1u32, 2, 3]);
-        let list = keyed_list(items)
-            .with_transition(fade())
-            .animate_layout(slide());
+        let list = faded_list(items).animate_layout(slide());
         lay_out(&list);
         items.set(vec![1, 3]);
         relayout_if_dirty();
@@ -1107,9 +1159,7 @@ mod layout_animation {
         fresh();
         set_scale(0.0);
         let items = signal(vec![1u32, 2, 3]);
-        let list = keyed_list(items)
-            .with_transition(fade())
-            .animate_layout(slide());
+        let list = faded_list(items).animate_layout(slide());
         lay_out(&list);
         items.set(vec![3, 1, 2]);
         relayout_if_dirty();
@@ -1127,9 +1177,7 @@ mod layout_animation {
         let items = signal(vec![1u32, 2, 3]);
         let scope = reactive_core::owner_scope();
         let owner = scope.id();
-        let list = keyed_list(items)
-            .with_transition(fade())
-            .animate_layout(slide());
+        let list = faded_list(items).animate_layout(slide());
         drop(scope);
         lay_out(&list);
         items.set(vec![1, 3]);

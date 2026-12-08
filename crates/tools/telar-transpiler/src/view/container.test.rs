@@ -1273,3 +1273,30 @@ fn a_box_moves_the_window_as_an_expression_decides_when_it_is_built() {
         "{code}"
     );
 }
+
+/// `presence:` makes a box a styled one, whatever else it says, since only a styled box plays an exit.
+#[test]
+fn a_box_declares_how_it_comes_and_goes_with_presence() {
+    let faded =
+        transpiled("col\n    if $open\n        col presence:fade\n            text \"x\"\n");
+    assert!(!faded.contains("compile_error!"), "{faded}");
+    assert!(
+        faded.contains("StyledContainer::")
+            && faded.contains(".presence(::telar::Transition::default())"),
+        "{faded}"
+    );
+
+    let slid =
+        transpiled("col\n    if $open\n        row presence:(slide())\n            text \"x\"\n");
+    assert!(slid.contains(".presence(slide())"), "{slid}");
+}
+
+/// An overlay is drawn apart from where it is declared, so the boxes it holds declare how they come and go rather than the overlay itself.
+#[test]
+fn an_overlay_takes_no_presence_of_its_own() {
+    let code = transpiled("col\n    if $open\n        overlay presence:fade\n            col\n");
+    assert!(
+        code.contains("`presence` is not an attribute of `overlay`"),
+        "{code}"
+    );
+}

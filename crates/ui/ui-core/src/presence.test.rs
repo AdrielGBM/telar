@@ -9,7 +9,6 @@ use renderer_core::RectStyle;
 use web_time::Instant;
 
 use super::*;
-use crate::container::Container;
 use crate::context::{compute_layout, live_node_count, reset_layout_runtime};
 use crate::error_boundary::ErrorBoundary;
 use crate::focus;
@@ -24,10 +23,18 @@ fn fade() -> Transition {
 }
 
 fn leaf() -> Result<Box<dyn LayoutItem>, LayoutError> {
-    Ok(Box::new(Container::new(
-        LayoutStyle::new().width(10.0).height(10.0),
-        vec![],
-    )?))
+    leaf_with(fade())
+}
+
+fn leaf_with(transition: Transition) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    Ok(box_item(
+        StyledContainer::new(
+            LayoutStyle::new().width(10.0).height(10.0),
+            |_| RectStyle::default(),
+            vec![],
+        )?
+        .presence(transition),
+    ))
 }
 
 fn button(presses: Rc<Cell<u32>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -38,7 +45,8 @@ fn button(presses: Rc<Cell<u32>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
             vec![],
         )?
         .on_press(move || presses.set(presses.get() + 1))
-        .stop(focus::Role::Button),
+        .stop(focus::Role::Button)
+        .presence(fade()),
     ))
 }
 
@@ -77,7 +85,7 @@ fn child_node(presence: &Presence) -> NodeId {
         .borrow()
         .child
         .as_ref()
-        .map(Child::node)
+        .map(|(child, _)| child.node())
         .expect("a child is mounted")
 }
 
@@ -89,12 +97,7 @@ fn a_hidden_child_takes_no_input_while_it_leaves_and_is_gone_after_its_exit() {
     let presses = Rc::new(Cell::new(0));
     let mut presence = {
         let presses = Rc::clone(&presses);
-        Presence::new(
-            move || visible.get(),
-            fade(),
-            move || button(Rc::clone(&presses)),
-        )
-        .unwrap()
+        Presence::new(move || visible.get(), move || button(Rc::clone(&presses))).unwrap()
     };
     let baseline = live_node_count();
     assert!(!presence.is_mounted(), "nothing is built while hidden");
@@ -145,7 +148,6 @@ fn shown_again_mid_exit_it_turns_back_as_the_same_node_with_the_same_state() {
         let (builds, local) = (Rc::clone(&builds), Rc::clone(&local));
         Presence::new(
             move || visible.get(),
-            fade(),
             move || {
                 builds.set(builds.get() + 1);
                 local.set(Some(signal(0)));
@@ -166,7 +168,16 @@ fn shown_again_mid_exit_it_turns_back_as_the_same_node_with_the_same_state() {
     assert_eq!(builds.get(), 1, "never rebuilt");
     assert_eq!(child_node(&presence), node, "the same node");
     assert_eq!(state.get(), 7, "its own state kept");
-    assert!(!presence.state.borrow().child.as_ref().unwrap().is_leaving());
+    assert!(
+        !presence
+            .state
+            .borrow()
+            .child
+            .as_ref()
+            .unwrap()
+            .1
+            .is_leaving_now()
+    );
     assert_eq!(exits_in_flight().get(), 0);
 }
 
@@ -174,7 +185,7 @@ fn shown_again_mid_exit_it_turns_back_as_the_same_node_with_the_same_state() {
 fn exits_in_flight_counts_an_exit_from_its_start_to_its_end() {
     reset_layout_runtime();
     let visible = signal(true);
-    let _presence = Presence::new(move || visible.get(), fade(), leaf).unwrap();
+    let _presence = Presence::new(move || visible.get(), leaf).unwrap();
     let seen: Rc<RefCell<Vec<usize>>> = Rc::default();
     {
         let seen = Rc::clone(&seen);
@@ -192,7 +203,7 @@ fn a_transition_with_no_duration_removes_the_child_at_once() {
     reset_layout_runtime();
     let visible = signal(true);
     let instant = Transition::fade(tween(Duration::ZERO, Easing::Linear));
-    let presence = Presence::new(move || visible.get(), instant, leaf).unwrap();
+    let presence = Presence::new(move || visible.get(), move || leaf_with(instant)).unwrap();
 
     visible.set(false);
 
@@ -219,7 +230,6 @@ fn a_leaving_child_inside_a_failing_boundary_is_cleaned_up() {
                 });
                 Ok(box_item(Presence::new(
                     move || visible.get(),
-                    fade(),
                     move || {
                         let built = leaf()?;
                         leaving.set(Some(built.layout_node()));
@@ -268,12 +278,7 @@ fn a_child_that_fails_to_build_leaves_nothing_behind() {
     let fail = Rc::new(Cell::new(Failure::Panic));
     let presence = {
         let fail = Rc::clone(&fail);
-        Presence::new(
-            move || show.get(),
-            fade(),
-            move || stateful_leaf(fail.get()),
-        )
-        .unwrap()
+        Presence::new(move || show.get(), move || stateful_leaf(fail.get())).unwrap()
     };
     let baseline = live();
 
@@ -294,39 +299,41 @@ fn a_child_that_fails_to_build_leaves_nothing_behind() {
     assert!(presence.is_mounted());
 }
 
+/// The opacity the box is drawn at, read from what the tree draws.
+fn drawn_opacity(tree: &ui_tree::ComponentList) -> f32 {
+    tree.commands()
+        .iter()
+        .find_map(|command| match command {
+            renderer_core::DrawCommand::PushLayer { opacity, .. } => Some(*opacity),
+            _ => None,
+        })
+        .unwrap_or(1.0)
+}
+
 #[test]
 fn an_exit_turned_back_returns_in_the_time_it_had_spent_leaving() {
     reset_layout_runtime();
     motion_core::reset();
     let visible = signal(true);
-    let presence = Presence::new(move || visible.get(), fade(), leaf).unwrap();
-    let mount = || {
-        presence
-            .state
-            .borrow()
-            .child
-            .as_ref()
-            .and_then(Child::mount)
-            .expect("presented")
-    };
+    let tree = ui_tree::ComponentList::new(Presence::new(move || visible.get(), leaf).unwrap());
 
     visible.set(false);
     let start = Instant::now();
     tick(start);
     let turned = start + Duration::from_millis(MS / 4);
     tick(turned);
-    assert!((mount().frame_now().1 - 0.75).abs() < 1e-3);
+    assert!((drawn_opacity(&tree) - 0.75).abs() < 1e-3);
 
     visible.set(true);
     tick(turned + Duration::from_millis(MS / 8));
     assert!(
-        (mount().frame_now().1 - 0.875).abs() < 1e-3,
+        (drawn_opacity(&tree) - 0.875).abs() < 1e-3,
         "halfway back after half the time it spent leaving: {}",
-        mount().frame_now().1
+        drawn_opacity(&tree)
     );
     tick(turned + Duration::from_millis(MS / 4 + 1));
     assert_eq!(
-        mount().frame_now().1,
+        drawn_opacity(&tree),
         1.0,
         "back in a quarter of the duration"
     );
@@ -346,7 +353,6 @@ fn a_build_that_writes_what_visible_reads_builds_one_child() {
             pokes.get();
             true
         },
-        fade(),
         move || {
             counted.set(counted.get() + 1);
             pokes.set(pokes.peek() + 1);

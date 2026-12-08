@@ -18,7 +18,7 @@ use crate::input_region::{InputHandle, Placement, gate_admits, withhold};
 use crate::layout_leaf::LayoutLeaf;
 use crate::layout_transition::{Flip, translated};
 use crate::pointer::through_cut;
-use crate::presence::{Mount, Transition};
+use crate::presence::Departure;
 use crate::surface::apply_enter;
 
 /// A container child. The boxed widget is shared (`Rc<RefCell<…>>`) between event dispatch (which borrows it mutably) and its render `segment` (which borrows it immutably to flatten its `view()`) — they never overlap because dispatch is batched. `rect` is the child's layout signal for hit-testing. `Clone` is a cheap handle copy (all fields are `Rc`/signal): a reactive list clones a `Child` to move a reused item to its new position without rebuilding it.
@@ -37,15 +37,10 @@ pub(crate) struct Child {
     ///
     /// [`owner`]: Self::owner
     built_under: Option<OwnerId>,
-    /// Set on a child that is kept mounted through its exit, by a [`Presence`](crate::Presence) or a transitioned list.
-    presented: Option<Rc<Presented>>,
+    /// Set on a child built in a departure of its own, a reactive row, which keeps it through the exits its boxes play.
+    departure: Option<Departure>,
     /// Set on a child that slides to wherever the layout moves it.
     flip: Option<Rc<Flip>>,
-}
-
-struct Presented {
-    mount: Mount,
-    _input: InputHandle,
 }
 
 impl Child {
@@ -76,33 +71,6 @@ impl Child {
         self
     }
 
-    pub(crate) fn mount(&self) -> Option<Mount> {
-        self.presented.as_ref().map(|presented| presented.mount)
-    }
-
-    /// Gives the child an arrival and departure, under its own owner so they are freed with it. A child that already has one keeps it.
-    pub(crate) fn present(&mut self, transition: Transition, entering: bool) -> Mount {
-        if let Some(mount) = self.mount() {
-            return mount;
-        }
-        let mount = reactive_core::with_owner(self.owner.or(self.built_under), || {
-            Mount::new(transition, entering)
-        });
-        let mut input = InputHandle::new();
-        input.gate(self.node, Some(Rc::new(move || mount.is_leaving())), None);
-        input.place(
-            self.node,
-            Placement::Transform(Rc::new(move || {
-                Some(mount.frame_now().0).filter(|matrix| *matrix != Transform::IDENTITY)
-            })),
-        );
-        self.presented = Some(Rc::new(Presented {
-            mount,
-            _input: input,
-        }));
-        mount
-    }
-
     /// Makes the child slide to wherever the layout moves it, under its own owner so the animation is freed with it. A child that already slides keeps its curve.
     pub(crate) fn animate_layout(&mut self, curve: Curve) {
         if self.flip.is_some() {
@@ -121,31 +89,28 @@ impl Child {
         }
     }
 
-    /// The child's render boundary, drawn where its transitions have it.
+    /// The child's render boundary, drawn where the layout's slide has it.
     pub(crate) fn boundary(&self) -> RenderNode {
         let boundary = self.segment.boundary();
-        let (matrix, opacity) = self
-            .mount()
-            .map_or((Transform::IDENTITY, 1.0), |mount| mount.frame());
-        let matrix = match &self.flip {
-            Some(flip) => translated(matrix, flip.offset()),
-            None => matrix,
-        };
-        apply_enter(boundary, matrix, opacity)
+        match &self.flip {
+            Some(flip) => apply_enter(
+                boundary,
+                translated(Transform::IDENTITY, flip.offset()),
+                1.0,
+            ),
+            None => boundary,
+        }
     }
 
     /// The matrix the child is drawn with right now, without subscribing to it.
     pub(crate) fn matrix_now(&self) -> Transform {
-        let matrix = self
-            .mount()
-            .map_or(Transform::IDENTITY, |mount| mount.frame_now().0);
         match &self.flip {
-            Some(flip) => translated(matrix, flip.offset_now()),
-            None => matrix,
+            Some(flip) => translated(Transform::IDENTITY, flip.offset_now()),
+            None => Transform::IDENTITY,
         }
     }
 
-    /// Hands `event` to the child under its own scope. A child whose node is gated shut — inert, invisible, or leaving — is withheld from it, whoever set the gate, and one arriving or sliding gets the pointer where it is drawn.
+    /// Hands `event` to the child under its own scope. A child whose node is gated shut — inert, invisible, or leaving — is withheld from it, whoever set the gate, and one sliding gets the pointer where it is drawn.
     pub(crate) fn deliver(&self, event: &Event) -> EventResult {
         let send = |event: &Event| self.owning(|| self.item.borrow_mut().on_event(event));
         if !gate_admits(self.node) {
@@ -161,8 +126,19 @@ impl Child {
         }
     }
 
+    /// Ties the child to the departure it was built in, so it is kept through the exits that departure plays.
+    pub(crate) fn leaves_through(&mut self, departure: Departure) {
+        self.departure = Some(departure);
+    }
+
+    pub(crate) fn departure(&self) -> Option<&Departure> {
+        self.departure.as_ref()
+    }
+
     pub(crate) fn is_leaving(&self) -> bool {
-        self.mount().is_some_and(|mount| mount.is_leaving_now())
+        self.departure
+            .as_ref()
+            .is_some_and(Departure::is_leaving_now)
     }
 }
 
@@ -179,7 +155,7 @@ pub(crate) fn make_child(widget: Box<dyn LayoutItem>) -> Child {
         node,
         owner: None,
         built_under: current_owner(),
-        presented: None,
+        departure: None,
         flip: None,
     }
 }

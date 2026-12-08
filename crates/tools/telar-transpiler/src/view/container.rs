@@ -407,6 +407,7 @@ impl ViewGen<'_> {
         .map(|key| format!(".{key}()"))
         .collect::<String>();
         let inert = self.predicate_call(el, "inert");
+        let presence = self.presence_call(el, &mut errors);
         let ringed = self.predicate_call(el, "ringed_by_frame");
         let roving = roving_call(el);
         let walks = walks_call(el);
@@ -594,7 +595,7 @@ impl ViewGen<'_> {
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, `takes_focus`, a role worked out and `reach` make a box that takes focus or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{moves_window}{to}{valued}{stepped}{help}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{moves_window}{to}{valued}{stepped}{help}{presence}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -660,7 +661,7 @@ impl ViewGen<'_> {
         match pieces {
             Some((closure, layer_calls)) => {
                 let built = format!(
-                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}"
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{presence}"
                 );
                 let states = format!(
                     "{toggled}{roving}{walks}{busy}{keyboard_shortcut}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
@@ -668,7 +669,7 @@ impl ViewGen<'_> {
                 match reach {
                     None if let Some(computed_role) = split_role => {
                         let kept = format!(
-                            "{keyboard_cursor}{frames_focus_of}{disabled}{on_any_key}{on_focus}{input}{inert}{consumes_keys}"
+                            "{keyboard_cursor}{frames_focus_of}{disabled}{on_any_key}{on_focus}{input}{inert}{consumes_keys}{presence}"
                         );
                         let styled_kept = [
                             &keyboard_cursor,
@@ -677,6 +678,7 @@ impl ViewGen<'_> {
                             &on_focus,
                             &input,
                             &inert,
+                            &presence,
                             &consumes_keys,
                             &holds_stroke,
                             &moves_window,
@@ -899,6 +901,28 @@ impl ViewGen<'_> {
         match handle {
             Some(handle) => format!(".maybe_toggled({handle})"),
             None => self.predicate_call(el, "toggled"),
+        }
+    }
+
+    /// `presence:` as `.presence(…)`: `fade`, the default fade, or an expression yielding a `Transition`.
+    fn presence_call(&self, el: &Element, errors: &mut Vec<String>) -> String {
+        let Some(attr) = el.attributes.iter().find(|a| a.key == "presence") else {
+            return String::new();
+        };
+        match crate::style::keyword_or_expression(
+            "presence",
+            attr.value.text(),
+            crate::registry::PRESENCE_VALUES,
+            self.theme_access,
+        ) {
+            Ok(crate::style::Spelled::Keyword(transition)) => format!(".presence({transition})"),
+            Ok(crate::style::Spelled::Expression(transition)) => {
+                format!(".presence({transition})")
+            }
+            Err(message) => {
+                errors.push(message);
+                String::new()
+            }
         }
     }
 

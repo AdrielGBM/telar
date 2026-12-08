@@ -26,6 +26,7 @@ use crate::focus_ring::{FocusRing, band_inside, focus_ring};
 use crate::input_region::{self, Answering, InputHandle, InputMode, Placement};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::{dispatch_container_event, transform_pointer};
+use crate::presence::{Departure, Mount, Transition};
 use crate::press::PressGesture;
 use crate::surface_context::HomeSurface;
 
@@ -333,6 +334,10 @@ pub struct StyledContainer {
     backdrop_blur: Option<Box<dyn Fn() -> f32>>,
     // Takes the laid-out `Rect` so rotate/scale can pivot on the box center; `None` means identity.
     transform: Option<Rc<TransformFn>>,
+    // How the box comes and goes as the conditional it is built in shows and takes it out, drawn outside its own transform.
+    presence: Option<Mount>,
+    // The one placement its own transform and its presence are hit-tested through, replaced whenever either is set.
+    placement: Option<InputHandle>,
     // The transform a stroke was pressed under, so a box whose transform follows its own drag is still measured in the frame the drag started in.
     stroke_frame: Option<Option<Transform>>,
     children: TrackedChildren,
@@ -423,6 +428,8 @@ impl StyledContainer {
             blend: None,
             backdrop_blur: None,
             transform: None,
+            presence: None,
+            placement: None,
             stroke_frame: None,
             children,
             dyn_host,
@@ -524,8 +531,11 @@ impl StyledContainer {
     }
 
     fn stroke_matrix(&mut self, event: &Event) -> Option<Transform> {
-        let transform = self.transform.as_ref()?;
-        let current = painting(self.node, || transform(self.rect.get()));
+        if self.transform.is_none() && self.presence.is_none() {
+            return None;
+        }
+        let presence = self.presence.map(|mount| mount.frame_now().0);
+        let current = painting(self.node, || self.matrix(self.rect.get(), presence));
         match event {
             Event::PointerPressed { .. } => {
                 self.stroke_frame = Some(current);
@@ -793,14 +803,53 @@ impl StyledContainer {
         mut self,
         transform: impl Fn(Rect) -> Option<Transform> + 'static,
     ) -> Self {
-        let transform: Rc<TransformFn> = Rc::new(transform);
-        let (rect, placed) = (self.rect, Rc::clone(&transform));
-        self.registration.place(
-            self.node,
-            Placement::Transform(Rc::new(move || placed(rect.peek()))),
-        );
-        self.transform = Some(transform);
+        self.transform = Some(Rc::new(transform));
+        self.place_matrix();
         self
+    }
+
+    /// How the box arrives and leaves when the view shows and takes out the `if`, `match` or `for` branch it is built in: it plays `transition` in as the branch is shown, and when the branch is taken out the branch stays drawn, taking no pointer, passed by Tab and told to no reader, until the box has played `transition` back out. Shown again before that, it turns back from where it had got to. Drawn and hit-tested outside the box's own transform. A box built with the view itself starts settled, and one built outside any such branch never leaves this way.
+    pub fn presence(mut self, transition: Transition) -> Self {
+        let Some(departure) = Departure::current() else {
+            return self;
+        };
+        let mount = Mount::new(transition, departure.entering());
+        departure.declare(mount);
+        self.presence = Some(mount);
+        self.place_matrix();
+        self
+    }
+
+    /// The box's own transform of `rect` with its presence's `around` it, `None` when the two leave it where it was laid out.
+    fn matrix(&self, rect: Rect, around: Option<Transform>) -> Option<Transform> {
+        surrounded(
+            self.transform
+                .as_ref()
+                .and_then(|transform| transform(rect)),
+            around,
+        )
+    }
+
+    fn place_matrix(&mut self) {
+        let (rect, transform, presence) = (self.rect, self.transform.clone(), self.presence);
+        let slides = presence.is_some_and(|mount| mount.slides());
+        if transform.is_none() && !slides {
+            self.placement = None;
+            return;
+        }
+        let mut placement = InputHandle::new();
+        placement.place(
+            self.node,
+            Placement::Transform(Rc::new(move || {
+                surrounded(
+                    transform
+                        .as_ref()
+                        .and_then(|transform| transform(rect.peek())),
+                    presence.map(|mount| mount.frame_now().0),
+                )
+            })),
+        );
+        self.placement = Some(placement);
     }
 
     /// Sets the box beside what `anchored` reads, an [`Anchored`](crate::Anchored): laid out at the top-left of the overlay it is drawn in, as large as what it holds up to the room it has beside its target, and moved beside it as it is drawn, on the other side where the asked-for one is too small for it. Re-read as the box is laid out and drawn, so it follows its target, the surface and the theme. A stroke that starts on it is its own, not one away from it.
@@ -1803,7 +1852,10 @@ impl StyledContainer {
                 ),
             ),
         };
-        let opacity = self.opacity.as_ref().map_or(1.0, |o| o());
+        let (around, shown) = self
+            .presence
+            .map_or((Transform::IDENTITY, 1.0), |mount| mount.frame());
+        let opacity = self.opacity.as_ref().map_or(1.0, |o| o()) * shown;
         let blend = self.blend.as_ref().map_or(BlendMode::Normal, |b| b());
         let blur = self
             .backdrop_blur
@@ -1816,7 +1868,7 @@ impl StyledContainer {
         } else {
             content
         };
-        let placed = match self.transform.as_ref().and_then(|t| t(r)) {
+        let placed = match self.matrix(r, Some(around)) {
             Some(matrix) => RenderNode::transform_with(matrix, [composed]),
             None => composed,
         };
@@ -2112,6 +2164,14 @@ fn wear_drawn_ring(rect: Rect, base: RectStyle, ring: RectStyle) -> (RectStyle, 
         radius: base.radius,
     };
     (painted, inside)
+}
+
+/// A box's `own` transform with `around` applied after it, `None` when neither moves the box.
+fn surrounded(own: Option<Transform>, around: Option<Transform>) -> Option<Transform> {
+    match (own, around.filter(|around| *around != Transform::IDENTITY)) {
+        (Some(own), Some(around)) => Some(own.then(around)),
+        (own, around) => own.or(around),
+    }
 }
 
 /// Builds the affine matrix for a box's declarative `rotate`/`scale`/`translate` attributes, pivoting rotation and scale on the box center. Returns `None` when every component is identity, so an untransformed box skips the extra transform node entirely. See [`box_transform_about`] for another pivot.

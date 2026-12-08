@@ -1,6 +1,6 @@
 //! [`ReactiveList`]: children reconciled from a signal by key, reusing the widgets whose keys persist.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -17,7 +17,7 @@ use crate::context::{new_container, set_children, track_layout};
 use crate::keyed_values::KeyedValues;
 use crate::layout_item::{BuildPass, Child, LayoutItem, TrackedChildren, dispose_child};
 use crate::pointer::dispatch_container_event;
-use crate::presence::{Transition, watch_exits};
+use crate::presence::{Departure, watch_exits};
 use crate::row_keys::{Occurrences, index_by_key};
 use crate::serial::Serial;
 
@@ -33,19 +33,13 @@ struct ListState {
     node: NodeId,
     children: TrackedChildren,
     keys: Vec<u64>,
-    exits: Option<ListExits>,
+    /// Bumped when a row starts leaving, so the exit watcher subscribes to its progress.
+    started: RwSignal<u64>,
     /// The curve rows slide under when the layout moves them, once the list animates its layout.
     layout: Option<Curve>,
     reconciling: bool,
     /// Rows whose exits finished while a reconcile was building, dropped once it has committed.
     departed: Vec<u64>,
-}
-
-#[derive(Clone, Copy)]
-struct ListExits {
-    transition: Transition,
-    /// Bumped when a row starts leaving, so the exit watcher subscribes to its progress.
-    started: RwSignal<u64>,
 }
 
 /// A reactive list: `for item in $items key id` (or, keyless, `for item in $items`) in `.rsx`. Re-runs its source reactively and reconciles the item widgets — a row whose key persists keeps its node and widget, new keys are built, gone ones are disposed, and the layout children are reordered — instead of rebuilding the whole block on every change. [`new`](Self::new) and [`with_style`](Self::with_style) key each row on its item and hand the builder an owned copy; [`keyed`](Self::keyed) and [`positional`](Self::positional) hand it a live handle on the item, keyed on an identity or on the row's index.
@@ -66,41 +60,7 @@ impl ReactiveList {
         self
     }
 
-    /// Plays `transition` as rows arrive and leave: a removed row stays mounted, taking no input, until its exit finishes, and a key that returns mid-exit turns back as the same row.
-    pub fn with_transition(self, transition: Transition) -> Self {
-        let started = signal(0u64);
-        self.state.borrow_mut().exits = Some(ListExits {
-            transition,
-            started,
-        });
-        let watched = Rc::clone(&self.state);
-        let removed = Rc::clone(&self.state);
-        let version = self.version;
-        watch_exits(
-            move || {
-                started.get();
-                let st = watched.borrow();
-                st.keys
-                    .iter()
-                    .zip(&st.children)
-                    .filter_map(|(k, child)| {
-                        child
-                            .mount()
-                            .filter(|mount| mount.is_leaving_now())
-                            .map(|mount| (*k, mount))
-                    })
-                    .collect()
-            },
-            move |done| {
-                if drop_departed(&removed, &done) {
-                    version.update(|v| *v = v.wrapping_add(1));
-                }
-            },
-        );
-        self
-    }
-
-    /// Slides rows to wherever the layout moves them, under `curve`, instead of letting them jump; with [`with_transition`](Self::with_transition), a leaving row also gives up its space as its exit starts, so the list closes over the exit's duration rather than jumping once it ends.
+    /// Slides rows to wherever the layout moves them, under `curve`, instead of letting them jump; a row leaving through an exit its boxes play also gives up its space as that exit starts, so the list closes over the exit's duration rather than jumping once it ends.
     pub fn animate_layout(self, curve: impl Into<Curve>) -> Self {
         let curve = curve.into();
         let mut st = self.state.borrow_mut();
@@ -257,20 +217,23 @@ impl ReactiveList {
             node,
             children: Vec::new(),
             keys: Vec::new(),
-            exits: None,
+            started: signal(0u64),
             layout: None,
             reconciling: false,
             departed: Vec::new(),
         }));
         let version = signal(0u64);
+        watch_departures(&state, version);
 
         let eff_state = Rc::clone(&state);
         let eff_version = version;
         let serial = Serial::new();
+        let initial = Cell::new(true);
         effect(move || {
             let items = source();
+            let entering = !initial.replace(false);
             serial.run(items, |items| {
-                reconcile(&eff_state, items, &keyer, &build, &sync)
+                reconcile(&eff_state, items, entering, &keyer, &build, &sync)
             });
             eff_version.update(|v| *v = v.wrapping_add(1));
         });
@@ -284,9 +247,38 @@ impl ReactiveList {
     }
 }
 
+/// Disposes each removed row once every exit its boxes play has finished.
+fn watch_departures(state: &Rc<RefCell<ListState>>, version: RwSignal<u64>) {
+    let watched = Rc::clone(state);
+    let removed = Rc::clone(state);
+    let started = state.borrow().started;
+    watch_exits(
+        move || {
+            started.get();
+            let st = watched.borrow();
+            st.keys
+                .iter()
+                .zip(&st.children)
+                .filter_map(|(k, child)| {
+                    child
+                        .departure()
+                        .filter(|departure| departure.is_leaving_now())
+                        .map(|departure| (*k, departure.clone()))
+                })
+                .collect()
+        },
+        move |done| {
+            if drop_departed(&removed, &done) {
+                version.update(|v| *v = v.wrapping_add(1));
+            }
+        },
+    );
+}
+
 fn reconcile<Item, KeyFn, B, Sync>(
     state: &Rc<RefCell<ListState>>,
     items: Vec<Item>,
+    entering: bool,
     keyer: &KeyFn,
     build: &B,
     sync: &Sync,
@@ -295,12 +287,12 @@ fn reconcile<Item, KeyFn, B, Sync>(
     B: Fn(Item, u64) -> Result<Box<dyn LayoutItem>, LayoutError>,
     Sync: Fn(&Item, u64),
 {
-    let (container, exits, layout, old_keys, old_children) = {
+    let (container, started, layout, old_keys, old_children) = {
         let mut st = state.borrow_mut();
         st.reconciling = true;
         (
             st.node,
-            st.exits,
+            st.started,
             st.layout,
             st.keys.clone(),
             st.children.clone(),
@@ -325,15 +317,22 @@ fn reconcile<Item, KeyFn, B, Sync>(
         sync(&item, k);
         let child = match old.remove(&k) {
             Some(existing) => {
-                returning.extend(existing.mount());
+                returning.extend(existing.departure().cloned());
                 existing
             }
             None => {
+                let opened = RefCell::new(None);
                 let mut built = pass
-                    .build_child(|| build(item, k))
+                    .build_child(|| {
+                        let departure = Departure::open(entering);
+                        let built = build(item, k)?;
+                        departure.hands([built.layout_node()]);
+                        *opened.borrow_mut() = Some(departure);
+                        Ok(built)
+                    })
                     .expect("reactive list item build");
-                if let Some(exits) = exits {
-                    built.present(exits.transition, true);
+                if let Some(departure) = opened.into_inner() {
+                    built.leaves_through(departure);
                 }
                 if let Some(curve) = layout {
                     built.animate_layout(curve);
@@ -345,15 +344,12 @@ fn reconcile<Item, KeyFn, B, Sync>(
         keys.push(k);
     }
     pass.keep();
-    for mount in returning {
-        mount.come_back();
+    for departure in returning {
+        departure.come_back();
     }
 
-    if let Some(exits) = exits {
-        let started = keep_departures(&old_keys, &mut old, &mut children, &mut keys, exits);
-        if started {
-            exits.started.update(|n| *n = n.wrapping_add(1));
-        }
+    if keep_departures(&old_keys, &mut old, &mut children, &mut keys) {
+        started.update(|n| *n = n.wrapping_add(1));
     }
 
     let nodes = flow(&children, layout.is_some());
@@ -403,7 +399,6 @@ fn keep_departures(
     old: &mut HashMap<u64, Child>,
     children: &mut TrackedChildren,
     keys: &mut Vec<u64>,
-    exits: ListExits,
 ) -> bool {
     let present: HashSet<u64> = keys.iter().copied().collect();
     let mut after: HashMap<Option<u64>, Vec<(u64, Child)>> = HashMap::new();
@@ -418,7 +413,7 @@ fn keep_departures(
             continue;
         };
         let already = child.is_leaving();
-        if !already && !child.present(exits.transition, false).leave() {
+        if !already && !child.departure().is_some_and(Departure::leave) {
             continue;
         }
         started |= !already;

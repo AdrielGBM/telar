@@ -171,6 +171,11 @@ const DIR: AttrSpec = AttrSpec::keywords("dir", DIR_VALUES).doc(
     "The direction the box and everything under it is laid out and read in, in place of the surface's: `ltr` or `rtl`. Code, a number or a phone field keeps `dir:ltr` inside a right-to-left page: its rows run left to right, `start` and `end` name its left and right, the arrow keys walk it that way and a reader is told it reads left to right, while everything around it keeps the surface's direction. The nearest one wins.",
 );
 
+/// `presence:` on a `box`, `row`, `col` or `grid`.
+const PRESENCE: AttrSpec = AttrSpec::keywords_or_expression("presence", PRESENCE_VALUES).doc(
+    "How the box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and taken out: `fade`, or an expression yielding a `Transition`, `presence:(Transition::slide(Edge::Bottom, 8.0, tween(Duration::from_millis(150), Easing::EaseOut)))`. Taken out, the branch stays drawn until the box has played its exit, taking no pointer, passed by Tab and told to no reader, and an `overlay` in it gives the keyboard back and lets go of the page at once; shown again before that, it turns back. A box drawn with the view itself starts settled, and reduced motion plays both halves at once.",
+);
+
 /// `view_range:` — the stretch of a box's passage through the view, paired with the `ViewRange` variant it names.
 pub const VIEW_RANGE_VALUES: &[(&str, &str)] = &[
     ("cover", "Cover"),
@@ -642,6 +647,9 @@ pub const PRESS_AWAY_VALUES: &[(&str, &str)] = &[
     ("holds", "::telar::PressAway::Holds"),
 ];
 
+/// `presence:` on a box — how it comes and goes as the branch it is built in is shown and taken out.
+pub const PRESENCE_VALUES: &[(&str, &str)] = &[("fade", "::telar::Transition::default()")];
+
 /// `absolute` — out of flow, pinned by the insets the author names; `absolute:fill` is the all-four-at-zero shorthand. The empty spelling is the bare flag.
 pub const ABSOLUTE_VALUES: &[(&str, &str)] = &[("", "absolute"), ("fill", "absolute_fill")];
 
@@ -1081,6 +1089,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "The columns the grid places its children in, required on every `grid`: a count of equal columns (`cols:3`); sizes (`cols(240 25sw 1fr auto)`), each in pixels, a fraction of the surface, a share of the room left (`fr`) or `auto`, the width of what it holds; or `cols(fill 260)`, as many columns at least 260 wide as fit, sharing the room left, and `cols(fit 260)` the same with the columns nothing fills folded away. Children take the columns in order, a new row starting when one is full. Boxes that only run side by side are a `row`.",
             ));
             specs.extend_from_slice(GRID_ITEM_ATTRS);
+            specs.push(PRESENCE);
             specs
         }
         "col" | "row" | "box" => {
@@ -1093,6 +1102,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             specs.push(AttrSpec::free("anchored").doc(
                 "Sets the box beside a target inside an `overlay`, re-read as the box is laid out and drawn: an expression yielding an `Anchored`, `anchored:(Anchored::below(anchor).gap(4))` under the box whose `node_id:` writes `anchor`, `Anchored::at(point)` under a point. The box is laid out at the overlay's top-left, as large as what it holds up to the room it has beside its target, and drawn beside it, on the other side where the asked-for one is too small. A stroke that starts on it is its own. Takes no `rotate`, `scale` or `translate`.",
             ));
+            specs.push(PRESENCE);
             specs
         }
         // `radius` rounds the picture itself; a leaf takes no other paint key. Its `alt` names it, in place of `a11y_label` and `a11y_fallback_label`.

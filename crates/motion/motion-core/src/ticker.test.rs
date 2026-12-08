@@ -150,3 +150,27 @@ fn the_apps_override_wins_over_the_system() {
         "cleared, it follows the system again"
     );
 }
+
+#[test]
+fn an_animation_plays_instantly_with_less_motion_asked_for_or_time_stood_still() {
+    fresh();
+    set_scale(1.0);
+    assert!(!plays_instantly());
+
+    reduced_motion(Some(true));
+    let reduced = plays_instantly();
+    follow_reduced_motion(false);
+    let declined = plays_instantly();
+    follow_reduced_motion(true);
+    reduced_motion(None);
+    set_scale(0.0);
+    let stood_still = plays_instantly();
+    set_scale(1.0);
+
+    assert!(reduced, "the user asked for less motion");
+    assert!(
+        !declined,
+        "an application toning its motion down itself plays it"
+    );
+    assert!(stood_still, "a zero time scale");
+}

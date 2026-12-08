@@ -4,8 +4,9 @@
 //!
 //! Reconciliation reuses the host node via [`set_children`] (which replaces all of a node's children in order), re-flattening every slot on each change — so several fragments and static siblings interleave correctly. Compare [`crate::reactive_list::ReactiveList`], which is the boxed, standalone variant.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::hash_map::DefaultHasher;
+use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
@@ -18,6 +19,7 @@ use crate::context::{container_is_row, set_children, set_leading_margin};
 use crate::keyed_values::KeyedValues;
 use crate::layout_item::{BuildPass, Child, LayoutItem, dispose_child, make_child};
 use crate::pointer::dispatch_container_event;
+use crate::presence::{Departure, watch_exits};
 use crate::row_keys::{Occurrences, index_by_key};
 use crate::serial::Serial;
 
@@ -205,26 +207,60 @@ where
     Sync: Fn(&Item, u64) + 'static,
 {
     let install = Box::new(move |state: Rc<RefCell<HostState>>, index: usize| {
+        let started = signal(0u64);
+        let watched = Rc::clone(&state);
+        let removed = Rc::clone(&state);
+        watch_exits(
+            move || {
+                started.get();
+                let st = watched.borrow();
+                dyn_slot(&st, index)
+                    .branches
+                    .iter()
+                    .filter(|branch| branch.departure.is_leaving_now())
+                    .map(|branch| (branch.key, branch.departure.clone()))
+                    .collect()
+            },
+            move |done| drop_departed(&removed, index, &done),
+        );
         let serial = Serial::new();
+        let initial = Cell::new(true);
         effect(move || {
             let items = source();
+            let entering = !initial.replace(false);
             serial.run(items, |items| {
-                reconcile_slot(&state, index, items, &keyer, &build, &sync)
+                reconcile_slot(
+                    &state, index, items, entering, started, &keyer, &build, &sync,
+                )
             });
         });
     });
     ChildSlot::Dynamic(FragmentSpec { install, gap })
 }
 
-/// The reconciled items of one dynamic slot, plus their key hashes (mirrors `ReactiveList`'s `ListState`). `gap` (px) is spaced between consecutive items as a main-axis leading margin — `left` when `is_row`, else `top`; both are captured once from the host when the slot is built (`0.0` gap = no margin work).
+/// What one key built: a group of siblings, kept and let go together, and the exits it waits on as it goes.
+#[derive(Clone)]
+struct Branch {
+    key: u64,
+    children: Vec<Child>,
+    departure: Departure,
+}
+
+/// The reconciled branches of one dynamic slot, in order, those still playing their exits included (mirrors `ReactiveList`'s `ListState`). `gap` (px) is spaced between consecutive items as a main-axis leading margin — `left` when `is_row`, else `top`; both are captured once from the host when the slot is built (`0.0` gap = no margin work).
 #[derive(Default)]
 struct DynState {
-    items: Vec<Child>,
-    /// How many of `items` each key built, in order: a branch is a group of siblings.
-    spans: Vec<usize>,
-    keys: Vec<u64>,
+    branches: Vec<Branch>,
     gap: f32,
     is_row: bool,
+    reconciling: bool,
+    /// Branches whose exits finished while a reconcile was building, dropped once it has committed.
+    departed: Vec<u64>,
+}
+
+impl DynState {
+    fn items(&self) -> impl Iterator<Item = &Child> {
+        self.branches.iter().flat_map(|branch| &branch.children)
+    }
 }
 
 enum SlotState {
@@ -239,12 +275,26 @@ struct HostState {
     version: RwSignal<u64>,
 }
 
+fn dyn_slot(st: &HostState, index: usize) -> &DynState {
+    match &st.slots[index] {
+        SlotState::Dynamic(dyn_state) => dyn_state,
+        SlotState::Static(_) => unreachable!("a fragment slot is never static"),
+    }
+}
+
+fn dyn_slot_mut(st: &mut HostState, index: usize) -> &mut DynState {
+    match &mut st.slots[index] {
+        SlotState::Dynamic(dyn_state) => dyn_state,
+        SlotState::Static(_) => unreachable!("a fragment slot is never static"),
+    }
+}
+
 fn flatten_nodes(slots: &[SlotState]) -> Vec<NodeId> {
     let mut nodes = Vec::new();
     for slot in slots {
         match slot {
             SlotState::Static(child) => nodes.push(child.node()),
-            SlotState::Dynamic(dyn_state) => nodes.extend(dyn_state.items.iter().map(Child::node)),
+            SlotState::Dynamic(dyn_state) => nodes.extend(dyn_state.items().map(Child::node)),
         }
     }
     nodes
@@ -255,16 +305,19 @@ fn collect_children(slots: &[SlotState]) -> Vec<Child> {
     for slot in slots {
         match slot {
             SlotState::Static(child) => out.push(child.clone()),
-            SlotState::Dynamic(dyn_state) => out.extend(dyn_state.items.iter().cloned()),
+            SlotState::Dynamic(dyn_state) => out.extend(dyn_state.items().cloned()),
         }
     }
     out
 }
 
+#[allow(clippy::too_many_arguments)]
 fn reconcile_slot<Item, KeyFn, B, Sync>(
     state: &Rc<RefCell<HostState>>,
     index: usize,
     items: Vec<Item>,
+    entering: bool,
+    started: RwSignal<u64>,
     keyer: &KeyFn,
     build: &B,
     sync: &Sync,
@@ -273,63 +326,76 @@ fn reconcile_slot<Item, KeyFn, B, Sync>(
     B: Fn(Item, u64, bool) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     Sync: Fn(&Item, u64),
 {
-    let (old_items, old_keys, old_spans, host_is_row) = match &state.borrow().slots[index] {
-        SlotState::Dynamic(dyn_state) => (
-            dyn_state.items.clone(),
-            dyn_state.keys.clone(),
-            dyn_state.spans.clone(),
-            dyn_state.is_row,
-        ),
-        SlotState::Static(_) => unreachable!("a fragment slot is never static"),
+    let (old_branches, host_is_row) = {
+        let mut st = state.borrow_mut();
+        let dyn_state = dyn_slot_mut(&mut st, index);
+        dyn_state.reconciling = true;
+        (dyn_state.branches.clone(), dyn_state.is_row)
     };
-    let mut old_items = old_items.into_iter();
-    let old_groups: Vec<Vec<Child>> = old_spans
-        .iter()
-        .map(|&span| old_items.by_ref().take(span).collect())
-        .collect();
+    let building = Building { state, index };
+    let old_keys: Vec<u64> = old_branches.iter().map(|branch| branch.key).collect();
 
     // Indexed by key hash so a persisting key reuses its widgets and nodes.
-    let (mut old, strays) = index_by_key(old_keys, old_groups);
+    let (mut old, strays) = index_by_key(old_keys.iter().copied(), old_branches);
     let mut occurrences = Occurrences::new();
 
-    let mut new_items: Vec<Child> = Vec::with_capacity(items.len());
-    let mut keys: Vec<u64> = Vec::with_capacity(items.len());
-    let mut spans: Vec<usize> = Vec::with_capacity(items.len());
+    let mut branches: Vec<Branch> = Vec::with_capacity(items.len());
     // An item build that panics leaves the committed slot as it was, so the pass frees the items it had already built along with what the failed one left.
     let mut pass = BuildPass::start();
+    // Turned back only once every item has built, so a pass that fails leaves a leaving branch leaving.
+    let mut returning = Vec::new();
     for (idx, item) in items.into_iter().enumerate() {
-        let k = occurrences.identify(keyer(&item, idx));
+        let key = occurrences.identify(keyer(&item, idx));
         // Before the reuse decision, so an item keeping its key sees the value it now carries.
-        sync(&item, k);
-        let group = match old.remove(&k) {
-            Some(existing) => existing,
-            None => pass
-                .build_group(|| build(item, k, host_is_row))
-                .expect("fragment item build"),
+        sync(&item, key);
+        let branch = match old.remove(&key) {
+            Some(existing) => {
+                returning.push(existing.departure.clone());
+                existing
+            }
+            None => {
+                let opened = RefCell::new(None);
+                let children = pass
+                    .build_group(|| {
+                        let departure = Departure::open(entering);
+                        let built = build(item, key, host_is_row)?;
+                        departure.hands(built.iter().map(|item| item.layout_node()));
+                        *opened.borrow_mut() = Some(departure);
+                        Ok(built)
+                    })
+                    .expect("fragment item build");
+                let departure = opened.into_inner().expect("the build opened its departure");
+                Branch {
+                    key,
+                    children,
+                    departure,
+                }
+            }
         };
-        spans.push(group.len());
-        new_items.extend(group);
-        keys.push(k);
+        branches.push(branch);
     }
     pass.keep();
+    for departure in returning {
+        departure.come_back();
+    }
+    if keep_departures(&old_keys, &mut old, &mut branches) {
+        started.update(|n| *n = n.wrapping_add(1));
+    }
 
     let mut st = state.borrow_mut();
     // Captured before writing back, so the gap can be re-applied as a per-item margin without re-borrowing.
-    let (gap, is_row, item_nodes) = if let SlotState::Dynamic(dyn_state) = &mut st.slots[index] {
-        let item_nodes: Vec<NodeId> = new_items.iter().map(Child::node).collect();
-        dyn_state.items = new_items;
-        dyn_state.keys = keys;
-        dyn_state.spans = spans;
-        (dyn_state.gap, dyn_state.is_row, item_nodes)
-    } else {
-        (0.0, false, Vec::new())
-    };
+    let dyn_state = dyn_slot_mut(&mut st, index);
+    dyn_state.branches = branches;
+    let (gap, is_row) = (dyn_state.gap, dyn_state.is_row);
+    let item_nodes: Vec<NodeId> = dyn_state.items().map(Child::node).collect();
+    let departed = std::mem::take(&mut dyn_state.departed);
 
     // Reorder, insert and drop across the whole host node, then free the nodes of items that went away.
     let nodes = flatten_nodes(&st.slots);
     let node = st.node;
     let version = st.version;
     drop(st);
+    drop(building);
 
     let _ = set_children(node, &nodes);
     // A `for … gap:N` has no box to carry a container gap, so the spacing lives on the items. Re-applied each reconcile, so a reordered item landing first loses its margin and one leaving the front gains it.
@@ -338,8 +404,89 @@ fn reconcile_slot<Item, KeyFn, B, Sync>(
             set_leading_margin(item, is_row, if i == 0 { 0.0 } else { gap });
         }
     }
-    for child in old.into_values().chain(strays).flatten() {
-        dispose_child(&child);
+    for branch in old.into_values().chain(strays) {
+        for child in &branch.children {
+            dispose_child(child);
+        }
+    }
+    version.update(|v| *v = v.wrapping_add(1));
+    if !departed.is_empty() {
+        drop_departed(state, index, &departed);
+    }
+}
+
+/// Marks a slot's reconcile as building until it drops, including by an unwind.
+struct Building<'a> {
+    state: &'a Rc<RefCell<HostState>>,
+    index: usize,
+}
+
+impl Drop for Building<'_> {
+    fn drop(&mut self) {
+        dyn_slot_mut(&mut self.state.borrow_mut(), self.index).reconciling = false;
+    }
+}
+
+/// Moves each removed branch that has an exit to play out of `old` and back among `branches`, after the branch it followed, so it leaves from the place it held. Answers whether any exit started.
+fn keep_departures(
+    old_keys: &[u64],
+    old: &mut HashMap<u64, Branch>,
+    branches: &mut Vec<Branch>,
+) -> bool {
+    let present: HashSet<u64> = branches.iter().map(|branch| branch.key).collect();
+    let mut after: HashMap<Option<u64>, Vec<Branch>> = HashMap::new();
+    let mut previous = None;
+    let mut started = false;
+    for &key in old_keys {
+        if present.contains(&key) {
+            previous = Some(key);
+            continue;
+        }
+        let Some(branch) = old.get(&key) else {
+            continue;
+        };
+        let already = branch.departure.is_leaving_now();
+        if !already && !branch.departure.leave() {
+            continue;
+        }
+        started |= !already;
+        let branch = old.remove(&key).expect("the branch was just found");
+        after.entry(previous).or_default().push(branch);
+    }
+    if after.is_empty() {
+        return started;
+    }
+    let placed = std::mem::take(branches);
+    branches.extend(after.remove(&None).unwrap_or_default());
+    for branch in placed {
+        let key = branch.key;
+        branches.push(branch);
+        branches.extend(after.remove(&Some(key)).unwrap_or_default());
+    }
+    started
+}
+
+/// Disposes the leaving branches among `done` whose exits have finished. Mid-reconcile it only notes them, since that reconcile is about to commit the branches as they were.
+fn drop_departed(state: &Rc<RefCell<HostState>>, index: usize, done: &[u64]) {
+    let (node, nodes, version, gone) = {
+        let mut st = state.borrow_mut();
+        let dyn_state = dyn_slot_mut(&mut st, index);
+        if dyn_state.reconciling {
+            dyn_state.departed.extend_from_slice(done);
+            return;
+        }
+        let (gone, kept): (Vec<Branch>, Vec<Branch>) = std::mem::take(&mut dyn_state.branches)
+            .into_iter()
+            .partition(|branch| branch.departure.is_leaving_now() && done.contains(&branch.key));
+        dyn_state.branches = kept;
+        (st.node, flatten_nodes(&st.slots), st.version, gone)
+    };
+    if gone.is_empty() {
+        return;
+    }
+    let _ = set_children(node, &nodes);
+    for child in gone.iter().flat_map(|branch| &branch.children) {
+        dispose_child(child);
     }
     version.update(|v| *v = v.wrapping_add(1));
 }
@@ -401,7 +548,7 @@ impl DynHost {
         for slot in &st.slots {
             match slot {
                 SlotState::Static(child) => children.push(child),
-                SlotState::Dynamic(dyn_state) => children.extend(dyn_state.items.iter()),
+                SlotState::Dynamic(dyn_state) => children.extend(dyn_state.items()),
             }
         }
         crate::layout_item::paint_order(children)

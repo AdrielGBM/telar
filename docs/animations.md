@@ -233,6 +233,35 @@ Two consequences worth knowing:
 - **The settle epsilons are absolute**, so a spring on a value whose natural scale is large (screen coordinates,
   say) needs its own tuning rather than the defaults.
 
+### F8. A box plays its exit before it goes
+
+`presence:` says how a box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and
+taken out: `presence:fade`, or an expression yielding a `Transition` (`Transition::fade`, `Transition::slide`).
+The code-level form is `StyledContainer::presence`.
+
+```rsx
+if $open
+    overlay
+        col fill:(shared::overlay()) presence:fade
+            text "Saved"
+```
+
+A branch taken out is kept until every box in it that declared a presence, at any depth, has played its exit;
+a branch with none goes at once, as before. Meanwhile it is drawn and nothing else:
+
+- It takes no pointer and Tab passes over it, and a reader no longer hears it.
+- An overlay in it releases its barrier, its modal layer and its place on the dismiss stack at once, and gives
+  the keyboard back to where it was before it opened, so focus returns while the exit is still playing.
+- Shown again mid-exit, the same branch turns back from where it had got to, with its state, its focus and its
+  barrier restored; it is never built a second time beside itself.
+
+An overlay is drawn apart from where it is declared, above every layer and transform around it, so `presence:`
+goes on the boxes it holds (a scrim, a panel) rather than on `overlay`. A branch built as its host is first
+built does not play its entrance; one shown later does.
+
+Reduced motion, or a time scale of zero, plays both halves at once: an exit then takes the branch out in the
+same frame, exactly as if no presence had been declared.
+
 ## Still open
 
 - **Declarative keyframes.** Today a multi-stage animation is the Rust API; there is no `.rsx` spelling, and how

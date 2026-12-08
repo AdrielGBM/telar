@@ -1,4 +1,4 @@
-//! Keeping a node mounted while it leaves: [`Presence`] for one child behind a condition, and the same mechanism for the rows a transitioned [`ReactiveList`](crate::ReactiveList) removes. A [`Mount`] lives in the child's own owner, so it goes when the child is disposed; its host watches departures with [`watch_exits`] and disposes each child once its exit has settled, making the animation's own settling the timer.
+//! Keeping a node mounted while it leaves. A box declares how it arrives and leaves with [`StyledContainer::presence`](crate::StyledContainer::presence); a host that builds and takes out what it holds as state changes — a view's `if`, `match` and `for` regions, each row of a [`ReactiveList`](crate::ReactiveList), a [`Presence`] — opens a [`Departure`] around each build, which every box built there declares its exit to, and takes the build out only once those exits have played. A mount lives in its box's owner, so it goes when the box is disposed; the host watches departures with [`watch_exits`] and disposes each build once its exits have settled, making the animation's own settling the timer.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -6,12 +6,13 @@ use std::time::Duration;
 
 use geometry_core::{Rect, Transform};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
-use motion_core::{Animated, Easing, Tween, tween};
+use motion_core::{Animated, Easing, Tween, plays_instantly, tween};
 use platform_core::Event;
-use reactive_core::{ReadSignal, RwSignal, effect, on_cleanup, signal};
+use reactive_core::{OwnerId, ReadSignal, RwSignal, current_owner, effect, on_cleanup, signal};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::context::{mark_dirty, new_container, set_children, set_display, track_layout};
+use crate::input_region::InputHandle;
 use crate::layout_item::{BuildPass, Child, LayoutItem, dispose_child};
 use crate::pointer::dispatch_container_event;
 use crate::serial::Serial;
@@ -38,7 +39,7 @@ pub(crate) fn reset_exits() {
     }
 }
 
-/// How a child arrives and leaves: it fades, and optionally slides in from an edge, over one tween that the exit plays in reverse.
+/// How a box arrives and leaves: it fades, and optionally slides in from an edge, over one tween that the exit plays in reverse.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Transition {
     slide: Option<(Edge, f32)>,
@@ -46,7 +47,7 @@ pub struct Transition {
 }
 
 impl Transition {
-    /// Fades in and out. A zero-length tween means no animation: the child appears and goes at once.
+    /// Fades in and out. A zero-length tween means no animation: the box appears and goes at once.
     pub fn fade(tween: Tween) -> Self {
         Self { slide: None, tween }
     }
@@ -80,20 +81,20 @@ impl Default for Transition {
     }
 }
 
-/// One mounted child's arrival and departure. Created under the child's owner, so its state and the exit it counts are released with the child however the child goes.
+/// One box's arrival and departure. Created under the box's owner, so its state and the exit it counts are released with the box however it goes.
 #[derive(Clone, Copy)]
 pub(crate) struct Mount {
     transition: Transition,
     progress: Animated<f32>,
     leaving: RwSignal<bool>,
-    /// The counter this mount's exit was added to, taken when the exit is taken back. Kept rather than looked up again, because the child may be disposed while another surface is active.
+    /// The counter this mount's exit was added to, taken when the exit is taken back. Kept rather than looked up again, because the box may be disposed while another surface is active.
     counted: RwSignal<Option<RwSignal<usize>>>,
 }
 
 impl Mount {
-    /// A mount that plays its entrance when `entering`, and starts settled otherwise.
+    /// A mount that plays its entrance when `entering`, and starts settled otherwise or while animations play instantly.
     pub(crate) fn new(transition: Transition, entering: bool) -> Self {
-        let animates = entering && !transition.tween.duration.is_zero();
+        let animates = entering && !transition.tween.duration.is_zero() && !plays_instantly();
         // Built away from its goal and retargeted, because an `Animated` born settled never registers with the ticker and nothing would schedule the frames that carry it in.
         let progress = Animated::new(if animates { 0.0 } else { 1.0 }, transition.tween);
         progress.retarget(1.0);
@@ -107,9 +108,12 @@ impl Mount {
         mount
     }
 
-    /// Starts the exit, answering whether there is one to wait for. `false` means there is nothing to play and the caller removes the child now.
+    /// Starts the exit, answering whether there is one to wait for. `false` means there is nothing to play, or animations play instantly, and the caller removes the box now.
     pub(crate) fn leave(&self) -> bool {
-        if self.transition.tween.duration.is_zero() || self.progress.read().peek() <= 0.0 {
+        if self.transition.tween.duration.is_zero()
+            || plays_instantly()
+            || self.progress.read().peek() <= 0.0
+        {
             return false;
         }
         if !self.leaving.peek() {
@@ -145,22 +149,21 @@ impl Mount {
         }
     }
 
+    fn is_alive(&self) -> bool {
+        self.leaving.is_alive()
+    }
+
     /// Reactive, and `false` once the mount has been freed.
     pub(crate) fn is_leaving(&self) -> bool {
         self.leaving.try_get().unwrap_or(false)
     }
 
-    pub(crate) fn is_leaving_now(&self) -> bool {
-        self.leaving.is_alive() && self.leaving.peek()
+    /// Whether the box ever moves as it comes and goes, so its pointer has to follow where it is drawn.
+    pub(crate) fn slides(&self) -> bool {
+        self.transition.slide.is_some()
     }
 
-    /// Whether the exit has played to its end. Reactive over the progress, so a watcher re-runs on every frame of the exit.
-    fn has_left(&self) -> bool {
-        let at = self.progress.get();
-        self.leaving.get() && at <= 0.0 && self.progress.is_settled()
-    }
-
-    /// The transform and opacity to draw the child with, subscribing the caller to the progress.
+    /// The transform and opacity to draw the box with, subscribing the caller to the progress.
     pub(crate) fn frame(&self) -> (Transform, f32) {
         if !self.progress.is_alive() {
             return (Transform::IDENTITY, 1.0);
@@ -176,15 +179,159 @@ impl Mount {
     }
 }
 
+/// What a host waits on before it takes out something it holds, read by [`watch_exits`].
+pub(crate) trait Exit {
+    /// Whether the exit has played to its end. Reactive over the progress, so a watcher re-runs on every frame of the exit.
+    fn has_left(&self) -> bool;
+}
+
+impl Exit for Mount {
+    fn has_left(&self) -> bool {
+        let at = self.progress.get();
+        self.leaving.get() && at <= 0.0 && self.progress.is_settled()
+    }
+}
+
+/// The exits one build of a host waits on before the host takes out what that build made: the [`Mount`] of every box built in it that declares how it leaves, those inside the regions nested in it included. Provided to the build, where such a box finds it; a host nested in the build opens a departure of its own around what it builds, which hands what is declared there on to this one as well, so the whole build plays out as it goes.
+#[derive(Clone)]
+pub(crate) struct Departure(Rc<DepartureState>);
+
+struct DepartureState {
+    entering: bool,
+    parent: Option<Departure>,
+    mounts: RefCell<Vec<Mount>>,
+    leaving: RwSignal<bool>,
+    owner: Option<OwnerId>,
+    /// What the build handed its host, shut to input and to readers once it first leaves.
+    handed: RefCell<Vec<NodeId>>,
+    hold: RefCell<Option<InputHandle>>,
+}
+
+impl Departure {
+    /// Opens a departure around the build running under the current owner. `entering` says whether that build is shown after its host was, so the boxes it declares play their entrance, as they do in a build nested in one that enters.
+    pub(crate) fn open(entering: bool) -> Self {
+        let parent = Self::current();
+        let departure = Self(Rc::new(DepartureState {
+            entering: entering || parent.as_ref().is_some_and(Self::entering),
+            parent,
+            mounts: RefCell::default(),
+            leaving: signal(false),
+            owner: current_owner(),
+            handed: RefCell::default(),
+            hold: RefCell::default(),
+        }));
+        // The build's owner is fresh, so it has provided nothing yet.
+        let _ = services_core::provide(departure.clone());
+        departure
+    }
+
+    /// The departure around the build running now, if a host opened one.
+    pub(crate) fn current() -> Option<Self> {
+        services_core::try_inject::<Self>()
+    }
+
+    pub(crate) fn entering(&self) -> bool {
+        self.0.entering
+    }
+
+    pub(crate) fn declare(&self, mount: Mount) {
+        let mut mounts = self.0.mounts.borrow_mut();
+        mounts.retain(Mount::is_alive);
+        mounts.push(mount);
+        drop(mounts);
+        if let Some(parent) = &self.0.parent {
+            parent.declare(mount);
+        }
+    }
+
+    /// Names `nodes` as what the build handed its host, which a pointer, Tab and a reader pass over from the moment the build starts leaving.
+    pub(crate) fn hands(&self, nodes: impl IntoIterator<Item = NodeId>) {
+        self.0.handed.borrow_mut().extend(nodes);
+    }
+
+    fn withdraw(&self) {
+        if self.0.hold.borrow().is_some() {
+            return;
+        }
+        let leaving = self.0.leaving;
+        let gone = move || leaving.try_get().unwrap_or(false);
+        let nodes = self.0.handed.borrow().clone();
+        let input = reactive_core::with_owner(self.0.owner, || {
+            let mut input = InputHandle::new();
+            for &node in &nodes {
+                input.gate(node, Some(Rc::new(gone)), None);
+                crate::annotation::withdrawn_while(node, gone);
+            }
+            input
+        });
+        *self.0.hold.borrow_mut() = Some(input);
+    }
+
+    /// Starts every exit declared in the build, answering whether there is one to wait for. `false` means there is nothing to play, or animations play instantly, and the host takes the build out now.
+    pub(crate) fn leave(&self) -> bool {
+        let mut plays = false;
+        for mount in self.live_mounts() {
+            plays |= mount.leave();
+        }
+        if plays && !self.0.leaving.peek() {
+            self.withdraw();
+            self.0.leaving.set(true);
+        }
+        plays
+    }
+
+    /// Takes every exit back from wherever it had got to.
+    pub(crate) fn come_back(&self) {
+        if !self.is_leaving_now() {
+            return;
+        }
+        self.0.leaving.set(false);
+        for mount in self.live_mounts() {
+            mount.come_back();
+        }
+    }
+
+    fn live_mounts(&self) -> Vec<Mount> {
+        self.0
+            .mounts
+            .borrow()
+            .iter()
+            .copied()
+            .filter(Mount::is_alive)
+            .collect()
+    }
+
+    /// Reactive, and `false` once the build has been freed.
+    pub(crate) fn is_leaving(&self) -> bool {
+        self.0.leaving.try_get().unwrap_or(false)
+    }
+
+    pub(crate) fn is_leaving_now(&self) -> bool {
+        self.0.leaving.is_alive() && self.0.leaving.peek()
+    }
+}
+
+impl Exit for Departure {
+    /// A box that had nothing left to play when the build started leaving, or that was freed since, holds nothing up.
+    fn has_left(&self) -> bool {
+        self.is_leaving()
+            && self
+                .live_mounts()
+                .iter()
+                .filter(|mount| mount.is_leaving())
+                .all(Exit::has_left)
+    }
+}
+
 /// Watches what a host holds on its way out and hands back, by the id the host gave it, each one whose exit has finished. `leaving` must read whatever the host bumps when it starts a new exit, so the watcher subscribes to that exit's progress.
-pub(crate) fn watch_exits(
-    leaving: impl Fn() -> Vec<(u64, Mount)> + 'static,
+pub(crate) fn watch_exits<E: Exit>(
+    leaving: impl Fn() -> Vec<(u64, E)> + 'static,
     finished: impl Fn(Vec<u64>) + 'static,
 ) {
     effect(move || {
         let done: Vec<u64> = leaving()
             .into_iter()
-            .filter(|(_, mount)| mount.has_left())
+            .filter(|(_, exit)| exit.has_left())
             .map(|(id, _)| id)
             .collect();
         if !done.is_empty() {
@@ -197,10 +344,10 @@ type Build = Rc<dyn Fn() -> Result<Box<dyn LayoutItem>, LayoutError>>;
 
 struct PresenceState {
     node: NodeId,
-    child: Option<Child>,
+    child: Option<(Child, Departure)>,
 }
 
-/// A child mounted while `visible` holds and for as long as its exit takes after, then removed — `SurfaceTransition`'s enter and leave, for a node inside a tree rather than a whole surface. From the moment it starts leaving the child takes no input, so what is under it answers at once; shown again mid-exit it turns back from where it had got to, as the same node with the same state.
+/// A child mounted while `visible` holds and, where the boxes it is built of declare an exit with [`StyledContainer::presence`](crate::StyledContainer::presence), for as long as those exits take after, then removed — `SurfaceTransition`'s enter and leave, for a node inside a tree rather than a whole surface. From the moment it starts leaving the child takes no input and is told to no reader, so what is under it answers at once; shown again mid-exit it turns back from where it had got to, as the same node with the same state.
 pub struct Presence {
     node: NodeId,
     rect: RwSignal<Rect>,
@@ -212,17 +359,15 @@ impl Presence {
     /// A presence laid out as a column around its child.
     pub fn new(
         visible: impl Fn() -> bool + 'static,
-        transition: Transition,
         child: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     ) -> Result<Self, LayoutError> {
-        Self::with_style(LayoutStyle::new().flex_column(), visible, transition, child)
+        Self::with_style(LayoutStyle::new().flex_column(), visible, child)
     }
 
     /// [`new`](Self::new) with the presence's own node laid out by `style`. The node takes no space while nothing is mounted.
     pub fn with_style(
         style: LayoutStyle,
         visible: impl Fn() -> bool + 'static,
-        transition: Transition,
         child: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     ) -> Result<Self, LayoutError> {
         let node = new_container(style, &[])?;
@@ -240,7 +385,7 @@ impl Presence {
             let entering = !initial.replace(false);
             serial.run((show, entering), |(show, entering)| {
                 let changed = if show {
-                    appear(&shown, &build, transition, entering, mounted)
+                    appear(&shown, &build, entering, mounted)
                 } else {
                     disappear(&shown)
                 };
@@ -259,8 +404,7 @@ impl Presence {
                     .borrow()
                     .child
                     .as_ref()
-                    .and_then(Child::mount)
-                    .map(|mount| vec![(0, mount)])
+                    .map(|(_, departure)| vec![(0, departure.clone())])
                     .unwrap_or_default()
             },
             move |_| {
@@ -287,30 +431,37 @@ impl Presence {
 fn appear(
     state: &Rc<RefCell<PresenceState>>,
     build: &Build,
-    transition: Transition,
     entering: bool,
     mounted: RwSignal<u64>,
 ) -> bool {
-    let (held, existing) = {
-        let st = state.borrow();
-        (st.child.is_some(), st.child.as_ref().and_then(Child::mount))
-    };
-    if held {
-        if let Some(mount) = existing {
-            mount.come_back();
-        }
+    let held = state
+        .borrow()
+        .child
+        .as_ref()
+        .map(|(_, departure)| departure.clone());
+    if let Some(departure) = held {
+        departure.come_back();
         return false;
     }
     // A build that fails frees what it created, nodes and owner both, as it unwinds.
     let mut pass = BuildPass::start();
-    let mut child = pass.build_child(|| build()).expect("presence child build");
+    let opened = RefCell::new(None);
+    let child = pass
+        .build_child(|| {
+            let departure = Departure::open(entering);
+            let built = build()?;
+            departure.hands([built.layout_node()]);
+            *opened.borrow_mut() = Some(departure);
+            Ok(built)
+        })
+        .expect("presence child build");
     pass.keep();
-    child.present(transition, entering);
+    let departure = opened.into_inner().expect("the build opened its departure");
     let node = {
         let mut st = state.borrow_mut();
         let node = st.node;
         let _ = set_children(node, &[child.node()]);
-        st.child = Some(child);
+        st.child = Some((child, departure));
         node
     };
     set_display(node, true);
@@ -320,9 +471,13 @@ fn appear(
 }
 
 fn disappear(state: &Rc<RefCell<PresenceState>>) -> bool {
-    let mount = state.borrow().child.as_ref().and_then(Child::mount);
-    match mount {
-        Some(mount) if mount.leave() => false,
+    let departure = state
+        .borrow()
+        .child
+        .as_ref()
+        .map(|(_, departure)| departure.clone());
+    match departure {
+        Some(departure) if departure.leave() => false,
         Some(_) => unmount(state),
         None => {
             let node = state.borrow().node;
@@ -337,7 +492,7 @@ fn unmount(state: &Rc<RefCell<PresenceState>>) -> bool {
         let mut st = state.borrow_mut();
         (st.node, st.child.take())
     };
-    let Some(child) = child else {
+    let Some((child, _)) = child else {
         return false;
     };
     let _ = set_children(node, &[]);
@@ -354,9 +509,8 @@ impl LayoutItem for Presence {
 
     fn occludes(&self) -> bool {
         let st = self.state.borrow();
-        st.child.as_ref().is_some_and(|child| {
-            !child.mount().is_some_and(|mount| mount.is_leaving_now())
-                && child.item.try_borrow().is_ok_and(|item| item.occludes())
+        st.child.as_ref().is_some_and(|(child, departure)| {
+            !departure.is_leaving_now() && child.item.try_borrow().is_ok_and(|item| item.occludes())
         })
     }
 }
@@ -366,7 +520,7 @@ impl Component for Presence {
         self.version.get();
         let _ = self.rect.get();
         let st = self.state.borrow();
-        let Some(child) = st.child.as_ref() else {
+        let Some((child, _)) = st.child.as_ref() else {
             return RenderNode::Empty;
         };
         crate::element::wrap(self.node, RenderNode::group([child.boundary()]))
@@ -374,7 +528,13 @@ impl Component for Presence {
 
     fn on_event(&mut self, event: &Event) -> EventResult {
         // A snapshot, because the child's own handler may hide it, and the exit writes this state while the dispatch is under way.
-        let mut children: Vec<Child> = self.state.borrow().child.iter().cloned().collect();
+        let mut children: Vec<Child> = self
+            .state
+            .borrow()
+            .child
+            .iter()
+            .map(|(child, _)| child.clone())
+            .collect();
         dispatch_container_event(&mut children, event)
     }
 

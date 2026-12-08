@@ -185,6 +185,15 @@ pub fn follows_reduced_motion() -> bool {
     REGISTRY.with(|r| r.borrow().follow_reduced_motion)
 }
 
+/// Whether an animation the user's preference may cut short jumps to its end on the next frame: the time scale is zero, or reduced motion is followed and preferred. What a node about to play an exit asks, so it leaves at once rather than drawing one more frame on its way out.
+pub fn plays_instantly() -> bool {
+    let (scale, follow) = REGISTRY.with(|r| {
+        let reg = r.borrow();
+        (reg.scale, reg.follow_reduced_motion)
+    });
+    scale <= 0.0 || (follow && preferences_core::reduced_motion() == Some(true))
+}
+
 #[cfg(test)]
 #[path = "ticker.test.rs"]
 mod tests;

@@ -698,3 +698,65 @@ fn a_branch_cell_is_the_widget_itself_when_the_branch_built_one() {
     let pair = branch_cell(LayoutStyle::new(), vec![leaf10(), leaf10()]).unwrap();
     assert_ne!(pair.layout_node(), node, "and a box around them otherwise");
 }
+
+#[test]
+fn a_branch_whose_box_declares_an_exit_keeps_its_place_until_the_exit_has_played() {
+    use crate::layout_item::box_item;
+    use crate::{StyledContainer, Transition};
+    use motion_core::{Easing, tick, tween};
+    use std::cell::Cell;
+    use std::time::Duration;
+    use web_time::Instant;
+
+    reset_layout_runtime();
+    motion_core::reset();
+    let shown = signal(true);
+    let builds = Rc::new(Cell::new(0));
+    let fade = Transition::fade(tween(Duration::from_millis(200), Easing::Linear));
+    let counted = Rc::clone(&builds);
+    let container = Container::from_slots(
+        LayoutStyle::new().flex_row(),
+        vec![
+            ChildSlot::stat(leaf10()),
+            fragment_branches(
+                move || vec![shown.get()],
+                |shown: &bool| *shown,
+                move |shown| {
+                    if !shown {
+                        return Ok(Vec::new());
+                    }
+                    counted.set(counted.get() + 1);
+                    let fading = StyledContainer::new(
+                        LayoutStyle::new().width(10.0).height(10.0),
+                        |_| renderer_core::RectStyle::default(),
+                        vec![],
+                    )?
+                    .presence(fade);
+                    Ok(vec![ChildSlot::stat(box_item(fading))])
+                },
+                0.0,
+            ),
+        ],
+    )
+    .unwrap();
+    assert_eq!(group_len(&container.view()), 2);
+
+    shown.set(false);
+    let start = Instant::now();
+    tick(start);
+    tick(start + Duration::from_millis(100));
+    assert_eq!(group_len(&container.view()), 2, "still there halfway out");
+
+    shown.set(true);
+    assert_eq!(group_len(&container.view()), 2, "turned back");
+    assert_eq!(builds.get(), 1, "as the same box, never built again");
+
+    shown.set(false);
+    tick(start + Duration::from_millis(200));
+    tick(start + Duration::from_millis(500));
+    assert_eq!(
+        group_len(&container.view()),
+        1,
+        "gone once its exit has played"
+    );
+}
