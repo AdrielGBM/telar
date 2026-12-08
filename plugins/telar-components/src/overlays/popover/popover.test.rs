@@ -44,6 +44,37 @@ fn an_open_popover_is_what_escape_closes() {
     assert!(!open.get());
 }
 
+/// Closed, the panel fades out where it was, while a reader already hears the page without it and Escape reaches what is under it.
+#[test]
+fn a_closed_popover_fades_out_unheard() {
+    let open = signal(false);
+    let tree = mounted(open);
+    let before = telar::dismiss_depth();
+    open.set(true);
+    relayout_if_dirty();
+    telar::testing::settle_motion();
+    let panel_heard = || {
+        telar::inspect::snapshot(&tree.commands())
+            .iter()
+            .any(|node| node.role == telar::Role::Dialog)
+    };
+    let body_drawn = || {
+        telar::testing::texts(&tree)
+            .iter()
+            .any(|text| text == "Body")
+    };
+    assert!(panel_heard() && body_drawn());
+
+    open.set(false);
+    relayout_if_dirty();
+    assert!(body_drawn(), "still drawn while it fades");
+    assert!(!panel_heard(), "but no longer heard");
+    assert_eq!(telar::dismiss_depth(), before, "nor reached by Escape");
+
+    telar::testing::settle_motion();
+    assert!(!body_drawn(), "gone once it has faded");
+}
+
 /// A popover's description is drawn at its top and is what a reader hears the dialog described by, once and not again as text inside it.
 #[test]
 fn a_description_describes_the_dialog() {

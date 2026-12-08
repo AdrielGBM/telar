@@ -54,8 +54,17 @@ fn a_named_dialog_opens_from_anywhere_even_before_it_is_built() {
         "dismissing clears its open state"
     );
     assert!(
+        find_text(&tree.commands(), "Confirm"),
+        "it fades out rather than vanishing"
+    );
+    assert!(
+        !telar::dismiss_top(),
+        "and is off the dismiss stack while it does"
+    );
+    telar::testing::settle_motion();
+    assert!(
         !find_text(&tree.commands(), "Confirm"),
-        "so it draws nothing"
+        "so it draws nothing once it has faded"
     );
 }
 

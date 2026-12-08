@@ -69,7 +69,7 @@ impl DialogKind {
 
 /// A dialog centered over a scrim that dims the page, for what has to be answered before going on. It holds its `title` beside a Close, a `description` under them when it has one, its `icon` on a badge before both when it has one, then its `children`, which scroll when the window is too short for them, and last its `footer`, the actions that answer it, which stay in view while the body scrolls.
 ///
-/// It is built each time it opens and taken out as it closes, so what it holds starts over on every open; what has to last from one opening to the next is held by the caller. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the dialog stays there. Its `kind` can make it an [alert](DialogKind::Alert), which asks for an answer: it has no Close, and a press on the scrim leaves it up. It takes the keyboard as it opens: onto the first control of its body, else of its footer, else onto the dialog itself, which shows no ring and which Tab leaves for the first control inside it. It keeps Tab inside it, and as it closes gives the keyboard back to where it was.
+/// It is built each time it opens and fades out as it closes, already out of reach of the pointer, Tab and a reader, and is taken out once it has faded, so what it holds starts over on every open unless it is opened again while still fading; what has to last from one opening to the next is held by the caller. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the dialog stays there. Its `kind` can make it an [alert](DialogKind::Alert), which asks for an answer: it has no Close, and a press on the scrim leaves it up. It takes the keyboard as it opens: onto the first control of its body, else of its footer, else onto the dialog itself, which shows no ring and which Tab leaves for the first control inside it. It keeps Tab inside it, and as it closes gives the keyboard back to where it was.
 ///
 /// It opens from the [`button`](crate::button) in its `trigger` slot, when it has one, which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone.
 ///
@@ -150,7 +150,7 @@ col
     if $open
         overlay on_dismiss:(dismiss.clone()) press_away:(kind.press_away()) owned_by:anchor
             col grow:1 min_height:0 align:center justify:center pad:($tokens.pad(size))
-                    fill:(shared::overlay()) node_id:backdrop
+                    fill:(shared::overlay()) node_id:backdrop presence:fade
                 dialog_card title:props.title heading_level:heading_level description:props.description kind:kind size:size
                         pad:($tokens.pad(size)) corners:(BorderRadius::all($tokens.radius()))
                         on_close:dismiss close_label:props.close_label color:props.color style:props.style
